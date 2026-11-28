@@ -361,6 +361,15 @@ function ExerciseLibrary({
     rememberExerciseThumbnails(page.items);
   }, [page.items]);
 
+  // Make my copy / Archive on the exercise page return here with a success notice.
+  useEffect(() => {
+    const notice = (location.state as { notice?: unknown } | null)?.notice;
+    if (typeof notice === "string") {
+      setMessage(notice);
+      navigate(location.pathname + location.search, { replace: true, state: null });
+    }
+  }, []);
+
   const editId = searchParams.get("edit");
   useEffect(() => {
     if (!editId) return;

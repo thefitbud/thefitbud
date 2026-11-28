@@ -7,7 +7,11 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { ApiClientError } from "@fitbud/api-client";
 import type { ExerciseLibraryDetailResponse } from "@fitbud/contracts";
 
-const api = vi.hoisted(() => ({ getExerciseLibraryDetail: vi.fn() }));
+const api = vi.hoisted(() => ({
+  getExerciseLibraryDetail: vi.fn(),
+  createExerciseLibraryItem: vi.fn(),
+  deleteExerciseLibraryItem: vi.fn(),
+}));
 vi.mock("../../lib/api", () => ({
   apiClient: api,
   resolveApiUrl: (path: string) => path,
@@ -55,7 +59,12 @@ function detail(overrides: Partial<ExerciseLibraryDetailResponse["item"]> = {}):
 
 function Where() {
   const location = useLocation();
-  return <p data-testid="where">{location.pathname + location.search}</p>;
+  const notice = (location.state as { notice?: string } | null)?.notice ?? "";
+  return (
+    <p data-testid="where" data-notice={notice}>
+      {location.pathname + location.search}
+    </p>
+  );
 }
 
 function renderPage(path = `/library/exercises/${ID}`) {
@@ -160,5 +169,56 @@ describe("ExerciseDetailPage", () => {
     api.getExerciseLibraryDetail.mockReturnValue(new Promise(() => undefined));
     renderPage();
     expect(screen.getAllByRole("status").length).toBeGreaterThan(0);
+  });
+
+  it("hides About when the description repeats the steps, shows it otherwise", async () => {
+    api.getExerciseLibraryDetail.mockResolvedValue(
+      detail({ instructions: "1. Hold the dumbbell at your chest. 2. Sit your hips down and back." }),
+    );
+    renderPage();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("heading", { name: "About" })).toBeNull();
+    cleanup();
+    api.getExerciseLibraryDetail.mockResolvedValue(detail());
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "About" })).toBeTruthy();
+  });
+
+  it("FitBud exercise: Make my copy creates the copy and opens its page", async () => {
+    const COPY = "55555555-5555-4555-8555-555555555555";
+    api.getExerciseLibraryDetail.mockResolvedValue(detail());
+    api.createExerciseLibraryItem.mockResolvedValue({ ...detail().item, id: COPY });
+    renderPage();
+    expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Make my copy" }));
+    // The copy's own page is the same route, so it loads the new id.
+    await waitFor(() => expect(api.getExerciseLibraryDetail).toHaveBeenCalledWith(COPY));
+    expect(await screen.findByText("Duplicated to mine.")).toBeTruthy();
+    expect(api.createExerciseLibraryItem).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Dumbbell Goblet Squat (mine)", primaryMuscles: ["quads"] }),
+    );
+  });
+
+  it("own exercise: Archive asks first, then archives and returns to the Library list", async () => {
+    api.getExerciseLibraryDetail.mockResolvedValue(detail({ ownership: "trainer", trainerUserId: "44444444-4444-4444-8444-444444444444" }));
+    api.deleteExerciseLibraryItem.mockResolvedValue(undefined);
+    renderPage();
+    expect(screen.queryByRole("button", { name: "Make my copy" })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
+    expect(api.deleteExerciseLibraryItem).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByText("Archive exercise?").closest("dialog")!).getByRole("button", { name: "Archive" }));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/templates/libraries/exercises"));
+    expect(api.deleteExerciseLibraryItem).toHaveBeenCalledWith(ID);
+    expect(screen.getByTestId("where").getAttribute("data-notice")).toBe("Archived.");
+  });
+
+  it("shows friendly copy when archive fails", async () => {
+    api.getExerciseLibraryDetail.mockResolvedValue(detail({ ownership: "trainer", trainerUserId: "44444444-4444-4444-8444-444444444444" }));
+    api.deleteExerciseLibraryItem.mockRejectedValue(new Error("D1_ERROR boom"));
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
+    fireEvent.click(within(screen.getByText("Archive exercise?").closest("dialog")!).getByRole("button", { name: "Archive" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).not.toMatch(/D1_ERROR/);
   });
 });

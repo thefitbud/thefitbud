@@ -168,6 +168,16 @@ test.describe("Z14-52 exercise detail", () => {
 
   test.afterAll(async () => {
     if (ownId) await api("DELETE", `/libraries/exercises/${ownId}`);
+    // A failed Make my copy test must not leave its copy behind.
+    const copies = await api<{ items: Item[] }>(
+      "GET",
+      `/libraries/exercises?q=${encodeURIComponent(`${GOBLET} (mine)`)}&limit=50`,
+    );
+    for (const copy of copies.items) {
+      if (copy.ownership === "trainer" && copy.name === `${GOBLET} (mine)`) {
+        await api("DELETE", `/libraries/exercises/${copy.id}`);
+      }
+    }
   });
 
   test.beforeEach(async ({ page }) => {
@@ -304,6 +314,41 @@ test.describe("Z14-52 exercise detail", () => {
     await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   });
 
+  test("Make my copy opens the copy's page, and Archive returns to the Library list with its notice", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/library/exercises/${goblet.id}`);
+    await expect(page.getByRole("heading", { level: 1, name: GOBLET })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByRole("button", { name: "Archive", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Make my copy", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: `${GOBLET} (mine)` })).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page).not.toHaveURL(new RegExp(`/library/exercises/${goblet.id}$`));
+    await expect(page.getByTestId("exercise-detail-chips")).toContainText("You");
+    await expect(page.getByRole("status").filter({ hasText: "Duplicated to mine." })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Make my copy", exact: true })).toHaveCount(0);
+    // The shell treats the page as Library.
+    await expect(page.getByTestId("nav-library")).toHaveAttribute("aria-current", "page");
+
+    // Archive asks first; Cancel keeps the page, confirming returns to Library > Exercises.
+    await page.getByRole("button", { name: "Archive", exact: true }).click();
+    const confirm = page.getByRole("dialog", { name: "Archive exercise?" });
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(confirm).toHaveCount(0);
+    await page.getByRole("button", { name: "Archive", exact: true }).click();
+    await page
+      .getByRole("dialog", { name: "Archive exercise?" })
+      .getByRole("button", { name: "Archive", exact: true })
+      .click();
+    await expect(page).toHaveURL(/\/templates\/libraries\/exercises$/, { timeout: 20_000 });
+    await expect(page.getByRole("status").filter({ hasText: "Archived." })).toBeVisible();
+  });
+
   test("not found and a failed load use friendly copy", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/library/exercises/${randomUUID()}`);
@@ -335,7 +380,7 @@ test.describe("Z14-52 exercise detail", () => {
     await expect(page.getByTestId("session-board")).toBeVisible({ timeout: 30_000 });
     const before = await page.locator(".exercise-card").count();
     await page.getByPlaceholder("Search exercises").fill(GOBLET);
-    const info = page.getByRole("button", { name: `Details for ${GOBLET}` });
+    const info = page.getByRole("button", { name: `Details for ${GOBLET}`, exact: true });
     await expect(info).toBeVisible({ timeout: 20_000 });
     expect((await info.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await info.click();
@@ -393,7 +438,7 @@ test.describe("Z14-52 exercise detail", () => {
         await page.getByRole("button", { name: "Library", exact: true }).click();
       }
       await page.getByPlaceholder("Search exercises").fill(GOBLET);
-      const info = page.getByRole("button", { name: `Details for ${GOBLET}` });
+      const info = page.getByRole("button", { name: `Details for ${GOBLET}`, exact: true });
       await expect(info).toBeVisible({ timeout: 20_000 });
       await info.click();
       const panel = page.getByRole("dialog", { name: GOBLET });

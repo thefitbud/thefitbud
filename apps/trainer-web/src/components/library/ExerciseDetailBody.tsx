@@ -227,15 +227,20 @@ export function ExerciseDetailBody({
 }) {
   const { item, steps, cues, mistakes, related } = detail;
   const groups = RELATED_GROUPS.filter((group) => related[group.key].length > 0);
+  // Some seed descriptions repeat the numbered steps; the steps section already shows them.
+  const about =
+    item.instructions && !(steps.length > 0 && item.instructions.includes(steps[0] ?? "\u0000"))
+      ? item.instructions
+      : null;
   const hasCuesOrMistakes = cues.length > 0 || mistakes.length > 0;
   return (
     <div className={`exd-body is-${layout}`} data-testid="exercise-detail-body">
       <div className="exd-col">
         <Drawings item={item} />
-        {item.instructions ? (
+        {about ? (
           <section className="exd-card" aria-labelledby="exd-about">
             <h2 id="exd-about">About</h2>
-            <p>{item.instructions}</p>
+            <p>{about}</p>
           </section>
         ) : null}
         {steps.length > 0 ? (
