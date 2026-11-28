@@ -30,6 +30,7 @@ import { RenewalsViewPage } from "./pages/home-views/RenewalsViewPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { PendingInvitationPage } from "./pages/PendingInvitationPage";
 import { TemplatesHub } from "./pages/TemplatesHub";
+import { ExerciseDetailPage } from "./pages/library/ExerciseDetailPage";
 import { WelcomePage } from "./pages/WelcomePage";
 import { BusinessPackagesPage } from "./pages/settings/BusinessPackagesPage";
 import { EndedClientsSettingsPage } from "./pages/settings/EndedClientsSettingsPage";
@@ -84,6 +85,7 @@ export function App() {
             element={<PlanBuilderPage />}
           />
           <Route path="/templates/*" element={<TemplatesHub />} />
+          <Route path="/library/exercises/:id" element={<ExerciseDetailPage />} />
           <Route path="/clients" element={<ClientsPage />} />
           <Route path="/clients/add" element={<AddClientPage />} />
           <Route path="/clients/new" element={<Navigate to="/clients/add" replace />} />

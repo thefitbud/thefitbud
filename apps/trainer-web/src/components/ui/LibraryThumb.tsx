@@ -26,17 +26,27 @@ const imgStyle: CSSProperties = {
   display: "block",
 };
 
-/** Signed drawing paths by library item id. `null` = looked up, no drawing. */
+/** Signed drawing paths by library item id. `null` = looked up, no drawing. Failed lookups are never stored. */
 const thumbCache = new Map<string, string | null>();
 const lookups = new Map<string, Promise<void>>();
 let reportedFailure = false;
 
-/** A failed image or lookup is silent in the UI; report once per session, never the URL. */
+/**
+ * A failed image or lookup is silent in the UI; report once per session, never the URL.
+ * Trainer web has no remote sink yet, so this raises the browser's own `reportError` (picked up by
+ * any global error handler) with a fixed name, plus a dev-only console line with the error name.
+ */
 function reportThumbFailure(err?: unknown): void {
   if (reportedFailure) return;
   reportedFailure = true;
-  if (import.meta.env.DEV) {
-    console.warn("[library-thumb]", err instanceof Error ? err.name : "image-load-failed");
+  const name = err instanceof Error ? err.name : "image-load-failed";
+  if (import.meta.env.DEV) console.warn("[library-thumb]", name);
+  try {
+    const failure = new Error("Exercise thumbnail failed to load");
+    failure.name = "LibraryThumbFailure";
+    globalThis.reportError?.(failure);
+  } catch {
+    /* reporting must never break the tile */
   }
 }
 
@@ -45,46 +55,52 @@ export function rememberExerciseThumbnails(items: readonly ExerciseLibraryItem[]
   for (const item of items) thumbCache.set(item.id, item.thumbnailUrl ?? null);
 }
 
-function lookupByName(name: string): Promise<void> {
-  const existing = lookups.get(name);
-  if (existing) return existing;
-  const request = apiClient
-    .listExerciseLibrary({ q: name, limit: 50 })
-    .then((page) => rememberExerciseThumbnails(page.items))
-    .catch((err: unknown) => reportThumbFailure(err));
-  lookups.set(name, request);
+/**
+ * Fetch one item's signed drawing path by id (Z14-51 detail call), so a plan exercise that was
+ * renamed still finds its drawing. `fresh` skips the in-flight result to re-sign an expired URL.
+ * A failed request caches nothing, so the next mount tries again.
+ */
+function lookupById(id: string, fresh = false): Promise<void> {
+  const existing = lookups.get(id);
+  if (existing && !fresh) return existing;
+  const request: Promise<void> = apiClient
+    .getExerciseLibraryDetail(id)
+    .then((detail) => rememberExerciseThumbnails([detail.item]))
+    .catch((err: unknown) => reportThumbFailure(err))
+    .finally(() => {
+      if (lookups.get(id) === request) lookups.delete(id);
+    });
+  lookups.set(id, request);
   return request;
 }
 
 /**
  * Signed drawing path for a plan exercise. Plan content stores only the library item id, so the
- * first request per name asks the library and every row it returns is cached.
+ * first request per id asks the library detail endpoint and the result is cached.
  */
-function usePlanExerciseThumbnail(
-  libraryItemId: string | undefined,
-  name: string,
-  enabled: boolean,
-): string | null {
+function usePlanExerciseThumbnail(libraryItemId: string | undefined, enabled: boolean): string | null {
   const [, bump] = useState(0);
   const cached = libraryItemId ? thumbCache.get(libraryItemId) : undefined;
   useEffect(() => {
     if (!enabled || !libraryItemId || cached !== undefined) return;
     let live = true;
-    void lookupByName(name).then(() => {
+    void lookupById(libraryItemId).then(() => {
       if (live) bump((n) => n + 1);
     });
     return () => {
       live = false;
     };
-  }, [enabled, libraryItemId, name, cached]);
+  }, [enabled, libraryItemId, cached]);
   return cached ?? null;
 }
 
 /**
- * True once the tile is within ~400 px of the viewport (or any scroll container). Library lists hold
- * dozens of rows; an offscreen `<img loading="lazy">` never starts, so it would sit in the DOM as an
- * unloaded image. Mounting the `<img>` only when it is near keeps every image in the DOM one that is
- * loading or loaded. Without IntersectionObserver (old browsers, jsdom) it is always true.
+ * True once the tile is within ~400 px of the viewport. Library lists hold dozens of rows; an
+ * offscreen `<img loading="lazy">` never starts, so it would sit in the DOM as an unloaded image.
+ * Mounting the `<img>` only when it is near keeps every image in the DOM one that is loading or
+ * loaded. `rootMargin` widens only the viewport (root = null); rows inside a scrolling pane are
+ * also clipped by that pane, so they mount as the pane scrolls them into view. Without
+ * IntersectionObserver (old browsers, jsdom) it is always true.
  */
 function useNearViewport(): [(node: HTMLElement | null) => void, boolean] {
   const supported = typeof IntersectionObserver !== "undefined";
@@ -111,23 +127,26 @@ function useNearViewport(): [(node: HTMLElement | null) => void, boolean] {
 }
 
 export function LibraryThumb({
-  name,
   thumbnailUrl,
   libraryItemId,
 }: {
-  name: string;
+  /** Exercise name (kept for call sites; the tile is decorative and never reads it). */
+  name?: string;
   /** Signed API path from the library item. Leave undefined to resolve it from `libraryItemId`. */
   thumbnailUrl?: string | null;
-  /** Library item a plan exercise was added from; used only when `thumbnailUrl` is undefined. */
+  /** Library item a plan exercise was added from; used only when `thumbnailUrl` is undefined (looked up by id). */
   libraryItemId?: string;
 }) {
-  const resolved = usePlanExerciseThumbnail(libraryItemId, name, thumbnailUrl === undefined);
+  const resolved = usePlanExerciseThumbnail(libraryItemId, thumbnailUrl === undefined);
   const path = thumbnailUrl === undefined ? resolved : thumbnailUrl;
   const [failedPath, setFailedPath] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const refetched = useRef(false);
   const [tileRef, near] = useNearViewport();
   const showImage = Boolean(path) && failedPath !== path;
-  // Not near yet: an empty tile, no `<img>` (and no dumbbell, so nothing flashes when it loads in).
-  const pending = showImage && !near;
+  // Not near yet, or re-signing an expired URL: an empty tile, no `<img>` and no dumbbell, so
+  // nothing flashes when the drawing loads in.
+  const pending = refreshing || (showImage && !near);
   return (
     <span
       ref={tileRef}
@@ -148,6 +167,13 @@ export function LibraryThumb({
           onError={() => {
             reportThumbFailure();
             setFailedPath(path);
+            // A cached signed URL can expire (24-48 h window): ask the library once for a fresh
+            // one before settling on the dumbbell.
+            if (thumbnailUrl === undefined && libraryItemId && !refetched.current) {
+              refetched.current = true;
+              setRefreshing(true);
+              void lookupById(libraryItemId, true).then(() => setRefreshing(false));
+            }
           }}
         />
       ) : (
