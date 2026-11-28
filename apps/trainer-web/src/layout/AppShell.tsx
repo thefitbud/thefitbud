@@ -179,7 +179,7 @@ const PAGE_TITLES: Array<{ match: (path: string) => boolean; title: string }> = 
   { match: (p) => p.startsWith("/clients/"), title: "Clients" },
   { match: (p) => p.startsWith("/clients"), title: "Clients" },
   { match: (p) => p.startsWith("/checkins"), title: "Check-ins" },
-  { match: (p) => p.startsWith("/templates/libraries"), title: "Library" },
+  { match: (p) => p.startsWith("/templates/libraries") || p.startsWith("/library/"), title: "Library" },
   { match: (p) => p.startsWith("/templates"), title: "Templates" },
   { match: (p) => p.startsWith("/settings"), title: "Settings" },
   { match: (p) => p.startsWith("/invitations"), title: "Invitation" },
@@ -572,7 +572,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const helpHref = supportMailto("TW-03", supportEmail);
-  const onLibrary = location.pathname.startsWith("/templates/libraries");
+  const onLibrary =
+    location.pathname.startsWith("/templates/libraries") || location.pathname.startsWith("/library/");
   const onTemplates = location.pathname.startsWith("/templates") && !onLibrary;
   const onHelp = location.pathname.startsWith("/settings/help");
   const onSettings = location.pathname.startsWith("/settings") && !onHelp;
