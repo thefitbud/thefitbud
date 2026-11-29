@@ -211,8 +211,17 @@ journey_of() {
 
 # journey_probe <id> <phase>: can the device reach the local API right now? (network.sh probe)
 journey_probe() {
-  local r
+  local r tries=1
   r="$("$DEVICE_LIB_DIR/network.sh" "$PLATFORM" probe 2>>"$dir/maestro.log" || true)"
+  # After airplane mode is switched off the emulator's network takes some seconds to come
+  # back (run 46264130282: "Network is unreachable" right after): wait up to 60 s for it.
+  if [ "$2" = "after" ]; then
+    while [ "$tries" -lt 20 ] && ! printf '%s' "$r" | grep -q '"reachable":true'; do
+      sleep 3
+      tries=$((tries + 1))
+      r="$("$DEVICE_LIB_DIR/network.sh" "$PLATFORM" probe 2>>"$dir/maestro.log" || true)"
+    done
+  fi
   [ -n "$r" ] || r='{"reachable":null,"method":"network.sh probe printed nothing"}'
   device_log "journey $1 probe $2: $r"
   node "$JOURNEY_JS" probe --journey "$1" --dir "$dir" --phase "$2" --result "$r" || true

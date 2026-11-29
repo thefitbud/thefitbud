@@ -61,8 +61,9 @@ tags:
     timeout: 20000
 - tapOn: "One line: how was the week\\?"
 - inputText: ${J_WELLBEING}
-# Close the keyboard on inert text, as the shared check-in subflow does.
-- tapOn: "Weekly check-in"
+# Close the keyboard with a tap on the question's own label, right above the input (the
+# screen title has scrolled away by now: run 46264130282).
+- tapOn: "One line: how was the week\\? \\*"
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Continue"
 
