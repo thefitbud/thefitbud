@@ -66,13 +66,21 @@ tags:
       notVisible:
         id: "diet-something-different"
     commands:
-      # Back up to the day strip itself (its "Previous week" chevron), not just the
-      # day header: on iOS the header shows while the strip is still above the fold
-      # (device run 46305782238).
-      - scrollUntilVisible:
-          element: "Previous week"
-          direction: UP
-          timeout: 20000
+      # Back to the top, where the day strip is. Not a scrollUntilVisible: iOS reports
+      # the strip's chevron and day cells "visible" while they sit under the header
+      # above the fold, so the day tap landed nowhere (device runs 46305782238,
+      # 46313748158). Two plain downward drags reach the top of the Diet day.
+      - swipe:
+          start: "50%, 35%"
+          end: "50%, 85%"
+          duration: 400
+      - swipe:
+          start: "50%, 35%"
+          end: "50%, 85%"
+          duration: 400
+      - extendedWaitUntil:
+          visible: ".*kcal eaten.*"
+          timeout: 30000
       - runFlow:
           when:
             notVisible: "${output.day1}, .*"
@@ -93,13 +101,21 @@ tags:
       notVisible:
         id: "diet-something-different"
     commands:
-      # Back up to the day strip itself (its "Previous week" chevron), not just the
-      # day header: on iOS the header shows while the strip is still above the fold
-      # (device run 46305782238).
-      - scrollUntilVisible:
-          element: "Previous week"
-          direction: UP
-          timeout: 20000
+      # Back to the top, where the day strip is. Not a scrollUntilVisible: iOS reports
+      # the strip's chevron and day cells "visible" while they sit under the header
+      # above the fold, so the day tap landed nowhere (device runs 46305782238,
+      # 46313748158). Two plain downward drags reach the top of the Diet day.
+      - swipe:
+          start: "50%, 35%"
+          end: "50%, 85%"
+          duration: 400
+      - swipe:
+          start: "50%, 35%"
+          end: "50%, 85%"
+          duration: 400
+      - extendedWaitUntil:
+          visible: ".*kcal eaten.*"
+          timeout: 30000
       - runFlow:
           when:
             notVisible: "${output.day2}, .*"
