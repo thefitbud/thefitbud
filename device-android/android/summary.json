@@ -1,0 +1,294 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 5 of 13 flows failed"
+  ],
+  "flows": [
+    "flows/auth/role-select.yaml",
+    "flows/auth/sign-in-code.yaml",
+    "flows/auth/sign-in-password.yaml",
+    "flows/trainee/checkin.yaml",
+    "flows/trainee/meal-log.yaml",
+    "flows/trainee/progress.yaml",
+    "flows/trainee/settings.yaml",
+    "flows/trainee/today.yaml",
+    "flows/trainee/workout-log.yaml",
+    "flows/trainer/attention.yaml",
+    "flows/trainer/checkin-review.yaml",
+    "flows/trainer/clients.yaml",
+    "flows/trainer/notes-more.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 13,
+      "passed": 8,
+      "failed": 5,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Trainee sends a check-in",
+          "message": "No visible element found: \"Start\"",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Trainer Attention and exception",
+          "message": "No visible element found: \"Review QA Rohan\"",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Trainer reviews a check-in",
+          "message": "No visible element found: \"Review QA Rohan's check-in\"",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Trainer Clients",
+          "message": "Assertion is false: \".*QA Rohan.*\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Trainer note and More",
+          "message": "Assertion is false: \".*QA Rohan.*\" is visible",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "Trainee sends a check-in",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Trainer Attention and exception",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Trainer reviews a check-in",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Trainer Clients",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Trainer note and More",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 10s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 10s (0 drop(s) seen); theme light: steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "full in 435 s",
+      "mode": "full",
+      "seconds": 435,
+      "cacheKey": "device-native-android-5c739ca4d641f6d9b81e09bb4b50b18ed31236df"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.945 (33), dark — (0)",
+      "light": 0.945,
+      "dark": null,
+      "count": {
+        "light": 33,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "auth-role-select__trainee-skip-light-android.png",
+          "theme": "light",
+          "luma": 0.94
+        },
+        {
+          "file": "auth-role-select__trainer-skip-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "auth-sign-in-code__code-requested-light-android.png",
+          "theme": "light",
+          "luma": 0.946
+        },
+        {
+          "file": "auth-sign-in-code__signed-in-light-android.png",
+          "theme": "light",
+          "luma": 0.958
+        },
+        {
+          "file": "auth-sign-in-code__start-light-android.png",
+          "theme": "light",
+          "luma": 0.906
+        },
+        {
+          "file": "auth-sign-in-password__signed-in-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "auth-sign-in-password__start-light-android.png",
+          "theme": "light",
+          "luma": 0.906
+        },
+        {
+          "file": "step-026-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-027-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-027-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-028-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.941
+        },
+        {
+          "file": "step-028-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-035-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.958
+        },
+        {
+          "file": "step-037-scrollUntilVisible-Review__QA_SLIPPING-light-android.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "step-038-assertCondition-_QA_SLIPPING_NAME-light-android.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "step-040-scrollUntilVisible-Review__QA_SLIPPING-light-android.png",
+          "theme": "light",
+          "luma": 0.961
+        },
+        {
+          "file": "step-040-scrollUntilVisible-Start-light-android.png",
+          "theme": "light",
+          "luma": 0.958
+        },
+        {
+          "file": "step-042-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-043-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-078-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.94
+        },
+        {
+          "file": "trainee-meal-log__diet-light-android.png",
+          "theme": "light",
+          "luma": 0.933
+        },
+        {
+          "file": "trainee-meal-log__no-open-window-light-android.png",
+          "theme": "light",
+          "luma": 0.933
+        },
+        {
+          "file": "trainee-progress__loaded-light-android.png",
+          "theme": "light",
+          "luma": 0.949
+        },
+        {
+          "file": "trainee-settings__more-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "trainee-settings__privacy-light-android.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "trainee-settings__profile-light-android.png",
+          "theme": "light",
+          "luma": 0.986
+        },
+        {
+          "file": "trainee-settings__reminders-light-android.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "trainee-settings__signed-out-light-android.png",
+          "theme": "light",
+          "luma": 0.906
+        },
+        {
+          "file": "trainee-today__loaded-light-android.png",
+          "theme": "light",
+          "luma": 0.94
+        },
+        {
+          "file": "trainee-workout-log__active-light-android.png",
+          "theme": "light",
+          "luma": 0.958
+        },
+        {
+          "file": "trainee-workout-log__rest-light-android.png",
+          "theme": "light",
+          "luma": 0.914
+        },
+        {
+          "file": "trainee-workout-log__summary-light-android.png",
+          "theme": "light",
+          "luma": 0.902
+        },
+        {
+          "file": "trainee-workout-log__workout-tab-light-android.png",
+          "theme": "light",
+          "luma": 0.953
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
