@@ -1,0 +1,27 @@
+{
+  "result": "mean screenshot luminance: light 0.957 (3), dark — (0)",
+  "light": 0.957,
+  "dark": null,
+  "count": {
+    "light": 3,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "step-026-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-027-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-039-scrollUntilVisible-Review__J_NAME_s_ch-light-android.png",
+      "theme": "light",
+      "luma": 0.961
+    }
+  ],
+  "w03DarkTooBright": []
+}

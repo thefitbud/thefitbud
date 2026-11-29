@@ -1,0 +1,236 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 1 of 1 flows failed",
+    "light: journey F01 expected but not executed",
+    "light: journey F10 expected but not executed",
+    "light: journey F11 failed: flow F11-1-trainee-sends.yaml (did not run: not in this run's selection (a roles filter, a glob or a missing file)); flow F11-2-trainer-reviews.yaml (failed (exit 1)); flow F11-3-trainee-sees-review.yaml (did not run: not in this run's selection (a roles filter, a glob or a missing file))"
+  ],
+  "flows": [
+    "device/journeys/F11-2-trainer-reviews.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Journey F11 part 2 (trainer), Rahul opens this run's check-in and replies",
+          "message": "No visible element found: \"Review Mira Cqpxec's check-in\"",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "Journey F11 part 2 (trainer), Rahul opens this run's check-in and replies",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 8s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 8s (0 drop(s) seen); theme light: steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "cache-hit in 61 s",
+      "mode": "cache-hit",
+      "seconds": 61,
+      "cacheKey": "device-native-android-5c739ca4d641f6d9b81e09bb4b50b18ed31236df"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.957 (3), dark — (0)",
+      "light": 0.957,
+      "dark": null,
+      "count": {
+        "light": 3,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "step-026-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-027-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-039-scrollUntilVisible-Review__J_NAME_s_ch-light-android.png",
+          "theme": "light",
+          "luma": 0.961
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ],
+  "journeys": {
+    "expected": [
+      {
+        "id": "F01",
+        "title": "F01 intake: fresh invite → intake saved in progress → submitted → waiting for review",
+        "flows": [
+          "device/journeys/F01-intake.yaml"
+        ]
+      },
+      {
+        "id": "F10",
+        "title": "F10 offline logging: exact weight and waist logged offline, app killed, reconnect → saved once",
+        "flows": [
+          "device/journeys/F10-1-online.yaml",
+          "device/journeys/F10-2-offline.yaml",
+          "device/journeys/F10-3-reconnect.yaml"
+        ]
+      },
+      {
+        "id": "F11",
+        "title": "F11 weekly check-in: trainee sends → trainer reviews that one → trainee sees it reviewed",
+        "flows": [
+          "device/journeys/F11-1-trainee-sends.yaml",
+          "device/journeys/F11-2-trainer-reviews.yaml",
+          "device/journeys/F11-3-trainee-sees-review.yaml"
+        ]
+      }
+    ],
+    "themes": [
+      {
+        "theme": "light",
+        "expected": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "executed": [
+          "F11"
+        ],
+        "results": [
+          {
+            "id": "F01",
+            "status": "not executed",
+            "failed": []
+          },
+          {
+            "id": "F10",
+            "status": "not executed",
+            "failed": []
+          },
+          {
+            "id": "F11",
+            "status": "fail",
+            "failed": [
+              "flow F11-1-trainee-sends.yaml (did not run: not in this run's selection (a roles filter, a glob or a missing file))",
+              "flow F11-2-trainer-reviews.yaml (failed (exit 1))",
+              "flow F11-3-trainee-sees-review.yaml (did not run: not in this run's selection (a roles filter, a glob or a missing file))",
+              "its status is reviewed (status due)",
+              "the client's answer carries this run's marker (marker not in the answers)",
+              "the coach's review holds the reply (notes null)",
+              "exactly one check-in on the relationship carries the marker (0 found)",
+              "the client's own read shows it reviewed, with the reply (status due)"
+            ],
+            "fixture": {
+              "client": "Mira Cqpxec",
+              "email": "jf11.6dck86.mx1wwvaa@demo.fitbud.test",
+              "relationshipId": "beaa8da2-5967-4a08-a8eb-026e0709e39a",
+              "code": "6DCK86",
+              "expected": {
+                "wellbeing": "Steady week, walked daily 6DCK86",
+                "reply": "Great work, keep the walks going 6DCK86",
+                "dateLabel": "Sun 29 Nov"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F11-2-trainer-reviews.yaml",
+                "exit": 1
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F11-1-trainee-sends.yaml",
+                "ok": false,
+                "detail": "did not run: not in this run's selection (a roles filter, a glob or a missing file)"
+              },
+              {
+                "name": "flow F11-2-trainer-reviews.yaml",
+                "ok": false,
+                "detail": "failed (exit 1)"
+              },
+              {
+                "name": "flow F11-3-trainee-sees-review.yaml",
+                "ok": false,
+                "detail": "did not run: not in this run's selection (a roles filter, a glob or a missing file)"
+              },
+              {
+                "name": "the check-in is the one scheduled for this run",
+                "ok": true,
+                "detail": "id 77088f78-90db-401d-a944-a6182746acb1"
+              },
+              {
+                "name": "its status is reviewed",
+                "ok": false,
+                "detail": "status due"
+              },
+              {
+                "name": "the client's answer carries this run's marker",
+                "ok": false,
+                "detail": "marker not in the answers"
+              },
+              {
+                "name": "the coach's review holds the reply",
+                "ok": false,
+                "detail": "notes null"
+              },
+              {
+                "name": "exactly one check-in on the relationship carries the marker",
+                "ok": false,
+                "detail": "0 found"
+              },
+              {
+                "name": "the client's own read shows it reviewed, with the reply",
+                "ok": false,
+                "detail": "status due"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "reasons": [
+      "light: journey F01 expected but not executed",
+      "light: journey F10 expected but not executed",
+      "light: journey F11 failed: flow F11-1-trainee-sends.yaml (did not run: not in this run's selection (a roles filter, a glob or a missing file)); flow F11-2-trainer-reviews.yaml (failed (exit 1)); flow F11-3-trainee-sees-review.yaml (did not run: not in this run's selection (a roles filter, a glob or a missing file))"
+    ]
+  }
+}
