@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="80.587" timestamp="2026-11-29T18:49:43">
+    <testcase id="Journey F11 part 3 (trainee), the client sees the check-in reviewed, with the reply" name="Journey F11 part 3 (trainee), the client sees the check-in reviewed, with the reply" classname="Journey F11 part 3 (trainee), the client sees the check-in reviewed, with the reply" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F11-3-trainee-sees-review.yaml" time="80.537" timestamp="2026-11-29T18:49:43" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f11, trainee"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

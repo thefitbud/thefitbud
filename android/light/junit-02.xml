@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="119.145" timestamp="2026-11-29T18:42:46">
+    <testcase id="Journey F10 part 1 (online), a fresh client signs in and loads the screens used offline" name="Journey F10 part 1 (online), a fresh client signs in and loads the screens used offline" classname="Journey F10 part 1 (online), a fresh client signs in and loads the screens used offline" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F10-1-online.yaml" time="119.093" timestamp="2026-11-29T18:42:46" status="ERROR">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f10, trainee"/>
+      </properties>
+      <failure>Assertion is false: "Log weight" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
