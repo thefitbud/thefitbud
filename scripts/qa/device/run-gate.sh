@@ -216,7 +216,8 @@ journey_probe() {
   # After airplane mode is switched off the emulator's network takes some seconds to come
   # back (run 46264130282: "Network is unreachable" right after): wait up to 60 s for it.
   if [ "$2" = "after" ]; then
-    while [ "$tries" -lt 20 ] && ! printf '%s' "$r" | grep -q '"reachable":true'; do
+    while [ "$tries" -lt 20 ]; do
+      case "$r" in *'"reachable":true'*) break ;; esac
       sleep 3
       tries=$((tries + 1))
       r="$("$DEVICE_LIB_DIR/network.sh" "$PLATFORM" probe 2>>"$dir/maestro.log" || true)"
