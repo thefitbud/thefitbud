@@ -1,0 +1,461 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 3 of 9 flows wrote no JUnit report",
+    "light: 3 of 6 flows failed",
+    "light: journey F10 failed: flow F10-2-offline.yaml (failed (exit 1)); flow F10-3-reconnect.yaml (skipped: an earlier step of journey F10 failed); weight 76.2 kg saved exactly once on Mira Aicwth (not on the server)",
+    "light: journey F11 failed: flow F11-1-trainee-sends.yaml (failed (exit 1)); flow F11-2-trainer-reviews.yaml (skipped: an earlier step of journey F11 failed); flow F11-3-trainee-sees-review.yaml (skipped: an earlier step of journey F11 failed)"
+  ],
+  "flows": [
+    "device/journeys/F01-intake.yaml",
+    "device/journeys/F10-1-online.yaml",
+    "device/journeys/F10-2-offline.yaml",
+    "device/journeys/F10-3-reconnect.yaml",
+    "device/journeys/F11-1-trainee-sends.yaml",
+    "device/journeys/F11-2-trainer-reviews.yaml",
+    "device/journeys/F11-3-trainee-sees-review.yaml",
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 6,
+      "passed": 3,
+      "failed": 3,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Journey F10 part 2 (offline), log an exact weight and waist, kill and reopen offline",
+          "message": "Assertion is false: \".*Weight 76.2 kg.*\" is visible"
+        },
+        {
+          "flow": "Journey F11 part 1 (trainee), send this run's weekly check-in",
+          "message": "Assertion is false: \".*Good week C9GHPF.*\" is visible"
+        },
+        {
+          "flow": "Launch smoke, trainee Today loads",
+          "message": "Assertion is false: \".*reviewed your check-in.*\" is not visible"
+        }
+      ],
+      "error": "3 of 9 flows wrote no JUnit report",
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 174 s",
+      "mode": "cache-hit",
+      "seconds": 174,
+      "cacheKey": "device-native-ios-cf3f788e4b5d49a373e974b358b5ff039161824d"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.892 (11), dark — (0)",
+      "light": 0.892,
+      "dark": null,
+      "count": {
+        "light": 11,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "journey-F01-reopened-light-ios.png",
+          "theme": "light",
+          "luma": 0.928
+        },
+        {
+          "file": "journey-F01-waiting-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "launch-trainer-attention-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-004-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-026-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-027-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-028-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-030-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-031-assertCondition-reviewed_your_check-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-037-assertCondition-Weight__J_WEIGHT__kg-light-ios.png",
+          "theme": "light",
+          "luma": 0.938
+        },
+        {
+          "file": "step-079-assertCondition-_J_WELLBEING-light-ios.png",
+          "theme": "light",
+          "luma": 0.91
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ],
+  "journeys": {
+    "expected": [
+      {
+        "id": "F01",
+        "title": "F01 intake: fresh invite → intake saved in progress → submitted → waiting for review",
+        "flows": [
+          "device/journeys/F01-intake.yaml"
+        ]
+      },
+      {
+        "id": "F10",
+        "title": "F10 offline logging: exact weight and waist logged offline, app killed, reconnect → saved once",
+        "flows": [
+          "device/journeys/F10-1-online.yaml",
+          "device/journeys/F10-2-offline.yaml",
+          "device/journeys/F10-3-reconnect.yaml"
+        ]
+      },
+      {
+        "id": "F11",
+        "title": "F11 weekly check-in: trainee sends → trainer reviews that one → trainee sees it reviewed",
+        "flows": [
+          "device/journeys/F11-1-trainee-sends.yaml",
+          "device/journeys/F11-2-trainer-reviews.yaml",
+          "device/journeys/F11-3-trainee-sees-review.yaml"
+        ]
+      }
+    ],
+    "themes": [
+      {
+        "theme": "light",
+        "expected": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "executed": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "results": [
+          {
+            "id": "F01",
+            "status": "pass",
+            "failed": [],
+            "fixture": {
+              "client": "Asha Ubnpia",
+              "email": "jf01.h5acv4.mx28hgh2@demo.fitbud.test",
+              "relationshipId": "b8dec476-e447-437c-a731-c936eff9db0f",
+              "code": "H5ACV4",
+              "expected": {
+                "whatChanged": "Back after a break H5ACV4",
+                "weightKg": 71.9,
+                "newInjuries": "Left knee twinge H5ACV4",
+                "daysPerWeek": 4,
+                "goalNow": "strength",
+                "goalLabel": "Get stronger"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F01-intake.yaml",
+                "exit": 0
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F01-intake.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "the trainer sees the intake as submitted",
+                "ok": true,
+                "detail": "status submitted"
+              },
+              {
+                "name": "it was submitted once, with a time",
+                "ok": true,
+                "detail": "submittedAt 2026-11-29T19:34:47.724Z"
+              },
+              {
+                "name": "what changed is exactly what was typed",
+                "ok": true,
+                "detail": "\"Back after a break H5ACV4\""
+              },
+              {
+                "name": "current weight is exactly what was typed",
+                "ok": true,
+                "detail": "71.9"
+              },
+              {
+                "name": "injuries is exactly what was typed",
+                "ok": true,
+                "detail": "\"Left knee twinge H5ACV4\""
+              },
+              {
+                "name": "training days is exactly what was typed",
+                "ok": true,
+                "detail": "4"
+              },
+              {
+                "name": "main goal is exactly what was typed",
+                "ok": true,
+                "detail": "\"strength\""
+              },
+              {
+                "name": "the answers belong to this client's relationship",
+                "ok": true,
+                "detail": "relationship b8dec476-e447-437c-a731-c936eff9db0f"
+              },
+              {
+                "name": "answers were saved while in progress, before the submit",
+                "ok": true,
+                "detail": "response version 5"
+              },
+              {
+                "name": "the trainer's client list shows the client waiting for review",
+                "ok": true,
+                "detail": "onboardingStatus onboarding_submitted"
+              },
+              {
+                "name": "the client's own read agrees (submitted, same answers)",
+                "ok": true,
+                "detail": "status submitted, version 5"
+              }
+            ]
+          },
+          {
+            "id": "F10",
+            "status": "fail",
+            "failed": [
+              "flow F10-2-offline.yaml (failed (exit 1))",
+              "flow F10-3-reconnect.yaml (skipped: an earlier step of journey F10 failed)",
+              "weight 76.2 kg saved exactly once on Mira Aicwth (not on the server)",
+              "the client's own read shows the same weight once (0 on the client's read)",
+              "waist 71.6 cm saved exactly once on Mira Aicwth (not on the server)",
+              "the client's own read shows the same waist once (0 on the client's read)"
+            ],
+            "fixture": {
+              "client": "Mira Aicwth",
+              "email": "jf10.nvpjgu.mx28oo8n@demo.fitbud.test",
+              "relationshipId": "4300ee38-861f-4deb-912b-5af54666e7d9",
+              "code": "NVPJGU",
+              "expected": {
+                "weightKg": 76.2,
+                "waistCm": 71.6
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F10-1-online.yaml",
+                "exit": 0
+              },
+              {
+                "flow": "device/journeys/F10-2-offline.yaml",
+                "exit": 1
+              },
+              {
+                "flow": "device/journeys/F10-3-reconnect.yaml",
+                "exit": 1,
+                "skipped": "an earlier step of journey F10 failed"
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F10-1-online.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "flow F10-2-offline.yaml",
+                "ok": false,
+                "detail": "failed (exit 1)"
+              },
+              {
+                "name": "flow F10-3-reconnect.yaml",
+                "ok": false,
+                "detail": "skipped: an earlier step of journey F10 failed"
+              },
+              {
+                "name": "weight 76.2 kg saved exactly once on Mira Aicwth",
+                "ok": false,
+                "detail": "not on the server"
+              },
+              {
+                "name": "the client's own read shows the same weight once",
+                "ok": false,
+                "detail": "0 on the client's read"
+              },
+              {
+                "name": "waist 71.6 cm saved exactly once on Mira Aicwth",
+                "ok": false,
+                "detail": "not on the server"
+              },
+              {
+                "name": "the client's own read shows the same waist once",
+                "ok": false,
+                "detail": "0 on the client's read"
+              },
+              {
+                "name": "nothing else was saved on this fresh relationship",
+                "ok": true,
+                "detail": ""
+              },
+              {
+                "name": "API reachable from the device before",
+                "ok": true,
+                "detail": "reachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 200)"
+              },
+              {
+                "name": "API unreachable from the device offline start",
+                "ok": true,
+                "detail": "unreachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 000)"
+              },
+              {
+                "name": "API unreachable from the device offline end",
+                "ok": true,
+                "detail": "unreachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 000)"
+              },
+              {
+                "name": "API reachable from the device after",
+                "ok": true,
+                "detail": "reachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 200)"
+              }
+            ]
+          },
+          {
+            "id": "F11",
+            "status": "fail",
+            "failed": [
+              "flow F11-1-trainee-sends.yaml (failed (exit 1))",
+              "flow F11-2-trainer-reviews.yaml (skipped: an earlier step of journey F11 failed)",
+              "flow F11-3-trainee-sees-review.yaml (skipped: an earlier step of journey F11 failed)",
+              "its status is reviewed (status due)",
+              "the client's answer carries this run's marker (marker not in the answers)",
+              "the coach's review holds the reply (notes null)",
+              "exactly one check-in on the relationship carries the marker (0 found)",
+              "the client's own read shows it reviewed, with the reply (status due)"
+            ],
+            "fixture": {
+              "client": "Kabir Pftucs",
+              "email": "jf11.c9ghpf.mx28xbnx@demo.fitbud.test",
+              "relationshipId": "dfaf47c7-b17f-42dc-a0d3-ba82944ab7a0",
+              "code": "C9GHPF",
+              "expected": {
+                "wellbeing": "Good week C9GHPF",
+                "reply": "Nice work C9GHPF",
+                "dateLabel": "Mon 30 Nov"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F11-1-trainee-sends.yaml",
+                "exit": 1
+              },
+              {
+                "flow": "device/journeys/F11-2-trainer-reviews.yaml",
+                "exit": 1,
+                "skipped": "an earlier step of journey F11 failed"
+              },
+              {
+                "flow": "device/journeys/F11-3-trainee-sees-review.yaml",
+                "exit": 1,
+                "skipped": "an earlier step of journey F11 failed"
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F11-1-trainee-sends.yaml",
+                "ok": false,
+                "detail": "failed (exit 1)"
+              },
+              {
+                "name": "flow F11-2-trainer-reviews.yaml",
+                "ok": false,
+                "detail": "skipped: an earlier step of journey F11 failed"
+              },
+              {
+                "name": "flow F11-3-trainee-sees-review.yaml",
+                "ok": false,
+                "detail": "skipped: an earlier step of journey F11 failed"
+              },
+              {
+                "name": "the check-in is the one scheduled for this run",
+                "ok": true,
+                "detail": "id 4ea76f00-483c-401c-8762-ef5f5aa08cfa"
+              },
+              {
+                "name": "its status is reviewed",
+                "ok": false,
+                "detail": "status due"
+              },
+              {
+                "name": "the client's answer carries this run's marker",
+                "ok": false,
+                "detail": "marker not in the answers"
+              },
+              {
+                "name": "the coach's review holds the reply",
+                "ok": false,
+                "detail": "notes null"
+              },
+              {
+                "name": "exactly one check-in on the relationship carries the marker",
+                "ok": false,
+                "detail": "0 found"
+              },
+              {
+                "name": "the client's own read shows it reviewed, with the reply",
+                "ok": false,
+                "detail": "status due"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "reasons": [
+      "light: journey F10 failed: flow F10-2-offline.yaml (failed (exit 1)); flow F10-3-reconnect.yaml (skipped: an earlier step of journey F10 failed); weight 76.2 kg saved exactly once on Mira Aicwth (not on the server)",
+      "light: journey F11 failed: flow F11-1-trainee-sends.yaml (failed (exit 1)); flow F11-2-trainer-reviews.yaml (skipped: an earlier step of journey F11 failed); flow F11-3-trainee-sees-review.yaml (skipped: an earlier step of journey F11 failed)"
+    ]
+  }
+}
