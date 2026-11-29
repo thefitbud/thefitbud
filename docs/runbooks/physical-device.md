@@ -106,3 +106,5 @@ A `preview` build has the staging URL built in and needs no Metro.
 - [ ] Against the local API over LAN: sign in with a demo account and see Today.
 - [ ] Against staging (after I6): sign in with a real account.
 - [ ] Live Activity appears during a workout (once the LA1 widget target is in the build).
+
+See also: [`mobile-bug-and-release.md`](mobile-bug-and-release.md) for the mobile bug intake template, the regression rule and the release-candidate checklist.

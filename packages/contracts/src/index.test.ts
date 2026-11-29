@@ -44,8 +44,17 @@ import {
 describe("contracts", () => {
   it("validates health response", () => {
     expect(
-      healthResponseSchema.parse({ status: "ok", service: "fitbud-api" }),
-    ).toEqual({ status: "ok", service: "fitbud-api" });
+      healthResponseSchema.parse({ status: "ok", service: "fitbud-api", release: null }),
+    ).toEqual({ status: "ok", service: "fitbud-api", release: null });
+    expect(
+      healthResponseSchema.parse({ status: "ok", service: "fitbud-api", release: "c6f8a6c" }).release,
+    ).toBe("c6f8a6c");
+    // An API deployed before `release` existed, or a value in another format, reads as
+    // null: the mobile reachability probe parses /health and must not fail on it.
+    expect(healthResponseSchema.parse({ status: "ok", service: "fitbud-api" }).release).toBeNull();
+    expect(
+      healthResponseSchema.parse({ status: "ok", service: "fitbud-api", release: "not a sha" }).release,
+    ).toBeNull();
   });
 
   it("rejects unknown roles", () => {
@@ -769,6 +778,7 @@ describe("contracts", () => {
     // Z14-51: detail response shape.
     const detail = exerciseLibraryDetailResponseSchema.parse({
       item: withMedia,
+      description: "A compound strength exercise using dumbbells.",
       steps: ["Stand tall."],
       cues: [],
       mistakes: [],
@@ -779,6 +789,14 @@ describe("contracts", () => {
       },
     });
     expect(detail.related.easier[0]!.thumbnailUrl).toBeNull();
+    expect(detail.description).toBe("A compound strength exercise using dumbbells.");
+    expect(
+      exerciseLibraryDetailResponseSchema.parse({ ...detail, description: null })
+        .description,
+    ).toBeNull();
+    expect(() =>
+      exerciseLibraryDetailResponseSchema.parse({ ...detail, description: undefined }),
+    ).toThrow();
     expect(() =>
       exerciseLibraryDetailResponseSchema.parse({
         item: withMedia,

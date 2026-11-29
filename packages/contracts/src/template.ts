@@ -206,6 +206,8 @@ export type ExerciseLibraryRelated = z.infer<typeof exerciseLibraryRelatedSchema
  */
 export const exerciseLibraryDetailResponseSchema = z.object({
   item: exerciseLibraryItemSchema,
+  /** Short exercise description for the About section (D-W14-55); null when none. */
+  description: z.string().nullable(),
   steps: z.array(z.string()),
   cues: z.array(z.string()),
   mistakes: z.array(z.string()),

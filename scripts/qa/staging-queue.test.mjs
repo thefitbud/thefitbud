@@ -67,7 +67,8 @@ test("each Maestro suite has a queue job, before its seed and its suite job", ()
   for (const suite of SUITES) {
     const queue = jobs.get(`queue-${suite}`);
     assert.ok(queue, `queue-${suite} exists`);
-    assert.deepEqual(needsOf(queue), ["changes"]);
+    // queue-ios also waits for its run's queue-android: one order for both queues.
+    assert.deepEqual(needsOf(queue), suite === "ios" ? ["changes", "queue-android"] : ["changes"]);
     assert.match(queue, new RegExp(`^ {10}QA_QUEUE_SUITE: ${suite}$`, "m"));
     // Runs exactly when the suite runs: the nightly/dispatch branch and the mobile PR branch.
     assert.ok(queue.includes(`needs.changes.outputs.suites == '${suite}'`), `queue-${suite} gate names its suite`);
@@ -212,7 +213,7 @@ function baseState(suite = "android") {
   };
 }
 
-async function runQueue(state, { suite = "android", hook, maxMinutes = 0.02, poll = 0.02 } = {}) {
+async function runQueue(state, { suite = "android", hook, maxMinutes = 0.02, poll = 0.02, selfWait = 0.05 } = {}) {
   const api = await fakeApi(state, hook);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "qa-queue-"));
   const script = path.join(dir, "queue.mjs");
@@ -229,6 +230,7 @@ async function runQueue(state, { suite = "android", hook, maxMinutes = 0.02, pol
     QA_QUEUE_POLL_SECONDS: String(poll),
     QA_QUEUE_SETTLE_SECONDS: "0",
     QA_QUEUE_MAX_MINUTES: String(maxMinutes),
+    QA_QUEUE_SELF_WAIT_SECONDS: String(selfWait),
   };
   try {
     return await new Promise((resolve, reject) => {
@@ -536,4 +538,32 @@ test("queue: each poll re-reads only the oldest run ahead, however long the queu
     assert.equal(count(new RegExp(`^/repos/o/r/actions/runs/${id}$`)), 0, `run ${id} is never re-read while 461 holds`);
     assert.equal(count(new RegExp(`^/repos/o/r/actions/runs/${id}/jobs`)), 1, `run ${id}'s jobs are read once, in the listing`);
   }
+});
+
+test("queue: its own job still reads as queued for a moment, so it reads again and passes (run 46100181130)", async () => {
+  for (const suite of ["android", "ios"]) {
+    const state = baseState(suite);
+    const real = state.jobs[SELF][1];
+    state.jobs[SELF][1] = job(`queue-${suite}`, "queued", null, 5001);
+    let reads = 0;
+    const result = await runQueue(state, {
+      suite,
+      selfWait: 30,
+      hook: (pathname) => {
+        if (pathname.endsWith(`/runs/${SELF}/jobs`) && ++reads === 2) state.jobs[SELF][1] = real;
+        return null;
+      },
+    });
+    assert.equal(result.code, 0, result.out);
+    assert.ok(reads >= 2, `read its own jobs ${reads} times`);
+    assert.match(result.summary, new RegExp(`No earlier run held the ${suite} suite's QA accounts`));
+  }
+});
+
+test("queue: its own job never starts within the wait, so it still fails as missing", async () => {
+  const state = baseState();
+  state.jobs[SELF][1] = job("queue-android", "queued", null, 5001);
+  const result = await runQueue(state, { selfWait: 0.05 });
+  assert.notEqual(result.code, 0, result.out);
+  assert.match(result.out, /this run has no started queue-android job/);
 });
