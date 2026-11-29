@@ -917,10 +917,16 @@ function CheckinScreenInner({
       setOffline(false);
     } catch (err) {
       reportError("checkin.submit", err);
-      if (err instanceof ApiClientError) {
-        // The API's own curated message, never a guess about the cause.
-        setError(userFacingMessage(err));
+      if (err instanceof ApiClientError && err.code === "CHECKIN_ALREADY_SUBMITTED") {
+        // The server already holds this check-in (an earlier send got through),
+        // so it is sent: the done step tells the truth.
+        setOffline(false);
         setStep("done");
+      } else if (err instanceof ApiClientError) {
+        // The server refused it: the API's own curated message, and the form
+        // stays open so the trainee can fix it and send again. Never "Sent" for
+        // a check-in the server did not accept (TR-14e).
+        setError(userFacingMessage(err));
       } else if (isNetworkFailure(err)) {
         setOffline(true);
         setStep("done");

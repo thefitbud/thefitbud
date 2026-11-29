@@ -4,7 +4,7 @@
  * four 1-5 ratings. DOM-shaped harness (react-native-web + happy-dom): proves
  * copy, labels and values, not layout; the visual check is the authority there.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkinFormVersionSchema,
   checkinSchema,
@@ -16,6 +16,7 @@ import {
   lastValuesByType,
   measureProblem,
 } from "./checkin/MeasureRow";
+import { ApiClientError } from "@fitbud/api-client";
 import { enqueueAndPush } from "../sync/actions";
 
 const RELATIONSHIP_ID = "1b65e3ad-84cf-4fe1-a546-0d62656c2c79";
@@ -195,5 +196,59 @@ describe("CheckinScreen measurements", () => {
       .mock.calls.map(([, op]) => op as unknown as { operation: string; payload: { body: { answers: unknown } } })
       .find((op) => op.operation === "checkin.submit");
     expect(submit?.payload.body.answers).toEqual({ fieldAnswers: { waist: 93.5, energy: 4 } });
+  });
+});
+
+describe("a send the server refuses (TR-14e)", () => {
+  afterEach(() => {
+    vi.mocked(enqueueAndPush).mockImplementation(async () => ({}) as Awaited<ReturnType<typeof enqueueAndPush>>);
+  });
+
+  /** Refuse only the submit; the draft saves before it succeed as usual. */
+  function refuseSubmit(error: ApiClientError) {
+    vi.mocked(enqueueAndPush).mockImplementation(async (_sync, op) => {
+      if ((op as { operation: string }).operation === "checkin.submit") throw error;
+      return {} as Awaited<ReturnType<typeof enqueueAndPush>>;
+    });
+  }
+
+  async function fillAndSend() {
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    const waist = await screen.findByLabelText("Waist, cm");
+    fireEvent.change(waist, { target: { value: "93.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Energy 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send to Rahul" }));
+  }
+
+  it("keeps the form open with the API's message and never says Sent", async () => {
+    refuseSubmit(
+      new ApiClientError({
+        code: "CHECKIN_ANSWERS_INCOMPLETE",
+        message: "Answer the required questions before sending.",
+        requestId: "req-1",
+        status: 422,
+      }),
+    );
+    await fillAndSend();
+    expect(await screen.findByText("Answer the required questions before sending.")).toBeTruthy();
+    // Still on the review step, with the send button to try again.
+    expect(screen.getByRole("button", { name: "Send to Rahul" })).toBeTruthy();
+    expect(screen.queryByText(/Sent to/)).toBeNull();
+  });
+
+  it("shows the done step when the server already holds this check-in", async () => {
+    refuseSubmit(
+      new ApiClientError({
+        code: "CHECKIN_ALREADY_SUBMITTED",
+        message: "This check-in was already sent.",
+        requestId: "req-2",
+        status: 409,
+      }),
+    );
+    await fillAndSend();
+    expect(await screen.findByText(/Sent to/)).toBeTruthy();
   });
 });
