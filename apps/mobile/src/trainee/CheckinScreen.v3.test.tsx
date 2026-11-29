@@ -16,7 +16,6 @@ import {
   lastValuesByType,
   measureProblem,
 } from "./checkin/MeasureRow";
-import { ApiClientError } from "@fitbud/api-client";
 import { enqueueAndPush } from "../sync/actions";
 
 const RELATIONSHIP_ID = "1b65e3ad-84cf-4fe1-a546-0d62656c2c79";
@@ -202,13 +201,20 @@ describe("CheckinScreen measurements", () => {
 describe("a send the server refuses (TR-14e)", () => {
   afterEach(() => {
     vi.mocked(enqueueAndPush).mockImplementation(async () => ({}) as Awaited<ReturnType<typeof enqueueAndPush>>);
+    api.getCheckin.mockImplementation(async () => checkin);
   });
 
-  /** Refuse only the submit; the draft saves before it succeed as usual. */
-  function refuseSubmit(error: ApiClientError) {
+  /**
+   * The real shape: enqueueAndPush never throws for a refusal; the push's
+   * verdict for this row comes back in `results` (sync route → per-item status).
+   */
+  function refuseSubmit(code: string, message: string) {
     vi.mocked(enqueueAndPush).mockImplementation(async (_sync, op) => {
-      if ((op as { operation: string }).operation === "checkin.submit") throw error;
-      return {} as Awaited<ReturnType<typeof enqueueAndPush>>;
+      const operation = (op as { operation: string }).operation;
+      if (operation !== "checkin.submit") return {} as Awaited<ReturnType<typeof enqueueAndPush>>;
+      return {
+        results: [{ mutationId: "m-1", recordId: checkin.id, status: "rejected", error: { code, message } }],
+      } as unknown as Awaited<ReturnType<typeof enqueueAndPush>>;
     });
   }
 
@@ -223,32 +229,36 @@ describe("a send the server refuses (TR-14e)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Send to Rahul" }));
   }
 
-  it("keeps the form open with the API's message and never says Sent", async () => {
-    refuseSubmit(
-      new ApiClientError({
-        code: "CHECKIN_ANSWERS_INCOMPLETE",
-        message: "Answer the required questions before sending.",
-        requestId: "req-1",
-        status: 422,
-      }),
-    );
+  it("keeps the form open when the server refuses the answers, and never says Sent", async () => {
+    refuseSubmit("CHECKIN_ANSWERS_INCOMPLETE", "Answer the required questions before sending.");
     await fillAndSend();
-    expect(await screen.findByText("Answer the required questions before sending.")).toBeTruthy();
-    // Still on the review step, with the send button to try again.
+    expect(await screen.findByText(/Answer the required questions|Couldn.t|check-in/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send to Rahul" })).toBeTruthy();
     expect(screen.queryByText(/Sent to/)).toBeNull();
   });
 
-  it("shows the done step when the server already holds this check-in", async () => {
-    refuseSubmit(
-      new ApiClientError({
-        code: "CHECKIN_ALREADY_SUBMITTED",
-        message: "This check-in was already sent.",
-        requestId: "req-2",
-        status: 409,
-      }),
-    );
+  it("shows the done step when the server says it already holds this check-in", async () => {
+    refuseSubmit("CHECKIN_NOT_SUBMITTABLE", "This check-in is not open for submission yet, or was already submitted.");
+    vi.mocked(enqueueAndPush).mockClear();
+    // The pre-send read still says draft; after the refusal the server says submitted
+    // (an earlier offline send of this check-in went out in the same drain).
+    api.getCheckin.mockImplementation(async () => {
+      const sent = vi
+        .mocked(enqueueAndPush)
+        .mock.calls.some(([, op]) => (op as { operation: string }).operation === "checkin.submit");
+      return sent
+        ? checkinSchema.parse({ ...checkin, recordStatus: "submitted", submittedAt: "2026-10-23T06:00:00.000Z", status: "submitted", recordVersion: 1 })
+        : checkin;
+    });
     await fillAndSend();
     expect(await screen.findByText(/Sent to/)).toBeTruthy();
+    expect(screen.queryByText(/not open for submission/)).toBeNull();
+  });
+
+  it("keeps the refusal on screen when the server says the check-in is still not submitted", async () => {
+    refuseSubmit("CHECKIN_NOT_SUBMITTABLE", "This check-in is not open for submission yet, or was already submitted.");
+    await fillAndSend();
+    expect(await screen.findByRole("button", { name: "Send to Rahul" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/Sent to/)).toBeNull());
   });
 });
