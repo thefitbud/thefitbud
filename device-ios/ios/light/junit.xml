@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - E2EFD03C-4F70-4674-A873-1F2D58EABEE1" tests="13" failures="1" time="1811.948" timestamp="2026-11-29T22:41:48">
+    <testcase id="Role select is skipped for single-role accounts" name="Role select is skipped for single-role accounts" classname="Role select is skipped for single-role accounts" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/auth/role-select.yaml" time="195.021" timestamp="2026-11-29T22:41:48" status="SUCCESS">
+      <properties>
+        <property name="tags" value="auth, trainer, trainee, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Sign in with a code" name="Sign in with a code" classname="Sign in with a code" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/auth/sign-in-code.yaml" time="90.915" timestamp="2026-11-29T22:45:03" status="SUCCESS">
+      <properties>
+        <property name="tags" value="auth, trainee, smoke, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Sign in with a password" name="Sign in with a password" classname="Sign in with a password" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/auth/sign-in-password.yaml" time="98.568" timestamp="2026-11-29T22:46:34" status="SUCCESS">
+      <properties>
+        <property name="tags" value="auth, trainer, smoke, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Trainee sends a check-in" name="Trainee sends a check-in" classname="Trainee sends a check-in" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainee/checkin.yaml" time="135.168" timestamp="2026-11-29T22:48:13" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainee, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Trainee logs meals" name="Trainee logs meals" classname="Trainee logs meals" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainee/meal-log.yaml" time="94.093" timestamp="2026-11-29T22:50:28" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainee, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Trainee Progress" name="Trainee Progress" classname="Trainee Progress" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainee/progress.yaml" time="93.76" timestamp="2026-11-29T22:52:02" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainee, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Trainee settings and sign out" name="Trainee settings and sign out" classname="Trainee settings and sign out" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainee/settings.yaml" time="146.469" timestamp="2026-11-29T22:53:36" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainee, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Trainee Today" name="Trainee Today" classname="Trainee Today" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainee/today.yaml" time="104.525" timestamp="2026-11-29T22:56:03" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainee, smoke, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Trainee logs a workout" name="Trainee logs a workout" classname="Trainee logs a workout" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainee/workout-log.yaml" time="274.574" timestamp="2026-11-29T22:57:47" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainee, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Trainer Attention and exception" name="Trainer Attention and exception" classname="Trainer Attention and exception" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainer/attention.yaml" time="120.109" timestamp="2026-11-29T23:02:22" status="ERROR">
+      <properties>
+        <property name="tags" value="trainer, full"/>
+      </properties>
+      <failure>Assertion is false: "Resolve.*" is not visible</failure>
+    </testcase>
+    <testcase id="Trainer reviews a check-in" name="Trainer reviews a check-in" classname="Trainer reviews a check-in" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainer/checkin-review.yaml" time="162.802" timestamp="2026-11-29T23:04:22" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainer, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Trainer Clients" name="Trainer Clients" classname="Trainer Clients" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainer/clients.yaml" time="137.068" timestamp="2026-11-29T23:07:05" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainer, smoke, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Trainer note and More" name="Trainer note and More" classname="Trainer note and More" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainer/notes-more.yaml" time="157.935" timestamp="2026-11-29T23:09:22" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainer, full"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>
