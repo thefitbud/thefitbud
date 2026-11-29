@@ -362,7 +362,7 @@ test("the real launch selection is the two launch smoke flows, and the sign-in w
   assert.match(signIn, /eraseText: 80/);
   assert.match(signIn, /assertVisible: "\$\{SIGN_IN_EMAIL\}"/);
   assert.doesNotMatch(signIn, /assertVisible: "\$\{SIGN_IN_EMAIL\}\.\*"/);
-  // Password filled assert (secureTextEntry): "Password, entered" + one retype
+  // Password filled assert (secureTextEntry): "Password, entered", asserted (no retype)
   // (FitBud #484 iOS dark TR-10b: email filled, password empty).
   assert.match(signIn, /id: "sign-in-password"/);
   assert.match(signIn, /assertVisible: "Password, entered"/);
