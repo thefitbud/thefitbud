@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { brokenImageCount } from "./helpers/images-settled";
 
 test("W13-1 design system sheet uses navy primary and the 12px floor", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -8,13 +9,12 @@ test("W13-1 design system sheet uses navy primary and the 12px floor", async ({ 
   await expect(primary).toBeVisible();
   const bg = await primary.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(bg).toBe("rgb(26, 18, 72)");
-  const problems = await page.evaluate(() => {
+  // Wait for images to settle first (Z14-55): a still-downloading thumbnail is not broken.
+  const brokenImages = await brokenImageCount(page);
+  const problems = await page.evaluate((brokenImages) => {
     const small: string[] = [];
     const clip: string[] = [];
-    let broken = 0;
-    document.querySelectorAll("img").forEach((img) => {
-      if (!img.complete || img.naturalWidth === 0) broken += 1;
-    });
+    const broken = brokenImages;
     document.querySelectorAll("body *").forEach((el) => {
       const text = [...el.childNodes]
         .filter((node) => node.nodeType === 3 && node.textContent?.trim())
@@ -35,7 +35,7 @@ test("W13-1 design system sheet uses navy primary and the 12px floor", async ({ 
       }
     });
     return { small, clip, broken };
-  });
+  }, brokenImages);
   expect(problems.broken).toBe(0);
   expect(problems.small).toEqual([]);
   expect(problems.clip).toEqual([]);

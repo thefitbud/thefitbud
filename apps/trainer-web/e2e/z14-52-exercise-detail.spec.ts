@@ -8,6 +8,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { API, apiToken, signIn } from "./support/session";
+import { brokenImageCount } from "./helpers/images-settled";
 
 const OUT = path.resolve("qa-captures/z14-52");
 const GOBLET = "Dumbbell Goblet Squat";
@@ -57,15 +58,12 @@ async function ownTemplate(prefer: string): Promise<Template> {
 
 /** The W13 text checks. A lazy image below the fold has not started, so only visible ones count. */
 async function textProblems(page: Page) {
-  return page.evaluate(() => {
+  // Wait for images to settle first (Z14-55): a still-downloading thumbnail is not broken.
+  const brokenImages = await brokenImageCount(page, 10_000, { visibleOnly: true });
+  return page.evaluate((brokenImages) => {
     const small: string[] = [];
     const clip: string[] = [];
-    let broken = 0;
-    document.querySelectorAll("img").forEach((img) => {
-      const box = img.getBoundingClientRect();
-      const visible = box.bottom > 0 && box.top < window.innerHeight && box.width > 0;
-      if (visible && (!img.complete || img.naturalWidth === 0)) broken += 1;
-    });
+    const broken = brokenImages;
     document.querySelectorAll("body *").forEach((el) => {
       const text = [...el.childNodes]
         .filter((node) => node.nodeType === 3 && node.textContent?.trim())
@@ -90,7 +88,7 @@ async function textProblems(page: Page) {
       }
     });
     return { small, clip, broken };
-  });
+  }, brokenImages);
 }
 
 async function drawingsLoaded(page: Page, scope: string) {
