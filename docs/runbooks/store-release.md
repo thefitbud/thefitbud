@@ -96,3 +96,5 @@ Build first. Submit only after each build is finished on expo.dev. `--latest` su
 ## After submission
 
 Store screenshots, marketing text and the tester invites are Firoz's (W13). This runbook stops at a build accepted for TestFlight external review and a build sitting on the Play closed track.
+
+See also: [`mobile-bug-and-release.md`](mobile-bug-and-release.md) for the mobile bug intake template, the regression rule and the release-candidate checklist.
