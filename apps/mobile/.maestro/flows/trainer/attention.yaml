@@ -110,12 +110,25 @@ tags:
     commands:
       - tapOn:
           id: "exception-noted"
+      # Noted moves the actions down under its state line; tapping Resolve while
+      # that settles missed the button on iOS (device run 46291324388).
       - extendedWaitUntil:
-          visible:
-            id: "exception-resolve"
+          visible: "Noted( by you)?.* still open"
           timeout: 20000
+      - waitForAnimationToEnd:
+          timeout: 3000
 - tapOn:
     id: "exception-resolve"
+- extendedWaitUntil:
+    visible: "Note \\(only you\\)"
+    timeout: 10000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Note \\(only you\\)"
+    commands:
+      - tapOn:
+          id: "exception-resolve"
 - extendedWaitUntil:
     visible: "Note \\(only you\\)"
     timeout: 10000
