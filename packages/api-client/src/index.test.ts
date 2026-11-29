@@ -29,6 +29,7 @@ describe("FitBudApiClient", () => {
         return new Response(
           JSON.stringify({
             data: {
+              description: "A compound strength exercise using dumbbells.",
               item: {
                 id,
                 ownership: "global",

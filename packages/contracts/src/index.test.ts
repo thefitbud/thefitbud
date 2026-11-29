@@ -769,6 +769,7 @@ describe("contracts", () => {
     // Z14-51: detail response shape.
     const detail = exerciseLibraryDetailResponseSchema.parse({
       item: withMedia,
+      description: "A compound strength exercise using dumbbells.",
       steps: ["Stand tall."],
       cues: [],
       mistakes: [],
@@ -779,6 +780,14 @@ describe("contracts", () => {
       },
     });
     expect(detail.related.easier[0]!.thumbnailUrl).toBeNull();
+    expect(detail.description).toBe("A compound strength exercise using dumbbells.");
+    expect(
+      exerciseLibraryDetailResponseSchema.parse({ ...detail, description: null })
+        .description,
+    ).toBeNull();
+    expect(() =>
+      exerciseLibraryDetailResponseSchema.parse({ ...detail, description: undefined }),
+    ).toThrow();
     expect(() =>
       exerciseLibraryDetailResponseSchema.parse({
         item: withMedia,
