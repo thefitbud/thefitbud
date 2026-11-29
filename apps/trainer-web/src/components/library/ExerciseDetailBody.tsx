@@ -212,6 +212,32 @@ function BulletCard({ id, title, items, className }: { id: string; title: string
 }
 
 /**
+ * About text (D-W14-55): the real description when there is one, otherwise the
+ * exercise's own instructions, unless those are just the numbered steps again
+ * (the steps section already shows them). The duplicate check is strict: after
+ * trimming, instructions start with "1. " + the first step, or equal the steps joined.
+ */
+function aboutText(detail: ExerciseLibraryDetailResponse): string | null {
+  const description = detail.description?.trim();
+  if (description) return description;
+  const instructions = detail.item.instructions?.trim();
+  if (!instructions) return null;
+  const [first] = detail.steps;
+  if (first !== undefined) {
+    const numbered = detail.steps.map((step, i) => `${i + 1}. ${step}`);
+    const startsWithSteps = instructions.startsWith(`1. ${first.trim()}`);
+    const sameAsSteps = [
+      detail.steps.join(" "),
+      detail.steps.join("\n"),
+      numbered.join(" "),
+      numbered.join("\n"),
+    ].some((joined) => joined.trim() === instructions);
+    if (startsWithSteps || sameAsSteps) return null;
+  }
+  return instructions;
+}
+
+/**
  * `layout="page"`: main column plus a 360 px rail (drops under the main column at 1180 and below).
  * `layout="panel"`: one column for the 540 px builder panel. `onOpenRelated` swaps related links
  * for buttons so the panel can switch exercise without leaving the builder.
@@ -227,11 +253,7 @@ export function ExerciseDetailBody({
 }) {
   const { item, steps, cues, mistakes, related } = detail;
   const groups = RELATED_GROUPS.filter((group) => related[group.key].length > 0);
-  // Some seed descriptions repeat the numbered steps; the steps section already shows them.
-  const about =
-    item.instructions && !(steps.length > 0 && item.instructions.includes(steps[0] ?? "\u0000"))
-      ? item.instructions
-      : null;
+  const about = aboutText(detail);
   const hasCuesOrMistakes = cues.length > 0 || mistakes.length > 0;
   return (
     <div className={`exd-body is-${layout}`} data-testid="exercise-detail-body">
