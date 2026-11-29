@@ -370,7 +370,7 @@ test("the real launch selection is the two launch smoke flows, and the sign-in w
   // no placeholder-text taps or blind retypes (Android flake, PR "Android
   // password sign-in types the email reliably").
   assert.match(signIn, /tapOn:\n\s+id: "sign-in-identifier"/);
-  assert.match(signIn, /id: "sign-in-identifier"\n\s+focused: true/);
+  assert.match(signIn, /platform: Android\n\s+commands:\n\s+- extendedWaitUntil:\n\s+visible:\n\s+id: "sign-in-identifier"\n\s+focused: true/, "the focus wait is Android-only (iOS does not report focused)");
   assert.match(signIn, /copyTextFrom:\n\s+id: "sign-in-identifier"/);
   assert.doesNotMatch(signIn, /tapOn: "you@example\.com or 9876543210"/);
   assert.equal((signIn.match(/inputText: \$\{SIGN_IN_EMAIL\}/g) ?? []).length, 1, "the email is typed once");
