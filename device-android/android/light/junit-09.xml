@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="62.905" timestamp="2026-11-29T18:32:22">
+    <testcase id="Launch smoke, trainer Attention loads" name="Launch smoke, trainer Attention loads" classname="Launch smoke, trainer Attention loads" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/launch/2-trainer-attention.yaml" time="62.883" timestamp="2026-11-29T18:32:22" status="ERROR">
+      <properties>
+        <property name="tags" value="device, launch, trainer"/>
+      </properties>
+      <failure>Assertion is false: "Sign in with a code instead" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

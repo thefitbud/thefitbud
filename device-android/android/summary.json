@@ -1,0 +1,433 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 4 of 9 flows wrote no JUnit report",
+    "light: 5 of 5 flows failed",
+    "light: journey F01 failed: flow F01-intake.yaml (failed (exit 1)); server state read through the API (GET /onboarding/relationships/b7ba999e-6dd2-4d4f-9e45-517dcfe4db2a -> 404 ONBOARDING_NOT_FOUND)",
+    "light: journey F10 failed: flow F10-1-online.yaml (failed (exit 1)); flow F10-2-offline.yaml (skipped: an earlier step of journey F10 failed); flow F10-3-reconnect.yaml (skipped: an earlier step of journey F10 failed)",
+    "light: journey F11 failed: flow F11-1-trainee-sends.yaml (failed (exit 1)); flow F11-2-trainer-reviews.yaml (skipped: an earlier step of journey F11 failed); flow F11-3-trainee-sees-review.yaml (skipped: an earlier step of journey F11 failed)"
+  ],
+  "flows": [
+    "device/journeys/F01-intake.yaml",
+    "device/journeys/F10-1-online.yaml",
+    "device/journeys/F10-2-offline.yaml",
+    "device/journeys/F10-3-reconnect.yaml",
+    "device/journeys/F11-1-trainee-sends.yaml",
+    "device/journeys/F11-2-trainer-reviews.yaml",
+    "device/journeys/F11-3-trainee-sees-review.yaml",
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 5,
+      "passed": 0,
+      "failed": 5,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review",
+          "message": "Assertion is false: \"Sign in with a code instead\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Journey F10 part 1 (online), a fresh client signs in and loads the screens used offline",
+          "message": "Assertion is false: \"Sign in with a code instead\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Journey F11 part 1 (trainee), send this run's weekly check-in",
+          "message": "Assertion is false: \"Sign in with a code instead\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Launch smoke, trainee Today loads",
+          "message": "Assertion is false: \"Sign in with a code instead\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Launch smoke, trainer Attention loads",
+          "message": "Assertion is false: \"Sign in with a code instead\" is visible",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": "4 of 9 flows wrote no JUnit report",
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Journey F10 part 1 (online), a fresh client signs in and loads the screens used offline",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Journey F11 part 1 (trainee), send this run's weekly check-in",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Launch smoke, trainee Today loads",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Launch smoke, trainer Attention loads",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 8s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 8s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "cache-hit in 52 s",
+      "mode": "cache-hit",
+      "seconds": 52,
+      "cacheKey": "device-native-android-5c739ca4d641f6d9b81e09bb4b50b18ed31236df"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.463 (2), dark — (0)",
+      "light": 0.463,
+      "dark": null,
+      "count": {
+        "light": 2,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "step-004-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.463
+        },
+        {
+          "file": "step-007-assertCondition-Sign_in_with_a_code_inst-light-android.png",
+          "theme": "light",
+          "luma": 0.463
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ],
+  "journeys": {
+    "expected": [
+      {
+        "id": "F01",
+        "title": "F01 intake: fresh invite → intake saved in progress → submitted → waiting for review",
+        "flows": [
+          "device/journeys/F01-intake.yaml"
+        ]
+      },
+      {
+        "id": "F10",
+        "title": "F10 offline logging: exact weight and waist logged offline, app killed, reconnect → saved once",
+        "flows": [
+          "device/journeys/F10-1-online.yaml",
+          "device/journeys/F10-2-offline.yaml",
+          "device/journeys/F10-3-reconnect.yaml"
+        ]
+      },
+      {
+        "id": "F11",
+        "title": "F11 weekly check-in: trainee sends → trainer reviews that one → trainee sees it reviewed",
+        "flows": [
+          "device/journeys/F11-1-trainee-sends.yaml",
+          "device/journeys/F11-2-trainer-reviews.yaml",
+          "device/journeys/F11-3-trainee-sees-review.yaml"
+        ]
+      }
+    ],
+    "themes": [
+      {
+        "theme": "light",
+        "expected": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "executed": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "results": [
+          {
+            "id": "F01",
+            "status": "fail",
+            "failed": [
+              "flow F01-intake.yaml (failed (exit 1))",
+              "server state read through the API (GET /onboarding/relationships/b7ba999e-6dd2-4d4f-9e45-517dcfe4db2a -> 404 ONBOARDING_NOT_FOUND)"
+            ],
+            "fixture": {
+              "client": "Veer Bfebew",
+              "email": "jf01.5sr58j.mx267fai@demo.fitbud.test",
+              "relationshipId": "b7ba999e-6dd2-4d4f-9e45-517dcfe4db2a",
+              "code": "5SR58J",
+              "expected": {
+                "whatChanged": "Back after a break 5SR58J",
+                "weightKg": 63.5,
+                "newInjuries": "Left knee twinge 5SR58J",
+                "daysPerWeek": 4,
+                "goalNow": "strength",
+                "goalLabel": "Get stronger"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F01-intake.yaml",
+                "exit": 1
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F01-intake.yaml",
+                "ok": false,
+                "detail": "failed (exit 1)"
+              },
+              {
+                "name": "server state read through the API",
+                "ok": false,
+                "detail": "GET /onboarding/relationships/b7ba999e-6dd2-4d4f-9e45-517dcfe4db2a -> 404 ONBOARDING_NOT_FOUND"
+              }
+            ]
+          },
+          {
+            "id": "F10",
+            "status": "fail",
+            "failed": [
+              "flow F10-1-online.yaml (failed (exit 1))",
+              "flow F10-2-offline.yaml (skipped: an earlier step of journey F10 failed)",
+              "flow F10-3-reconnect.yaml (skipped: an earlier step of journey F10 failed)",
+              "weight 85.4 kg saved exactly once on Mira Ijphnm (not on the server)",
+              "the client's own read shows the same weight once (0 on the client's read)",
+              "waist 87.5 cm saved exactly once on Mira Ijphnm (not on the server)",
+              "the client's own read shows the same waist once (0 on the client's read)",
+              "API reachable from the device before (no probe recorded)",
+              "API unreachable from the device offline start (no probe recorded)",
+              "API unreachable from the device offline end (no probe recorded)",
+              "API reachable from the device after (no probe recorded)",
+              "Android airplane mode was on while offline (airplane_mode_on=unknown)"
+            ],
+            "fixture": {
+              "client": "Mira Ijphnm",
+              "email": "jf10.vwcuaz.mx269hhc@demo.fitbud.test",
+              "relationshipId": "70ae6b4f-a394-4bae-bf31-a2bd1aa8a5c0",
+              "code": "VWCUAZ",
+              "expected": {
+                "weightKg": 85.4,
+                "waistCm": 87.5
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F10-1-online.yaml",
+                "exit": 1
+              },
+              {
+                "flow": "device/journeys/F10-2-offline.yaml",
+                "exit": 1,
+                "skipped": "an earlier step of journey F10 failed"
+              },
+              {
+                "flow": "device/journeys/F10-3-reconnect.yaml",
+                "exit": 1,
+                "skipped": "an earlier step of journey F10 failed"
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F10-1-online.yaml",
+                "ok": false,
+                "detail": "failed (exit 1)"
+              },
+              {
+                "name": "flow F10-2-offline.yaml",
+                "ok": false,
+                "detail": "skipped: an earlier step of journey F10 failed"
+              },
+              {
+                "name": "flow F10-3-reconnect.yaml",
+                "ok": false,
+                "detail": "skipped: an earlier step of journey F10 failed"
+              },
+              {
+                "name": "weight 85.4 kg saved exactly once on Mira Ijphnm",
+                "ok": false,
+                "detail": "not on the server"
+              },
+              {
+                "name": "the client's own read shows the same weight once",
+                "ok": false,
+                "detail": "0 on the client's read"
+              },
+              {
+                "name": "waist 87.5 cm saved exactly once on Mira Ijphnm",
+                "ok": false,
+                "detail": "not on the server"
+              },
+              {
+                "name": "the client's own read shows the same waist once",
+                "ok": false,
+                "detail": "0 on the client's read"
+              },
+              {
+                "name": "nothing else was saved on this fresh relationship",
+                "ok": true,
+                "detail": ""
+              },
+              {
+                "name": "API reachable from the device before",
+                "ok": false,
+                "detail": "no probe recorded"
+              },
+              {
+                "name": "API unreachable from the device offline start",
+                "ok": false,
+                "detail": "no probe recorded"
+              },
+              {
+                "name": "API unreachable from the device offline end",
+                "ok": false,
+                "detail": "no probe recorded"
+              },
+              {
+                "name": "API reachable from the device after",
+                "ok": false,
+                "detail": "no probe recorded"
+              },
+              {
+                "name": "Android airplane mode was on while offline",
+                "ok": false,
+                "detail": "airplane_mode_on=unknown"
+              }
+            ]
+          },
+          {
+            "id": "F11",
+            "status": "fail",
+            "failed": [
+              "flow F11-1-trainee-sends.yaml (failed (exit 1))",
+              "flow F11-2-trainer-reviews.yaml (skipped: an earlier step of journey F11 failed)",
+              "flow F11-3-trainee-sees-review.yaml (skipped: an earlier step of journey F11 failed)",
+              "its status is reviewed (status due)",
+              "the client's answer carries this run's marker (marker not in the answers)",
+              "the coach's review holds the reply (notes null)",
+              "exactly one check-in on the relationship carries the marker (0 found)",
+              "the client's own read shows it reviewed, with the reply (status due)"
+            ],
+            "fixture": {
+              "client": "Ira Yukfrr",
+              "email": "jf11.2hxsee.mx26bcnx@demo.fitbud.test",
+              "relationshipId": "113fb25a-5f9a-481c-aa85-5bfc5f57dbad",
+              "code": "2HXSEE",
+              "expected": {
+                "wellbeing": "Good week 2HXSEE",
+                "reply": "Nice work 2HXSEE",
+                "dateLabel": "Sun 29 Nov"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F11-1-trainee-sends.yaml",
+                "exit": 1
+              },
+              {
+                "flow": "device/journeys/F11-2-trainer-reviews.yaml",
+                "exit": 1,
+                "skipped": "an earlier step of journey F11 failed"
+              },
+              {
+                "flow": "device/journeys/F11-3-trainee-sees-review.yaml",
+                "exit": 1,
+                "skipped": "an earlier step of journey F11 failed"
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F11-1-trainee-sends.yaml",
+                "ok": false,
+                "detail": "failed (exit 1)"
+              },
+              {
+                "name": "flow F11-2-trainer-reviews.yaml",
+                "ok": false,
+                "detail": "skipped: an earlier step of journey F11 failed"
+              },
+              {
+                "name": "flow F11-3-trainee-sees-review.yaml",
+                "ok": false,
+                "detail": "skipped: an earlier step of journey F11 failed"
+              },
+              {
+                "name": "the check-in is the one scheduled for this run",
+                "ok": true,
+                "detail": "id 9b6e1986-1ba0-485c-992d-3c62781e2173"
+              },
+              {
+                "name": "its status is reviewed",
+                "ok": false,
+                "detail": "status due"
+              },
+              {
+                "name": "the client's answer carries this run's marker",
+                "ok": false,
+                "detail": "marker not in the answers"
+              },
+              {
+                "name": "the coach's review holds the reply",
+                "ok": false,
+                "detail": "notes null"
+              },
+              {
+                "name": "exactly one check-in on the relationship carries the marker",
+                "ok": false,
+                "detail": "0 found"
+              },
+              {
+                "name": "the client's own read shows it reviewed, with the reply",
+                "ok": false,
+                "detail": "status due"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "reasons": [
+      "light: journey F01 failed: flow F01-intake.yaml (failed (exit 1)); server state read through the API (GET /onboarding/relationships/b7ba999e-6dd2-4d4f-9e45-517dcfe4db2a -> 404 ONBOARDING_NOT_FOUND)",
+      "light: journey F10 failed: flow F10-1-online.yaml (failed (exit 1)); flow F10-2-offline.yaml (skipped: an earlier step of journey F10 failed); flow F10-3-reconnect.yaml (skipped: an earlier step of journey F10 failed)",
+      "light: journey F11 failed: flow F11-1-trainee-sends.yaml (failed (exit 1)); flow F11-2-trainer-reviews.yaml (skipped: an earlier step of journey F11 failed); flow F11-3-trainee-sees-review.yaml (skipped: an earlier step of journey F11 failed)"
+    ]
+  }
+}
