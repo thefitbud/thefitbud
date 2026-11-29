@@ -48,6 +48,13 @@ export default defineConfig({
           environment: "happy-dom",
           include: ["src/**/*.test.tsx"],
           setupFiles: [failOnConsole, "src/test/render.tsx"],
+          // A whole screen rendered through react-native-web in happy-dom is
+          // CPU-bound: on a loaded 2-core CI runner the same file runs 5-7x
+          // slower than locally, and list screens (30-75 rows) went past the
+          // 5 s default with every assertion passing (CI run 46258347470).
+          // This is a time budget, not a condition: `waitFor` keeps its own
+          // 1 s default, and a test that hangs still fails.
+          testTimeout: 20_000,
         },
       },
     ],

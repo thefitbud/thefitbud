@@ -60,6 +60,22 @@ function endReached() {
   fireEvent.click(screen.getByTestId("list-end"));
 }
 
+/**
+ * The paging footer's retry, once it shows: a button named "Couldn't load
+ * more. Try again". Found by its test id, then its role and accessible name
+ * are checked within the footer row only. A screen-wide `findByRole` scores
+ * every element of the 30-row list on each poll; on a loaded 2-core CI runner
+ * that alone pushed "a failed page shows an inline retry" past the 5 s test
+ * timeout (CI run 46258347470, attempt 1).
+ */
+async function findRetry() {
+  const footer = await screen.findByTestId("paged-footer-retry");
+  expect(
+    within(footer.parentElement!).getByRole("button", { name: "Couldn't load more. Try again" }),
+  ).toBe(footer);
+  return footer;
+}
+
 // ---------------------------------------------------------------- Clients --
 
 const ROSTER = Array.from({ length: 78 }, (_, i) => {
@@ -184,7 +200,7 @@ describe("Clients pages by scrolling", () => {
       Object.assign(new Error("HTTP 500 boom"), { status: 500 }),
     );
     endReached();
-    const retry = await screen.findByRole("button", { name: "Couldn't load more. Try again" });
+    const retry = await findRetry();
     expect(shownNames()).toHaveLength(30);
     // Friendly copy only: no status, no raw message.
     expect(screen.queryByText(/500|boom/)).toBeNull();
@@ -283,7 +299,7 @@ describe("Activity pages by scrolling", () => {
     await waitFor(() => expect(screen.getAllByText(/Meal number \d+/)).toHaveLength(30));
 
     endReached();
-    fireEvent.click(await screen.findByRole("button", { name: "Couldn't load more. Try again" }));
+    fireEvent.click(await findRetry());
     await waitFor(() => expect(screen.getAllByText(/Meal number \d+/)).toHaveLength(35));
     expect(screen.queryByText(/503/)).toBeNull();
   });
@@ -402,7 +418,7 @@ describe("Check-ins page by scrolling, per segment", () => {
 
     endpoint.mockRejectedValueOnce(Object.assign(new Error("HTTP 500"), { status: 500 }));
     endReached();
-    fireEvent.click(await screen.findByRole("button", { name: "Couldn't load more. Try again" }));
+    fireEvent.click(await findRetry());
     await waitFor(() => expect(traineeRows()).toHaveLength(40));
   });
 });

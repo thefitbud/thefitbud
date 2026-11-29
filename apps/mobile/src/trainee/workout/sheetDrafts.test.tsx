@@ -29,6 +29,21 @@ const OTHER = "00000000-0000-4000-8000-0000000000b2";
 const EXECUTION = "00000000-0000-4000-8000-000000000900";
 const T0 = Date.parse("2026-11-15T10:00:00.000Z");
 
+/**
+ * Lets the draft read that a mount or a sheet-open started land inside act(),
+ * so React has committed the restored text AND run its effects before the
+ * next tap. react-native-web's Pressable takes a new onPress in an effect: a
+ * waitFor on the DOM value alone can pass in the gap between commit and
+ * effects, and the tap then runs the previous render's handler (CI run
+ * 46258347470, attempt 2: "Save and share" sent nothing). Draft calls run one
+ * after another, so this read settles after the screen's own.
+ */
+async function settleDraftRead(ownerId: string) {
+  await act(async () => {
+    await sheetDrafts.read(ownerId, "workoutFeedback", EXECUTION);
+  });
+}
+
 describe("sheet drafts store", () => {
   function device() {
     const map = new Map<string, string>();
@@ -273,7 +288,8 @@ describe("the rating-and-note sheet keeps its typing (W-17c2)", () => {
     renderView(OWNER);
     // Closed sheet after the remount; reopening restores what was typed.
     openChange();
-    await waitFor(() => expect(noteInput().value).toBe("Left knee felt tight."));
+    await settleDraftRead(OWNER);
+    expect(noteInput().value).toBe("Left knee felt tight.");
     expect(screen.queryByText(/restored/i)).toBeNull();
   });
 
@@ -282,7 +298,8 @@ describe("the rating-and-note sheet keeps its typing (W-17c2)", () => {
     const onSave = vi.fn(async () => ({ kind: "saved", rpe: 9, note: "Left knee felt tight." }) as const);
     const view = renderView(OWNER, onSave);
     openChange();
-    await waitFor(() => expect(noteInput().value).toBe("Left knee felt tight."));
+    await settleDraftRead(OWNER);
+    expect(noteInput().value).toBe("Left knee felt tight.");
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(onSave).toHaveBeenCalledWith({ rpe: 9, note: "Left knee felt tight." }, expect.any(Function));
     await waitFor(async () =>
@@ -293,7 +310,8 @@ describe("the rating-and-note sheet keeps its typing (W-17c2)", () => {
     await typeAndUnmount(OWNER);
     renderView(OWNER);
     openChange();
-    await waitFor(() => expect(noteInput().value).toBe("Left knee felt tight."));
+    await settleDraftRead(OWNER);
+    expect(noteInput().value).toBe("Left knee felt tight.");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(async () =>
       expect(await sheetDrafts.read(OWNER, "workoutFeedback", EXECUTION)).toBeNull(),
@@ -304,10 +322,8 @@ describe("the rating-and-note sheet keeps its typing (W-17c2)", () => {
     await typeAndUnmount(OWNER);
     renderView(OTHER);
     openChange();
-    // Give a restore every chance to land.
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-    });
+    // The sheet's own read has answered (for this user: nothing) before we look.
+    await settleDraftRead(OTHER);
     expect(noteInput().value).toBe("");
   });
 
@@ -377,7 +393,8 @@ describe("the after-finish rating and note keep their typing (W-17a2)", () => {
       async () => ({ kind: "saved", rpe: null, note: "Shoulder clicked on the press." }) as const,
     );
     renderSummary(onSave);
-    await waitFor(() => expect(noteInput().value).toBe("Shoulder clicked on the press."));
+    await settleDraftRead(OWNER);
+    expect(noteInput().value).toBe("Shoulder clicked on the press.");
     fireEvent.click(screen.getByRole("button", { name: "Save and share with Rahul" }));
     expect(onSave).toHaveBeenCalledWith(
       { note: "Shoulder clicked on the press." },
