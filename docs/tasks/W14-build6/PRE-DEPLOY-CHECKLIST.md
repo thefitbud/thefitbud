@@ -18,6 +18,8 @@ For Firoz, who runs every deploy and build (AGENTS.md: agents never run remote o
 | Z14-50 e2e no longer depends on the seed date | #617 | Nothing (test-only) |
 | Z14-51 exercise detail API | #618 | API deploy (no migration) |
 | Z14-52 trainer-web exercise detail page + builder panel | #620 | Trainer-web deploy, after the API deploy |
+| Z14-53 exercise description in the detail API | #624 | API deploy (no migration), **before** any trainer-web deploy from a later `main` |
+| Z14-54 About shows the description | — | Trainer-web deploy, after the Z14-53 API deploy |
 
 None of these adds a database migration.
 
@@ -30,11 +32,11 @@ None of these adds a database migration.
 - [ ] Upload the exercise drawings to the staging bucket. It can be re-run safely; drop `--yes` first to print the commands and check them:
   `pnpm --filter @fitbud/api media:upload-exercises -- --target staging --yes`
 - [ ] Spot check after the trainer-web deploy: Library › Exercises shows drawings, and an exercise without a drawing shows the dumbbell. Open "Dumbbell Goblet Squat": start and end drawings, steps, cues, mistakes, and easier, harder and swap-for exercises. In a workout builder, the info button opens the same details in a side panel. On your own exercise, Edit and Archive work. On a FitBud exercise, Make my copy works.
-- [ ] Known gap, not a bug in the deploy: "About" doesn't show for FitBud exercises yet. The detail API doesn't send the description; a follow-up adds it.
+- [ ] "About" shows the exercise description once Z14-53 (API) and Z14-54 (web) are both deployed. Before that it stays hidden for FitBud exercises.
 - [ ] At the next production deploy: same upload with `--target production`.
 
-## Trainer-web deploy (W13 fixes, Z14-38, later Z14-49)
-- [ ] Deploy after the API deploy above (Z14-49 reads the new fields).
+## Trainer-web deploy (W13 fixes, Z14-38, Z14-49, Z14-52, Z14-54)
+- [ ] **Always deploy the API first, then trainer web.** From Z14-53 on, the web app requires the `description` field in the exercise detail response. A web build deployed against an older API fails to load the exercise detail page.
 - [ ] Cache headers: run the two `curl -sI` checks in `docs/qa/Z14-38/README.md`.
 - [ ] Don't rely on the review panel's "Window" row date while testing. It can show the planned day instead of the due day for meals whose window ends after midnight. This is a known follow-up and isn't fixed yet.
 
