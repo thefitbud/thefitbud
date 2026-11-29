@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - BA4C22D7-8D29-4B80-A776-5CB444A24D5E" tests="1" failures="1" time="72.0" timestamp="2026-11-29T19:14:02">
+    <testcase id="Journey F10 part 3 (online again), the logs send on their own" name="Journey F10 part 3 (online again), the logs send on their own" classname="Journey F10 part 3 (online again), the logs send on their own" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F10-3-reconnect.yaml" time="71.584" timestamp="2026-11-29T19:14:03" status="ERROR">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f10, trainee"/>
+      </properties>
+      <failure>Element not found: Id matching regex: tab-progress</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

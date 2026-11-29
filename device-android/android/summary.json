@@ -1,0 +1,509 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 2 of 9 flows wrote no JUnit report",
+    "light: 2 of 7 flows failed",
+    "light: journey F01 failed: flow F01-intake.yaml (failed (exit 1)); the trainer sees the intake as submitted (status draft); it was submitted once, with a time (submittedAt none)",
+    "light: journey F10 failed: API reachable from the device after (unreachable (adb shell nc to 10.0.2.2 (inside the emulator): nc: connect: Network is unreachable))",
+    "light: journey F11 failed: flow F11-1-trainee-sends.yaml (failed (exit 1)); flow F11-2-trainer-reviews.yaml (skipped: an earlier step of journey F11 failed); flow F11-3-trainee-sees-review.yaml (skipped: an earlier step of journey F11 failed)"
+  ],
+  "flows": [
+    "device/journeys/F01-intake.yaml",
+    "device/journeys/F10-1-online.yaml",
+    "device/journeys/F10-2-offline.yaml",
+    "device/journeys/F10-3-reconnect.yaml",
+    "device/journeys/F11-1-trainee-sends.yaml",
+    "device/journeys/F11-2-trainer-reviews.yaml",
+    "device/journeys/F11-3-trainee-sees-review.yaml",
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 7,
+      "passed": 5,
+      "failed": 2,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review",
+          "message": "Assertion is false: \"Step 1 of 2\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Journey F11 part 1 (trainee), send this run's weekly check-in",
+          "message": "Element not found: Text matching regex: Weekly check-in",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": "2 of 9 flows wrote no JUnit report",
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Journey F11 part 1 (trainee), send this run's weekly check-in",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 10s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 10s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "full in 704 s",
+      "mode": "full",
+      "seconds": 704,
+      "cacheKey": "device-native-android-5c739ca4d641f6d9b81e09bb4b50b18ed31236df"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.835 (11), dark — (0)",
+      "light": 0.835,
+      "dark": null,
+      "count": {
+        "light": 11,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "journey-F10-offline-relaunch-light-android.png",
+          "theme": "light",
+          "luma": 0.947
+        },
+        {
+          "file": "journey-F10-sent-light-android.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "journey-F10-waiting-light-android.png",
+          "theme": "light",
+          "luma": 0.941
+        },
+        {
+          "file": "launch-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.94
+        },
+        {
+          "file": "launch-trainer-attention-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-026-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-027-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-028-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.94
+        },
+        {
+          "file": "step-052-tapOnElement-Weekly_check-in-light-android.png",
+          "theme": "light",
+          "luma": 0.938
+        },
+        {
+          "file": "step-071-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.327
+        },
+        {
+          "file": "step-073-assertCondition-Step_1_of_2-light-android.png",
+          "theme": "light",
+          "luma": 0.327
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ],
+  "journeys": {
+    "expected": [
+      {
+        "id": "F01",
+        "title": "F01 intake: fresh invite → intake saved in progress → submitted → waiting for review",
+        "flows": [
+          "device/journeys/F01-intake.yaml"
+        ]
+      },
+      {
+        "id": "F10",
+        "title": "F10 offline logging: exact weight and waist logged offline, app killed, reconnect → saved once",
+        "flows": [
+          "device/journeys/F10-1-online.yaml",
+          "device/journeys/F10-2-offline.yaml",
+          "device/journeys/F10-3-reconnect.yaml"
+        ]
+      },
+      {
+        "id": "F11",
+        "title": "F11 weekly check-in: trainee sends → trainer reviews that one → trainee sees it reviewed",
+        "flows": [
+          "device/journeys/F11-1-trainee-sends.yaml",
+          "device/journeys/F11-2-trainer-reviews.yaml",
+          "device/journeys/F11-3-trainee-sees-review.yaml"
+        ]
+      }
+    ],
+    "themes": [
+      {
+        "theme": "light",
+        "expected": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "executed": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "results": [
+          {
+            "id": "F01",
+            "status": "fail",
+            "failed": [
+              "flow F01-intake.yaml (failed (exit 1))",
+              "the trainer sees the intake as submitted (status draft)",
+              "it was submitted once, with a time (submittedAt none)",
+              "training days is exactly what was typed (undefined)",
+              "main goal is exactly what was typed (undefined)",
+              "answers were saved while in progress, before the submit (response version 1)",
+              "the trainer's client list shows the client waiting for review (onboardingStatus onboarding_pending)",
+              "the client's own read agrees (submitted, same answers) (status draft, version 1)"
+            ],
+            "fixture": {
+              "client": "Asha Cywuyj",
+              "email": "jf01.p2jh2w.mx1uon0n@demo.fitbud.test",
+              "relationshipId": "111fea8c-a43c-4e45-a3fe-9100c6dcd124",
+              "code": "P2JH2W",
+              "expected": {
+                "whatChanged": "Back after a break P2JH2W",
+                "weightKg": 81.9,
+                "newInjuries": "Left knee twinge P2JH2W",
+                "daysPerWeek": 4,
+                "goalNow": "strength",
+                "goalLabel": "Get stronger"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F01-intake.yaml",
+                "exit": 1
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F01-intake.yaml",
+                "ok": false,
+                "detail": "failed (exit 1)"
+              },
+              {
+                "name": "the trainer sees the intake as submitted",
+                "ok": false,
+                "detail": "status draft"
+              },
+              {
+                "name": "it was submitted once, with a time",
+                "ok": false,
+                "detail": "submittedAt none"
+              },
+              {
+                "name": "what changed is exactly what was typed",
+                "ok": true,
+                "detail": "\"Back after a break P2JH2W\""
+              },
+              {
+                "name": "current weight is exactly what was typed",
+                "ok": true,
+                "detail": "81.9"
+              },
+              {
+                "name": "injuries is exactly what was typed",
+                "ok": true,
+                "detail": "\"Left knee twinge P2JH2W\""
+              },
+              {
+                "name": "training days is exactly what was typed",
+                "ok": false,
+                "detail": "undefined"
+              },
+              {
+                "name": "main goal is exactly what was typed",
+                "ok": false,
+                "detail": "undefined"
+              },
+              {
+                "name": "the answers belong to this client's relationship",
+                "ok": true,
+                "detail": "relationship 111fea8c-a43c-4e45-a3fe-9100c6dcd124"
+              },
+              {
+                "name": "answers were saved while in progress, before the submit",
+                "ok": false,
+                "detail": "response version 1"
+              },
+              {
+                "name": "the trainer's client list shows the client waiting for review",
+                "ok": false,
+                "detail": "onboardingStatus onboarding_pending"
+              },
+              {
+                "name": "the client's own read agrees (submitted, same answers)",
+                "ok": false,
+                "detail": "status draft, version 1"
+              }
+            ]
+          },
+          {
+            "id": "F10",
+            "status": "fail",
+            "failed": [
+              "API reachable from the device after (unreachable (adb shell nc to 10.0.2.2 (inside the emulator): nc: connect: Network is unreachable))"
+            ],
+            "fixture": {
+              "client": "Veer Zuqzhq",
+              "email": "jf10.mhdmud.mx1usrze@demo.fitbud.test",
+              "relationshipId": "d87fad99-97cc-4dd0-85a8-093c5453e24e",
+              "code": "MHDMUD",
+              "expected": {
+                "weightKg": 86.6,
+                "waistCm": 93.2
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F10-1-online.yaml",
+                "exit": 0
+              },
+              {
+                "flow": "device/journeys/F10-2-offline.yaml",
+                "exit": 0
+              },
+              {
+                "flow": "device/journeys/F10-3-reconnect.yaml",
+                "exit": 0
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F10-1-online.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "flow F10-2-offline.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "flow F10-3-reconnect.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "weight 86.6 kg saved exactly once on Veer Zuqzhq",
+                "ok": true,
+                "detail": "id 163fdbc8-09f5-47dc-a954-782e2d1ad517"
+              },
+              {
+                "name": "weight was logged by the client",
+                "ok": true,
+                "detail": "source trainee_entry"
+              },
+              {
+                "name": "the client's own read shows the same weight once",
+                "ok": true,
+                "detail": "1 on the client's read"
+              },
+              {
+                "name": "waist 93.2 cm saved exactly once on Veer Zuqzhq",
+                "ok": true,
+                "detail": "id 9590bb31-9a68-4d8f-b912-3b88f612164e"
+              },
+              {
+                "name": "waist was logged by the client",
+                "ok": true,
+                "detail": "source trainee_entry"
+              },
+              {
+                "name": "the client's own read shows the same waist once",
+                "ok": true,
+                "detail": "1 on the client's read"
+              },
+              {
+                "name": "nothing else was saved on this fresh relationship",
+                "ok": true,
+                "detail": ""
+              },
+              {
+                "name": "API reachable from the device before",
+                "ok": true,
+                "detail": "reachable (adb shell nc to 10.0.2.2 (inside the emulator): HTTP/1.1 200 OK)"
+              },
+              {
+                "name": "API unreachable from the device offline start",
+                "ok": true,
+                "detail": "unreachable (adb shell nc to 10.0.2.2 (inside the emulator): no answer)"
+              },
+              {
+                "name": "API unreachable from the device offline end",
+                "ok": true,
+                "detail": "unreachable (adb shell nc to 10.0.2.2 (inside the emulator): nc: connect: Network is unreachable)"
+              },
+              {
+                "name": "API reachable from the device after",
+                "ok": false,
+                "detail": "unreachable (adb shell nc to 10.0.2.2 (inside the emulator): nc: connect: Network is unreachable)"
+              },
+              {
+                "name": "Android airplane mode was on while offline",
+                "ok": true,
+                "detail": "airplane_mode_on=1"
+              },
+              {
+                "name": "weight reached the server only after the device was back online",
+                "ok": true,
+                "detail": "server createdAt 2026-11-29T13:10:11.826Z, online at 2026-11-29T13:10:09.561Z"
+              },
+              {
+                "name": "waist reached the server only after the device was back online",
+                "ok": true,
+                "detail": "server createdAt 2026-11-29T13:10:11.924Z, online at 2026-11-29T13:10:09.561Z"
+              }
+            ]
+          },
+          {
+            "id": "F11",
+            "status": "fail",
+            "failed": [
+              "flow F11-1-trainee-sends.yaml (failed (exit 1))",
+              "flow F11-2-trainer-reviews.yaml (skipped: an earlier step of journey F11 failed)",
+              "flow F11-3-trainee-sees-review.yaml (skipped: an earlier step of journey F11 failed)",
+              "its status is reviewed (status due)",
+              "the coach's review holds the reply (notes null)",
+              "the client's own read shows it reviewed, with the reply (status due)"
+            ],
+            "fixture": {
+              "client": "Veer Zfjted",
+              "email": "jf11.mswg8q.mx1uxpt3@demo.fitbud.test",
+              "relationshipId": "887736a7-7cd5-4bdd-9242-504a03670550",
+              "code": "MSWG8Q",
+              "expected": {
+                "wellbeing": "Steady week, walked daily MSWG8Q",
+                "reply": "Great work, keep the walks going MSWG8Q",
+                "dateLabel": "Sun 29 Nov"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F11-1-trainee-sends.yaml",
+                "exit": 1
+              },
+              {
+                "flow": "device/journeys/F11-2-trainer-reviews.yaml",
+                "exit": 1,
+                "skipped": "an earlier step of journey F11 failed"
+              },
+              {
+                "flow": "device/journeys/F11-3-trainee-sees-review.yaml",
+                "exit": 1,
+                "skipped": "an earlier step of journey F11 failed"
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F11-1-trainee-sends.yaml",
+                "ok": false,
+                "detail": "failed (exit 1)"
+              },
+              {
+                "name": "flow F11-2-trainer-reviews.yaml",
+                "ok": false,
+                "detail": "skipped: an earlier step of journey F11 failed"
+              },
+              {
+                "name": "flow F11-3-trainee-sees-review.yaml",
+                "ok": false,
+                "detail": "skipped: an earlier step of journey F11 failed"
+              },
+              {
+                "name": "the check-in is the one scheduled for this run",
+                "ok": true,
+                "detail": "id 88b02035-bc22-48e7-820d-f9a21438469c"
+              },
+              {
+                "name": "its status is reviewed",
+                "ok": false,
+                "detail": "status due"
+              },
+              {
+                "name": "the client's answer carries this run's marker",
+                "ok": true,
+                "detail": "wellbeing=\"Steady week, walked daily MSWG8Q\""
+              },
+              {
+                "name": "the coach's review holds the reply",
+                "ok": false,
+                "detail": "notes null"
+              },
+              {
+                "name": "exactly one check-in on the relationship carries the marker",
+                "ok": true,
+                "detail": "1 found"
+              },
+              {
+                "name": "the client's own read shows it reviewed, with the reply",
+                "ok": false,
+                "detail": "status due"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "reasons": [
+      "light: journey F01 failed: flow F01-intake.yaml (failed (exit 1)); the trainer sees the intake as submitted (status draft); it was submitted once, with a time (submittedAt none)",
+      "light: journey F10 failed: API reachable from the device after (unreachable (adb shell nc to 10.0.2.2 (inside the emulator): nc: connect: Network is unreachable))",
+      "light: journey F11 failed: flow F11-1-trainee-sends.yaml (failed (exit 1)); flow F11-2-trainer-reviews.yaml (skipped: an earlier step of journey F11 failed); flow F11-3-trainee-sees-review.yaml (skipped: an earlier step of journey F11 failed)"
+    ]
+  }
+}
