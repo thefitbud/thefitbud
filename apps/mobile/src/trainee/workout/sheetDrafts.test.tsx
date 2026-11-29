@@ -35,8 +35,11 @@ const T0 = Date.parse("2026-11-15T10:00:00.000Z");
  * next tap. react-native-web's Pressable takes a new onPress in an effect: a
  * waitFor on the DOM value alone can pass in the gap between commit and
  * effects, and the tap then runs the previous render's handler (CI run
- * 46258347470, attempt 2: "Save and share" sent nothing). Draft calls run one
- * after another, so this read settles after the screen's own.
+ * 46258347470, attempt 2: "Save and share" sent nothing). Draft-store calls
+ * run one after another, so this read settles after the screen's own; the
+ * screen's follow-up (its setState) is microtask-only on the in-memory store,
+ * and async act() waits a macrotask and flushes again until nothing is queued,
+ * so the commit and its effects are done when this returns.
  */
 async function settleDraftRead(ownerId: string) {
   await act(async () => {

@@ -63,10 +63,10 @@ function endReached() {
 /**
  * The paging footer's retry, once it shows: a button named "Couldn't load
  * more. Try again". Found by its test id, then its role and accessible name
- * are checked within the footer row only. A screen-wide `findByRole` scores
- * every element of the 30-row list on each poll; on a loaded 2-core CI runner
- * that alone pushed "a failed page shows an inline retry" past the 5 s test
- * timeout (CI run 46258347470, attempt 1).
+ * are checked within the footer row only, so each poll does not score every
+ * element of the 30-row list. That trims CPU time; what fixed the 5 s timeout
+ * in "a failed page shows an inline retry" (CI run 46258347470, attempt 1)
+ * is the render project's time budget in vitest.config.ts.
  */
 async function findRetry() {
   const footer = await screen.findByTestId("paged-footer-retry");
