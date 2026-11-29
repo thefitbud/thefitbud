@@ -358,6 +358,18 @@ for theme in $THEMES; do
           case "$line" in J_PASSWORD=*) JOURNEY_MASKS="$JOURNEY_MASKS ${line#J_PASSWORD=}" ;; esac
         done <"$JOURNEY_TMP/$jid.env"
       fi
+      # Android API 35 image, runs 46294800058 and 46317776142: "Pixel Launcher isn't
+      # responding" covered the screen and failed every flow after it. Close a system ANR
+      # dialog before the flow starts (the launcher restarts; the app is untouched).
+      if [ "$PLATFORM" = "android" ]; then
+        anr="$(adb shell dumpsys window 2>/dev/null | grep -F "Application Not Responding" | sed -n 1p || true)"
+        if [ -n "$anr" ]; then
+          device_warn "theme $theme: a system ANR dialog is on screen before $(basename "$flow") ($anr); closing it"
+          adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+          adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+          sleep 2
+        fi
+      fi
       offline=0
       if is_offline_flow "$flow"; then
         offline=1
