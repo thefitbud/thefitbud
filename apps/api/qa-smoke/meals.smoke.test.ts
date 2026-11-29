@@ -78,9 +78,9 @@ describe("logging a planned meal", () => {
     const today = await localToday(http, trainee);
     // The nightly starts anywhere between about 06:00 and 10:30 IST, before any of
     // today's unlogged meals opens, so the candidates include the last week: the seed
-    // guarantees one meal before today that QA Aarav never logged
-    // (guarantees.loggableMealsOnTrack). Confirming it is "logged late", an ordinary
-    // product state. The log-time rule (LOG_TIME_BEFORE_WINDOW) is never sidestepped:
+    // guarantees one required meal before today that QA Aarav never logged
+    // (guarantees.loggableMealsOnTrack): on time before its window ends, "logged late"
+    // after, both ordinary product states. The log-time rule (LOG_TIME_BEFORE_WINDOW) is never sidestepped:
     // only a meal whose window has already opened is a candidate.
     const fromDate = addDaysToLocalDate(today, -LOOKBACK_DAYS);
     const listPath = `/meals/relationships/${rid}/assignments?fromDate=${fromDate}&toDate=${today}`;

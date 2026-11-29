@@ -31,7 +31,7 @@ import {
   qaAccount,
   qaUserId,
 } from "../src/seed/qa/accounts.js";
-import { canSubmitCheckin, deriveCheckinStatus } from "@fitbud/core";
+import { canLog, canSubmitCheckin, deriveCheckinStatus } from "@fitbud/core";
 import {
   buildQaSeed,
   QA_GUARANTEES,
@@ -650,13 +650,31 @@ describe("QA seed (QT2)", () => {
       const timezone = String(
         handle.sqlite.exec(`SELECT timezone FROM users WHERE id = '${ontrack.userId}'`)[0]?.values[0]?.[0] ?? "",
       );
-      // The product's own log-time rule accepts a confirm at every hour of the run day.
+      const prescription = JSON.parse(
+        String(
+          handle.sqlite.exec(`SELECT meal_prescription_json FROM meal_assignments WHERE id = '${meal.assignmentId}'`)[0]
+            ?.values[0]?.[0] ?? "{}",
+        ),
+      ) as { required?: boolean };
+      // The product's own rules accept a confirm at every hour of the run day: the
+      // log-time bound, and the late-logging lock (an optional meal locks on a past day).
       for (let hour = 0; hour < 24; hour += 1) {
         const nowIso = localDayStartIso(REFERENCE_DATE, `${String(hour).padStart(2, "0")}:00`, timezone);
         expect(
           assertLogTimeWithinBounds({ clientLoggedAt: nowIso, windowStart: windowStartsAt!, now: nowIso }),
           `${nowIso} (${timezone})`,
         ).toEqual({ ok: true });
+        expect(
+          canLog({
+            assignmentScheduleStatus: "scheduled",
+            nowIso,
+            localDate: meal.localDate,
+            traineeTimezone: timezone,
+            required: prescription.required !== false,
+            exceptionStatus: null,
+          }).decision,
+          `${nowIso} (${timezone})`,
+        ).not.toBe("locked");
       }
       // Today's own meals are untouched: the logged count the suites read still holds.
       const loggedToday = Number(

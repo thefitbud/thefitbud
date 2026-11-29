@@ -97,6 +97,12 @@ test("the seed jobs form one chain, api -> web -> android -> ios", () => {
   // Z5-24 wiring stays: each mobile seed still waits for its own queue job.
   assert.ok(needsOf(jobs.get("seed-android")).includes("queue-android"));
   assert.ok(needsOf(jobs.get("seed-ios")).includes("queue-ios"));
+  // One order for both mobile queues (PR #627 review): suites wait for seed-ios, which
+  // waits for queue-ios, so queue-ios must come after this run's queue-android or two
+  // runs can deadlock across the queues. A skipped or failed queue-android still lets
+  // the ios queue run.
+  assert.ok(needsOf(jobs.get("queue-ios")).includes("queue-android"));
+  assert.match(jobs.get("queue-ios"), /if: >-\n\s+\$\{\{ !cancelled\(\)/);
   // report still waits for every seed.
   const reportNeeds = needsOf(jobs.get("report"));
   for (const name of CHAIN) assert.ok(reportNeeds.includes(name), `report needs ${name}`);

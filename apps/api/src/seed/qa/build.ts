@@ -596,13 +596,26 @@ function makeOneCheckinDueOnReferenceDate(input: {
   return String(chosen.id);
 }
 
+/** An optional meal locks on a past day (`canLog`: optional_past_day); only a required one stays loggable. */
+function mealIsRequired(row: Row): boolean {
+  try {
+    const prescription = JSON.parse(String(row.meal_prescription_json ?? "{}")) as { required?: unknown };
+    return prescription.required !== false;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Leaves the on-track client's most recent meal before the reference date unlogged, so
  * there is always one meal whose window opened before the day began
  * (`guarantees.loggableMealsOnTrack`). The demo persona logs every past meal, so this
  * removes that one meal's compliance, and every owned row that points at that
  * compliance (photos, comments, edits), exactly as if it had never been logged. A
- * missed, still-loggable meal is an ordinary product state: logging it is "logged late".
+ * required meal whose window has opened stays loggable (on time before its window ends,
+ * "logged late" after). Once its window ends, the staging cron raises an overdue-meal
+ * exception for this client, as it would for any trainee; no api smoke test reads the
+ * on-track client's exceptions.
  * Returns the demo assignment id.
  */
 function leaveOneMealBeforeReferenceDateUnlogged(input: {
@@ -618,6 +631,7 @@ function leaveOneMealBeforeReferenceDateUnlogged(input: {
         row.schedule_status === "scheduled" &&
         row.superseded_at === null &&
         Number(row.photo_required ?? 0) === 0 &&
+        mealIsRequired(row) &&
         String(row.local_date) < referenceDate,
     )
     .sort((a, b) =>

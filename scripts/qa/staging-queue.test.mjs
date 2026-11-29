@@ -67,7 +67,8 @@ test("each Maestro suite has a queue job, before its seed and its suite job", ()
   for (const suite of SUITES) {
     const queue = jobs.get(`queue-${suite}`);
     assert.ok(queue, `queue-${suite} exists`);
-    assert.deepEqual(needsOf(queue), ["changes"]);
+    // queue-ios also waits for its run's queue-android: one order for both queues.
+    assert.deepEqual(needsOf(queue), suite === "ios" ? ["changes", "queue-android"] : ["changes"]);
     assert.match(queue, new RegExp(`^ {10}QA_QUEUE_SUITE: ${suite}$`, "m"));
     // Runs exactly when the suite runs: the nightly/dispatch branch and the mobile PR branch.
     assert.ok(queue.includes(`needs.changes.outputs.suites == '${suite}'`), `queue-${suite} gate names its suite`);

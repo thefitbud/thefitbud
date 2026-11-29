@@ -512,12 +512,20 @@ jobs:
 
   queue-ios:
     name: queue-ios
-    needs: changes
+    # One order for both mobile queues: this run takes its place in the ios queue only
+    # after its android turn is settled. Every suite job waits for seed-ios (the last
+    # import), and seed-ios waits for this queue, so without this two runs could each
+    # hold one queue and wait for the other's (A ahead in android, B ahead in ios, A's
+    # android waiting for A's ios turn: a deadlock until both queues time out). Now a
+    # run that holds ios has always passed android already. `!cancelled()` keeps a
+    # skipped (suites=ios) or failed queue-android from skipping the ios queue.
+    needs: [changes, queue-android]
     # Exactly when the ios suite will run (the ios job's own gate, minus its seed).
     if: >-
-      ${{ (needs.changes.outputs.staging == 'true'
-           && (needs.changes.outputs.suites == 'all' || needs.changes.outputs.suites == 'ios'))
-          || (github.event_name == 'pull_request' && needs.changes.outputs.mobile == 'true') }}
+      ${{ !cancelled() && needs.changes.result == 'success'
+          && ((needs.changes.outputs.staging == 'true'
+               && (needs.changes.outputs.suites == 'all' || needs.changes.outputs.suites == 'ios'))
+              || (github.event_name == 'pull_request' && needs.changes.outputs.mobile == 'true')) }}
     runs-on: ubuntu-latest
     # The script gives up at QA_QUEUE_MAX_MINUTES, before this, so it can say why.
     timeout-minutes: 340
