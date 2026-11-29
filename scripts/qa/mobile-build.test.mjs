@@ -455,14 +455,14 @@ test("the client-list steps match the client name inside the row's iOS label", (
   // The list runs from the Clients tab to the client page (testID client-status).
   const list = clients.slice(clients.indexOf('id: "tab-clients"'), clients.indexOf('id: "client-status"'));
   assert.ok(clients.indexOf('id: "tab-clients"') > 0 && list.length > 0, "clients.yaml opens the Clients tab, then a client");
-  assert.match(list, /visible: "\.\*\$\{QA_SLIPPING_NAME\}\.\*"/);
-  assert.match(list, /- assertVisible: "\.\*\$\{QA_ONTRACK_NAME\}\.\*"/);
-  assert.match(list, /- tapOn: "\.\*\$\{QA_SLIPPING_NAME\}\.\*"/);
+  assert.match(list, /visible: "\.\*\$\{output\.slippingName\}\.\*"/);
+  assert.match(list, /- assertVisible: "\.\*\$\{output\.ontrackName\}\.\*"/);
+  assert.match(list, /- tapOn: "\.\*\$\{output\.slippingName\}\.\*"/);
   assert.doesNotMatch(list, /(visible|assertVisible|tapOn): \$\{QA_/, "no exact name selector on the list");
   // Every check on the list still runs: wait, the second client, screenshot.
   assert.match(list, /- takeScreenshot: trainer-clients__list/);
   const status = clients.slice(clients.indexOf('id: "client-status"'));
-  assert.match(status, /- assertVisible: \$\{QA_SLIPPING_NAME\}\n/, "the status header stays an exact match");
+  assert.match(status, /- assertVisible: \$\{output\.slippingName\}\n/, "the status header stays an exact match");
   assert.match(
     fs.readFileSync(path.join(repo, "apps/mobile/src/trainer/ClientStatusScreen.tsx"), "utf8"),
     /<Text style=\{styles\.h1\}>\{name\}<\/Text>/,
@@ -471,8 +471,8 @@ test("the client-list steps match the client name inside the row's iOS label", (
   const notes = fs.readFileSync(path.join(maestroDir, "flows/trainer/notes-more.yaml"), "utf8");
   const notesList = notes.slice(notes.indexOf('id: "tab-clients"'), notes.indexOf('id: "client-status"'));
   assert.ok(notes.indexOf('id: "tab-clients"') > 0 && notesList.length > 0, "notes-more.yaml opens the Clients tab, then a client");
-  assert.match(notesList, /visible: "\.\*\$\{QA_SLIPPING_NAME\}\.\*"/);
-  assert.match(notesList, /- tapOn: "\.\*\$\{QA_SLIPPING_NAME\}\.\*"/);
+  assert.match(notesList, /visible: "\.\*\$\{output\.slippingName\}\.\*"/);
+  assert.match(notesList, /- tapOn: "\.\*\$\{output\.slippingName\}\.\*"/);
 });
 
 // Cause 11 (job 127261380352): each step on trainee Today takes about ten times

@@ -136,9 +136,12 @@ Names only here. Values never go in a flow, a PR, a log or a chat.
 | `QA_TODAY_MEAL_NAME` (optional) | `suites.<suite>.accounts[key=ontrack].today.mealNames[0]`, same file | `trainee/today.yaml` |
 | `QA_DEV_MAIL_URL` (device gate only) | set by `scripts/qa/device/run-gate.sh` to the local API's `/dev/mail`; never set on staging | `common/sign-in-code.yaml`, `auth/sign-in-code.yaml` |
 
-The QA display names (`QA Aarav`, `QA Rohan`) are set as defaults in the header of
-the trainer flows; the runner may override them with `QA_ONTRACK_NAME` and
-`QA_SLIPPING_NAME`. Emails, names and ids come from the **committed**
+The QA display names (`QA Aarav`, `QA Rohan`) are the defaults the trainer flows
+apply with an `evalScript` at their start; the runner may override them with
+`QA_ONTRACK_NAME` and `QA_SLIPPING_NAME` (a flow-level `env:` default would win over
+the runner's `-e`, so the defaults are not in the flow header). `QA_CHECKIN_EMAIL` /
+`QA_CHECKIN_NAME` (device gate only) point `trainee/checkin.yaml` and
+`trainer/checkin-review.yaml` at another client; unset, they use the slipping one. Emails, names and ids come from the **committed**
 `expectations.json`, under `suites.android` or `suites.ios` (D-W5-14). The
 top-level `.accounts` array is a copy of `suites.android.accounts`, kept because
 `scripts/qa/run-maestro.sh` and `run-maestro-ios.sh` read `.accounts[]`. The

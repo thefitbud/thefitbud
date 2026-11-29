@@ -22,6 +22,9 @@ appId: com.thefitbud.mobile.staging
     when:
       visible: ".*reviewed your check-in.*"
     commands:
+      # Optional: on iOS the same words can be the system notification banner,
+      # which the app does not control (device run 46257872437, iOS check-in).
       - extendedWaitUntil:
           notVisible: ".*reviewed your check-in.*"
           timeout: 15000
+          optional: true

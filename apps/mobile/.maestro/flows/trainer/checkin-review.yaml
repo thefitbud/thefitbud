@@ -3,8 +3,6 @@ name: Trainer reviews a check-in
 tags:
   - trainer
   - full
-env:
-  QA_SLIPPING_NAME: QA Rohan
 ---
 # Check-ins tab: open QA Rohan's submitted check-in waiting for review
 # (guarantees.pendingCheckinsSlipping), mark it reviewed, and see it leave the
@@ -26,6 +24,15 @@ env:
     clearKeychain: true
     permissions:
       all: allow
+# Names: QA_SLIPPING_NAME / QA_ONTRACK_NAME from the runner when it passes them (the
+# device gate passes the demo seed's), else the QA seed's fixed names (D-QA1-3,
+# expectations.json). A flow-level `env:` default would win over the runner's `-e`
+# (device run 46257872437 kept "QA Rohan" on the demo seed), so the default is applied
+# here instead.
+- evalScript: "${output.slippingName = (typeof QA_SLIPPING_NAME !== 'undefined' && QA_SLIPPING_NAME !== '') ? QA_SLIPPING_NAME : 'QA Rohan'}"
+# The check-in's client: QA_CHECKIN_NAME when the runner passes it (the device gate:
+# the demo client whose check-in trainee/checkin.yaml sends), else the slipping client.
+- evalScript: "${output.checkinName = (typeof QA_CHECKIN_NAME !== 'undefined' && QA_CHECKIN_NAME !== '') ? QA_CHECKIN_NAME : output.slippingName}"
 - runFlow:
     file: ../../common/sign-in-password.yaml
     env:
@@ -41,12 +48,12 @@ env:
 - tapOn:
     id: "checkins-segment-to-review"
 - scrollUntilVisible:
-    element: "Review ${QA_SLIPPING_NAME}'s check-in"
+    element: "Review ${output.checkinName}'s check-in"
     timeout: 60000
 - takeScreenshot: trainer-checkin-review__inbox
 - runFlow: ../../common/assert-no-crash.yaml
 
-- tapOn: "Review ${QA_SLIPPING_NAME}'s check-in"
+- tapOn: "Review ${output.checkinName}'s check-in"
 - extendedWaitUntil:
     visible: "Mark reviewed"
     timeout: 30000
@@ -73,7 +80,7 @@ env:
 - tapOn:
     id: "checkins-segment-reviewed"
 - scrollUntilVisible:
-    element: "Open ${QA_SLIPPING_NAME}'s reviewed check-in"
+    element: "Open ${output.checkinName}'s reviewed check-in"
     timeout: 60000
 - takeScreenshot: trainer-checkin-review__saved
 - runFlow: ../../common/assert-no-crash.yaml

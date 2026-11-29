@@ -31,11 +31,18 @@ tags:
     clearKeychain: true
     permissions:
       all: allow
+# The account: QA_CHECKIN_EMAIL when the runner passes it, else the slipping trainee.
+# Only the device gate passes it: the local demo seed gives Rohan no check-in he can
+# start today, so the gate points this flow at the demo client whose check-in is
+# startable (Meera, as flows/v3/F11 does). The nightly suite uses QA Rohan.
+- evalScript: "${output.checkinEmail = (typeof QA_CHECKIN_EMAIL !== 'undefined' && QA_CHECKIN_EMAIL !== '') ? QA_CHECKIN_EMAIL : QA_SLIPPING_EMAIL}"
 - runFlow:
     file: ../../common/sign-in-code.yaml
     env:
-      SIGN_IN_EMAIL: ${QA_SLIPPING_EMAIL}
-- runFlow: ../../common/wait-trainee-today-ready.yaml
+      SIGN_IN_EMAIL: ${output.checkinEmail}
+- extendedWaitUntil:
+    notVisible: ".*Loading your day.*"
+    timeout: 30000
 
 # The check-in card sits low on Today. Its error state would say "CHK-"; it must not.
 - extendedWaitUntil:

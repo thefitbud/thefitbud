@@ -37,8 +37,10 @@ tags:
 
 # Profile.
 - tapOn: "Profile.*"
+# The sheet's own line, not the "Date of birth" field label (iOS folds that label
+# into the field's element; device run 46257872437).
 - extendedWaitUntil:
-    visible: "Date of birth"
+    visible: "Goals and targets are set by .*"
     timeout: 10000
 - takeScreenshot: trainee-settings__profile
 - runFlow: ../../common/assert-no-crash.yaml

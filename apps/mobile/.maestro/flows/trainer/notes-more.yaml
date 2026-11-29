@@ -3,8 +3,6 @@ name: Trainer note and More
 tags:
   - trainer
   - full
-env:
-  QA_SLIPPING_NAME: QA Rohan
 ---
 # Add a coach note on QA Rohan, then the More screen.
 #
@@ -17,6 +15,12 @@ env:
     clearKeychain: true
     permissions:
       all: allow
+# Names: QA_SLIPPING_NAME / QA_ONTRACK_NAME from the runner when it passes them (the
+# device gate passes the demo seed's), else the QA seed's fixed names (D-QA1-3,
+# expectations.json). A flow-level `env:` default would win over the runner's `-e`
+# (device run 46257872437 kept "QA Rohan" on the demo seed), so the default is applied
+# here instead.
+- evalScript: "${output.slippingName = (typeof QA_SLIPPING_NAME !== 'undefined' && QA_SLIPPING_NAME !== '') ? QA_SLIPPING_NAME : 'QA Rohan'}"
 - runFlow:
     file: ../../common/sign-in-password.yaml
     env:
@@ -28,9 +32,9 @@ env:
 # The client row is one element on iOS; match the name inside its label
 # (see flows/trainer/clients.yaml, Z5-5b cause 10).
 - extendedWaitUntil:
-    visible: ".*${QA_SLIPPING_NAME}.*"
+    visible: ".*${output.slippingName}.*"
     timeout: 30000
-- tapOn: ".*${QA_SLIPPING_NAME}.*"
+- tapOn: ".*${output.slippingName}.*"
 - extendedWaitUntil:
     visible:
       id: "client-status"

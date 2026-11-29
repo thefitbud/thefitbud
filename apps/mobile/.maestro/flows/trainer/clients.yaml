@@ -4,11 +4,6 @@ tags:
   - trainer
   - smoke
   - full
-env:
-  # Display names are fixed by the QA seed (D-QA1-3, "QA " prefix); the same
-  # values are in apps/api/src/seed/qa/expectations.json. The runner may override.
-  QA_ONTRACK_NAME: QA Aarav
-  QA_SLIPPING_NAME: QA Rohan
 ---
 # Clients list and one client's status, as the QA trainer.
 #
@@ -18,6 +13,13 @@ env:
     clearKeychain: true
     permissions:
       all: allow
+# Names: QA_SLIPPING_NAME / QA_ONTRACK_NAME from the runner when it passes them (the
+# device gate passes the demo seed's), else the QA seed's fixed names (D-QA1-3,
+# expectations.json). A flow-level `env:` default would win over the runner's `-e`
+# (device run 46257872437 kept "QA Rohan" on the demo seed), so the default is applied
+# here instead.
+- evalScript: "${output.slippingName = (typeof QA_SLIPPING_NAME !== 'undefined' && QA_SLIPPING_NAME !== '') ? QA_SLIPPING_NAME : 'QA Rohan'}"
+- evalScript: "${output.ontrackName = (typeof QA_ONTRACK_NAME !== 'undefined' && QA_ONTRACK_NAME !== '') ? QA_ONTRACK_NAME : 'QA Aarav'}"
 - runFlow:
     file: ../../common/sign-in-password.yaml
     env:
@@ -32,13 +34,13 @@ env:
 # children's text joined ("QR QA Rohan ..."), so the name is matched inside that
 # label; Android also exposes the name's own text node (Z5-5b, cause 10).
 - extendedWaitUntil:
-    visible: ".*${QA_SLIPPING_NAME}.*"
+    visible: ".*${output.slippingName}.*"
     timeout: 30000
-- assertVisible: ".*${QA_ONTRACK_NAME}.*"
+- assertVisible: ".*${output.ontrackName}.*"
 - takeScreenshot: trainer-clients__list
 - runFlow: ../../common/assert-no-crash.yaml
 
-- tapOn: ".*${QA_SLIPPING_NAME}.*"
+- tapOn: ".*${output.slippingName}.*"
 - extendedWaitUntil:
     visible:
       id: "client-status"
@@ -50,7 +52,7 @@ env:
       id: "client-skeleton"
     timeout: 30000
 - assertVisible: "This week"
-- assertVisible: ${QA_SLIPPING_NAME}
+- assertVisible: ${output.slippingName}
 - assertNotVisible: "Coaching ended.*"
 # v3 client page (TM-03a, Z12-53): "Recent activity" is a card below This week and
 # Today's food, under the fold on the Android emulator's screen, so scroll to it
