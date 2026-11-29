@@ -1,0 +1,57 @@
+{
+  "result": "mean screenshot luminance: light 0.938 (9), dark — (0)",
+  "light": 0.938,
+  "dark": null,
+  "count": {
+    "light": 9,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "journey-F01-reopened-light-android.png",
+      "theme": "light",
+      "luma": 0.939
+    },
+    {
+      "file": "journey-F01-waiting-light-android.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "journey-F11-inbox-light-android.png",
+      "theme": "light",
+      "luma": 0.967
+    },
+    {
+      "file": "journey-F11-progress-reviewed-light-android.png",
+      "theme": "light",
+      "luma": 0.916
+    },
+    {
+      "file": "journey-F11-review-light-android.png",
+      "theme": "light",
+      "luma": 0.915
+    },
+    {
+      "file": "journey-F11-trainee-reviewed-light-android.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "journey-F11-trainer-review-light-android.png",
+      "theme": "light",
+      "luma": 0.935
+    },
+    {
+      "file": "step-026-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-027-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    }
+  ],
+  "w03DarkTooBright": []
+}
