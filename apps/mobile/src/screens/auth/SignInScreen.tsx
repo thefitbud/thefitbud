@@ -100,6 +100,7 @@ export function SignInScreen({
         keyboardType="email-address"
         textContentType="username"
         placeholder="you@example.com or 9876543210"
+        testID="sign-in-identifier"
       />
       <PasswordInput
         label="Password"
