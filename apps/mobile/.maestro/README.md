@@ -28,6 +28,7 @@ next to it. The branches that exist today:
 | Where | Why |
 |---|---|
 | `flows/trainer/attention.yaml` | dismissing the review sheet: `pressKey: back` on Android, the sheet's own "Dismiss sheet" scrim on iOS, which has no hardware back key |
+| `common/sign-in-password.yaml` | Android waits for the email and password fields to report `focused` and reads the typed email back by testID `sign-in-identifier` (the first keystrokes after a cold launch could miss the field, #633); iOS reports no `focused` for these fields and Maestro reads an iOS field's label, so iOS asserts the visible text instead |
 | `session-persists.yaml` step 3 | "back on the root screen leaves the app" is Android-only behaviour; iOS has no equivalent, so the step is skipped there and step 2 (kill and relaunch) carries the platform-independent half |
 
 ## Layout
