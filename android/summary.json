@@ -1,0 +1,92 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 1 of 2 flows failed"
+  ],
+  "flows": [
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 2,
+      "passed": 1,
+      "failed": 1,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Launch smoke, trainer Attention loads",
+          "message": "maestro.android.DeviceServerDiedException: Device server died during 'viewHierarchy' on emulator-5554 (112ms since last byte, connection age 137582ms): StatusRuntimeException: UNAVAILABLE: End of stream or IOException",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "Launch smoke, trainer Attention loads",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "unsteady",
+      "logcatReconnects": 1,
+      "waits": [
+        "boot: steady for 8 checks after 9s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 9s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 1 time(s); boot: steady for 8 checks after 9s (0 drop(s) seen); theme light: steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 9s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "full in 679 s",
+      "mode": "full",
+      "seconds": 679,
+      "cacheKey": "device-native-android-5c739ca4d641f6d9b81e09bb4b50b18ed31236df"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.94 (2), dark — (0)",
+      "light": 0.94,
+      "dark": null,
+      "count": {
+        "light": 2,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "launch-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.94
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.94
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}

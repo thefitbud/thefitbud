@@ -1,0 +1,22 @@
+{
+  "result": "mean screenshot luminance: light 0.94 (2), dark — (0)",
+  "light": 0.94,
+  "dark": null,
+  "count": {
+    "light": 2,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "launch-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.94
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.94
+    }
+  ],
+  "w03DarkTooBright": []
+}
