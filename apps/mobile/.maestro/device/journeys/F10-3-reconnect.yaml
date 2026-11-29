@@ -1,0 +1,42 @@
+appId: com.thefitbud.mobile.staging
+name: Journey F10 part 3 (online again), the logs send on their own
+tags:
+  - device
+  - journeys
+  - journey-f10
+  - trainee
+---
+# Continues from F10-2-offline.yaml: the device is online again, the app was reopened
+# offline and is on Sync status with both logs waiting. Nothing here taps "Try sending
+# now": the queue must go out on its own (the app coming to the front, the reachability
+# probe or the 30 s timer). What reached the server, and how many times, is checked after
+# this flow from the API (journey.mjs verify), not from these screens.
+#
+# Env (from the fixture): J_WAIST.
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      notVisible: "Try sending now"
+    commands:
+      - tapOn:
+          id: "tab-today"
+      - tapOn: "Sync status, .*"
+- extendedWaitUntil:
+    visible: "All saved"
+    timeout: 120000
+- assertVisible: "Everything you logged has been sent\\."
+- assertVisible: "Last sent .*"
+- assertNotVisible: ".*Saved on phone.*"
+- assertNotVisible: "Couldn't send"
+- takeScreenshot: journey-F10-sent
+- runFlow: ../../common/assert-no-crash.yaml
+- tapOn: "Back"
+
+# Progress shows the waist as logged.
+- tapOn:
+    id: "tab-progress"
+- extendedWaitUntil:
+    visible: ".*Waist · ${J_WAIST} cm.*"
+    timeout: 30000
+- runFlow: ../../common/assert-no-crash.yaml

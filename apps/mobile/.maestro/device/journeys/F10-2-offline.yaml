@@ -1,0 +1,94 @@
+appId: com.thefitbud.mobile.staging
+name: Journey F10 part 2 (offline), log an exact weight and waist, kill and reopen offline
+tags:
+  - device
+  - journeys
+  - journey-f10
+  - trainee
+  - device-offline
+---
+# Tagged device-offline: the harness takes the device offline before this file and back
+# online after it (Android: airplane mode; iOS: the local API is stopped), and probes the
+# local API from the device's side before, at the start, at the end and after. Continues
+# from F10-1-online.yaml: the fresh client is signed in, on Progress.
+#
+# Env (from the fixture): J_WEIGHT, J_WAIST (one decimal each, e.g. 73.4 and 86.2).
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Log weight"
+    timeout: 20000
+
+# The exact weight, typed. A log returns as soon as it is on the phone (Z14-2): the sheet
+# closes at once, never after a network timeout.
+- tapOn: "Log weight"
+- extendedWaitUntil:
+    visible: "Save weight"
+    timeout: 10000
+- tapOn: "Log weight, kg"
+- eraseText: 10
+- inputText: ${J_WEIGHT}
+- tapOn: "Save weight"
+- extendedWaitUntil:
+    notVisible: "Save weight"
+    timeout: 5000
+
+# The exact waist, typed.
+- tapOn: "Add other"
+- extendedWaitUntil:
+    visible: "Log waist, cm"
+    timeout: 10000
+- tapOn: "Log waist, cm"
+- eraseText: 10
+- inputText: ${J_WAIST}
+- tapOn: "Save"
+- extendedWaitUntil:
+    notVisible: "Log waist, cm"
+    timeout: 5000
+- runFlow: ../../common/assert-no-crash.yaml
+
+# Sync status (TR-19a), from Today's header: both logs wait on the phone, with the exact
+# values, and the app knows it is offline.
+- tapOn:
+    id: "tab-today"
+- tapOn: "Sync status, .*"
+- extendedWaitUntil:
+    visible: "2 items waiting to send"
+    timeout: 20000
+- assertVisible: "They're saved on this phone and send on their own when you're online\\."
+- assertVisible: ".*Weight ${J_WEIGHT} kg.*"
+- assertVisible: ".*Waist ${J_WAIST} cm.*"
+- assertVisible: ".*Saved on phone.*"
+- assertNotVisible: "Couldn't send"
+- takeScreenshot: journey-F10-waiting
+- tapOn: "Try sending now"
+- extendedWaitUntil:
+    visible: "Can't reach FitBud\\. Check your connection\\."
+    timeout: 45000
+- assertVisible: "2 items waiting to send"
+- assertNotVisible: "Couldn't send"
+- runFlow: ../../common/assert-no-crash.yaml
+
+# Kill the app and open it again, still offline: it opens on what the phone saved, under
+# the offline banner, and both logs are still waiting with their exact values.
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible:
+      id: "trainee-today"
+    timeout: 60000
+- assertNotVisible: ".*We could not load your coaching account.*"
+- assertNotVisible: "Sign in with a code instead"
+- extendedWaitUntil:
+    visible: "You.re offline\\. Showing what was saved .*"
+    timeout: 20000
+- takeScreenshot: journey-F10-offline-relaunch
+- tapOn: "Sync status, .*"
+- extendedWaitUntil:
+    visible: "2 items waiting to send"
+    timeout: 20000
+- assertVisible: ".*Weight ${J_WEIGHT} kg.*"
+- assertVisible: ".*Waist ${J_WAIST} cm.*"
+- assertVisible: ".*Saved on phone.*"
+- runFlow: ../../common/assert-no-crash.yaml

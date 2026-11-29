@@ -12,7 +12,11 @@
 //   <theme>/retry.json         infra-retry.mjs decisions for the theme's failed flows
 //   <theme>/junit-retry*.xml   the one retry of the flows it allowed, and
 //   <theme>/maestro-exit-retry its exit code
+//   journeys-plan.json         the device journeys the selection expects (run-gate.sh)
+//   <theme>/journey-<id>.json  each executed journey's verdict (journeys/journey.mjs)
 // Writes summary.json and summary.md next to them and exits 1 when the gate fails:
+//   * a journey was expected but not executed in a theme, or it failed (a flow, or a
+//     check of the state it left on the server);
 //   * any Maestro flow failed or was skipped, a theme has no report, the reports hold a
 //     different number of flows than were selected, or Maestro exited non-zero;
 //   * the device-log scan failed (crash, red box, LogBox, JS console.error/warn, React
@@ -120,6 +124,46 @@ function applyRetries(r, themeDir) {
   r.recoveredByRetry = r.retries.length > 0 && r.retries.every((x) => x.outcome === "passed") && retryExit === 0;
 }
 
+/**
+ * The device journeys (owner's milestone 3): which were EXPECTED on this platform
+ * (journeys-plan.json, written by run-gate.sh from the selection) and which were
+ * EXECUTED in each theme (<theme>/journey-<id>.json, written by journeys/journey.mjs
+ * verify). An expected journey with no result in a theme was not executed: that fails the
+ * gate, so a journey dropped by a filter, a crashed harness step or a missing flow file is
+ * visible instead of silently passing. Null when the run expected no journey.
+ */
+export function journeySummary(dir, themes) {
+  const plan = readJson(path.join(dir, "journeys-plan.json"));
+  if (!plan || !Array.isArray(plan.expected) || plan.expected.length === 0) return null;
+  const expected = plan.expected.map((j) => ({ id: j.id, title: j.title, flows: j.flows }));
+  const perTheme = themes.map((theme) => {
+    const results = expected.map((j) => {
+      const r = readJson(path.join(dir, theme, `journey-${j.id}.json`));
+      if (!r) return { id: j.id, status: "not executed", failed: [] };
+      const failed = (r.checks ?? []).filter((c) => !c.ok).map((c) => `${c.name}${c.detail ? ` (${c.detail})` : ""}`);
+      const status = r.status === "pass" && failed.length === 0 ? "pass" : "fail";
+      // The whole verdict goes into summary.json (published on refs/device-gate/<run id>):
+      // the fixture's client and expected values, each flow's exit and every check.
+      return { id: j.id, status, failed, fixture: r.fixture ?? null, flows: r.flows ?? [], checks: r.checks ?? [] };
+    });
+    return {
+      theme,
+      expected: expected.map((j) => j.id),
+      executed: results.filter((r) => r.status !== "not executed").map((r) => r.id),
+      results,
+    };
+  });
+  const reasons = [];
+  if (themes.length === 0) reasons.push(`journeys expected (${expected.map((j) => j.id).join(", ")}) but no theme ran`);
+  for (const t of perTheme) {
+    for (const r of t.results) {
+      if (r.status === "not executed") reasons.push(`${t.theme}: journey ${r.id} expected but not executed`);
+      else if (r.status === "fail") reasons.push(`${t.theme}: journey ${r.id} failed: ${r.failed.slice(0, 3).join("; ") || "see its checks"}`);
+    }
+  }
+  return { expected, themes: perTheme, reasons };
+}
+
 export function buildGateSummary({ dir, platform }) {
   const themes = fs
     .readdirSync(dir)
@@ -151,7 +195,28 @@ export function buildGateSummary({ dir, platform }) {
   else if (scan.status !== "pass") {
     reasons.push(`device log: ${Object.entries(scan.counts).map(([k, n]) => `${k} ${n}`).join(", ")}`);
   }
-  return { platform, status: reasons.length ? "fail" : "pass", reasons, flows, themes: results, scan, extras };
+  const journeys = journeySummary(dir, themes);
+  if (journeys) reasons.push(...journeys.reasons);
+  return { platform, status: reasons.length ? "fail" : "pass", reasons, flows, themes: results, scan, extras, journeys };
+}
+
+function journeyMarkdown(j) {
+  const out = ["", `**Journeys** · expected ${j.expected.length}: ${j.expected.map((e) => e.id).join(", ")}`, ""];
+  out.push(`| journey | ${j.themes.map((t) => t.theme).join(" | ")} |`, `|---|${j.themes.map(() => "---").join("|")}|`);
+  for (const e of j.expected) {
+    const cells = j.themes.map((t) => {
+      const r = t.results.find((x) => x.id === e.id);
+      return r.status === "pass" ? "PASS" : r.status === "fail" ? "**FAIL**" : "**NOT EXECUTED**";
+    });
+    out.push(`| ${e.title} | ${cells.join(" | ")} |`);
+  }
+  out.push("");
+  for (const t of j.themes) {
+    out.push(`- ${t.theme}: expected ${t.expected.join(", ")} · executed ${t.executed.length ? t.executed.join(", ") : "none"}`);
+  }
+  const failed = j.themes.flatMap((t) => t.results.filter((r) => r.status === "fail").map((r) => `- ${t.theme} · ${r.id}: ${r.failed.join("; ")}`));
+  if (failed.length) out.push("", "<details><summary>Failed journey checks</summary>", "", ...failed, "", "</details>");
+  return out;
 }
 
 export function toMarkdown(s) {
@@ -160,6 +225,7 @@ export function toMarkdown(s) {
   out.push(`Flows (${s.flows.length}): ${s.flows.map((f) => `\`${f}\``).join(", ") || "none"}`, "");
   out.push("| theme | flows | passed | failed | Maestro exit |", "|---|---|---|---|---|");
   for (const t of s.themes) out.push(`| ${t.theme} | ${t.total} | ${t.passed} | ${t.failed} | ${t.maestroExit ?? "—"} |`);
+  if (s.journeys) out.push(...journeyMarkdown(s.journeys));
   const retries = s.themes.flatMap((t) => (t.retries ?? []).map((x) => `- ${t.theme} · ${x.flow}: first run "${x.firstFailure}" → retried once → **${x.outcome}** (${x.reason})`));
   if (s.platform === "android" || retries.length) out.push("", `**Infra retries:** ${retries.length ? `${retries.length} (a flow that failed on the emulator's adb link, run once more; infra-retry.mjs)` : "none"}`);
   if (retries.length) out.push("", ...retries);

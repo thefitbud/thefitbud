@@ -1,0 +1,64 @@
+appId: com.thefitbud.mobile.staging
+name: Journey F11 part 3 (trainee), the client sees the check-in reviewed, with the reply
+tags:
+  - device
+  - journeys
+  - journey-f11
+  - trainee
+---
+# Ends journey F11. The app is opened again from a clean state and the client signs in
+# again (part 2 signed Rahul in on this install), so everything shown comes from the
+# server: the check-in reads as reviewed in Progress, and opening it shows Rahul's reply
+# and the client's own answer with this run's code.
+#
+# Env (from the fixture): J_EMAIL, J_PASSWORD, J_WELLBEING, J_DATE_LABEL (today, e.g.
+# "Sun 29 Nov").
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- runFlow:
+    file: sign-in.yaml
+    env:
+      SIGN_IN_EMAIL: ${J_EMAIL}
+      SIGN_IN_PASSWORD: ${J_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "trainee-today"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: ".*Loading your day.*"
+    timeout: 30000
+# The in-app "reviewed your check-in" banner can cover the tab bar for a few seconds.
+- runFlow:
+    when:
+      visible: ".*reviewed your check-in.*"
+    commands:
+      - extendedWaitUntil:
+          notVisible: ".*reviewed your check-in.*"
+          timeout: 15000
+- runFlow: ../../common/assert-no-crash.yaml
+
+# Progress lists today's check-in as reviewed by Rahul, with a reply.
+- tapOn:
+    id: "tab-progress"
+- scrollUntilVisible:
+    element: ".*Acknowledged · reviewed.*"
+    timeout: 30000
+- assertVisible: "${J_DATE_LABEL}.*"
+- takeScreenshot: journey-F11-progress-reviewed
+# The row can stop under the floating tab bar (iOS), where a tap lands on a tab: lift it.
+- scroll
+- tapOn: "${J_DATE_LABEL}.*"
+- extendedWaitUntil:
+    visible: "Note from .*"
+    timeout: 30000
+- assertVisible: "Acknowledged"
+- assertNotVisible: "Continue"
+- assertNotVisible: "Send to .*"
+- scrollUntilVisible:
+    element: ".*${J_WELLBEING}.*"
+    timeout: 20000
+- takeScreenshot: journey-F11-trainee-reviewed
+- runFlow: ../../common/assert-no-crash.yaml

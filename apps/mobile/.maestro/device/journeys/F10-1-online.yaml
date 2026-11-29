@@ -1,0 +1,70 @@
+appId: com.thefitbud.mobile.staging
+name: Journey F10 part 1 (online), a fresh client signs in and loads the screens used offline
+tags:
+  - device
+  - journeys
+  - journey-f10
+  - trainee
+---
+# Owner's milestone 3, journey F10 (offline logging; Z12-41, Z14-2). The three F10 files
+# are one ordered group, run one Maestro invocation each, in path order, sharing the app:
+#   F10-1-online.yaml     online: sign in, load Today, Diet and Progress, nothing waiting
+#   F10-2-offline.yaml    offline: log an exact weight and waist, sync status, kill, reopen
+#   F10-3-reconnect.yaml  online again: the logs send without a tap
+# Before F10-1, journey.mjs setup makes a brand-new client of Rahul's (invite, accept,
+# intake, coaching-ready, configured, active, a published plan with today's meals) and
+# picks this run's exact weight and waist (J_WEIGHT kg, J_WAIST cm, one decimal each).
+# Around F10-2 the harness takes the device offline and records, from the device's side,
+# that the local API is reachable before, unreachable during and reachable after
+# (network.sh probe). After F10-3, journey.mjs verify reads the client's measurements
+# from the API as Rahul and as the client: each exact value exactly once, on this client,
+# logged by the client, and received by the server only after the device came back.
+#
+# Env (from the fixture): J_EMAIL, J_PASSWORD.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- runFlow:
+    file: sign-in.yaml
+    env:
+      SIGN_IN_EMAIL: ${J_EMAIL}
+      SIGN_IN_PASSWORD: ${J_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "trainee-today"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: ".*Loading your day.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "today-summary"
+    timeout: 30000
+- runFlow: ../../common/assert-no-crash.yaml
+
+# Nothing waits to send on a fresh sign-in.
+- tapOn: "Sync status, .*"
+- extendedWaitUntil:
+    visible: "All saved"
+    timeout: 20000
+- assertVisible: "Everything you logged has been sent\\."
+- assertNotVisible: "Saved on phone"
+- tapOn: "Back"
+
+# Load the screens part 2 uses, so each answer is kept on the phone (Z14-2 snapshots)
+# and the offline relaunch paints them from the device. Progress last: part 2 logs there.
+- tapOn:
+    id: "tab-diet"
+- extendedWaitUntil:
+    visible: "Breakfast.*"
+    timeout: 30000
+- tapOn:
+    id: "tab-progress"
+- extendedWaitUntil:
+    visible: "Log weight"
+    timeout: 30000
+# A fresh client has no measurement yet.
+- assertVisible: "Your progress will show here\\. Start with your weight today\\."
+- runFlow: ../../common/assert-no-crash.yaml

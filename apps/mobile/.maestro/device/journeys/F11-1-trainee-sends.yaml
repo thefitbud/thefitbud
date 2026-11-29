@@ -1,0 +1,89 @@
+appId: com.thefitbud.mobile.staging
+name: Journey F11 part 1 (trainee), send this run's weekly check-in
+tags:
+  - device
+  - journeys
+  - journey-f11
+  - trainee
+---
+# Owner's milestone 3, journey F11 (weekly check-in, trainee → trainer → trainee; Z12-46,
+# Z12-53). The three F11 files are one ordered group, run in path order:
+#   F11-1-trainee-sends.yaml        the client fills and sends today's check-in
+#   F11-2-trainer-reviews.yaml      Rahul opens THAT check-in, sees the marker, replies
+#   F11-3-trainee-sees-review.yaml  the client, signed in again, sees it reviewed
+# Before F11-1, journey.mjs setup makes a brand-new client of Rahul's (active coaching, a
+# published plan) and has Rahul schedule today's weekly check-in with his own form
+# ("Weekly coaching check-in"), so every run has its own check-in due and a rerun needs no
+# data repair. After F11-3, journey.mjs verify reads that check-in from the API as Rahul
+# and as the client: reviewed, the answer carrying this run's code, the reply in the review.
+#
+# Env (from the fixture): J_EMAIL, J_PASSWORD, J_WELLBEING (carries the run's code).
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- runFlow:
+    file: sign-in.yaml
+    env:
+      SIGN_IN_EMAIL: ${J_EMAIL}
+      SIGN_IN_PASSWORD: ${J_PASSWORD}
+- extendedWaitUntil:
+    visible:
+      id: "trainee-today"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: ".*Loading your day.*"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: ".*Checking for a due check-in.*"
+    timeout: 30000
+- assertNotVisible: ".*CHK-.*"
+- runFlow: ../../common/assert-no-crash.yaml
+
+# Today offers the check-in: the hero's "Start check-in" or the card's "Start".
+- scrollUntilVisible:
+    element: "Start check-in|Start"
+    timeout: 30000
+- tapOn: "Start check-in|Start"
+- extendedWaitUntil:
+    visible: ".*step 1 of 3.*"
+    timeout: 20000
+- tapOn: "Continue"
+- assertVisible: ".*step 2 of 3.*"
+- tapOn: "Continue"
+- assertVisible: ".*step 3 of 3.*"
+# Rahul's form asks "One line: how was the week?" (required: its label reads "... *",
+# so this exact text is the input alone).
+- scrollUntilVisible:
+    element: "One line: how was the week\\?"
+    centerElement: true
+    timeout: 20000
+- tapOn: "One line: how was the week\\?"
+- inputText: ${J_WELLBEING}
+# Close the keyboard on inert text, as the shared check-in subflow does.
+- tapOn: "Weekly check-in"
+- runFlow: ../../common/assert-no-crash.yaml
+- tapOn: "Continue"
+
+# Review: the answer as typed, then send.
+- extendedWaitUntil:
+    visible: "Send to .*"
+    timeout: 10000
+- assertVisible: ".*${J_WELLBEING}.*"
+- takeScreenshot: journey-F11-review
+# "Send to Rahul" is also the Review subtitle: the button is the second match.
+- tapOn:
+    text: "Send to .*"
+    index: 1
+- extendedWaitUntil:
+    visible: "Sent to .*"
+    timeout: 120000
+- assertNotVisible: "You're offline · it will send when you're back"
+- runFlow: ../../common/assert-no-crash.yaml
+- tapOn: "Done"
+# Back on Today: the card says it was sent (or already shows the next one).
+- scrollUntilVisible:
+    element: "Check-in sent|Next check-in.*"
+    timeout: 30000
+- runFlow: ../../common/assert-no-crash.yaml

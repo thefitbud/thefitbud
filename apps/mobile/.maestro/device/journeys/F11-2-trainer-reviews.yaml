@@ -1,0 +1,70 @@
+appId: com.thefitbud.mobile.staging
+name: Journey F11 part 2 (trainer), Rahul opens this run's check-in and replies
+tags:
+  - device
+  - journeys
+  - journey-f11
+  - trainer
+---
+# Continues journey F11 (F11-1-trainee-sends.yaml). Rahul signs in, finds THIS run's
+# client in the Check-ins inbox by name (a surname no demo client has), sees the answer
+# carrying this run's code, replies and marks it reviewed in one go.
+#
+# Env (from the fixture): J_NAME, J_FIRST, J_WELLBEING, J_REPLY. QA_TRAINER_EMAIL and
+# QA_PASSWORD come from run-gate.sh (the local demo trainer).
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- runFlow:
+    file: ../../common/sign-in-password.yaml
+    env:
+      SIGN_IN_EMAIL: ${QA_TRAINER_EMAIL}
+- runFlow: ../../common/wait-attention-loaded.yaml
+- tapOn:
+    id: "tab-checkins"
+- extendedWaitUntil:
+    visible:
+      id: "checkins-screen"
+    timeout: 30000
+- tapOn:
+    id: "checkins-segment-to-review"
+# To review is oldest first: this run's check-in, sent a minute ago, is near the end.
+- scrollUntilVisible:
+    element: "Review ${J_NAME}'s check-in"
+    timeout: 90000
+- takeScreenshot: journey-F11-inbox
+- tapOn: "Review ${J_NAME}'s check-in"
+
+# The check-in Rahul opened is this run's: the client's line carries the run's code.
+- extendedWaitUntil:
+    visible: "Mark reviewed"
+    timeout: 30000
+- scrollUntilVisible:
+    element: ".*${J_WELLBEING}.*"
+    timeout: 20000
+- assertVisible: "${J_FIRST} wrote"
+- takeScreenshot: journey-F11-trainer-review
+- runFlow: ../../common/assert-no-crash.yaml
+
+# Reply, with "Also mark reviewed" on (its default).
+- tapOn: "Reply"
+- extendedWaitUntil:
+    visible:
+      id: "checkin-reply-input"
+    timeout: 15000
+- tapOn:
+    id: "checkin-reply-input"
+- inputText: ${J_REPLY}
+- tapOn:
+    id: "checkin-reply-send"
+- extendedWaitUntil:
+    visible: "Reply sent · shared with ${J_FIRST}|Reviewed .*"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "Mark reviewed"
+    timeout: 15000
+- assertNotVisible: ".*Couldn't save the review.*"
+- assertNotVisible: "Review saved\\. The note wasn't shared\\."
+- runFlow: ../../common/assert-no-crash.yaml

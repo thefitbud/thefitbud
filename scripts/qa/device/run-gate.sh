@@ -31,7 +31,17 @@
 #   summary lists every retry and its outcome;
 #   6. writes summary.json / summary.md (gate-summary.mjs) and exits 1 when a flow
 #      failed or the log shows a crash, red box, LogBox, console.error/warn or a React
-#      warning.
+#      warning, or a selected journey was not executed or did not pass.
+#
+# Journeys (owner's milestone 3; journeys/journey.mjs, journeys/manifest.mjs): when the
+# selection holds a journey (tag `journeys`, a journey's own tag such as `journey-f10`, or
+# one of its flows), the run goes one flow at a time and, per theme, makes a fresh fixture
+# through the local API before the journey's first flow (passed to its flows as J_*
+# Maestro env), records reachability probes around a device-offline journey flow
+# (network.sh probe), and after its last flow reads the server's state through the API as
+# the trainer and the client (journey.mjs verify, <theme>/journey-<id>.json). A flow that
+# fails ends its journey: the rest of its flows are skipped and recorded as skipped. The
+# summary lists the expected and executed journeys per theme; a missing one fails the gate.
 #
 # Results: $DEVICE_RESULTS/<platform>/ (junit, Maestro output, scan, summary, extras),
 # $DEVICE_RESULTS/shots/ (screenshots) and $DEVICE_RESULTS/logs/ (device logs).
@@ -163,7 +173,7 @@ run_maestro() {
   shift 3
   (
     cd "$dir" && "${MAESTRO[@]}" test \
-      "${MAESTRO_ENV[@]}" -e "DEVICE_THEME=$theme" \
+      "${MAESTRO_ENV[@]}" ${JOURNEY_ENV[@]+"${JOURNEY_ENV[@]}"} -e "DEVICE_THEME=$theme" \
       --format junit --output "$junit" \
       --test-output-dir "$dir/${MAESTRO_OUT:-maestro}" \
       "$@"
@@ -172,6 +182,40 @@ run_maestro() {
   # Older Maestro builds ignore --output and write ./report.xml.
   if [ ! -f "$junit" ] && [ -f "$dir/report.xml" ]; then mv "$dir/report.xml" "$junit"; fi
   return "$s"
+}
+
+# --- journeys (owner's milestone 3) -----------------------------------------------
+# Which journeys this selection makes EXPECTED, and for each selected journey flow its
+# journey and whether it is that journey's last selected flow (<rel> TAB <id> TAB <0|1>).
+JOURNEY_JS="$DEVICE_LIB_DIR/journeys/journey.mjs"
+JOURNEY_TSV="$OUT/journeys.tsv"
+JOURNEY_ENV=()
+JOURNEY_MASKS=""
+JOURNEYS="$(node "$JOURNEY_JS" plan --flows "$FLOWS" --selected "$OUT/flows.txt" \
+  --out "$OUT/journeys-plan.json" --tsv "$JOURNEY_TSV")" || device_die "could not plan the journeys for flows=\"$FLOWS\"."
+if [ -n "$JOURNEYS" ]; then
+  device_log "journeys expected on $PLATFORM: $JOURNEYS"
+  DEVICE_API_URL="$(device_api_url)"
+  # The fresh clients' passwords derive from this key (journeys/fixtures.mjs); it lives
+  # only in this job's environment and is never written to the results.
+  JOURNEY_KEY="$(node -e 'process.stdout.write(require("crypto").randomBytes(24).toString("hex"))')"
+  export DEVICE_API_URL JOURNEY_KEY
+fi
+# Each journey's Maestro env (it holds the client's password): outside the results.
+JOURNEY_TMP="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/journeys.XXXXXX")"
+
+# journey_of <rel>: "<id> TAB <last>" for a journey flow, empty otherwise.
+journey_of() {
+  awk -F '\t' -v f="$1" '$1 == f { print $2 "\t" $3 }' "$JOURNEY_TSV"
+}
+
+# journey_probe <id> <phase>: can the device reach the local API right now? (network.sh probe)
+journey_probe() {
+  local r
+  r="$("$DEVICE_LIB_DIR/network.sh" "$PLATFORM" probe 2>>"$dir/maestro.log" || true)"
+  [ -n "$r" ] || r='{"reachable":null,"method":"network.sh probe printed nothing"}'
+  device_log "journey $1 probe $2: $r"
+  node "$JOURNEY_JS" probe --journey "$1" --dir "$dir" --phase "$2" --result "$r" || true
 }
 
 # A flow tagged device-offline runs with the device offline (network.sh).
@@ -185,7 +229,9 @@ SEQUENTIAL=0
 for f in "${FLOW_FILES[@]}"; do
   if is_offline_flow "$f"; then SEQUENTIAL=1; fi
 done
-[ "$SEQUENTIAL" = 1 ] && device_log "a device-offline flow is selected: running the flows one at a time, in order"
+# A journey needs its fixture env per flow and its API check between flows.
+[ -n "$JOURNEYS" ] && SEQUENTIAL=1
+[ "$SEQUENTIAL" = 1 ] && device_log "a device-offline flow or a journey is selected: running the flows one at a time, in order"
 
 # retry_infra <theme dir> <theme> <junit> <retry junit> <log offset>: Android only. Asks
 # infra-retry.mjs which failed flows of <junit> failed on the adb link (never one that
@@ -252,12 +298,57 @@ for theme in $THEMES; do
     # One invocation per flow, in path order; a device-offline flow runs offline.
     status=0
     n=0
+    j_started=" "
+    j_failed=" "
     for flow in "${FLOW_FILES[@]}"; do
       n=$((n + 1))
+      rel="${flow##*/.maestro/}"
+      jid=""
+      jlast=0
+      JOURNEY_ENV=()
+      if [ -n "$JOURNEYS" ]; then
+        jinfo="$(journey_of "$rel")"
+        if [ -n "$jinfo" ]; then
+          jid="$(printf '%s\n' "$jinfo" | cut -f1)"
+          jlast="$(printf '%s\n' "$jinfo" | cut -f2)"
+        fi
+      fi
+      if [ -n "$jid" ]; then
+        # First flow of the journey in this theme: a fresh fixture through the API.
+        case "$j_started" in
+          *" $jid "*) ;;
+          *)
+            j_started="$j_started$jid "
+            if ! node "$JOURNEY_JS" setup --journey "$jid" --dir "$dir" --platform "$PLATFORM" --theme "$theme" \
+              --env-out "$JOURNEY_TMP/$jid.env"; then
+              device_warn "theme $theme: journey $jid fixture setup failed; its flows are skipped"
+              j_failed="$j_failed$jid "
+            fi
+            ;;
+        esac
+        # A journey that already failed skips the rest of its flows (they build on it).
+        case "$j_failed" in
+          *" $jid "*)
+            node "$JOURNEY_JS" record --journey "$jid" --dir "$dir" --flow "$rel" --exit 1 \
+              --skipped "an earlier step of journey $jid failed" || true
+            device_log "theme $theme: $(basename "$flow") skipped (journey $jid already failed)"
+            if [ "$jlast" = 1 ]; then
+              node "$JOURNEY_JS" verify --journey "$jid" --dir "$dir" --platform "$PLATFORM" --theme "$theme" || true
+            fi
+            continue
+            ;;
+        esac
+        while IFS= read -r line; do
+          [ -n "$line" ] && JOURNEY_ENV+=(-e "$line")
+          case "$line" in J_PASSWORD=*) JOURNEY_MASKS="$JOURNEY_MASKS ${line#J_PASSWORD=}" ;; esac
+        done <"$JOURNEY_TMP/$jid.env"
+      fi
       offline=0
       if is_offline_flow "$flow"; then
         offline=1
+        [ -n "$jid" ] && journey_probe "$jid" before
         "$DEVICE_LIB_DIR/network.sh" "$PLATFORM" offline >>"$dir/maestro.log" 2>&1 || device_warn "could not go offline before $(basename "$flow")"
+        [ -n "$jid" ] && journey_probe "$jid" offline-start
       fi
       flow_from="$(log_offset)"
       run_maestro "$dir" "$dir/junit-$(printf '%02d' "$n").xml" "$theme" "$flow"
@@ -275,9 +366,23 @@ for theme in $THEMES; do
         fi
       fi
       if [ "$offline" = 1 ]; then
+        [ -n "$jid" ] && journey_probe "$jid" offline-end
+        # Stamped before the network comes back: nothing can reach the API before this.
+        if [ -n "$jid" ]; then node "$JOURNEY_JS" online --journey "$jid" --dir "$dir" || true; fi
         "$DEVICE_LIB_DIR/network.sh" "$PLATFORM" online >>"$dir/maestro.log" 2>&1 || device_warn "could not come back online after $(basename "$flow")"
+        [ -n "$jid" ] && journey_probe "$jid" after
       fi
       device_log "theme $theme: $(basename "$flow")$([ "$offline" = 1 ] && echo " (offline)") exited $s"
+      if [ -n "$jid" ]; then
+        node "$JOURNEY_JS" record --journey "$jid" --dir "$dir" --flow "$rel" --exit "$s" || true
+        if [ "$s" -ne 0 ]; then j_failed="$j_failed$jid "; fi
+        if [ "$jlast" = 1 ]; then
+          # The server's state, read through the API as the trainer and as the client. Its
+          # verdict is journey-<id>.json; gate-summary.mjs fails the gate on it (and on a
+          # skipped flow's missing report), so it does not touch Maestro's exit status.
+          node "$JOURNEY_JS" verify --journey "$jid" --dir "$dir" --platform "$PLATFORM" --theme "$theme" || true
+        fi
+      fi
     done
   else
     run_maestro "$dir" "$dir/junit.xml" "$theme" "${FLOW_FILES[@]}"
@@ -291,6 +396,10 @@ for theme in $THEMES; do
   # Maestro can echo -e values. The only one that is not an email is the demo password,
   # which is public, but it is masked anyway before the log is uploaded.
   sed "s/$PASSWORD/***/g" "$dir/maestro.log" >"$dir/maestro.log.tmp" && mv "$dir/maestro.log.tmp" "$dir/maestro.log"
+  # The journeys' throwaway client passwords too ([A-Za-z0-9-] only, safe in a pattern).
+  for m in $JOURNEY_MASKS; do
+    sed "s/$m/***/g" "$dir/maestro.log" >"$dir/maestro.log.tmp" && mv "$dir/maestro.log.tmp" "$dir/maestro.log"
+  done
   tail -n 30 "$dir/maestro.log"
   node "$DEVICE_LIB_DIR/collect-shots.mjs" --from "$dir" --to "$SHOTS" --theme "$theme" --platform "$PLATFORM" \
     >"$dir/shots.json" || device_warn "collect-shots failed for $theme"
@@ -335,6 +444,8 @@ if [ "$EXTRAS" = "all" ] && [ -n "$last_theme" ]; then
   if [ "$PLATFORM" = "ios" ]; then method="local API stopped and restarted (the simulator has no airplane mode)"; else method="adb shell cmd connectivity airplane-mode enable/disable"; fi
   jq -n --arg r "$offline_result" --arg m "$method" '{result: $r, method: $m, note: "screenshots offline-app and online-app"}' >"$OUT/extras/offline.json"
 fi
+
+rm -rf "$JOURNEY_TMP"
 
 # --- 5. logs scan ---------------------------------------------------------------
 "$DEVICE_LIB_DIR/logs.sh" "$PLATFORM" stop "$LOG_NAME" || true

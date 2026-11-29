@@ -1,0 +1,22 @@
+# Subflow for the device journeys: type an answer into an intake question whose heading
+# and input carry the same text (IntakeScreen: the input's accessibility label is the
+# question). Both match the question, so `index: 1` is the input (the lower one) and
+# `index: 0` the heading. A tap on the heading closes the keyboard (the form's ScrollView
+# keeps only handled taps), which on iOS otherwise covers the next question and the
+# footer. No tags: never collected as a flow of its own.
+#
+# Env: QUESTION (a regex for the question text), VALUE.
+appId: com.thefitbud.mobile.staging
+---
+- scrollUntilVisible:
+    element:
+      text: ${QUESTION}
+    centerElement: true
+    timeout: 10000
+- tapOn:
+    text: ${QUESTION}
+    index: 1
+- inputText: ${VALUE}
+- tapOn:
+    text: ${QUESTION}
+    index: 0

@@ -1,0 +1,62 @@
+# Subflow for the device journeys: sign in a journey's fresh client with email and
+# password (the fixture's, journeys/fixtures.mjs), and stop as soon as the Sign in button
+# is tapped. The caller waits for its own first screen: a fresh client may land on the
+# intake (F01), not on Today, so the common subflow's home wait would not fit.
+#
+# Env: SIGN_IN_EMAIL, SIGN_IN_PASSWORD. The entry steps are those of
+# common/sign-in-password.yaml (retype when the emulator drops a keystroke; the password
+# field reports "Password, entered" once it holds a value). No tags: never collected as a
+# flow of its own.
+appId: com.thefitbud.mobile.staging
+---
+- extendedWaitUntil:
+    visible: "Sign in with a code instead"
+    timeout: 60000
+- tapOn: "you@example.com or 9876543210"
+- eraseText: 80
+- inputText: ${SIGN_IN_EMAIL}
+- runFlow:
+    when:
+      notVisible: "${SIGN_IN_EMAIL}"
+    commands:
+      - tapOn: "you@example.com or 9876543210"
+      - eraseText: 80
+      - inputText: ${SIGN_IN_EMAIL}
+- assertVisible: "${SIGN_IN_EMAIL}"
+- tapOn:
+    id: "sign-in-password"
+- eraseText: 80
+- inputText: ${SIGN_IN_PASSWORD}
+- runFlow:
+    when:
+      notVisible: "Password, entered"
+    commands:
+      - tapOn:
+          id: "sign-in-password"
+      - eraseText: 80
+      - inputText: ${SIGN_IN_PASSWORD}
+- assertVisible: "Password, entered"
+# Dismiss the keyboard on inert text (the sheet keeps taps), as the common subflow does.
+- tapOn: "Use the mobile number or email your coach invited\\."
+- runFlow:
+    when:
+      notVisible: "${SIGN_IN_EMAIL}"
+    commands:
+      - tapOn: "you@example.com or 9876543210"
+      - eraseText: 80
+      - inputText: ${SIGN_IN_EMAIL}
+      - tapOn: "Use the mobile number or email your coach invited\\."
+- runFlow:
+    when:
+      notVisible: "Password, entered"
+    commands:
+      - tapOn:
+          id: "sign-in-password"
+      - eraseText: 80
+      - inputText: ${SIGN_IN_PASSWORD}
+      - tapOn: "Use the mobile number or email your coach invited\\."
+- assertVisible: "${SIGN_IN_EMAIL}"
+- assertVisible: "Password, entered"
+- tapOn:
+    text: "Sign in"
+    below: "Forgot password\\??"

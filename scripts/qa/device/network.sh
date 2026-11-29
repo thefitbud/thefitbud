@@ -20,6 +20,17 @@
 #   waits until demo sign-in works again. What this does NOT exercise on iOS: the OS
 #   reachability signal (NWPathMonitor / NetInfo, Z12-57). That stays on Firoz's
 #   real-phone checklist (Z12-58).
+#
+#   scripts/qa/device/network.sh android|ios probe
+#
+# probe (the device journeys' offline proof, journeys/journey.mjs): prints one JSON line,
+#   {"reachable": true|false, "method", "detail", "airplaneMode" (Android)}, and always
+#   exits 0. Android: from INSIDE the emulator (adb shell), an HTTP GET /health to the
+#   local API at 10.0.2.2 with toybox nc; reachable when an HTTP status line comes back.
+#   iOS: curl from the Mac to 127.0.0.1/health; the simulator shares the Mac's network
+#   stack, so that is exactly what the app can reach. A journey probes before going
+#   offline (it must be reachable then, which also proves the probe works), right after,
+#   at the end of the offline flow, and after coming back online.
 set -euo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -27,9 +38,30 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 PLATFORM="$(device_platform "${1:-}")"
 STATE="${2:-}"
 case "$STATE" in
-  offline | online) ;;
-  *) device_die "usage: network.sh ios|android offline|online" ;;
+  offline | online | probe) ;;
+  *) device_die "usage: network.sh ios|android offline|online|probe" ;;
 esac
+
+if [ "$STATE" = "probe" ]; then
+  case "$PLATFORM" in
+    android)
+      line="$(timeout 25 adb shell "printf 'GET /health HTTP/1.0\r\nHost: 10.0.2.2\r\n\r\n' | timeout 10 nc -w 5 10.0.2.2 $DEVICE_API_PORT 2>&1" 2>&1 | tr -d '\r' | sed -n 1p || true)"
+      airplane="$(timeout 10 adb shell settings get global airplane_mode_on 2>/dev/null | tr -d '\r[:space:]' || true)"
+      reachable=false
+      case "$line" in "HTTP/1."[01]" "[0-9]*) reachable=true ;; esac
+      jq -cn --argjson r "$reachable" --arg d "${line:-no answer}" --arg a "${airplane:-unknown}" \
+        '{reachable: $r, method: "adb shell nc to 10.0.2.2 (inside the emulator)", detail: $d, airplaneMode: $a}'
+      ;;
+    ios)
+      code="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 "$(device_api_url)/health" 2>/dev/null || true)"
+      reachable=false
+      [ "$code" = "200" ] && reachable=true
+      jq -cn --argjson r "$reachable" --arg d "HTTP ${code:-000}" \
+        '{reachable: $r, method: "curl from the Mac to 127.0.0.1 (the simulator shares its network)", detail: $d}'
+      ;;
+  esac
+  exit 0
+fi
 
 case "$PLATFORM" in
   android)

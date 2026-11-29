@@ -1,0 +1,139 @@
+appId: com.thefitbud.mobile.staging
+name: Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review
+tags:
+  - device
+  - journeys
+  - journey-f01
+  - trainee
+---
+# Owner's milestone 3, journey F01 (intake fixes Z14-45, Z14-46, Z14-47). Run by the device
+# harness only (scripts/qa/device/journeys/): before this flow, journey.mjs setup has Rahul
+# invite a brand-new email with his short intake ("Quick intake — returning client", 5
+# questions in 2 steps) and the client accept it with a password and the invite OTP, so
+# this account exists only for this run, with its intake still to do. After it,
+# journey.mjs verify reads the intake as Rahul and as the client through the API: submitted,
+# every answer exactly as typed here, saved in progress before the submit, and the client
+# on Rahul's list as waiting for review.
+#
+# Env (from the fixture): J_EMAIL, J_PASSWORD, J_WHAT_CHANGED, J_WEIGHT, J_INJURIES,
+# J_DAYS, J_GOAL_LABEL. Every typed value carries this run's code.
+#
+# Each question's heading and its input carry the same text (the input's accessibility
+# label is the question), so `index: 1` is the input, the lower of the two.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- runFlow:
+    file: sign-in.yaml
+    env:
+      SIGN_IN_EMAIL: ${J_EMAIL}
+      SIGN_IN_PASSWORD: ${J_PASSWORD}
+
+# TR-03, step 1 of 2: what changed, current weight, injuries.
+- extendedWaitUntil:
+    visible: "Step 1 of 2"
+    timeout: 60000
+- assertVisible: "Getting to know you"
+- runFlow:
+    file: type-answer.yaml
+    env:
+      QUESTION: "What changed since we last worked together\\?"
+      VALUE: ${J_WHAT_CHANGED}
+- runFlow:
+    file: type-answer.yaml
+    env:
+      QUESTION: "Current weight"
+      VALUE: ${J_WEIGHT}
+- runFlow:
+    file: type-answer.yaml
+    env:
+      QUESTION: "Any new injuries or pain\\?"
+      VALUE: ${J_INJURIES}
+- runFlow: ../../common/assert-no-crash.yaml
+# Continue saves step 1 as a draft, then shows step 2.
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Step 2 of 2"
+    timeout: 30000
+- assertVisible: "Answers saved"
+
+# Step 2: the training days, typed but not yet saved by any Continue.
+- runFlow:
+    file: type-answer.yaml
+    env:
+      QUESTION: "Days you can realistically train"
+      VALUE: ${J_DAYS}
+
+# Leave the step (Z14-46, D-W14-24). Android: hardware back on step 2 goes to step 1
+# (it must not leave the app), and on step 1 saves the answers and opens "Finish later?".
+# iOS has no back key: the footer's Back, then the ✕ (Close), which saves the same way.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - pressKey: back
+      - extendedWaitUntil:
+          visible: "Step 1 of 2"
+          timeout: 10000
+      - assertVisible: "Getting to know you"
+      - pressKey: back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Back"
+      - extendedWaitUntil:
+          visible: "Step 1 of 2"
+          timeout: 10000
+      - tapOn: "Close"
+- extendedWaitUntil:
+    visible: "Finish later\\?"
+    timeout: 30000
+# The save before the sheet worked (the sheet would say so if it had not).
+- assertVisible: "Your answers are saved\\. Sign in again any time to carry on\\."
+- assertNotVisible: "We couldn't save your last answers\\. Sign out anyway\\?"
+- runFlow: ../../common/assert-no-crash.yaml
+- tapOn: "Keep going"
+- extendedWaitUntil:
+    notVisible: "Finish later\\?"
+    timeout: 10000
+
+# Kill the app and open it again: the intake comes back from the server with every
+# answer, including step 2's, which only the leave-the-step save sent.
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Step 1 of 2"
+    timeout: 60000
+- assertVisible: "${J_WHAT_CHANGED}"
+- assertVisible: "${J_INJURIES}"
+- assertVisible: "${J_WEIGHT}"
+- takeScreenshot: journey-F01-reopened
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Step 2 of 2"
+    timeout: 30000
+- assertVisible: "${J_DAYS}"
+
+# Answer the last question and submit.
+- tapOn: "${J_GOAL_LABEL}"
+- tapOn: "Submit intake"
+- extendedWaitUntil:
+    visible: ".* is building your plan"
+    timeout: 60000
+- assertVisible: "WHILE YOU WAIT"
+- runFlow: ../../common/assert-no-crash.yaml
+
+# Reopened, the client is still waiting for review, never back on the intake.
+- stopApp
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: ".* is building your plan"
+    timeout: 60000
+- assertNotVisible: "Getting to know you"
+- takeScreenshot: journey-F01-waiting
+- runFlow: ../../common/assert-no-crash.yaml
