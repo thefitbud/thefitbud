@@ -35,13 +35,16 @@ import { MAESTRO_DIR, flowTags, selectFlows } from "./select-flows.mjs";
  * depend only on each other and @fitbud/config). @fitbud/config reaches the app only
  * through the tsconfig files the packages compile with (tsconfig.base.json via
  * packages/config/tsconfig/); its ESLint, Vitest and SLO files never reach the bundle.
- * packages/brand and apps/api / apps/trainer-web are not mobile dependencies (an API
- * change is covered by its own contract and authorization tests in ci.yml).
+ * packages/brand/app/ holds the app icon, splash and adaptive icon that apps/mobile/app.json
+ * and the bundle (trainee notification surfaces) use, so it counts. apps/api and
+ * apps/trainer-web do not: an API change is covered by its own contract, authorization and
+ * e2e tests in ci.yml (decided for #623: the smoke would otherwise run on every API PR).
  */
 export const MOBILE_RULES = [
   { re: /^apps\/mobile\//, why: "the mobile app" },
   { re: /^packages\/(api-client|contracts|core|tokens|ui-mobile)\//, why: "a workspace package the mobile app depends on" },
   { re: /^packages\/config\/tsconfig\//, why: "the tsconfig the mobile packages compile with" },
+  { re: /^packages\/brand\/app\//, why: "the app icon and splash the mobile app builds with" },
   { re: /^(pnpm-lock\.yaml|pnpm-workspace\.yaml|package\.json|\.npmrc|\.nvmrc|turbo\.json|tsconfig\.base\.json)$/, why: "the root install, toolchain or package build" },
   { re: /^scripts\/qa\/device\//, why: "the device harness" },
   { re: /^\.github\/workflows\/device\.yml$/, why: "the device workflow" },
@@ -172,6 +175,25 @@ const ITEM_RE = /^[A-Za-z0-9_.*?/-]+$/;
  * dropped first, so the template's example line never counts). Each item must match at
  * least one flow (select-flows.mjs); `launch` is always run and needs no opt-in.
  */
+/**
+ * One `Device flows:` item without the markdown around it: whitespace, a pair of
+ * backticks, a pair of `**`/`__`. A lone `*` or `_` at either end stays, because it is
+ * part of a glob (`device/z12-*`, `flows/v3/F0*`).
+ */
+export function unwrapMarkdown(raw) {
+  let item = String(raw).trim();
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const pair of ["`", "**", "__"]) {
+      if (item.length > pair.length * 2 && item.startsWith(pair) && item.endsWith(pair)) {
+        item = item.slice(pair.length, -pair.length).trim();
+        changed = true;
+      }
+    }
+  }
+  return item;
+}
+
 export function optInFrom(body, root = MAESTRO_DIR) {
   const text = String(body ?? "").replace(/<!--[\s\S]*?-->/g, "");
   const optIn = [];
@@ -179,8 +201,9 @@ export function optInFrom(body, root = MAESTRO_DIR) {
   for (const line of text.split(/\r?\n/)) {
     const m = /^[\s>*_`-]*device flows[*_`]*\s*:\s*(.*)$/i.exec(line);
     if (!m) continue;
-    for (const raw of m[1].split(",")) {
-      const item = raw.replace(/^[\s`*_]+|[\s`*_]+$/g, "");
+    // `**Device flows:** a, b`: the label's closing bold sits after the colon.
+    for (const raw of m[1].replace(/^(\*\*|__)\s*/, "").split(",")) {
+      const item = unwrapMarkdown(raw);
       if (!item || /^(none|-|n\/a)$/i.test(item) || item === "launch") continue;
       if (!ITEM_RE.test(item) || item.includes("..")) {
         ignored.push({ item, reason: "not a Maestro tag or a path glob under apps/mobile/.maestro" });

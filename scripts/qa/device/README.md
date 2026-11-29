@@ -48,8 +48,13 @@ tests (`*.test.*`, `*.spec.*`) outside the harness never do):
 | `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json`, `.npmrc`, `.nvmrc`, `turbo.json` | the root install (catalog, overrides, the hoist patterns the native builds need), Node, and `pnpm build:packages`. Conservative: a lockfile change for another app also runs it |
 | `scripts/qa/device/**`, `.github/workflows/device.yml`, and the shared build/report scripts the harness calls (`scripts/qa/build-android-apk.sh`, `build-ios-sim.sh`, `ios-build-helpers.sh`, `sign-ios-simulator-app.sh`, `simulator-keychain-entitlements.mjs`, `android-emulator-prep.sh`, `android-system-image.sh`, `summarize.mjs`) | the harness tests itself |
 
-Not included: `apps/api`, `apps/trainer-web`, `packages/brand` (not mobile
-dependencies; API changes have their own contract and authorization tests in `ci.yml`).
+Also `packages/brand/app/` (the icon, splash and adaptive icon `apps/mobile/app.json` and
+the bundle use). Not included: `apps/api`, `apps/trainer-web`, the rest of `packages/brand`
+(not mobile dependencies; API changes have their own contract, authorization and e2e tests
+in `ci.yml`).
+
+`device-report` judges pull-request and push runs only. A dispatched task run picks its
+own flows and roles, so its verdict stays the device jobs' gate summary.
 
 **What a PR run does:** both platforms, **light theme only** (the simulators' default
 appearance and the v3 mocks' primary set; sign-in and first-load breakage does not depend

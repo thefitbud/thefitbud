@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { FANOUT_CAP, diffRange, fileRefs, journeysFor, main as prScopeMain, mobileRule, optInFrom, prScope, toMarkdown } from "./pr-scope.mjs";
+import { FANOUT_CAP, diffRange, fileRefs, journeysFor, main as prScopeMain, mobileRule, optInFrom, prScope, toMarkdown, unwrapMarkdown } from "./pr-scope.mjs";
 import { combine, flowName, platformReport } from "./pr-report.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -78,6 +78,7 @@ test("other apps, unrelated packages, docs and unit tests do not trigger it", ()
     "apps/api/src/routes/today.ts",
     "apps/trainer-web/src/App.tsx",
     "packages/brand/src/logo.ts",
+    "packages/brand/web/favicon.svg",
     "packages/config/eslint/base.js",
     "packages/config/slo-guardrails.js",
     "packages/config/vitest/base.ts",
@@ -323,4 +324,38 @@ test("combine passes only when both platforms and every row passed and no opt-in
 
   // A one-platform dispatch does not expect the other platform.
   assert.equal(combine({ platforms: ["android"], reports: { android, ios: null } }).status, "pass");
+});
+
+// ---------- review of #623 ----------
+
+test("the app icon and splash in packages/brand/app trigger the smoke (app.json and the bundle use them)", () => {
+  for (const f of ["packages/brand/app/icon.png", "packages/brand/app/splash.png", "packages/brand/app/adaptive-foreground.png"]) {
+    assert.ok(mobileRule(f), `${f} should trigger the device smoke`);
+  }
+});
+
+test("a glob that ends in * keeps its *; only paired markdown is unwrapped", () => {
+  assert.equal(unwrapMarkdown(" `device/z12-*` "), "device/z12-*");
+  assert.equal(unwrapMarkdown("flows/v3/F0*"), "flows/v3/F0*");
+  assert.equal(unwrapMarkdown("**z12-44**"), "z12-44");
+  assert.equal(unwrapMarkdown("__z12-44__"), "z12-44");
+  assert.equal(unwrapMarkdown("device/z12_"), "device/z12_");
+  const root = workspace();
+  const { optIn, ignored } = optInFrom("**Device flows:** flows/v3/F0*, `flows/v3/F08*`", root);
+  assert.deepEqual(ignored, []);
+  assert.deepEqual(optIn, ["flows/v3/F0*", "flows/v3/F08*"]);
+});
+
+test("device.yml: device-report judges PR and push runs only; a failed scope fails device-harness-tests", () => {
+  const yml = fs.readFileSync(new URL("../../../.github/workflows/device.yml", import.meta.url), "utf8");
+  const job = (name) => {
+    const start = yml.indexOf(`\n  ${name}:\n`);
+    const next = yml.slice(start + 1).search(/\n  [a-z][a-z0-9-]*:\n/);
+    return yml.slice(start, next < 0 ? undefined : start + 1 + next);
+  };
+  assert.match(job("device-report"), /github\.event_name != 'workflow_dispatch'/);
+  const harness = job("device-harness-tests");
+  assert.match(harness, /needs\.device-scope\.result != 'success' \|\| needs\.device-scope\.outputs\.run == 'true'/);
+  assert.match(harness, /- name: Check the scope\n\s+if: \$\{\{ needs\.device-scope\.result != 'success' \}\}/);
+  assert.match(yml, /could not fetch the push's before commit/);
 });

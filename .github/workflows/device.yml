@@ -185,7 +185,12 @@ jobs:
             read -r from to < <(node scripts/qa/device/pr-scope.mjs --print-range --event push \
               --before "$PUSH_BEFORE" --after "$PUSH_AFTER")
             # The checkout has HEAD and its parent; fetch `before` so the range resolves.
-            if [ "$from" != "HEAD^1" ]; then git fetch --no-tags --depth=1 origin "$from"; fi
+            # A `before` that cannot be fetched (a force-push to main dropped it) falls back
+            # to the last merge, with a warning, rather than failing every device job red.
+            if [ "$from" != "HEAD^1" ] && ! git fetch --no-tags --depth=1 origin "$from"; then
+              echo "::warning title=device-scope::could not fetch the push's before commit; scoping on HEAD^1..HEAD (the last merge) instead."
+              from="HEAD^1"; to="HEAD"
+            fi
             git diff --name-only "$from" "$to" > qa-results/device/changed.txt
             echo "$(wc -l < qa-results/device/changed.txt) changed path(s) in $from..$to"
             node scripts/qa/device/pr-scope.mjs --event push --changed qa-results/device/changed.txt \
@@ -225,10 +230,18 @@ jobs:
   device-harness-tests:
     name: device-harness-tests
     needs: device-scope
-    if: ${{ needs.device-scope.outputs.run == 'true' }}
+    # Like the device jobs: a failed device-scope fails this check instead of skipping it
+    # (a skipped check reads as passing).
+    if: ${{ !cancelled() && (needs.device-scope.result != 'success' || needs.device-scope.outputs.run == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Check the scope
+        if: ${{ needs.device-scope.result != 'success' }}
+        run: |
+          echo "::error title=device-scope failed::the scope job did not succeed, so this run cannot tell what to test."
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -741,7 +754,10 @@ jobs:
   device-report:
     name: device-report
     needs: [device-scope, device-android, device-ios]
-    if: ${{ !cancelled() && (needs.device-scope.result != 'success' || needs.device-scope.outputs.run == 'true') }}
+    # Pull requests and pushes only. A dispatched task run picks its own flows and roles
+    # (launch may not be among them, and `ref` is the app commit, not github.sha); its
+    # verdict is the device jobs' own gate summary, as before (review of #623).
+    if: ${{ !cancelled() && github.event_name != 'workflow_dispatch' && (needs.device-scope.result != 'success' || needs.device-scope.outputs.run == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
