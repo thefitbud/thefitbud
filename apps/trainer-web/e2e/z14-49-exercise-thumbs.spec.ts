@@ -10,6 +10,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { API, apiToken, signIn } from "./support/session";
+import { brokenImageCount } from "./helpers/images-settled";
 
 const OUT = path.resolve("qa-captures/z14-49");
 const NO_DRAWING_NAME = "Farmer carry hold";
@@ -52,15 +53,12 @@ async function ownTemplate(type: "workout" | "nutrition", prefer: string): Promi
 
 /** The W13 text checks. A lazy image below the fold has not started, so only visible ones count. */
 async function textProblems(page: Page) {
-  return page.evaluate(() => {
+  // Wait for images to settle first (Z14-55): a still-downloading thumbnail is not broken.
+  const brokenImages = await brokenImageCount(page, 10_000, { visibleOnly: true });
+  return page.evaluate((brokenImages) => {
     const small: string[] = [];
     const clip: string[] = [];
-    let broken = 0;
-    document.querySelectorAll("img").forEach((img) => {
-      const box = img.getBoundingClientRect();
-      const visible = box.bottom > 0 && box.top < window.innerHeight && box.width > 0;
-      if (visible && (!img.complete || img.naturalWidth === 0)) broken += 1;
-    });
+    const broken = brokenImages;
     document.querySelectorAll("body *").forEach((el) => {
       const text = [...el.childNodes]
         .filter((node) => node.nodeType === 3 && node.textContent?.trim())
@@ -85,7 +83,7 @@ async function textProblems(page: Page) {
       }
     });
     return { small, clip, broken };
-  });
+  }, brokenImages);
 }
 
 async function shot(page: Page, name: string) {
@@ -212,14 +210,15 @@ test.describe("Z14-49 exercise thumbnails", () => {
     await expect(page.locator(".builder-library-card").first()).toBeVisible({ timeout: 20_000 });
     await expect(page.locator(".builder-library-card").nth(30)).toBeAttached({ timeout: 20_000 });
     await drawingsLoaded(page, ".builder-library-card:nth-child(-n+4)");
-    const state = await page.evaluate(() => {
+    const unloaded = await brokenImageCount(page);
+    const state = await page.evaluate((unloadedImages) => {
       const imgs = [...document.querySelectorAll<HTMLImageElement>("img")];
       return {
         total: imgs.length,
-        unloaded: imgs.filter((img) => !img.complete || img.naturalWidth === 0).length,
+        unloaded: unloadedImages,
         tiles: document.querySelectorAll(".builder-library-card [data-testid='library-thumb-exercise']").length,
       };
-    });
+    }, unloaded);
     expect(state.tiles).toBeGreaterThan(state.total);
     expect(state.unloaded).toBe(0);
   });
