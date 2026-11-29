@@ -1,0 +1,10 @@
+{
+  "outcome": "unsteady",
+  "logcatReconnects": 1,
+  "waits": [
+    "boot: steady for 8 checks after 10s (0 drop(s) seen)",
+    "theme light: steady for 8 checks after 8s (0 drop(s) seen)",
+    "retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+  ],
+  "note": "logcat stream restarted 1 time(s); boot: steady for 8 checks after 10s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+}
