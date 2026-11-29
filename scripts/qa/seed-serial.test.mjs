@@ -103,6 +103,9 @@ test("the seed jobs form one chain, api -> web -> android -> ios", () => {
   // the ios queue run.
   assert.ok(needsOf(jobs.get("queue-ios")).includes("queue-android"));
   assert.match(jobs.get("queue-ios"), /if: >-\n\s+\$\{\{ !cancelled\(\)/);
+  // A queue-android cancelled by a newer push to the same PR must not let the
+  // superseded run take an ios place.
+  assert.ok(jobs.get("queue-ios").includes("needs.queue-android.result != 'cancelled'"));
   // report still waits for every seed.
   const reportNeeds = needsOf(jobs.get("report"));
   for (const name of CHAIN) assert.ok(reportNeeds.includes(name), `report needs ${name}`);

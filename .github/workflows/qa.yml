@@ -518,11 +518,14 @@ jobs:
     # hold one queue and wait for the other's (A ahead in android, B ahead in ios, A's
     # android waiting for A's ios turn: a deadlock until both queues time out). Now a
     # run that holds ios has always passed android already. `!cancelled()` keeps a
-    # skipped (suites=ios) or failed queue-android from skipping the ios queue.
+    # skipped (suites=ios) or failed queue-android from skipping the ios queue; a
+    # queue-android cancelled by a newer push to the same PR stops it, so a superseded
+    # run never takes an ios place. Cost: the api and web suites (which wait for
+    # seed-ios) now also wait out this run's android turn before its ios turn.
     needs: [changes, queue-android]
     # Exactly when the ios suite will run (the ios job's own gate, minus its seed).
     if: >-
-      ${{ !cancelled() && needs.changes.result == 'success'
+      ${{ !cancelled() && needs.changes.result == 'success' && needs.queue-android.result != 'cancelled'
           && ((needs.changes.outputs.staging == 'true'
                && (needs.changes.outputs.suites == 'all' || needs.changes.outputs.suites == 'ios'))
               || (github.event_name == 'pull_request' && needs.changes.outputs.mobile == 'true')) }}
