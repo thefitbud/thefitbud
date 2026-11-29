@@ -11,7 +11,7 @@ described in `scripts/qa/device/README.md`. It is not a required check.
 A PR that changes the mobile app, a workspace package it depends on
 (`packages/api-client|contracts|core|tokens|ui-mobile`), the root install or toolchain
 (`pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json`, `.npmrc`, `.nvmrc`,
-`turbo.json`, `tsconfig.base.json`, `packages/config/tsconfig/`) or the harness gets a
+`turbo.json`, `tsconfig.base.json`, `packages/config/tsconfig/`, the app icon and splash in `packages/brand/app/`) or the harness gets a
 short native smoke automatically: Android and iOS, light theme, no extras, the `launch`
 flows (trainee → loaded Today, trainer → loaded Attention), plus any journey whose flow file
 (or a subflow or script it calls) the PR changed, plus any you list in the PR body:
@@ -83,7 +83,7 @@ fail on the current app and are not part of this.
 
 ## 2. Read the result
 
-- **Job summary** (`device (ios)`, `device (android)`; on a PR also `device-report`'s outcome table): PASS/FAIL, the reasons, flows per
+- **Job summary** (`device (ios)`, `device (android)`; on a PR or a push to `main` also `device-report`'s outcome table): PASS/FAIL, the reasons, flows per
   theme, the first log findings, and the evidence lines (build mode and time, push method,
   lock-screen outcome, offline method, mean screenshot luminance per theme).
 - **The job fails** when a flow fails in any theme, or the device log shows a crash, red

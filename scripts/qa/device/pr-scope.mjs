@@ -170,15 +170,9 @@ export function journeysFor(changed, root = MAESTRO_DIR) {
 const ITEM_RE = /^[A-Za-z0-9_.*?/-]+$/;
 
 /**
- * Reads the PR body's opt-in line, `Device flows: z12-44, flows/v3/F08*.yaml` (case and
- * surrounding markdown such as `**`, `-` or backticks are ignored; HTML comments are
- * dropped first, so the template's example line never counts). Each item must match at
- * least one flow (select-flows.mjs); `launch` is always run and needs no opt-in.
- */
-/**
  * One `Device flows:` item without the markdown around it: whitespace, a pair of
  * backticks, a pair of `**`/`__`. A lone `*` or `_` at either end stays, because it is
- * part of a glob (`device/z12-*`, `flows/v3/F0*`).
+ * part of a glob (`device/z12-44/*.yaml`, `flows/v3/F0*`).
  */
 export function unwrapMarkdown(raw) {
   let item = String(raw).trim();
@@ -194,6 +188,12 @@ export function unwrapMarkdown(raw) {
   return item;
 }
 
+/**
+ * Reads the PR body's opt-in line, `Device flows: z12-44, flows/v3/F08*.yaml` (case and
+ * surrounding markdown such as `**`, `-` or backticks are ignored; HTML comments are
+ * dropped first, so the template's example line never counts). Each item must match at
+ * least one flow (select-flows.mjs); `launch` is always run and needs no opt-in.
+ */
 export function optInFrom(body, root = MAESTRO_DIR) {
   const text = String(body ?? "").replace(/<!--[\s\S]*?-->/g, "");
   const optIn = [];
