@@ -123,6 +123,20 @@ tags:
 # Answer the last question and submit.
 - tapOn: "${J_GOAL_LABEL}"
 - tapOn: "Submit intake"
+# iOS run 46313798525: the local wrangler dev proxy dropped the submit POST ("Network
+# connection lost", in the job log's API errors); the intake kept the answers and showed
+# "Something went wrong on our side. Try again." with Submit intake still usable
+# (Z14-45). That retry is the product's own: taken once, kept as a screenshot
+# (journey-F01-submit-retry); a second failure fails the flow.
+- extendedWaitUntil:
+    visible: ".* is building your plan|Something went wrong on our side\\. Try again\\."
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Something went wrong on our side\\. Try again\\."
+    commands:
+      - takeScreenshot: journey-F01-submit-retry
+      - tapOn: "Submit intake"
 - extendedWaitUntil:
     visible: ".* is building your plan"
     timeout: 60000
