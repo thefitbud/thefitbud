@@ -56,10 +56,10 @@ tags:
     commands:
       - assertVisible: "Rest day\\. Recovery is part of the plan|Recovery is part of the plan"
 # A workout day: the workout card with its exercise count ("6 exercises · about 50
-# min"). Today shows ONE next-up hero (nextUp.ts): an open or overdue meal comes before
-# the workout, so while a meal is the hero there is no workout card on Today by design
-# and the chip above is the plan-gated proof. So: scroll for the workout card; if it is
-# not there, the hero must be a meal with its actions, else the flow fails.
+# min"). TodayTab makes a not-started or in-progress workout the hero (and a done one
+# keeps its own "N of M exercises" card), so on the seeded day the card is there. Only a
+# skipped or missed workout lets a meal take the hero, so the fallback below accepts a
+# meal hero with its actions in that case; with neither on screen the flow fails.
 - runFlow:
     when:
       visible: "Workout [0-9]+ of [0-9]+.*"
