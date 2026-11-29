@@ -40,6 +40,15 @@ export const cursorPageSchema = <T extends z.ZodTypeAny>(itemSchema: T) =>
 export const healthResponseSchema = z.object({
   status: z.literal("ok"),
   service: z.literal("fitbud-api"),
+  /**
+   * Git commit the deployed Worker was built from (the deploy script's `SENTRY_RELEASE`
+   * var), or `null` when the deploy passed none (local dev, tests). The nightly QA run
+   * records it, so a report says which API commit it tested.
+   */
+  release: z
+    .string()
+    .regex(/^[0-9a-f]{7,40}$/)
+    .nullable(),
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 

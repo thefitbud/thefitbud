@@ -4,6 +4,7 @@ import { matchedRoutes } from "hono/route";
 import { openAPIRouteHandler } from "hono-openapi";
 import { z } from "zod";
 import { healthResponseSchema } from "@fitbud/contracts";
+import { deployedRelease } from "./lib/release.js";
 import {
   handleReminderQueueBatch,
   handleScheduledReminders,
@@ -84,7 +85,8 @@ app.get(
   operation({
     tag: "Health",
     summary: "Service health",
-    description: "Reports that the API process is serving requests.",
+    description:
+      "Reports that the API process is serving requests, and the git commit the deployed Worker was built from.",
     security: "public",
     defaultErrors: false,
     response: healthResponseSchema,
@@ -96,6 +98,7 @@ app.get(
       healthResponseSchema.parse({
         status: "ok",
         service: "fitbud-api",
+        release: deployedRelease(c.env),
       }),
     ),
 );

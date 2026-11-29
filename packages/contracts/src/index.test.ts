@@ -44,8 +44,14 @@ import {
 describe("contracts", () => {
   it("validates health response", () => {
     expect(
-      healthResponseSchema.parse({ status: "ok", service: "fitbud-api" }),
-    ).toEqual({ status: "ok", service: "fitbud-api" });
+      healthResponseSchema.parse({ status: "ok", service: "fitbud-api", release: null }),
+    ).toEqual({ status: "ok", service: "fitbud-api", release: null });
+    expect(
+      healthResponseSchema.parse({ status: "ok", service: "fitbud-api", release: "c6f8a6c" }).release,
+    ).toBe("c6f8a6c");
+    expect(() =>
+      healthResponseSchema.parse({ status: "ok", service: "fitbud-api", release: "not a sha" }),
+    ).toThrow();
   });
 
   it("rejects unknown roles", () => {
