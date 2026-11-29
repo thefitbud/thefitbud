@@ -215,9 +215,14 @@ journey_probe() {
   r="$("$DEVICE_LIB_DIR/network.sh" "$PLATFORM" probe 2>>"$dir/maestro.log" || true)"
   # After airplane mode is switched off the emulator's network takes some seconds to come
   # back (run 46264130282: "Network is unreachable" right after): wait up to 60 s for it.
-  if [ "$2" = "after" ]; then
+  # Likewise, airplane mode takes some seconds to cut the network (API 35, run
+  # 46298020286: still reachable right after): the offline flow starts only once the
+  # device really cannot reach the API, or after 60 s, and the probe says which.
+  if [ "$2" = "after" ] || [ "$2" = "offline-start" ]; then
+    want='"reachable":true'
+    [ "$2" = "offline-start" ] && want='"reachable":false'
     while [ "$tries" -lt 20 ]; do
-      case "$r" in *'"reachable":true'*) break ;; esac
+      case "$r" in *"$want"*) break ;; esac
       sleep 3
       tries=$((tries + 1))
       r="$("$DEVICE_LIB_DIR/network.sh" "$PLATFORM" probe 2>>"$dir/maestro.log" || true)"
