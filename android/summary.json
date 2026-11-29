@@ -1,0 +1,92 @@
+{
+  "platform": "android",
+  "status": "pass",
+  "reasons": [],
+  "flows": [
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 0,
+      "total": 2,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 12s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 12s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "full in 772 s",
+      "mode": "full",
+      "seconds": 772,
+      "cacheKey": "device-native-android-5c739ca4d641f6d9b81e09bb4b50b18ed31236df"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.948 (5), dark — (0)",
+      "light": 0.948,
+      "dark": null,
+      "count": {
+        "light": 5,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "launch-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.936
+        },
+        {
+          "file": "launch-trainer-attention-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.936
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
