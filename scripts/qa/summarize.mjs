@@ -350,6 +350,39 @@ function copyRedacted(src, dest, redact) {
 
 // ---------- the builder ----------
 
+const SHA = /^[0-9a-f]{7,40}$/;
+const sameCommit = (a, b) => Boolean(a && b) && (a.startsWith(b) || b.startsWith(a));
+
+/**
+ * What the run actually tested (`<in>/versions.json`, written by qa.yml's report job):
+ * the run commit (test code, and the mobile apps it builds), and the commits the staging
+ * API (`/health` release) and web (`<meta name="fitbud-build">`) served. A staging
+ * service on another commit, or one that does not say, is a warning: its failures may be
+ * a deploy lag rather than a regression in the run commit. Absent file, no field.
+ */
+function readVersions(inDir, gitSha, warnings) {
+  const file = path.join(inDir, "versions.json");
+  if (!fs.existsSync(file)) return null;
+  let raw;
+  try {
+    raw = JSON.parse(fs.readFileSync(file, "utf8"));
+  } catch {
+    warnings.push("versions: versions.json is not valid JSON; the tested API and web commits are unknown");
+    return null;
+  }
+  const pick = (value) => (typeof value === "string" && SHA.test(value.trim().toLowerCase()) ? value.trim().toLowerCase() : null);
+  const run = pick(gitSha);
+  const versions = { testCode: run, mobileApps: run, api: pick(raw?.api?.release), web: pick(raw?.web?.build) };
+  for (const [name, label] of [["api", "staging API"], ["web", "staging web"]]) {
+    const served = versions[name];
+    if (!served) warnings.push(`versions: the ${label} did not report its commit, so this run cannot say which ${name} it tested`);
+    else if (run && !sameCommit(served, run)) {
+      warnings.push(`versions: the ${label} serves ${served.slice(0, 12)}, not the run commit ${run.slice(0, 12)}; a ${name} failure may be a deploy lag, not a regression`);
+    }
+  }
+  return versions;
+}
+
 export function buildSummary(opts) {
   const {
     inDir,
@@ -538,6 +571,8 @@ export function buildSummary(opts) {
     if (!s.frame && /__/.test(s.name)) warnings.push(`${s.suite}/${s.name}: no frame mapping`);
   }
 
+  const versions = readVersions(inDir, meta.gitSha, warnings);
+
   const finishedMs = meta.finishedAt ? Date.parse(meta.finishedAt) : Date.now();
   const startedMs = meta.startedAt ? Date.parse(meta.startedAt) : timestamps.length ? Math.min(...timestamps) : finishedMs;
   const summary = {
@@ -558,6 +593,7 @@ export function buildSummary(opts) {
     latency,
     files: files.sort(),
     warnings,
+    ...(versions ? { versions } : {}),
   };
   fs.writeFileSync(path.join(outDir, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`);
   return { summary, malformed };

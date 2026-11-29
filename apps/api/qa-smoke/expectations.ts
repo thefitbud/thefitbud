@@ -92,6 +92,12 @@ const guaranteesSchema = z.object({
   /** Clients of each QA trainer; the ownership checks read both worlds (CU11). */
   clientsFirstTrainer: z.number().int().nonnegative(),
   clientsSecondTrainer: z.number().int().nonnegative(),
+  /**
+   * Meals the on-track client can confirm at any hour of the run day (a day before it,
+   * so the window opened before the day began). Optional so a file written before it
+   * still parses; the generator always writes it.
+   */
+  loggableMealsOnTrack: z.number().int().nonnegative().optional(),
 });
 export type Guarantees = z.infer<typeof guaranteesSchema>;
 

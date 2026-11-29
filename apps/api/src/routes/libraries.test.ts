@@ -173,6 +173,7 @@ describe("exercise detail API (Z14-51)", () => {
   type Rel = { id: string; name: string; thumbnailUrl: string | null };
   type Detail = {
     item: { id: string; name: string };
+    description: string | null;
     steps: string[];
     cues: string[];
     mistakes: string[];
@@ -355,6 +356,27 @@ describe("exercise detail API (Z14-51)", () => {
     expect(JSON.stringify(body)).not.toContain("Archived progression");
   });
 
+  it("returns the description of a global exercise, trimmed, and null when blank", async () => {
+    const id = globalId("Back squat (barbell)");
+    handle.sqlite.exec(
+      `UPDATE exercise_library_items SET description = '  A compound strength exercise using a barbell.  ' WHERE id = '${id}'`,
+    );
+    const body = ((await (await detail(DEMO_TRAINER, id)).json()) as { data: Detail }).data;
+    exerciseLibraryDetailResponseSchema.parse(body);
+    expect(body.description).toBe("A compound strength exercise using a barbell.");
+    expect(body.item.id).toBe(id);
+
+    handle.sqlite.exec(`UPDATE exercise_library_items SET description = '   ' WHERE id = '${id}'`);
+    const blank = ((await (await detail(DEMO_TRAINER, id)).json()) as { data: Detail }).data;
+    expect(blank.description).toBeNull();
+  });
+
+  it("returns a null description for a trainer-owned exercise", async () => {
+    const id = await createOwn(DEMO_TRAINER, "Own no description");
+    const body = ((await (await detail(DEMO_TRAINER, id)).json()) as { data: Detail }).data;
+    expect(body.description).toBeNull();
+  });
+
   it("uses one query per table however many related exercises there are", async () => {
     const counter = installRoundTripCounter(handle);
     const run = async (id: string) => {
@@ -371,6 +393,9 @@ describe("exercise detail API (Z14-51)", () => {
     expect(count(rich, "exercise_library_instructions"), describeTrips(rich)).toBe(1);
     expect(count(rich, "exercise_library_relations"), describeTrips(rich)).toBe(1);
     expect(count(rich, "exercise_library_media"), describeTrips(rich)).toBe(1);
+    const itemSelects = (trips: typeof rich) =>
+      trips.filter((t) => t.sql.some((q) => /^select .* from "exercise_library_items"/i.test(q))).length;
+    expect(itemSelects(rich), describeTrips(rich)).toBe(1);
     expect(rich.length, describeTrips(rich)).toBe(bare.length);
   });
 });
