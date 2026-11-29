@@ -4,47 +4,168 @@ tags:
   - trainee
   - full
 ---
-# Diet tab: log a different meal through "Something different" and the food
-# library ("dal"), then confirm a planned meal as eaten as planned. Runs as the
-# on-track trainee (QA Aarav): no open exceptions, so meal logging is not locked.
+# Diet tab: log a meal through "Something different" and the food library, then
+# confirm another planned meal as eaten as planned when one is offered. Runs as the
+# on-track trainee (QA Aarav).
 #
-# Env from the runner: QA_ONTRACK_EMAIL, QA_PASSWORD.
+# Env from the runner: QA_ONTRACK_EMAIL, QA_PASSWORD. Optional QA_MEAL_EMAIL (device
+# gate only, see below).
 #
 # Writes meal logs; the nightly reset restores them (D-QA1-7).
-# The "Eaten as planned" step is conditional: the meal windows are relative to
-# the clock, and a meal that is already logged or closed shows no action.
+#
+# Which meal: v3 (Z12-41 hand-off, D-W12-7; DietTab.tsx `focusMealId`) offers
+# "Eaten as planned" / "Something different" only on a meal whose window has OPENED by
+# the phone's clock and that is not logged yet. Today's next meal may not have opened
+# when the nightly runs (02:00 IST), so the QA seed guarantees one unlogged required
+# meal before the reference date (guarantees.loggableMealsOnTrack, build.ts
+# `leaveOneMealBeforeReferenceDateUnlogged`: yesterday's dinner). A required meal
+# whose window has ended can still be logged, as "logged late" (packages/core
+# late-logging.ts `canLog`: ok_late), an ordinary product state. So the flow takes
+# today's open meal when the app offers one, else walks the Diet day strip back to
+# yesterday, then the day before. Finding nothing loggable FAILS the flow.
+#
+# Device gate: the demo seed logs every past meal of the on-track persona, so the
+# harness points this flow at the slipping persona (QA_MEAL_EMAIL, password sign-in),
+# whose overdue dinner is unlogged (apps/api/src/seed/demo/history.ts).
 - launchApp:
     clearState: true
     clearKeychain: true
     permissions:
       all: allow
+- evalScript: "${output.mealEmail = (typeof QA_MEAL_EMAIL !== 'undefined' && QA_MEAL_EMAIL !== '') ? QA_MEAL_EMAIL : QA_ONTRACK_EMAIL}"
 - runFlow:
     file: ../../common/sign-in-password.yaml
     env:
-      SIGN_IN_EMAIL: ${QA_ONTRACK_EMAIL}
+      SIGN_IN_EMAIL: ${output.mealEmail}
+- runFlow: ../../common/wait-trainee-today-ready.yaml
 
-- tapOn: "Diet"
+- tapOn:
+    id: "tab-diet"
+# The day header ("1,240 kcal eaten ...") renders once the Diet day has loaded.
 - extendedWaitUntil:
-    visible: "Something different"
+    visible: ".*kcal eaten.*"
     timeout: 30000
+- assertNotVisible: "No meals planned today\\."
 - takeScreenshot: trainee-meal-log__diet
 - runFlow: ../../common/assert-no-crash.yaml
 
-# Something different -> Log it myself -> search the library.
-- tapOn: "Something different"
+# Day labels in the strip ("Sat 28 Nov, ..."), in Asia/Kolkata as the QA personas
+# are, computed as flows/v3/F09 does.
+- evalScript: "${output.day1 = (function () { var d = new Date(Date.now() + (5.5 * 3600 - 86400) * 1000); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]; })()}"
+- evalScript: "${output.day2 = (function () { var d = new Date(Date.now() + (5.5 * 3600 - 2 * 86400) * 1000); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]; })()}"
+
+# 1. Today: a meal whose window is open. Scroll before deciding it is not there.
+- scrollUntilVisible:
+    element:
+      id: "diet-something-different"
+    timeout: 20000
+    optional: true
+# 2. Yesterday (the QA seed's guaranteed meal).
+- runFlow:
+    when:
+      notVisible:
+        id: "diet-something-different"
+    commands:
+      # Back to the top, where the day strip is. Not a scrollUntilVisible: iOS reports
+      # the strip's chevron and day cells "visible" while they sit under the header
+      # above the fold, so the day tap landed nowhere (device runs 46305782238,
+      # 46313748158). Two plain downward drags reach the top of the Diet day.
+      - swipe:
+          start: "50%, 35%"
+          end: "50%, 85%"
+          duration: 400
+      - swipe:
+          start: "50%, 35%"
+          end: "50%, 85%"
+          duration: 400
+      - extendedWaitUntil:
+          visible: ".*kcal eaten.*"
+          timeout: 30000
+      - runFlow:
+          when:
+            notVisible: "${output.day1}, .*"
+          commands:
+            - tapOn: "Previous week"
+      - tapOn: "${output.day1}, .*"
+      - extendedWaitUntil:
+          visible: ".*kcal eaten.*"
+          timeout: 30000
+      - scrollUntilVisible:
+          element:
+            id: "diet-something-different"
+          timeout: 20000
+          optional: true
+# 3. The day before.
+- runFlow:
+    when:
+      notVisible:
+        id: "diet-something-different"
+    commands:
+      # Back to the top, where the day strip is. Not a scrollUntilVisible: iOS reports
+      # the strip's chevron and day cells "visible" while they sit under the header
+      # above the fold, so the day tap landed nowhere (device runs 46305782238,
+      # 46313748158). Two plain downward drags reach the top of the Diet day.
+      - swipe:
+          start: "50%, 35%"
+          end: "50%, 85%"
+          duration: 400
+      - swipe:
+          start: "50%, 35%"
+          end: "50%, 85%"
+          duration: 400
+      - extendedWaitUntil:
+          visible: ".*kcal eaten.*"
+          timeout: 30000
+      - runFlow:
+          when:
+            notVisible: "${output.day2}, .*"
+          commands:
+            - tapOn: "Previous week"
+      - tapOn: "${output.day2}, .*"
+      - extendedWaitUntil:
+          visible: ".*kcal eaten.*"
+          timeout: 30000
+      - scrollUntilVisible:
+          element:
+            id: "diet-something-different"
+          timeout: 20000
+          optional: true
+# Nothing loggable on any of the three days: fail here.
+- assertVisible:
+    id: "diet-something-different"
+- takeScreenshot: trainee-meal-log__loggable-meal
+# The day's "N of M logged" count, read where it is on screen (above the list).
+- scrollUntilVisible:
+    element:
+      id: "meals-logged"
+    direction: UP
+    timeout: 20000
+- copyTextFrom:
+    id: "meals-logged"
+- evalScript: ${output.loggedBefore = maestro.copiedText}
+- scrollUntilVisible:
+    element:
+      id: "diet-something-different"
+    centerElement: true
+    timeout: 20000
+
+# Something different: the three ways in (TR-08a). Ate out and Changed the portion
+# open inside the sheet (Z11b-5) with their title and Save; Back returns to the menu.
+- tapOn:
+    id: "diet-something-different"
 - extendedWaitUntil:
     visible: "Log it myself"
-    timeout: 10000
+    timeout: 30000
+- assertNotVisible: ".*isn.t available.*"
+- assertVisible: "Changed the portion"
+- assertVisible: "Ate out"
 - takeScreenshot: trainee-meal-log__something-different
 - runFlow: ../../common/assert-no-crash.yaml
-# Ate out and Changed the portion open inside the sheet (Z11b-5): title and
-# Save must be visible, then Back returns to the menu.
 - tapOn: "Ate out"
 - extendedWaitUntil:
-    visible: "What did you eat?"
+    visible: "Save"
     timeout: 10000
 - assertVisible: "Ate out"
-- assertVisible: "Save"
 - takeScreenshot: trainee-meal-log__ate-out
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Back"
@@ -59,43 +180,77 @@ tags:
 - takeScreenshot: trainee-meal-log__portion
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Back"
+
+# Log it myself -> search the library -> add -> save.
 - extendedWaitUntil:
     visible: "Log it myself"
     timeout: 10000
 - tapOn: "Log it myself"
 - extendedWaitUntil:
     visible: "Search foods"
-    timeout: 10000
+    timeout: 30000
 - tapOn: "Search foods"
 - inputText: "dal"
 # Dismiss the keyboard by tapping inert text: the "Results" heading is a plain
 # Text inside the keyboardShouldPersistTaps="handled" results ScrollView
-# (FoodSearchScreen.tsx). hideKeyboard cannot dismiss the iOS keyboard (Z5-5, #241).
+# (FoodSearchScreen.tsx). hideKeyboard cannot dismiss the iOS keyboard (#241).
 - tapOn: "Results"
 - extendedWaitUntil:
-    visible: "Add .*"
-    timeout: 20000
-- assertNotVisible: "No matches\\. Try another spelling\\."
+    visible:
+      id: "food-add-food:.*"
+    timeout: 30000
+- assertNotVisible: "No foods match .*"
 - takeScreenshot: trainee-meal-log__food-search
 - runFlow: ../../common/assert-no-crash.yaml
-- tapOn: "Add .*"
-- tapOn: "Save"
-
-# Back on Diet with the meal marked as changed (or, if it is still the focus
-# meal, its saved prompt).
+- tapOn:
+    id: "food-add-food:.*"
+    index: 0
 - extendedWaitUntil:
-    visible: ".*(Changed|Logged|Your log is saved).*"
+    visible: "In this log · .*"
+    timeout: 10000
+- tapOn: "Save .*"
+# Back on Diet with the log saved (TR-26f), and the day's logged count moved on.
+- extendedWaitUntil:
+    visible: ".* saved · [0-9,]+ kcal"
+    timeout: 30000
+- assertNotVisible: "Couldn't save that meal.*"
+# Read the count on screen again: it must have moved on (a notVisible on an
+# off-screen element would prove nothing, so the count is brought into view first).
+- scrollUntilVisible:
+    element:
+      id: "meals-logged"
+    direction: UP
     timeout: 20000
+- extendedWaitUntil:
+    notVisible: "${output.loggedBefore}"
+    timeout: 20000
+- assertVisible: "[0-9]+ of [0-9]+ logged"
 - takeScreenshot: trainee-meal-log__logged
 - runFlow: ../../common/assert-no-crash.yaml
 
-# Confirm the next planned meal as eaten as planned, when one is offered.
+# Confirm another planned meal as eaten as planned, when this day offers one (a second
+# open, unlogged meal). Proved by the logged count, not by a transient toast.
+- copyTextFrom:
+    id: "meals-logged"
+- evalScript: ${output.loggedBefore = maestro.copiedText}
+- scrollUntilVisible:
+    element: "Eaten as planned"
+    timeout: 20000
+    optional: true
 - runFlow:
     when:
       visible: "Eaten as planned"
     commands:
       - tapOn: "Eaten as planned"
-      - extendedWaitUntil:
-          visible: ".*Your log is saved.*"
+      - assertNotVisible: "Couldn't save that meal.*"
+      - scrollUntilVisible:
+          element:
+            id: "meals-logged"
+          direction: UP
           timeout: 20000
+      - extendedWaitUntil:
+          notVisible: "${output.loggedBefore}"
+          timeout: 20000
+      - assertVisible: "[0-9]+ of [0-9]+ logged"
+      - assertNotVisible: "Couldn't save that meal.*"
       - runFlow: ../../common/assert-no-crash.yaml

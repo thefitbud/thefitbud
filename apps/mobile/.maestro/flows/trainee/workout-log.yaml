@@ -13,8 +13,9 @@ tags:
 #
 # Rest days are valid for the QA plan (it trains four days a week), so the
 # workout tab may show the NEXT workout, or a "Log it" row for a missed one,
-# instead of a today workout. The flow takes whichever of "Start workout" or
-# "Log it" is there. The loggable workout (accounts[slipping].loggableWorkout in
+# instead of a today workout. The flow takes whichever of "Start workout",
+# "Continue workout", "Log workout" (a missed day) or the banner's "Log it" is
+# there. The loggable workout (accounts[slipping].loggableWorkout in
 # the run's expectations.json) is guaranteed to exist, but not to be today's.
 #
 # This flow writes (workout log, sets, completion). The nightly reset restores
@@ -31,9 +32,14 @@ tags:
     env:
       SIGN_IN_EMAIL: ${QA_SLIPPING_EMAIL}
 
-- tapOn: "Workout"
+# By id: "Workout" is also the label inside Today's summary chip.
+- tapOn:
+    id: "tab-workout"
 - extendedWaitUntil:
-    visible: "Start workout|Continue workout|Log it"
+    notVisible: "Loading workouts…"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Start workout|Continue workout|Log workout|Log it"
     timeout: 30000
 - takeScreenshot: trainee-workout-log__workout-tab
 - runFlow: ../../common/assert-no-crash.yaml
@@ -53,15 +59,18 @@ tags:
 - runFlow:
     when:
       notVisible: "Log set [0-9]+ ·.*"
-      visible: "Start workout|Continue workout"
+      visible: "Start workout|Continue workout|Log workout"
     commands:
-      - tapOn: "Start workout|Continue workout"
+      - tapOn: "Start workout|Continue workout|Log workout"
+# The missed-workout banner's "Log it" (a late log, Z12-45) opens the log directly.
 - runFlow:
     when:
-      notVisible: "Log set [0-9]+ ·.*"
+      notVisible: "Log set [0-9]+ ·.*|Minimise workout"
       visible: "Log it"
     commands:
-      - tapOn: "Log it"
+      - tapOn:
+          text: "Log it"
+          optional: true
 
 # Active workout (Z12-45): each set's tick names what it logs, e.g. "Log set 1 · 60 kg × 8".
 - extendedWaitUntil:
@@ -116,4 +125,16 @@ tags:
     timeout: 30000
 - takeScreenshot: trainee-workout-log__summary
 - runFlow: ../../common/assert-no-crash.yaml
+# v3 summary (Z12-48, WorkoutSummaryScreen.tsx): the footer is "Save and share with
+# <coach>" until the trainee shares, and only then "Done" (the old flow tapped Done
+# straight away and failed). A session RPE the plan requires was picked above.
+- tapOn: "Save and share with .*"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 30000
+- assertNotVisible: "Save and share with .*"
 - tapOn: "Done"
+- extendedWaitUntil:
+    notVisible: "Done"
+    timeout: 30000
+- runFlow: ../../common/assert-no-crash.yaml

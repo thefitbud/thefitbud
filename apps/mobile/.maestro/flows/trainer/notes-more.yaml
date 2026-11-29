@@ -3,8 +3,6 @@ name: Trainer note and More
 tags:
   - trainer
   - full
-env:
-  QA_SLIPPING_NAME: QA Rohan
 ---
 # Add a coach note on QA Rohan, then the More screen.
 #
@@ -17,52 +15,83 @@ env:
     clearKeychain: true
     permissions:
       all: allow
+# Names: QA_SLIPPING_NAME / QA_ONTRACK_NAME from the runner when it passes them (the
+# device gate passes the demo seed's), else the QA seed's fixed names (D-QA1-3,
+# expectations.json). A flow-level `env:` default would win over the runner's `-e`
+# (device run 46257872437 kept "QA Rohan" on the demo seed), so the default is applied
+# here instead.
+- evalScript: "${output.slippingName = (typeof QA_SLIPPING_NAME !== 'undefined' && QA_SLIPPING_NAME !== '') ? QA_SLIPPING_NAME : 'QA Rohan'}"
 - runFlow:
     file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_TRAINER_EMAIL}
 
-- tapOn: "Clients"
+- runFlow: ../../common/wait-attention-loaded.yaml
+- tapOn:
+    id: "tab-clients"
 # The client row is one element on iOS; match the name inside its label
 # (see flows/trainer/clients.yaml, Z5-5b cause 10).
 - extendedWaitUntil:
-    visible: ".*${QA_SLIPPING_NAME}.*"
+    visible: ".*${output.slippingName}.*"
     timeout: 30000
-- tapOn: ".*${QA_SLIPPING_NAME}.*"
+- tapOn: ".*${output.slippingName}.*"
 - extendedWaitUntil:
-    visible: "This week"
+    visible:
+      id: "client-status"
     timeout: 30000
-- scrollUntilVisible:
-    element: "Add note"
-    timeout: 20000
-- tapOn: "Add note"
+- extendedWaitUntil:
+    notVisible:
+      id: "client-skeleton"
+    timeout: 30000
+# v3 client page (TM-03a): Add note is in the action row under the name
+# (ClientStatusScreen.tsx, testID client-add-note).
+- tapOn:
+    id: "client-add-note"
 - extendedWaitUntil:
     visible: "Note for .*"
     timeout: 10000
 # Z14-24: one note sheet (Cancel / Save, "Only me" by default); the field has focus.
 - inputText: "QA nightly note. Safe to delete."
+- assertVisible: "Only me"
 - takeScreenshot: trainer-notes__composer
 - runFlow: ../../common/assert-no-crash.yaml
-# Save is in the sheet header, above the keyboard.
+# Save is in the sheet header. With the keyboard up, the Android emulator's sheet
+# can sit with its header out of reach (nightly: "Id note-save not found"), so the
+# keyboard goes first: tap the sheet's inert "WHO CAN SEE IT" heading (hideKeyboard
+# cannot dismiss the iOS keyboard, #241).
+- tapOn:
+    text: "WHO CAN SEE IT"
+    optional: true
 - tapOn:
     id: "note-save"
+# Saved: the sheet closes only after the API accepted the note (saveNote in
+# ClientStatusScreen.tsx keeps it open with an error otherwise), then the page
+# reloads with the note under Coach notes. The "Note saved" toast is transient and
+# was missed on iOS; the sheet closing and the note on the page are the proof.
 - extendedWaitUntil:
-    visible: "Note saved"
+    notVisible: "Note for .*"
     timeout: 20000
-- assertVisible: "QA nightly note\\. Safe to delete\\."
+- assertNotVisible: "Couldn't save the note.*"
+- scrollUntilVisible:
+    element: ".*QA nightly note\\. Safe to delete\\..*"
+    timeout: 30000
+- takeScreenshot: trainer-notes__saved
 - runFlow: ../../common/assert-no-crash.yaml
 
-# More. Navigating away from the client status first: its overlay hides the tabs.
+# More. Back from the client page first: its overlay hides the tabs. The page was
+# scrolled down to the note, so bring its header back first.
 - scrollUntilVisible:
-    element: "‹ Clients"
+    element: "Back"
     direction: UP
     timeout: 20000
-- tapOn: "‹ Clients"
-- tapOn: "More"
-# Wait on an exact M2Row label, not the "Settings" group header: that header is
-# a Text node styled textTransform: uppercase (MoreScreen.tsx groupLabel), so
-# whether Maestro matches "Settings" or "SETTINGS" cannot be checked without
-# the CLI. "Notifications" is a plain label on the same screen either way.
+- tapOn: "Back"
+- extendedWaitUntil:
+    notVisible:
+      id: "client-status"
+    timeout: 20000
+- tapOn:
+    id: "tab-more"
+# Wait on an exact M2Row label, not the "Settings" group header (uppercase styled).
 - extendedWaitUntil:
     visible: "Notifications"
     timeout: 20000
