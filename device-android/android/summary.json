@@ -1,0 +1,363 @@
+{
+  "platform": "android",
+  "status": "pass",
+  "reasons": [],
+  "flows": [
+    "flows/auth/role-select.yaml",
+    "flows/auth/sign-in-code.yaml",
+    "flows/auth/sign-in-password.yaml",
+    "flows/trainee/checkin.yaml",
+    "flows/trainee/meal-log.yaml",
+    "flows/trainee/progress.yaml",
+    "flows/trainee/settings.yaml",
+    "flows/trainee/today.yaml",
+    "flows/trainee/workout-log.yaml",
+    "flows/trainer/attention.yaml",
+    "flows/trainer/checkin-review.yaml",
+    "flows/trainer/clients.yaml",
+    "flows/trainer/notes-more.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 0,
+      "total": 13,
+      "passed": 13,
+      "failed": 0,
+      "skipped": 0,
+      "failures": [],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 11s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 11s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "cache-hit in 75 s",
+      "mode": "cache-hit",
+      "seconds": 75,
+      "cacheKey": "device-native-android-5c739ca4d641f6d9b81e09bb4b50b18ed31236df"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.92 (57), dark — (0)",
+      "light": 0.92,
+      "dark": null,
+      "count": {
+        "light": 57,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "auth-role-select__trainee-skip-light-android.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "auth-role-select__trainer-skip-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "auth-sign-in-code__code-requested-light-android.png",
+          "theme": "light",
+          "luma": 0.946
+        },
+        {
+          "file": "auth-sign-in-code__signed-in-light-android.png",
+          "theme": "light",
+          "luma": 0.939
+        },
+        {
+          "file": "auth-sign-in-code__start-light-android.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "auth-sign-in-password__signed-in-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "auth-sign-in-password__start-light-android.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-033-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-034-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-034-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "step-035-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "step-035-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-048-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-049-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-065-scrollUntilVisible-diet-something-differ-light-android.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-074-scrollUntilVisible-diet-something-differ-light-android.png",
+          "theme": "light",
+          "luma": 0.935
+        },
+        {
+          "file": "step-090-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-196-scrollUntilVisible-Eaten_as_planned-light-android.png",
+          "theme": "light",
+          "luma": 0.931
+        },
+        {
+          "file": "trainee-checkin__after-send-light-android.png",
+          "theme": "light",
+          "luma": 0.959
+        },
+        {
+          "file": "trainee-checkin__card-light-android.png",
+          "theme": "light",
+          "luma": 0.922
+        },
+        {
+          "file": "trainee-checkin__form-light-android.png",
+          "theme": "light",
+          "luma": 0.919
+        },
+        {
+          "file": "trainee-checkin__review-light-android.png",
+          "theme": "light",
+          "luma": 0.915
+        },
+        {
+          "file": "trainee-checkin__sent-light-android.png",
+          "theme": "light",
+          "luma": 0.916
+        },
+        {
+          "file": "trainee-meal-log__ate-out-light-android.png",
+          "theme": "light",
+          "luma": 0.909
+        },
+        {
+          "file": "trainee-meal-log__diet-light-android.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "trainee-meal-log__food-search-light-android.png",
+          "theme": "light",
+          "luma": 0.961
+        },
+        {
+          "file": "trainee-meal-log__loggable-meal-light-android.png",
+          "theme": "light",
+          "luma": 0.901
+        },
+        {
+          "file": "trainee-meal-log__logged-light-android.png",
+          "theme": "light",
+          "luma": 0.879
+        },
+        {
+          "file": "trainee-meal-log__portion-light-android.png",
+          "theme": "light",
+          "luma": 0.904
+        },
+        {
+          "file": "trainee-meal-log__something-different-light-android.png",
+          "theme": "light",
+          "luma": 0.753
+        },
+        {
+          "file": "trainee-progress__loaded-light-android.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "trainee-settings__more-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "trainee-settings__privacy-light-android.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "trainee-settings__profile-light-android.png",
+          "theme": "light",
+          "luma": 0.987
+        },
+        {
+          "file": "trainee-settings__reminders-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "trainee-settings__signed-out-light-android.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "trainee-today__loaded-light-android.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "trainee-workout-log__active-light-android.png",
+          "theme": "light",
+          "luma": 0.961
+        },
+        {
+          "file": "trainee-workout-log__rest-light-android.png",
+          "theme": "light",
+          "luma": 0.916
+        },
+        {
+          "file": "trainee-workout-log__summary-light-android.png",
+          "theme": "light",
+          "luma": 0.902
+        },
+        {
+          "file": "trainee-workout-log__workout-tab-light-android.png",
+          "theme": "light",
+          "luma": 0.918
+        },
+        {
+          "file": "trainer-attention__after-resolve-light-android.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "trainer-attention__inbox-light-android.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "trainer-attention__review-sheet-light-android.png",
+          "theme": "light",
+          "luma": 0.749
+        },
+        {
+          "file": "trainer-checkin-review__inbox-light-android.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "trainer-checkin-review__review-light-android.png",
+          "theme": "light",
+          "luma": 0.937
+        },
+        {
+          "file": "trainer-checkin-review__saved-light-android.png",
+          "theme": "light",
+          "luma": 0.962
+        },
+        {
+          "file": "trainer-client-status__loaded-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "trainer-clients__list-light-android.png",
+          "theme": "light",
+          "luma": 0.962
+        },
+        {
+          "file": "trainer-exception__resolved-light-android.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "trainer-exception__review-light-android.png",
+          "theme": "light",
+          "luma": 0.909
+        },
+        {
+          "file": "trainer-more__loaded-light-android.png",
+          "theme": "light",
+          "luma": 0.96
+        },
+        {
+          "file": "trainer-notes__composer-light-android.png",
+          "theme": "light",
+          "luma": 0.86
+        },
+        {
+          "file": "trainer-notes__saved-light-android.png",
+          "theme": "light",
+          "luma": 0.962
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
