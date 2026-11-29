@@ -16,6 +16,8 @@ No secret value belongs in this file, a PR, a log or a chat. Names only.
 
 - **Nightly at 02:00 IST** (`30 20 * * *` UTC) on `main`, and **on demand**: four seed jobs (`seed-api`, `seed-web`, `seed-android`, `seed-ios`). Each runs `qa-reset.ts --suite <name>` then `qa-seed.ts --suite <name>` and applies only that suite's SQL. The suites in the table then run side by side. One suite's writes cannot change another's accounts (D-W5-14). A run still changes the accounts it drives (resolves exceptions, reviews check-ins, logs workouts and meals, adds notes). The next reset of that suite restores them. It never touches Firoz's real-email accounts.
 - **Pull requests that touch `apps/mobile/**` or `packages/ui-mobile/**`**: the Maestro `smoke` tag on Android and on iOS, advisory (not a required check). PR runs never reset or seed. A dispatched `android` run expects the `mobile` report only; a pull request expects `mobile` and `ios`.
+- **Order on staging:** every suite job starts only after the last seed import (`seed-ios`) has finished. D1 refuses every query while an import runs, and before this ordering a suite that started early got `500 INTERNAL_ERROR` from a perfectly healthy API (run 46211388010: trainer password login, inside seed-android's import). The API now answers such a query `503 DATABASE_BUSY` with `Retry-After`, so a collision reads as one in the report.
+- **Start time:** the cron says 02:00 IST, but GitHub starts it 4–8 hours late (06:00 to 10:30 IST in the 19–29 Nov runs). Write no assertion that depends on the hour. The api suite's meal confirm uses the seed guarantee `loggableMealsOnTrack`: one unlogged meal before the run day, whose window opened before the day began.
 - `ci.yml` stays the PR gate (lint, typecheck, unit, local Playwright, banned strings). The QA workflow does not replace it.
 
 ## Prerequisites (local runs)
@@ -139,6 +141,18 @@ qa-report/
   logs/*.log               redacted logs, logs/logcat.log for the app
 ```
 
+## Which versions a run tested
+
+The suites' code and the Android and iOS apps are built from the run commit (`gitSha`). The web and api suites test whatever is deployed on staging, which Firoz deploys by hand and which can lag `main`. The report job asks staging and records the answer in `summary.json` → `versions` and on the job summary's **Tested:** line:
+
+| Field | Source |
+|---|---|
+| `versions.testCode`, `versions.mobileApps` | the run commit |
+| `versions.api` | `GET https://api-staging.thefitbud.com/health` → `release` (the `SENTRY_RELEASE` commit `deploy:staging` passes) |
+| `versions.web` | `<meta name="fitbud-build">` in the staging web page (stamped at `vite build`) |
+
+`null` means staging did not say (a deploy from before this existed, or unreachable). When staging serves another commit than the run's, `warnings` says so: a web or api failure on such a run may be a deploy lag. Redeploy staging from `main` before treating it as a regression.
+
 ## Reading `summary.json`
 
 Schema: `scripts/qa/report.schema.json`, `schemaVersion: 1`. A change that removes or renames a field bumps the version.
@@ -165,7 +179,8 @@ Read it in this order:
    Each `failures[]` entry has `test`, `message` (first 500 characters, redacted), and when known `screenshot` and `log`.
 4. **`screenshots[]`**: `{ suite, name, path, frame }`. `frame` is the file in `docs/design/mockups/png` to compare with, taken from the mapping tables in `apps/mobile/.maestro/README.md` and `apps/trainer-web/playwright.staging.config.ts`. `null` means no mapping: say so, do not guess a frame.
 5. **`latency`**: p50 and p95 of the api suite's per-test durations in ms, or `null`.
-6. **`warnings`**: unmapped screenshots, mapped frames that do not exist.
+6. **`warnings`**: unmapped screenshots, mapped frames that do not exist, and staging serving another commit than the run's (`versions:` lines).
+7. **`versions`** (optional): see "Which versions a run tested" above.
 
 Redaction: the builder replaces, with `[redacted]`, the value of `QA_TEST_OTP_CODE` and of any environment variable whose name ends in `TOKEN`, `SECRET`, `PASSWORD` or `KEY` (so `FITBUD_QA_PASSWORD`, `EXPO_TOKEN` and `CLOUDFLARE_API_TOKEN` are covered), `NAME=<20+ characters>` assignments, well-known key shapes (`sk_live_…`, `ghp_…`), bearer tokens, JWTs, a 6-digit code written next to "otp" or "code", and any email other than `qa+…@thefitbud.com`. It does this in messages and in every report and log it copies. Redaction is literal: a secret split across a newline survives as two halves in the raw log copy.
 

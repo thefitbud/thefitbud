@@ -2286,6 +2286,22 @@ jobs:
           pattern: qa-raw-*
           merge-multiple: true
 
+      # Which commits this run actually tested (the nightly could not say before): the
+      # staging API reports its deploy's commit at /health (`release`), the staging web
+      # build carries <meta name="fitbud-build">. The mobile apps and every suite's code
+      # are the run commit. summarize.mjs records these and warns on a mismatch, which
+      # points at a deploy lag rather than a regression. Unreachable or unstamped: null.
+      - name: Record the versions under test
+        if: always()
+        run: |
+          mkdir -p qa-results
+          api=$(curl -fsS -m 20 https://api-staging.thefitbud.com/health 2>/dev/null | jq -r '.data.release // empty' 2>/dev/null || true)
+          web=$(curl -fsS -m 20 https://app-staging.thefitbud.com/ 2>/dev/null | grep -o '<meta name="fitbud-build" content="[0-9a-f]*"' | sed 's/.*content="//; s/"$//' | head -n1 || true)
+          jq -n --arg api "$api" --arg web "$web" \
+            '{api: {release: (if $api == "" then null else $api end)}, web: {build: (if $web == "" then null else $web end)}}' \
+            > qa-results/versions.json
+          echo "run commit ${GITHUB_SHA} · staging API ${api:-unknown} · staging web ${web:-unknown}"
+
       # The secrets are in this step's environment on purpose: summarize.mjs redacts by
       # value, replacing QA_TEST_OTP_CODE and every variable whose name ends in TOKEN,
       # SECRET, PASSWORD or KEY wherever it appears in a report or a log it copies. Any
@@ -2340,6 +2356,8 @@ jobs:
             echo "## QA report"
             echo
             echo "**status:** $(jq -r .status qa-report/summary.json) · **trigger:** $(jq -r .trigger qa-report/summary.json)"
+            echo
+            echo "**Tested:** $(jq -r '"run commit (suites, mobile apps) \(.gitSha[0:12]) · staging API \((.versions.api // "unknown")[0:12]) · staging web \((.versions.web // "unknown")[0:12])"' qa-report/summary.json)"
             if [ "$(jq -r .status qa-report/summary.json)" = "partial" ]; then
               echo
               echo "> **PARTIAL, not a pass.** An expected suite produced no results (it shows \`not-run\` below)."

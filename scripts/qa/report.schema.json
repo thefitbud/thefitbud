@@ -54,6 +54,18 @@
       ],
       "description": "Nearest-rank percentiles of the api suite's per-test durations; null when the api suite recorded no tests."
     },
+    "versions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["testCode", "mobileApps", "api", "web"],
+      "description": "Optional. Commits the run tested: testCode and mobileApps are the run commit (the suites' code and the apps built from it); api and web are what staging reported (/health release, <meta name=\"fitbud-build\">). null means unknown. A mismatch also lands in warnings.",
+      "properties": {
+        "testCode": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,40}$" },
+        "mobileApps": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,40}$" },
+        "api": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,40}$" },
+        "web": { "type": ["string", "null"], "pattern": "^[0-9a-f]{7,40}$" }
+      }
+    },
     "files": {
       "type": "array",
       "items": { "type": "string" },
