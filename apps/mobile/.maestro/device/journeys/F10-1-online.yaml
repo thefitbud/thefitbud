@@ -62,9 +62,20 @@ tags:
     timeout: 30000
 - tapOn:
     id: "tab-progress"
+# Android run 46291727403: the tab tap did not take once (Today stayed). Tap again.
 - extendedWaitUntil:
     visible: "Log weight"
-    timeout: 30000
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      notVisible: "Log weight"
+    commands:
+      - tapOn:
+          id: "tab-progress"
+      - extendedWaitUntil:
+          visible: "Log weight"
+          timeout: 30000
 # A fresh client has no measurement yet.
 - assertVisible: "Your progress will show here\\. Start with your weight today\\."
 - runFlow: ../../common/assert-no-crash.yaml

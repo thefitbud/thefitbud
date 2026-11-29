@@ -35,7 +35,9 @@ tags:
 - extendedWaitUntil:
     visible: "Step 1 of 2"
     timeout: 60000
-- assertVisible: "Getting to know you"
+# The ✕ (Close) of the TR-03 header (its title is not always in the Android tree,
+# run 46291727403).
+- assertVisible: "Close"
 - runFlow:
     file: type-answer.yaml
     env:
@@ -77,7 +79,7 @@ tags:
       - extendedWaitUntil:
           visible: "Step 1 of 2"
           timeout: 10000
-      - assertVisible: "Getting to know you"
+      - assertVisible: "Close"
       - pressKey: back
 - runFlow:
     when:
@@ -134,6 +136,6 @@ tags:
 - extendedWaitUntil:
     visible: ".* is building your plan"
     timeout: 60000
-- assertNotVisible: "Getting to know you"
+- assertNotVisible: "Step [0-9] of 2"
 - takeScreenshot: journey-F01-waiting
 - runFlow: ../../common/assert-no-crash.yaml
