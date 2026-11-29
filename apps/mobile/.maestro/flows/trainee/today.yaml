@@ -23,64 +23,78 @@ tags:
     file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_ONTRACK_EMAIL}
+- runFlow: ../../common/wait-trainee-today-ready.yaml
+# Plan-gated wait (CU22, D-W3b-24), v3 edition.
+#
+# Two loads feed this screen. `Loading your day...` clearing means the DAY load
+# settled; the plan load is separate (a full sync pull, then the plan), so on a cold
+# emulator the day can be on screen while the plan is still loading. Wait on
+# something that renders only once the plan is LOADED, so a generous wait is
+# stronger than an assertion and still fails on "no plan published".
+#
+# v3 (Z12-46, TR-06) dropped the visible "Today's workout" heading: what is left of
+# it is a 1 px hidden header that iOS exposes as "Today's workout" or "Today's
+# workout: rest day" and Android leaves out of the tree, which is why this flow
+# failed nightly on both platforms. The summary card's Workout chip is the v3
+# equivalent: rendered only when the plan is loaded and the day is not loading
+# (TodayTab.tsx), above the fold, one accessible element on both platforms, and
+# "Workout: rest day" or "Workout <done> of <total>" whatever is already logged.
+# ("Workout unavailable" means the day's workout is unknown and does not match.)
 - extendedWaitUntil:
-    notVisible: ".*Loading your day.*"
-    timeout: 30000
-# Plan-gated wait, then the pair (CU22, D-W3b-24).
-#
-# Two separate loads feed this screen and only one of them is covered by the
-# wait above. `Loading your day...` clearing means the DAY load settled (six
-# parallel requests). The plan load is a different path: it awaits a full sync
-# pull, up to 50 serial SQLite writes, before it fetches the plan. So on a
-# cold emulator (`clearState: true`) the day can be on screen while the plan
-# is still loading, and `assertVisible` only retries for Maestro's short
-# default.
-#
-# The workout section is now gated on the plan, so it is both the thing worth
-# asserting and the right thing to WAIT on: a generous wait here is strictly
-# stronger than an assertion, because it still fails if the plan resolves to
-# "no plan published" rather than to a live version.
-#
-# Why this element and not "Here's your day." or "Nutrition":
-# - "Here's your day." is the greeting subtitle, which switches to
-#   "Nicely done." when every item for the day is already logged. The QA seed
-#   does NOT rule that out: `loggedMealsTodayOnTrack` is a minimum of one, and
-#   logged rows exist only for meals whose time has passed, so a hand-dispatched
-#   seed-reset late in the IST day on a rest day of the generated plan would
-#   make it read "Nicely done." on a correct build.
-# - "Nutrition" is plan-gated and not affected by that, but it sits below the
-#   fold (this flow scrolls to it further down), so waiting on it would risk
-#   failing a correct build for a reason that has nothing to do with the plan.
-# - "Today's workout" is plan-gated, unaffected by what is logged, and is on
-#   screen without scrolling (run 41787562558 asserted it directly).
-- extendedWaitUntil:
-    visible: "Today's workout"
+    visible: "Workout: rest day|Workout [0-9]+ of [0-9]+.*"
     timeout: 60000
-# The pair: exactly one of these two states renders, and "loaded" and
-# "none" are mutually exclusive, so the two lines together pin the plan state.
+# The pair: "loaded" and "no plan" are mutually exclusive.
 - assertNotVisible: ".*is preparing your plan.*"
+- assertNotVisible: ".*Couldn't refresh.*"
 - takeScreenshot: trainee-today__loaded
 - runFlow: ../../common/assert-no-crash.yaml
 
-# A workout card with an exercise count, or the rest-day card. Both are valid.
-- assertVisible: 'Rest day\. Recovery is part of the plan\.|[0-9]+ exercises?.*'
+# A rest day shows the rest card; a workout day says so on the chip. Both are valid.
+- runFlow:
+    when:
+      visible: "Workout: rest day"
+    commands:
+      - assertVisible: "Rest day\\. Recovery is part of the plan|Recovery is part of the plan"
+# A workout day: the workout card with its exercise count ("6 exercises · about 50
+# min"). TodayTab makes a not-started or in-progress workout the hero (and a done one
+# keeps its own "N of M exercises" card), so on the seeded day the card is there. Only a
+# skipped or missed workout lets a meal take the hero, so the fallback below accepts a
+# meal hero with its actions in that case; with neither on screen the flow fails.
+- runFlow:
+    when:
+      visible: "Workout [0-9]+ of [0-9]+.*"
+    commands:
+      - scrollUntilVisible:
+          element: ".*[0-9]+ exercises?.*"
+          timeout: 60000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: ".*[0-9]+ exercises?.*"
+          commands:
+            - scrollUntilVisible:
+                element: "Eaten as planned|Something different"
+                direction: UP
+                timeout: 60000
+- scrollUntilVisible:
+    element: ".*kcal eaten.*"
+    direction: UP
+    timeout: 60000
 - runFlow:
     when:
       true: ${typeof QA_TODAY_WORKOUT_NAME !== 'undefined' && QA_TODAY_WORKOUT_NAME !== ''}
     commands:
-      - assertVisible: ".*${QA_TODAY_WORKOUT_NAME}.*"
+      - scrollUntilVisible:
+          element: ".*${QA_TODAY_WORKOUT_NAME}.*"
+          timeout: 120000
 
-# Nutrition and the planned meals sit below the workout card.
+# The day's planned meals sit below the workout. "Open diet" is the Meals section's
+# link ("1 of 4 logged ›"), rendered only with a loaded plan.
 # 120 s, not 20 s: on iOS each step on this screen takes about ten times as long
-# as on Android (the flow ran 12m 53s before failing on iOS, 1m 21s on Android),
-# so 20 s left time for about one look-and-swipe (Z5-5b, cause 11, job
-# 127261380352). A longer limit only lets the scroll continue; Android still
-# stops as soon as the element is on screen.
+# as on Android (Z5-5b, cause 11, job 127261380352). A longer limit only lets the
+# scroll continue; Android still stops as soon as the element is on screen.
 - scrollUntilVisible:
-    element: "Nutrition"
-    timeout: 120000
-- scrollUntilVisible:
-    element: "Meals"
+    element: "Open diet"
     timeout: 120000
 - assertNotVisible: "No meals planned today\\."
 - runFlow:

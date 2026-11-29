@@ -305,7 +305,7 @@
         "workoutAssignmentsTodayMax": 1,
         "clientsFirstTrainer": 2,
         "clientsSecondTrainer": 0,
-        "loggableMealsOnTrack": 0
+        "loggableMealsOnTrack": 1
       },
       "accounts": [
         {
@@ -331,6 +331,11 @@
             "localDate": "2026-09-05",
             "workoutName": "Push (repeat)",
             "isToday": false
+          },
+          "loggableMeal": {
+            "assignmentId": "68710264-583c-4284-9d4c-18d8fd7ab3b9",
+            "localDate": "2026-11-01",
+            "mealName": "Dinner"
           },
           "today": {
             "workoutName": "Upper body A",
@@ -407,7 +412,7 @@
         "exercise_executions": 457,
         "set_executions": 1448,
         "meal_assignments": 1191,
-        "meal_compliance": 1005,
+        "meal_compliance": 1004,
         "exceptions": 149,
         "exception_actions": 70,
         "trainer_notes": 12,
@@ -428,7 +433,7 @@
         "workoutAssignmentsTodayMax": 1,
         "clientsFirstTrainer": 2,
         "clientsSecondTrainer": 0,
-        "loggableMealsOnTrack": 0
+        "loggableMealsOnTrack": 1
       },
       "accounts": [
         {
@@ -454,6 +459,11 @@
             "localDate": "2026-09-05",
             "workoutName": "Push (repeat)",
             "isToday": false
+          },
+          "loggableMeal": {
+            "assignmentId": "980455b6-7046-41a2-bc7b-13e605ba00df",
+            "localDate": "2026-11-01",
+            "mealName": "Dinner"
           },
           "today": {
             "workoutName": "Upper body A",
@@ -530,7 +540,7 @@
         "exercise_executions": 457,
         "set_executions": 1448,
         "meal_assignments": 1191,
-        "meal_compliance": 1005,
+        "meal_compliance": 1004,
         "exceptions": 149,
         "exception_actions": 70,
         "trainer_notes": 12,
@@ -563,6 +573,11 @@
         "localDate": "2026-09-05",
         "workoutName": "Push (repeat)",
         "isToday": false
+      },
+      "loggableMeal": {
+        "assignmentId": "68710264-583c-4284-9d4c-18d8fd7ab3b9",
+        "localDate": "2026-11-01",
+        "mealName": "Dinner"
       },
       "today": {
         "workoutName": "Upper body A",

@@ -21,14 +21,16 @@ appId: com.thefitbud.mobile.staging
 - clearState
 - launchApp
 
-# 1. Sign in with a code.
-- tapOn: "Sign in with a code instead"
-- tapOn: "Mobile number or email"
-- inputText: ${QA_EMAIL}
-- tapOn: "Send code"
-- tapOn: "6-digit code"
+# 1. Sign in with a code. v3 (TR-01b/c): the address is typed on the sign-in
+# screen and carried over; the sixth digit of the code submits on its own.
+- runFlow:
+    file: common/sign-in-code-request.yaml
+    env:
+      SIGN_IN_EMAIL: ${QA_EMAIL}
+- tapOn:
+    text: "6-digit code"
+    optional: true
 - inputText: ${QA_OTP_CODE}
-- tapOn: "Verify and sign in"
 - extendedWaitUntil:
     visible: ${HOME_TEXT}
     timeout: 20000
