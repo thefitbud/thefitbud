@@ -30,14 +30,12 @@ tags:
 - extendedWaitUntil:
     notVisible: ".*Loading your day.*"
     timeout: 30000
-# The in-app "reviewed your check-in" banner can cover the tab bar for a few seconds.
-- runFlow:
-    when:
-      visible: ".*reviewed your check-in.*"
-    commands:
-      - extendedWaitUntil:
-          notVisible: ".*reviewed your check-in.*"
-          timeout: 15000
+# Today may say Rahul reviewed the check-in (the in-app banner, and on iOS a line that
+# stays: run 46291727403); give a banner a moment to leave, but do not depend on it.
+- extendedWaitUntil:
+    notVisible: ".*reviewed your check-in.*"
+    timeout: 10000
+    optional: true
 - runFlow: ../../common/assert-no-crash.yaml
 
 # Progress lists today's check-in as reviewed by Rahul, with a reply.
