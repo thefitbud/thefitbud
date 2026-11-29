@@ -200,6 +200,37 @@ nightly suite's `flows/**`, and are selected by tag or glob.
 |---|---|---|
 | Z12-33 (trainer cache late-write guard) | `--ref claude/Z12-33-cache-late-write -f flows=z12-33 -f platforms=both` (that branch needs this harness: merge `main` into it once Z12-35 lands) | `device/z12-33/`: Rahul signs in, loads Attention, Clients and a client, pulls to refresh and signs out; Priya signs in on the same install and sees none of Rahul's clients online or offline; Rahul signs back in and sees none of Priya's offline. Screenshots `shots/flows/rahul-*`, `priya-*`. One departure from docs/qa/Z12-33 step 8: Attention is the landing tab, so it loads online as Rahul signs in, before the device can go offline |
 
+## Journeys that prove the saved state (owner's milestone 3)
+
+Three user journeys whose verdict is what the API holds afterwards, not only what the
+screen showed. Dispatch them with `flows=launch,journeys` (or one with `journey-f01`,
+`journey-f10`, `journey-f11`). Flows: `apps/mobile/.maestro/device/journeys/`; harness side:
+`journeys/` (`manifest.mjs` lists each journey's ordered flows).
+
+| Journey | Fixture (before, per platform and theme) | Flows | Checked from the API after (as Rahul and as the client) |
+|---|---|---|---|
+| F01 intake | Rahul invites a fresh email with his "Quick intake — returning client"; the client accepts with a password and the invite OTP from the dev mail sink | sign in, type step 1, Continue (save), type step 2, Android back to step 1 and back again (iOS: Back, ✕) which saves and opens "Finish later?", Keep going, kill and reopen (answers come back), submit, "… is building your plan", reopen (still waiting) | submitted, every answer exactly as typed, saved in progress (response version ≥ 3), Rahul's client list shows `onboarding_submitted`, the client's read agrees |
+| F10 offline logging | a fresh client made coaching-active through the same calls (intake, review, configure, activate, published plan, today's meals); this run's exact weight and waist (one decimal, never `.0`) | F10-1 online; F10-2 `device-offline`: type the exact weight and waist, Sync status shows both waiting with their values, "Try sending now" says it can't reach FitBud, kill and reopen offline (offline banner, both still waiting); F10-3 online again: "All saved" without a tap | each value exactly once on this client (a duplicate, a missing one or one on another trainee fails), logged by the client, nothing else on the relationship, received by the server only after reconnect (server `createdAt` ≥ the moment the network came back); the device could reach the API before, could not at the start and end of F10-2 (Android: from inside the emulator, with `airplane_mode_on=1`; iOS: the API is stopped, curl from the Mac), and could after (`network.sh probe`) |
+| F11 weekly check-in | a fresh coaching-active client; Rahul schedules today's check-in with his "Weekly coaching check-in" form | F11-1 the client sends a line carrying the run's code; F11-2 Rahul finds that client by name in Check-ins, sees the line, replies (and marks reviewed); F11-3 the client signs in again and sees it reviewed with the reply | that check-in reviewed, the marker answer once, the reply in the review, the client's read agrees |
+
+How a run handles them (`run-gate.sh`): a selected journey makes the run go one flow at a time.
+Before a journey's first flow in each theme, `journey.mjs setup` builds its fixture through the
+public API (no test-only route; the dev mail sink is the one local-only endpoint) and the flows get
+it as `J_*` Maestro env. A flow that fails ends the journey: its later flows are skipped and
+recorded. After its last selected flow, `journey.mjs verify` writes `<theme>/journey-<id>.json`.
+The fresh clients' passwords derive from a key that exists only in the job's environment
+(`JOURNEY_KEY`); they are throwaway accounts on the runner's local D1 and are masked in
+`maestro.log`.
+
+**Expected vs executed.** `journeys-plan.json` lists the journeys the selection expects (the
+`journeys` tag, a journey's tag, or any of its flows). The summary shows a table per platform
+(journey × theme: PASS, FAIL or NOT EXECUTED) and a line per theme, `expected … · executed …`.
+A journey expected but not executed (a filter dropped all its flows, setup crashed, a theme did
+not run) or failed (a flow, a skipped flow, or a server check) fails the platform. Every check,
+the fixture's client and expected values are in `summary.json`, published on
+`refs/device-gate/<run id>`. Tests: `journeys/journeys.test.mjs` (missing, duplicated and
+misfiled records fail the F10 verifier; an expected-but-not-executed journey fails the summary).
+
 ## Offline method per platform
 
 - **Android: real airplane mode.** `adb shell cmd connectivity airplane-mode enable|disable`,
@@ -359,6 +390,7 @@ missing and writes nothing; `--stdout` prints instead of writing.
 | `infra-retry.mjs` | which failed Android flows failed on the adb link and may run once more |
 | `native-fingerprint.mjs`, `swap-bundle.sh` | native-build cache key; JS-bundle swap on a hit |
 | `parity-gen.mjs` | parity matrix rows |
+| `journeys/` | the device journeys: manifest, fixtures, API verifiers, `journey.mjs` (plan, setup, record, probe, verify) |
 | `*.test.mjs` | unit tests, run by `node --test "scripts/qa/**/*.test.mjs"` |
 
 ## Not covered by a simulator (Firoz's checklist, Z12-58)

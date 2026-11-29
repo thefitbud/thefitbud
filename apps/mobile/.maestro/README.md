@@ -49,6 +49,10 @@ next to it. The branches that exist today:
                                 flows/**, so the nightly suite never collects them.
                                 Run by .github/workflows/device.yml, see
                                 scripts/qa/device/README.md
+  device/journeys/              device journeys F01, F10, F11 (tag `journeys`): need the
+                                harness's per-run fixture (J_* env) and its API checks;
+                                scripts/qa/device/README.md, "Journeys that prove the
+                                saved state"
 ```
 
 Every flow starts with `launchApp` with `clearState: true` and `clearKeychain: true`,

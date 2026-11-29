@@ -53,6 +53,14 @@ fail on the current app and are not part of this.
   `docs/qa/QT9/README.md` and `docs/qa/BT3d/QA-BT3d.md`).
 - Z12-58 alone runs the full suite.
 
+## Journeys (owner's milestone 3)
+
+`-f flows=launch,journeys` runs the three journeys that prove the state they leave on the
+server (F01 intake, F10 offline logging, F11 weekly check-in), each on a fresh fixture made
+through the local API, so a rerun needs no data repair. The summary's **Journeys** table
+lists them as expected and executed per theme; one that is missing or failed fails the job.
+Details: `scripts/qa/device/README.md`, "Journeys that prove the saved state".
+
 ## 2. Read the result
 
 - **Job summary** (`device-ios`, `device-android`): PASS/FAIL, the reasons, flows per
