@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 909C9A92-B7F6-4760-89B1-2EBCAE778AC9" tests="1" failures="0" time="94.464" timestamp="2026-11-30T00:24:11">
+    <testcase id="Journey F10 part 2 (offline), log an exact weight and waist, kill and reopen offline" name="Journey F10 part 2 (offline), log an exact weight and waist, kill and reopen offline" classname="Journey F10 part 2 (offline), log an exact weight and waist, kill and reopen offline" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F10-2-offline.yaml" time="94.367" timestamp="2026-11-30T00:24:11" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f10, trainee, device-offline"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

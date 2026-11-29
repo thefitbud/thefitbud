@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 909C9A92-B7F6-4760-89B1-2EBCAE778AC9" tests="1" failures="0" time="56.084" timestamp="2026-11-30T00:26:36">
+    <testcase id="Journey F10 part 3 (online again), the logs send on their own" name="Journey F10 part 3 (online again), the logs send on their own" classname="Journey F10 part 3 (online again), the logs send on their own" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F10-3-reconnect.yaml" time="55.99" timestamp="2026-11-30T00:26:36" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f10, trainee"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

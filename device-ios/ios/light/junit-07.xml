@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 909C9A92-B7F6-4760-89B1-2EBCAE778AC9" tests="1" failures="1" time="92.19" timestamp="2026-11-30T00:36:04">
+    <testcase id="Journey F11 part 3 (trainee), the client sees the check-in reviewed, with the reply" name="Journey F11 part 3 (trainee), the client sees the check-in reviewed, with the reply" classname="Journey F11 part 3 (trainee), the client sees the check-in reviewed, with the reply" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F11-3-trainee-sees-review.yaml" time="92.05" timestamp="2026-11-30T00:36:04" status="ERROR">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f11, trainee"/>
+      </properties>
+      <failure>Assertion is false: ".*reviewed your check-in.*" is not visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
