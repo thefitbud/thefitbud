@@ -43,6 +43,7 @@ import {
   type QaSeedResult,
 } from "../src/seed/qa/build.js";
 import { localDayStartIso } from "../src/seed/demo/ids.js";
+import { assertLogTimeWithinBounds } from "../src/domain/log-time-bounds.js";
 import { qaScopeIdentity } from "../src/seed/qa/identity.js";
 import { QA_TABLE_PLAN } from "../src/seed/qa/ownership.js";
 import { qaPasswordHash } from "../src/seed/qa/password.js";
@@ -607,6 +608,64 @@ describe("QA seed (QT2)", () => {
           )[0]?.values[0]?.[0] ?? 0,
         ),
       ).toBe(0);
+    } finally {
+      handle.close();
+    }
+  }, 120_000);
+
+  it("leaves the on-track client a meal they can confirm at every hour of the day", async () => {
+    // Runs 46100181130 and 46211388010: the nightly starts between about 06:00 and
+    // 10:30 IST, before any of today's unlogged meals opens, so the api suite's confirm
+    // round trip was refused LOG_TIME_BEFORE_WINDOW. The guaranteed meal is before the
+    // reference date, so its window opened before the day began.
+    expect(built.expectations.guarantees.loggableMealsOnTrack).toBe(QA_GUARANTEES.loggableMealsOnTrack);
+    const ontrack = built.expectations.accounts.find((a) => a.key === "ontrack")!;
+    const meal = ontrack.loggableMeal!;
+    expect(meal, "the api suite names the on-track client's loggable meal").toBeTruthy();
+    expect(meal.localDate < REFERENCE_DATE).toBe(true);
+    const handle = await createMemoryDb({ foreignKeys: true, librarySeed: true });
+    try {
+      handle.sqlite.exec(built.sql);
+      await yieldToEventLoop();
+      const row = handle.sqlite.exec(
+        `SELECT coaching_relationship_id, local_date, meal_name, window_starts_at, photo_required, schedule_status, superseded_at
+         FROM meal_assignments WHERE id = '${meal.assignmentId}'`,
+      )[0]?.values[0];
+      expect(row, "the loggable meal is in the emitted SQL").toBeTruthy();
+      const [relationshipId, localDate, mealName, windowStartsAt, photoRequired, scheduleStatus, supersededAt] =
+        row!.map((value) => (value === null ? null : String(value)));
+      expect(relationshipId).toBe(ontrack.relationshipId);
+      expect(localDate).toBe(meal.localDate);
+      expect(mealName).toBe(meal.mealName);
+      expect(Number(photoRequired)).toBe(0);
+      expect(scheduleStatus).toBe("scheduled");
+      expect(supersededAt).toBeNull();
+      // Never logged, and nothing left pointing at a log that is gone.
+      expect(
+        Number(
+          handle.sqlite.exec(`SELECT count(*) FROM meal_compliance WHERE assignment_id = '${meal.assignmentId}'`)[0]
+            ?.values[0]?.[0] ?? 0,
+        ),
+      ).toBe(0);
+      const timezone = String(
+        handle.sqlite.exec(`SELECT timezone FROM users WHERE id = '${ontrack.userId}'`)[0]?.values[0]?.[0] ?? "",
+      );
+      // The product's own log-time rule accepts a confirm at every hour of the run day.
+      for (let hour = 0; hour < 24; hour += 1) {
+        const nowIso = localDayStartIso(REFERENCE_DATE, `${String(hour).padStart(2, "0")}:00`, timezone);
+        expect(
+          assertLogTimeWithinBounds({ clientLoggedAt: nowIso, windowStart: windowStartsAt!, now: nowIso }),
+          `${nowIso} (${timezone})`,
+        ).toEqual({ ok: true });
+      }
+      // Today's own meals are untouched: the logged count the suites read still holds.
+      const loggedToday = Number(
+        handle.sqlite.exec(
+          `SELECT count(*) FROM meal_compliance mc JOIN meal_assignments ma ON ma.id = mc.assignment_id
+           WHERE ma.coaching_relationship_id = '${ontrack.relationshipId}' AND ma.local_date = '${REFERENCE_DATE}'`,
+        )[0]?.values[0]?.[0] ?? 0,
+      );
+      expect(loggedToday).toBe(ontrack.today!.loggedMealCount);
     } finally {
       handle.close();
     }

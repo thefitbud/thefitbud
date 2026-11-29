@@ -315,6 +315,9 @@ jobs:
           // already reads as started in the API (it reads as `queued` for a moment).
           const SETTLE_MS = Number(env.QA_QUEUE_SETTLE_SECONDS || "30") * 1000;
           const MAX_MS = Number(env.QA_QUEUE_MAX_MINUTES || "330") * 60 * 1000;
+          // How long this run's own queue job may read as not started before that is fatal.
+          const SELF_WAIT_MS = Number(env.QA_QUEUE_SELF_WAIT_SECONDS || "180") * 1000;
+          const SELF_POLL_MS = Math.min(10 * 1000, POLL_MS);
           // Every status a run that has not finished can have.
           const OPEN = ["in_progress", "queued", "waiting", "pending", "requested"];
 
@@ -429,7 +432,15 @@ jobs:
             try {
               if (!mine) {
                 const self = await get(`/repos/${REPO}/actions/runs/${RUN_ID}`);
-                const place = placeOf((await jobsOf(RUN_ID)).find((job) => job.name === QUEUE_JOB));
+                // The API can still list this very job as `queued`, with no started_at, for a
+                // moment after it started (run 46100181130 failed queue-ios that way one second
+                // in). Read it again for up to SELF_WAIT_MS before calling it missing.
+                let place = null;
+                for (const deadline = Date.now() + SELF_WAIT_MS; ; ) {
+                  place = placeOf((await jobsOf(RUN_ID)).find((job) => job.name === QUEUE_JOB));
+                  if (place || Date.now() >= deadline) break;
+                  await new Promise((resolve) => setTimeout(resolve, SELF_POLL_MS));
+                }
                 if (!place) throw new Fatal(`this run has no started ${QUEUE_JOB} job to take a place in the queue`);
                 workflowId = self.workflow_id;
                 mine = place;
@@ -547,6 +558,9 @@ jobs:
           // already reads as started in the API (it reads as `queued` for a moment).
           const SETTLE_MS = Number(env.QA_QUEUE_SETTLE_SECONDS || "30") * 1000;
           const MAX_MS = Number(env.QA_QUEUE_MAX_MINUTES || "330") * 60 * 1000;
+          // How long this run's own queue job may read as not started before that is fatal.
+          const SELF_WAIT_MS = Number(env.QA_QUEUE_SELF_WAIT_SECONDS || "180") * 1000;
+          const SELF_POLL_MS = Math.min(10 * 1000, POLL_MS);
           // Every status a run that has not finished can have.
           const OPEN = ["in_progress", "queued", "waiting", "pending", "requested"];
 
@@ -661,7 +675,15 @@ jobs:
             try {
               if (!mine) {
                 const self = await get(`/repos/${REPO}/actions/runs/${RUN_ID}`);
-                const place = placeOf((await jobsOf(RUN_ID)).find((job) => job.name === QUEUE_JOB));
+                // The API can still list this very job as `queued`, with no started_at, for a
+                // moment after it started (run 46100181130 failed queue-ios that way one second
+                // in). Read it again for up to SELF_WAIT_MS before calling it missing.
+                let place = null;
+                for (const deadline = Date.now() + SELF_WAIT_MS; ; ) {
+                  place = placeOf((await jobsOf(RUN_ID)).find((job) => job.name === QUEUE_JOB));
+                  if (place || Date.now() >= deadline) break;
+                  await new Promise((resolve) => setTimeout(resolve, SELF_POLL_MS));
+                }
                 if (!place) throw new Fatal(`this run has no started ${QUEUE_JOB} job to take a place in the queue`);
                 workflowId = self.workflow_id;
                 mine = place;
