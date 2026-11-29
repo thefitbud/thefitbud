@@ -3,13 +3,24 @@ name: Trainer reviews a check-in
 tags:
   - trainer
   - full
+env:
+  QA_SLIPPING_NAME: QA Rohan
 ---
-# Check-ins tab: open a submitted check-in waiting for review (QA Rohan's, see
-# guarantees.pendingCheckinsSlipping), review it, save, and return to the inbox.
+# Check-ins tab: open QA Rohan's submitted check-in waiting for review
+# (guarantees.pendingCheckinsSlipping), mark it reviewed, and see it leave the
+# To review list.
 #
 # Env from the runner: QA_TRAINER_EMAIL, QA_PASSWORD.
 #
 # Writes a check-in review; the nightly reset restores it (D-QA1-7).
+#
+# v3 Check-ins (TM-05a/TM-06a, Z12-53; trainer/checkinsList/List.tsx,
+# CheckinReviewScreen.tsx): segments To review / Overdue / Reviewed, and each
+# submitted row is a button labelled "Review <name>'s check-in". The review screen's
+# footer is Reply / Mark reviewed (the old "Review check-in due …" rows and the
+# "Acknowledged" + "Save review" form are gone, which is why this flow failed
+# nightly). Mark reviewed records the "acknowledged" outcome, as the old flow did,
+# and the footer disappears once the review is saved.
 - launchApp:
     clearState: true
     clearKeychain: true
@@ -19,32 +30,50 @@ tags:
     file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_TRAINER_EMAIL}
+- runFlow: ../../common/wait-attention-loaded.yaml
 
-- tapOn: "Check-ins"
+- tapOn:
+    id: "tab-checkins"
 - extendedWaitUntil:
-    visible: "Review check-in due .*"
+    visible:
+      id: "checkins-screen"
     timeout: 30000
+- tapOn:
+    id: "checkins-segment-to-review"
+- scrollUntilVisible:
+    element: "Review ${QA_SLIPPING_NAME}'s check-in"
+    timeout: 60000
 - takeScreenshot: trainer-checkin-review__inbox
 - runFlow: ../../common/assert-no-crash.yaml
 
-# Take a SUBMITTED one: the inbox also lists due and overdue check-ins, which
-# nobody has submitted yet.
-- tapOn: "Submitted · Client"
+- tapOn: "Review ${QA_SLIPPING_NAME}'s check-in"
 - extendedWaitUntil:
-    visible: "Save review"
+    visible: "Mark reviewed"
     timeout: 30000
-- assertVisible: "Acknowledged"
+- assertVisible: "Reply"
 - takeScreenshot: trainer-checkin-review__review
 - runFlow: ../../common/assert-no-crash.yaml
 
-- tapOn: "Acknowledged"
-- tapOn: "Save review"
-
-# Back on the Check-ins tab. Not asserted empty: other clients' due or overdue
-# check-ins stay listed.
+- tapOn: "Mark reviewed"
 - extendedWaitUntil:
-    visible: "Due, overdue, and submitted check-ins across your clients\\."
+    notVisible: "Mark reviewed"
     timeout: 30000
-- assertNotVisible: "Save review"
+- assertNotVisible: "Couldn't save the review.*"
+- runFlow: ../../common/assert-no-crash.yaml
+
+# Back on the Check-ins tab (it refreshes when a review closes): the review is in
+# Reviewed. To review is not asserted empty or Rohan-free: other clients' check-ins
+# stay listed, and trainee/checkin.yaml (earlier in the run) has just submitted
+# another one for QA Rohan.
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible:
+      id: "checkins-screen"
+    timeout: 30000
+- tapOn:
+    id: "checkins-segment-reviewed"
+- scrollUntilVisible:
+    element: "Open ${QA_SLIPPING_NAME}'s reviewed check-in"
+    timeout: 60000
 - takeScreenshot: trainer-checkin-review__saved
 - runFlow: ../../common/assert-no-crash.yaml

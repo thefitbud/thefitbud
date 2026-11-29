@@ -39,7 +39,10 @@ next to it. The branches that exist today:
     assert-no-crash.yaml        QT4: red-box / error-screen assertions
     sign-in-password.yaml       sign in with email + password
     sign-in-code-request.yaml   up to the empty code field
-    sign-in-code.yaml           sign in with the staging login code
+    sign-in-code.yaml           sign in with the staging login code (v3: six boxes,
+                                the sixth digit submits); in the device gate the code
+                                comes from the local dev mail sink (dev-mail-code.js)
+    wait-signed-in-home.yaml    the signed-in home settled, either role (v3 markers)
   flows/
     auth/      sign-in-code, sign-in-password, role-select
     trainee/   today, workout-log, meal-log, checkin, progress, settings
@@ -131,6 +134,7 @@ Names only here. Values never go in a flow, a PR, a log or a chat.
 | `QA_PASSWORD` | GitHub secret `FITBUD_QA_PASSWORD` | the password sign-in |
 | `QA_TODAY_WORKOUT_NAME` (optional) | `suites.<suite>.accounts[key=ontrack].today.workoutName` in the run's `apps/api/.qa-seed/<suite>/expectations.json` (`<suite>` is `android` or `ios`); leave unset or empty on a rest day | `trainee/today.yaml` |
 | `QA_TODAY_MEAL_NAME` (optional) | `suites.<suite>.accounts[key=ontrack].today.mealNames[0]`, same file | `trainee/today.yaml` |
+| `QA_DEV_MAIL_URL` (device gate only) | set by `scripts/qa/device/run-gate.sh` to the local API's `/dev/mail`; never set on staging | `common/sign-in-code.yaml`, `auth/sign-in-code.yaml` |
 
 The QA display names (`QA Aarav`, `QA Rohan`) are set as defaults in the header of
 the trainer flows; the runner may override them with `QA_ONTRACK_NAME` and

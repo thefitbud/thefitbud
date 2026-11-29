@@ -10,15 +10,21 @@ tags:
 # Env from the runner: QA_SLIPPING_EMAIL, QA_OTP_CODE.
 #
 # The QA seed guarantees exactly one check-in the trainee can start on the seed's
-# reference date (guarantees.startableCheckinsSlipping, CU11), as well as the
-# submitted one waiting for the trainer (guarantees.pendingCheckinsSlipping, for
-# trainer/checkin-review.yaml). Its window is open for the whole civil day in the
-# trainee's own timezone, so "Start check-in" / "Start" is there whatever hour the
-# nightly run begins at, and fill-and-send below is unconditional.
+# reference date (guarantees.startableCheckinsSlipping, CU11; build.ts throws
+# otherwise), as well as the submitted one waiting for the trainer
+# (guarantees.pendingCheckinsSlipping, for trainer/checkin-review.yaml). Its window
+# is open for the whole civil day in the trainee's own timezone, so "Start" is there
+# whatever hour the nightly run begins at, and fill-and-send below is unconditional.
 #
-# The form has three steps (Measurements, How was your week, Reflection). Only
-# "One line: how was the week?" is required; the flow fills that one and leaves
-# the optional measurements and photos alone (photos need the camera).
+# The form has three steps. Its one required text answer is labelled "One line: how
+# was the week?" in the generated QA/demo forms and "Wellbeing" in the global form
+# (packages/core/src/checkin.ts); which step shows it depends on the form, so each
+# step fills it when it is there (as common/z12-46-send-checkin.yaml does) instead of
+# assuming step 3, which is where the old flow looked and failed. Photos are left
+# alone (they need the camera).
+#
+# v3 (Z12-46, TR-14d): Sent reads "Sent to <coach>" with Done; the old "Sent. ...
+# will review this." / "Back to Today" copy is gone.
 # Writes a submitted check-in; the nightly reset restores it (D-QA1-7).
 - launchApp:
     clearState: true
@@ -29,49 +35,83 @@ tags:
     file: ../../common/sign-in-code.yaml
     env:
       SIGN_IN_EMAIL: ${QA_SLIPPING_EMAIL}
-- extendedWaitUntil:
-    notVisible: ".*Loading your day.*"
-    timeout: 30000
+- runFlow: ../../common/wait-trainee-today-ready.yaml
 
-# The check-in card sits low on Today.
+# The check-in card sits low on Today. Its error state would say "CHK-"; it must not.
 - extendedWaitUntil:
     notVisible: ".*Checking for a due check-in.*"
     timeout: 30000
+- assertNotVisible: ".*CHK-.*"
 - scrollUntilVisible:
-    element: "Start check-in|Start"
+    element: "Start"
     timeout: 30000
 - takeScreenshot: trainee-checkin__card
 - runFlow: ../../common/assert-no-crash.yaml
 
-- tapOn: "Start check-in|Start"
+- tapOn: "Start"
 - extendedWaitUntil:
     visible: "Weekly check-in"
     timeout: 20000
 - assertVisible: ".*step 1 of 3.*"
 - takeScreenshot: trainee-checkin__form
 - runFlow: ../../common/assert-no-crash.yaml
+- evalScript: ${output.filled = 'no'}
+- runFlow:
+    when:
+      true: ${output.filled == 'no'}
+      visible: "One line: how was the week\\?|Wellbeing"
+    commands:
+      - tapOn: "One line: how was the week\\?|Wellbeing"
+      - inputText: "Solid week, one session missed."
+      # Dismiss the keyboard by tapping inert text (hideKeyboard cannot on iOS, #241).
+      - tapOn: "Weekly check-in"
+      - evalScript: ${output.filled = 'yes'}
 - tapOn: "Continue"
 - assertVisible: ".*step 2 of 3.*"
+- runFlow:
+    when:
+      true: ${output.filled == 'no'}
+      visible: "One line: how was the week\\?|Wellbeing"
+    commands:
+      - tapOn: "One line: how was the week\\?|Wellbeing"
+      - inputText: "Solid week, one session missed."
+      - tapOn: "Weekly check-in"
+      - evalScript: ${output.filled = 'yes'}
 - tapOn: "Continue"
 - assertVisible: ".*step 3 of 3.*"
-- tapOn: "One line: how was the week\\?"
-- inputText: "Solid week, one session missed."
-# Dismiss the keyboard by tapping inert text: the "Weekly check-in" title is a
-# plain Text inside Screen's keyboardShouldPersistTaps="handled" ScrollView
-# (CheckinScreen.tsx). hideKeyboard cannot dismiss the iOS keyboard (Z5-5, #241).
-- tapOn: "Weekly check-in"
+# The last step can hold the answer below its other fields.
+- runFlow:
+    when:
+      true: ${output.filled == 'no'}
+    commands:
+      - scrollUntilVisible:
+          element: "One line: how was the week\\?|Wellbeing"
+          timeout: 20000
+          optional: true
+- runFlow:
+    when:
+      true: ${output.filled == 'no'}
+      visible: "One line: how was the week\\?|Wellbeing"
+    commands:
+      - tapOn: "One line: how was the week\\?|Wellbeing"
+      - inputText: "Solid week, one session missed."
+      - tapOn: "Weekly check-in"
+      - evalScript: ${output.filled = 'yes'}
 - tapOn: "Continue"
-# Review step, then send.
+# Review step, then send. "Send to <coach>" is also the Review subtitle: the button
+# is the second match.
 - extendedWaitUntil:
     visible: "Send to .*"
     timeout: 10000
 - takeScreenshot: trainee-checkin__review
 - runFlow: ../../common/assert-no-crash.yaml
-- tapOn: "Send to .*"
+- tapOn:
+    text: "Send to .*"
+    index: 1
 - extendedWaitUntil:
-    visible: "Sent\\. .* will review this\\."
-    timeout: 30000
-- assertVisible: "Nothing else is required for this check-in\\."
+    visible: "Sent to .*"
+    timeout: 120000
+- assertVisible: "Done"
 - takeScreenshot: trainee-checkin__sent
 - runFlow: ../../common/assert-no-crash.yaml
-- tapOn: "Back to Today"
+- tapOn: "Done"

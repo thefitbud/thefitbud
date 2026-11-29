@@ -6,18 +6,28 @@ tags:
 env:
   QA_SLIPPING_NAME: QA Rohan
 ---
-# Attention inbox shows several open items for QA Rohan; open the review sheet;
-# then open one exception from the client's status, acknowledge it, resolve it
-# as the trainer, and see QA Rohan's open count drop in the inbox.
+# Attention ("Needs you") shows QA Rohan with several open items; open the review
+# sheet; then open one exception from the client's page, resolve it as the trainer,
+# and see that QA Rohan still has an open item afterwards (so there were at least
+# two).
 #
 # Env from the runner: QA_TRAINER_EMAIL, QA_PASSWORD.
 #
-# Writes (acknowledges and resolves one exception). Allowed on the QA accounts
-# only (D-QA1-7); the nightly reset restores it. Product rule: only the trainer
-# resolves an exception, and this is the trainer doing it by hand.
+# Writes (resolves one exception). Allowed on the QA accounts only (D-QA1-7); the
+# nightly reset restores it. Product rule: only the trainer resolves an exception,
+# and this is the trainer doing it by hand.
+#
+# v3 Needs you (TM-01, Z12-50/51; trainer/attention/NeedsYouView.tsx): rows are
+# grouped by section with an issue line, and the per-client "N open" chip is gone.
+# The name is a profile link ("Open QA Rohan's profile"), which is why iOS could not
+# see a bare "QA Rohan"; the row's action button is "Review QA Rohan" on both
+# platforms. "Several open items" is now read from the review sheet's stepper
+# ("1 of N", "Item 1 of N" on iOS; reviewSheetNav.ts), which counts the open items
+# the sheet walks through. The QA seed guarantees QA Rohan at least two open
+# exceptions (guarantees.openExceptionsSlippingMin = 2, build.ts throws otherwise).
+#
 # This flow resolves from the exception screen. Since Z12-51 the review sheet's
-# "Resolve…" also resolves (flows/v3/F21 covers it); "Mark reviewed" only moves the
-# client to Reviewed.
+# "Resolve…" also resolves (flows/v3/F21 covers it).
 - launchApp:
     clearState: true
     clearKeychain: true
@@ -27,22 +37,21 @@ env:
     file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_TRAINER_EMAIL}
+- runFlow: ../../common/wait-attention-loaded.yaml
 
-- extendedWaitUntil:
-    visible: ${QA_SLIPPING_NAME}
-    timeout: 30000
-# Several open items for QA Rohan: the row carries an "N open" chip for N >= 2.
-- assertVisible: "([2-9]|[1-9][0-9]+) open"
+- scrollUntilVisible:
+    element: "Review ${QA_SLIPPING_NAME}"
+    timeout: 60000
 - takeScreenshot: trainer-attention__inbox
 - runFlow: ../../common/assert-no-crash.yaml
-- copyTextFrom: "[0-9]+ open"
 
-# The row opens the review sheet. Wait on "Resolve…", which only the sheet has:
-# "Mark reviewed" is also the swipe action rendered behind every row.
-- tapOn: ${QA_SLIPPING_NAME}
+# The row's Review opens the review sheet on this client's open items.
+- tapOn: "Review ${QA_SLIPPING_NAME}"
 - extendedWaitUntil:
-    visible: "Resolve.*"
+    visible:
+      id: "review-sheet-resolve"
     timeout: 20000
+- assertVisible: "(Item )?[0-9]+ of ([2-9]|[1-9][0-9]+)"
 - takeScreenshot: trainer-attention__review-sheet
 - runFlow: ../../common/assert-no-crash.yaml
 
@@ -59,28 +68,27 @@ env:
     when:
       platform: iOS
     commands:
-      # The same Modal is presented as a pageSheet on iOS, so the sheet's own
-      # affordance is used: the scrim behind it carries accessibilityLabel
-      # "Dismiss sheet". "Back to Needs you" is NOT a substitute -- ReviewSheet
-      # renders that button only once every item is resolved, which is not the
-      # state here.
+      # The sheet's own affordance: the scrim behind it carries accessibilityLabel
+      # "Dismiss sheet" (BottomSheet.tsx).
       - tapOn: "Dismiss sheet"
-# Either way the sheet must actually be gone before the flow moves on: "Resolve…"
-# exists only inside it.
 - extendedWaitUntil:
-    notVisible: "Resolve.*"
+    notVisible:
+      id: "review-sheet-resolve"
     timeout: 10000
 
-# Open one exception from the client's status.
-- tapOn: "Clients"
+# Open one exception from the client's page.
+- tapOn:
+    id: "tab-clients"
 - extendedWaitUntil:
-    visible: ${QA_SLIPPING_NAME}
+    visible: ".*${QA_SLIPPING_NAME}.*"
     timeout: 30000
-- tapOn: ${QA_SLIPPING_NAME}
+- tapOn: ".*${QA_SLIPPING_NAME}.*"
 - extendedWaitUntil:
-    visible: "Review"
+    visible:
+      id: "client-review-exception"
     timeout: 30000
-- tapOn: "Review"
+- tapOn:
+    id: "client-review-exception"
 - extendedWaitUntil:
     visible:
       id: "exception-resolve"
@@ -96,6 +104,10 @@ env:
     commands:
       - tapOn:
           id: "exception-noted"
+      - extendedWaitUntil:
+          visible:
+            id: "exception-resolve"
+          timeout: 20000
 - tapOn:
     id: "exception-resolve"
 - extendedWaitUntil:
@@ -106,24 +118,35 @@ env:
 - extendedWaitUntil:
     visible: "Resolved by you.*"
     timeout: 20000
+- assertNotVisible:
+    id: "exception-resolve"
 - takeScreenshot: trainer-exception__resolved
 - runFlow: ../../common/assert-no-crash.yaml
 
-# Back to the inbox: one fewer open item for QA Rohan.
+# QA Rohan still has an open exception after this one was resolved: reload
+# Attention (a cold start, as F21 does), and his Review row still opens the review
+# sheet on an open item. (A check-in row's Review opens the check-in instead, so a
+# client with no open exception left would fail here.)
 - tapOn:
     id: "exception-back"
 - extendedWaitUntil:
-    visible: "‹ Clients|Attention"
-    timeout: 30000
-- runFlow:
-    when:
-      visible: "‹ Clients"
-    commands:
-      - tapOn: "‹ Clients"
-- tapOn: "Attention"
-- extendedWaitUntil:
-    visible: ${QA_SLIPPING_NAME}
-    timeout: 30000
-- assertNotVisible: ${maestro.copiedText}
+    notVisible:
+      id: "exception-back"
+    timeout: 20000
+- launchApp:
+    stopApp: true
+    permissions:
+      all: allow
+- runFlow: ../../common/wait-attention-loaded.yaml
+- scrollUntilVisible:
+    element: "Review ${QA_SLIPPING_NAME}"
+    timeout: 60000
 - takeScreenshot: trainer-attention__after-resolve
+- runFlow: ../../common/assert-no-crash.yaml
+- tapOn: "Review ${QA_SLIPPING_NAME}"
+- extendedWaitUntil:
+    visible:
+      id: "review-sheet-resolve"
+    timeout: 20000
+- assertVisible: "(Item )?[0-9]+ of [1-9][0-9]*"
 - runFlow: ../../common/assert-no-crash.yaml

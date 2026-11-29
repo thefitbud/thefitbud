@@ -310,8 +310,10 @@ test("the smoke-path auth flows dismiss the keyboard with a tap, not hideKeyboar
     // and the keyboard-dismiss tap (FitBud #484 / #516).
     "common/sign-in-password.yaml": /- inputText: \$\{QA_PASSWORD\}\n[\s\S]*?- tapOn: "Use the mobile number or email your coach invited\\\\\."/,
     "common/sign-in-code-request.yaml": /- inputText: \$\{SIGN_IN_EMAIL\}\n(?:#.*\n)*- tapOn: "Use the mobile number or email your coach invited\\\\\."/,
-    "common/sign-in-code.yaml": /- inputText: \$\{QA_OTP_CODE\}\n- tapOn:\n\s+text: "Sent to \.\*"\n\s+optional: true/,
-    "flows/auth/sign-in-code.yaml": /- inputText: \$\{QA_OTP_CODE\}\n- tapOn:\n\s+text: "Sent to \.\*"\n\s+optional: true/,
+    // v3 code entry (TR-01c): the sixth digit submits on its own, so nothing is
+    // dismissed: the next step waits for the code screen to go.
+    "common/sign-in-code.yaml": /- inputText: "\$\{[^"\n]*QA_OTP_CODE\}"\n(?:- runFlow:[\s\S]*?)?- extendedWaitUntil:\n\s+notVisible: "Enter your code"/,
+    "flows/auth/sign-in-code.yaml": /- inputText: "\$\{[^"\n]*QA_OTP_CODE\}"\n- extendedWaitUntil:\n\s+notVisible: "Enter your code"/,
   };
   for (const [rel, dismiss] of Object.entries(files)) {
     const src = fs.readFileSync(path.join(maestro, rel), "utf8");
@@ -398,8 +400,9 @@ test("no flow dismisses the keyboard with hideKeyboard; the full-tag flows tap i
   }
   const src = (rel) => fs.readFileSync(path.join(repo, rel), "utf8");
   const cases = [
-    // flows/trainer/notes-more.yaml (Z14-24) no longer dismisses the keyboard: the note
-    // sheet's Save is in its header, above the keyboard, so the flow taps note-save directly.
+    // flows/trainer/notes-more.yaml (Z14-24) taps the note sheet's "WHO CAN SEE IT"
+    // heading (optional) before note-save: the nightly Android run could not find the
+    // header Save with the keyboard up.
     {
       flow: "flows/trainee/checkin.yaml",
       after: '- inputText: "Solid week, one session missed."',
@@ -426,8 +429,10 @@ test("no flow dismisses the keyboard with hideKeyboard; the full-tag flows tap i
     const next = flow
       .slice(at + c.after.length + 1)
       .split("\n")
-      .find((line) => !line.startsWith("#"));
-    assert.equal(next, `- tapOn: "${c.tap}"`, `${c.flow} dismisses the keyboard with a tap on "${c.tap}"`);
+      .find((line) => !line.trim().startsWith("#"));
+    // The step may sit inside a runFlow's commands (checkin.yaml fills the answer on
+    // whichever step shows it), so compare without the indentation.
+    assert.equal(next?.trim(), `- tapOn: "${c.tap}"`, `${c.flow} dismisses the keyboard with a tap on "${c.tap}"`);
     const screen = src(c.screen);
     assert.match(screen, c.text, `"${c.tap}" is a plain Text on ${c.screen}`);
     assert.match(screen, /<Screen\b/, `${c.screen} renders inside Screen's handled ScrollView`);
@@ -447,14 +452,16 @@ test("the client-list steps match the client name inside the row's iOS label", (
   assert.match(tab, /<Text style=\{styles\.name\}>\{formatPersonName\(row\.name\)\}<\/Text>/);
 
   const clients = fs.readFileSync(path.join(maestroDir, "flows/trainer/clients.yaml"), "utf8");
-  const list = clients.slice(clients.indexOf('- tapOn: "Clients"'), clients.indexOf('visible: "This week"'));
+  // The list runs from the Clients tab to the client page (testID client-status).
+  const list = clients.slice(clients.indexOf('id: "tab-clients"'), clients.indexOf('id: "client-status"'));
+  assert.ok(clients.indexOf('id: "tab-clients"') > 0 && list.length > 0, "clients.yaml opens the Clients tab, then a client");
   assert.match(list, /visible: "\.\*\$\{QA_SLIPPING_NAME\}\.\*"/);
   assert.match(list, /- assertVisible: "\.\*\$\{QA_ONTRACK_NAME\}\.\*"/);
   assert.match(list, /- tapOn: "\.\*\$\{QA_SLIPPING_NAME\}\.\*"/);
   assert.doesNotMatch(list, /(visible|assertVisible|tapOn): \$\{QA_/, "no exact name selector on the list");
   // Every check on the list still runs: wait, the second client, screenshot.
   assert.match(list, /- takeScreenshot: trainer-clients__list/);
-  const status = clients.slice(clients.indexOf('visible: "This week"'));
+  const status = clients.slice(clients.indexOf('id: "client-status"'));
   assert.match(status, /- assertVisible: \$\{QA_SLIPPING_NAME\}\n/, "the status header stays an exact match");
   assert.match(
     fs.readFileSync(path.join(repo, "apps/mobile/src/trainer/ClientStatusScreen.tsx"), "utf8"),
@@ -462,7 +469,8 @@ test("the client-list steps match the client name inside the row's iOS label", (
   );
 
   const notes = fs.readFileSync(path.join(maestroDir, "flows/trainer/notes-more.yaml"), "utf8");
-  const notesList = notes.slice(notes.indexOf('- tapOn: "Clients"'), notes.indexOf('visible: "This week"'));
+  const notesList = notes.slice(notes.indexOf('id: "tab-clients"'), notes.indexOf('id: "client-status"'));
+  assert.ok(notes.indexOf('id: "tab-clients"') > 0 && notesList.length > 0, "notes-more.yaml opens the Clients tab, then a client");
   assert.match(notesList, /visible: "\.\*\$\{QA_SLIPPING_NAME\}\.\*"/);
   assert.match(notesList, /- tapOn: "\.\*\$\{QA_SLIPPING_NAME\}\.\*"/);
 });
@@ -473,12 +481,14 @@ test("the Today scrolls below the workout card allow 120 s on iOS", () => {
   const today = fs.readFileSync(path.join(maestroDir, "flows/trainee/today.yaml"), "utf8");
   const steps = [...today.matchAll(/- scrollUntilVisible:\n\s+element: ("[^"\n]+")\n\s+timeout: (\d+)/g)];
   const byElement = Object.fromEntries(steps.map((m) => [m[1], Number(m[2])]));
-  for (const element of ['"Nutrition"', '"Meals"', '".*${QA_TODAY_MEAL_NAME}.*"']) {
+  // v3 Today (TR-06): the "Nutrition" heading is gone; the Meals section's "Open diet"
+  // link is the plan-gated element below the workout.
+  for (const element of ['"Open diet"', '".*${QA_TODAY_MEAL_NAME}.*"']) {
     assert.ok(element in byElement, `today.yaml scrolls to ${element}`);
     assert.ok(byElement[element] >= 120000, `${element}: ${byElement[element]} ms`);
   }
   // The scrolls stay in order, and nothing that checks the screen was dropped.
-  assert.ok(today.indexOf('element: "Nutrition"') < today.indexOf('element: "Meals"'));
+  assert.ok(today.indexOf('element: "Open diet"') < today.indexOf('element: ".*${QA_TODAY_MEAL_NAME}.*"'));
   assert.match(today, /- assertNotVisible: "No meals planned today\\\\\."/);
 });
 

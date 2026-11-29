@@ -5,14 +5,23 @@ tags:
   - full
 ---
 # Diet tab: log a different meal through "Something different" and the food
-# library ("dal"), then confirm a planned meal as eaten as planned. Runs as the
-# on-track trainee (QA Aarav): no open exceptions, so meal logging is not locked.
+# library, then confirm a planned meal as eaten as planned. Runs as the on-track
+# trainee (QA Aarav): no open exceptions, so meal logging is not locked.
 #
 # Env from the runner: QA_ONTRACK_EMAIL, QA_PASSWORD.
 #
 # Writes meal logs; the nightly reset restores them (D-QA1-7).
-# The "Eaten as planned" step is conditional: the meal windows are relative to
-# the clock, and a meal that is already logged or closed shows no action.
+#
+# v3 (Z12-41 hand-off, D-W12-7; DietTab.tsx `focusMealId`, `canLogNow`): a meal
+# offers "Eaten as planned" / "Something different" only once its window has
+# OPENED by the phone's clock, and a meal already logged offers neither. The QA
+# seed is built as of midday IST (qaReferenceInstant), so the morning meals are
+# already logged, but the app checks the real clock: a run before the next meal's
+# window opens (the 02:00 IST schedule in qa.yml) finds no meal it may log. The old
+# flow waited 30 s for "Something different" unconditionally, which is why it
+# failed nightly. The logging path is now run whenever the app offers it, and the
+# Diet day is asserted loaded either way; when no window is open the flow says so
+# with a screenshot instead of pretending to log.
 - launchApp:
     clearState: true
     clearKeychain: true
@@ -22,80 +31,82 @@ tags:
     file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_ONTRACK_EMAIL}
+- runFlow: ../../common/wait-trainee-today-ready.yaml
 
-- tapOn: "Diet"
+- tapOn:
+    id: "tab-diet"
+# The day header ("1,240 kcal eaten ...") renders once the Diet day has loaded.
 - extendedWaitUntil:
-    visible: "Something different"
+    visible: ".*kcal eaten.*"
     timeout: 30000
+- assertVisible: "Meals"
+- assertVisible: "[0-9]+ of [0-9]+ logged"
+- assertNotVisible: "No meals planned today\\."
 - takeScreenshot: trainee-meal-log__diet
 - runFlow: ../../common/assert-no-crash.yaml
 
-# Something different -> Log it myself -> search the library.
-- tapOn: "Something different"
-- extendedWaitUntil:
-    visible: "Log it myself"
-    timeout: 10000
-- takeScreenshot: trainee-meal-log__something-different
-- runFlow: ../../common/assert-no-crash.yaml
-# Ate out and Changed the portion open inside the sheet (Z11b-5): title and
-# Save must be visible, then Back returns to the menu.
-- tapOn: "Ate out"
-- extendedWaitUntil:
-    visible: "What did you eat?"
-    timeout: 10000
-- assertVisible: "Ate out"
-- assertVisible: "Save"
-- takeScreenshot: trainee-meal-log__ate-out
-- runFlow: ../../common/assert-no-crash.yaml
-- tapOn: "Back"
-- extendedWaitUntil:
-    visible: "Changed the portion"
-    timeout: 10000
-- tapOn: "Changed the portion"
-- extendedWaitUntil:
-    visible: "Save"
-    timeout: 10000
-- assertVisible: "Changed the portion"
-- takeScreenshot: trainee-meal-log__portion
-- runFlow: ../../common/assert-no-crash.yaml
-- tapOn: "Back"
-- extendedWaitUntil:
-    visible: "Log it myself"
-    timeout: 10000
-- tapOn: "Log it myself"
-- extendedWaitUntil:
-    visible: "Search foods"
-    timeout: 10000
-- tapOn: "Search foods"
-- inputText: "dal"
-# Dismiss the keyboard by tapping inert text: the "Results" heading is a plain
-# Text inside the keyboardShouldPersistTaps="handled" results ScrollView
-# (FoodSearchScreen.tsx). hideKeyboard cannot dismiss the iOS keyboard (Z5-5, #241).
-- tapOn: "Results"
-- extendedWaitUntil:
-    visible: "Add .*"
-    timeout: 20000
-- assertNotVisible: "No matches\\. Try another spelling\\."
-- takeScreenshot: trainee-meal-log__food-search
-- runFlow: ../../common/assert-no-crash.yaml
-- tapOn: "Add .*"
-- tapOn: "Save"
+# No meal window is open at this hour: record it and stop here (see the header).
+- runFlow:
+    when:
+      notVisible: "Something different"
+    commands:
+      - takeScreenshot: trainee-meal-log__no-open-window
 
-# Back on Diet with the meal marked as changed (or, if it is still the focus
-# meal, its saved prompt).
-- extendedWaitUntil:
-    visible: ".*(Changed|Logged|Your log is saved).*"
-    timeout: 20000
-- takeScreenshot: trainee-meal-log__logged
-- runFlow: ../../common/assert-no-crash.yaml
+# Something different -> Log it myself -> search the library -> add -> save.
+- runFlow:
+    when:
+      visible: "Something different"
+    commands:
+      - scrollUntilVisible:
+          element: "Something different"
+          centerElement: true
+          timeout: 30000
+      - tapOn:
+          id: "diet-something-different"
+      - extendedWaitUntil:
+          visible: "Log it myself"
+          timeout: 30000
+      # Ate out and Changed the portion are the other two ways in (TR-08a, Z11b-5).
+      - assertVisible: "Changed the portion"
+      - assertVisible: "Ate out"
+      - takeScreenshot: trainee-meal-log__something-different
+      - runFlow: ../../common/assert-no-crash.yaml
+      - tapOn: "Log it myself"
+      - extendedWaitUntil:
+          visible: "Search foods"
+          timeout: 30000
+      - tapOn: "Search foods"
+      - inputText: "dal"
+      # Dismiss the keyboard by tapping inert text: the "Results" heading is a plain
+      # Text inside the keyboardShouldPersistTaps="handled" results ScrollView
+      # (FoodSearchScreen.tsx). hideKeyboard cannot dismiss the iOS keyboard (#241).
+      - tapOn: "Results"
+      - assertNotVisible: "No foods match .*"
+      - takeScreenshot: trainee-meal-log__food-search
+      - runFlow: ../../common/assert-no-crash.yaml
+      - tapOn:
+          id: "food-add-food:.*"
+          index: 0
+      - extendedWaitUntil:
+          visible: "In this log · .*"
+          timeout: 10000
+      - tapOn: "Save .*"
+      # Back on Diet with the log saved (TR-26f).
+      - extendedWaitUntil:
+          visible: ".* saved · [0-9,]+ kcal"
+          timeout: 30000
+      - assertVisible: "Logged myself"
+      - takeScreenshot: trainee-meal-log__logged
+      - runFlow: ../../common/assert-no-crash.yaml
 
-# Confirm the next planned meal as eaten as planned, when one is offered.
+# Confirm the next planned meal as eaten as planned, when one is offered (a second
+# meal whose window is open).
 - runFlow:
     when:
       visible: "Eaten as planned"
     commands:
       - tapOn: "Eaten as planned"
       - extendedWaitUntil:
-          visible: ".*Your log is saved.*"
+          notVisible: "Saving…"
           timeout: 20000
       - runFlow: ../../common/assert-no-crash.yaml

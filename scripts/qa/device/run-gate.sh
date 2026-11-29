@@ -40,8 +40,10 @@
 # variable names the flows already use: QA_TRAINER_EMAIL rahul.coach, QA_ONTRACK_EMAIL
 # aarav.ontrack, QA_SLIPPING_EMAIL rohan.slipping, QA_DUAL_EMAIL karan.dual, QA_PASSWORD
 # the public demo password. The local API has no fixed sign-in code (that is a
-# staging-only QA switch), so a flow that signs in with a code fails here until it reads
-# the code from the local dev mail sink (GET /dev/mail).
+# staging-only QA switch), so QA_DEV_MAIL_URL points the code sign-in subflow
+# (common/sign-in-code.yaml, common/dev-mail-code.js) at the local dev mail sink
+# (GET /dev/mail, ENVIRONMENT=local only): Maestro's script runs on this host, so the
+# runner's own URL is right on both platforms. QA_OTP_CODE stays as the fallback.
 set -uo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -153,6 +155,7 @@ MAESTRO_ENV=(
   -e "QA_SLIPPING_NAME=Rohan Mehta"
   -e "QA_PASSWORD=$PASSWORD"
   -e QA_OTP_CODE=000000
+  -e "QA_DEV_MAIL_URL=$(device_api_url)/dev/mail"
   -e "DEVICE_PLATFORM=$PLATFORM"
 )
 

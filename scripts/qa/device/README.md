@@ -103,8 +103,10 @@ their own job, `device-harness-tests`):
    `QA_SLIPPING_EMAIL` rohan.slipping, `QA_DUAL_EMAIL` karan.dual, `QA_PASSWORD` the
    public demo password (read from `apps/api/src/seed/demo/spec.ts`), `DEVICE_THEME`
    and `DEVICE_PLATFORM`. The local API has no fixed sign-in code (that switch is
-   staging-only), so a flow that signs in **with a code** fails locally until it reads
-   the code from the local dev mail sink (`GET /dev/mail?to=<email>`).
+   staging-only), so the harness also passes `QA_DEV_MAIL_URL` (the runner's
+   `http://127.0.0.1:<port>/dev/mail`): `common/sign-in-code.yaml` then reads the code
+   it just requested from the local dev mail sink (`common/dev-mail-code.js`, run by
+   Maestro on the runner) instead of `QA_OTP_CODE`. The nightly suite leaves it unset.
 5. **Extras** (once, in the last theme): a push and a lock-screen tap on it, a
    lock-screen Live Activity tap attempt, and an offline → online round trip with a
    screenshot of each state. These are evidence, reported in the summary; the verdict is

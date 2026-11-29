@@ -23,7 +23,10 @@ env:
     env:
       SIGN_IN_EMAIL: ${QA_TRAINER_EMAIL}
 
-- tapOn: "Clients"
+- runFlow: ../../common/wait-attention-loaded.yaml
+# By id: "Clients" is also text elsewhere (the Needs-you search, Back labels).
+- tapOn:
+    id: "tab-clients"
 # Each client row is one tappable Pressable with no accessibilityLabel
 # (ClientsTab.tsx). iOS exposes it as a single element labelled with its
 # children's text joined ("QR QA Rohan ..."), so the name is matched inside that
@@ -37,10 +40,23 @@ env:
 
 - tapOn: ".*${QA_SLIPPING_NAME}.*"
 - extendedWaitUntil:
-    visible: "This week"
+    visible:
+      id: "client-status"
     timeout: 30000
+# The loading skeleton carries the same card titles ("This week", "Recent
+# activity"), so wait for it to go before reading them.
+- extendedWaitUntil:
+    notVisible:
+      id: "client-skeleton"
+    timeout: 30000
+- assertVisible: "This week"
 - assertVisible: ${QA_SLIPPING_NAME}
-- assertVisible: "Recent activity"
 - assertNotVisible: "Coaching ended.*"
+# v3 client page (TM-03a, Z12-53): "Recent activity" is a card below This week and
+# Today's food, under the fold on the Android emulator's screen, so scroll to it
+# (the old flow asserted it without scrolling, which passed on iOS only).
+- scrollUntilVisible:
+    element: "Recent activity"
+    timeout: 30000
 - takeScreenshot: trainer-client-status__loaded
 - runFlow: ../../common/assert-no-crash.yaml
