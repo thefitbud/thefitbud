@@ -205,6 +205,10 @@ test.describe("Z14-52 exercise detail", () => {
     await drawingsLoaded(page, "[data-testid=exercise-detail-drawings]");
     await expect(page.getByText("Start", { exact: true })).toBeVisible();
     await expect(page.getByText("End", { exact: true })).toBeVisible();
+    const about = page.locator("section.exd-card", {
+      has: page.getByRole("heading", { name: "About", exact: true }),
+    });
+    await expect(about).toContainText("A compound strength exercise using dumbbells");
     await expect(page.getByRole("heading", { name: "How to do it" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Details" })).toBeVisible();
     await expect(page.getByText("Main muscle")).toBeVisible();

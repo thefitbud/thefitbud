@@ -110,6 +110,59 @@ describe("ExerciseDetailPage", () => {
     expect(screen.queryByRole("heading", { name: "Swap for" })).toBeNull();
   });
 
+  describe("About text", () => {
+    const aboutHeading = () => screen.queryByRole("heading", { name: "About" });
+
+    it("shows the FitBud description", async () => {
+      api.getExerciseLibraryDetail.mockResolvedValue({
+        ...detail({ instructions: "1. Hold the dumbbell at your chest. 2. Sit your hips down and back." }),
+        description: "A compound strength exercise using dumbbells.",
+      });
+      renderPage();
+      expect(await screen.findByText("A compound strength exercise using dumbbells.")).toBeTruthy();
+      expect(aboutHeading()).toBeTruthy();
+    });
+
+    it("shows a trainer's own free-text instructions", async () => {
+      api.getExerciseLibraryDetail.mockResolvedValue(
+        detail({
+          ownership: "trainer",
+          trainerUserId: "44444444-4444-4444-8444-444444444444",
+          instructions: "Keep the chest tall and pause at the bottom.",
+        }),
+      );
+      renderPage();
+      expect(await screen.findByText("Keep the chest tall and pause at the bottom.")).toBeTruthy();
+    });
+
+    it("hides instructions that are the numbered steps", async () => {
+      api.getExerciseLibraryDetail.mockResolvedValue(
+        detail({ instructions: "1. Hold the dumbbell at your chest.\n2. Sit your hips down and back." }),
+      );
+      renderPage();
+      await screen.findByRole("heading", { level: 1, name: "Dumbbell Goblet Squat" });
+      expect(aboutHeading()).toBeNull();
+    });
+
+    it("still shows a description that only contains a short first-step phrase", async () => {
+      api.getExerciseLibraryDetail.mockResolvedValue({
+        ...detail(),
+        description: "Great for leg day: hold the weight, then squat.",
+        steps: ["hold the weight", "Squat down."],
+      });
+      renderPage();
+      expect(await screen.findByText("Great for leg day: hold the weight, then squat.")).toBeTruthy();
+    });
+
+    it("still shows instructions that only contain the first step mid-text", async () => {
+      api.getExerciseLibraryDetail.mockResolvedValue(
+        detail({ instructions: "Tip: Hold the dumbbell at your chest, then relax." }),
+      );
+      renderPage();
+      expect(await screen.findByText("Tip: Hold the dumbbell at your chest, then relax.")).toBeTruthy();
+    });
+  });
+
   it("leaves out sections with no data and shows the dumbbell tile with no drawing", async () => {
     const base = detail({ media: [], instructions: null, secondaryMuscles: [] });
     api.getExerciseLibraryDetail.mockResolvedValue({
