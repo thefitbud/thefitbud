@@ -1,0 +1,92 @@
+{
+  "result": "mean screenshot luminance: light 0.905 (16), dark — (0)",
+  "light": 0.905,
+  "dark": null,
+  "count": {
+    "light": 16,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "journey-F01-reopened-light-ios.png",
+      "theme": "light",
+      "luma": 0.927
+    },
+    {
+      "file": "journey-F01-waiting-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "journey-F10-offline-relaunch-light-ios.png",
+      "theme": "light",
+      "luma": 0.943
+    },
+    {
+      "file": "journey-F10-sent-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "journey-F10-waiting-light-ios.png",
+      "theme": "light",
+      "luma": 0.937
+    },
+    {
+      "file": "journey-F11-inbox-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "journey-F11-review-light-ios.png",
+      "theme": "light",
+      "luma": 0.91
+    },
+    {
+      "file": "journey-F11-trainer-review-light-ios.png",
+      "theme": "light",
+      "luma": 0.931
+    },
+    {
+      "file": "launch-trainer-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-004-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-026-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-027-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-028-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-030-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-031-assertCondition-reviewed_your_check-in-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-066-assertCondition-Reply_sent___shared_with-light-ios.png",
+      "theme": "light",
+      "luma": 0.886
+    }
+  ],
+  "w03DarkTooBright": []
+}

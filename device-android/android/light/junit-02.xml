@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="71.646" timestamp="2026-11-29T19:48:32">
+    <testcase id="Journey F10 part 1 (online), a fresh client signs in and loads the screens used offline" name="Journey F10 part 1 (online), a fresh client signs in and loads the screens used offline" classname="Journey F10 part 1 (online), a fresh client signs in and loads the screens used offline" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F10-1-online.yaml" time="71.619" timestamp="2026-11-29T19:48:32" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f10, trainee"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

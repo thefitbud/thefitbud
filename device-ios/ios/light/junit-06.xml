@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 0BA37778-B373-4C16-986D-94AEE0B5863C" tests="1" failures="1" time="246.493" timestamp="2026-11-30T01:56:32">
+    <testcase id="Journey F11 part 2 (trainer), Rahul opens this run's check-in and replies" name="Journey F11 part 2 (trainer), Rahul opens this run's check-in and replies" classname="Journey F11 part 2 (trainer), Rahul opens this run's check-in and replies" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F11-2-trainer-reviews.yaml" time="245.975" timestamp="2026-11-30T01:56:33" status="ERROR">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f11, trainer"/>
+      </properties>
+      <failure>Assertion is false: "Reply sent · shared with Kabir|Reviewed .*" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
