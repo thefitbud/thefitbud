@@ -1,0 +1,22 @@
+{
+  "result": "mean screenshot luminance: light 0.463 (2), dark — (0)",
+  "light": 0.463,
+  "dark": null,
+  "count": {
+    "light": 2,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "step-004-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.463
+    },
+    {
+      "file": "step-007-assertCondition-Sign_in_with_a_code_inst-light-android.png",
+      "theme": "light",
+      "luma": 0.463
+    }
+  ],
+  "w03DarkTooBright": []
+}

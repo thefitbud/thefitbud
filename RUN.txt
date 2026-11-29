@@ -1,0 +1,3 @@
+Device gate run 46317776142, attempt 1
+App ref: claude/qa-device-journeys
+Run: https://github.com/thefitbud/thefitbud/actions/runs/46317776142

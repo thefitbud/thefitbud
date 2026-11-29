@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="65.747" timestamp="2026-11-29T22:31:33">
+    <testcase id="Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review" name="Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review" classname="Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F01-intake.yaml" time="65.654" timestamp="2026-11-29T22:31:34" status="ERROR">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f01, trainee"/>
+      </properties>
+      <failure>Assertion is false: "Sign in with a code instead" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
