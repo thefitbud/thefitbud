@@ -315,6 +315,9 @@ jobs:
           // already reads as started in the API (it reads as `queued` for a moment).
           const SETTLE_MS = Number(env.QA_QUEUE_SETTLE_SECONDS || "30") * 1000;
           const MAX_MS = Number(env.QA_QUEUE_MAX_MINUTES || "330") * 60 * 1000;
+          // How long this run's own queue job may read as not started before that is fatal.
+          const SELF_WAIT_MS = Number(env.QA_QUEUE_SELF_WAIT_SECONDS || "180") * 1000;
+          const SELF_POLL_MS = Math.min(10 * 1000, POLL_MS);
           // Every status a run that has not finished can have.
           const OPEN = ["in_progress", "queued", "waiting", "pending", "requested"];
 
@@ -429,7 +432,15 @@ jobs:
             try {
               if (!mine) {
                 const self = await get(`/repos/${REPO}/actions/runs/${RUN_ID}`);
-                const place = placeOf((await jobsOf(RUN_ID)).find((job) => job.name === QUEUE_JOB));
+                // The API can still list this very job as `queued`, with no started_at, for a
+                // moment after it started (run 46100181130 failed queue-ios that way one second
+                // in). Read it again for up to SELF_WAIT_MS before calling it missing.
+                let place = null;
+                for (const deadline = Date.now() + SELF_WAIT_MS; ; ) {
+                  place = placeOf((await jobsOf(RUN_ID)).find((job) => job.name === QUEUE_JOB));
+                  if (place || Date.now() >= deadline) break;
+                  await new Promise((resolve) => setTimeout(resolve, SELF_POLL_MS));
+                }
                 if (!place) throw new Fatal(`this run has no started ${QUEUE_JOB} job to take a place in the queue`);
                 workflowId = self.workflow_id;
                 mine = place;
@@ -501,12 +512,23 @@ jobs:
 
   queue-ios:
     name: queue-ios
-    needs: changes
+    # One order for both mobile queues: this run takes its place in the ios queue only
+    # after its android turn is settled. Every suite job waits for seed-ios (the last
+    # import), and seed-ios waits for this queue, so without this two runs could each
+    # hold one queue and wait for the other's (A ahead in android, B ahead in ios, A's
+    # android waiting for A's ios turn: a deadlock until both queues time out). Now a
+    # run that holds ios has always passed android already. `!cancelled()` keeps a
+    # skipped (suites=ios) or failed queue-android from skipping the ios queue; a
+    # queue-android cancelled by a newer push to the same PR stops it, so a superseded
+    # run never takes an ios place. Cost: the api and web suites (which wait for
+    # seed-ios) now also wait out this run's android turn before its ios turn.
+    needs: [changes, queue-android]
     # Exactly when the ios suite will run (the ios job's own gate, minus its seed).
     if: >-
-      ${{ (needs.changes.outputs.staging == 'true'
-           && (needs.changes.outputs.suites == 'all' || needs.changes.outputs.suites == 'ios'))
-          || (github.event_name == 'pull_request' && needs.changes.outputs.mobile == 'true') }}
+      ${{ !cancelled() && needs.changes.result == 'success' && needs.queue-android.result != 'cancelled'
+          && ((needs.changes.outputs.staging == 'true'
+               && (needs.changes.outputs.suites == 'all' || needs.changes.outputs.suites == 'ios'))
+              || (github.event_name == 'pull_request' && needs.changes.outputs.mobile == 'true')) }}
     runs-on: ubuntu-latest
     # The script gives up at QA_QUEUE_MAX_MINUTES, before this, so it can say why.
     timeout-minutes: 340
@@ -547,6 +569,9 @@ jobs:
           // already reads as started in the API (it reads as `queued` for a moment).
           const SETTLE_MS = Number(env.QA_QUEUE_SETTLE_SECONDS || "30") * 1000;
           const MAX_MS = Number(env.QA_QUEUE_MAX_MINUTES || "330") * 60 * 1000;
+          // How long this run's own queue job may read as not started before that is fatal.
+          const SELF_WAIT_MS = Number(env.QA_QUEUE_SELF_WAIT_SECONDS || "180") * 1000;
+          const SELF_POLL_MS = Math.min(10 * 1000, POLL_MS);
           // Every status a run that has not finished can have.
           const OPEN = ["in_progress", "queued", "waiting", "pending", "requested"];
 
@@ -661,7 +686,15 @@ jobs:
             try {
               if (!mine) {
                 const self = await get(`/repos/${REPO}/actions/runs/${RUN_ID}`);
-                const place = placeOf((await jobsOf(RUN_ID)).find((job) => job.name === QUEUE_JOB));
+                // The API can still list this very job as `queued`, with no started_at, for a
+                // moment after it started (run 46100181130 failed queue-ios that way one second
+                // in). Read it again for up to SELF_WAIT_MS before calling it missing.
+                let place = null;
+                for (const deadline = Date.now() + SELF_WAIT_MS; ; ) {
+                  place = placeOf((await jobsOf(RUN_ID)).find((job) => job.name === QUEUE_JOB));
+                  if (place || Date.now() >= deadline) break;
+                  await new Promise((resolve) => setTimeout(resolve, SELF_POLL_MS));
+                }
                 if (!place) throw new Fatal(`this run has no started ${QUEUE_JOB} job to take a place in the queue`);
                 workflowId = self.workflow_id;
                 mine = place;
@@ -760,6 +793,19 @@ jobs:
   #     reports exactly that message, 6 attempts with 15/30/60/120/240 s between them.
   #     A refused import never started, so retrying it applies nothing twice. Any other
   #     error fails at once, as before.
+  #
+  # NO SUITE TRAFFIC DURING AN IMPORT. While an import runs, D1 refuses EVERY query on
+  # fitbud-staging, so the staging API answers it with an error. api-smoke, web-staging
+  # and android used to start as soon as their own seed finished, while the later seeds
+  # were still importing: Sentry FITBUD-API-J/K/M/N/R (13-17 Nov 2026, "D1_ERROR:
+  # Currently processing a long-running import") each fell inside a seed-android or
+  # seed-ios import of that night's run, and api-smoke logged 500 INTERNAL_ERROR in the
+  # same seconds (run 43656339304). So every suite job also `needs: seed-ios`, the last
+  # link; its `always()` gate runs it whatever seed-ios's result (skipped when ios is not
+  # selected), and its own seed result gate is unchanged. The cost: api-smoke, web-staging
+  # and android start about 3 minutes later, and wait for queue-ios when another run's
+  # ios suite holds the iOS queue. The staging cron (every 5 min) can still meet an
+  # import; the API answers 503 DATABASE_BUSY and skips that tick (apps/api/src/lib/d1-busy.ts).
   seed-api:
     name: seed-api
     needs: changes
@@ -1323,7 +1369,8 @@ jobs:
   # reads `suites.api`), so it waits for its own seed and nothing else (D-W5-14).
   api-smoke:
     name: api-smoke
-    needs: [changes, seed-api]
+    # After the LAST seed import, not just its own: see "No suite traffic during an import" at seed-api.
+    needs: [changes, seed-api, seed-ios]
     if: >-
       ${{ always() && needs.changes.outputs.staging == 'true'
           && (needs.changes.outputs.suites == 'all' || needs.changes.outputs.suites == 'api')
@@ -1417,7 +1464,8 @@ jobs:
     # Signs in as the `web` suite's QA accounts only (e2e-staging/support/env.ts reads
     # `suites.web`), so it no longer waits for api-smoke: the two never share an
     # account (D-W5-14).
-    needs: [changes, seed-web]
+    # After the LAST seed import, not just its own: see "No suite traffic during an import" at seed-api.
+    needs: [changes, seed-web, seed-ios]
     if: >-
       ${{ always() && needs.changes.outputs.staging == 'true'
           && (needs.changes.outputs.suites == 'all' || needs.changes.outputs.suites == 'web')
@@ -1526,7 +1574,8 @@ jobs:
     # Maestro runner" below), so it no longer waits for api-smoke or web-staging. On a
     # pull request seed-android is skipped and the PR smoke uses the accounts the last
     # nightly or dispatched run seeded, as before.
-    needs: [changes, queue-android, seed-android]
+    # After the LAST seed import, not just its own: see "No suite traffic during an import" at seed-api.
+    needs: [changes, queue-android, seed-android, seed-ios]
     if: >-
       ${{ always()
           && needs.queue-android.result == 'success'
@@ -2248,6 +2297,22 @@ jobs:
           pattern: qa-raw-*
           merge-multiple: true
 
+      # Which commits this run actually tested (the nightly could not say before): the
+      # staging API reports its deploy's commit at /health (`release`), the staging web
+      # build carries <meta name="fitbud-build">. The mobile apps and every suite's code
+      # are the run commit. summarize.mjs records these and warns on a mismatch, which
+      # points at a deploy lag rather than a regression. Unreachable or unstamped: null.
+      - name: Record the versions under test
+        if: always()
+        run: |
+          mkdir -p qa-results
+          api=$(curl -fsS -m 20 https://api-staging.thefitbud.com/health 2>/dev/null | jq -r '.data.release // empty' 2>/dev/null || true)
+          web=$(curl -fsS -m 20 https://app-staging.thefitbud.com/ 2>/dev/null | grep -o '<meta name="fitbud-build" content="[0-9a-f]*"' | sed 's/.*content="//; s/"$//' | head -n1 || true)
+          jq -n --arg api "$api" --arg web "$web" \
+            '{api: {release: (if $api == "" then null else $api end)}, web: {build: (if $web == "" then null else $web end)}}' \
+            > qa-results/versions.json
+          echo "run commit ${GITHUB_SHA} · staging API ${api:-unknown} · staging web ${web:-unknown}"
+
       # The secrets are in this step's environment on purpose: summarize.mjs redacts by
       # value, replacing QA_TEST_OTP_CODE and every variable whose name ends in TOKEN,
       # SECRET, PASSWORD or KEY wherever it appears in a report or a log it copies. Any
@@ -2302,6 +2367,8 @@ jobs:
             echo "## QA report"
             echo
             echo "**status:** $(jq -r .status qa-report/summary.json) · **trigger:** $(jq -r .trigger qa-report/summary.json)"
+            echo
+            echo "**Tested:** $(jq -r '"run commit (suites, mobile apps) \(.gitSha[0:12]) · staging API \((.versions.api // "unknown")[0:12]) · staging web \((.versions.web // "unknown")[0:12])"' qa-report/summary.json)"
             if [ "$(jq -r .status qa-report/summary.json)" = "partial" ]; then
               echo
               echo "> **PARTIAL, not a pass.** An expected suite produced no results (it shows \`not-run\` below)."

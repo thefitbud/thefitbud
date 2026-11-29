@@ -12,10 +12,25 @@ describe("FitBudApiClient", () => {
         }),
     });
 
+    // An API deployed before `release` existed still parses: the mobile reachability
+    // probe calls health() and must not read an older Worker as unreachable.
     await expect(client.health()).resolves.toEqual({
       status: "ok",
       service: "fitbud-api",
+      release: null,
     });
+  });
+
+  it("parses the deployed commit from a health response", async () => {
+    const client = new FitBudApiClient({
+      baseUrl: "https://example.test",
+      fetch: async () =>
+        new Response(
+          JSON.stringify({ data: { status: "ok", service: "fitbud-api", release: "c6f8a6ccbe98" } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+    });
+    await expect(client.health()).resolves.toMatchObject({ release: "c6f8a6ccbe98" });
   });
 
   it("loads an exercise detail from GET /libraries/exercises/:itemId (Z14-51)", async () => {
@@ -29,6 +44,7 @@ describe("FitBudApiClient", () => {
         return new Response(
           JSON.stringify({
             data: {
+              description: "A compound strength exercise using dumbbells.",
               item: {
                 id,
                 ownership: "global",

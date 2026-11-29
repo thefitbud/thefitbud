@@ -31,11 +31,76 @@ gh workflow run device.yml --repo thefitbud/thefitbud --ref <branch> \
 | `extras` | `all`, `none` | `all` | after the flows: push + lock-screen tap, Live Activity tap attempt, offline → online |
 | `android_api` | an API level | `36` | the emulator image, `system-images;android-<n>;google_apis;x86_64` |
 
-The workflow also runs on a pull request, **only** when the harness itself changes
-(`scripts/qa/device/**`, `device.yml`, `apps/mobile/.maestro/common/**` and
-`apps/mobile/.maestro/device/**`), with the
-defaults above, except `flows=launch` (the launch smoke flows only). It never runs on other mobile PRs, it is not a required check and must
-not become one, it reads no secret, and it never cancels a run (no concurrency group).
+## On every mobile pull request (automatic)
+
+Every pull request starts the workflow; its `device-scope` job decides
+(`pr-scope.mjs`, from the merge commit's changed paths) and the device jobs are skipped
+when nothing below changed, so the checks always exist and a skipped one never blocks.
+
+**What triggers the smoke** (`MOBILE_RULES` in `pr-scope.mjs`; docs (`*.md`) and unit
+tests (`*.test.*`, `*.spec.*`) outside the harness never do):
+
+| Paths | Why |
+|---|---|
+| `apps/mobile/**` (app source, native config, `.maestro/` flows) | the app itself |
+| `packages/api-client/**`, `contracts/**`, `core/**`, `tokens/**`, `ui-mobile/**` | the mobile app's workspace dependencies (`apps/mobile/package.json`; they depend only on each other and `@fitbud/config`) |
+| `packages/config/tsconfig/**`, `tsconfig.base.json` | the tsconfig the packages above compile to `dist/` with (`@fitbud/config`'s ESLint, Vitest and SLO files never reach the app) |
+| `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json`, `.npmrc`, `.nvmrc`, `turbo.json` | the root install (catalog, overrides, the hoist patterns the native builds need), Node, and `pnpm build:packages`. Conservative: a lockfile change for another app also runs it |
+| `scripts/qa/device/**`, `.github/workflows/device.yml`, and the shared build/report scripts the harness calls (`scripts/qa/build-android-apk.sh`, `build-ios-sim.sh`, `ios-build-helpers.sh`, `sign-ios-simulator-app.sh`, `simulator-keychain-entitlements.mjs`, `android-emulator-prep.sh`, `android-system-image.sh`, `summarize.mjs`) | the harness tests itself |
+
+Also `packages/brand/app/` (the icon, splash and adaptive icon `apps/mobile/app.json` and
+the bundle use). Not included: `apps/api`, `apps/trainer-web`, the rest of `packages/brand`
+(not mobile dependencies; API changes have their own contract, authorization and e2e tests
+in `ci.yml`).
+
+`device-report` judges pull-request and push runs only. A dispatched task run picks its
+own flows and roles, so its verdict stays the device jobs' gate summary.
+
+**What a PR run does:** both platforms, **light theme only** (the simulators' default
+appearance and the v3 mocks' primary set; sign-in and first-load breakage does not depend
+on the theme, and dark stays covered by dispatched runs), **no extras**, native build from
+the cache when no native input changed. Flows:
+
+1. **`launch`** always: the demo trainee signs in and reaches a loaded Today, the demo
+   trainer reaches a loaded Attention.
+2. **Journeys the PR changed**: a changed journey flow under `apps/mobile/.maestro/flows/v3/`
+   or `device/<task>/` runs itself; a changed subflow or `.js` script runs the journeys that
+   call it (transitively), unless more than four do (the shared sign-in and wait subflows:
+   `launch` covers those). The staging nightly flows under `flows/auth|trainee|trainer/`
+   are not mapped (qa.yml runs them against staging).
+3. **Journeys you opt in** with a line in the PR body, read live when the run starts:
+   `Device flows: z12-44, flows/v3/F08*.yaml` (same tags and globs as the `flows` input;
+   markdown around it is fine, HTML comments are ignored). An item that matches no flow
+   fails `device-report`. Editing the body does not start a run: push a commit or use
+   *Re-run all jobs* (the re-run reads the body again).
+
+The longer journeys (the F-series as a whole, extras, dark) are not part of a PR run:
+dispatch the gate for them as below.
+
+**Checks** (stable names): `device-scope`, `device-harness-tests`, `device (android)`,
+`device (ios)`, `device-report`. **The record** is `device-report`'s job summary: the app
+commit (the PR head; the app is built from GitHub's merge commit, also shown), then one row
+per platform × role for the launch smoke (PASS / FAIL / NOT RUN, never missing) and one row
+per journey with platform, flow and result; each row is also a check annotation. Copy that
+table into the PR when a journey matters for review. The run is named
+`Device smoke · PR #<n> · <branch>`.
+
+No secret is read (fork PRs run the same way; `device-scope` reads the PR body with the
+read-only token), no staging URL is used, and nothing is ever cancelled: there is no
+concurrency group, so a newer push runs alongside an older one.
+
+## On every push to `main` (automatic, cache warming)
+
+A push to `main` runs the same `device-scope` path rules, on the push's own
+`before..after` range (a push can carry several commits; `HEAD^1..HEAD` would only see the
+last merge; a new ref with no `before` falls back to `HEAD^1..HEAD`; `diffRange` in
+`pr-scope.mjs`). When a device-relevant path landed, it runs the **launch flows only** on
+both platforms, light, no extras; otherwise every device job is skipped. Its purpose is
+the caches: GitHub lets a PR run restore caches saved on `main`, but a PR's own saves are
+visible to that PR alone, so without a `main` run every new PR rebuilt the app natively
+(about 30 minutes on iOS, 10 on Android). Nothing PR-specific happens on a push: no PR
+body is read, no journeys are added, nothing is published to `refs/device-gate/`. The run
+is named `Device smoke · main (push)`. No `schedule:` trigger exists.
 
 ## Scoped task runs (Firoz, 15 Nov 2026)
 
@@ -57,8 +122,9 @@ fail on the current app and are not part of this.
 
 ## What a run does
 
-Per platform (jobs `device-android` and `device-ios`; the harness's unit tests run in
-their own job, `device-harness-tests`):
+Per platform (jobs `device (android)` and `device (ios)`, ids `device-android` and
+`device-ios`; the harness's unit tests run in their own job, `device-harness-tests`;
+`device-scope` decides what runs and `device-report` writes the outcome table):
 
 1. **Local seeded API** (`local-api.sh start`, in the background while the app builds):
    `pnpm db:reset` (or `pnpm db:reseed` once Z12-34 adds it, with `DEVICE_DB=reseed`),
@@ -387,6 +453,7 @@ missing and writes nothing; `--stdout` prints instead of writing.
 | `shot-luma.mjs` | mean screenshot luminance per theme (did the app switch theme?) |
 | `lockscreen-tap.sh`, `find-element.mjs` | lock-screen notification and Live Activity taps |
 | `select-flows.mjs`, `run-gate.sh`, `gate-summary.mjs` | flow selection, the run, the verdict |
+| `pr-scope.mjs`, `pr-report.mjs` | pull requests: whether the smoke runs and which journeys; the app commit × platform × role/flow outcome table |
 | `infra-retry.mjs` | which failed Android flows failed on the adb link and may run once more |
 | `native-fingerprint.mjs`, `swap-bundle.sh` | native-build cache key; JS-bundle swap on a hit |
 | `parity-gen.mjs` | parity matrix rows |

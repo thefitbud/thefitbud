@@ -6,6 +6,34 @@ zero crashes, red boxes or warnings (W12 prompt §3, D-W12-16). The workflow is
 `.github/workflows/device.yml` ("Device gate"); the harness and every rule it applies are
 described in `scripts/qa/device/README.md`. It is not a required check.
 
+## 0. It runs by itself on mobile pull requests
+
+A PR that changes the mobile app, a workspace package it depends on
+(`packages/api-client|contracts|core|tokens|ui-mobile`), the root install or toolchain
+(`pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json`, `.npmrc`, `.nvmrc`,
+`turbo.json`, `tsconfig.base.json`, `packages/config/tsconfig/`, the app icon and splash in `packages/brand/app/`) or the harness gets a
+short native smoke automatically: Android and iOS, light theme, no extras, the `launch`
+flows (trainee → loaded Today, trainer → loaded Attention), plus any journey whose flow file
+(or a subflow or script it calls) the PR changed, plus any you list in the PR body:
+
+```text
+Device flows: z12-44, flows/v3/F08*.yaml
+```
+
+Read the result in the `device-report` check's summary: app commit, then platform × role
+for the launch smoke and platform × flow for each journey, each PASS / FAIL / NOT RUN. Put
+that table (or the journey rows) in the PR. The full rules (exact paths, the fan-out cap,
+what is never mapped) are in `scripts/qa/device/README.md`, "On every mobile pull
+request". Checks: `device-scope`, `device-harness-tests`, `device (android)`,
+`device (ios)`, `device-report`. The task's full device run (both themes, extras, its own
+flows) is still the dispatch below.
+
+After a merge, the push to `main` runs the same path rules on the push's range and, when a
+device-relevant path landed, the launch flows only (both platforms, light, no extras). It
+keeps the native-build and AVD caches warm in `main`'s scope, which is the only scope every
+PR run can restore from, so PR runs normally build from the cache. It reads no PR body,
+adds no journeys and publishes nothing.
+
 ## 1. Dispatch it for your task
 
 Run it on your PR's branch, or on `main` with `ref` set to your branch:
@@ -63,7 +91,7 @@ Details: `scripts/qa/device/README.md`, "Journeys that prove the saved state".
 
 ## 2. Read the result
 
-- **Job summary** (`device-ios`, `device-android`): PASS/FAIL, the reasons, flows per
+- **Job summary** (`device (ios)`, `device (android)`; on a PR or a push to `main` also `device-report`'s outcome table): PASS/FAIL, the reasons, flows per
   theme, the first log findings, and the evidence lines (build mode and time, push method,
   lock-screen outcome, offline method, mean screenshot luminance per theme).
 - **The job fails** when a flow fails in any theme, or the device log shows a crash, red
@@ -73,7 +101,7 @@ Details: `scripts/qa/device/README.md`, "Journeys that prove the saved state".
 - **Artifacts** `device-ios` / `device-android` (14 days): `shots/`, `<platform>/summary.md`,
   JUnit and Maestro logs per theme, `logs/` (device log, crash reports, API log),
   `lockscreen/` dumps, the native fingerprint manifest.
-- **Finding your run:** each run is named `Device gate · <app ref> · <flows>` (the `run-name`), so list the device.yml runs and pick the one named after your branch. Every dispatched run's `head_branch` is `main`.
+- **Finding your run:** each dispatched run is named `Device gate · <app ref> · <flows>` (the `run-name`), so list the device.yml runs and pick the one named after your branch. Every dispatched run's `head_branch` is `main`. A PR run is named `Device smoke · PR #<n> · <branch>`.
 - **`refs/device-gate/<run id>`** (dispatched runs only; a re-run is `<run id>-<attempt>`):
   the screenshots and verdict files as one commit, for cloud agent sessions, which cannot download artifacts (the artifact
   blob host is not on their network allowlist).

@@ -581,3 +581,38 @@ test("BT16 CLI: a partial run exits 3 and says PARTIAL, a pass exits 0, malforme
   // A failing run that is also missing a suite is `fail` (exit 0 as before), not partial.
   assert.equal(go("one-failure-per-suite").status, 0);
 });
+
+test("versions.json: records what staging served and warns when it is not the run commit", () => {
+  const inDir = fs.mkdtempSync(path.join(os.tmpdir(), "qa-in-"));
+  fs.cpSync(path.join(fixtures, "all-pass"), inDir, { recursive: true });
+  const runSha = "c6f8a6ccbe98aa88745fe832e5e8ee613d2f264b";
+  fs.writeFileSync(
+    path.join(inDir, "versions.json"),
+    JSON.stringify({ api: { release: "6d0267dd8514247b853152e7f0cd04fb76f74a72" }, web: { build: null } }),
+  );
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "qa-report-"));
+  buildSummary({ inDir, outDir: out, expect: LEGACY_SUITES, meta: { ...META, gitSha: runSha }, redact: makeRedactor(FAKE_ENV) });
+  const summary = JSON.parse(fs.readFileSync(path.join(out, "summary.json"), "utf8"));
+  assert.deepEqual(validate(summary, schema), []);
+  assert.deepEqual(summary.versions, {
+    testCode: runSha,
+    mobileApps: runSha,
+    api: "6d0267dd8514247b853152e7f0cd04fb76f74a72",
+    web: null,
+  });
+  assert.ok(summary.warnings.some((w) => /staging API serves 6d0267dd8514, not the run commit c6f8a6ccbe98/.test(w)), summary.warnings.join("\n"));
+  assert.ok(summary.warnings.some((w) => /staging web did not report its commit/.test(w)));
+});
+
+test("versions.json: matching commits add no warning, and no file adds no field", () => {
+  const inDir = fs.mkdtempSync(path.join(os.tmpdir(), "qa-in-"));
+  fs.cpSync(path.join(fixtures, "all-pass"), inDir, { recursive: true });
+  const runSha = "c6f8a6ccbe98aa88745fe832e5e8ee613d2f264b";
+  fs.writeFileSync(path.join(inDir, "versions.json"), JSON.stringify({ api: { release: runSha }, web: { build: "c6f8a6c" } }));
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "qa-report-"));
+  buildSummary({ inDir, outDir: out, expect: LEGACY_SUITES, meta: { ...META, gitSha: runSha }, redact: makeRedactor(FAKE_ENV) });
+  const summary = JSON.parse(fs.readFileSync(path.join(out, "summary.json"), "utf8"));
+  assert.equal(summary.versions.web, "c6f8a6c");
+  assert.equal(summary.warnings.filter((w) => w.startsWith("versions:")).length, 0);
+  assert.equal("versions" in run("all-pass").summary, false);
+});

@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { signIn } from "./support/session";
+import { brokenImageCount } from "./helpers/images-settled";
 
 const OUT = path.resolve("qa-captures/w13-2");
 
@@ -18,13 +19,12 @@ async function windowLocked(page: Page) {
 }
 
 async function textProblems(page: Page) {
-  return page.evaluate(() => {
+  // Wait for images to settle first (Z14-55): a still-downloading thumbnail is not broken.
+  const broken = await brokenImageCount(page);
+  return page.evaluate((brokenImages) => {
     const small: string[] = [];
     const clip: string[] = [];
-    let broken = 0;
-    document.querySelectorAll("img").forEach((img) => {
-      if (!img.complete || img.naturalWidth === 0) broken += 1;
-    });
+    const broken = brokenImages;
     document.querySelectorAll("body *").forEach((el) => {
       const text = [...el.childNodes]
         .filter((node) => node.nodeType === 3 && node.textContent?.trim())
@@ -49,7 +49,7 @@ async function textProblems(page: Page) {
       }
     });
     return { small, clip, broken };
-  });
+  }, broken);
 }
 
 async function shot(page: Page, name: string) {

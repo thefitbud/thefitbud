@@ -97,6 +97,15 @@ test("the seed jobs form one chain, api -> web -> android -> ios", () => {
   // Z5-24 wiring stays: each mobile seed still waits for its own queue job.
   assert.ok(needsOf(jobs.get("seed-android")).includes("queue-android"));
   assert.ok(needsOf(jobs.get("seed-ios")).includes("queue-ios"));
+  // One order for both mobile queues (PR #627 review): suites wait for seed-ios, which
+  // waits for queue-ios, so queue-ios must come after this run's queue-android or two
+  // runs can deadlock across the queues. A skipped or failed queue-android still lets
+  // the ios queue run.
+  assert.ok(needsOf(jobs.get("queue-ios")).includes("queue-android"));
+  assert.match(jobs.get("queue-ios"), /if: >-\n\s+\$\{\{ !cancelled\(\)/);
+  // A queue-android cancelled by a newer push to the same PR must not let the
+  // superseded run take an ios place.
+  assert.ok(jobs.get("queue-ios").includes("needs.queue-android.result != 'cancelled'"));
   // report still waits for every seed.
   const reportNeeds = needsOf(jobs.get("report"));
   for (const name of CHAIN) assert.ok(reportNeeds.includes(name), `report needs ${name}`);
@@ -198,6 +207,18 @@ echo "fake ok"
 }
 
 const BUSY_LINE = `${BUSY}. Cannot start another import until that completes or times out.`;
+// No suite job sends traffic to staging while a seed import still runs (Sentry
+// FITBUD-API-J/K/M/N/R): each waits for the last link, and its `always()` gate means a
+// skipped or failed seed-ios never takes the suite with it.
+test("every suite job waits for the last seed import, seed-ios", () => {
+  for (const name of ["api-smoke", "web-staging", "android", "ios"]) {
+    const job = jobs.get(name);
+    assert.ok(job, `${name} exists`);
+    assert.ok(needsOf(job).includes("seed-ios"), `${name} needs seed-ios`);
+    assert.match(job, /^ {4}if: >-\n {6}\$\{\{ always\(\)/m, `${name} is gated with always()`);
+  }
+});
+
 const oneImport = () => `${retrySnippet("seed-ios")}\nd1_execute --file x.sql\n`;
 
 test("retries an import refused because another is running, with backoff, then succeeds", () => {
