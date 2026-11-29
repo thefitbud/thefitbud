@@ -1,0 +1,42 @@
+{
+  "result": "mean screenshot luminance: light 0.925 (6), dark — (0)",
+  "light": 0.925,
+  "dark": null,
+  "count": {
+    "light": 6,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "launch-trainer-attention-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-004-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.895
+    },
+    {
+      "file": "step-017-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.895
+    },
+    {
+      "file": "step-021-assertCondition-DIAG1_focusedBeforeType-light-android.png",
+      "theme": "light",
+      "luma": 0.895
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    }
+  ],
+  "w03DarkTooBright": []
+}
