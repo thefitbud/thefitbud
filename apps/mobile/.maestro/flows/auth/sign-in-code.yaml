@@ -6,17 +6,17 @@ tags:
   - smoke
   - full
 ---
-# Code sign-in as the on-track trainee, and the QT9 check that one code produces
-# one sign-in and no error.
+# Code sign-in as the on-track trainee: one typed code signs in, with no error.
 #
 # Env from the runner: QA_ONTRACK_EMAIL, QA_OTP_CODE (device gate: QA_DEV_MAIL_URL,
 # see common/sign-in-code.yaml).
 #
-# v3 (TR-01c, Z12-49): the code screen is "Enter your code" with six boxes; the sixth
-# digit submits on its own and "Verify and sign in" shows only after a refused code
-# (CodeSignInScreen.tsx). The QT9 double tap on that button therefore has no button to
-# land on; what it guarded (a second submit of the same code must not produce an error
-# or a second sign-in) is checked by the assertions after sign-in below.
+# QT9 (double submit) has no UI path in v3, so this flow no longer checks it. The code
+# screen (TR-01c, Z12-49; CodeSignInScreen.tsx) is six boxes over one input that
+# submits on the sixth digit; "Verify and sign in" shows only after a refused code,
+# so there is no button to tap twice. That the sixth digit submits once is pinned by
+# apps/mobile/src/screens/auth/CodeSignInScreen.render.test.tsx. This flow checks
+# that one typed code signs in, with no error message and no bounce back to sign-in.
 #
 # D-QA1-14: two screenshots only. One BEFORE the code is typed, one AFTER
 # sign-in. There is deliberately no takeScreenshot between inputText of the code
@@ -77,7 +77,7 @@ tags:
 - runFlow: ../../common/wait-signed-in-home.yaml
 # --- signed in; screenshots allowed again ---
 
-# One sign-in, no error: none of the QT9 messages, and not bounced back to sign-in.
+# Signed in, no error: none of the sign-in error messages, and not bounced back.
 - assertNotVisible: ".*That code didn't work.*"
 - assertNotVisible: ".*Too many tries.*"
 - assertNotVisible: ".*Couldn't reach FitBud.*"

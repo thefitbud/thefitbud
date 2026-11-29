@@ -5,8 +5,7 @@ tags:
   - full
 ---
 # Check-ins tab: open QA Rohan's submitted check-in waiting for review
-# (guarantees.pendingCheckinsSlipping), mark it reviewed, and see it leave the
-# To review list.
+# (guarantees.pendingCheckinsSlipping), mark it reviewed, and see the review saved (the footer goes).
 #
 # Env from the runner: QA_TRAINER_EMAIL, QA_PASSWORD.
 #
@@ -68,19 +67,13 @@ tags:
 - assertNotVisible: "Couldn't save the review.*"
 - runFlow: ../../common/assert-no-crash.yaml
 
-# Back on the Check-ins tab (it refreshes when a review closes): the review is in
-# Reviewed. To review is not asserted empty or Rohan-free: other clients' check-ins
-# stay listed, and trainee/checkin.yaml (earlier in the run) has just submitted
-# another one for QA Rohan.
+# Back on the Check-ins tab. The review's proof is above: the footer goes only once
+# the API recorded it (CheckinReviewScreen.tsx markReviewed). The Reviewed list is
+# not read: it pages, and in a scoped run it holds other clients' reviews too.
 - tapOn: "Back"
 - extendedWaitUntil:
     visible:
       id: "checkins-screen"
     timeout: 30000
-- tapOn:
-    id: "checkins-segment-reviewed"
-- scrollUntilVisible:
-    element: "Open ${output.checkinName}'s reviewed check-in"
-    timeout: 60000
 - takeScreenshot: trainer-checkin-review__saved
 - runFlow: ../../common/assert-no-crash.yaml

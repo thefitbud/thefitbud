@@ -40,15 +40,6 @@ appId: com.thefitbud.mobile.staging
     text: "6-digit code"
     optional: true
 - inputText: "${output.devMailCode !== '' ? output.devMailCode : QA_OTP_CODE}"
-- runFlow:
-    when:
-      visible: "Verify and sign in"
-    commands:
-      # Only after an error: the auto-submit was refused. One more try through the
-      # button, which is what it is for.
-      - tapOn:
-          text: "Verify and sign in"
-          optional: true
 - extendedWaitUntil:
     notVisible: "Enter your code"
     timeout: 30000

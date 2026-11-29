@@ -101,6 +101,8 @@ tags:
       - inputText: "Solid week, one session missed."
       - tapOn: "Weekly check-in"
       - evalScript: ${output.filled = 'yes'}
+# The required answer was found and filled on one of the three steps.
+- assertTrue: ${output.filled == 'yes'}
 - tapOn: "Continue"
 # Review step, then send. "Send to <coach>" is also the Review subtitle: the button
 # is the second match.
@@ -119,3 +121,17 @@ tags:
 - takeScreenshot: trainee-checkin__sent
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Done"
+# "Sent to" alone does not prove the API accepted it: CheckinScreen.tsx (submit's
+# catch, ApiClientError branch) shows the same "Sent to <coach>" step with an error
+# banner when the API refused the submit (reported with this PR). The server's word is
+# the Today card: a submitted check-in reads "See check-in" (or the card moves on to
+# the next one), and "Start" is gone. A refused submit leaves it a draft with "Start".
+- extendedWaitUntil:
+    notVisible: ".*Checking for a due check-in.*"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "See check-in|Next check-in.*|No check-in is due right now\\."
+    timeout: 30000
+- assertNotVisible: "Start"
+- takeScreenshot: trainee-checkin__after-send
+- runFlow: ../../common/assert-no-crash.yaml

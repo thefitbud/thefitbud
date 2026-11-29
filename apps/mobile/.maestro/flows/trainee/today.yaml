@@ -55,6 +55,31 @@ tags:
       visible: "Workout: rest day"
     commands:
       - assertVisible: "Rest day\\. Recovery is part of the plan|Recovery is part of the plan"
+# A workout day: the workout card with its exercise count ("6 exercises · about 50
+# min"). Today shows ONE next-up hero (nextUp.ts): an open or overdue meal comes before
+# the workout, so while a meal is the hero there is no workout card on Today by design
+# and the chip above is the plan-gated proof. So: scroll for the workout card; if it is
+# not there, the hero must be a meal with its actions, else the flow fails.
+- runFlow:
+    when:
+      visible: "Workout [0-9]+ of [0-9]+.*"
+    commands:
+      - scrollUntilVisible:
+          element: ".*[0-9]+ exercises?.*"
+          timeout: 60000
+          optional: true
+      - runFlow:
+          when:
+            notVisible: ".*[0-9]+ exercises?.*"
+          commands:
+            - scrollUntilVisible:
+                element: "Eaten as planned|Something different"
+                direction: UP
+                timeout: 60000
+- scrollUntilVisible:
+    element: ".*kcal eaten.*"
+    direction: UP
+    timeout: 60000
 - runFlow:
     when:
       true: ${typeof QA_TODAY_WORKOUT_NAME !== 'undefined' && QA_TODAY_WORKOUT_NAME !== ''}

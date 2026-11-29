@@ -47,6 +47,8 @@
 # QA_CHECKIN_EMAIL / QA_CHECKIN_NAME: the demo seed gives Rohan no check-in he can start
 # today, so the nightly check-in flows (trainee/checkin.yaml, trainer/checkin-review.yaml)
 # use Meera, whose check-in dated today is startable (as flows/v3/F11 does).
+# QA_MEAL_EMAIL: the demo seed logs every past meal of Aarav, so trainee/meal-log.yaml
+# logs Rohan's overdue dinner late instead (the QA seed leaves Aarav one unlogged).
 set -uo pipefail
 # shellcheck source=lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -158,6 +160,7 @@ MAESTRO_ENV=(
   -e "QA_SLIPPING_NAME=Rohan Mehta"
   -e QA_CHECKIN_EMAIL=meera.ack@demo.fitbud.test
   -e "QA_CHECKIN_NAME=Meera Iyer"
+  -e QA_MEAL_EMAIL=rohan.slipping@demo.fitbud.test
   -e "QA_PASSWORD=$PASSWORD"
   -e QA_OTP_CODE=000000
   -e "QA_DEV_MAIL_URL=$(device_api_url)/dev/mail"
