@@ -1,0 +1,22 @@
+{
+  "result": "mean screenshot luminance: light 0.881 (2), dark — (0)",
+  "light": 0.881,
+  "dark": null,
+  "count": {
+    "light": 2,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "step-004-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.881
+    },
+    {
+      "file": "step-009-assertCondition-sign-in-identifier-light-ios.png",
+      "theme": "light",
+      "luma": 0.881
+    }
+  ],
+  "w03DarkTooBright": []
+}

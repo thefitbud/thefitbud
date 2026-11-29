@@ -1,0 +1,78 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 2 of 2 flows failed"
+  ],
+  "flows": [
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 2,
+      "passed": 0,
+      "failed": 2,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Launch smoke, trainee Today loads",
+          "message": "Assertion is false: id: sign-in-identifier, focused is visible"
+        },
+        {
+          "flow": "Launch smoke, trainer Attention loads",
+          "message": "Assertion is false: id: sign-in-identifier, focused is visible"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "full in 1819 s",
+      "mode": "full",
+      "seconds": 1819,
+      "cacheKey": "device-native-ios-cf3f788e4b5d49a373e974b358b5ff039161824d"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.881 (2), dark — (0)",
+      "light": 0.881,
+      "dark": null,
+      "count": {
+        "light": 2,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "step-004-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.881
+        },
+        {
+          "file": "step-009-assertCondition-sign-in-identifier-light-ios.png",
+          "theme": "light",
+          "luma": 0.881
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
