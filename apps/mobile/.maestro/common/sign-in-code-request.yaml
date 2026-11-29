@@ -20,19 +20,39 @@ appId: com.thefitbud.mobile.staging
 - extendedWaitUntil:
     visible: "Sign in with a code instead"
     timeout: 30000
-- tapOn: "you@example.com or 9876543210"
-- inputText: ${SIGN_IN_EMAIL}
-# Retype when the field lost keystrokes. On a cold first launch the Android
-# emulator dropped the first letter ("aarav.ontrack@..." arrived as
-# "arav.ontrack@...", device runs 44191354664 and 44200084620, light launch
-# smoke), so the API answered INVALID_CREDENTIALS and TR-01e showed. The
-# field keeps focus: erase and type again (as z12-36/sign-in-password.yaml).
+# Email: the same pattern as common/sign-in-password.yaml (#633): tap the field by
+# its testID, wait for focus on Android (iOS does not report it), let the keyboard
+# settle, type once, then read the value back. On a cold first launch the Android
+# emulator lost keystrokes typed during the keyboard transition (device runs
+# 44191354664, 44200084620).
+- tapOn:
+    id: "sign-in-identifier"
 - runFlow:
     when:
-      notVisible: "${SIGN_IN_EMAIL}.*"
+      platform: Android
     commands:
-      - eraseText: 60
-      - inputText: ${SIGN_IN_EMAIL}
+      - extendedWaitUntil:
+          visible:
+            id: "sign-in-identifier"
+            focused: true
+          timeout: 10000
+- waitForAnimationToEnd:
+    timeout: 5000
+- eraseText: 80
+- inputText: ${SIGN_IN_EMAIL}
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - copyTextFrom:
+          id: "sign-in-identifier"
+      - runFlow:
+          when:
+            true: ${maestro.copiedText != SIGN_IN_EMAIL}
+          commands:
+            # Fails on purpose, with the field's value in the report.
+            - assertVisible: "Email field holds [${maestro.copiedText}], expected ${SIGN_IN_EMAIL}"
+- assertVisible: "${SIGN_IN_EMAIL}"
 # Dismiss the keyboard by tapping inert text (works on iOS and Android; Maestro's
 # hideKeyboard cannot dismiss the iOS keyboard here, Z5-5 #241).
 - tapOn: "Use the mobile number or email your coach invited\\."

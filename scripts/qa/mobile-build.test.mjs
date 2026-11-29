@@ -309,7 +309,7 @@ test("the smoke-path auth flows dismiss the keyboard with a tap, not hideKeyboar
     // Password filled assert/retry may sit between the first QA_PASSWORD type
     // and the keyboard-dismiss tap (FitBud #484 / #516).
     "common/sign-in-password.yaml": /- inputText: \$\{QA_PASSWORD\}\n[\s\S]*?- tapOn: "Use the mobile number or email your coach invited\\\\\."/,
-    "common/sign-in-code-request.yaml": /- inputText: \$\{SIGN_IN_EMAIL\}\n(?:#.*\n)*- tapOn: "Use the mobile number or email your coach invited\\\\\."/,
+    "common/sign-in-code-request.yaml": /- inputText: \$\{SIGN_IN_EMAIL\}\n[\s\S]*?- tapOn: "Use the mobile number or email your coach invited\\\\\."/,
     // v3 code entry (TR-01c): the sixth digit submits on its own, so nothing is
     // dismissed: the next step waits for the code screen to go.
     "common/sign-in-code.yaml": /- inputText: "\$\{[^"\n]*QA_OTP_CODE\}"\n(?:- runFlow:[\s\S]*?)?- extendedWaitUntil:\n\s+notVisible: "Enter your code"/,
