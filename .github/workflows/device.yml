@@ -71,7 +71,7 @@ on:
         default: both
         options: [both, light, dark]
       flows:
-        description: "Comma-separated Maestro tags and/or path globs under apps/mobile/.maestro (union, in path order; an item that matches nothing fails), e.g. launch,z12-39 or launch,flows/v3/F29*.yaml. Per task: launch plus the task's flows (D-W12-34)."
+        description: "Comma-separated Maestro tags and/or path globs under apps/mobile/.maestro (union, in path order; an item that matches nothing fails), e.g. launch,z12-39 or launch,flows/v3/F29*.yaml. Per task: launch plus the task's flows (D-W12-34). launch,journeys runs the device journeys F01, F10, F11 (fresh fixture + API check each; the summary lists expected vs executed)."
         type: string
         default: launch
       roles:

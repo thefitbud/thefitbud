@@ -27,6 +27,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MAESTRO_DIR, flowTags, selectFlows } from "./select-flows.mjs";
+import { JOURNEYS as DEVICE_JOURNEYS } from "./journeys/manifest.mjs";
 
 /**
  * Paths whose change can change what the native app does on a device, or how the gate
@@ -162,6 +163,12 @@ export function journeysFor(changed, root = MAESTRO_DIR) {
     if (callers.length === 0) notes.push(`${rel}: no journey calls it${node.tags.length ? "" : " (covered by launch if launch calls it)"}`);
     else if (callers.length > FANOUT_CAP) notes.push(`${rel}: called by ${callers.length} journeys; covered by the launch smoke, dispatch the gate for the rest`);
     else for (const c of callers) journeys.add(c);
+  }
+  // A device journey (journeys/manifest.mjs) runs whole: its fixture is made before its
+  // first flow and its API check reads the server after its last, so a change to one of
+  // its flows (or its subflows) runs all of them, in order.
+  for (const j of DEVICE_JOURNEYS) {
+    if (j.flows.some((f) => journeys.has(f))) for (const f of j.flows) journeys.add(f);
   }
   return { journeys: [...journeys].sort(), notes };
 }

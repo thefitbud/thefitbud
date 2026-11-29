@@ -391,3 +391,13 @@ test("fixture values: one decimal that is never .0, a six-character code, the ap
   assert.match(clientPassword("a@demo.fitbud.test", "k1"), /^Jr-[0-9a-f]{20}$/);
   assert.throws(() => clientPassword("a@demo.fitbud.test", ""), /JOURNEY_KEY/);
 });
+
+test("a PR that changes one journey flow or a journey subflow runs that whole journey (pr-scope)", async () => {
+  const { journeysFor } = await import("../pr-scope.mjs");
+  const f10 = JOURNEYS.find((j) => j.id === "F10").flows;
+  const one = journeysFor(["apps/mobile/.maestro/device/journeys/F10-2-offline.yaml"]);
+  for (const f of f10) assert.ok(one.journeys.includes(f), f);
+  assert.ok(!one.journeys.some((f) => f.includes("F01") || f.includes("F11")));
+  const sub = journeysFor(["apps/mobile/.maestro/device/journeys/type-answer.yaml"]);
+  assert.deepEqual(sub.journeys, JOURNEYS.find((j) => j.id === "F01").flows);
+});
