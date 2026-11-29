@@ -366,7 +366,14 @@ test("the real launch selection is the two launch smoke flows, and the sign-in w
   // (FitBud #484 iOS dark TR-10b: email filled, password empty).
   assert.match(signIn, /id: "sign-in-password"/);
   assert.match(signIn, /assertVisible: "Password, entered"/);
-  assert.match(signIn, /notVisible: "Password, entered"/);
+  // Email by the field's testID, after it reports focus, read back by testID;
+  // no placeholder-text taps or blind retypes (Android flake, PR "Android
+  // password sign-in types the email reliably").
+  assert.match(signIn, /tapOn:\n\s+id: "sign-in-identifier"/);
+  assert.match(signIn, /id: "sign-in-identifier"\n\s+focused: true/);
+  assert.match(signIn, /copyTextFrom:\n\s+id: "sign-in-identifier"/);
+  assert.doesNotMatch(signIn, /tapOn: "you@example\.com or 9876543210"/);
+  assert.equal((signIn.match(/inputText: \$\{SIGN_IN_EMAIL\}/g) ?? []).length, 1, "the email is typed once");
 });
 
 test("F28 coach Something different path takes editor screenshots for Z12-58", () => {
