@@ -23,8 +23,8 @@ None of these adds a database migration.
 
 ## Before the staging API deploy
 - [ ] `main` CI is green on the commit you deploy (Actions, CI workflow, latest `main` run).
-- [ ] **`MEDIA_SIGNING_SECRET` is set on staging** (`wrangler secret list --env staging`). Z14-48 signs exercise drawing links with it. If it's missing, the exercise Library list returns an error. Meal photos use the same secret, so if they load on staging it's set, but confirm. `docs/staging-setup.md` still lists it as "To do".
-- [ ] The same secret is set on production before the next production deploy.
+- [ ] **`MEDIA_SIGNING_SECRET` is set on staging** (`wrangler secret list --env staging`). Z14-48 signs exercise drawing links with it. If it's missing, the exercise Library list returns an error. Meal photos use the same secret, so if they load on staging it's set, but confirm. `docs/runbooks/staging-setup.md` still lists it as "To do, required".
+- [ ] `MEDIA_SIGNING_SECRET` is also set on production, with its own value (never the staging one), before the next production deploy.
 
 ## Right after the staging API deploy (Z14-48)
 - [ ] Upload the exercise drawings to the staging bucket. It can be re-run safely; drop `--yes` first to print the commands and check them:
