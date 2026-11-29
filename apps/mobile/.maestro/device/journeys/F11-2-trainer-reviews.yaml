@@ -67,8 +67,16 @@ tags:
           id: "checkin-reply-input"
       - eraseText: 120
       - inputText: ${J_REPLY}
+# Close the keyboard on the sheet's hint first (iOS run 46302294089: with the keyboard
+# up the sheet stayed open after Send although the review was saved), then send once.
+- tapOn: "${J_FIRST} sees your reply on their Today and in the check-in\\..*"
 - tapOn:
     id: "checkin-reply-send"
+    retryTapIfNoChange: false
+# The sheet closes once the review and the shared note are saved.
+- extendedWaitUntil:
+    notVisible: "Reply to ${J_FIRST}"
+    timeout: 45000
 - extendedWaitUntil:
     visible: "Reply sent · shared with ${J_FIRST}|Reviewed .*"
     timeout: 30000
