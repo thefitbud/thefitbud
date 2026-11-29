@@ -266,8 +266,8 @@ export async function setupJourney(api, journey, { platform, theme, trainerPassw
       checkinId: scheduled.checkinId,
       checkinFormVersionId: scheduled.checkinFormVersionId,
       expected: {
-        wellbeing: `Steady week, walked daily ${code}`,
-        reply: `Great work, keep the walks going ${code}`,
+        wellbeing: `Good week ${code}`,
+        reply: `Nice work ${code}`,
         dateLabel: civilLabel(active.today),
       },
     };

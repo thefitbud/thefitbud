@@ -57,6 +57,16 @@ tags:
 - tapOn:
     id: "checkin-reply-input"
 - inputText: ${J_REPLY}
+# The iOS simulator keyboard can move a letter (run 46286004585): retype until the
+# field holds exactly the run's reply.
+- runFlow:
+    when:
+      notVisible: ".*${J_REPLY}"
+    commands:
+      - tapOn:
+          id: "checkin-reply-input"
+      - eraseText: 120
+      - inputText: ${J_REPLY}
 - tapOn:
     id: "checkin-reply-send"
 - extendedWaitUntil:

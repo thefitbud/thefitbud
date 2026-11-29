@@ -35,15 +35,29 @@ tags:
 - extendedWaitUntil:
     notVisible: ".*Loading your day.*"
     timeout: 30000
-- runFlow: ../../common/assert-no-crash.yaml
 
 # Today offers the check-in: the hero's "Start check-in" or the card's "Start" (the card
 # sits low on Today, under the meals; its "Checking for a due check-in" line can stay in
 # the tree below the fold, so the flow waits for the button instead: run 46264130282).
+# iOS run 46270451184: once, right after the harness restarted the API (F10's offline
+# step), the card showed its load error ("Something went wrong on our side") with no
+# error in the API log. The card's own Try again is the product's recovery: it is
+# tapped once, the state is kept as a screenshot (journey-F11-checkin-card-error), and a
+# second error fails the flow.
 - scrollUntilVisible:
-    element: "Start check-in|Start"
+    element: "Start check-in|Start|Try again"
     timeout: 60000
+- runFlow:
+    when:
+      visible: "Try again"
+    commands:
+      - takeScreenshot: journey-F11-checkin-card-error
+      - tapOn: "Try again"
+      - scrollUntilVisible:
+          element: "Start check-in|Start"
+          timeout: 60000
 - assertNotVisible: ".*CHK-.*"
+- runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Start check-in|Start"
 - extendedWaitUntil:
     visible: ".*step 1 of 3.*"
@@ -60,6 +74,22 @@ tags:
     timeout: 20000
 - tapOn: "One line: how was the week\\?"
 - inputText: ${J_WELLBEING}
+# iOS run 46286004585: the simulator keyboard moved a letter ("Steay … 4T85QXd").
+# Type again (up to twice) until the field holds exactly the run's line.
+- runFlow:
+    when:
+      notVisible: ".*${J_WELLBEING}"
+    commands:
+      - tapOn: "One line: how was the week\\?"
+      - eraseText: 120
+      - inputText: ${J_WELLBEING}
+- runFlow:
+    when:
+      notVisible: ".*${J_WELLBEING}"
+    commands:
+      - tapOn: "One line: how was the week\\?"
+      - eraseText: 120
+      - inputText: ${J_WELLBEING}
 # Close the keyboard with a tap on the question's own label, right above the input (the
 # screen title has scrolled away by now: run 46264130282).
 - tapOn: "One line: how was the week\\? \\*"
