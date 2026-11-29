@@ -121,3 +121,5 @@ The flows take about 7 minutes per theme per platform for the four smoke flows.
 
 Real pushes through Expo/APNs/FCM, the Live Activity on a real lock screen, iOS OS
 reachability, haptics and keep-awake: those go on Firoz's device checklist (Z12-58).
+
+See also: [`mobile-bug-and-release.md`](mobile-bug-and-release.md) for the mobile bug intake template, the regression rule and the release-candidate checklist.
