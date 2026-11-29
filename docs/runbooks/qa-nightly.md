@@ -15,7 +15,7 @@ No secret value belongs in this file, a PR, a log or a chat. Names only.
 | `unit` | the repo's own unit run (`pnpm test`) as JUnit | QT7 | `qa-results/unit/junit.xml` |
 
 - **Nightly at 02:00 IST** (`30 20 * * *` UTC) on `main`, and **on demand**: four seed jobs (`seed-api`, `seed-web`, `seed-android`, `seed-ios`). Each runs `qa-reset.ts --suite <name>` then `qa-seed.ts --suite <name>` and applies only that suite's SQL. The suites in the table then run side by side. One suite's writes cannot change another's accounts (D-W5-14). A run still changes the accounts it drives (resolves exceptions, reviews check-ins, logs workouts and meals, adds notes). The next reset of that suite restores them. It never touches Firoz's real-email accounts.
-- **Pull requests that touch `apps/mobile/**` or `packages/ui-mobile/**`**: the Maestro `smoke` tag on Android and on iOS, advisory (not a required check). PR runs never reset or seed. A dispatched `android` run expects the `mobile` report only; a pull request expects `mobile` and `ios`.
+- **Pull requests:** `qa.yml` has no pull_request trigger (Z11-9, Firoz 12 Nov 2026). Mobile pull requests get the native smoke from the device gate instead (`.github/workflows/device.yml`: launch flows plus changed journeys on Android and iOS, against a local seeded API, never staging; `docs/runbooks/device-gate.md` §0). A dispatched `android` run expects the `mobile` report only.
 - `ci.yml` stays the PR gate (lint, typecheck, unit, local Playwright, banned strings). The QA workflow does not replace it.
 
 ## Prerequisites (local runs)

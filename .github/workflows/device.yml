@@ -10,25 +10,40 @@
 #   workflow_dispatch   the gate for a task: pick platforms, themes, the Maestro flows (a
 #                       tags and/or path globs, default launch) and roles. It only
 #                       appears in the Actions tab once this file is on the default branch.
-#   pull_request        ONLY when the harness itself changes (scripts/qa/device/**, this
-#                       file, apps/mobile/.maestro/common/** and device/**), so the harness tests itself
-#                       without running on every mobile PR. Defaults: both platforms,
-#                       both themes, the `launch` smoke flows, extras on.
+#   pull_request        the short native smoke, on every PR that changes the mobile app,
+#                       a workspace package it depends on, the root install/toolchain, or
+#                       the harness (the list and its reasons: MOBILE_RULES in
+#                       scripts/qa/device/pr-scope.mjs). Both platforms, light theme only,
+#                       no extras: the `launch` flows (trainee -> loaded Today, trainer ->
+#                       loaded Attention), plus the journeys whose flow files (or the
+#                       subflows/scripts they call) the PR changed, plus any opted in with a
+#                       `Device flows: <tags or globs>` line in the PR body. The workflow
+#                       starts on every PR and the device-scope job decides; on a PR that
+#                       touches none of those paths every device job is skipped, so the
+#                       check names below always exist and a skipped check never blocks.
+#
+# Check names (stable; branch protection may require them): device-scope,
+# device-harness-tests, `device (android)`, `device (ios)`, device-report. The
+# device-report job's summary is the PR's record: app commit, platform, role/flow, result.
 #
 # Only the device-publish job (dispatch only) raises its token to contents: write, to push
 # refs/device-gate/<run id>; every other job keeps the read-only default below.
-# Not a required check, and it must never become one (W12 prompt §1: repo settings need
-# Firoz's OK). No secret is read, no staging URL is used, and nothing runs a remote D1
-# command: the API is `wrangler dev --local` on the runner, seeded by `pnpm db:reset`.
-# No concurrency group at all: a run is never cancelled, by hand or by GitHub evicting a
-# pending run (W12 prompt §1).
+# Not a required check unless Firoz makes it one (repo settings need Firoz's OK). No
+# secret is read, so fork PRs run the same way; no staging URL is used, and nothing runs a
+# remote D1 command: the API is `wrangler dev --local` on the runner, seeded by
+# `pnpm db:reset`. The only token uses are device-scope reading the PR body (read-only)
+# and device-publish (dispatch only, below).
+# No concurrency group at all: a run is never cancelled, by hand, by a cancelling group
+# or by GitHub evicting a pending run from a group (W12 prompt §1; Firoz 12 Nov 2026:
+# never cancel Actions runs). A newer push to the same PR simply runs too.
 #
 # Runners: ubuntu-latest (KVM) for Android, macos-15 for iOS — both standard GitHub-hosted
 # runners, free for this public repository. No larger runner label may be added.
 name: Device gate
 # Names each run after the app it tests, so a task can find its own dispatch among
 # runs that all show head_branch main (the workflow's ref).
-run-name: "Device gate · ${{ inputs.ref || github.head_ref || github.ref_name }} · ${{ inputs.flows || 'launch' }}"
+# A PR run is "Device smoke · PR #<n> · <branch>".
+run-name: "${{ github.event_name == 'pull_request' && format('Device smoke · PR #{0} · {1}', github.event.pull_request.number, github.head_ref) || format('Device gate · {0} · {1}', inputs.ref || github.ref_name, inputs.flows || 'launch') }}"
 
 on:
   workflow_dispatch:
@@ -64,32 +79,118 @@ on:
         description: Android emulator API level (google_apis x86_64 image)
         type: string
         default: "36"
+  # No `paths:` filter on purpose: device-scope decides (pr-scope.mjs), so the device
+  # checks exist (skipped) on every PR instead of never appearing on some.
   pull_request:
-    paths:
-      - "scripts/qa/device/**"
-      - ".github/workflows/device.yml"
-      - "apps/mobile/.maestro/common/**"
-      - "apps/mobile/.maestro/device/**"
 
 permissions:
   contents: read
 
 env:
   TURBO_TELEMETRY_DISABLED: "1"
-  # Inputs are empty on pull_request; every value falls back to the default above,
-  # except flows: a harness PR runs only the `launch` smoke flows (Z12-35), the one reliable
-  # check that the app opens, signs in and loads Today; the older `smoke` flows fail on the
-  # current app and would only add noise.
-  DEVICE_FLOWS: ${{ inputs.flows || 'launch' }}
-  DEVICE_ROLES: ${{ inputs.roles || '' }}
-  DEVICE_THEMES: ${{ (inputs.themes == 'light' && 'light') || (inputs.themes == 'dark' && 'dark') || 'light dark' }}
-  DEVICE_EXTRAS: ${{ inputs.extras || 'all' }}
 
 jobs:
+  # What this run does. workflow_dispatch: exactly the inputs. pull_request: whether the
+  # smoke runs at all and which flows (pr-scope.mjs, from the merge commit's changed paths
+  # and the PR body's `Device flows:` line); always light only and no extras, so a PR run
+  # stays short. Light because it is the simulators' and emulators' default appearance and
+  # the v3 mocks' primary set (docs/design/v3/png/); sign-in and first-load regressions do
+  # not depend on the theme, and dark stays covered by dispatched runs (themes=both).
+  device-scope:
+    name: device-scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+      android: ${{ steps.scope.outputs.android }}
+      ios: ${{ steps.scope.outputs.ios }}
+      platforms: ${{ steps.scope.outputs.platforms }}
+      flows: ${{ steps.scope.outputs.flows }}
+      roles: ${{ steps.scope.outputs.roles }}
+      themes: ${{ steps.scope.outputs.themes }}
+      extras: ${{ steps.scope.outputs.extras }}
+      scope_json: ${{ steps.scope.outputs.scope_json }}
+    steps:
+      # pull_request checks out the merge commit; its first parent is the base tip, so
+      # `git diff HEAD^1 HEAD` is exactly what merging the PR would change.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Set up Node (.nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Decide the scope
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # Fallback only: on a re-run the event payload holds the body as it was when the
+          # run was first triggered, so the live body is read from the API first.
+          EVENT_BODY: ${{ github.event.pull_request.body }}
+          IN_PLATFORMS: ${{ inputs.platforms }}
+          IN_FLOWS: ${{ inputs.flows }}
+          IN_ROLES: ${{ inputs.roles }}
+          IN_THEMES: ${{ inputs.themes }}
+          IN_EXTRAS: ${{ inputs.extras }}
+        run: |
+          set -euo pipefail
+          mkdir -p qa-results/device
+          if [ "$EVENT" = "pull_request" ]; then
+            git diff --name-only HEAD^1 HEAD > qa-results/device/changed.txt
+            echo "$(wc -l < qa-results/device/changed.txt) changed path(s)"
+            if ! gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.body // ""' > qa-results/device/pr-body.txt 2>/dev/null; then
+              echo "::warning title=PR body::could not read the live PR body; using the event's copy"
+              printf '%s' "$EVENT_BODY" > qa-results/device/pr-body.txt
+            fi
+            node scripts/qa/device/pr-scope.mjs --changed qa-results/device/changed.txt \
+              --body qa-results/device/pr-body.txt --out qa-results/device/scope.json --summary "$GITHUB_STEP_SUMMARY"
+            run="$(jq -r '.run' qa-results/device/scope.json)"
+            {
+              echo "run=$run"
+              echo "android=$run"
+              echo "ios=$run"
+              echo "platforms=android ios"
+              echo "flows=$(jq -r '.flows' qa-results/device/scope.json)"
+              echo "roles="
+              echo "themes=light"
+              echo "extras=none"
+              echo "scope_json=$(jq -c . qa-results/device/scope.json)"
+            } >> "$GITHUB_OUTPUT"
+          else
+            platforms="${IN_PLATFORMS:-both}"
+            case "${IN_THEMES:-both}" in light) themes=light ;; dark) themes=dark ;; *) themes="light dark" ;; esac
+            case "$platforms" in ios) list=ios ;; android) list=android ;; *) list="android ios" ;; esac
+            {
+              echo "run=true"
+              echo "android=$([ "$platforms" != ios ] && echo true || echo false)"
+              echo "ios=$([ "$platforms" != android ] && echo true || echo false)"
+              echo "platforms=$list"
+              echo "flows=${IN_FLOWS:-launch}"
+              echo "roles=${IN_ROLES:-}"
+              echo "themes=$themes"
+              echo "extras=${IN_EXTRAS:-all}"
+              echo "scope_json="
+            } >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
   # The harness's own unit tests, plus the shared scripts/qa tests (the build scripts
   # gained two optional hooks for the gate and must keep their nightly behaviour).
   device-harness-tests:
     name: device-harness-tests
+    needs: device-scope
+    if: ${{ needs.device-scope.outputs.run == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -120,13 +221,28 @@ jobs:
         run: node --test "scripts/qa/**/*.test.mjs"
 
   device-android:
-    name: device-android
-    if: ${{ inputs.platforms != 'ios' }}
+    name: device (android)
+    needs: device-scope
+    if: ${{ !cancelled() && (needs.device-scope.result != 'success' || needs.device-scope.outputs.android == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    outputs:
+      report: ${{ steps.report.outputs.report }}
+      built: ${{ steps.report.outputs.built }}
     env:
+      DEVICE_FLOWS: ${{ needs.device-scope.outputs.flows }}
+      DEVICE_ROLES: ${{ needs.device-scope.outputs.roles }}
+      DEVICE_THEMES: ${{ needs.device-scope.outputs.themes }}
+      DEVICE_EXTRAS: ${{ needs.device-scope.outputs.extras }}
       DEVICE_ANDROID_API: ${{ inputs.android_api || '36' }}
     steps:
+      # A failed device-scope must fail this check, not skip it (a skipped check passes).
+      - name: Check the scope
+        if: ${{ needs.device-scope.result != 'success' }}
+        run: |
+          echo "::error title=device-scope failed::the scope job did not succeed, so this run cannot tell what to test."
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -302,6 +418,22 @@ jobs:
           disable-animations: true
           script: scripts/qa/device/run-gate.sh android
 
+      # One compact JSON line per platform for device-report: app commit, and per flow
+      # its role, theme and result (pr-report.mjs). Runs whatever happened before.
+      - name: Flow outcomes for the report
+        id: report
+        if: ${{ always() && needs.device-scope.result == 'success' }}
+        env:
+          APP_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          built="$(git rev-parse HEAD 2>/dev/null || echo "")"
+          report="$(node scripts/qa/device/pr-report.mjs platform --dir qa-results/device/android --platform android \
+            --app-commit "$APP_COMMIT" --job-status "$JOB_STATUS" --out qa-results/device/pr-report-android.json || true)"
+          echo "report=$report" >> "$GITHUB_OUTPUT"
+          echo "built=$built" >> "$GITHUB_OUTPUT"
+          echo "$report"
+
       - name: Stop the local API
         if: always()
         run: scripts/qa/device/local-api.sh stop || true
@@ -317,16 +449,31 @@ jobs:
           retention-days: 14
 
   device-ios:
-    name: device-ios
-    if: ${{ inputs.platforms != 'android' }}
+    name: device (ios)
+    needs: device-scope
+    if: ${{ !cancelled() && (needs.device-scope.result != 'success' || needs.device-scope.outputs.ios == 'true') }}
     runs-on: macos-15
     timeout-minutes: 150
+    outputs:
+      report: ${{ steps.report.outputs.report }}
+      built: ${{ steps.report.outputs.built }}
     env:
+      DEVICE_FLOWS: ${{ needs.device-scope.outputs.flows }}
+      DEVICE_ROLES: ${{ needs.device-scope.outputs.roles }}
+      DEVICE_THEMES: ${{ needs.device-scope.outputs.themes }}
+      DEVICE_EXTRAS: ${{ needs.device-scope.outputs.extras }}
       # The newest Xcode this app builds with: Expo SDK 52 / RN 0.76 does not support
       # the Xcode 26 toolchain (see qa.yml's ios job). ios-sim.sh picks the newest iOS 18
       # runtime this Xcode has.
       DEVICE_IOS_XCODE: /Applications/Xcode_16.4.app
     steps:
+      # A failed device-scope must fail this check, not skip it (a skipped check passes).
+      - name: Check the scope
+        if: ${{ needs.device-scope.result != 'success' }}
+        run: |
+          echo "::error title=device-scope failed::the scope job did not succeed, so this run cannot tell what to test."
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@v7
         with:
@@ -498,6 +645,22 @@ jobs:
       - name: Device gate (iOS simulator)
         run: scripts/qa/device/run-gate.sh ios
 
+      # One compact JSON line per platform for device-report: app commit, and per flow
+      # its role, theme and result (pr-report.mjs). Runs whatever happened before.
+      - name: Flow outcomes for the report
+        id: report
+        if: ${{ always() && needs.device-scope.result == 'success' }}
+        env:
+          APP_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          built="$(git rev-parse HEAD 2>/dev/null || echo "")"
+          report="$(node scripts/qa/device/pr-report.mjs platform --dir qa-results/device/ios --platform ios \
+            --app-commit "$APP_COMMIT" --job-status "$JOB_STATUS" --out qa-results/device/pr-report-ios.json || true)"
+          echo "report=$report" >> "$GITHUB_OUTPUT"
+          echo "built=$built" >> "$GITHUB_OUTPUT"
+          echo "$report"
+
       - name: Stop the local API
         if: always()
         run: scripts/qa/device/local-api.sh stop || true
@@ -522,6 +685,60 @@ jobs:
   #   scripts/qa/device/copy-shots.sh /tmp/device-run docs/qa/<task>
   # Logs, crash reports and raw dumps stay in the artifacts only. Dispatch only: a
   # pull_request run (possibly from a fork) never gets a write token.
+  # The run's record: one table with the app commit and, per platform, the launch smoke's
+  # two role outcomes (always listed, NOT RUN when missing) and every journey's result,
+  # in the job summary and as check annotations. Fails unless everything passed and the
+  # PR body's `Device flows:` line had no item that matched nothing.
+  device-report:
+    name: device-report
+    needs: [device-scope, device-android, device-ios]
+    if: ${{ !cancelled() && (needs.device-scope.result != 'success' || needs.device-scope.outputs.run == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/qa
+
+      - name: Set up Node (.nvmrc)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Outcome table
+        env:
+          SCOPE_RESULT: ${{ needs.device-scope.result }}
+          PLATFORMS: ${{ needs.device-scope.outputs.platforms }}
+          SCOPE_JSON: ${{ needs.device-scope.outputs.scope_json }}
+          ANDROID: ${{ needs.device-android.outputs.report }}
+          IOS: ${{ needs.device-ios.outputs.report }}
+          BUILT: ${{ needs.device-android.outputs.built || needs.device-ios.outputs.built }}
+          APP_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ "$SCOPE_RESULT" != "success" ]; then
+            echo "::error title=device-scope failed::no scope, so nothing was tested."
+            exit 1
+          fi
+          set +e
+          node scripts/qa/device/pr-report.mjs combine --platforms "$PLATFORMS" --android "$ANDROID" --ios "$IOS" \
+            --scope-json "$SCOPE_JSON" --app-commit "$APP_COMMIT" --built "$BUILT" > report.md
+          status=$?
+          set -e
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          cat report.md
+          # Check annotations: one per launch outcome and journey row.
+          grep -E '^\| `' report.md | while IFS= read -r row; do
+            line="$(echo "$row" | sed -E 's/\*\*//g; s/`//g; s/^\| //; s/ \|$//; s/ \| / · /g')"
+            case "$row" in
+              *"**PASS**"*) echo "::notice title=Device smoke::$line" ;;
+              *) echo "::error title=Device smoke::$line" ;;
+            esac
+          done
+          exit "$status"
+
   device-publish:
     name: device-publish
     needs: [device-android, device-ios]
