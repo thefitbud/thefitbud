@@ -1,0 +1,3 @@
+Device gate run 46313748158, attempt 1
+App ref: claude/qa-mobile-nightly-flows
+Run: https://github.com/thefitbud/thefitbud/actions/runs/46313748158
