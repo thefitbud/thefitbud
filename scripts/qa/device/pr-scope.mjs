@@ -2,7 +2,13 @@
 // Decides what the device gate does on a pull request (device.yml's device-scope job):
 // whether the short native smoke runs at all, and which journeys run beside it.
 //
-//   node scripts/qa/device/pr-scope.mjs --changed <file with one path per line> [--body <PR body file>] [--out <scope.json>]
+//   node scripts/qa/device/pr-scope.mjs --changed <file with one path per line> [--body <PR body file>] [--event pull_request|push] [--out <scope.json>]
+//   node scripts/qa/device/pr-scope.mjs --print-range --event pull_request|push [--before <sha>] [--after <sha>]
+//
+// --event push (a push to main, which device.yml runs only to keep main's native-build
+// and AVD caches warm and to smoke what landed): the same MOBILE_RULES decide whether it
+// runs, but it runs the launch flows only: no journeys, no PR body. --print-range prints
+// the two revisions to diff (diffRange).
 //
 // Prints (and with --out writes) one JSON object:
 //   run        true when a changed path can change the native app or the harness (MOBILE_RULES)
@@ -191,14 +197,33 @@ export function optInFrom(body, root = MAESTRO_DIR) {
   return { optIn, ignored };
 }
 
-export function prScope({ changed, body = "", root = MAESTRO_DIR }) {
+const ZERO_SHA = /^0+$/;
+
+/**
+ * The two revisions whose difference is "what this event changed".
+ *   pull_request: the merge commit against its first parent (the base tip), HEAD^1 HEAD:
+ *     exactly what merging the PR would change, whatever the PR's own history.
+ *   push: the push's own range, before..after. A push to main can carry more than one
+ *     commit (a merge commit plus the PR's commits, or several merges if pushes queue up),
+ *     and HEAD^1..HEAD would only see the last merge; before..after sees all of it. When
+ *     `before` is missing or all zeros (a newly created ref) there is no range, so it
+ *     falls back to HEAD^1 HEAD.
+ */
+export function diffRange({ event, before = "", after = "" }) {
+  if (event === "push" && before && !ZERO_SHA.test(before) && after) return [before, after];
+  return ["HEAD^1", "HEAD"];
+}
+
+export function prScope({ changed, body = "", event = "pull_request", root = MAESTRO_DIR }) {
   const files = changed.map((f) => f.trim()).filter(Boolean);
   const triggers = files.filter((f) => mobileRule(f));
   const run = triggers.length > 0;
-  const { journeys, notes } = run ? journeysFor(files, root) : { journeys: [], notes: [] };
-  const { optIn, ignored } = run ? optInFrom(body, root) : { optIn: [], ignored: [] };
+  const push = event === "push";
+  const { journeys, notes } = run && !push ? journeysFor(files, root) : { journeys: [], notes: [] };
+  const { optIn, ignored } = run && !push ? optInFrom(body, root) : { optIn: [], ignored: [] };
   const flows = ["launch", ...journeys, ...optIn].join(",");
   return {
+    event,
     run,
     triggers: triggers.slice(0, 20).map((f) => `${f} (${mobileRule(f).why})`),
     triggerCount: triggers.length,
@@ -217,6 +242,7 @@ export function toMarkdown(s) {
     return `${out.join("\n")}\n`;
   }
   out.push(`Runs the \`launch\` smoke (trainee → Today, trainer → Attention) on Android and iOS, light theme, no extras.`, "");
+  if (s.event === "push") out.push("Push to main: launch flows only (it keeps main's native-build and AVD caches warm for PR runs).", "");
   out.push(`**Flows:** \`${s.flows}\``, "");
   out.push(`**Changed paths that trigger it** (${s.triggerCount}):`, "", ...s.triggers.map((t) => `- \`${t.replace(/ \(/, "` (")}`));
   if (s.triggerCount > s.triggers.length) out.push(`- … and ${s.triggerCount - s.triggers.length} more`);
@@ -231,18 +257,24 @@ function parseArgs(argv) {
   const args = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (["--changed", "--body", "--out", "--root", "--summary"].includes(a)) args[a.slice(2)] = argv[++i];
+    if (["--changed", "--body", "--out", "--root", "--summary", "--event", "--before", "--after"].includes(a)) args[a.slice(2)] = argv[++i];
+    else if (a === "--print-range") args.printRange = true;
     else throw new Error(`unknown argument ${a}`);
   }
-  if (!args.changed) throw new Error("--changed is required");
+  if (args.event && !["pull_request", "push"].includes(args.event)) throw new Error("--event must be pull_request or push");
+  if (!args.changed && !args.printRange) throw new Error("--changed is required");
   return args;
 }
 
 export function main(argv) {
   const args = parseArgs(argv);
+  if (args.printRange) {
+    process.stdout.write(`${diffRange({ event: args.event, before: args.before, after: args.after }).join(" ")}\n`);
+    return 0;
+  }
   const changed = fs.readFileSync(args.changed, "utf8").split("\n");
   const body = args.body && fs.existsSync(args.body) ? fs.readFileSync(args.body, "utf8") : "";
-  const s = prScope({ changed, body, root: args.root ? path.resolve(args.root) : MAESTRO_DIR });
+  const s = prScope({ changed, body, event: args.event || "pull_request", root: args.root ? path.resolve(args.root) : MAESTRO_DIR });
   const json = JSON.stringify(s);
   if (args.out) fs.writeFileSync(args.out, `${json}\n`);
   if (args.summary) fs.appendFileSync(args.summary, toMarkdown(s));

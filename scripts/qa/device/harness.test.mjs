@@ -609,14 +609,17 @@ test("device.yml: dispatch plus the scoped pull_request smoke, never cancels, no
   assert.match(on, /^ {2}workflow_dispatch:/m);
   // Every PR starts the workflow (no paths filter, so the checks always exist); the
   // device-scope job decides with pr-scope.mjs and the device jobs skip when it says no.
-  assert.ok(on.endsWith("  pull_request:"), "pull_request without a paths filter or types");
+  assert.ok(on.endsWith("  pull_request:\n  # Main only, same device-scope rules, launch flows only: keeps main's caches warm.\n  push:\n    branches: [main]"), "pull_request without a paths filter or types, and push on main only");
+  assert.match(yml, /elif \[ "\$EVENT" = "push" \]; then[\s\S]*?--event push --changed [\s\S]*?echo "flows=launch"\n\s+echo "roles="\n\s+echo "themes=light"\n\s+echo "extras=none"/, "a push runs the launch flows only, light, no extras");
   assert.match(yml, /node scripts\/qa\/device\/pr-scope\.mjs --changed /);
   assert.match(yml, /git diff --name-only HEAD\^1 HEAD/, "the PR's changes are the merge commit's");
   for (const job of ["android", "ios"]) {
     assert.match(yml, new RegExp(`name: device \\(${job}\\)\\n {4}needs: device-scope\\n {4}if: \\$\\{\\{ !cancelled\\(\\) && \\(needs\\.device-scope\\.result != 'success' \\|\\| needs\\.device-scope\\.outputs\\.${job} == 'true'\\) \\}\\}`), `device (${job}) runs when scoped, and fails (not skips) on a failed scope`);
   }
   assert.match(yml, /echo "themes=light"\n\s+echo "extras=none"/, "a PR run is light only, no extras");
-  assert.doesNotMatch(on, /push:|schedule:|pull_request_target:/);
+  assert.doesNotMatch(on, /schedule:|pull_request_target:|workflow_run:/);
+  assert.equal((on.match(/^ {2}push:/gm) ?? []).length, 1);
+  assert.doesNotMatch(on, /^ +(tags|branches-ignore|paths|paths-ignore|types):/m, "push is main only, with no other filter");
   for (const input of ["ref", "platforms", "themes", "flows", "roles"]) assert.match(yml, new RegExp(`^ {6}${input}:$`, "m"));
   assert.match(yml, /echo "flows=\$\{IN_FLOWS:-launch\}"/, "a dispatch without explicit flows runs the launch smoke");
   assert.equal((yml.match(/DEVICE_FLOWS: \$\{\{ needs\.device-scope\.outputs\.flows \}\}/g) ?? []).length, 2, "both device jobs run the scoped flows");

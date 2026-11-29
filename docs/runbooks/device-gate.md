@@ -28,6 +28,12 @@ request". Checks: `device-scope`, `device-harness-tests`, `device (android)`,
 `device (ios)`, `device-report`. The task's full device run (both themes, extras, its own
 flows) is still the dispatch below.
 
+After a merge, the push to `main` runs the same path rules on the push's range and, when a
+device-relevant path landed, the launch flows only (both platforms, light, no extras). It
+keeps the native-build and AVD caches warm in `main`'s scope, which is the only scope every
+PR run can restore from, so PR runs normally build from the cache. It reads no PR body,
+adds no journeys and publishes nothing.
+
 ## 1. Dispatch it for your task
 
 Run it on your PR's branch, or on `main` with `ref` set to your branch:

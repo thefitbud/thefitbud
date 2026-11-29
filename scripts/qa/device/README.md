@@ -84,6 +84,19 @@ No secret is read (fork PRs run the same way; `device-scope` reads the PR body w
 read-only token), no staging URL is used, and nothing is ever cancelled: there is no
 concurrency group, so a newer push runs alongside an older one.
 
+## On every push to `main` (automatic, cache warming)
+
+A push to `main` runs the same `device-scope` path rules, on the push's own
+`before..after` range (a push can carry several commits; `HEAD^1..HEAD` would only see the
+last merge; a new ref with no `before` falls back to `HEAD^1..HEAD`; `diffRange` in
+`pr-scope.mjs`). When a device-relevant path landed, it runs the **launch flows only** on
+both platforms, light, no extras; otherwise every device job is skipped. Its purpose is
+the caches: GitHub lets a PR run restore caches saved on `main`, but a PR's own saves are
+visible to that PR alone, so without a `main` run every new PR rebuilt the app natively
+(about 30 minutes on iOS, 10 on Android). Nothing PR-specific happens on a push: no PR
+body is read, no journeys are added, nothing is published to `refs/device-gate/`. The run
+is named `Device smoke · main (push)`. No `schedule:` trigger exists.
+
 ## Scoped task runs (Firoz, 15 Nov 2026)
 
 A W12 task's device run covers only the flows for the screens it changed, plus the **launch

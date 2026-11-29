@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { FANOUT_CAP, fileRefs, journeysFor, mobileRule, optInFrom, prScope, toMarkdown } from "./pr-scope.mjs";
+import { FANOUT_CAP, diffRange, fileRefs, journeysFor, main as prScopeMain, mobileRule, optInFrom, prScope, toMarkdown } from "./pr-scope.mjs";
 import { combine, flowName, platformReport } from "./pr-report.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -188,6 +188,53 @@ test("a mobile PR's flows: launch, then changed journeys, then opt-ins, each onc
   assert.equal(s.flows, "launch,flows/v3/F08-log-it-myself.yaml,z12-44");
   assert.equal(s.triggerCount, 2);
   assert.match(toMarkdown(s), /Journeys from changed flow files/);
+});
+
+// ---------- push to main ----------
+
+test("diffRange: a PR diffs its merge commit against the base tip; a push diffs before..after", () => {
+  assert.deepEqual(diffRange({ event: "pull_request", before: "aaa", after: "bbb" }), ["HEAD^1", "HEAD"]);
+  assert.deepEqual(diffRange({ event: "push", before: "1111111", after: "2222222" }), ["1111111", "2222222"]);
+  // A newly created ref has no `before`: fall back to the last commit's own change.
+  assert.deepEqual(diffRange({ event: "push", before: "0000000000000000000000000000000000000000", after: "2222222" }), ["HEAD^1", "HEAD"]);
+  assert.deepEqual(diffRange({ event: "push", before: "", after: "" }), ["HEAD^1", "HEAD"]);
+});
+
+test("a push to main uses the same path rules but runs the launch flows only, never journeys or the body", () => {
+  const root = workspace();
+  const changed = ["apps/mobile/src/Today.tsx", "apps/mobile/.maestro/flows/v3/F08-log-it-myself.yaml"];
+  const s = prScope({ changed, body: "Device flows: z12-44", event: "push", root });
+  assert.equal(s.run, true);
+  assert.equal(s.event, "push");
+  assert.equal(s.flows, "launch");
+  assert.deepEqual([s.journeys, s.optIn, s.ignored], [[], [], []]);
+  assert.match(toMarkdown(s), /Push to main: launch flows only/);
+  // The same changes on a pull request would add the changed journey.
+  assert.equal(prScope({ changed, event: "pull_request", root }).flows, "launch,flows/v3/F08-log-it-myself.yaml");
+  // Nothing device-relevant landed: the push runs nothing.
+  const none = prScope({ changed: ["apps/api/src/x.ts", "docs/qa/README.md", "packages/brand/a.ts"], event: "push", root });
+  assert.equal(none.run, false);
+  assert.match(toMarkdown(none), /skipped/);
+});
+
+test("pr-scope CLI: --event push writes a launch-only scope, --print-range prints the range", () => {
+  const dir = tmp();
+  write(path.join(dir, "changed.txt"), "packages/ui-mobile/src/Button.tsx\napps/mobile/.maestro/flows/v3/F20-triage-nudge.yaml\n");
+  const out = path.join(dir, "scope.json");
+  const writes = [];
+  const orig = process.stdout.write;
+  process.stdout.write = (chunk) => (writes.push(String(chunk)), true);
+  try {
+    assert.equal(prScopeMain(["--event", "push", "--changed", path.join(dir, "changed.txt"), "--out", out]), 0);
+    assert.equal(prScopeMain(["--print-range", "--event", "push", "--before", "abc123", "--after", "def456"]), 0);
+  } finally {
+    process.stdout.write = orig;
+  }
+  const s = JSON.parse(fs.readFileSync(out, "utf8"));
+  assert.equal(s.run, true);
+  assert.equal(s.flows, "launch");
+  assert.equal(writes.at(-1), "abc123 def456\n");
+  assert.throws(() => prScopeMain(["--event", "schedule", "--changed", path.join(dir, "changed.txt")]), /--event must be/);
 });
 
 // ---------- outcome table ----------
