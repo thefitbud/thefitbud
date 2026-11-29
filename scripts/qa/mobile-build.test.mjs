@@ -456,7 +456,7 @@ test("the client-list steps match the client name inside the row's iOS label", (
   const list = clients.slice(clients.indexOf('id: "tab-clients"'), clients.indexOf('id: "client-status"'));
   assert.ok(clients.indexOf('id: "tab-clients"') > 0 && list.length > 0, "clients.yaml opens the Clients tab, then a client");
   assert.match(list, /visible: "\.\*\$\{output\.slippingName\}\.\*"/);
-  assert.match(list, /- assertVisible: "\.\*\$\{output\.ontrackName\}\.\*"/);
+  assert.match(list, /- scrollUntilVisible:\n\s+element: "\.\*\$\{output\.ontrackName\}\.\*"/);
   assert.match(list, /- tapOn: "\.\*\$\{output\.slippingName\}\.\*"/);
   assert.doesNotMatch(list, /(visible|assertVisible|tapOn): \$\{QA_/, "no exact name selector on the list");
   // Every check on the list still runs: wait, the second client, screenshot.

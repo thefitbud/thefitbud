@@ -36,10 +36,18 @@ tags:
 - extendedWaitUntil:
     visible: ".*${output.slippingName}.*"
     timeout: 30000
-- assertVisible: ".*${output.ontrackName}.*"
+# The second client may sit below the fold on a longer list (the demo seed's on the
+# Android emulator, device run 46264612220), so scroll to it, then back to the first.
+- scrollUntilVisible:
+    element: ".*${output.ontrackName}.*"
+    timeout: 30000
 - takeScreenshot: trainer-clients__list
 - runFlow: ../../common/assert-no-crash.yaml
 
+- scrollUntilVisible:
+    element: ".*${output.slippingName}.*"
+    direction: UP
+    timeout: 30000
 - tapOn: ".*${output.slippingName}.*"
 - extendedWaitUntil:
     visible:
