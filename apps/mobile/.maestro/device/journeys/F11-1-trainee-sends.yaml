@@ -35,16 +35,15 @@ tags:
 - extendedWaitUntil:
     notVisible: ".*Loading your day.*"
     timeout: 30000
-- extendedWaitUntil:
-    notVisible: ".*Checking for a due check-in.*"
-    timeout: 30000
-- assertNotVisible: ".*CHK-.*"
 - runFlow: ../../common/assert-no-crash.yaml
 
-# Today offers the check-in: the hero's "Start check-in" or the card's "Start".
+# Today offers the check-in: the hero's "Start check-in" or the card's "Start" (the card
+# sits low on Today, under the meals; its "Checking for a due check-in" line can stay in
+# the tree below the fold, so the flow waits for the button instead: run 46264130282).
 - scrollUntilVisible:
     element: "Start check-in|Start"
-    timeout: 30000
+    timeout: 60000
+- assertNotVisible: ".*CHK-.*"
 - tapOn: "Start check-in|Start"
 - extendedWaitUntil:
     visible: ".*step 1 of 3.*"

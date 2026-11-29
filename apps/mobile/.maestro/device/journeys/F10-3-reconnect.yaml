@@ -31,7 +31,20 @@ tags:
 - assertNotVisible: "Couldn't send"
 - takeScreenshot: journey-F10-sent
 - runFlow: ../../common/assert-no-crash.yaml
+# iOS, run 46264130282: the first tap on Back landed while the screen was still
+# settling and Sync status stayed open. Tap again while it is still there.
 - tapOn: "Back"
+- runFlow:
+    when:
+      visible: "Everything you logged has been sent\\."
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 3000
+      - tapOn: "Back"
+- extendedWaitUntil:
+    visible:
+      id: "tab-progress"
+    timeout: 15000
 
 # Progress shows the waist as logged.
 - tapOn:
