@@ -66,8 +66,11 @@ tags:
       notVisible:
         id: "diet-something-different"
     commands:
+      # Back up to the day strip itself (its "Previous week" chevron), not just the
+      # day header: on iOS the header shows while the strip is still above the fold
+      # (device run 46305782238).
       - scrollUntilVisible:
-          element: ".*kcal eaten.*"
+          element: "Previous week"
           direction: UP
           timeout: 20000
       - runFlow:
@@ -90,8 +93,11 @@ tags:
       notVisible:
         id: "diet-something-different"
     commands:
+      # Back up to the day strip itself (its "Previous week" chevron), not just the
+      # day header: on iOS the header shows while the strip is still above the fold
+      # (device run 46305782238).
       - scrollUntilVisible:
-          element: ".*kcal eaten.*"
+          element: "Previous week"
           direction: UP
           timeout: 20000
       - runFlow:
