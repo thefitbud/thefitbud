@@ -1,0 +1,97 @@
+{
+  "result": "mean screenshot luminance: light 0.935 (17), dark — (0)",
+  "light": 0.935,
+  "dark": null,
+  "count": {
+    "light": 17,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "step-033-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-034-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-034-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-035-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "trainer-attention__after-resolve-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "trainer-attention__inbox-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "trainer-attention__review-sheet-light-android.png",
+      "theme": "light",
+      "luma": 0.749
+    },
+    {
+      "file": "trainer-checkin-review__inbox-light-android.png",
+      "theme": "light",
+      "luma": 0.962
+    },
+    {
+      "file": "trainer-checkin-review__review-light-android.png",
+      "theme": "light",
+      "luma": 0.937
+    },
+    {
+      "file": "trainer-checkin-review__saved-light-android.png",
+      "theme": "light",
+      "luma": 0.964
+    },
+    {
+      "file": "trainer-client-status__loaded-light-android.png",
+      "theme": "light",
+      "luma": 0.95
+    },
+    {
+      "file": "trainer-clients__list-light-android.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "trainer-exception__resolved-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "trainer-exception__review-light-android.png",
+      "theme": "light",
+      "luma": 0.908
+    },
+    {
+      "file": "trainer-more__loaded-light-android.png",
+      "theme": "light",
+      "luma": 0.96
+    },
+    {
+      "file": "trainer-notes__composer-light-android.png",
+      "theme": "light",
+      "luma": 0.86
+    },
+    {
+      "file": "trainer-notes__saved-light-android.png",
+      "theme": "light",
+      "luma": 0.96
+    }
+  ],
+  "w03DarkTooBright": []
+}

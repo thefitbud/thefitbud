@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - D56566E1-4246-4B9C-9056-73EAC1A7AB4F" tests="4" failures="2" time="897.302" timestamp="2026-11-29T23:54:57">
+    <testcase id="Trainer Attention and exception" name="Trainer Attention and exception" classname="Trainer Attention and exception" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainer/attention.yaml" time="316.216" timestamp="2026-11-29T23:54:57" status="ERROR">
+      <properties>
+        <property name="tags" value="trainer, full"/>
+      </properties>
+      <failure>Assertion is false: "Note \(only you\)" is visible</failure>
+    </testcase>
+    <testcase id="Trainer reviews a check-in" name="Trainer reviews a check-in" classname="Trainer reviews a check-in" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainer/checkin-review.yaml" time="229.623" timestamp="2026-11-30T00:00:14" status="ERROR">
+      <properties>
+        <property name="tags" value="trainer, full"/>
+      </properties>
+      <failure>No visible element found: "Open Meera Iyer's reviewed check-in"</failure>
+    </testcase>
+    <testcase id="Trainer Clients" name="Trainer Clients" classname="Trainer Clients" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainer/clients.yaml" time="146.782" timestamp="2026-11-30T00:04:04" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainer, smoke, full"/>
+      </properties>
+    </testcase>
+    <testcase id="Trainer note and More" name="Trainer note and More" classname="Trainer note and More" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/trainer/notes-more.yaml" time="203.238" timestamp="2026-11-30T00:06:31" status="SUCCESS">
+      <properties>
+        <property name="tags" value="trainer, full"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

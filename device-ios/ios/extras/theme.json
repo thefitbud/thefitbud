@@ -1,0 +1,92 @@
+{
+  "result": "mean screenshot luminance: light 0.927 (16), dark — (0)",
+  "light": 0.927,
+  "dark": null,
+  "count": {
+    "light": 16,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "step-027-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-028-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-028-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-029-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-095-scrollUntilVisible-Open__output.checkin-light-ios.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-100-assertCondition-Note__only_you-light-ios.png",
+      "theme": "light",
+      "luma": 0.924
+    },
+    {
+      "file": "trainer-attention__inbox-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "trainer-attention__review-sheet-light-ios.png",
+      "theme": "light",
+      "luma": 0.701
+    },
+    {
+      "file": "trainer-checkin-review__inbox-light-ios.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "trainer-checkin-review__review-light-ios.png",
+      "theme": "light",
+      "luma": 0.932
+    },
+    {
+      "file": "trainer-client-status__loaded-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "trainer-clients__list-light-ios.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "trainer-exception__review-light-ios.png",
+      "theme": "light",
+      "luma": 0.903
+    },
+    {
+      "file": "trainer-more__loaded-light-ios.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "trainer-notes__composer-light-ios.png",
+      "theme": "light",
+      "luma": 0.878
+    },
+    {
+      "file": "trainer-notes__saved-light-ios.png",
+      "theme": "light",
+      "luma": 0.946
+    }
+  ],
+  "w03DarkTooBright": []
+}
