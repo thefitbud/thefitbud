@@ -114,8 +114,8 @@ test("device.yml restores the native build by fingerprint and saves it only on a
     assert.ok(yml.includes(`native-fingerprint.mjs --platform ${platform}`), platform);
     assert.ok(yml.includes(`path: qa-results/device-native-cache/${platform}`), platform);
   }
-  assert.equal((yml.match(/uses: actions\/cache\/restore@v6/g) ?? []).length, 2);
-  assert.equal((yml.match(/uses: actions\/cache\/save@v6/g) ?? []).length, 2);
+  assert.equal((yml.match(/uses: actions\/cache\/restore@v6/g) ?? []).length, 3, "native build on both platforms, plus the pristine AVD (Android)");
+  assert.equal((yml.match(/uses: actions\/cache\/save@v6/g) ?? []).length, 3, "native build on both platforms, plus the pristine AVD (Android)");
   assert.equal((yml.match(/if: \$\{\{ steps\.native-cache\.outputs\.cache-hit != 'true' \}\}/g) ?? []).length, 2);
 });
 
