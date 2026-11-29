@@ -61,3 +61,5 @@ eas submit --profile staging-store --platform android --latest
 ## After install
 
 Sign in against staging Firebase (`AUTH_MODE=firebase` on the staging API). Demo passwords from `docs/LOCAL_TESTING.md` do not work on staging.
+
+See also: [`mobile-bug-and-release.md`](mobile-bug-and-release.md) for the mobile bug intake template, the regression rule and the release-candidate checklist.
