@@ -1,0 +1,322 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 4 of 13 flows failed"
+  ],
+  "flows": [
+    "flows/auth/role-select.yaml",
+    "flows/auth/sign-in-code.yaml",
+    "flows/auth/sign-in-password.yaml",
+    "flows/trainee/checkin.yaml",
+    "flows/trainee/meal-log.yaml",
+    "flows/trainee/progress.yaml",
+    "flows/trainee/settings.yaml",
+    "flows/trainee/today.yaml",
+    "flows/trainee/workout-log.yaml",
+    "flows/trainer/attention.yaml",
+    "flows/trainer/checkin-review.yaml",
+    "flows/trainer/clients.yaml",
+    "flows/trainer/notes-more.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 13,
+      "passed": 9,
+      "failed": 4,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Trainee sends a check-in",
+          "message": "Assertion is false: \".*Loading your day.*\" is not visible"
+        },
+        {
+          "flow": "Trainee Progress",
+          "message": "Assertion is false: \".*Something went wrong.*\" is not visible"
+        },
+        {
+          "flow": "Trainee settings and sign out",
+          "message": "No visible element found: \"What your coach can see\""
+        },
+        {
+          "flow": "Trainer Attention and exception",
+          "message": "Assertion is false: id: review-sheet-resolve is not visible"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "full in 2100 s",
+      "mode": "full",
+      "seconds": 2100,
+      "cacheKey": "device-native-ios-cf3f788e4b5d49a373e974b358b5ff039161824d"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.934 (47), dark — (0)",
+      "light": 0.934,
+      "dark": null,
+      "count": {
+        "light": 47,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "auth-role-select__trainee-skip-light-ios.png",
+          "theme": "light",
+          "luma": 0.936
+        },
+        {
+          "file": "auth-role-select__trainer-skip-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "auth-sign-in-code__code-requested-light-ios.png",
+          "theme": "light",
+          "luma": 0.924
+        },
+        {
+          "file": "auth-sign-in-code__signed-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.936
+        },
+        {
+          "file": "auth-sign-in-code__start-light-ios.png",
+          "theme": "light",
+          "luma": 0.901
+        },
+        {
+          "file": "auth-sign-in-password__signed-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "auth-sign-in-password__start-light-ios.png",
+          "theme": "light",
+          "luma": 0.901
+        },
+        {
+          "file": "step-005-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.936
+        },
+        {
+          "file": "step-026-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "step-027-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-027-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "step-027-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.936
+        },
+        {
+          "file": "step-028-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "step-028-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "step-028-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-029-assertCondition-Loading_your_day-light-ios.png",
+          "theme": "light",
+          "luma": 0.936
+        },
+        {
+          "file": "step-029-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "step-031-assertCondition-reviewed_your_check-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.935
+        },
+        {
+          "file": "step-035-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.946
+        },
+        {
+          "file": "step-042-assertCondition-Something_went_wrong-light-ios.png",
+          "theme": "light",
+          "luma": 0.946
+        },
+        {
+          "file": "step-042-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "step-043-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-074-assertCondition-review-sheet-resolve-light-ios.png",
+          "theme": "light",
+          "luma": 0.761
+        },
+        {
+          "file": "step-076-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-078-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-098-scrollUntilVisible-What_your_coach_can_s-light-ios.png",
+          "theme": "light",
+          "luma": 0.96
+        },
+        {
+          "file": "trainee-meal-log__diet-light-ios.png",
+          "theme": "light",
+          "luma": 0.928
+        },
+        {
+          "file": "trainee-meal-log__no-open-window-light-ios.png",
+          "theme": "light",
+          "luma": 0.928
+        },
+        {
+          "file": "trainee-progress__loaded-light-ios.png",
+          "theme": "light",
+          "luma": 0.946
+        },
+        {
+          "file": "trainee-settings__more-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "trainee-settings__profile-light-ios.png",
+          "theme": "light",
+          "luma": 0.984
+        },
+        {
+          "file": "trainee-settings__reminders-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "trainee-today__loaded-light-ios.png",
+          "theme": "light",
+          "luma": 0.936
+        },
+        {
+          "file": "trainee-workout-log__active-light-ios.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "trainee-workout-log__rest-light-ios.png",
+          "theme": "light",
+          "luma": 0.905
+        },
+        {
+          "file": "trainee-workout-log__summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.897
+        },
+        {
+          "file": "trainee-workout-log__workout-tab-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "trainer-attention__inbox-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "trainer-attention__review-sheet-light-ios.png",
+          "theme": "light",
+          "luma": 0.706
+        },
+        {
+          "file": "trainer-checkin-review__inbox-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "trainer-checkin-review__review-light-ios.png",
+          "theme": "light",
+          "luma": 0.933
+        },
+        {
+          "file": "trainer-checkin-review__saved-light-ios.png",
+          "theme": "light",
+          "luma": 0.958
+        },
+        {
+          "file": "trainer-client-status__loaded-light-ios.png",
+          "theme": "light",
+          "luma": 0.961
+        },
+        {
+          "file": "trainer-clients__list-light-ios.png",
+          "theme": "light",
+          "luma": 0.945
+        },
+        {
+          "file": "trainer-more__loaded-light-ios.png",
+          "theme": "light",
+          "luma": 0.958
+        },
+        {
+          "file": "trainer-notes__composer-light-ios.png",
+          "theme": "light",
+          "luma": 0.878
+        },
+        {
+          "file": "trainer-notes__saved-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
