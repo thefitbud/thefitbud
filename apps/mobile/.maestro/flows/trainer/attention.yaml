@@ -51,9 +51,10 @@ tags:
 
 # The row's Review opens the review sheet on this client's open items.
 - tapOn: "Review ${output.slippingName}"
+# By text: "Resolve…" exists only in the sheet, and the iOS page sheet does not
+# expose the button's testID (device run 46264612220).
 - extendedWaitUntil:
-    visible:
-      id: "review-sheet-resolve"
+    visible: "Resolve.*"
     timeout: 20000
 - assertVisible: "(Item )?[0-9]+ of ([2-9]|[1-9][0-9]+)"
 - takeScreenshot: trainer-attention__review-sheet
@@ -76,8 +77,7 @@ tags:
       # "Dismiss sheet" (BottomSheet.tsx).
       - tapOn: "Dismiss sheet"
 - extendedWaitUntil:
-    notVisible:
-      id: "review-sheet-resolve"
+    notVisible: "Resolve.*"
     timeout: 10000
 
 # Open one exception from the client's page.
@@ -148,9 +148,10 @@ tags:
 - takeScreenshot: trainer-attention__after-resolve
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Review ${output.slippingName}"
+# By text: "Resolve…" exists only in the sheet, and the iOS page sheet does not
+# expose the button's testID (device run 46264612220).
 - extendedWaitUntil:
-    visible:
-      id: "review-sheet-resolve"
+    visible: "Resolve.*"
     timeout: 20000
 - assertVisible: "(Item )?[0-9]+ of [1-9][0-9]*"
 - runFlow: ../../common/assert-no-crash.yaml

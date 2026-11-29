@@ -67,12 +67,26 @@ tags:
 - extendedWaitUntil:
     visible: "SIGN-IN"
     timeout: 20000
-# The row's hint, not "Privacy": More's footer link (under this page on Android)
-# also has the text "Privacy" and opens the policy document instead.
-- scrollUntilVisible:
-    element: "What your coach can see"
-    timeout: 20000
-- tapOn: "What your coach can see"
+# Android: the row's hint, not "Privacy": More's footer link (under this page on
+# Android) also has the text "Privacy" and opens the policy document instead.
+# iOS: the row is one element labelled "Privacy", the hint is not exposed (device run
+# 46264612220).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: "What your coach can see"
+          timeout: 20000
+      - tapOn: "What your coach can see"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: "Privacy"
+          timeout: 20000
+      - tapOn: "Privacy"
 - extendedWaitUntil:
     visible: "How FitBud handles your data\\."
     timeout: 10000

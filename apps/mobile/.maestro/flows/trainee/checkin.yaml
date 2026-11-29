@@ -40,9 +40,6 @@ tags:
     file: ../../common/sign-in-code.yaml
     env:
       SIGN_IN_EMAIL: ${output.checkinEmail}
-- extendedWaitUntil:
-    notVisible: ".*Loading your day.*"
-    timeout: 30000
 
 # The check-in card sits low on Today. Its error state would say "CHK-"; it must not.
 - extendedWaitUntil:
