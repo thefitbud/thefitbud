@@ -46,6 +46,7 @@ function detail(overrides: Partial<ExerciseLibraryDetailResponse["item"]> = {}):
       updatedAt: "2026-01-01T00:00:00.000Z",
       ...overrides,
     },
+    description: null,
     steps: ["Hold the dumbbell at your chest.", "Sit your hips down and back."],
     cues: ["Brace your core"],
     mistakes: ["Knees caving inward"],
