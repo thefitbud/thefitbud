@@ -1,4 +1,4 @@
-import { useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import {
   NUTRIENT_SCALE,
   type ExerciseLibraryItem,
@@ -7,9 +7,11 @@ import {
   type WorkoutDay,
 } from "@fitbud/contracts";
 import { calculateServingNutrients, formatNumber, labelFor } from "@fitbud/core";
-import { GripVertical, Plus, Search } from "lucide-react";
+import { GripVertical, Info, Plus, Search } from "lucide-react";
 import { apiClient } from "../../lib/api";
 import { Button, Chip, LibraryThumb } from "../ui";
+import { rememberExerciseThumbnails } from "../ui/LibraryThumb";
+import { ExerciseDetailPanel } from "./ExerciseDetailPanel";
 import { PLAN_COMPOSITION_LIMITS } from "../plan-composition";
 import { useCursorPage, useDebounced } from "../../pages/templates/useCursorPage";
 import { exerciseMetaLine } from "./formatters";
@@ -75,6 +77,11 @@ export function BuilderExerciseLibrary({
       muscleGroup: muscle || undefined,
     }),
   );
+  const [detailItem, setDetailItem] = useState<{ id: string; name: string } | null>(null);
+  // Plan rows reuse the drawings this list already holds instead of asking again.
+  useEffect(() => {
+    rememberExerciseThumbnails(page.items);
+  }, [page.items]);
   const atLimit =
     day != null && day.exercises.length >= PLAN_COMPOSITION_LIMITS.exercisesPerDay;
   const canAdd = Boolean(day) && !atLimit;
@@ -142,7 +149,7 @@ export function BuilderExerciseLibrary({
           {page.items.map((item) => {
             const meta = exerciseMetaLine(item);
             return (
-              <li key={item.id}>
+              <li key={item.id} className="builder-library-row">
                 <button
                   type="button"
                   className="builder-library-card"
@@ -157,7 +164,7 @@ export function BuilderExerciseLibrary({
                     strokeWidth={1.75}
                     aria-hidden
                   />
-                  <LibraryThumb name={item.name} kind="exercise" />
+                  <LibraryThumb name={item.name} thumbnailUrl={item.thumbnailUrl ?? null} />
                   <span className="builder-library-copy">
                     <span className="builder-library-name">{item.name}</span>
                     {meta ? (
@@ -167,6 +174,17 @@ export function BuilderExerciseLibrary({
                   <span className="builder-library-add" aria-hidden="true">
                     <Plus className="ui-i" strokeWidth={1.75} />
                   </span>
+                </button>
+                <button
+                  type="button"
+                  className="builder-library-info"
+                  aria-label={`Details for ${item.name}`}
+                  onClick={(event) => {
+                    event.currentTarget.focus();
+                    setDetailItem({ id: item.id, name: item.name });
+                  }}
+                >
+                  <Info className="ui-i" size={18} strokeWidth={1.75} aria-hidden />
                 </button>
               </li>
             );
@@ -183,6 +201,11 @@ export function BuilderExerciseLibrary({
           {page.loadingMore ? "Loading…" : "Load more exercises"}
         </Button>
       ) : null}
+      <ExerciseDetailPanel
+        exerciseId={detailItem?.id ?? null}
+        exerciseName={detailItem?.name ?? "Exercise details"}
+        onClose={() => setDetailItem(null)}
+      />
     </div>
   );
 }
@@ -275,7 +298,6 @@ export function BuilderFoodLibrary({
                     strokeWidth={1.75}
                     aria-hidden
                   />
-                  <LibraryThumb name={item.name} kind="food" />
                   <span className="builder-library-copy">
                     <span className="builder-library-name">{item.name}</span>
                     <span className="builder-library-meta">{meta}</span>

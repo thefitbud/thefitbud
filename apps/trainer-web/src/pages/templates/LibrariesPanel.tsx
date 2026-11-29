@@ -1,11 +1,12 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
 } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ChevronRight, Plus } from "lucide-react";
 import type {
   ExerciseDifficulty,
@@ -18,7 +19,7 @@ import { NUTRIENT_SCALE } from "@fitbud/contracts";
 import { calculateServingNutrients, formatNumber, labelFor } from "@fitbud/core";
 import { Button } from "../../components/Button";
 import { Button as UiButton, Tabs } from "../../components/ui";
-import { LibraryThumb } from "../../components/ui/LibraryThumb";
+import { LibraryThumb, rememberExerciseThumbnails } from "../../components/ui/LibraryThumb";
 import {
   EmptyState,
   ErrorState,
@@ -331,7 +332,18 @@ function ExerciseLibrary({
         equipment: equipment || undefined,
       }),
   );
-  const [detail, setDetail] = useState<ExerciseLibraryItem | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Edit on the exercise page sends the trainer here with ?edit=<id> and a way back.
+  const returnTo = useRef<string | null>(null);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [form, setForm] = useState<{
     id: string | null;
     name: string;
@@ -341,11 +353,64 @@ function ExerciseLibrary({
     equipment: string[];
     difficulty: ExerciseDifficulty | "";
   } | null>(null);
-  const [archiveTarget, setArchiveTarget] =
-    useState<ExerciseLibraryItem | null>(null);
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    rememberExerciseThumbnails(page.items);
+  }, [page.items]);
+
+  // Make my copy / Archive on the exercise page return here with a success notice.
+  useEffect(() => {
+    const notice = (location.state as { notice?: unknown } | null)?.notice;
+    if (typeof notice === "string") {
+      setMessage(notice);
+      navigate(location.pathname + location.search, { replace: true, state: null });
+    }
+  }, []);
+
+  const editId = searchParams.get("edit");
+  useEffect(() => {
+    if (!editId) return;
+    const state = location.state as { returnTo?: unknown } | null;
+    returnTo.current =
+      typeof state?.returnTo === "string" && state.returnTo.startsWith("/library/exercises/")
+        ? state.returnTo
+        : null;
+    setSearchParams({}, { replace: true, state: null });
+    // The param is cleared above, which re-runs this effect; guard on unmount instead.
+    apiClient
+      .getExerciseLibraryDetail(editId)
+      .then(({ item }) => {
+        if (!mounted.current) return;
+        if (item.ownership !== "trainer") {
+          setError("FitBud exercises can't be edited.");
+          return;
+        }
+        setForm({
+          id: item.id,
+          name: item.name,
+          instructions: item.instructions ?? "",
+          primaryMuscles: [...item.primaryMuscles],
+          secondaryMuscles: [...item.secondaryMuscles],
+          equipment: [...item.equipment],
+          difficulty: item.difficulty ?? "",
+        });
+      })
+      .catch((err: unknown) => {
+        if (mounted.current) setError(errorText(err, "Could not open this exercise."));
+      });
+    // location.state is read once per ?edit=; the param is cleared right after.
+  }, [editId]);
+
+  /** After Save or Cancel: back to the exercise page when Edit started there. */
+  function closeForm() {
+    setForm(null);
+    const back = returnTo.current;
+    returnTo.current = null;
+    if (back) navigate(back);
+  }
 
   const items = useMemo(
     () => page.items.filter((item) => matchesSource(item.ownership, source)),
@@ -377,49 +442,10 @@ function ExerciseLibrary({
         await apiClient.createExerciseLibraryItem(body);
         setMessage("Exercise created.");
       }
-      setForm(null);
       page.reload();
+      closeForm();
     } catch (err) {
       setError(errorText(err, "Could not save exercise."));
-    } finally {
-      setActing(false);
-    }
-  }
-
-  async function duplicate(item: ExerciseLibraryItem) {
-    setActing(true);
-    setError(null);
-    try {
-      await apiClient.createExerciseLibraryItem({
-        name: `${item.name} (mine)`,
-        instructions: item.instructions,
-        primaryMuscles: item.primaryMuscles,
-        secondaryMuscles: item.secondaryMuscles,
-        equipment: item.equipment,
-        difficulty: item.difficulty,
-      });
-      setMessage("Duplicated to mine.");
-      setDetail(null);
-      page.reload();
-    } catch (err) {
-      setError(errorText(err, "Could not duplicate."));
-    } finally {
-      setActing(false);
-    }
-  }
-
-  async function confirmArchive() {
-    if (!archiveTarget) return;
-    setActing(true);
-    setError(null);
-    try {
-      await apiClient.deleteExerciseLibraryItem(archiveTarget.id);
-      setArchiveTarget(null);
-      setDetail(null);
-      setMessage("Archived.");
-      page.reload();
-    } catch (err) {
-      setError(errorText(err, "Could not archive. It may be referenced."));
     } finally {
       setActing(false);
     }
@@ -554,19 +580,18 @@ function ExerciseLibrary({
                 {items.map((item) => (
                   <tr
                     key={item.id}
-                    className={detail?.id === item.id ? "is-selected" : undefined}
                     tabIndex={0}
-                    onClick={() => setDetail(item)}
+                    onClick={() => navigate(`/library/exercises/${item.id}`)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
-                        setDetail(item);
+                        navigate(`/library/exercises/${item.id}`);
                       }
                     }}
                   >
                     <td data-label="Exercise">
                       <div className="ui-cell-main">
-                        <LibraryThumb name={item.name} kind="exercise" />
+                        <LibraryThumb name={item.name} thumbnailUrl={item.thumbnailUrl ?? null} />
                         <div className="ui-t">
                           <b className="libraries-name">{item.name}</b>
                           <span className="libraries-sub">
@@ -616,111 +641,11 @@ function ExerciseLibrary({
         </section>
       </LibrariesChrome>
 
-      {detail ? (
-        <div
-          className="libraries-drawer-scrim"
-          role="presentation"
-          onClick={() => setDetail(null)}
-        >
-          <aside
-            className="libraries-drawer"
-            role="dialog"
-            aria-modal="true"
-            aria-label={detail.name}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="libraries-drawer-head">
-              <div>
-                <h2>{detail.name}</h2>
-                <div className="libraries-drawer-meta">
-                  <span
-                    className={
-                      detail.ownership === "trainer"
-                        ? "libraries-source-chip is-mine"
-                        : "libraries-source-chip"
-                    }
-                  >
-                    {sourceLabel(detail.ownership)}
-                  </span>
-                </div>
-              </div>
-              <Button variant="tertiary" onClick={() => setDetail(null)}>
-                Close
-              </Button>
-            </div>
-            <dl className="libraries-drawer-dl">
-              <div>
-                <dt>Primary muscles</dt>
-                <dd>{exerciseMuscle(detail)}</dd>
-              </div>
-              <div>
-                <dt>Equipment</dt>
-                <dd>{exerciseEquipment(detail)}</dd>
-              </div>
-              <div>
-                <dt>Difficulty</dt>
-                <dd>
-                  {detail.difficulty
-                    ? labelFor("exercise_difficulty", detail.difficulty)
-                    : "—"}
-                </dd>
-              </div>
-            </dl>
-            {detail.ownership === "global" ? (
-              <div className="libraries-drawer-note" role="note">
-                FitBud base exercises can&apos;t be edited. Make your own copy
-                to change it.
-              </div>
-            ) : null}
-            <div className="libraries-drawer-actions">
-              {detail.ownership === "global" ? (
-                <Button
-                  variant="primary"
-                  disabled={acting}
-                  onClick={() => void duplicate(detail)}
-                >
-                  Make my copy
-                </Button>
-              ) : (
-                <>
-                  <Button
-                    variant="primary"
-                    onClick={() => {
-                      setForm({
-                        id: detail.id,
-                        name: detail.name,
-                        instructions: detail.instructions ?? "",
-                        primaryMuscles: [...detail.primaryMuscles],
-                        secondaryMuscles: [...detail.secondaryMuscles],
-                        equipment: [...detail.equipment],
-                        difficulty: detail.difficulty ?? "",
-                      });
-                      setDetail(null);
-                    }}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    onClick={() => setArchiveTarget(detail)}
-                  >
-                    Archive
-                  </Button>
-                </>
-              )}
-              <Button variant="secondary" onClick={() => setDetail(null)}>
-                Close
-              </Button>
-            </div>
-          </aside>
-        </div>
-      ) : null}
-
       {form ? (
         <div
           className="modal-scrim"
           role="presentation"
-          onClick={() => setForm(null)}
+          onClick={closeForm}
         >
           <div
             className="modal-card library-drawer"
@@ -841,7 +766,7 @@ function ExerciseLibrary({
                 <Button
                   variant="tertiary"
                   type="button"
-                  onClick={() => setForm(null)}
+                  onClick={closeForm}
                 >
                   Cancel
                 </Button>
@@ -851,40 +776,6 @@ function ExerciseLibrary({
         </div>
       ) : null}
 
-      {archiveTarget ? (
-        <div
-          className="modal-scrim"
-          role="presentation"
-          onClick={() => setArchiveTarget(null)}
-        >
-          <dialog
-            open
-            className="modal-card"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2>Archive exercise?</h2>
-            <p>
-              Archive <em>{archiveTarget.name}</em>? Referenced items are
-              archived, not deleted.
-            </p>
-            <div className="button-row">
-              <Button
-                variant="destructive"
-                disabled={acting}
-                onClick={() => void confirmArchive()}
-              >
-                Archive
-              </Button>
-              <Button
-                variant="tertiary"
-                onClick={() => setArchiveTarget(null)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </dialog>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -1141,7 +1032,6 @@ function FoodLibrary({
                   >
                     <td data-label="Food">
                       <div className="ui-cell-main">
-                        <LibraryThumb name={item.name} kind="food" />
                         <div className="ui-t">
                           <b className="libraries-name">{item.name}</b>
                           <span className="libraries-sub">{foodCategory(item)}</span>

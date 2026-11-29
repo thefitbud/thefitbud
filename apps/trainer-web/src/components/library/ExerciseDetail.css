@@ -1,0 +1,376 @@
+/**
+ * Z14-52 exercise detail (page + builder panel). Tokens only; layout from the approved mock
+ * (Firoz, 28 Nov 2026): main column + 360 px rail, rail drops under at 1180, columns stack at 720.
+ */
+
+.exd-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.exd-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--s5);
+  align-items: start;
+}
+.exd-col {
+  display: grid;
+  gap: var(--s5);
+  min-width: 0;
+}
+
+.exd-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--e1);
+  padding: var(--s5);
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.exd-card h2 {
+  margin: 0;
+  font: var(--t-h2);
+  color: var(--ink);
+}
+.exd-card p {
+  margin: 0;
+  color: var(--ink2);
+  max-width: 68ch;
+}
+
+.exd-frames {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s3);
+}
+.exd-frames.is-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.exd-frames figure {
+  margin: 0;
+  display: grid;
+  gap: var(--s2);
+  min-width: 0;
+}
+.exd-img {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  aspect-ratio: 4 / 3;
+  position: relative;
+  overflow: hidden;
+}
+.exd-img img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.exd-frames figcaption {
+  font: var(--t-cap);
+  color: var(--ink3);
+}
+
+.exd-empty-draw {
+  background: #fff;
+  border: 1px dashed var(--line2);
+  border-radius: var(--r-ctl);
+  aspect-ratio: 16 / 7;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  color: var(--ink3);
+  font: var(--t-meta);
+  text-align: center;
+  padding: var(--s3);
+}
+.exd-empty-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.exd-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: exd-step;
+  display: grid;
+  gap: var(--s3);
+}
+.exd-steps li {
+  counter-increment: exd-step;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: var(--s3);
+  align-items: start;
+  color: var(--ink);
+}
+.exd-steps li::before {
+  content: counter(exd-step);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand-tint);
+  color: var(--ink);
+  font: 600 13px/28px Inter, system-ui, sans-serif;
+  text-align: center;
+}
+
+.exd-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s5);
+  align-items: start;
+}
+.exd-plain {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: var(--s2);
+  color: var(--ink);
+}
+.exd-plain li::marker {
+  color: var(--ink4);
+}
+
+.exd-facts {
+  margin: 0;
+  display: grid;
+  gap: var(--s3);
+}
+.exd-facts div {
+  display: grid;
+  gap: 2px;
+}
+.exd-facts dt {
+  font: var(--t-cap);
+  color: var(--ink3);
+}
+.exd-facts dd {
+  margin: 0;
+  color: var(--ink);
+}
+
+.exd-rel-group {
+  display: grid;
+  gap: 2px;
+}
+.exd-rel-group h3 {
+  margin: var(--s1) 0 0;
+  font: var(--t-h3);
+  color: var(--ink2);
+}
+.exd-rel-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: calc(100% + 16px);
+  min-height: 44px;
+  margin: 0 -8px;
+  padding: 2px var(--s2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink);
+  font: var(--t-body);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.exd-rel-row:hover {
+  background: var(--row-hover);
+}
+.exd-rel-row:focus-visible {
+  outline: none;
+  background: var(--row-hover);
+  box-shadow: var(--focus);
+}
+.exd-rel-row .lib-thumb {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--r-sm);
+}
+.exd-rel-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.exd-chev {
+  margin-left: auto;
+  flex: none;
+  color: var(--ink4);
+}
+
+/* ---------- page ---------- */
+
+.exd-page {
+  display: grid;
+  gap: var(--s5);
+  min-width: 0;
+}
+.exd-crumb {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--t-meta);
+  color: var(--ink3);
+}
+.exd-crumb a {
+  color: var(--ink3);
+  text-decoration: none;
+}
+.exd-crumb a:hover {
+  color: var(--ink);
+}
+.exd-crumb [aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.exd-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  width: max-content;
+  color: var(--ink2);
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: var(--r-sm);
+}
+.exd-back:hover {
+  color: var(--ink);
+}
+.exd-back:focus-visible,
+.exd-crumb a:focus-visible,
+.exd-open-full:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+.exd-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--s4);
+}
+.exd-head h1 {
+  margin: 0 0 var(--s2);
+  font: var(--t-title);
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.exd-actions {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+.exd-note {
+  margin: 0;
+  font: var(--t-body);
+  color: var(--ink-2);
+}
+.exd-missing {
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+}
+.exd-missing p {
+  margin: 0;
+  font: var(--t-h2);
+}
+
+.exd-loading {
+  display: grid;
+  gap: var(--s4);
+}
+
+/* ---------- builder panel ---------- */
+
+.exd-body.is-panel {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+.exd-body.is-panel .exd-col {
+  gap: var(--s4);
+}
+.exd-body.is-panel .exd-two {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+.exd-panel-head {
+  display: grid;
+  gap: var(--s2);
+  margin-bottom: var(--s4);
+}
+.exd-open-full {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--s2);
+  color: var(--coach-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  border-radius: var(--r-sm);
+}
+
+/* Info button on a builder library row: its own 44 px target beside the row's add button. */
+.builder .builder-library-row {
+  position: relative;
+}
+.builder .builder-library-info {
+  position: absolute;
+  top: 50%;
+  right: var(--s1);
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink3);
+  cursor: pointer;
+}
+.builder .builder-library-info:hover {
+  background: var(--row-hover);
+  color: var(--ink);
+}
+.builder .builder-library-info:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  color: var(--ink);
+}
+/* The add button used to sit at the right edge on hover; move it left of the info button. */
+.builder .builder-library-row .builder-library-add {
+  right: 52px;
+}
+.builder .builder-library-row .builder-library-card {
+  padding-right: 92px;
+}
+
+@media (max-width: 1180px) {
+  .exd-body.is-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .exd-two,
+  .exd-frames {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
