@@ -413,14 +413,19 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Cache the AVD
-        uses: actions/cache@v6
+      # The AVD is cached pristine: restored here, saved right after "Create the AVD
+      # snapshot" below, never at the end of the job. actions/cache's post-job save stored
+      # the AVD after the gate had signed in on it (keyboard history, autofill, app data),
+      # and the next run's trainee sign-in then failed to keep the typed email (PR #623,
+      # run 46261686894). -v2 drops every AVD cached that way.
+      - name: Restore the AVD
+        uses: actions/cache/restore@v6
         id: avd-cache
         with:
           path: |
             ~/.android/avd/*
             ~/.android/adb*
-          key: avd-device-gate-api${{ env.DEVICE_ANDROID_API }}-${{ runner.os }}
+          key: avd-device-gate-v2-api${{ env.DEVICE_ANDROID_API }}-${{ runner.os }}
 
       # Retries a corrupt system-image download before emulator-runner needs it (Z5-5).
       - name: Install the emulator system image
@@ -440,6 +445,15 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: echo "AVD created"
+
+      - name: Save the pristine AVD
+        if: ${{ steps.avd-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-device-gate-v2-api${{ env.DEVICE_ANDROID_API }}-${{ runner.os }}
 
       - name: Device gate (Android emulator)
         uses: reactivecircus/android-emulator-runner@v2

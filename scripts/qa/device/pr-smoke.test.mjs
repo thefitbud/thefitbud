@@ -237,6 +237,18 @@ test("pr-scope CLI: --event push writes a launch-only scope, --print-range print
   assert.throws(() => prScopeMain(["--event", "schedule", "--changed", path.join(dir, "changed.txt")]), /--event must be/);
 });
 
+test("device.yml caches the AVD pristine: restore, create, save — never a post-job save after the gate", () => {
+  const yml = fs.readFileSync(path.join(repo, ".github/workflows/device.yml"), "utf8");
+  const restore = yml.indexOf("- name: Restore the AVD");
+  const create = yml.indexOf("- name: Create the AVD snapshot");
+  const save = yml.indexOf("- name: Save the pristine AVD");
+  const gate = yml.indexOf("- name: Device gate (Android emulator)");
+  assert.ok(restore > 0 && restore < create && create < save && save < gate, "restore → create → save → gate");
+  assert.match(yml.slice(restore, create), /uses: actions\/cache\/restore@/);
+  assert.match(yml.slice(save, gate), /uses: actions\/cache\/save@[\s\S]*key: avd-device-gate-v2-/);
+  assert.doesNotMatch(yml, /uses: actions\/cache@\S+\n\s+id: avd-cache/, "no restore-and-save-at-job-end cache for the AVD");
+});
+
 // ---------- outcome table ----------
 
 const JUNIT = (cases) =>
