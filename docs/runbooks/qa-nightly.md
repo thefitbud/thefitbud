@@ -214,3 +214,5 @@ Re-run once: `gh run rerun <id> --failed`, or trigger by hand as above. A re-run
 - **The FitBud UI bot** runs the morning routine (IST): fetches the latest `qa.yml` run's `qa-report`, reads `summary.json`, compares screenshots with their frames, and reports to Firoz: pass/fail per suite, crashes first, contract failures, visual mismatches with both images, proposed bug tasks. It files and posts nothing without Firoz's approval.
 - **Firoz** decides visual mismatches, owns the staging secrets, the Worker deploy and the first manual run.
 - **Coding agents** own the suites' code. A crash or contract failure becomes a task spec in the next batch.
+
+See also: [`mobile-bug-and-release.md`](mobile-bug-and-release.md) for the mobile bug intake template, the regression rule and the release-candidate checklist.
