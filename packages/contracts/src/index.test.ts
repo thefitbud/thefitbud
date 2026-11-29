@@ -49,9 +49,12 @@ describe("contracts", () => {
     expect(
       healthResponseSchema.parse({ status: "ok", service: "fitbud-api", release: "c6f8a6c" }).release,
     ).toBe("c6f8a6c");
-    expect(() =>
-      healthResponseSchema.parse({ status: "ok", service: "fitbud-api", release: "not a sha" }),
-    ).toThrow();
+    // An API deployed before `release` existed, or a value in another format, reads as
+    // null: the mobile reachability probe parses /health and must not fail on it.
+    expect(healthResponseSchema.parse({ status: "ok", service: "fitbud-api" }).release).toBeNull();
+    expect(
+      healthResponseSchema.parse({ status: "ok", service: "fitbud-api", release: "not a sha" }).release,
+    ).toBeNull();
   });
 
   it("rejects unknown roles", () => {

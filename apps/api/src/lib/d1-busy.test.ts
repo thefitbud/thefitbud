@@ -11,6 +11,12 @@ describe("isD1ImportBusyError", () => {
     expect(isD1ImportBusyError(new Error("Failed query: select 1", { cause: new Error(BUSY) }))).toBe(true);
   });
 
+  it("never reads the refusal from Drizzle's wrapper, whose params can carry user text", () => {
+    const userText = `Failed query: insert into trainer_notes (body) values (?)\nparams: ${BUSY}`;
+    expect(isD1ImportBusyError(new Error(userText, { cause: new Error("D1_ERROR: UNIQUE constraint failed") }))).toBe(false);
+    expect(isD1ImportBusyText(userText)).toBe(false);
+  });
+
   it("does not match other D1 errors, non-errors or a cause cycle", () => {
     expect(isD1ImportBusyError(new Error("D1_ERROR: UNIQUE constraint failed: users.email"))).toBe(false);
     expect(isD1ImportBusyError(undefined)).toBe(false);

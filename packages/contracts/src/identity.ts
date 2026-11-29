@@ -45,10 +45,16 @@ export const healthResponseSchema = z.object({
    * var), or `null` when the deploy passed none (local dev, tests). The nightly QA run
    * records it, so a report says which API commit it tested.
    */
+  // Tolerant on read: the mobile reachability probe parses /health, so an API deployed
+  // before this field existed (no `release`), or a value in another format, must read
+  // as `null`, never fail the probe and leave the app thinking it is offline.
   release: z
     .string()
     .regex(/^[0-9a-f]{7,40}$/)
-    .nullable(),
+    .nullable()
+    .optional()
+    .catch(null)
+    .transform((value) => value ?? null),
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 

@@ -16,12 +16,24 @@ export const D1_IMPORT_BUSY_MESSAGE = "Currently processing a long-running impor
 /** Seconds a client should wait before retrying. A QA seed import takes about a minute. */
 export const D1_IMPORT_BUSY_RETRY_AFTER_SECONDS = 30;
 
+/**
+ * True when a message is D1's own refusal. Drizzle's wrapper message
+ * (`Failed query: <sql>\nparams: <values>`) carries the bound values, which can be user
+ * text, so it never counts: the refusal is read from D1's error in the `cause` chain.
+ */
+function isRefusalMessage(message: unknown): boolean {
+  return (
+    typeof message === "string" &&
+    !message.startsWith("Failed query:") &&
+    message.includes(D1_IMPORT_BUSY_MESSAGE)
+  );
+}
+
 /** True when the error, or any error in its `cause` chain, is D1's import-busy refusal. */
 export function isD1ImportBusyError(error: unknown): boolean {
   let current: unknown = error;
   for (let depth = 0; depth < 6 && current != null; depth += 1) {
-    const message = (current as { message?: unknown }).message;
-    if (typeof message === "string" && message.includes(D1_IMPORT_BUSY_MESSAGE)) return true;
+    if (isRefusalMessage((current as { message?: unknown }).message)) return true;
     current = (current as { cause?: unknown }).cause;
   }
   return false;
@@ -29,5 +41,5 @@ export function isD1ImportBusyError(error: unknown): boolean {
 
 /** True when a Sentry exception value is the import-busy refusal. */
 export function isD1ImportBusyText(value: unknown): boolean {
-  return typeof value === "string" && value.includes(D1_IMPORT_BUSY_MESSAGE);
+  return isRefusalMessage(value);
 }
