@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 10EC1136-8BBB-491A-8046-E3B5DBA18266" tests="1" failures="0" time="154.042" timestamp="2026-11-30T03:42:54">
+    <testcase id="Journey F11 part 2 (trainer), Rahul opens this run's check-in and replies" name="Journey F11 part 2 (trainer), Rahul opens this run's check-in and replies" classname="Journey F11 part 2 (trainer), Rahul opens this run's check-in and replies" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F11-2-trainer-reviews.yaml" time="153.941" timestamp="2026-11-30T03:42:54" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f11, trainer"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

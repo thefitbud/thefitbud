@@ -1,0 +1,92 @@
+{
+  "result": "mean screenshot luminance: light 0.916 (16), dark — (0)",
+  "light": 0.916,
+  "dark": null,
+  "count": {
+    "light": 16,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "journey-F01-reopened-light-android.png",
+      "theme": "light",
+      "luma": 0.939
+    },
+    {
+      "file": "journey-F01-waiting-light-android.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "journey-F10-offline-relaunch-light-android.png",
+      "theme": "light",
+      "luma": 0.947
+    },
+    {
+      "file": "journey-F10-sent-light-android.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "journey-F10-waiting-light-android.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "journey-F11-inbox-light-android.png",
+      "theme": "light",
+      "luma": 0.966
+    },
+    {
+      "file": "journey-F11-progress-reviewed-light-android.png",
+      "theme": "light",
+      "luma": 0.916
+    },
+    {
+      "file": "journey-F11-review-light-android.png",
+      "theme": "light",
+      "luma": 0.916
+    },
+    {
+      "file": "journey-F11-trainee-reviewed-light-android.png",
+      "theme": "light",
+      "luma": 0.91
+    },
+    {
+      "file": "journey-F11-trainer-review-light-android.png",
+      "theme": "light",
+      "luma": 0.935
+    },
+    {
+      "file": "launch-trainer-attention-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-004-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-035-assertCondition-Today_s_workout.This_wee-light-android.png",
+      "theme": "light",
+      "luma": 0.806
+    }
+  ],
+  "w03DarkTooBright": []
+}

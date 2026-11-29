@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 10EC1136-8BBB-491A-8046-E3B5DBA18266" tests="1" failures="1" time="203.636" timestamp="2026-11-30T03:26:30">
+    <testcase id="Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review" name="Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review" classname="Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F01-intake.yaml" time="203.536" timestamp="2026-11-30T03:26:30" status="ERROR">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f01, trainee"/>
+      </properties>
+      <failure>Assertion is false: ".* is building your plan" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
