@@ -14,7 +14,8 @@
         "loggableWorkoutsPerTrainee": 1,
         "workoutAssignmentsTodayMax": 1,
         "clientsFirstTrainer": 2,
-        "clientsSecondTrainer": 1
+        "clientsSecondTrainer": 1,
+        "loggableMealsOnTrack": 1
       },
       "accounts": [
         {
@@ -40,6 +41,11 @@
             "localDate": "2026-09-05",
             "workoutName": "Push (repeat)",
             "isToday": false
+          },
+          "loggableMeal": {
+            "assignmentId": "d2c07d2d-275c-41b7-bb61-345b4be9ba08",
+            "localDate": "2026-11-01",
+            "mealName": "Dinner"
           },
           "today": {
             "workoutName": "Upper body A",
@@ -103,10 +109,10 @@
           "signIn": "otp_only",
           "relationshipId": "2a737b7f-780d-4ce7-9fa6-8938e4e24f67",
           "loggableWorkout": {
-            "assignmentId": "81e4afda-2ad9-4720-8977-907f4028b9bf",
-            "localDate": "2026-09-28",
-            "workoutName": "Full Body A",
-            "isToday": false
+            "assignmentId": "1e4c1f50-93d2-4f44-ade9-744caad01dcc",
+            "localDate": "2026-11-02",
+            "workoutName": "Upper body A",
+            "isToday": true
           },
           "today": {
             "workoutName": "Upper body A",
@@ -117,7 +123,7 @@
               "Dinner"
             ],
             "loggedMealCount": 1,
-            "openExceptionCount": 1,
+            "openExceptionCount": 2,
             "pendingCheckinId": "8b5ddbcb-ca81-4968-8027-41f9a301682b",
             "startableCheckinId": null
           }
@@ -148,16 +154,16 @@
         "plan_versions": 7,
         "checkins": 46,
         "checkin_reviews": 41,
-        "measurements": 169,
-        "workout_assignments": 179,
+        "measurements": 171,
+        "workout_assignments": 190,
         "workout_executions": 155,
-        "exercise_executions": 542,
-        "set_executions": 1697,
-        "meal_assignments": 1455,
-        "meal_compliance": 1271,
-        "exceptions": 188,
+        "exercise_executions": 551,
+        "set_executions": 1724,
+        "meal_assignments": 1527,
+        "meal_compliance": 1270,
+        "exceptions": 189,
         "exception_actions": 86,
-        "trainer_notes": 17,
+        "trainer_notes": 15,
         "coach_asks": 12,
         "notifications": 24,
         "trainee_custom_foods": 1
@@ -175,7 +181,8 @@
         "loggableWorkoutsPerTrainee": 1,
         "workoutAssignmentsTodayMax": 1,
         "clientsFirstTrainer": 2,
-        "clientsSecondTrainer": 0
+        "clientsSecondTrainer": 0,
+        "loggableMealsOnTrack": 0
       },
       "accounts": [
         {
@@ -272,15 +279,15 @@
         "checkins": 36,
         "checkin_reviews": 33,
         "measurements": 142,
-        "workout_assignments": 140,
+        "workout_assignments": 146,
         "workout_executions": 120,
         "exercise_executions": 457,
         "set_executions": 1448,
-        "meal_assignments": 1143,
+        "meal_assignments": 1191,
         "meal_compliance": 1005,
         "exceptions": 149,
         "exception_actions": 70,
-        "trainer_notes": 14,
+        "trainer_notes": 12,
         "coach_asks": 10,
         "notifications": 19
       }
@@ -297,7 +304,8 @@
         "loggableWorkoutsPerTrainee": 1,
         "workoutAssignmentsTodayMax": 1,
         "clientsFirstTrainer": 2,
-        "clientsSecondTrainer": 0
+        "clientsSecondTrainer": 0,
+        "loggableMealsOnTrack": 0
       },
       "accounts": [
         {
@@ -394,15 +402,15 @@
         "checkins": 36,
         "checkin_reviews": 33,
         "measurements": 142,
-        "workout_assignments": 140,
+        "workout_assignments": 146,
         "workout_executions": 120,
         "exercise_executions": 457,
         "set_executions": 1448,
-        "meal_assignments": 1143,
+        "meal_assignments": 1191,
         "meal_compliance": 1005,
         "exceptions": 149,
         "exception_actions": 70,
-        "trainer_notes": 14,
+        "trainer_notes": 12,
         "coach_asks": 10,
         "notifications": 19
       }
@@ -419,7 +427,8 @@
         "loggableWorkoutsPerTrainee": 1,
         "workoutAssignmentsTodayMax": 1,
         "clientsFirstTrainer": 2,
-        "clientsSecondTrainer": 0
+        "clientsSecondTrainer": 0,
+        "loggableMealsOnTrack": 0
       },
       "accounts": [
         {
@@ -516,15 +525,15 @@
         "checkins": 36,
         "checkin_reviews": 33,
         "measurements": 142,
-        "workout_assignments": 140,
+        "workout_assignments": 146,
         "workout_executions": 120,
         "exercise_executions": 457,
         "set_executions": 1448,
-        "meal_assignments": 1143,
+        "meal_assignments": 1191,
         "meal_compliance": 1005,
         "exceptions": 149,
         "exception_actions": 70,
-        "trainer_notes": 14,
+        "trainer_notes": 12,
         "coach_asks": 10,
         "notifications": 19
       }

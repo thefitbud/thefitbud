@@ -516,6 +516,7 @@ libraryRoutes.get(
       c,
       exerciseLibraryDetailResponseSchema.parse({
         item: exerciseWithMedia(row, media.get(row.id)),
+        description: row.description?.trim() || null,
         steps: textsOf("step"),
         cues: textsOf("cue"),
         mistakes: textsOf("mistake"),

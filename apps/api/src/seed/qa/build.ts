@@ -112,6 +112,12 @@ export type QaAccountExpectation = {
     /** True when `localDate` is the reference date. */
     isToday: boolean;
   };
+  /** The meal behind `guarantees.loggableMealsOnTrack` (on-track client, `api` suite only). */
+  loggableMeal?: {
+    assignmentId: string;
+    localDate: string;
+    mealName: string;
+  };
 };
 
 export type QaExpectations = {
@@ -146,6 +152,15 @@ export type QaExpectations = {
      */
     clientsFirstTrainer: number;
     clientsSecondTrainer: number;
+    /**
+     * Meals the on-track client can confirm at any hour of the reference date: unlogged,
+     * scheduled, photo-free, on a day before it, so the window opened before the day
+     * began. The nightly starts anywhere between about 06:00 and 10:30 IST, before any
+     * unlogged meal of the day opens, so without this the api suite's meal round trip
+     * had nothing it could honestly confirm (runs 46100181130, 46211388010). Only the
+     * `api` suite logs a meal through the API; every other suite guarantees 0.
+     */
+    loggableMealsOnTrack: number;
   };
   accounts: QaAccountExpectation[];
   /** Rows the seed inserts per table, for the reset + reseed round trip. */
@@ -304,6 +319,7 @@ export const QA_GUARANTEES: QaExpectations["guarantees"] = {
   workoutAssignmentsTodayMax: 1,
   clientsFirstTrainer: 2,
   clientsSecondTrainer: 1,
+  loggableMealsOnTrack: 1,
 };
 
 /**
@@ -315,6 +331,7 @@ export function qaGuarantees(suite: QaSuite = QA_DEFAULT_SUITE): QaExpectations[
   return {
     ...QA_GUARANTEES,
     clientsSecondTrainer: hasSecondTrainer ? QA_GUARANTEES.clientsSecondTrainer : 0,
+    loggableMealsOnTrack: suite === "api" ? QA_GUARANTEES.loggableMealsOnTrack : 0,
   };
 }
 
@@ -577,6 +594,78 @@ function makeOneCheckinDueOnReferenceDate(input: {
   chosen.created_at = startsAt;
   chosen.updated_at = startsAt;
   return String(chosen.id);
+}
+
+/** An optional meal locks on a past day (`canLog`: optional_past_day); only a required one stays loggable. */
+function mealIsRequired(row: Row): boolean {
+  try {
+    const prescription = JSON.parse(String(row.meal_prescription_json ?? "{}")) as { required?: unknown };
+    return prescription.required !== false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Leaves the on-track client's most recent meal before the reference date unlogged, so
+ * there is always one meal whose window opened before the day began
+ * (`guarantees.loggableMealsOnTrack`). The demo persona logs every past meal, so this
+ * removes that one meal's compliance, and every owned row that points at that
+ * compliance (photos, comments, edits), exactly as if it had never been logged. A
+ * required meal whose window has opened stays loggable (on time before its window ends,
+ * "logged late" after). Once its window ends, the staging cron raises an overdue-meal
+ * exception for this client, as it would for any trainee; no api smoke test reads the
+ * on-track client's exceptions.
+ * Returns the demo assignment id.
+ */
+function leaveOneMealBeforeReferenceDateUnlogged(input: {
+  owned: Map<string, Row[]>;
+  relationshipId: string;
+  referenceDate: string;
+}): string {
+  const { owned, relationshipId, referenceDate } = input;
+  const meals = (owned.get("meal_assignments") ?? [])
+    .filter(
+      (row) =>
+        row.coaching_relationship_id === relationshipId &&
+        row.schedule_status === "scheduled" &&
+        row.superseded_at === null &&
+        Number(row.photo_required ?? 0) === 0 &&
+        mealIsRequired(row) &&
+        String(row.local_date) < referenceDate,
+    )
+    .sort((a, b) =>
+      `${String(a.window_starts_at)}|${String(a.id)}`.localeCompare(
+        `${String(b.window_starts_at)}|${String(b.id)}`,
+      ),
+    );
+  const chosen = meals.at(-1);
+  if (!chosen) {
+    throw new Error(
+      `QA seed: the on-track client has no photo-free scheduled meal before ${referenceDate} to leave unlogged`,
+    );
+  }
+  const chosenId = String(chosen.id);
+  const compliance = owned.get("meal_compliance") ?? [];
+  const removedIds = new Set(
+    compliance.filter((row) => String(row.assignment_id) === chosenId).map((row) => String(row.id)),
+  );
+  owned.set(
+    "meal_compliance",
+    compliance.filter((row) => String(row.assignment_id) !== chosenId),
+  );
+  if (removedIds.size > 0) {
+    for (const [table, rows] of owned) {
+      if (table === "meal_compliance") continue;
+      owned.set(
+        table,
+        rows.filter(
+          (row) => !Object.values(row).some((value) => typeof value === "string" && removedIds.has(value)),
+        ),
+      );
+    }
+  }
+  return chosenId;
 }
 
 /** old id → QA id, for every row the suite's QA world owns plus its QA accounts. */
@@ -913,6 +1002,7 @@ function buildExpectations(input: {
   rowCounts: Record<string, number>;
   pendingCheckinId: string;
   startableCheckinId: string;
+  loggableMealId: string | null;
 }): QaExpectations {
   const { owned, referenceDate, rowCounts } = input;
   const relationshipByTrainee = new Map<string, string>();
@@ -1073,10 +1163,32 @@ function buildExpectations(input: {
         throw new Error("QA seed: the due check-in is not the one the build moved onto today");
       }
     }
+    let loggableMeal: QaAccountExpectation["loggableMeal"];
+    if (account.key === "ontrack" && guarantees.loggableMealsOnTrack > 0) {
+      const meal = (owned.get("meal_assignments") ?? []).find(
+        (row) => String(row.id) === input.loggableMealId,
+      );
+      if (
+        !meal ||
+        meal.coaching_relationship_id !== relationshipId ||
+        loggedMealIds.has(String(meal.id)) ||
+        String(meal.local_date) >= localDate
+      ) {
+        throw new Error(
+          `QA seed: ${account.email} has no unlogged meal before ${localDate} (guarantee loggableMealsOnTrack)`,
+        );
+      }
+      loggableMeal = {
+        assignmentId: String(meal.id),
+        localDate: String(meal.local_date),
+        mealName: String(meal.meal_name),
+      };
+    }
     return {
       ...base,
       relationshipId,
       loggableWorkout,
+      ...(loggableMeal ? { loggableMeal } : {}),
       today: {
         workoutName: workouts[0] ? String(workouts[0].workout_day_name) : null,
         mealNames: meals.map((row) => String(row.meal_name)),
@@ -1162,6 +1274,22 @@ async function buildSuiteSeed(input: {
     timezone: timezoneOf(sqlite, slippingDemoUserId),
   });
 
+  let loggableDemoMealId: string | null = null;
+  if (qaGuarantees(suite).loggableMealsOnTrack > 0) {
+    const ontrackDemoUserId = demoUuid("user", qaAccount("ontrack", suite).demoEmail);
+    const ontrackRelationship = (owned.get("coaching_relationships") ?? []).find(
+      (row) => row.trainee_user_id === ontrackDemoUserId,
+    );
+    if (!ontrackRelationship) {
+      throw new Error("QA seed: no relationship found for the on-track persona");
+    }
+    loggableDemoMealId = leaveOneMealBeforeReferenceDateUnlogged({
+      owned,
+      relationshipId: String(ontrackRelationship.id),
+      referenceDate: input.referenceDate,
+    });
+  }
+
   const idMap = buildIdMap(owned, suite);
   rewriteRows(owned, {
     suite,
@@ -1184,6 +1312,7 @@ async function buildSuiteSeed(input: {
     rowCounts,
     pendingCheckinId: idMap.get(pendingDemoCheckinId) ?? pendingDemoCheckinId,
     startableCheckinId: idMap.get(dueDemoCheckinId) ?? dueDemoCheckinId,
+    loggableMealId: loggableDemoMealId ? (idMap.get(loggableDemoMealId) ?? loggableDemoMealId) : null,
   });
   await yieldToEventLoop();
   verifyAgainstDemoWorld(sqlite, sql, rowCounts, suite);
