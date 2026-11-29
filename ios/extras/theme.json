@@ -1,0 +1,32 @@
+{
+  "result": "mean screenshot luminance: light 0.934 (4), dark — (0)",
+  "light": 0.934,
+  "dark": null,
+  "count": {
+    "light": 4,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "journey-F10-offline-relaunch-light-ios.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "journey-F10-sent-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "journey-F10-waiting-light-ios.png",
+      "theme": "light",
+      "luma": 0.937
+    },
+    {
+      "file": "step-068-assertCondition-_J_WELLBEING-light-ios.png",
+      "theme": "light",
+      "luma": 0.908
+    }
+  ],
+  "w03DarkTooBright": []
+}
