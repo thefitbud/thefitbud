@@ -73,9 +73,11 @@ tags:
     when:
       platform: iOS
     commands:
-      # The sheet's own affordance: the scrim behind it carries accessibilityLabel
-      # "Dismiss sheet" (BottomSheet.tsx).
-      - tapOn: "Dismiss sheet"
+      # The scrim behind the sheet ("Dismiss sheet", BottomSheet.tsx) is full-screen,
+      # so a tap on the element lands at its centre, which the sheet covers (device
+      # run 46285789278: the sheet stayed open). Tap the dimmed area above the sheet.
+      - tapOn:
+          point: "50%,12%"
 - extendedWaitUntil:
     notVisible: "Resolve.*"
     timeout: 10000
