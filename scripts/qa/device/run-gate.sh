@@ -385,6 +385,12 @@ for theme in $THEMES; do
       device_log "theme $theme: $(basename "$flow")$([ "$offline" = 1 ] && echo " (offline)") exited $s"
       if [ -n "$jid" ]; then
         node "$JOURNEY_JS" record --journey "$jid" --dir "$dir" --flow "$rel" --exit "$s" || true
+        if [ "$s" -ne 0 ]; then
+          # The local API's side of a failed journey flow, in the job log (cloud sessions
+          # cannot download the artifact that holds api.log): its error lines.
+          echo "--- journey $jid: local API errors (last 30, logs/api.log) ---"
+          grep -E '(GET|POST|PUT|PATCH|DELETE) [^ ]+ 5[0-9][0-9]|[Ee]rror' "$DEVICE_RESULTS/logs/api.log" 2>/dev/null | tail -n 30 || true
+        fi
         if [ "$s" -ne 0 ]; then j_failed="$j_failed$jid "; fi
         if [ "$jlast" = 1 ]; then
           # The server's state, read through the API as the trainer and as the client. Its
