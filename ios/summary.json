@@ -1,0 +1,276 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 4 of 7 flows failed"
+  ],
+  "flows": [
+    "flows/auth/role-select.yaml",
+    "flows/trainee/checkin.yaml",
+    "flows/trainee/meal-log.yaml",
+    "flows/trainee/progress.yaml",
+    "flows/trainee/settings.yaml",
+    "flows/trainee/today.yaml",
+    "flows/trainee/workout-log.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 7,
+      "passed": 3,
+      "failed": 4,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Role select is skipped for single-role accounts",
+          "message": "Assertion is false: \".*reviewed your check-in.*\" is not visible"
+        },
+        {
+          "flow": "Trainee Progress",
+          "message": "Assertion is false: \".*reviewed your check-in.*\" is not visible"
+        },
+        {
+          "flow": "Trainee settings and sign out",
+          "message": "Assertion is false: \".*reviewed your check-in.*\" is not visible"
+        },
+        {
+          "flow": "Trainee Today",
+          "message": "Assertion is false: \".*reviewed your check-in.*\" is not visible"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 130 s",
+      "mode": "cache-hit",
+      "seconds": 130,
+      "cacheKey": "device-native-ios-abdb59c18c16b96c847173464ad6a3b249c091b4"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.883 (39), dark — (0)",
+      "light": 0.883,
+      "dark": null,
+      "count": {
+        "light": 39,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "auth-role-select__trainer-skip-light-ios.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "diag-banner-0s-light-ios.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "diag-banner-6s-light-ios.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "step-004-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.808
+        },
+        {
+          "file": "step-026-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-027-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "step-027-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.965
+        },
+        {
+          "file": "step-028-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-029-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-030-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.808
+        },
+        {
+          "file": "step-031-assertCondition-reviewed_your_check-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.808
+        },
+        {
+          "file": "step-031-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "step-034-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "step-036-assertCondition-DIAG_NEVER-light-ios.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "step-037-assertCondition-DIAG_NEVER-light-ios.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "step-038-assertCondition-reviewed_your_check-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "step-076-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-078-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-081-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "step-084-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "step-086-assertCondition-DIAG_NEVER-light-ios.png",
+          "theme": "light",
+          "luma": 0.808
+        },
+        {
+          "file": "step-088-assertCondition-reviewed_your_check-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.807
+        },
+        {
+          "file": "step-179-scrollUntilVisible-Eaten_as_planned-light-ios.png",
+          "theme": "light",
+          "luma": 0.944
+        },
+        {
+          "file": "trainee-checkin__after-send-light-ios.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "trainee-checkin__card-light-ios.png",
+          "theme": "light",
+          "luma": 0.917
+        },
+        {
+          "file": "trainee-checkin__form-light-ios.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "trainee-checkin__review-light-ios.png",
+          "theme": "light",
+          "luma": 0.909
+        },
+        {
+          "file": "trainee-checkin__sent-light-ios.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "trainee-meal-log__ate-out-light-ios.png",
+          "theme": "light",
+          "luma": 0.933
+        },
+        {
+          "file": "trainee-meal-log__diet-light-ios.png",
+          "theme": "light",
+          "luma": 0.908
+        },
+        {
+          "file": "trainee-meal-log__food-search-light-ios.png",
+          "theme": "light",
+          "luma": 0.965
+        },
+        {
+          "file": "trainee-meal-log__loggable-meal-light-ios.png",
+          "theme": "light",
+          "luma": 0.911
+        },
+        {
+          "file": "trainee-meal-log__logged-light-ios.png",
+          "theme": "light",
+          "luma": 0.895
+        },
+        {
+          "file": "trainee-meal-log__portion-light-ios.png",
+          "theme": "light",
+          "luma": 0.931
+        },
+        {
+          "file": "trainee-meal-log__something-different-light-ios.png",
+          "theme": "light",
+          "luma": 0.752
+        },
+        {
+          "file": "trainee-workout-log__active-light-ios.png",
+          "theme": "light",
+          "luma": 0.958
+        },
+        {
+          "file": "trainee-workout-log__rest-light-ios.png",
+          "theme": "light",
+          "luma": 0.906
+        },
+        {
+          "file": "trainee-workout-log__summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.897
+        },
+        {
+          "file": "trainee-workout-log__workout-tab-light-ios.png",
+          "theme": "light",
+          "luma": 0.915
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
