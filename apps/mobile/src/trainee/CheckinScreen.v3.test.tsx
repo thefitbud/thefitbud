@@ -4,7 +4,7 @@
  * four 1-5 ratings. DOM-shaped harness (react-native-web + happy-dom): proves
  * copy, labels and values, not layout; the visual check is the authority there.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkinFormVersionSchema,
   checkinSchema,
@@ -195,5 +195,70 @@ describe("CheckinScreen measurements", () => {
       .mock.calls.map(([, op]) => op as unknown as { operation: string; payload: { body: { answers: unknown } } })
       .find((op) => op.operation === "checkin.submit");
     expect(submit?.payload.body.answers).toEqual({ fieldAnswers: { waist: 93.5, energy: 4 } });
+  });
+});
+
+describe("a send the server refuses (TR-14e)", () => {
+  afterEach(() => {
+    vi.mocked(enqueueAndPush).mockImplementation(async () => ({}) as Awaited<ReturnType<typeof enqueueAndPush>>);
+    api.getCheckin.mockImplementation(async () => checkin);
+  });
+
+  /**
+   * The real shape: enqueueAndPush never throws for a refusal; the push's
+   * verdict for this row comes back in `results` (sync route → per-item status).
+   */
+  function refuseSubmit(code: string, message: string) {
+    vi.mocked(enqueueAndPush).mockImplementation(async (_sync, op) => {
+      const operation = (op as { operation: string }).operation;
+      if (operation !== "checkin.submit") return {} as Awaited<ReturnType<typeof enqueueAndPush>>;
+      return {
+        results: [{ mutationId: "m-1", recordId: checkin.id, status: "rejected", error: { code, message } }],
+      } as unknown as Awaited<ReturnType<typeof enqueueAndPush>>;
+    });
+  }
+
+  async function fillAndSend() {
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    const waist = await screen.findByLabelText("Waist, cm");
+    fireEvent.change(waist, { target: { value: "93.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Energy 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send to Rahul" }));
+  }
+
+  it("keeps the form open when the server refuses the answers, and never says Sent", async () => {
+    refuseSubmit("CHECKIN_ANSWERS_INCOMPLETE", "Answer the required questions before sending.");
+    await fillAndSend();
+    expect(await screen.findByText(/Answer the required questions|Couldn.t|check-in/i)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send to Rahul" })).toBeTruthy();
+    expect(screen.queryByText(/Sent to/)).toBeNull();
+  });
+
+  it("shows the done step when the server says it already holds this check-in", async () => {
+    refuseSubmit("CHECKIN_NOT_SUBMITTABLE", "This check-in is not open for submission yet, or was already submitted.");
+    vi.mocked(enqueueAndPush).mockClear();
+    // The pre-send read still says draft; after the refusal the server says submitted
+    // (an earlier offline send of this check-in went out in the same drain).
+    api.getCheckin.mockImplementation(async () => {
+      const sent = vi
+        .mocked(enqueueAndPush)
+        .mock.calls.some(([, op]) => (op as { operation: string }).operation === "checkin.submit");
+      return sent
+        ? checkinSchema.parse({ ...checkin, recordStatus: "submitted", submittedAt: "2026-10-23T06:00:00.000Z", status: "submitted", recordVersion: 1 })
+        : checkin;
+    });
+    await fillAndSend();
+    expect(await screen.findByText(/Sent to/)).toBeTruthy();
+    expect(screen.queryByText(/not open for submission/)).toBeNull();
+  });
+
+  it("keeps the refusal on screen when the server says the check-in is still not submitted", async () => {
+    refuseSubmit("CHECKIN_NOT_SUBMITTABLE", "This check-in is not open for submission yet, or was already submitted.");
+    await fillAndSend();
+    expect(await screen.findByRole("button", { name: "Send to Rahul" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(/Sent to/)).toBeNull());
   });
 });

@@ -27,8 +27,10 @@ next to it. The branches that exist today:
 
 | Where | Why |
 |---|---|
-| `flows/trainer/attention.yaml` | dismissing the review sheet: `pressKey: back` on Android, the sheet's own "Dismiss sheet" scrim on iOS, which has no hardware back key |
+| `flows/trainer/attention.yaml` | dismissing the review sheet: `pressKey: back` on Android, a tap on the "Dismiss sheet" scrim above the sheet (a point, the scrim's centre is under the sheet) on iOS, which has no hardware back key |
 | `common/sign-in-password.yaml` | Android waits for the email and password fields to report `focused` and reads the typed email back by testID `sign-in-identifier` (the first keystrokes after a cold launch could miss the field, #633); iOS reports no `focused` for these fields and Maestro reads an iOS field's label, so iOS asserts the visible text instead |
+| `flows/trainee/settings.yaml` | opening Privacy under Account: the row's hint "What your coach can see" on Android (More's footer "Privacy" link is still in the tree under the page), the row's own label "Privacy" on iOS (the row is one element there, its hint is not exposed) |
+| `common/sign-in-code-request.yaml` (as `common/sign-in-password.yaml`, #633) | the email field: wait for `focused: true` and read the typed value back on Android only (iOS reports neither; the lost keystrokes were Android-only) |
 | `session-persists.yaml` step 3 | "back on the root screen leaves the app" is Android-only behaviour; iOS has no equivalent, so the step is skipped there and step 2 (kill and relaunch) carries the platform-independent half |
 
 ## Layout
@@ -40,7 +42,10 @@ next to it. The branches that exist today:
     assert-no-crash.yaml        QT4: red-box / error-screen assertions
     sign-in-password.yaml       sign in with email + password
     sign-in-code-request.yaml   up to the empty code field
-    sign-in-code.yaml           sign in with the staging login code
+    sign-in-code.yaml           sign in with the staging login code (v3: six boxes,
+                                the sixth digit submits); in the device gate the code
+                                comes from the local dev mail sink (dev-mail-code.js)
+    wait-signed-in-home.yaml    the signed-in home settled, either role (v3 markers)
   flows/
     auth/      sign-in-code, sign-in-password, role-select
     trainee/   today, workout-log, meal-log, checkin, progress, settings
@@ -136,10 +141,18 @@ Names only here. Values never go in a flow, a PR, a log or a chat.
 | `QA_PASSWORD` | GitHub secret `FITBUD_QA_PASSWORD` | the password sign-in |
 | `QA_TODAY_WORKOUT_NAME` (optional) | `suites.<suite>.accounts[key=ontrack].today.workoutName` in the run's `apps/api/.qa-seed/<suite>/expectations.json` (`<suite>` is `android` or `ios`); leave unset or empty on a rest day | `trainee/today.yaml` |
 | `QA_TODAY_MEAL_NAME` (optional) | `suites.<suite>.accounts[key=ontrack].today.mealNames[0]`, same file | `trainee/today.yaml` |
+| `QA_DEV_MAIL_URL` (device gate only) | set by `scripts/qa/device/run-gate.sh` to the local API's `/dev/mail`; never set on staging | `common/sign-in-code.yaml`, `auth/sign-in-code.yaml` |
 
-The QA display names (`QA Aarav`, `QA Rohan`) are set as defaults in the header of
-the trainer flows; the runner may override them with `QA_ONTRACK_NAME` and
-`QA_SLIPPING_NAME`. Emails, names and ids come from the **committed**
+The QA display names (`QA Aarav`, `QA Rohan`) are the defaults the trainer flows
+apply with an `evalScript` at their start; the runner may override them with
+`QA_ONTRACK_NAME` and `QA_SLIPPING_NAME` (a flow-level `env:` default would win over
+the runner's `-e`, so the defaults are not in the flow header). `QA_CHECKIN_EMAIL` /
+`QA_CHECKIN_NAME` (device gate only) point `trainee/checkin.yaml` and
+`trainer/checkin-review.yaml` at another client; unset, they use the slipping one.
+`QA_MEAL_EMAIL` (device gate only) points `trainee/meal-log.yaml` at the demo slipping
+client, whose overdue dinner is unlogged; on staging the QA seed leaves QA Aarav one
+unlogged meal before the reference date (`guarantees.loggableMealsOnTrack`), which the
+flow logs late when no meal of today is open. Emails, names and ids come from the **committed**
 `expectations.json`, under `suites.android` or `suites.ios` (D-W5-14). The
 top-level `.accounts` array is a copy of `suites.android.accounts`, kept because
 `scripts/qa/run-maestro.sh` and `run-maestro-ios.sh` read `.accounts[]`. The

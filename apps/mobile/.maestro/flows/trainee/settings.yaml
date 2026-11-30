@@ -8,6 +8,12 @@ tags:
 # then sign out. Changes nothing but the session.
 #
 # Env from the runner: QA_ONTRACK_EMAIL, QA_PASSWORD.
+#
+# v3 More (TR-20a, Z12-49; trainee/MoreScreen.tsx): the profile card's label is
+# "Profile. <name>. <line>" (so "Profile.*", not "Profile"), Profile opens as an
+# edit sheet with Cancel (TR-20b), and Privacy moved under Account > Your data
+# (TR-20c; the footer's "Privacy" link is the Privacy Policy document). Same path
+# as flows/v3/F15-settings-account.yaml, which the device gate keeps current.
 - launchApp:
     clearState: true
     clearKeychain: true
@@ -17,61 +23,98 @@ tags:
     file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_ONTRACK_EMAIL}
+- runFlow: ../../common/wait-trainee-today-ready.yaml
 
-- tapOn: "More"
+- tapOn:
+    id: "tab-more"
 - extendedWaitUntil:
-    notVisible: "Loading…"
+    visible: "Coached by .*"
     timeout: 30000
 - assertVisible: "Reminders"
+- assertVisible: "Account"
 - takeScreenshot: trainee-settings__more
 - runFlow: ../../common/assert-no-crash.yaml
 
 # Profile.
-- tapOn: "Profile"
+- tapOn: "Profile.*"
+# The sheet's own line, not the "Date of birth" field label (iOS folds that label
+# into the field's element; device run 46257872437).
 - extendedWaitUntil:
-    visible: "Your account details\\."
+    visible: "Goals and targets are set by .*"
     timeout: 10000
 - takeScreenshot: trainee-settings__profile
 - runFlow: ../../common/assert-no-crash.yaml
-- tapOn: "Back"
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    visible: "Coached by .*"
+    timeout: 10000
 
 # Reminders (notifications).
-- extendedWaitUntil:
-    visible: "Reminders"
-    timeout: 10000
 - tapOn: "Reminders"
 - extendedWaitUntil:
-    visible: "You choose when FitBud reminds you\\."
-    timeout: 10000
+    visible: "REMIND ME ABOUT"
+    timeout: 20000
+- assertVisible: "Quiet hours"
 - takeScreenshot: trainee-settings__reminders
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Coached by .*"
+    timeout: 10000
 
-# Privacy.
-- scrollUntilVisible:
-    element: "Privacy"
+# Privacy, under Account.
+- tapOn: "Account"
+- extendedWaitUntil:
+    visible: "SIGN-IN"
     timeout: 20000
-- tapOn: "Privacy"
+# Android: the row's hint, not "Privacy": More's footer link (under this page on
+# Android) also has the text "Privacy" and opens the policy document instead.
+# iOS: the row is one element labelled "Privacy", the hint is not exposed (device run
+# 46264612220).
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: "What your coach can see"
+          timeout: 20000
+      - tapOn: "What your coach can see"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: "Privacy"
+          timeout: 20000
+      - tapOn: "Privacy"
 - extendedWaitUntil:
     visible: "How FitBud handles your data\\."
     timeout: 10000
 - takeScreenshot: trainee-settings__privacy
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Back"
+- extendedWaitUntil:
+    visible: "SIGN-IN"
+    timeout: 10000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Coached by .*"
+    timeout: 10000
 
 # Sign out. A confirmation sheet only appears when logs have not been sent.
 - scrollUntilVisible:
     element: "Sign out"
+    direction: DOWN
     timeout: 20000
 - tapOn: "Sign out"
 - runFlow:
     when:
-      visible: "Sign out anyway\\?"
+      visible: "Sign out anyway"
     commands:
       - tapOn: "Sign out anyway"
 - extendedWaitUntil:
     visible: "Sign in with a code instead"
     timeout: 20000
-- assertNotVisible: "Today's workout"
+- assertNotVisible: "Coached by .*"
 - takeScreenshot: trainee-settings__signed-out
 - runFlow: ../../common/assert-no-crash.yaml

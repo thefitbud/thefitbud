@@ -302,13 +302,20 @@ describe("per-suite QA seeds (D-W5-14)", () => {
       );
     }
     expect(seeds.api.expectations.guarantees.clientsSecondTrainer).toBe(1);
-    // Only the api suite confirms a meal through the API at whatever hour the nightly
-    // starts; the app suites keep the demo persona's every past meal logged.
+    // The api suite confirms a meal through the API and the mobile suites log one late
+    // in the app, at whatever hour the nightly starts; the web suite logs no meal and
+    // keeps the demo persona's every past meal logged.
     expect(seeds.api.expectations.guarantees.loggableMealsOnTrack).toBe(1);
+    expect(seeds.web.expectations.guarantees.loggableMealsOnTrack).toBe(0);
+    expect(seeds.web.expectations.accounts.some((account) => account.loggableMeal)).toBe(false);
+    for (const suite of ["android", "ios"] as const) {
+      expect(seeds[suite].expectations.guarantees.loggableMealsOnTrack).toBe(1);
+      const meal = seeds[suite].expectations.accounts.find((a) => a.key === "ontrack")!.loggableMeal;
+      expect(meal, `${suite}: the on-track client's loggable meal`).toBeTruthy();
+      expect(meal!.localDate < REFERENCE_DATE).toBe(true);
+    }
     for (const suite of APP_SUITES) {
       expect(seeds[suite].expectations.guarantees.clientsSecondTrainer).toBe(0);
-      expect(seeds[suite].expectations.guarantees.loggableMealsOnTrack).toBe(0);
-      expect(seeds[suite].expectations.accounts.some((account) => account.loggableMeal)).toBe(false);
       // What the app suites drive: a slipping client with a check-in to start and one
       // waiting for review, and an on-track client with a meal already logged today.
       const slipping = seeds[suite].expectations.accounts.find((a) => a.key === "slipping")!;

@@ -878,6 +878,7 @@ function CheckinScreenInner({
           });
           const retryMsg = messageFromSyncResults(retry.results, coach);
           if (retryMsg) {
+            setOffline(false);
             setError(retryMsg);
             return;
           }
@@ -895,8 +896,34 @@ function CheckinScreenInner({
           // fall through
         }
       }
+      // Submit answers an already-submitted check-in with CHECKIN_NOT_SUBMITTABLE.
+      // That happens when an earlier send of this check-in (an offline one
+      // waiting in the outbox) went out in the same drain: the server holds it,
+      // so ask the server rather than show an error beside a Send button.
+      const notSubmittable = results.some(
+        (item) =>
+          item.recordId === checkin.id &&
+          item.status === "rejected" &&
+          item.error?.code === "CHECKIN_NOT_SUBMITTABLE",
+      );
+      if (notSubmittable) {
+        try {
+          const fresh = await api.getCheckin(checkin.id);
+          if (fresh.recordStatus === "submitted" || fresh.status === "reviewed") {
+            recordVersionRef.current = fresh.recordVersion;
+            setRecordVersion(fresh.recordVersion);
+            setStep("done");
+            setOffline(false);
+            return;
+          }
+        } catch {
+          // Could not ask: fall through to the server's refusal message.
+        }
+      }
       const syncMsg = messageFromSyncResults(results, coach);
       if (syncMsg) {
+        // A server verdict: whatever an earlier draft save said, this is online.
+        setOffline(false);
         setError(syncMsg);
         return;
       }
@@ -918,9 +945,12 @@ function CheckinScreenInner({
     } catch (err) {
       reportError("checkin.submit", err);
       if (err instanceof ApiClientError) {
-        // The API's own curated message, never a guess about the cause.
+        // Defensive: enqueueAndPush reports a refusal in `results`, not by
+        // throwing. If an API error ever reaches here, the form stays open with
+        // the API's own message: never "Sent" for a check-in the server did not
+        // accept (TR-14e).
+        setOffline(false);
         setError(userFacingMessage(err));
-        setStep("done");
       } else if (isNetworkFailure(err)) {
         setOffline(true);
         setStep("done");

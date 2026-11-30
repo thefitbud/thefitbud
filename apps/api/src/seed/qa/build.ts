@@ -112,7 +112,7 @@ export type QaAccountExpectation = {
     /** True when `localDate` is the reference date. */
     isToday: boolean;
   };
-  /** The meal behind `guarantees.loggableMealsOnTrack` (on-track client, `api` suite only). */
+  /** The meal behind `guarantees.loggableMealsOnTrack` (on-track client; `api`, `android` and `ios` suites). */
   loggableMeal?: {
     assignmentId: string;
     localDate: string;
@@ -322,6 +322,9 @@ export const QA_GUARANTEES: QaExpectations["guarantees"] = {
   loggableMealsOnTrack: 1,
 };
 
+/** Suites whose on-track client keeps one unlogged meal before the reference date. */
+const LOGGABLE_MEAL_SUITES: ReadonlySet<QaSuite> = new Set<QaSuite>(["api", "android", "ios"]);
+
 /**
  * One suite's guarantees: {@link QA_GUARANTEES} (the `api` suite's) with no second
  * trainer's client for a suite that has no second trainer (D-W5-14).
@@ -331,7 +334,10 @@ export function qaGuarantees(suite: QaSuite = QA_DEFAULT_SUITE): QaExpectations[
   return {
     ...QA_GUARANTEES,
     clientsSecondTrainer: hasSecondTrainer ? QA_GUARANTEES.clientsSecondTrainer : 0,
-    loggableMealsOnTrack: suite === "api" ? QA_GUARANTEES.loggableMealsOnTrack : 0,
+    // The api suite confirms it through the API; the mobile suites log it late in the
+    // app (trainee/meal-log.yaml), whatever hour the nightly starts. The web suite does
+    // not log meals.
+    loggableMealsOnTrack: LOGGABLE_MEAL_SUITES.has(suite) ? QA_GUARANTEES.loggableMealsOnTrack : 0,
   };
 }
 
@@ -615,7 +621,8 @@ function mealIsRequired(row: Row): boolean {
  * required meal whose window has opened stays loggable (on time before its window ends,
  * "logged late" after). Once its window ends, the staging cron raises an overdue-meal
  * exception for this client, as it would for any trainee; no api smoke test reads the
- * on-track client's exceptions.
+ * on-track client's exceptions, and the mobile suites' trainer flows read only the
+ * slipping client's.
  * Returns the demo assignment id.
  */
 function leaveOneMealBeforeReferenceDateUnlogged(input: {

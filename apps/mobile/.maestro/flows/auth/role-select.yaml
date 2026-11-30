@@ -25,13 +25,15 @@ tags:
     file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_TRAINER_EMAIL}
-- assertVisible: "Needs you"
+- runFlow: ../../common/wait-attention-loaded.yaml
 - assertNotVisible: "Choose mode"
 - assertNotVisible: "Roles on this account"
 - takeScreenshot: auth-role-select__trainer-skip
 - runFlow: ../../common/assert-no-crash.yaml
 
-# Trainee: straight to Today.
+# Trainee: straight to Today. v3 Today has no visible "Today's workout" heading (the
+# hidden one reads "Today's workout: rest day" on a rest day and is missing from the
+# Android tree), so the proof is the plan-gated summary chip (TodaySummaryCard.tsx).
 - launchApp:
     clearState: true
     clearKeychain: true
@@ -41,7 +43,10 @@ tags:
     file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_ONTRACK_EMAIL}
-- assertVisible: "Today's workout"
+- runFlow: ../../common/wait-trainee-today-ready.yaml
+- extendedWaitUntil:
+    visible: "Workout: rest day|Workout [0-9]+ of [0-9]+.*"
+    timeout: 60000
 - assertNotVisible: "Choose mode"
 - assertNotVisible: "Roles on this account"
 - takeScreenshot: auth-role-select__trainee-skip
