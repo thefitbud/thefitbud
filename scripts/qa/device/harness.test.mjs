@@ -398,7 +398,8 @@ test("every flow types the sign-in email through common/enter-email.yaml, never 
     assert.doesNotMatch(src, /you@example\.com or 9876543210/, `${rel} taps the email placeholder`);
     assert.doesNotMatch(src, /tapOn: "Your password"/, `${rel} taps the password placeholder`);
     if (rel !== "common/enter-email.yaml") {
-      assert.doesNotMatch(src, /id: "sign-in-identifier"\n(?:\s+.*\n)*?\s*- inputText/, `${rel} types into the email field itself`);
+      // Only the helper focuses the email field, so only the helper types into it.
+      assert.doesNotMatch(src, /tapOn:\n\s+id: "sign-in-identifier"/, `${rel} taps the email field itself; call common/enter-email.yaml`);
     }
     if (/file: (?:\.\.\/\.\.\/common\/)?enter-email\.yaml/.test(src)) callers++;
   }
