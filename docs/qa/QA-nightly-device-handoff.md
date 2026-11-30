@@ -21,6 +21,27 @@ Owner actions agents can't do (deploys, secrets, store builds, repo settings) ar
 | 4 | Bug and release procedure | **Done** | #628, #634 merged |
 | — | Product bug: Android 16 hardware back closes the app | **Open PR, device proof pending** | #636 open |
 
+## Every PR from this work
+
+| PR | Branch | What it is for | State |
+|---|---|---|---|
+| [#622](https://github.com/thefitbud/thefitbud/pull/622) | `claude/qa-web-staging-specs` | M1: trainer-web staging Playwright specs follow the v3 shell (exception review, private notes, Settings) | Merged |
+| [#623](https://github.com/thefitbud/thefitbud/pull/623) | `claude/qa-device-pr-smoke` | M2: `device.yml` runs the native launch smoke automatically on mobile PRs and on pushes to main; scope, report and journey mapping | Merged |
+| [#625](https://github.com/thefitbud/thefitbud/pull/625) | `claude/qa-api-d1-busy-version` | M1: API answers a D1 import-busy refusal with 503 DATABASE_BUSY (cherry-picks #453); `/health` reports the deployed commit (`release`) | Merged |
+| [#626](https://github.com/thefitbud/thefitbud/pull/626) | `claude/qa-mobile-nightly-flows` | M1: nightly Maestro flows (auth, trainee, trainer) rewritten for the v3 app; meal-log really logs; seed guarantee extended to android/ios | Merged |
+| [#627](https://github.com/thefitbud/thefitbud/pull/627) | `claude/youthful-darwin-wjml5i` | M1: suites wait for the last seed import (cherry-picks #454); queue-ios self-read retry and one queue order; meal-confirm seed guarantee; report records tested versions | Merged |
+| [#628](https://github.com/thefitbud/thefitbud/pull/628) | `claude/qa-mobile-bug-release-procedure` | M4: `docs/runbooks/mobile-bug-and-release.md` (intake template, regression rule, 10 backfilled bugs, RC checklist) | Merged |
+| [#632](https://github.com/thefitbud/thefitbud/pull/632) | `claude/qa-device-journeys` | M3: F10 offline, F01 intake and weekly check-in journeys with isolated fixtures, API verifier, expected-vs-executed summary | **Open**, review fix round partly done |
+| [#633](https://github.com/thefitbud/thefitbud/pull/633) | `claude/qa-android-signin-flake` | M2 reliability: Android password sign-in types the email reliably (testID `sign-in-identifier`, focus wait, read-back) | Merged |
+| [#634](https://github.com/thefitbud/thefitbud/pull/634) | `claude/qa-runbook-links` | M4: links the procedure from `qa-nightly.md` and `device-gate.md` | Merged |
+| [#635](https://github.com/thefitbud/thefitbud/pull/635) | `claude/qa-checkin-refused-not-sent` | Product bug: an already-accepted check-in reads as sent, not as an error beside Send | Merged |
+| [#636](https://github.com/thefitbud/thefitbud/pull/636) | `claude/android16-back-handler` | Product bug: Android 16 hardware back closes the app (predictive back opt-out) | **Open**, device runs pending, not reviewed |
+| [#637](https://github.com/thefitbud/thefitbud/pull/637) | `claude/qa-launch-smoke-any-hour` | M2 reliability: launch smoke passes after midnight IST (Workout chip, banner testID; seed IST-day test) | **Open**, not reviewed |
+| [#638](https://github.com/thefitbud/thefitbud/pull/638) | `claude/qa-handoff-summary` | This handoff page | Merged with this page |
+| [#453](https://github.com/thefitbud/thefitbud/pull/453), [#454](https://github.com/thefitbud/thefitbud/pull/454) | `fix/d1-import-busy-503`, `fix/qa-seed-before-suites` | Earlier unmerged hotfixes (17 Nov), reused by cherry-pick into #625 and #627 | Open, superseded: owner to close |
+
+Not from this work, but merged by other sessions while it ran and relevant to it: #630 (flaky mobile render tests) and #629 (Z14-55, e2e images settled before counting).
+
 ## 1. Nightly fix: merged
 
 **What broke** (evidence from nightly runs [46211388010](https://github.com/thefitbud/thefitbud/actions/runs/46211388010), commit c6f8a6c, and [46100181130](https://github.com/thefitbud/thefitbud/actions/runs/46100181130), commit 6d0267d; every nightly since at least 19 Nov failed). There were several independent causes, not one shared one:
