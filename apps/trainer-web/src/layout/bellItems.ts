@@ -1,5 +1,6 @@
 import type { Notification } from "@fitbud/contracts";
 import { trainerNotificationCopy } from "@fitbud/core";
+import type { BellItem } from "../components/NotificationPopover";
 
 /**
  * Z14-16 (D-W14-23 b, g): the web bell rows for clients' meal-log changes.
@@ -11,7 +12,7 @@ export function logEditBellItems(
   notifications: readonly Notification[],
   names: ReadonlyMap<string, string>,
   today: string,
-): Array<{ id: string; title: string; href: string }> {
+): BellItem[] {
   return notifications
     .filter(
       (row) =>
@@ -27,13 +28,17 @@ export function logEditBellItems(
       const rel = row.coachingRelationshipId!;
       const query = new URLSearchParams({ date: edit.mealDate });
       if (edit.action === "edited") query.set("entry", edit.entryId);
+      const copy = trainerNotificationCopy(
+        "trainer_client_log_edited",
+        names.get(rel) ?? row.clientDisplayName,
+        { logEdit: edit, today },
+      );
       return {
         id: `log-${row.id}`,
-        title: trainerNotificationCopy(
-          "trainer_client_log_edited",
-          names.get(rel) ?? row.clientDisplayName,
-          { logEdit: edit, today },
-        ).title,
+        kind: "log" as const,
+        title: copy.title,
+        body: copy.body,
+        at: row.createdAt,
         href: `/clients/${rel}/activity?${query.toString()}`,
       };
     });

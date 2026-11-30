@@ -45,6 +45,8 @@ import { useAuth } from "../auth/AuthProvider";
 import { useConfig } from "../lib/config";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
+import { NotificationPopover, type BellItem } from "../components/NotificationPopover";
+import "../components/NotificationPopover.css";
 import { LogoLockup } from "../components/ui/LogoLockup";
 import {
   getShellClientTitle,
@@ -237,9 +239,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [paletteLoading, setPaletteLoading] = useState(false);
   const [paletteIndex, setPaletteIndex] = useState(0);
   const [bellOpen, setBellOpen] = useState(false);
-  const [bellItems, setBellItems] = useState<
-    Array<{ id: string; title: string; href: string }>
-  >([]);
+  const [bellItems, setBellItems] = useState<BellItem[]>([]);
+  const bellBtnRef = useRef<HTMLButtonElement>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [acctOpen, setAcctOpen] = useState(false);
@@ -282,6 +283,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     setNavOpen(false);
     setAcctOpen(false);
+    setBellOpen(false);
   }, [location.pathname]);
 
   useEffect(() => {
@@ -433,26 +435,34 @@ export function AppShell({ children }: { children: ReactNode }) {
             names.set(client.relationshipId, client.traineeDisplayName);
           }
         }
-        const items: Array<{ id: string; title: string; href: string }> = [];
+        const items: BellItem[] = [];
         for (const ask of asks.items.slice(0, 5)) {
+          const copy = trainerNotificationCopy(
+            "trainer_ask_coach",
+            names.get(ask.relationshipId),
+          );
           items.push({
             id: `ask-${ask.id}`,
-            title: trainerNotificationCopy(
-              "trainer_ask_coach",
-              names.get(ask.relationshipId),
-            ).title,
+            kind: "ask",
+            title: copy.title,
+            body: copy.body,
+            at: (ask as { createdAt?: string }).createdAt ?? null,
             href: `/?ask=${ask.id}`,
           });
         }
         for (const row of inbox.items
           .filter((i) => i.checkin.status === "submitted")
           .slice(0, 5)) {
+          const copy = trainerNotificationCopy(
+            "trainer_checkin_submitted",
+            names.get(row.coachingRelationshipId) ?? row.traineeDisplayName,
+          );
           items.push({
             id: `ci-${row.checkin.id}`,
-            title: trainerNotificationCopy(
-              "trainer_checkin_submitted",
-              names.get(row.coachingRelationshipId) ?? row.traineeDisplayName,
-            ).title,
+            kind: "checkin",
+            title: copy.title,
+            body: copy.body,
+            at: row.checkin.submittedAt ?? row.checkin.createdAt,
             href: `/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}`,
           });
         }
@@ -572,6 +582,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const helpHref = supportMailto("TW-03", supportEmail);
+  // TWF-1 item 3 (D-TWF1-3): the Clients page has its own search bar.
+  const onClients = location.pathname === "/clients";
   const onLibrary =
     location.pathname.startsWith("/templates/libraries") || location.pathname.startsWith("/library/");
   const onTemplates = location.pathname.startsWith("/templates") && !onLibrary;
@@ -790,19 +802,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Menu size={22} strokeWidth={1.75} aria-hidden />
           </button>
           <div className="shell-crumb">{crumb}</div>
-          <button
-            type="button"
-            className="shell-search"
-            onClick={() => openPalette()}
-            aria-label="Search clients ⌘K"
-          >
-            <Search size={16} strokeWidth={1.75} aria-hidden />
-            <span>Search clients</span>
-            <kbd className="shell-kbd">⌘K</kbd>
-          </button>
+          {onClients ? null : (
+            <button
+              type="button"
+              className="shell-search"
+              onClick={() => openPalette()}
+              aria-label="Search clients"
+            >
+              <Search size={16} strokeWidth={1.75} aria-hidden />
+              <span>Search clients</span>
+            </button>
+          )}
           <div className="shell-bell-wrap">
             <button
               type="button"
+              ref={bellBtnRef}
               className="shell-bell"
               aria-label="Notifications"
               aria-expanded={bellOpen}
@@ -814,27 +828,11 @@ export function AppShell({ children }: { children: ReactNode }) {
               ) : null}
             </button>
             {bellOpen ? (
-              <div className="shell-bell-popover" role="dialog" aria-label="Notifications">
-                {bellItems.length === 0 ? (
-                  <p className="muted">No new notifications</p>
-                ) : (
-                  <ul>
-                    {bellItems.map((item) => (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setBellOpen(false);
-                            navigate(item.href);
-                          }}
-                        >
-                          {item.title}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+              <NotificationPopover
+                items={bellItems}
+                anchorRef={bellBtnRef}
+                onClose={() => setBellOpen(false)}
+              />
             ) : null}
           </div>
         </header>
