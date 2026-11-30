@@ -2,6 +2,7 @@ const { execFileSync } = require("node:child_process");
 const { withAppBuildGradle, withXcodeProject } = require("expo/config-plugins");
 const withLiveActivity = require("./plugins/withLiveActivity");
 const withMailtoQueries = require("./plugins/withMailtoQueries");
+const withPredictiveBackDisabled = require("./plugins/withPredictiveBackDisabled");
 
 /**
  * Sentry org and project Firoz created (manual-steps step 15, 1 Nov 2026).
@@ -311,6 +312,8 @@ function createExpoConfig({ config }) {
   );
   // Android mailto package-visibility query (Z10-26); iOS uses LSApplicationQueriesSchemes above.
   next = withMailtoQueries(next);
+  // Android 16 + targetSdk 36: keep hardware back reaching BackHandler (D-W14-24).
+  next = withPredictiveBackDisabled(next);
   // Production keeps the Sentry upload. Every other variant bakes it off.
   if (variantKey !== "production") next = withSentryUploadDisabled(next);
   return next;

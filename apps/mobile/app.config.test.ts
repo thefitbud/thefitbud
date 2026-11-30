@@ -252,6 +252,24 @@ describe("app.config.js variants", () => {
     );
     expect(mailto).toBe(true);
   });
+
+  it.each(["development", "staging", "production"])(
+    "%s: opts out of predictive back so hardware back reaches BackHandler on Android 16 (D-W14-24)",
+    async (variant) => {
+      const config = configFor(variant);
+      const result = await runMod(config, "android", "manifest", {
+        manifest: {
+          $: { "xmlns:android": "http://schemas.android.com/apk/res/android" },
+          application: [{ $: { "android:name": ".MainApplication" } }],
+        },
+      });
+      const manifest = (result.modResults as {
+        manifest: { application: { $: Record<string, string> }[] };
+      }).manifest;
+      expect(manifest.application[0].$["android:enableOnBackInvokedCallback"]).toBe("false");
+      expect(manifest.application[0].$["android:name"]).toBe(".MainApplication");
+    },
+  );
 });
 
 /** Runs one plugin's mod the way prebuild would, on a minimal starting value. */
