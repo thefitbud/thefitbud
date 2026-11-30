@@ -15,6 +15,7 @@ import {
   SafeAreaView,
   StatusBar,
   StyleSheet,
+  Text,
   View,
   type GestureResponderEvent,
 } from "react-native";
@@ -153,7 +154,27 @@ function BannerLayer({ queue, banner }: { queue: NoticeQueue; banner: BannerItem
     [queue, drag],
   );
 
-  if (!shown) return null;
+  const [, force] = useState(0);
+  const enterVal = useRef(0);
+  useEffect(() => {
+    const sub = enter.addListener(({ value }) => {
+      enterVal.current = value;
+    });
+    const t = setInterval(() => force((n) => n + 1), 500);
+    return () => {
+      enter.removeListener(sub);
+      clearInterval(t);
+    };
+  }, [enter]);
+  const diag = (
+    <Text
+      key="diag"
+      style={{ position: "absolute", top: 120, left: 4, fontSize: 10, color: "red", backgroundColor: "white" }}
+    >
+      {`DIAG ${(queue as unknown as { debugState: () => string }).debugState()} shown=${shown?.id ?? "-"} snap=${banner?.id ?? "-"} enter=${enterVal.current.toFixed(2)} t=${Date.now() % 100000}`}
+    </Text>
+  );
+  if (!shown) return <View pointerEvents="none" style={styles.layer}>{diag}</View>;
   const id = shown.id;
   const translateY = Animated.add(
     drag,
@@ -184,6 +205,7 @@ function BannerLayer({ queue, banner }: { queue: NoticeQueue; banner: BannerItem
           </Animated.View>
         </View>
       </SafeAreaView>
+      {diag}
     </View>
   );
 }

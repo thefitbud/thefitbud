@@ -359,6 +359,9 @@ export function createNoticeQueue(options: { now?: () => number } = {}) {
     touchEnd,
     reset,
     getScreen: () => screen,
+    /** TEMP diagnostic (banner on iOS). */
+    debugState: () =>
+      `q=${banners.current?.id ?? "-"} held=${banners.held} left=${banners.current ? Math.round(banners.deadline - now()) : 0} timer=${banners.timer ? 1 : 0} wait=${banners.waiting.length} seen=${seenKeys.size} ep=${epoch} scr=${screen ?? "-"}`,
     /** Changes on every `reset()` (sign-out, user or role switch). */
     getEpoch: () => epoch,
     getSnapshot: () => snapshot,
