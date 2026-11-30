@@ -16,4 +16,5 @@ Every QA report lives here, so cloud agents can read it. The old `/workspace/qa/
 | [QA-BT5.md](QA-BT5.md) | BT5 beta dress-rehearsal checklist (runs in W13) | Checklist (not yet run) | 4 Nov 2026 |
 | [QA-Z6-2c.md](QA-Z6-2c.md) | Z6-2c check-in screens send and show only real answers; web Configure pins the default global form | PARTIAL by design (answers match; layout gaps are out of scope) | 7 Nov 2026 |
 | [Z12-41/README.md](Z12-41/README.md) | Z12-41 offline sync: root cause of finding 2, checks, Expo-web grades | PASS on behaviour (device run 43718038556 green on iOS and Android, light and dark); TR-19a and TR-19b graded CLOSE, with two approved departures; TR-19b not run on a device | 15 Nov 2026 |
+| [QA-nightly-device-handoff.md](QA-nightly-device-handoff.md) | QA nightly fix, device smoke on mobile PRs, F10/F01/check-in journeys, bug and release procedure: status and next steps | Handoff (M1 code merged; staging not yet re-verified; #632, #636, #637 open) | 30 Nov 2026 |
 | (add rows as reports land) | | | |
