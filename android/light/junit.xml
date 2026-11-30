@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="4" failures="2" time="299.179" timestamp="2026-11-30T01:55:45">
+    <testcase id="Launch smoke, trainee Today loads" name="Launch smoke, trainee Today loads" classname="Launch smoke, trainee Today loads" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/launch/1-trainee-today.yaml" time="94.353" timestamp="2026-11-30T01:55:45" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, launch, trainee"/>
+      </properties>
+    </testcase>
+    <testcase id="Launch smoke, trainer Attention loads" name="Launch smoke, trainer Attention loads" classname="Launch smoke, trainer Attention loads" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/launch/2-trainer-attention.yaml" time="59.338" timestamp="2026-11-30T01:57:19" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, launch, trainer"/>
+      </properties>
+    </testcase>
+    <testcase id="F30 Trainer back on both platforms (Z14-18)" name="F30 Trainer back on both platforms (Z14-18)" classname="F30 Trainer back on both platforms (Z14-18)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F30-trainer-back.yaml" time="68.84" timestamp="2026-11-30T01:58:18" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainer, z14-18"/>
+      </properties>
+      <failure>Assertion is false: id: attention-screen is visible</failure>
+    </testcase>
+    <testcase id="F31 Trainee back on both platforms (Z14-25)" name="F31 Trainee back on both platforms (Z14-25)" classname="F31 Trainee back on both platforms (Z14-25)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F31-trainee-back.yaml" time="76.59" timestamp="2026-11-30T01:59:27" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z14-25"/>
+      </properties>
+      <failure>Assertion is false: id: trainee-today is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

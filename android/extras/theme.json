@@ -1,0 +1,67 @@
+{
+  "result": "mean screenshot luminance: light 0.701 (11), dark — (0)",
+  "light": 0.701,
+  "dark": null,
+  "count": {
+    "light": 11,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "launch-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.815
+    },
+    {
+      "file": "launch-trainer-attention-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-033-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.815
+    },
+    {
+      "file": "step-034-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "step-045-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.327
+    },
+    {
+      "file": "step-046-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.327
+    },
+    {
+      "file": "step-047-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.327
+    },
+    {
+      "file": "step-048-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.327
+    }
+  ],
+  "w03DarkTooBright": []
+}
