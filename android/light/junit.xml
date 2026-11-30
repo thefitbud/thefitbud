@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="2" failures="2" time="242.575" timestamp="2026-11-30T06:46:07">
+    <testcase id="Z12-29 delete account from Privacy, archived notice, sign in again, reactivate" name="Z12-29 delete account from Privacy, archived notice, sign in again, reactivate" classname="Z12-29 delete account from Privacy, archived notice, sign in again, reactivate" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-29/1-delete-and-reactivate.yaml" time="126.785" timestamp="2026-11-30T06:46:07" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-29"/>
+      </properties>
+      <failure>Assertion is false: "How FitBud handles your data\." is visible</failure>
+    </testcase>
+    <testcase id="Z12-36 trainee Today (TR-06a) and Diet (TR-07a)" name="Z12-36 trainee Today (TR-06a) and Diet (TR-07a)" classname="Z12-36 trainee Today (TR-06a) and Diet (TR-07a)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-36/2-trainee-today-diet.yaml" time="115.66" timestamp="2026-11-30T06:48:14" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-36"/>
+      </properties>
+      <failure>Assertion is false: "Something different" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

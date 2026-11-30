@@ -1,0 +1,116 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 2 of 2 flows failed"
+  ],
+  "flows": [
+    "device/z12-29/1-delete-and-reactivate.yaml",
+    "device/z12-36/2-trainee-today-diet.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 2,
+      "passed": 0,
+      "failed": 2,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Z12-29 delete account from Privacy, archived notice, sign in again, reactivate",
+          "message": "Assertion is false: \"How FitBud handles your data\\.\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Z12-36 trainee Today (TR-06a) and Diet (TR-07a)",
+          "message": "Assertion is false: \"Something different\" is visible",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "Z12-29 delete account from Privacy, archived notice, sign in again, reactivate",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Z12-36 trainee Today (TR-06a) and Diet (TR-07a)",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 10s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 10s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "cache-hit in 77 s",
+      "mode": "cache-hit",
+      "seconds": 77,
+      "cacheKey": "device-native-android-e35e175501da7b8c9c9fccdb98f00f3f45df6836"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.865 (5), dark — (0)",
+      "light": 0.865,
+      "dark": null,
+      "count": {
+        "light": 5,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TR-06a-light-android.png",
+          "theme": "light",
+          "luma": 0.81
+        },
+        {
+          "file": "step-028-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.81
+        },
+        {
+          "file": "step-035-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.801
+        },
+        {
+          "file": "step-044-assertCondition-How_FitBud_handles_your-light-android.png",
+          "theme": "light",
+          "luma": 0.962
+        },
+        {
+          "file": "step-049-assertCondition-Something_different-light-android.png",
+          "theme": "light",
+          "luma": 0.943
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}

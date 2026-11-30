@@ -1,0 +1,37 @@
+{
+  "result": "mean screenshot luminance: light 0.865 (5), dark — (0)",
+  "light": 0.865,
+  "dark": null,
+  "count": {
+    "light": 5,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TR-06a-light-android.png",
+      "theme": "light",
+      "luma": 0.81
+    },
+    {
+      "file": "step-028-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.81
+    },
+    {
+      "file": "step-035-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.801
+    },
+    {
+      "file": "step-044-assertCondition-How_FitBud_handles_your-light-android.png",
+      "theme": "light",
+      "luma": 0.962
+    },
+    {
+      "file": "step-049-assertCondition-Something_different-light-android.png",
+      "theme": "light",
+      "luma": 0.943
+    }
+  ],
+  "w03DarkTooBright": []
+}
