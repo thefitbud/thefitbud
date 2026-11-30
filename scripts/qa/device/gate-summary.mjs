@@ -144,7 +144,21 @@ export function journeySummary(dir, themes) {
       const status = r.status === "pass" && failed.length === 0 ? "pass" : "fail";
       // The whole verdict goes into summary.json (published on refs/device-gate/<run id>):
       // the fixture's client and expected values, each flow's exit and every check.
-      return { id: j.id, status, failed, fixture: r.fixture ?? null, flows: r.flows ?? [], checks: r.checks ?? [] };
+      // A pass that needed the product's own retry is "recovered", shown as such; the
+      // local API's failure lines during the journey are listed with it.
+      const recovered = r.recovered ?? [];
+      const apiFailures = r.apiFailures ?? [];
+      return {
+        id: j.id,
+        status,
+        recovered,
+        apiFailures,
+        label: status === "pass" && recovered.length ? `PASS (recovered by product retry: ${recovered.map((x) => x.which).join("; ")})` : status.toUpperCase(),
+        failed,
+        fixture: r.fixture ?? null,
+        flows: r.flows ?? [],
+        checks: r.checks ?? [],
+      };
     });
     return {
       theme,
@@ -161,7 +175,20 @@ export function journeySummary(dir, themes) {
       else if (r.status === "fail") reasons.push(`${t.theme}: journey ${r.id} failed: ${r.failed.slice(0, 3).join("; ") || "see its checks"}`);
     }
   }
-  return { expected, themes: perTheme, reasons };
+  // Recovered journeys are warnings; the same product retry needed by two journeys in a
+  // row (in run order, across themes) is no longer a blip: it fails the platform.
+  const warnings = [];
+  const inOrder = perTheme.flatMap((t) => t.results.map((r) => ({ theme: t.theme, ...r })));
+  for (const r of inOrder) {
+    if (r.recovered?.length) warnings.push(`${r.theme}: journey ${r.id} passed only after a product retry: ${r.recovered.map((x) => x.which).join("; ")}`);
+    if (r.apiFailures?.length) warnings.push(`${r.theme}: journey ${r.id}: ${r.apiFailures.length} local API failure line(s): ${r.apiFailures[0]}`);
+  }
+  for (let i = 1; i < inOrder.length; i++) {
+    if (inOrder[i - 1].recovered?.length && inOrder[i].recovered?.length) {
+      reasons.push(`journeys ${inOrder[i - 1].theme} ${inOrder[i - 1].id} and ${inOrder[i].theme} ${inOrder[i].id} both needed a product retry in a row`);
+    }
+  }
+  return { expected, themes: perTheme, reasons, warnings };
 }
 
 export function buildGateSummary({ dir, platform }) {
@@ -206,7 +233,7 @@ function journeyMarkdown(j) {
   for (const e of j.expected) {
     const cells = j.themes.map((t) => {
       const r = t.results.find((x) => x.id === e.id);
-      return r.status === "pass" ? "PASS" : r.status === "fail" ? "**FAIL**" : "**NOT EXECUTED**";
+      return r.status === "pass" ? r.label ?? "PASS" : r.status === "fail" ? "**FAIL**" : "**NOT EXECUTED**";
     });
     out.push(`| ${e.title} | ${cells.join(" | ")} |`);
   }
@@ -214,6 +241,7 @@ function journeyMarkdown(j) {
   for (const t of j.themes) {
     out.push(`- ${t.theme}: expected ${t.expected.join(", ")} · executed ${t.executed.length ? t.executed.join(", ") : "none"}`);
   }
+  if (j.warnings?.length) out.push("", "**Journey warnings:**", "", ...j.warnings.map((w) => `- Warning: ${w}`));
   const failed = j.themes.flatMap((t) => t.results.filter((r) => r.status === "fail").map((r) => `- ${t.theme} · ${r.id}: ${r.failed.join("; ")}`));
   if (failed.length) out.push("", "<details><summary>Failed journey checks</summary>", "", ...failed, "", "</details>");
   return out;

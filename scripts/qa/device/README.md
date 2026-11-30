@@ -277,7 +277,7 @@ screen showed. Dispatch them with `flows=launch,journeys` (or one with `journey-
 
 | Journey | Fixture (before, per platform and theme) | Flows | Checked from the API after (as Rahul and as the client) |
 |---|---|---|---|
-| F01 intake | Rahul invites a fresh email with his "Quick intake — returning client"; the client accepts with a password and the invite OTP from the dev mail sink | sign in, type step 1, Continue (save), type step 2, Android back to step 1 and back again (iOS: Back, ✕) which saves and opens "Finish later?", Keep going, kill and reopen (answers come back), submit, "… is building your plan", reopen (still waiting) | submitted, every answer exactly as typed, saved in progress (response version ≥ 3), Rahul's client list shows `onboarding_submitted`, the client's read agrees |
+| F01 intake | Rahul invites a fresh email with his "Quick intake — returning client"; the client accepts with a password and the invite OTP from the dev mail sink | F01-1: sign in, type step 1, Continue (save), type step 2, Android back to step 1 and back again (iOS: Back, ✕) which saves and opens "Finish later?", Keep going. **Checkpoint** (API, between the flows): still a draft, and step 2's answer, which only that leave-the-step save sent, equals what was typed. F01-2: kill and reopen (answers come back), submit, "… is building your plan", reopen (still waiting) | submitted, every answer exactly as typed, Rahul's client list shows `onboarding_submitted`, the client's read agrees. The trainer side is checked through Rahul's own trainer-scoped endpoints (`GET /onboarding/relationships/:id` and `GET /relationships` as the trainer), not a trainer screen: decided by the orchestrator for #632, since those endpoints are what the trainer apps read |
 | F10 offline logging | a fresh client made coaching-active through the same calls (intake, review, configure, activate, published plan, today's meals); this run's exact weight and waist (one decimal, never `.0`) | F10-1 online; F10-2 `device-offline`: type the exact weight and waist, Sync status shows both waiting with their values, "Try sending now" says it can't reach FitBud, kill and reopen offline (offline banner, both still waiting); F10-3 online again: "All saved" without a tap | each value exactly once on this client (a duplicate, a missing one or one on another trainee fails), logged by the client, nothing else on the relationship, received by the server only after reconnect (server `createdAt` ≥ the moment the network came back); the device could reach the API before, could not at the start and end of F10-2 (Android: from inside the emulator, with `airplane_mode_on=1`; iOS: the API is stopped, curl from the Mac), and could after (`network.sh probe`) |
 | F11 weekly check-in | a fresh coaching-active client; Rahul schedules today's check-in with his "Weekly coaching check-in" form | F11-1 the client sends a line carrying the run's code; F11-2 Rahul finds that client by name in Check-ins, sees the line, replies (and marks reviewed); F11-3 the client signs in again and sees it reviewed with the reply | that check-in reviewed, the marker answer once, the reply in the review, the client's read agrees |
 
@@ -285,7 +285,18 @@ How a run handles them (`run-gate.sh`): a selected journey makes the run go one 
 Before a journey's first flow in each theme, `journey.mjs setup` builds its fixture through the
 public API (no test-only route; the dev mail sink is the one local-only endpoint) and the flows get
 it as `J_*` Maestro env. A flow that fails ends the journey: its later flows are skipped and
-recorded. After its last selected flow, `journey.mjs verify` writes `<theme>/journey-<id>.json`.
+recorded. A flow the manifest gives a checkpoint (F01-1) is followed by `journey.mjs checkpoint`,
+which reads the server before the next flow; a failed checkpoint ends the journey. After its last
+selected flow, `journey.mjs verify` writes `<theme>/journey-<id>.json`.
+
+**Product retries are never silent.** Two flows may take the product's own retry once (F01-2:
+"Submit intake" again after "Something went wrong on our side"; F11-1: the Today check-in card's
+Try again), because the local `wrangler dev` proxy sometimes drops a POST. Each takes a screenshot
+first (`journey-F01-submit-retry`, `journey-F11-checkin-card-error`); `verify` finds it, and also
+lists the local API's 5xx or dropped-connection lines from the journey's part of `api.log`. Such a
+pass reads **PASS (recovered by product retry: …)** in the Journeys table and `summary.json`, is
+listed under "Journey warnings" and as a job warning, and two journeys in a row that needed a retry
+fail the platform.
 The fresh clients' passwords derive from a key that exists only in the job's environment
 (`JOURNEY_KEY`); they are throwaway accounts on the runner's local D1 and are masked in
 `maestro.log`.

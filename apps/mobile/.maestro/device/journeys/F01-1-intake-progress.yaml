@@ -1,19 +1,26 @@
 appId: com.thefitbud.mobile.staging
-name: Journey F01, a fresh invite's intake is saved in progress, submitted and waits for review
+name: Journey F01 part 1, fill the intake and leave it mid-way (Android back / ✕ saves)
 tags:
   - device
   - journeys
   - journey-f01
   - trainee
 ---
+# F01 is two ordered flows (journeys/manifest.mjs):
+#   F01-1-intake-progress.yaml  sign in, fill step 1, Continue, type step 2, leave the step
+#                               (Android back twice / iOS Back + ✕), which saves; Keep going
+#   F01-2-intake-submit.yaml    kill and reopen, the answers are back, submit, waiting
+# Between them the harness reads the intake from the API (journey.mjs checkpoint): still a
+# draft, and step 2's answer, which only the leave-the-step save sent, equals what was
+# typed. That proves the back / ✕ save itself, not just a later Continue or submit save.
+#
 # Owner's milestone 3, journey F01 (intake fixes Z14-45, Z14-46, Z14-47). Run by the device
 # harness only (scripts/qa/device/journeys/): before this flow, journey.mjs setup has Rahul
 # invite a brand-new email with his short intake ("Quick intake — returning client", 5
 # questions in 2 steps) and the client accept it with a password and the invite OTP, so
 # this account exists only for this run, with its intake still to do. After it,
 # journey.mjs verify reads the intake as Rahul and as the client through the API: submitted,
-# every answer exactly as typed here, saved in progress before the submit, and the client
-# on Rahul's list as waiting for review.
+# every answer exactly as typed here, and the client on Rahul's list as waiting for review.
 #
 # Env (from the fixture): J_EMAIL, J_PASSWORD, J_WHAT_CHANGED, J_WEIGHT, J_INJURIES,
 # J_DAYS, J_GOAL_LABEL. Every typed value carries this run's code.
@@ -101,55 +108,3 @@ tags:
 - extendedWaitUntil:
     notVisible: "Finish later\\?"
     timeout: 10000
-
-# Kill the app and open it again: the intake comes back from the server with every
-# answer, including step 2's, which only the leave-the-step save sent.
-- stopApp
-- launchApp:
-    stopApp: false
-- extendedWaitUntil:
-    visible: "Step 1 of 2"
-    timeout: 60000
-- assertVisible: "${J_WHAT_CHANGED}"
-- assertVisible: "${J_INJURIES}"
-- assertVisible: "${J_WEIGHT}"
-- takeScreenshot: journey-F01-reopened
-- tapOn: "Continue"
-- extendedWaitUntil:
-    visible: "Step 2 of 2"
-    timeout: 30000
-- assertVisible: "${J_DAYS}"
-
-# Answer the last question and submit.
-- tapOn: "${J_GOAL_LABEL}"
-- tapOn: "Submit intake"
-# iOS run 46313798525: the local wrangler dev proxy dropped the submit POST ("Network
-# connection lost", in the job log's API errors); the intake kept the answers and showed
-# "Something went wrong on our side. Try again." with Submit intake still usable
-# (Z14-45). That retry is the product's own: taken once, kept as a screenshot
-# (journey-F01-submit-retry); a second failure fails the flow.
-- extendedWaitUntil:
-    visible: ".* is building your plan|Something went wrong on our side\\. Try again\\."
-    timeout: 60000
-- runFlow:
-    when:
-      visible: "Something went wrong on our side\\. Try again\\."
-    commands:
-      - takeScreenshot: journey-F01-submit-retry
-      - tapOn: "Submit intake"
-- extendedWaitUntil:
-    visible: ".* is building your plan"
-    timeout: 60000
-- assertVisible: "WHILE YOU WAIT"
-- runFlow: ../../common/assert-no-crash.yaml
-
-# Reopened, the client is still waiting for review, never back on the intake.
-- stopApp
-- launchApp:
-    stopApp: false
-- extendedWaitUntil:
-    visible: ".* is building your plan"
-    timeout: 60000
-- assertNotVisible: "Step [0-9] of 2"
-- takeScreenshot: journey-F01-waiting
-- runFlow: ../../common/assert-no-crash.yaml

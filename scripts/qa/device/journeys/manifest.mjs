@@ -14,7 +14,10 @@ export const JOURNEYS = [
     id: "F01",
     tag: "journey-f01",
     title: "F01 intake: fresh invite → intake saved in progress → submitted → waiting for review",
-    flows: ["device/journeys/F01-intake.yaml"],
+    flows: ["device/journeys/F01-1-intake-progress.yaml", "device/journeys/F01-2-intake-submit.yaml"],
+    // After this flow passes, journey.mjs checkpoint reads the intake from the API before
+    // the next flow runs (verify.mjs verifyIntakeDraft).
+    checkpoints: { "device/journeys/F01-1-intake-progress.yaml": "intake-draft" },
   },
   {
     id: "F10",

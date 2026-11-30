@@ -219,7 +219,9 @@ if [ -n "$JOURNEYS" ]; then
   # The fresh clients' passwords derive from this key (journeys/fixtures.mjs); it lives
   # only in this job's environment and is never written to the results.
   JOURNEY_KEY="$(node -e 'process.stdout.write(require("crypto").randomBytes(24).toString("hex"))')"
-  export DEVICE_API_URL JOURNEY_KEY
+  # Each journey's verdict lists the local API's 5xx / dropped-connection lines in its run.
+  DEVICE_API_LOG="$DEVICE_RESULTS/logs/api.log"
+  export DEVICE_API_URL JOURNEY_KEY DEVICE_API_LOG
 fi
 # Each journey's Maestro env (it holds the client's password): outside the results.
 JOURNEY_TMP="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/journeys.XXXXXX")"
@@ -369,6 +371,10 @@ for theme in $THEMES; do
             device_log "theme $theme: $(basename "$flow") skipped (journey $jid already failed)"
             if [ "$jlast" = 1 ]; then
               node "$JOURNEY_JS" verify --journey "$jid" --dir "$dir" --platform "$PLATFORM" --theme "$theme" || true
+          # A pass that needed a product retry, or saw the local API fail, is a warning too.
+          if [ -f "$dir/journey-$jid.json" ] && jq -e '((.recovered // []) | length) + ((.apiFailures // []) | length) > 0' "$dir/journey-$jid.json" >/dev/null 2>&1; then
+            device_warn "theme $theme: journey $jid $(jq -r '[(.recovered // [])[] | "recovered by product retry: " + .which] + [((.apiFailures // []) | length | tostring) + " local API failure line(s)"] | join("; ")' "$dir/journey-$jid.json")"
+          fi
             fi
             continue
             ;;
@@ -380,15 +386,24 @@ for theme in $THEMES; do
       fi
       # Android API 35 image, runs 46294800058 and 46317776142: "Pixel Launcher isn't
       # responding" covered the screen and failed every flow after it. Close a system ANR
-      # dialog before the flow starts (the launcher restarts; the app is untouched).
+      # dialog before the flow starts, and only the launcher's or System UI's: an ANR of
+      # FitBud itself is a finding, never dismissed (the log scan reports it).
       if [ "$PLATFORM" = "android" ]; then
-        anr="$(adb shell dumpsys window 2>/dev/null | grep -F "Application Not Responding" | sed -n 1p || true)"
-        if [ -n "$anr" ]; then
-          device_warn "theme $theme: a system ANR dialog is on screen before $(basename "$flow") ($anr); closing it"
-          adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
-          adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
-          sleep 2
-        fi
+        anr="$(adb shell dumpsys window 2>/dev/null | grep -E "Application Not Responding: (com\.google\.android\.apps\.nexuslauncher|com\.android\.systemui)" | sed -n 1p || true)"
+        case "$anr" in
+          *nexuslauncher*)
+            device_warn "theme $theme: the launcher's ANR dialog is on screen before $(basename "$flow"); closing it"
+            adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+            adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+            sleep 2
+            ;;
+          *systemui*)
+            device_warn "theme $theme: System UI's ANR dialog is on screen before $(basename "$flow"); dismissing it"
+            adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1 || true
+            adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+            sleep 2
+            ;;
+        esac
       fi
       offline=0
       if is_offline_flow "$flow"; then
@@ -429,6 +444,14 @@ for theme in $THEMES; do
           grep -E '(GET|POST|PUT|PATCH|DELETE) [^ ]+ 5[0-9][0-9]|[Ee]rror' "$DEVICE_RESULTS/logs/api.log" 2>/dev/null | tail -n 30 || true
         fi
         if [ "$s" -ne 0 ]; then j_failed="$j_failed$jid "; fi
+        # Between flows: the manifest's checkpoint for this flow, if any (F01: the intake
+        # is a draft holding step 2's answer, which only the leave-the-step save sent).
+        if [ "$s" -eq 0 ] && [ "$jlast" != 1 ]; then
+          if ! node "$JOURNEY_JS" checkpoint --journey "$jid" --dir "$dir" --flow "$rel"; then
+            device_warn "theme $theme: journey $jid checkpoint after $(basename "$flow") failed; its later flows are skipped"
+            j_failed="$j_failed$jid "
+          fi
+        fi
         if [ "$jlast" = 1 ]; then
           # The server's state, read through the API as the trainer and as the client. Its
           # verdict is journey-<id>.json; gate-summary.mjs fails the gate on it (and on a

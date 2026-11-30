@@ -6,6 +6,7 @@
 //   journey.mjs record  --journey F10 --dir <theme dir> --flow <rel> --exit <n> [--skipped <why>]
 //   journey.mjs probe   --journey F10 --dir <theme dir> --phase before|offline-start|offline-end|after --result '<network.sh probe json>'
 //   journey.mjs online  --journey F10 --dir <theme dir>          (stamps the moment the device is back online)
+//   journey.mjs checkpoint --journey F01 --dir <theme dir> --flow <rel>  (after a passed flow)
 //   journey.mjs verify  --journey F10 --dir <theme dir> --platform android --theme light
 //
 // plan     which journeys the selection makes EXPECTED (the `journeys` tag, a journey's own
@@ -15,9 +16,15 @@
 //          <dir>/journey-<id>.fixture.json; the Maestro env as KEY=VALUE lines in --env-out.
 // record   one journey flow's exit, or why it was skipped.
 // probe    the device's reachability of the local API at one phase of the offline step.
+// checkpoint  for a flow the manifest gives a checkpoint (F01's first flow): reads the
+//          server between that flow and the next (verify.mjs verifyIntakeDraft) and records
+//          the checks; exit 1 when one failed (the journey then stops). No-op otherwise.
 // verify   reads the server's state through the API as the trainer and as the client
 //          (verify.mjs), and writes <dir>/journey-<id>.json: the journey's verdict for this
-//          platform and theme, read by gate-summary.mjs. Exit 1 when it failed.
+//          platform and theme, read by gate-summary.mjs. Exit 1 when it failed. It also
+//          lists any product retry a flow took (its screenshot) and the local API's 5xx or
+//          dropped-connection lines during the journey (DEVICE_API_LOG): a pass with either
+//          is shown as recovered, never as a plain pass.
 //
 // Environment: DEVICE_API_URL (the local API as the runner reaches it, default
 // http://127.0.0.1:8787) and JOURNEY_KEY (made by run-gate.sh per job; the fresh clients'
@@ -28,7 +35,7 @@ import { fileURLToPath } from "node:url";
 import { createApi, demoPassword } from "./api.mjs";
 import { TRAINER_EMAIL, clientPassword, setupJourney } from "./fixtures.mjs";
 import { JOURNEYS, JOURNEY_TAG, journeyById } from "./manifest.mjs";
-import { verifyCheckin, verifyFlows, verifyIntake, verifyOfflineLogging } from "./verify.mjs";
+import { verifyCheckin, verifyFlows, verifyIntake, verifyIntakeDraft, verifyOfflineLogging } from "./verify.mjs";
 
 export const relOf = (file) => file.replace(/^.*apps\/mobile\/\.maestro\//, "");
 
@@ -54,8 +61,64 @@ const files = (dir, id) => ({
   fixture: path.join(dir, `journey-${id}.fixture.json`),
   flows: path.join(dir, `journey-${id}.flows.json`),
   offline: path.join(dir, `journey-${id}.offline.json`),
+  checkpoints: path.join(dir, `journey-${id}.checkpoints.json`),
   result: path.join(dir, `journey-${id}.json`),
 });
+
+/**
+ * The one-time product retries the journey flows may take, by the screenshot each takes
+ * just before it (the flows' comments say why each exists).
+ */
+export const PRODUCT_RETRIES = {
+  F01: [{ shot: "journey-F01-submit-retry", which: 'intake "Submit intake" again after "Something went wrong on our side"' }],
+  F11: [{ shot: "journey-F11-checkin-card-error", which: "Today check-in card's Try again after its load error" }],
+};
+
+function walkPngs(dir) {
+  if (!fs.existsSync(dir)) return [];
+  const out = [];
+  for (const name of fs.readdirSync(dir)) {
+    const p = path.join(dir, name);
+    if (fs.statSync(p).isDirectory()) out.push(...walkPngs(p));
+    else if (/\.png$/i.test(name)) out.push(name);
+  }
+  return out;
+}
+
+/** The product retries taken in this journey run, from the screenshots under its theme dir. */
+export function productRetriesTaken(journeyId, pngNames) {
+  return (PRODUCT_RETRIES[journeyId] ?? [])
+    .filter((r) => pngNames.some((n) => n.startsWith(r.shot)))
+    .map((r) => ({ which: r.which, evidence: `screenshot ${r.shot}` }));
+}
+
+/** The local API's failures (5xx answers, dropped connections) in a slice of api.log. */
+export function apiFailureLines(text) {
+  return String(text ?? "")
+    .split("\n")
+    .filter((l) => /\b(GET|POST|PUT|PATCH|DELETE) \S+ 5\d\d\b|Network connection lost|Error inside ProxyWorker/.test(l))
+    .map((l) => l.replace(/\x1b\[[0-9;]*m/g, "").trim().slice(0, 300));
+}
+
+function apiLogSize() {
+  const file = process.env.DEVICE_API_LOG;
+  try {
+    return file ? fs.statSync(file).size : null;
+  } catch {
+    return null;
+  }
+}
+
+function apiLogSince(offset) {
+  const file = process.env.DEVICE_API_LOG;
+  if (!file || offset == null) return "";
+  try {
+    const buf = fs.readFileSync(file);
+    return buf.subarray(Math.min(offset, buf.length)).toString("utf8");
+  } catch {
+    return "";
+  }
+}
 
 function readJson(file, fallback) {
   try {
@@ -113,8 +176,16 @@ export async function readServerState(api, fixture, { trainerPassword, key }) {
 }
 
 /** All of a journey's checks for one platform and theme: flows, then server state. */
-export function journeyChecks({ journey, fixture, ran, offline, server }) {
+export function journeyChecks({ journey, fixture, ran, offline, server, checkpoints = [] }) {
   const checks = verifyFlows({ journeyFlows: journey.flows, ran });
+  // A checkpoint whose flow passed must have been recorded (the harness reads the server
+  // between the flows); its checks count like any other.
+  for (const [flow, name] of Object.entries(journey.checkpoints ?? {})) {
+    const passed = (ran ?? []).some((r) => r.flow === flow && r.exit === 0);
+    const rec = checkpoints.find((c) => c.flow === flow);
+    if (rec) checks.push(...rec.checks);
+    else if (passed) checks.push({ name: `checkpoint ${name} after ${flow.replace(/^.*\//, "")} recorded`, ok: false, detail: "no checkpoint read" });
+  }
   if (!fixture) return [...checks, { name: "fixture created", ok: false, detail: "no fixture" }];
   if (server?.error) return [...checks, { name: "server state read through the API", ok: false, detail: server.error }];
   if (journey.id === "F10") checks.push(...verifyOfflineLogging({ fixture, ...server, offline }));
@@ -158,6 +229,7 @@ export async function main(argv) {
   if (args.command === "setup") {
     need(args, "platform", "theme", "env-out");
     for (const file of Object.values(f)) fs.rmSync(file, { force: true });
+    const apiLogFrom = apiLogSize();
     try {
       const { fixture, env } = await setupJourney(apiFromEnv(), journey.id, {
         platform: args.platform,
@@ -165,6 +237,8 @@ export async function main(argv) {
         trainerPassword: demoPassword(),
         key: process.env.JOURNEY_KEY,
       });
+      // Where this journey's part of the local API log starts (verify reads from here).
+      fixture.apiLogFrom = apiLogFrom;
       writeJson(f.fixture, fixture);
       fs.writeFileSync(args["env-out"], Object.entries(env).map(([k, v]) => `${k}=${String(v).replace(/\n/g, " ")}\n`).join(""));
       console.log(`journey ${journey.id}: fixture ${fixture.displayName} (${fixture.email}), relationship ${fixture.relationshipId}`);
@@ -208,6 +282,31 @@ export async function main(argv) {
     return 0;
   }
 
+  if (args.command === "checkpoint") {
+    need(args, "flow");
+    const name = journey.checkpoints?.[args.flow];
+    if (!name) return 0;
+    const fixture = readJson(f.fixture, null);
+    let checks;
+    try {
+      if (!fixture) throw new Error("no fixture");
+      const api = apiFromEnv();
+      const trainer = { token: await api.login(TRAINER_EMAIL, demoPassword()), role: "trainer" };
+      if (name === "intake-draft") {
+        const response = await api.call("GET", `/onboarding/relationships/${fixture.relationshipId}`, trainer);
+        checks = verifyIntakeDraft({ fixture, response });
+      } else throw new Error(`unknown checkpoint ${name}`);
+    } catch (err) {
+      checks = [{ name: `checkpoint ${name}: server read through the API`, ok: false, detail: err.message }];
+    }
+    const all = readJson(f.checkpoints, []);
+    all.push({ flow: args.flow, name, checks });
+    writeJson(f.checkpoints, all);
+    console.log(`journey ${journey.id} checkpoint ${name}: ${checks.every((c) => c.ok) ? "ok" : "FAIL"}`);
+    for (const c of checks) console.log(`  ${c.ok ? "ok  " : "FAIL"} ${c.name}${c.detail ? ` — ${c.detail}` : ""}`);
+    return checks.every((c) => c.ok) ? 0 : 1;
+  }
+
   if (args.command === "verify") {
     need(args, "platform", "theme");
     const fixture = readJson(f.fixture, null);
@@ -225,7 +324,10 @@ export async function main(argv) {
       }
     }
     const previous = readJson(f.result, null);
-    const checks = [...(previous?.checks?.filter((c) => !c.ok) ?? []), ...journeyChecks({ journey, fixture, ran, offline, server })];
+    const checkpoints = readJson(f.checkpoints, []);
+    const checks = [...(previous?.checks?.filter((c) => !c.ok) ?? []), ...journeyChecks({ journey, fixture, ran, offline, server, checkpoints })];
+    const recovered = productRetriesTaken(journey.id, walkPngs(args.dir));
+    const apiFailures = apiFailureLines(apiLogSince(fixture?.apiLogFrom));
     const result = {
       id: journey.id,
       title: journey.title,
@@ -238,9 +340,14 @@ export async function main(argv) {
       flows: ran,
       offline: offline ?? undefined,
       checks,
+      // A pass that needed the product's own retry, or saw the local API fail, is shown as
+      // recovered (gate-summary.mjs), never as a plain pass.
+      recovered,
+      apiFailures,
     };
     writeJson(f.result, result);
-    console.log(`journey ${journey.id} (${args.platform}, ${args.theme}): ${result.status.toUpperCase()}`);
+    console.log(`journey ${journey.id} (${args.platform}, ${args.theme}): ${result.status.toUpperCase()}${recovered.length ? ` (recovered by product retry: ${recovered.map((r) => r.which).join("; ")})` : ""}`);
+    for (const l of apiFailures) console.log(`  local API failure during the journey: ${l}`);
     for (const c of checks) console.log(`  ${c.ok ? "ok  " : "FAIL"} ${c.name}${c.detail ? ` — ${c.detail}` : ""}`);
     return result.status === "pass" ? 0 : 1;
   }

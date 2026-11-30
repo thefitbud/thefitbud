@@ -129,11 +129,6 @@ export function verifyIntake({ fixture, response, relationships, ownResponse }) 
       `relationship ${response?.coachingRelationshipId ?? "none"}`,
     ),
   );
-  // Continue saved step 1, leaving the step (back / close) saved again, then submit: the
-  // intake was saved in progress, not only at the end.
-  checks.push(
-    check("answers were saved while in progress, before the submit", (response?.version ?? 0) >= 3, `response version ${response?.version ?? "none"}`),
-  );
   const row = (relationships ?? []).find((r) => r.id === fixture.relationshipId);
   checks.push(
     check(
@@ -150,6 +145,32 @@ export function verifyIntake({ fixture, response, relationships, ownResponse }) 
     ),
   );
   return checks;
+}
+
+/**
+ * F01 checkpoint, between its two flows (after the client left the intake mid-way with
+ * Android back or the ✕, before the app is reopened). Rahul's read of the intake must be
+ * a draft that already holds step 2's answer: only the leave-the-step save can have sent
+ * it (Continue saved step 1 before it was typed; nothing else has saved since), so this
+ * proves that save itself. The goal, not yet answered, must be absent.
+ */
+export function verifyIntakeDraft({ fixture, response }) {
+  const e = fixture.expected;
+  const a = response?.answers ?? {};
+  return [
+    check("checkpoint: the intake is still a draft after leaving it mid-way", response?.status === "draft", `status ${response?.status ?? "none"}`),
+    check(
+      "checkpoint: step 2's training days, typed before back / ✕, were saved by leaving the step",
+      near(a.days_per_week, e.daysPerWeek),
+      `days_per_week ${JSON.stringify(a.days_per_week)}`,
+    ),
+    check(
+      "checkpoint: step 1's answers are on the server as typed",
+      a.what_changed === e.whatChanged && near(a.weight_kg, e.weightKg) && a.new_injuries === e.newInjuries,
+      `${JSON.stringify(a.what_changed)}, ${JSON.stringify(a.weight_kg)}, ${JSON.stringify(a.new_injuries)}`,
+    ),
+    check("checkpoint: the unanswered goal is not there yet", a.goal_now === undefined, `goal_now ${JSON.stringify(a.goal_now)}`),
+  ];
 }
 
 /**

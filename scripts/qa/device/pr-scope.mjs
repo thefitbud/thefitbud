@@ -142,6 +142,12 @@ export function journeysFor(changed, root = MAESTRO_DIR) {
   const journeys = new Set();
   const notes = [];
   for (const file of changed) {
+    // The journeys' harness side (fixtures, verifiers, journey.mjs): every journey uses it,
+    // so a change there runs all of them.
+    if (/^scripts\/qa\/device\/journeys\/[^/]+\.mjs$/.test(file) && !file.endsWith(".test.mjs")) {
+      for (const j of DEVICE_JOURNEYS) for (const f of j.flows) journeys.add(f);
+      continue;
+    }
     if (!file.startsWith(MAESTRO_PREFIX)) continue;
     const rel = file.slice(MAESTRO_PREFIX.length);
     if (!/\.(ya?ml|js)$/.test(rel) || rel === "config.yaml") continue;
@@ -217,8 +223,14 @@ export function optInFrom(body, root = MAESTRO_DIR) {
         continue;
       }
       try {
-        selectFlows({ flows: item, root });
+        const picked = selectFlows({ flows: item, root }).map((f) => path.relative(root, f).split(path.sep).join("/"));
         if (!optIn.includes(item)) optIn.push(item);
+        // A device journey runs whole (fixture before its first flow, API check after its
+        // last): opting in one of its flows opts in the journey by its tag.
+        for (const j of DEVICE_JOURNEYS) {
+          const partial = j.flows.some((f) => picked.includes(f)) && !j.flows.every((f) => picked.includes(f));
+          if (partial && !optIn.includes(j.tag)) optIn.push(j.tag);
+        }
       } catch (err) {
         ignored.push({ item, reason: err.message });
       }

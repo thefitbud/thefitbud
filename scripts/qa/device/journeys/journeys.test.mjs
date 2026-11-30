@@ -14,7 +14,8 @@ import { flowTags, selectFlows } from "../select-flows.mjs";
 import { civilLabel, clientPassword, oneDecimal, runCode } from "./fixtures.mjs";
 import { journeyChecks, planJourneys } from "./journey.mjs";
 import { JOURNEYS, JOURNEY_TAG } from "./manifest.mjs";
-import { verifyCheckin, verifyFlows, verifyIntake, verifyOfflineLogging } from "./verify.mjs";
+import { verifyCheckin, verifyFlows, verifyIntake, verifyIntakeDraft, verifyOfflineLogging } from "./verify.mjs";
+import { apiFailureLines, productRetriesTaken } from "./journey.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "../../../..");
@@ -159,8 +160,6 @@ test("F01 verifier: a draft that was never submitted, a lost answer or one save 
   assert.ok(failed(verifyIntake({ fixture: f01Fixture, response: draft, relationships: [{ id: REL, onboardingStatus: "onboarding_pending" }], ownResponse: draft })).includes("the trainer sees the intake as submitted"));
   const lost = { ...intake, answers: { ...intake.answers, days_per_week: undefined } };
   assert.deepEqual(failed(verifyIntake({ fixture: f01Fixture, response: lost, relationships: clients, ownResponse: lost })), ["training days is exactly what was typed"]);
-  const oneSave = { ...intake, version: 2 };
-  assert.deepEqual(failed(verifyIntake({ fixture: f01Fixture, response: oneSave, relationships: clients, ownResponse: oneSave })), ["answers were saved while in progress, before the submit"]);
   assert.ok(failed(verifyIntake({ fixture: f01Fixture, response: intake, relationships: [], ownResponse: intake })).includes("the trainer's client list shows the client waiting for review"));
 });
 
@@ -348,11 +347,15 @@ test("every journey flow exists, is tagged for its journey, and each journey's f
 });
 
 test("F01 exercises Android back and the in-progress save, and F11's trainer opens this run's check-in by name", () => {
-  const f01 = fs.readFileSync(abs("device/journeys/F01-intake.yaml"), "utf8");
-  assert.match(f01, /platform: Android\n {4}commands:\n {6}- pressKey: back/);
-  assert.match(f01, /- stopApp\n- launchApp:\n {4}stopApp: false\n/);
-  assert.match(f01, /assertVisible: "\$\{J_WHAT_CHANGED\}"/);
-  assert.match(f01, /is building your plan/);
+  const f01a = fs.readFileSync(abs("device/journeys/F01-1-intake-progress.yaml"), "utf8");
+  const f01b = fs.readFileSync(abs("device/journeys/F01-2-intake-submit.yaml"), "utf8");
+  assert.match(f01a, /platform: Android\n {4}commands:\n {6}- pressKey: back/);
+  assert.match(f01a, /clearState: true/);
+  assert.doesNotMatch(f01a, /- stopApp/, "part 1 ends with the app left mid-way: the checkpoint reads the server then");
+  assert.match(f01b, /^- stopApp\n- launchApp:\n {4}stopApp: false\n/m);
+  assert.doesNotMatch(f01b, /clearState/);
+  assert.match(f01b, /assertVisible: "\$\{J_WHAT_CHANGED\}"/);
+  assert.match(f01b, /is building your plan/);
   const f11 = fs.readFileSync(abs("device/journeys/F11-2-trainer-reviews.yaml"), "utf8");
   assert.match(f11, /Review \$\{J_NAME\}'s check-in/);
   assert.match(f11, /\$\{J_WELLBEING\}/);
@@ -400,4 +403,109 @@ test("a PR that changes one journey flow or a journey subflow runs that whole jo
   assert.ok(!one.journeys.some((f) => f.includes("F01") || f.includes("F11")));
   const sub = journeysFor(["apps/mobile/.maestro/device/journeys/type-answer.yaml"]);
   assert.deepEqual(sub.journeys, JOURNEYS.find((j) => j.id === "F01").flows);
+});
+
+test("pr-scope: a change to the journeys' harness scripts runs every journey; a test file does not", async () => {
+  const { journeysFor } = await import("../pr-scope.mjs");
+  const all = JOURNEYS.flatMap((j) => j.flows).sort();
+  assert.deepEqual(journeysFor(["scripts/qa/device/journeys/verify.mjs"]).journeys, all);
+  assert.deepEqual(journeysFor(["scripts/qa/device/journeys/journeys.test.mjs"]).journeys, []);
+});
+
+test("pr-scope: a `Device flows:` opt-in naming one journey flow opts in its whole journey", async () => {
+  const { optInFrom } = await import("../pr-scope.mjs");
+  const { optIn, ignored } = optInFrom("Device flows: device/journeys/F11-2-trainer-reviews.yaml");
+  assert.deepEqual(ignored, []);
+  assert.deepEqual(optIn, ["device/journeys/F11-2-trainer-reviews.yaml", "journey-f11"]);
+  assert.deepEqual(optInFrom("Device flows: journey-f10").optIn, ["journey-f10"]);
+});
+
+// ---------- F01 checkpoint: the leave-the-step save itself ----------
+
+const draft = {
+  status: "draft",
+  version: 2,
+  answers: { what_changed: "Back after a break K7Q2MX", weight_kg: 72.6, new_injuries: "Left knee twinge K7Q2MX", days_per_week: 4 },
+};
+
+test("F01 checkpoint: a draft holding step 2's answer passes; without it (back / ✕ did not save) it fails", () => {
+  allOk(verifyIntakeDraft({ fixture: f01Fixture, response: draft }));
+  // Only Continue saved (step 1): the leave-the-step save never happened.
+  const onlyContinue = { ...draft, version: 1, answers: { ...draft.answers, days_per_week: undefined } };
+  assert.deepEqual(failed(verifyIntakeDraft({ fixture: f01Fixture, response: onlyContinue })), [
+    "checkpoint: step 2's training days, typed before back / ✕, were saved by leaving the step",
+  ]);
+  // Already submitted at the checkpoint, or a goal sneaked in: not the mid-way state.
+  assert.ok(failed(verifyIntakeDraft({ fixture: f01Fixture, response: { ...draft, status: "submitted" } })).includes("checkpoint: the intake is still a draft after leaving it mid-way"));
+  assert.ok(failed(verifyIntakeDraft({ fixture: f01Fixture, response: { ...draft, answers: { ...draft.answers, goal_now: "strength" } } })).includes("checkpoint: the unanswered goal is not there yet"));
+});
+
+test("F01: the journey fails when its checkpoint was not read after part 1 passed, and carries its checks when it was", () => {
+  const j = JOURNEYS.find((x) => x.id === "F01");
+  const ran = j.flows.map((flow) => ({ flow, exit: 0 }));
+  const server = { response: intake, relationships: clients, ownResponse: intake };
+  const fixture = { ...f01Fixture, journey: "F01" };
+  assert.ok(failed(journeyChecks({ journey: j, fixture, ran, server })).some((n) => /^checkpoint intake-draft after F01-1/.test(n)));
+  const rec = [{ flow: j.flows[0], name: "intake-draft", checks: verifyIntakeDraft({ fixture, response: draft }) }];
+  allOk(journeyChecks({ journey: j, fixture, ran, server, checkpoints: rec }));
+  const bad = [{ flow: j.flows[0], name: "intake-draft", checks: verifyIntakeDraft({ fixture, response: { ...draft, answers: { ...draft.answers, days_per_week: undefined } } }) }];
+  assert.ok(failed(journeyChecks({ journey: j, fixture, ran, server, checkpoints: bad })).length === 1);
+});
+
+// ---------- product retries are never silent ----------
+
+test("a product retry is detected from its screenshot; local API failures from the log slice", () => {
+  assert.deepEqual(productRetriesTaken("F01", ["step-01.png", "journey-F01-reopened.png"]), []);
+  assert.deepEqual(productRetriesTaken("F01", ["journey-F01-submit-retry.png"]).map((r) => r.evidence), ["screenshot journey-F01-submit-retry"]);
+  assert.equal(productRetriesTaken("F11", ["journey-F11-checkin-card-error.png"]).length, 1);
+  assert.equal(productRetriesTaken("F10", ["journey-F01-submit-retry.png"]).length, 0);
+  assert.deepEqual(
+    apiFailureLines("[wrangler:inf] GET /health 200 OK\n\u001b[31m✘ [ERROR] Error inside ProxyWorker: POST http://127.0.0.1:8787/x/submit: Network connection lost.\n[wrangler:inf] POST /checkins/x/ensure-due 503 Service Unavailable"),
+    ["✘ [ERROR] Error inside ProxyWorker: POST http://127.0.0.1:8787/x/submit: Network connection lost.", "[wrangler:inf] POST /checkins/x/ensure-due 503 Service Unavailable"],
+  );
+});
+
+function recoveredGateDir(recoveredBy) {
+  const dir = journeyGateDir({ themes: ["light", "dark"], results: { light: allPass, dark: allPass } });
+  for (const [theme, id] of recoveredBy) {
+    const file = path.join(dir, theme, `journey-${id}.json`);
+    const r = JSON.parse(fs.readFileSync(file, "utf8"));
+    r.recovered = [{ which: "intake Submit again", evidence: "screenshot" }];
+    r.apiFailures = ["Error inside ProxyWorker: Network connection lost"];
+    fs.writeFileSync(file, JSON.stringify(r));
+  }
+  return dir;
+}
+
+test("gate summary: a pass that needed a product retry is labelled recovered and warned about, not a plain PASS", () => {
+  const s = buildGateSummary({ dir: recoveredGateDir([["light", "F01"]]), platform: "ios" });
+  assert.equal(s.status, "pass");
+  const r = s.journeys.themes[0].results.find((x) => x.id === "F01");
+  assert.equal(r.label, "PASS (recovered by product retry: intake Submit again)");
+  const md = toMarkdown(s);
+  assert.match(md, /\| F01 intake[^\n]*\| PASS \(recovered by product retry: intake Submit again\) \| PASS \|/);
+  assert.match(md, /Journey warnings/);
+  assert.match(md, /light: journey F01 passed only after a product retry/);
+});
+
+test("gate summary: product retries needed by two journeys in a row FAIL the platform", () => {
+  const s = buildGateSummary({ dir: recoveredGateDir([["light", "F11"], ["dark", "F01"]]), platform: "ios" });
+  assert.equal(s.status, "fail");
+  assert.deepEqual(s.reasons, ["journeys light F11 and dark F01 both needed a product retry in a row"]);
+  const apart = buildGateSummary({ dir: recoveredGateDir([["light", "F01"], ["dark", "F01"]]), platform: "ios" });
+  assert.equal(apart.status, "pass");
+});
+
+test("run-gate reads F01's checkpoint between flows and closes only the launcher's or System UI's ANR", () => {
+  const gate = fs.readFileSync(path.join(here, "..", "run-gate.sh"), "utf8");
+  assert.match(gate, /"\$JOURNEY_JS" checkpoint --journey "\$jid" --dir "\$dir" --flow "\$rel"/);
+  assert.match(gate, /Application Not Responding: \(com\\\.google\\\.android\\\.apps\\\.nexuslauncher\|com\\\.android\\\.systemui\)/);
+  assert.doesNotMatch(gate, /grep -F "Application Not Responding"/);
+  assert.doesNotMatch(gate, /force-stop com\.thefitbud/);
+});
+
+test("pr-scope: the PR's flows list carries every journey when the journeys' harness changes", async () => {
+  const { prScope } = await import("../pr-scope.mjs");
+  const s = prScope({ changed: ["scripts/qa/device/journeys/fixtures.mjs"] });
+  for (const f of JOURNEYS.flatMap((j) => j.flows)) assert.ok(s.flows.split(",").includes(f), f);
 });
