@@ -1,0 +1,32 @@
+{
+  "result": "mean screenshot luminance: light 0.887 (4), dark — (0)",
+  "light": 0.887,
+  "dark": null,
+  "count": {
+    "light": 4,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-08a-light-android.png",
+      "theme": "light",
+      "luma": 0.903
+    },
+    {
+      "file": "TM-08c-light-android.png",
+      "theme": "light",
+      "luma": 0.723
+    },
+    {
+      "file": "TM-08d-light-android.png",
+      "theme": "light",
+      "luma": 0.96
+    },
+    {
+      "file": "step-076-scrollUntilVisible-Switch_role-light-android.png",
+      "theme": "light",
+      "luma": 0.961
+    }
+  ],
+  "w03DarkTooBright": []
+}

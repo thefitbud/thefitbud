@@ -1,0 +1,101 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 1 of 1 flows failed"
+  ],
+  "flows": [
+    "flows/v3/F17-role-switch.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 1,
+      "passed": 0,
+      "failed": 1,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F17 Role select, switch to coach view and Back (Z12-49)",
+          "message": "No visible element found: \"Switch role\"",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "F17 Role select, switch to coach view and Back (Z12-49)",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 10s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 9s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 10s (0 drop(s) seen); theme light: steady for 8 checks after 9s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "cache-hit in 73 s",
+      "mode": "cache-hit",
+      "seconds": 73,
+      "cacheKey": "device-native-android-e35e175501da7b8c9c9fccdb98f00f3f45df6836"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.887 (4), dark — (0)",
+      "light": 0.887,
+      "dark": null,
+      "count": {
+        "light": 4,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TM-08a-light-android.png",
+          "theme": "light",
+          "luma": 0.903
+        },
+        {
+          "file": "TM-08c-light-android.png",
+          "theme": "light",
+          "luma": 0.723
+        },
+        {
+          "file": "TM-08d-light-android.png",
+          "theme": "light",
+          "luma": 0.96
+        },
+        {
+          "file": "step-076-scrollUntilVisible-Switch_role-light-android.png",
+          "theme": "light",
+          "luma": 0.961
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
