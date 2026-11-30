@@ -1,0 +1,3 @@
+Device gate run 46365912363, attempt 1
+App ref: claude/quirky-maxwell-aq9cnz
+Run: https://github.com/thefitbud/thefitbud/actions/runs/46365912363

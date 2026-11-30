@@ -1,0 +1,162 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 2 of 6 flows failed"
+  ],
+  "flows": [
+    "device/z12-29/1-delete-and-reactivate.yaml",
+    "device/z12-36/2-trainee-today-diet.yaml",
+    "device/z12-36/3-trainee-workout.yaml",
+    "device/z12-36/4-trainer-needs-you-nudge.yaml",
+    "device/z12-44/3-no-plan.yaml",
+    "device/z12-46/1-no-plan.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 6,
+      "passed": 4,
+      "failed": 2,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Z12-29 delete account from Privacy, archived notice, sign in again, reactivate",
+          "message": "Assertion is false: \"Delete account\" is visible"
+        },
+        {
+          "flow": "Z12-36 trainee Today (TR-06a) and Diet (TR-07a)",
+          "message": "Assertion is false: \"Something different\" is visible"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 71 s",
+      "mode": "cache-hit",
+      "seconds": 71,
+      "cacheKey": "device-native-ios-abdb59c18c16b96c847173464ad6a3b249c091b4"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.917 (18), dark — (0)",
+      "light": 0.917,
+      "dark": null,
+      "count": {
+        "light": 18,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TM-01a-light-ios.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "TM-04b-light-ios.png",
+          "theme": "light",
+          "luma": 0.675
+        },
+        {
+          "file": "TR-06a-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "TR-07c-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "TR-10b-light-ios.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "TR-13b-light-ios.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "W-03-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-033-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.9
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-034-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "step-035-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-045-assertCondition-Delete_account-light-ios.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "step-055-assertCondition-Something_different-light-ios.png",
+          "theme": "light",
+          "luma": 0.941
+        },
+        {
+          "file": "step-086-tapOnElement-Open-light-ios.png",
+          "theme": "light",
+          "luma": 0.853
+        },
+        {
+          "file": "Today-no-plan-checkin-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "Today-no-plan-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - C6391C44-A0C4-4697-88F4-2809BB4AFEB0" tests="6" failures="2" time="667.147" timestamp="2026-11-30T12:01:57">
+    <testcase id="Z12-29 delete account from Privacy, archived notice, sign in again, reactivate" name="Z12-29 delete account from Privacy, archived notice, sign in again, reactivate" classname="Z12-29 delete account from Privacy, archived notice, sign in again, reactivate" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-29/1-delete-and-reactivate.yaml" time="104.331" timestamp="2026-11-30T12:01:57" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-29"/>
+      </properties>
+      <failure>Assertion is false: "Delete account" is visible</failure>
+    </testcase>
+    <testcase id="Z12-36 trainee Today (TR-06a) and Diet (TR-07a)" name="Z12-36 trainee Today (TR-06a) and Diet (TR-07a)" classname="Z12-36 trainee Today (TR-06a) and Diet (TR-07a)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-36/2-trainee-today-diet.yaml" time="154.377" timestamp="2026-11-30T12:03:42" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-36"/>
+      </properties>
+      <failure>Assertion is false: "Something different" is visible</failure>
+    </testcase>
+    <testcase id="Z12-36 trainee active workout mid-session (W-03)" name="Z12-36 trainee active workout mid-session (W-03)" classname="Z12-36 trainee active workout mid-session (W-03)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-36/3-trainee-workout.yaml" time="165.371" timestamp="2026-11-30T12:06:17" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-36"/>
+      </properties>
+    </testcase>
+    <testcase id="Z12-36 trainer Needs you (TM-01a) and the nudge sheet (TM-04b)" name="Z12-36 trainer Needs you (TM-01a) and the nudge sheet (TM-04b)" classname="Z12-36 trainer Needs you (TM-01a) and the nudge sheet (TM-04b)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-36/4-trainer-needs-you-nudge.yaml" time="81.952" timestamp="2026-11-30T12:09:02" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z12-36"/>
+      </properties>
+    </testcase>
+    <testcase id="Z12-44 Workout tab, no plan yet (TR-10b)" name="Z12-44 Workout tab, no plan yet (TR-10b)" classname="Z12-44 Workout tab, no plan yet (TR-10b)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-44/3-no-plan.yaml" time="52.517" timestamp="2026-11-30T12:10:24" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-44"/>
+      </properties>
+    </testcase>
+    <testcase id="Z12-46 No-plan trainee, Today and Progress (calm states, no server text)" name="Z12-46 No-plan trainee, Today and Progress (calm states, no server text)" classname="Z12-46 No-plan trainee, Today and Progress (calm states, no server text)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-46/1-no-plan.yaml" time="107.936" timestamp="2026-11-30T12:11:16" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-46"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

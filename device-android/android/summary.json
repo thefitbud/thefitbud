@@ -1,0 +1,180 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 2 of 6 flows failed"
+  ],
+  "flows": [
+    "device/z12-29/1-delete-and-reactivate.yaml",
+    "device/z12-36/2-trainee-today-diet.yaml",
+    "device/z12-36/3-trainee-workout.yaml",
+    "device/z12-36/4-trainer-needs-you-nudge.yaml",
+    "device/z12-44/3-no-plan.yaml",
+    "device/z12-46/1-no-plan.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 6,
+      "passed": 4,
+      "failed": 2,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Z12-29 delete account from Privacy, archived notice, sign in again, reactivate",
+          "message": "Assertion is false: \"How FitBud handles your data\\.\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "Z12-36 trainee Today (TR-06a) and Diet (TR-07a)",
+          "message": "Assertion is false: \"Something different\" is visible",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "Z12-29 delete account from Privacy, archived notice, sign in again, reactivate",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "Z12-36 trainee Today (TR-06a) and Diet (TR-07a)",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 11s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 11s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "cache-hit in 83 s",
+      "mode": "cache-hit",
+      "seconds": 83,
+      "cacheKey": "device-native-android-e35e175501da7b8c9c9fccdb98f00f3f45df6836"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.898 (17), dark — (0)",
+      "light": 0.898,
+      "dark": null,
+      "count": {
+        "light": 17,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TM-01a-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "TM-04b-light-android.png",
+          "theme": "light",
+          "luma": 0.665
+        },
+        {
+          "file": "TR-06a-light-android.png",
+          "theme": "light",
+          "luma": 0.81
+        },
+        {
+          "file": "TR-07c-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "TR-10b-light-android.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "TR-13b-light-android.png",
+          "theme": "light",
+          "luma": 0.916
+        },
+        {
+          "file": "W-03-light-android.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "Today-no-plan-checkin-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "Today-no-plan-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-039-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-040-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-040-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-041-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.801
+        },
+        {
+          "file": "step-050-assertCondition-How_FitBud_handles_your-light-android.png",
+          "theme": "light",
+          "luma": 0.962
+        },
+        {
+          "file": "step-061-assertCondition-Something_different-light-android.png",
+          "theme": "light",
+          "luma": 0.943
+        },
+        {
+          "file": "step-092-tapOnElement-Open-light-android.png",
+          "theme": "light",
+          "luma": 0.857
+        },
+        {
+          "file": "step-099-tapOnElement-Open-light-android.png",
+          "theme": "light",
+          "luma": 0.857
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}

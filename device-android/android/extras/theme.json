@@ -1,0 +1,97 @@
+{
+  "result": "mean screenshot luminance: light 0.898 (17), dark — (0)",
+  "light": 0.898,
+  "dark": null,
+  "count": {
+    "light": 17,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-01a-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "TM-04b-light-android.png",
+      "theme": "light",
+      "luma": 0.665
+    },
+    {
+      "file": "TR-06a-light-android.png",
+      "theme": "light",
+      "luma": 0.81
+    },
+    {
+      "file": "TR-07c-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "TR-10b-light-android.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "TR-13b-light-android.png",
+      "theme": "light",
+      "luma": 0.916
+    },
+    {
+      "file": "W-03-light-android.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "Today-no-plan-checkin-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "Today-no-plan-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-039-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-040-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-040-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-041-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.801
+    },
+    {
+      "file": "step-050-assertCondition-How_FitBud_handles_your-light-android.png",
+      "theme": "light",
+      "luma": 0.962
+    },
+    {
+      "file": "step-061-assertCondition-Something_different-light-android.png",
+      "theme": "light",
+      "luma": 0.943
+    },
+    {
+      "file": "step-092-tapOnElement-Open-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    },
+    {
+      "file": "step-099-tapOnElement-Open-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    }
+  ],
+  "w03DarkTooBright": []
+}
