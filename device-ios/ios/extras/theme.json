@@ -1,0 +1,147 @@
+{
+  "result": "mean screenshot luminance: light 0.876 (27), dark — (0)",
+  "light": 0.876,
+  "dark": null,
+  "count": {
+    "light": 27,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-08a-light-ios.png",
+      "theme": "light",
+      "luma": 0.892
+    },
+    {
+      "file": "TM-08c-light-ios.png",
+      "theme": "light",
+      "luma": 0.71
+    },
+    {
+      "file": "TM-08d-light-ios.png",
+      "theme": "light",
+      "luma": 0.96
+    },
+    {
+      "file": "TR-01a-light-ios.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "TR-01b-light-ios.png",
+      "theme": "light",
+      "luma": 0.904
+    },
+    {
+      "file": "TR-01c-light-ios.png",
+      "theme": "light",
+      "luma": 0.924
+    },
+    {
+      "file": "TR-01e-light-ios.png",
+      "theme": "light",
+      "luma": 0.894
+    },
+    {
+      "file": "TR-03-light-ios.png",
+      "theme": "light",
+      "luma": 0.936
+    },
+    {
+      "file": "TR-04-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "TR-22a-light-ios.png",
+      "theme": "light",
+      "luma": 0.948
+    },
+    {
+      "file": "TR-22b-light-ios.png",
+      "theme": "light",
+      "luma": 0.699
+    },
+    {
+      "file": "auth-sign-in-code__code-requested-light-ios.png",
+      "theme": "light",
+      "luma": 0.924
+    },
+    {
+      "file": "auth-sign-in-code__signed-in-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "auth-sign-in-code__start-light-ios.png",
+      "theme": "light",
+      "luma": 0.902
+    },
+    {
+      "file": "launch-trainer-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-004-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-036-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-037-assertCondition-reviewed_your_check-in-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-069-assertCondition-reviewed_your_check-in-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-093-scrollUntilVisible-Switch_role-light-ios.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "z12-49-ended-code-light-ios.png",
+      "theme": "light",
+      "luma": 0.707
+    },
+    {
+      "file": "z12-49-past-coaching-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "z12-49-reset-request-light-ios.png",
+      "theme": "light",
+      "luma": 0.903
+    },
+    {
+      "file": "z12-49-wrong-code-light-ios.png",
+      "theme": "light",
+      "luma": 0.875
+    }
+  ],
+  "w03DarkTooBright": []
+}

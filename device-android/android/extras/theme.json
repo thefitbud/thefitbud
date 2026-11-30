@@ -1,0 +1,132 @@
+{
+  "result": "mean screenshot luminance: light 0.897 (24), dark — (0)",
+  "light": 0.897,
+  "dark": null,
+  "count": {
+    "light": 24,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-08a-light-android.png",
+      "theme": "light",
+      "luma": 0.903
+    },
+    {
+      "file": "TM-08c-light-android.png",
+      "theme": "light",
+      "luma": 0.723
+    },
+    {
+      "file": "TM-08d-light-android.png",
+      "theme": "light",
+      "luma": 0.96
+    },
+    {
+      "file": "TR-01a-light-android.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "TR-01b-light-android.png",
+      "theme": "light",
+      "luma": 0.909
+    },
+    {
+      "file": "TR-01c-light-android.png",
+      "theme": "light",
+      "luma": 0.946
+    },
+    {
+      "file": "TR-01e-light-android.png",
+      "theme": "light",
+      "luma": 0.902
+    },
+    {
+      "file": "TR-03-light-android.png",
+      "theme": "light",
+      "luma": 0.945
+    },
+    {
+      "file": "TR-04-light-android.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "TR-22a-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "TR-22b-light-android.png",
+      "theme": "light",
+      "luma": 0.702
+    },
+    {
+      "file": "auth-sign-in-code__code-requested-light-android.png",
+      "theme": "light",
+      "luma": 0.946
+    },
+    {
+      "file": "auth-sign-in-code__signed-in-light-android.png",
+      "theme": "light",
+      "luma": 0.94
+    },
+    {
+      "file": "auth-sign-in-code__start-light-android.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "launch-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.81
+    },
+    {
+      "file": "launch-trainer-attention-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-038-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-039-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-040-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.81
+    },
+    {
+      "file": "step-099-scrollUntilVisible-Switch_role-light-android.png",
+      "theme": "light",
+      "luma": 0.961
+    },
+    {
+      "file": "z12-49-ended-code-light-android.png",
+      "theme": "light",
+      "luma": 0.715
+    },
+    {
+      "file": "z12-49-past-coaching-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "z12-49-reset-request-light-android.png",
+      "theme": "light",
+      "luma": 0.912
+    },
+    {
+      "file": "z12-49-wrong-code-light-android.png",
+      "theme": "light",
+      "luma": 0.899
+    }
+  ],
+  "w03DarkTooBright": []
+}

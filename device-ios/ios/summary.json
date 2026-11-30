@@ -1,0 +1,209 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 2 of 8 flows failed"
+  ],
+  "flows": [
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml",
+    "flows/auth/sign-in-code.yaml",
+    "flows/v3/F01-first-install.yaml",
+    "flows/v3/F02-sign-in.yaml",
+    "flows/v3/F02b-auth-errors.yaml",
+    "flows/v3/F16-expiry-errors-ended.yaml",
+    "flows/v3/F17-role-switch.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 8,
+      "passed": 6,
+      "failed": 2,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Launch smoke, trainee Today loads",
+          "message": "Assertion is false: \".*reviewed your check-in.*\" is not visible"
+        },
+        {
+          "flow": "F17 Role select, switch to coach view and Back (Z12-49)",
+          "message": "No visible element found: \"Switch role\""
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 121 s",
+      "mode": "cache-hit",
+      "seconds": 121,
+      "cacheKey": "device-native-ios-abdb59c18c16b96c847173464ad6a3b249c091b4"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.876 (27), dark — (0)",
+      "light": 0.876,
+      "dark": null,
+      "count": {
+        "light": 27,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TM-08a-light-ios.png",
+          "theme": "light",
+          "luma": 0.892
+        },
+        {
+          "file": "TM-08c-light-ios.png",
+          "theme": "light",
+          "luma": 0.71
+        },
+        {
+          "file": "TM-08d-light-ios.png",
+          "theme": "light",
+          "luma": 0.96
+        },
+        {
+          "file": "TR-01a-light-ios.png",
+          "theme": "light",
+          "luma": 0.901
+        },
+        {
+          "file": "TR-01b-light-ios.png",
+          "theme": "light",
+          "luma": 0.904
+        },
+        {
+          "file": "TR-01c-light-ios.png",
+          "theme": "light",
+          "luma": 0.924
+        },
+        {
+          "file": "TR-01e-light-ios.png",
+          "theme": "light",
+          "luma": 0.894
+        },
+        {
+          "file": "TR-03-light-ios.png",
+          "theme": "light",
+          "luma": 0.936
+        },
+        {
+          "file": "TR-04-light-ios.png",
+          "theme": "light",
+          "luma": 0.949
+        },
+        {
+          "file": "TR-22a-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "TR-22b-light-ios.png",
+          "theme": "light",
+          "luma": 0.699
+        },
+        {
+          "file": "auth-sign-in-code__code-requested-light-ios.png",
+          "theme": "light",
+          "luma": 0.924
+        },
+        {
+          "file": "auth-sign-in-code__signed-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "auth-sign-in-code__start-light-ios.png",
+          "theme": "light",
+          "luma": 0.902
+        },
+        {
+          "file": "launch-trainer-attention-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-004-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-036-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-037-assertCondition-reviewed_your_check-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-069-assertCondition-reviewed_your_check-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-093-scrollUntilVisible-Switch_role-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "z12-49-ended-code-light-ios.png",
+          "theme": "light",
+          "luma": 0.707
+        },
+        {
+          "file": "z12-49-past-coaching-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "z12-49-reset-request-light-ios.png",
+          "theme": "light",
+          "luma": 0.903
+        },
+        {
+          "file": "z12-49-wrong-code-light-ios.png",
+          "theme": "light",
+          "luma": 0.875
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
