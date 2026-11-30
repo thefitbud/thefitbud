@@ -1,0 +1,139 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 1 of 4 flows failed"
+  ],
+  "flows": [
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml",
+    "flows/v3/F30-trainer-back.yaml",
+    "flows/v3/F31-trainee-back.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 4,
+      "passed": 3,
+      "failed": 1,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F30 Trainer back on both platforms (Z14-18)",
+          "message": "Assertion is false: id: client-status is visible",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "F30 Trainer back on both platforms (Z14-18)",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 8s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 8s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "full in 620 s",
+      "mode": "full",
+      "seconds": 620,
+      "cacheKey": "device-native-android-e35e175501da7b8c9c9fccdb98f00f3f45df6836"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.871 (11), dark — (0)",
+      "light": 0.871,
+      "dark": null,
+      "count": {
+        "light": 11,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "BK-client-page-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "BK-trainee-password-light-android.png",
+          "theme": "light",
+          "luma": 0.988
+        },
+        {
+          "file": "launch-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.815
+        },
+        {
+          "file": "launch-trainer-attention-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-033-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.815
+        },
+        {
+          "file": "step-034-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-053-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.619
+        },
+        {
+          "file": "step-064-assertCondition-client-status-light-android.png",
+          "theme": "light",
+          "luma": 0.619
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
