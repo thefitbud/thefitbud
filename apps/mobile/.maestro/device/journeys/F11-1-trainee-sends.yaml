@@ -74,22 +74,8 @@ tags:
     timeout: 20000
 - tapOn: "One line: how was the week\\?"
 - inputText: ${J_WELLBEING}
-# iOS run 46286004585: the simulator keyboard moved a letter ("Steay … 4T85QXd").
-# Type again (up to twice) until the field holds exactly the run's line.
-- runFlow:
-    when:
-      notVisible: ".*${J_WELLBEING}"
-    commands:
-      - tapOn: "One line: how was the week\\?"
-      - eraseText: 120
-      - inputText: ${J_WELLBEING}
-- runFlow:
-    when:
-      notVisible: ".*${J_WELLBEING}"
-    commands:
-      - tapOn: "One line: how was the week\\?"
-      - eraseText: 120
-      - inputText: ${J_WELLBEING}
+# Typed text must arrive exactly (the harness turns the simulator's autocorrection and
+# prediction off; the review step below asserts the exact line).
 # Close the keyboard with a tap on the question's own label, right above the input (the
 # screen title has scrolled away by now: run 46264130282).
 - tapOn: "One line: how was the week\\? \\*"
@@ -100,7 +86,8 @@ tags:
 - extendedWaitUntil:
     visible: "Send to .*"
     timeout: 10000
-- assertVisible: ".*${J_WELLBEING}.*"
+# The answer, exactly as typed (the review row holds the raw value).
+- assertVisible: "${J_WELLBEING}"
 - takeScreenshot: journey-F11-review
 # "Send to Rahul" is also the Review subtitle: the button is the second match.
 - tapOn:

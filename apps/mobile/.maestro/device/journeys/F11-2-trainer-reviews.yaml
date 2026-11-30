@@ -57,16 +57,6 @@ tags:
 - tapOn:
     id: "checkin-reply-input"
 - inputText: ${J_REPLY}
-# The iOS simulator keyboard can move a letter (run 46286004585): retype until the
-# field holds exactly the run's reply.
-- runFlow:
-    when:
-      notVisible: ".*${J_REPLY}"
-    commands:
-      - tapOn:
-          id: "checkin-reply-input"
-      - eraseText: 120
-      - inputText: ${J_REPLY}
 # Close the keyboard on the sheet's hint first (iOS run 46302294089: with the keyboard
 # up the sheet stayed open after Send although the review was saved), then send once.
 - tapOn: "${J_FIRST} sees your reply on their Today and in the check-in\\..*"

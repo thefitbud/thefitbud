@@ -100,6 +100,15 @@ case "$PLATFORM" in
     export DEVICE_UDID="$UDID"
     xcrun simctl bootstatus "$UDID" -b >/dev/null
     xcrun simctl install "$UDID" "$APP" || device_die "simctl install failed."
+    # Typed text must arrive exactly as typed (the device journeys check it on the
+    # server): runs 46302294089 and 46321717158 saw "Steay … 4T85QXd", "Good week
+    # VJ9MFAGoo" and "70.37". Turn off autocorrection, prediction, auto-capitalisation and
+    # spelling, and mark the "slide to type" tip as seen (it opened over the keyboard).
+    for pref in KeyboardAutocorrection KeyboardPrediction KeyboardShowPredictionBar \
+      KeyboardAutocapitalization KeyboardCheckSpelling KeyboardContinuousPathEnabled; do
+      xcrun simctl spawn "$UDID" defaults write com.apple.Preferences "$pref" -bool NO >/dev/null 2>&1 || true
+    done
+    xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool YES >/dev/null 2>&1 || true
     MAESTRO=(maestro --device "$UDID")
     ;;
   android)
