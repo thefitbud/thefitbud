@@ -16,10 +16,10 @@ Owner actions agents can't do (deploys, secrets, store builds, repo settings) ar
 | # | Milestone | State | PRs |
 |---|---|---|---|
 | 1 | Nightly fix | **Code merged; staging not re-verified** (needs a staging redeploy) | #622, #625, #627, #626, #635 merged |
-| 2 | Device smoke on mobile PRs | **Done and live**; one reliability fix open (#637) | #623, #633 merged; #637 open |
-| 3 | Journeys F10 / F01 / check-in | **Open PR, fix round partly done** | #632 open |
+| 2 | Device smoke on mobile PRs | **Live, not yet reliable after 00:00 IST** (fix attempt #637 closed, branch kept) | #623, #633 merged; #637 closed |
+| 3 | Journeys F10 / F01 / check-in | **Not merged: #632 closed, work kept on branch `claude/qa-device-journeys`** | #632 closed |
 | 4 | Bug and release procedure | **Done** | #628, #634 merged |
-| — | Product bug: Android 16 hardware back closes the app | **Open PR, device proof pending** | #636 open |
+| — | Product bug: Android 16 hardware back closes the app | **Fixed and merged** (testers need a new EAS build) | #636 merged |
 
 ## Every PR from this work
 
@@ -31,14 +31,15 @@ Owner actions agents can't do (deploys, secrets, store builds, repo settings) ar
 | [#626](https://github.com/thefitbud/thefitbud/pull/626) | `claude/qa-mobile-nightly-flows` | M1: nightly Maestro flows (auth, trainee, trainer) rewritten for the v3 app; meal-log really logs; seed guarantee extended to android/ios | Merged |
 | [#627](https://github.com/thefitbud/thefitbud/pull/627) | `claude/youthful-darwin-wjml5i` | M1: suites wait for the last seed import (cherry-picks #454); queue-ios self-read retry and one queue order; meal-confirm seed guarantee; report records tested versions | Merged |
 | [#628](https://github.com/thefitbud/thefitbud/pull/628) | `claude/qa-mobile-bug-release-procedure` | M4: `docs/runbooks/mobile-bug-and-release.md` (intake template, regression rule, 10 backfilled bugs, RC checklist) | Merged |
-| [#632](https://github.com/thefitbud/thefitbud/pull/632) | `claude/qa-device-journeys` | M3: F10 offline, F01 intake and weekly check-in journeys with isolated fixtures, API verifier, expected-vs-executed summary | **Open**, review fix round partly done |
+| [#632](https://github.com/thefitbud/thefitbud/pull/632) | `claude/qa-device-journeys` | M3: F10 offline, F01 intake and weekly check-in journeys with isolated fixtures, API verifier, expected-vs-executed summary | **Closed without merging** (30 Nov): the fix round regressed F01 (Android) and F10 (iOS); the branch is kept, so resume from a83f02c6 |
 | [#633](https://github.com/thefitbud/thefitbud/pull/633) | `claude/qa-android-signin-flake` | M2 reliability: Android password sign-in types the email reliably (testID `sign-in-identifier`, focus wait, read-back) | Merged |
 | [#634](https://github.com/thefitbud/thefitbud/pull/634) | `claude/qa-runbook-links` | M4: links the procedure from `qa-nightly.md` and `device-gate.md` | Merged |
 | [#635](https://github.com/thefitbud/thefitbud/pull/635) | `claude/qa-checkin-refused-not-sent` | Product bug: an already-accepted check-in reads as sent, not as an error beside Send | Merged |
-| [#636](https://github.com/thefitbud/thefitbud/pull/636) | `claude/android16-back-handler` | Product bug: Android 16 hardware back closes the app (predictive back opt-out) | **Open**, device runs pending, not reviewed |
-| [#637](https://github.com/thefitbud/thefitbud/pull/637) | `claude/qa-launch-smoke-any-hour` | M2 reliability: launch smoke passes after midnight IST (Workout chip, banner testID; seed IST-day test) | **Open**, not reviewed |
+| [#636](https://github.com/thefitbud/thefitbud/pull/636) | `claude/android16-back-handler` | Product bug: Android 16 hardware back closes the app (predictive back opt-out) | Merged (30 Nov) after a fresh review |
+| [#637](https://github.com/thefitbud/thefitbud/pull/637) | `claude/qa-launch-smoke-any-hour` | M2 reliability: launch smoke passes after midnight IST (Workout chip, banner testID; seed IST-day test) | **Closed without merging** (30 Nov): its shared-subflow change left 4 journeys failing in its own run; the branch is kept |
 | [#638](https://github.com/thefitbud/thefitbud/pull/638) | `claude/qa-handoff-summary` | This handoff page | Merged with this page |
-| [#453](https://github.com/thefitbud/thefitbud/pull/453), [#454](https://github.com/thefitbud/thefitbud/pull/454) | `fix/d1-import-busy-503`, `fix/qa-seed-before-suites` | Earlier unmerged hotfixes (17 Nov), reused by cherry-pick into #625 and #627 | Open, superseded: owner to close |
+| [#453](https://github.com/thefitbud/thefitbud/pull/453), [#454](https://github.com/thefitbud/thefitbud/pull/454) | `fix/d1-import-busy-503`, `fix/qa-seed-before-suites` | Earlier unmerged hotfixes (17 Nov), reused by cherry-pick into #625 and #627 | Closed (superseded) |
+| [#521](https://github.com/thefitbud/thefitbud/pull/521) | `cursor/z12-61-v3-flows-db78` | Older Cursor PR (Z12-61, 21 Nov), not from this work | Closed: stale and conflicting; possibly open findings listed in its closing comment |
 
 Not from this work, but merged by other sessions while it ran and relevant to it: #630 (flaky mobile render tests) and #629 (Z14-55, e2e images settled before counting).
 
@@ -68,9 +69,9 @@ Not from this work, but merged by other sessions while it ran and relevant to it
 - **Check names:** `device-scope`, `device-harness-tests`, `device (android)`, `device (ios)`, `device-report` (`device-publish` runs on dispatch only).
 - **Evidence:** [46268197345](https://github.com/thefitbud/thefitbud/actions/runs/46268197345) passed all four role/platform outcomes in about 23 min (Android 8m15s, iOS 21m27s) with warm caches. A cold run took about 47 min.
 - [#633](https://github.com/thefitbud/thefitbud/pull/633) fixed an Android sign-in flake: the typed email sometimes didn't stick after a cold launch, in 3 of 5 attempts. The email field now has testID `sign-in-identifier`; on Android, `common/sign-in-password.yaml` waits for focus, types once and reads the value back.
-- **Open, important:** [#637](https://github.com/thefitbud/thefitbud/pull/637). The launch smoke fails in every run started after 00:00 IST, because the demo trainee's Today state changes (a workout still to do; a reviewed check-in card). The flows assert the Workout chip and the banner testID instead. **Not reviewed or merged.** Until it merges, the device checks are unreliable for part of each day, so **do not make them required in branch protection yet.**
+- **Open problem:** the fix attempt [#637](https://github.com/thefitbud/thefitbud/pull/637) was closed without merging (see Open items, item 1). The launch smoke fails in every run started after 00:00 IST, because the demo trainee's Today state changes (a workout still to do; a reviewed check-in card). The flows assert the Workout chip and the banner testID instead. Until a fix lands, the device checks are unreliable for part of each day, so **do not make them required in branch protection yet.**
 
-## 3. Journeys: PR #632 open
+## 3. Journeys: PR #632 closed, work kept on its branch
 
 [#632](https://github.com/thefitbud/thefitbud/pull/632), branch `claude/qa-device-journeys`, head a83f02c6:
 
@@ -99,33 +100,37 @@ Not from this work, but merged by other sessions while it ran and relevant to it
   - All physical rows are **Pending**.
 - [#634](https://github.com/thefitbud/thefitbud/pull/634) linked it from `qa-nightly.md` and `device-gate.md`. `physical-device.md`, `store-release.md` and `mobile-distribution.md` were linked in #628.
 
-## Product bug: Android 16 back closes the app (PR #636 open)
+## Product bug: Android 16 back closes the app (PR #636 merged)
 
 [#636](https://github.com/thefitbud/thefitbud/pull/636), branch `claude/android16-back-handler`:
 
 - **Bug:** with targetSdk 36 on Android 16, predictive back stops calling `Activity.onBackPressed()`, and RN 0.76's `ReactActivity` relies on it. So every `BackHandler` is silent and back closes the app. Intake answers are lost (Z14-46, D-W14-24, W14 diagnosis #28).
 - **Fix:** the config plugin `apps/mobile/plugins/withPredictiveBackDisabled.js` sets `android:enableOnBackInvokedCallback="false"`, with a config test.
-- **Status:** mobile lint, typecheck and tests pass. Device runs [46334993241](https://github.com/thefitbud/thefitbud/actions/runs/46334993241) (API 36) and [46334995655](https://github.com/thefitbud/thefitbud/actions/runs/46334995655) (API 35) were **pending when work stopped**. **Not reviewed or merged.** Real phones need a new EAS build after it merges.
+- **Status: merged (30 Nov) after a fresh review** (root cause confirmed in RN 0.76.9 `ReactActivity.onBackPressed`; config test mutation-checked). Device: on API 36 (run [46334993241](https://github.com/thefitbud/thefitbud/actions/runs/46334993241)), launch and F31 trainee back PASS; F30 fails the same way on API 35 ([46334995655](https://github.com/thefitbud/thefitbud/actions/runs/46334995655)), so that is unrelated. Real phones need a new EAS build.
 
 ## Open items, in priority order
 
-1. **#637 (launch smoke at any hour):** read the device-run results in its PR comment, run a fresh review, merge. It unblocks reliable PR checks.
-2. **#636 (Android 16 back):** check runs 46334993241 and 46334995655, run a fresh review, merge. The owner then runs an EAS build.
-3. **#632 (journeys):** finish findings 3 and 5, run `flows=launch,journeys` on the final head (API 36 after #636 merges), get the reviewer's re-check, merge.
-4. **Staging verification of milestone 1:** after the owner's redeploy, read the next nightly's `summary.json` (status, `versions`, warnings).
-5. **Follow-ups (suggested as separate tasks, not started here):**
-   - **The iOS "reviewed your check-in" banner stays up longer than 15 s** on the simulator (`apps/mobile/src/components/notice/NoticeHost.tsx` pan hold without release, or re-enqueue). #637 changes the flows to wait on the banner's testID but does not fix the app.
+Every PR from this work is now merged or closed; nothing is open. The next agent should:
+
+1. **Make the launch smoke pass at any hour.** Start from branch `claude/qa-launch-smoke-any-hour` (PR #637's closing comment has the evidence). Its idea works: assert the Workout chip, and wait on the banner by testID, not its copy. But changing the shared subflows left Z12-36 Today/Diet, F15, F31 and F33 failing in its run. Compare each with a `main` run at the same IST hour before deciding what the change caused. Until this lands, the PR device checks are unreliable after 00:00 IST.
+2. **Fix the Android sign-in read-back flake.** Since #633, the email field sometimes still holds the placeholder (runs 46335888469 and 46335088756). It now fails loudly instead of retrying, but it fails PR runs.
+3. **Resume the journeys.** Branch `claude/qa-device-journeys` at a83f02c6 (PR #632's closing comment): fix the F01 Android "Step 1 of 2" and F10 iOS offline-weight regressions, finish review findings 3 (ANR-dismissal scope) and 5 (pr-scope for journey scripts and single-flow opt-ins), run `flows=launch,journeys` on both platforms (API 36 now works with #636), get a fresh review, open a new PR.
+4. **F30 trainer back** fails at `id: client-status is visible` on API 35 and 36 (runs 46334993241, 46334995655). It is existing and separate from #636.
+5. **Staging verification of milestone 1:** after the owner's redeploy, read the next nightly's `summary.json` (status, `versions`, warnings).
+6. **Follow-ups** (suggested, not started):
+   - The iOS "reviewed your check-in" banner stays up longer than 15 s on the simulator (`apps/mobile/src/components/notice/NoticeHost.tsx` pan hold without release, or re-enqueue).
    - Move the remaining flows that tap the email placeholder to the `sign-in-identifier` pattern: F01, F02, F02b, F16, F17 and `device/z12-29|36|44|46`.
    - `api-smoke` never receives the seed run's dated `expectations.json`, so the "seeded loggable workout" tests always skip.
-   - Intermittent iOS "Something went wrong" match in `common/assert-no-crash.yaml` (seen twice; needs a screen dump at failure).
+   - Intermittent iOS "Something went wrong" match in `common/assert-no-crash.yaml`.
    - Possible: on Android 15, the trainee Sync status Back button sits under the status bar (run 46296016601).
+   - The possibly-open trainer findings from the closed #521 (zero counts while loading, the "Client" default name, Resolve disabled while reloading, the en-dash, the Android dark switch colour).
+   - Before any future targetSdk bump (37+): the #636 opt-out is temporary; the real fix is RN 0.79+ / Expo SDK 54+.
 
 ## Owner actions (agents can't do these)
 
 - Redeploy staging from `main`: `pnpm --filter @fitbud/api deploy:staging` and `pnpm --filter @fitbud/trainer-web deploy:staging`. Then confirm the nightly's "Tested:" line shows the run commit.
-- Close #453 and #454 (#625 and #627 supersede them).
-- After #637 merges and a week of PR runs stays green: add `device (android)`, `device (ios)`, `device-report` and `device-harness-tests` to the `main` ruleset's required checks. They skip, which counts as passing, on non-mobile PRs.
-- After #636 merges: a new EAS build for Android testers.
+- After the launch smoke is fixed (item 1 above) and a week of PR runs stays green: add `device (android)`, `device (ios)`, `device-report` and `device-harness-tests` to the `main` ruleset's required checks. They skip, which counts as passing, on non-mobile PRs.
+- #636 is merged: make a new EAS build so Android 16 testers get the back fix (it is a manifest change; a JS update can't carry it).
 - Run the RC checklist in `docs/runbooks/mobile-bug-and-release.md` on the next release candidate.
 - Optional: enable "Allow auto-merge" (strict up-to-date checks plus a fast-moving `main` made merges race).
 
