@@ -1579,6 +1579,15 @@
   font-weight: 600;
 }
 
+.plan-versions-chevron {
+  flex: none;
+  transition: transform 150ms ease;
+}
+.plan-versions-chevron.is-open { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+  .plan-versions-chevron { transition: none; }
+}
+
 .plan-versions-toggle h2 {
   margin: 0;
   font-size: 1rem;

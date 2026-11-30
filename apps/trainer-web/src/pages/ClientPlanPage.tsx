@@ -5,6 +5,7 @@ import {
   CalendarDays,
   Check,
   ClipboardList,
+  ChevronDown,
   ClipboardPlus,
   Dumbbell,
   Pencil,
@@ -531,10 +532,16 @@ function VersionsTable({
           className="plan-versions-toggle"
           aria-expanded={open}
           aria-controls="plan-versions-body"
+          aria-label="Versions"
           onClick={() => setOpen((value) => !value)}
         >
           <h2 id="plan-versions-heading">Versions</h2>
-          <span>{open ? "Hide" : "Show"}</span>
+          <ChevronDown
+            size={20}
+            strokeWidth={1.75}
+            aria-hidden="true"
+            className={open ? "plan-versions-chevron is-open" : "plan-versions-chevron"}
+          />
         </button>
         {open ? (
           <div className="pp-versions-tools">
