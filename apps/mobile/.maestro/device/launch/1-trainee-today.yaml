@@ -19,15 +19,21 @@ tags:
     env:
       SIGN_IN_EMAIL: ${QA_ONTRACK_EMAIL}
 # Banner drain + above-the-fold home (FitBud #485). Prefer today-summary
-# testID (date-independent). Rest day / Recovery / Today's workout cover
-# Android rest days where the srOnly heading is missing from the a11y tree.
+# testID (date-independent); the Workout chip is the state-independent text
+# marker (see common/wait-trainee-today-ready.yaml).
 - runFlow: ../../common/wait-trainee-today-ready.yaml
 - scrollUntilVisible:
     element:
       id: "today-summary"
     timeout: 30000
 - assertVisible: "Today"
-- assertVisible: "Today's workout.*|Rest day|Recovery is part of the plan|View summary"
+# The day's workout state is loaded: the summary card's Workout chip reads
+# "Workout N of M" (to do / done) or "Workout: rest day", never "Workout
+# unavailable" (TodaySummaryCard.tsx). This holds on every seeded day at any IST
+# hour; the old "Today's workout|Rest day|..." list missed a workout day whose
+# session is still to do on Android, where the srOnly heading is not in the tree
+# (demo trainee's Monday from 00:00 IST: device runs 46296016601..46328093312).
+- assertVisible: "Workout: rest day|Workout [0-9]+ of [0-9]+.*"
 # The heading also shows when the day's data failed to load (TodayTab's catch shows a
 # "Couldn't refresh" banner), so assert that banner is absent.
 - assertNotVisible: ".*Couldn't refresh.*"

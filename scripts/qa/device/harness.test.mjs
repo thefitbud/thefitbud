@@ -350,13 +350,14 @@ test("the real launch selection is the two launch smoke flows, and the sign-in w
   const files = selectFlows({ flows: "launch" }).map((f) => path.relative(path.join(repo, "apps/mobile/.maestro"), f));
   assert.deepEqual(files, ["device/launch/1-trainee-today.yaml", "device/launch/2-trainer-attention.yaml"]);
   const signIn = fs.readFileSync(path.join(repo, "apps/mobile/.maestro/common/sign-in-password.yaml"), "utf8");
-  // Date-independent Today home (FitBud batch 2): testIDs + Rest day / Recovery
-  // so Android Friday rest days pass; trainer / role markers stay.
+  // Date-independent Today home (FitBud batch 2): testIDs, then the summary card's
+  // Workout chip (any day, any IST hour: launch smoke at any hour), Rest day /
+  // Recovery fallbacks; trainer / role markers stay.
   assert.match(signIn, /id: "today-summary"/);
   assert.match(signIn, /id: "trainee-today"/);
   assert.match(
     signIn,
-    /visible: "Today's workout\.\*\|This week\|Rest day\|Recovery is part of the plan\|View summary\|Needs you\|Choose mode\|preparing your plan"/,
+    /visible: "Workout: rest day\|Workout \[0-9\]\+ of \[0-9\]\+\.\*\|Today's workout\.\*\|This week\|Rest day\|Recovery is part of the plan\|View summary\|Needs you\|Choose mode\|preparing your plan"/,
   );
   // Exact email (no trailing .*): "…testntr" must not pass (FitBud #507 dark launch).
   assert.match(signIn, /eraseText: 80/);
@@ -394,7 +395,7 @@ test("trainee Today home-ready helper and F15 use it; gate clears auth rate limi
   assert.match(ready, /id: "today-summary"/);
   assert.match(
     ready,
-    /visible: "This week\|Today's workout\.\*\|View summary\|Rest day\|Recovery is part of the plan\|preparing your plan"/,
+    /visible: "Workout: rest day\|Workout \[0-9\]\+ of \[0-9\]\+\.\*\|This week\|Today's workout\.\*\|View summary\|Rest day\|Recovery is part of the plan\|preparing your plan"/,
   );
   const f02 = fs.readFileSync(path.join(repo, "apps/mobile/.maestro/flows/v3/F02-sign-in.yaml"), "utf8");
   assert.match(f02, /wait-trainee-today-ready\.yaml/);

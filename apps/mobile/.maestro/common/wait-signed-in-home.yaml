@@ -16,15 +16,18 @@ appId: com.thefitbud.mobile.staging
 - extendedWaitUntil:
     visible: "Workout: rest day|Workout [0-9]+ of [0-9]+.*|Rest day\\. Recovery is part of the plan|Today's workout.*|This week|View summary|Your coach is preparing your plan|Needs you|Choose mode"
     timeout: 60000
-# A foreground check-in review banner can cover the header for ~4 s (TR-06h /
-# ReviewedBanner). Wait it out before callers assert on Today content.
+# A foreground in-app banner (check-in review, TR-06h / ReviewedBanner) can cover
+# the header for ~4 s. Wait it out before callers assert on Today content. Match
+# it by its testID (NoticeHost "notice-banner"), never by its words: the Today
+# check-in card reads "<Coach> reviewed your check-in." for as long as the latest
+# check-in is reviewed, and on iOS the same words can be the system notification
+# banner, which the app does not control (device run 46257872437).
 - runFlow:
     when:
-      visible: ".*reviewed your check-in.*"
+      visible:
+        id: "notice-banner"
     commands:
-      # Optional: on iOS the same words can be the system notification banner,
-      # which the app does not control (device run 46257872437, iOS check-in).
       - extendedWaitUntil:
-          notVisible: ".*reviewed your check-in.*"
-          timeout: 15000
-          optional: true
+          notVisible:
+            id: "notice-banner"
+          timeout: 30000

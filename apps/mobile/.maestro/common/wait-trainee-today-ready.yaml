@@ -2,20 +2,30 @@
 # A check-in review banner can cover the header; Z12-46 puts the workout card
 # below This week / From your coach. Drain the banner, then require an
 # above-the-fold home marker. Prefer today-summary / trainee-today testIDs
-# (date-independent). Rest day / Recovery / View summary / preparing plan cover
-# days when the srOnly "Today's workout" label is missing on Android.
+# (date-independent). The required text marker leads with the summary card's
+# Workout chip ("Workout 0 of 1" / "Workout 1 of 1, done" / "Workout: rest day",
+# TodaySummaryCard.tsx), which is on screen in every loaded state on both
+# platforms. Android drops the srOnly "Today's workout" label on every day, so a
+# workout day whose session is still to do showed none of the old markers (the
+# demo trainee's Monday from 00:00 IST). Rest day / Recovery / View summary /
+# preparing plan stay as fallbacks.
 appId: com.thefitbud.mobile.staging
 ---
 - extendedWaitUntil:
     notVisible: ".*Loading your day.*"
     timeout: 30000
+# The in-app banner, by its testID (NoticeHost "notice-banner"), never by its
+# words: the Today check-in card reads "<Coach> reviewed your check-in." for as
+# long as the latest check-in is reviewed, so a text drain never ends.
 - runFlow:
     when:
-      visible: ".*reviewed your check-in.*"
+      visible:
+        id: "notice-banner"
     commands:
       - extendedWaitUntil:
-          notVisible: ".*reviewed your check-in.*"
-          timeout: 15000
+          notVisible:
+            id: "notice-banner"
+          timeout: 30000
 - extendedWaitUntil:
     visible:
       id: "today-summary"
@@ -27,5 +37,5 @@ appId: com.thefitbud.mobile.staging
     timeout: 3000
     optional: true
 - extendedWaitUntil:
-    visible: "This week|Today's workout.*|View summary|Rest day|Recovery is part of the plan|preparing your plan"
+    visible: "Workout: rest day|Workout [0-9]+ of [0-9]+.*|This week|Today's workout.*|View summary|Rest day|Recovery is part of the plan|preparing your plan"
     timeout: 30000
