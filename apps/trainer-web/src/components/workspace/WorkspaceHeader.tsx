@@ -1,6 +1,6 @@
 import { userFacingMessage } from "@fitbud/api-client";
 import { useState, type ReactNode } from "react";
-import { Ban, Bell, ChevronRight, CircleOff, NotebookPen } from "lucide-react";
+import { Ban, ChevronRight, CircleOff, NotebookPen } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { Checkin, ClientWorkspace } from "@fitbud/contracts";
 import {
@@ -401,17 +401,7 @@ export function WorkspaceHeader({
                     </span>
                   </button>
                 )}
-                {/* Remind sends a reminder about one planned item; the items
-                    and their Remind actions live in Activity (W14 flow). */}
-                <Link
-                  className="ui-btn ui-btn-secondary wsh-act"
-                  to={`/clients/${relationshipId}/activity`}
-                  title="Pick what to remind about in Activity"
-                  data-testid="wsh-remind"
-                >
-                  <Bell size={16} strokeWidth={1.75} aria-hidden="true" />
-                  <span>Remind</span>
-                </Link>
+                {/* TWF-1 item 5: no header Remind; reminding lives in Activity. */}
                 <UiButton
                   variant="secondary"
                   className="wsh-act"

@@ -163,12 +163,10 @@ describe("WorkspaceHeader ⋯ menu (W13-10: places became the Settings tab)", ()
 });
 
 describe("WorkspaceHeader actions (W13-10: WhatsApp · Remind · Note · ⋯)", () => {
-  it("active client: Remind (never Nudge) and Note; Note opens the composer", () => {
+  it("active client: no header Remind (TWF-1), Note opens the composer", () => {
     const { onOpenModal } = renderHeader(workspace("active"));
-    expect(screen.getByTestId("wsh-remind").textContent).toBe("Remind");
-    expect(screen.getByTestId("wsh-remind").getAttribute("href")).toBe(
-      `/clients/${REL_ID}/activity`,
-    );
+    expect(screen.queryByTestId("wsh-remind")).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Remind$/ })).toBeNull();
     expect(document.body.textContent ?? "").not.toMatch(/nudg/i);
     fireEvent.click(screen.getByTestId("wsh-note"));
     expect(onOpenModal).toHaveBeenCalledWith({ type: "note" });

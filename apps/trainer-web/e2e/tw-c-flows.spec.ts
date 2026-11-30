@@ -86,7 +86,7 @@ test.describe("TW-C workspace", () => {
     // carries Review.
     const header = page.getByTestId("screen-TW-09a");
     await expect(header.getByRole("button", { name: /Review issue/i })).toHaveCount(0);
-    await expect(header.getByTestId("wsh-remind")).toBeVisible();
+    await expect(header.getByTestId("wsh-remind")).toHaveCount(0); // TWF-1 item 5
     await expect(header.getByTestId("wsh-note")).toBeVisible();
     await expect(page.getByRole("button", { name: /^Review$/ }).first()).toBeVisible();
     const tabs = page.getByRole("navigation", { name: /Client sections/i });
