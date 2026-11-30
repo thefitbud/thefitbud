@@ -1,6 +1,7 @@
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { formatCivilDate, formatPersonName } from "@fitbud/core";
+import { Button } from "./Button";
 import { StatusChip } from "./StatusChip";
 import {
   directoryWorkspaceHref,
@@ -95,20 +96,20 @@ export function ClientRow({
     ? nextCheckinLabel(item.nextCheckin.localDate)
     : null;
 
-  // "Open" is the outlined row action (frame 136); the other contextual
-  // actions (Review intake, Set up plan, Resend invite, Reactivate) stay tinted.
-  const ctaClass =
-    item.status === "active"
-      ? "button-secondary btn-sm client-row-cta client-row-cta-outline"
-      : "button-tinted btn-sm client-row-cta";
+  // TWF-1 item 4 (D-TWF1-4): one next-step action per row, the shared primary
+  // Button at one fixed width so every row's button shares x and width.
   const primaryAction = href ? (
-    <Link
-      to={href}
-      className={ctaClass}
-      onClick={(e) => e.stopPropagation()}
+    <Button
+      variant="primary"
+      className="btn-sm client-row-cta"
+      onClick={(e) => {
+        e.stopPropagation();
+        navigate(href);
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
     >
       {action.label}
-    </Link>
+    </Button>
   ) : (
     <span className="muted-dash">—</span>
   );

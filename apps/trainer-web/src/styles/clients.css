@@ -995,6 +995,7 @@
 .clients-table .col-renewal { width: 124px; }
 .clients-table .col-action {
   width: 152px;
+  padding-right: 16px;
   text-align: right;
 }
 
@@ -1062,6 +1063,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 128px;
   max-width: 100%;
   height: auto !important;
   min-height: 30px;
