@@ -43,3 +43,26 @@ export function logEditBellItems(
       };
     });
 }
+
+function firstName(name: string | null | undefined): string | null {
+  const first = name?.trim().split(/\s+/)[0];
+  return first && !/^clients?$/i.test(first) && !first.includes("_") ? first : null;
+}
+
+/** D-TWF1-6c: bell copy built here (core copy is shared with mobile and the API push): first name only, no pronouns. */
+export function bellRowCopy(
+  kind: "ask" | "checkin",
+  clientName: string | null | undefined,
+): { title: string; body: string } {
+  const first = firstName(clientName);
+  if (kind === "ask") {
+    return {
+      title: first ? `${first} asked on WhatsApp` : "Asked on WhatsApp",
+      body: "Open the item asked about.",
+    };
+  }
+  return {
+    title: first ? `${first} sent a check-in` : "Check-in submitted",
+    body: "Review when you're ready.",
+  };
+}

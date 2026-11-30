@@ -65,6 +65,9 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await expect(header).toBeVisible({ timeout: 30_000 });
     await expect(header.getByRole("link", { name: /^Remind$/ })).toHaveCount(0);
     await expect(header.getByRole("button", { name: /^Remind$/ })).toHaveCount(0);
+    await expect(header.getByRole("navigation", { name: "Client sections" })).toBeVisible();
+    await expect(page.getByText("Loading")).toHaveCount(0);
+    await page.waitForLoadState("networkidle");
     await shot(page, "client-header");
     await page.goto(`/clients/${ROHAN}/activity`);
     await expect(page.getByTestId("activity-row").first()).toBeVisible({ timeout: 30_000 });

@@ -37,9 +37,8 @@ import {
   formatLocalDate,
   formatPersonName,
   labelFor,
-  trainerNotificationCopy,
 } from "@fitbud/core";
-import { logEditBellItems } from "./bellItems";
+import { bellRowCopy, logEditBellItems } from "./bellItems";
 import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
 import { useConfig } from "../lib/config";
@@ -437,10 +436,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
         const items: BellItem[] = [];
         for (const ask of asks.items.slice(0, 5)) {
-          const copy = trainerNotificationCopy(
-            "trainer_ask_coach",
-            names.get(ask.relationshipId),
-          );
+          const copy = bellRowCopy("ask", names.get(ask.relationshipId));
           items.push({
             id: `ask-${ask.id}`,
             kind: "ask",
@@ -453,8 +449,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         for (const row of inbox.items
           .filter((i) => i.checkin.status === "submitted")
           .slice(0, 5)) {
-          const copy = trainerNotificationCopy(
-            "trainer_checkin_submitted",
+          const copy = bellRowCopy(
+            "checkin",
             names.get(row.coachingRelationshipId) ?? row.traineeDisplayName,
           );
           items.push({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Notification } from "@fitbud/contracts";
-import { logEditBellItems } from "./bellItems";
+import { bellRowCopy, logEditBellItems } from "./bellItems";
 
 const REL = "11111111-1111-4111-8111-111111111111";
 const ENTRY = "33333333-3333-4333-8333-333333333333";
@@ -51,5 +51,18 @@ describe("logEditBellItems (Z14-16)", () => {
     const items = logEditBellItems(rows, new Map(), "2026-11-14");
     expect(items).toHaveLength(5);
     expect(items[0]!.id).toBe("log-00000000-0000-4000-8000-000000000007");
+  });
+});
+
+describe("bellRowCopy (TWF-1)", () => {
+  it("uses the first name and no pronouns", () => {
+    expect(bellRowCopy("ask", "Ananya Bose")).toEqual({
+      title: "Ananya asked on WhatsApp",
+      body: "Open the item asked about.",
+    });
+    const checkin = bellRowCopy("checkin", "Deepak Nair");
+    expect(checkin.title).toBe("Deepak sent a check-in");
+    expect(`${checkin.title} ${checkin.body}`).not.toMatch(/\b(their|they|them|he|she|his|her)\b/i);
+    expect(bellRowCopy("ask", null).title).toBe("Asked on WhatsApp");
   });
 });
