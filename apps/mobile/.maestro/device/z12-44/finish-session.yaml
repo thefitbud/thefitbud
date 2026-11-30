@@ -220,12 +220,15 @@ appId: com.thefitbud.mobile.staging
       - extendedWaitUntil:
           notVisible: ".*Loading your day.*"
           timeout: 30000
+      # The in-app banner by its testID, not its words (see common/wait-trainee-today-ready.yaml).
       - runFlow:
           when:
-            visible: ".*reviewed your check-in.*"
+            visible:
+              id: "notice-banner"
           commands:
             - extendedWaitUntil:
-                notVisible: ".*reviewed your check-in.*"
+                notVisible:
+                  id: "notice-banner"
                 timeout: 15000
       # Wait for the done CTA before scrolling (FitBud #485 iOS dark).
       - extendedWaitUntil:
