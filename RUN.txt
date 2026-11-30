@@ -1,0 +1,3 @@
+Device gate run 46366234553, attempt 1
+App ref: claude/serene-dijkstra-sazrhf
+Run: https://github.com/thefitbud/thefitbud/actions/runs/46366234553
