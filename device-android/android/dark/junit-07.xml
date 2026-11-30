@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="2.181" timestamp="2026-11-29T23:43:21">
+    <testcase id="Journey F11 part 3 (trainee), the client sees the check-in reviewed, with the reply" name="Journey F11 part 3 (trainee), the client sees the check-in reviewed, with the reply" classname="Journey F11 part 3 (trainee), the client sees the check-in reviewed, with the reply" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F11-3-trainee-sees-review.yaml" time="2.147" timestamp="2026-11-29T23:43:21" status="ERROR">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f11, trainee"/>
+      </properties>
+      <failure>Unknown error</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

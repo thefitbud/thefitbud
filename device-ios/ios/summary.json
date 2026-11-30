@@ -1,0 +1,880 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 1 of 9 flows wrote no JUnit report",
+    "light: 2 of 8 flows failed",
+    "dark: 1 of 9 flows failed",
+    "light: journey F10 failed: flow F10-2-offline.yaml (failed (exit 1)); flow F10-3-reconnect.yaml (skipped: an earlier step of journey F10 failed); weight 70.3 kg saved exactly once on Mira Aacyzp (not on the server)",
+    "light: journey F11 failed: the client's answer carries this run's marker (wellbeing=\"Good week VJ9MFAGoo\")"
+  ],
+  "flows": [
+    "device/journeys/F01-intake.yaml",
+    "device/journeys/F10-1-online.yaml",
+    "device/journeys/F10-2-offline.yaml",
+    "device/journeys/F10-3-reconnect.yaml",
+    "device/journeys/F11-1-trainee-sends.yaml",
+    "device/journeys/F11-2-trainer-reviews.yaml",
+    "device/journeys/F11-3-trainee-sees-review.yaml",
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 8,
+      "passed": 6,
+      "failed": 2,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Journey F10 part 2 (offline), log an exact weight and waist, kill and reopen offline",
+          "message": "Assertion is false: \".*Weight 70.3 kg.*\" is visible"
+        },
+        {
+          "flow": "Launch smoke, trainee Today loads",
+          "message": "Assertion is false: \".*reviewed your check-in.*\" is not visible"
+        }
+      ],
+      "error": "1 of 9 flows wrote no JUnit report",
+      "retries": [],
+      "notRetried": []
+    },
+    {
+      "theme": "dark",
+      "maestroExit": 1,
+      "total": 9,
+      "passed": 8,
+      "failed": 1,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Launch smoke, trainee Today loads",
+          "message": "Assertion is false: \".*reviewed your check-in.*\" is not visible"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 94 s",
+      "mode": "cache-hit",
+      "seconds": 94,
+      "cacheKey": "device-native-ios-cf3f788e4b5d49a373e974b358b5ff039161824d"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.914 (16), dark 0.122 (18)",
+      "light": 0.914,
+      "dark": 0.122,
+      "count": {
+        "light": 16,
+        "dark": 18
+      },
+      "shots": [
+        {
+          "file": "journey-F01-reopened-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.145
+        },
+        {
+          "file": "journey-F01-reopened-light-ios.png",
+          "theme": "light",
+          "luma": 0.927
+        },
+        {
+          "file": "journey-F01-waiting-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.102
+        },
+        {
+          "file": "journey-F01-waiting-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "journey-F10-offline-relaunch-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.115
+        },
+        {
+          "file": "journey-F10-sent-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.074
+        },
+        {
+          "file": "journey-F10-waiting-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.088
+        },
+        {
+          "file": "journey-F11-inbox-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "journey-F11-inbox-light-ios.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "journey-F11-progress-reviewed-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.135
+        },
+        {
+          "file": "journey-F11-progress-reviewed-light-ios.png",
+          "theme": "light",
+          "luma": 0.909
+        },
+        {
+          "file": "journey-F11-review-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.122
+        },
+        {
+          "file": "journey-F11-review-light-ios.png",
+          "theme": "light",
+          "luma": 0.91
+        },
+        {
+          "file": "journey-F11-trainee-reviewed-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.132
+        },
+        {
+          "file": "journey-F11-trainee-reviewed-light-ios.png",
+          "theme": "light",
+          "luma": 0.9
+        },
+        {
+          "file": "journey-F11-trainer-review-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.111
+        },
+        {
+          "file": "journey-F11-trainer-review-light-ios.png",
+          "theme": "light",
+          "luma": 0.931
+        },
+        {
+          "file": "launch-trainer-attention-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.115
+        },
+        {
+          "file": "launch-trainer-attention-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-004-runFlow-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.153
+        },
+        {
+          "file": "step-026-assertCondition-today-summary-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.092
+        },
+        {
+          "file": "step-026-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "step-027-assertCondition-trainee-today-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.115
+        },
+        {
+          "file": "step-027-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "step-028-assertCondition-attention-screen-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.153
+        },
+        {
+          "file": "step-028-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-028-assertCondition-reviewed_your_check-in-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.119
+        },
+        {
+          "file": "step-028-assertCondition-reviewed_your_check-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.945
+        },
+        {
+          "file": "step-030-runFlow-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.153
+        },
+        {
+          "file": "step-031-assertCondition-reviewed_your_check-in-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.153
+        },
+        {
+          "file": "step-031-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-034-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-035-assertCondition-reviewed_your_check-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-037-assertCondition-Weight__J_WEIGHT__kg-light-ios.png",
+          "theme": "light",
+          "luma": 0.937
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ],
+  "journeys": {
+    "expected": [
+      {
+        "id": "F01",
+        "title": "F01 intake: fresh invite → intake saved in progress → submitted → waiting for review",
+        "flows": [
+          "device/journeys/F01-intake.yaml"
+        ]
+      },
+      {
+        "id": "F10",
+        "title": "F10 offline logging: exact weight and waist logged offline, app killed, reconnect → saved once",
+        "flows": [
+          "device/journeys/F10-1-online.yaml",
+          "device/journeys/F10-2-offline.yaml",
+          "device/journeys/F10-3-reconnect.yaml"
+        ]
+      },
+      {
+        "id": "F11",
+        "title": "F11 weekly check-in: trainee sends → trainer reviews that one → trainee sees it reviewed",
+        "flows": [
+          "device/journeys/F11-1-trainee-sends.yaml",
+          "device/journeys/F11-2-trainer-reviews.yaml",
+          "device/journeys/F11-3-trainee-sees-review.yaml"
+        ]
+      }
+    ],
+    "themes": [
+      {
+        "theme": "light",
+        "expected": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "executed": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "results": [
+          {
+            "id": "F01",
+            "status": "pass",
+            "failed": [],
+            "fixture": {
+              "client": "Ira Yedwoc",
+              "email": "jf01.2rqjb6.mx2gpan2@demo.fitbud.test",
+              "relationshipId": "0a360483-3759-43fe-b0e8-d29505c6e627",
+              "code": "2RQJB6",
+              "expected": {
+                "whatChanged": "Back after a break 2RQJB6",
+                "weightKg": 64.2,
+                "newInjuries": "Left knee twinge 2RQJB6",
+                "daysPerWeek": 4,
+                "goalNow": "strength",
+                "goalLabel": "Get stronger"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F01-intake.yaml",
+                "exit": 0
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F01-intake.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "the trainer sees the intake as submitted",
+                "ok": true,
+                "detail": "status submitted"
+              },
+              {
+                "name": "it was submitted once, with a time",
+                "ok": true,
+                "detail": "submittedAt 2026-11-29T23:23:50.817Z"
+              },
+              {
+                "name": "what changed is exactly what was typed",
+                "ok": true,
+                "detail": "\"Back after a break 2RQJB6\""
+              },
+              {
+                "name": "current weight is exactly what was typed",
+                "ok": true,
+                "detail": "64.2"
+              },
+              {
+                "name": "injuries is exactly what was typed",
+                "ok": true,
+                "detail": "\"Left knee twinge 2RQJB6\""
+              },
+              {
+                "name": "training days is exactly what was typed",
+                "ok": true,
+                "detail": "4"
+              },
+              {
+                "name": "main goal is exactly what was typed",
+                "ok": true,
+                "detail": "\"strength\""
+              },
+              {
+                "name": "the answers belong to this client's relationship",
+                "ok": true,
+                "detail": "relationship 0a360483-3759-43fe-b0e8-d29505c6e627"
+              },
+              {
+                "name": "answers were saved while in progress, before the submit",
+                "ok": true,
+                "detail": "response version 5"
+              },
+              {
+                "name": "the trainer's client list shows the client waiting for review",
+                "ok": true,
+                "detail": "onboardingStatus onboarding_submitted"
+              },
+              {
+                "name": "the client's own read agrees (submitted, same answers)",
+                "ok": true,
+                "detail": "status submitted, version 5"
+              }
+            ]
+          },
+          {
+            "id": "F10",
+            "status": "fail",
+            "failed": [
+              "flow F10-2-offline.yaml (failed (exit 1))",
+              "flow F10-3-reconnect.yaml (skipped: an earlier step of journey F10 failed)",
+              "weight 70.3 kg saved exactly once on Mira Aacyzp (not on the server)",
+              "the client's own read shows the same weight once (0 on the client's read)",
+              "nothing else was saved on this fresh relationship (1 other measurement(s): body_weight_kg 70.37)"
+            ],
+            "fixture": {
+              "client": "Mira Aacyzp",
+              "email": "jf10.nnp2mc.mx2gv6l6@demo.fitbud.test",
+              "relationshipId": "3d2879f5-3827-45f6-a7fe-09a9d3f492c6",
+              "code": "NNP2MC",
+              "expected": {
+                "weightKg": 70.3,
+                "waistCm": 83.6
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F10-1-online.yaml",
+                "exit": 0
+              },
+              {
+                "flow": "device/journeys/F10-2-offline.yaml",
+                "exit": 1
+              },
+              {
+                "flow": "device/journeys/F10-3-reconnect.yaml",
+                "exit": 1,
+                "skipped": "an earlier step of journey F10 failed"
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F10-1-online.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "flow F10-2-offline.yaml",
+                "ok": false,
+                "detail": "failed (exit 1)"
+              },
+              {
+                "name": "flow F10-3-reconnect.yaml",
+                "ok": false,
+                "detail": "skipped: an earlier step of journey F10 failed"
+              },
+              {
+                "name": "weight 70.3 kg saved exactly once on Mira Aacyzp",
+                "ok": false,
+                "detail": "not on the server"
+              },
+              {
+                "name": "the client's own read shows the same weight once",
+                "ok": false,
+                "detail": "0 on the client's read"
+              },
+              {
+                "name": "waist 83.6 cm saved exactly once on Mira Aacyzp",
+                "ok": true,
+                "detail": "id 68c4bc20-1494-4767-aa08-48872690da5a"
+              },
+              {
+                "name": "waist was logged by the client",
+                "ok": true,
+                "detail": "source trainee_entry"
+              },
+              {
+                "name": "the client's own read shows the same waist once",
+                "ok": true,
+                "detail": "1 on the client's read"
+              },
+              {
+                "name": "nothing else was saved on this fresh relationship",
+                "ok": false,
+                "detail": "1 other measurement(s): body_weight_kg 70.37"
+              },
+              {
+                "name": "API reachable from the device before",
+                "ok": true,
+                "detail": "reachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 200)"
+              },
+              {
+                "name": "API unreachable from the device offline start",
+                "ok": true,
+                "detail": "unreachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 000)"
+              },
+              {
+                "name": "API unreachable from the device offline end",
+                "ok": true,
+                "detail": "unreachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 000)"
+              },
+              {
+                "name": "API reachable from the device after",
+                "ok": true,
+                "detail": "reachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 200)"
+              },
+              {
+                "name": "waist reached the server only after the device was back online",
+                "ok": true,
+                "detail": "server createdAt 2026-11-29T23:29:20.528Z, online at 2026-11-29T23:29:15.348Z"
+              }
+            ]
+          },
+          {
+            "id": "F11",
+            "status": "fail",
+            "failed": [
+              "the client's answer carries this run's marker (wellbeing=\"Good week VJ9MFAGoo\")"
+            ],
+            "fixture": {
+              "client": "Mira Iwfzsn",
+              "email": "jf11.vj9mfa.mx2h11qh@demo.fitbud.test",
+              "relationshipId": "46126166-267c-4abc-b0bd-214b7c77c5b5",
+              "code": "VJ9MFA",
+              "expected": {
+                "wellbeing": "Good week VJ9MFA",
+                "reply": "Nice work VJ9MFA",
+                "dateLabel": "Mon 30 Nov"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F11-1-trainee-sends.yaml",
+                "exit": 0
+              },
+              {
+                "flow": "device/journeys/F11-2-trainer-reviews.yaml",
+                "exit": 0
+              },
+              {
+                "flow": "device/journeys/F11-3-trainee-sees-review.yaml",
+                "exit": 0
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F11-1-trainee-sends.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "flow F11-2-trainer-reviews.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "flow F11-3-trainee-sees-review.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "the check-in is the one scheduled for this run",
+                "ok": true,
+                "detail": "id 8aab715f-237d-4aab-8e6f-aa4194a12767"
+              },
+              {
+                "name": "its status is reviewed",
+                "ok": true,
+                "detail": "status reviewed"
+              },
+              {
+                "name": "the client's answer carries this run's marker",
+                "ok": false,
+                "detail": "wellbeing=\"Good week VJ9MFAGoo\""
+              },
+              {
+                "name": "the coach's review holds the reply",
+                "ok": true,
+                "detail": "notes \"Nice work VJ9MFA\""
+              },
+              {
+                "name": "exactly one check-in on the relationship carries the marker",
+                "ok": true,
+                "detail": "1 found"
+              },
+              {
+                "name": "the client's own read shows it reviewed, with the reply",
+                "ok": true,
+                "detail": "status reviewed"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "theme": "dark",
+        "expected": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "executed": [
+          "F01",
+          "F10",
+          "F11"
+        ],
+        "results": [
+          {
+            "id": "F01",
+            "status": "pass",
+            "failed": [],
+            "fixture": {
+              "client": "Veer Bhjdaf",
+              "email": "jf01.5uwqn9.mx2hm1db@demo.fitbud.test",
+              "relationshipId": "132900bf-1c07-4ea7-80fd-099e6cb490d9",
+              "code": "5UWQN9",
+              "expected": {
+                "whatChanged": "Back after a break 5UWQN9",
+                "weightKg": 69.5,
+                "newInjuries": "Left knee twinge 5UWQN9",
+                "daysPerWeek": 4,
+                "goalNow": "strength",
+                "goalLabel": "Get stronger"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F01-intake.yaml",
+                "exit": 0
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F01-intake.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "the trainer sees the intake as submitted",
+                "ok": true,
+                "detail": "status submitted"
+              },
+              {
+                "name": "it was submitted once, with a time",
+                "ok": true,
+                "detail": "submittedAt 2026-11-29T23:48:44.035Z"
+              },
+              {
+                "name": "what changed is exactly what was typed",
+                "ok": true,
+                "detail": "\"Back after a break 5UWQN9\""
+              },
+              {
+                "name": "current weight is exactly what was typed",
+                "ok": true,
+                "detail": "69.5"
+              },
+              {
+                "name": "injuries is exactly what was typed",
+                "ok": true,
+                "detail": "\"Left knee twinge 5UWQN9\""
+              },
+              {
+                "name": "training days is exactly what was typed",
+                "ok": true,
+                "detail": "4"
+              },
+              {
+                "name": "main goal is exactly what was typed",
+                "ok": true,
+                "detail": "\"strength\""
+              },
+              {
+                "name": "the answers belong to this client's relationship",
+                "ok": true,
+                "detail": "relationship 132900bf-1c07-4ea7-80fd-099e6cb490d9"
+              },
+              {
+                "name": "answers were saved while in progress, before the submit",
+                "ok": true,
+                "detail": "response version 5"
+              },
+              {
+                "name": "the trainer's client list shows the client waiting for review",
+                "ok": true,
+                "detail": "onboardingStatus onboarding_submitted"
+              },
+              {
+                "name": "the client's own read agrees (submitted, same answers)",
+                "ok": true,
+                "detail": "status submitted, version 5"
+              }
+            ]
+          },
+          {
+            "id": "F10",
+            "status": "pass",
+            "failed": [],
+            "fixture": {
+              "client": "Asha Ednpzc",
+              "email": "jf10.87ac36.mx2hrjxs@demo.fitbud.test",
+              "relationshipId": "fe9b5748-7948-4e98-9538-941cdbb2b053",
+              "code": "87AC36",
+              "expected": {
+                "weightKg": 65.7,
+                "waistCm": 87.4
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F10-1-online.yaml",
+                "exit": 0
+              },
+              {
+                "flow": "device/journeys/F10-2-offline.yaml",
+                "exit": 0
+              },
+              {
+                "flow": "device/journeys/F10-3-reconnect.yaml",
+                "exit": 0
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F10-1-online.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "flow F10-2-offline.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "flow F10-3-reconnect.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "weight 65.7 kg saved exactly once on Asha Ednpzc",
+                "ok": true,
+                "detail": "id 48c03978-8dde-422b-9217-8b019b365bcd"
+              },
+              {
+                "name": "weight was logged by the client",
+                "ok": true,
+                "detail": "source trainee_entry"
+              },
+              {
+                "name": "the client's own read shows the same weight once",
+                "ok": true,
+                "detail": "1 on the client's read"
+              },
+              {
+                "name": "waist 87.4 cm saved exactly once on Asha Ednpzc",
+                "ok": true,
+                "detail": "id 2ab998c1-ddd1-4547-bdb0-8796a3d12fc6"
+              },
+              {
+                "name": "waist was logged by the client",
+                "ok": true,
+                "detail": "source trainee_entry"
+              },
+              {
+                "name": "the client's own read shows the same waist once",
+                "ok": true,
+                "detail": "1 on the client's read"
+              },
+              {
+                "name": "nothing else was saved on this fresh relationship",
+                "ok": true,
+                "detail": ""
+              },
+              {
+                "name": "API reachable from the device before",
+                "ok": true,
+                "detail": "reachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 200)"
+              },
+              {
+                "name": "API unreachable from the device offline start",
+                "ok": true,
+                "detail": "unreachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 000)"
+              },
+              {
+                "name": "API unreachable from the device offline end",
+                "ok": true,
+                "detail": "unreachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 000)"
+              },
+              {
+                "name": "API reachable from the device after",
+                "ok": true,
+                "detail": "reachable (curl from the Mac to 127.0.0.1 (the simulator shares its network): HTTP 200)"
+              },
+              {
+                "name": "weight reached the server only after the device was back online",
+                "ok": true,
+                "detail": "server createdAt 2026-11-29T23:55:33.494Z, online at 2026-11-29T23:55:24.855Z"
+              },
+              {
+                "name": "waist reached the server only after the device was back online",
+                "ok": true,
+                "detail": "server createdAt 2026-11-29T23:55:33.691Z, online at 2026-11-29T23:55:24.855Z"
+              }
+            ]
+          },
+          {
+            "id": "F11",
+            "status": "pass",
+            "failed": [],
+            "fixture": {
+              "client": "Tara Qbqskm",
+              "email": "jf11.d5dfxz.mx2i1fhu@demo.fitbud.test",
+              "relationshipId": "2422a0c8-3b31-4c1e-b50d-99beac90fc24",
+              "code": "D5DFXZ",
+              "expected": {
+                "wellbeing": "Good week D5DFXZ",
+                "reply": "Nice work D5DFXZ",
+                "dateLabel": "Mon 30 Nov"
+              }
+            },
+            "flows": [
+              {
+                "flow": "device/journeys/F11-1-trainee-sends.yaml",
+                "exit": 0
+              },
+              {
+                "flow": "device/journeys/F11-2-trainer-reviews.yaml",
+                "exit": 0
+              },
+              {
+                "flow": "device/journeys/F11-3-trainee-sees-review.yaml",
+                "exit": 0
+              }
+            ],
+            "checks": [
+              {
+                "name": "flow F11-1-trainee-sends.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "flow F11-2-trainer-reviews.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "flow F11-3-trainee-sees-review.yaml",
+                "ok": true,
+                "detail": "passed"
+              },
+              {
+                "name": "the check-in is the one scheduled for this run",
+                "ok": true,
+                "detail": "id bd8504ed-2077-4211-b644-e50d44bced20"
+              },
+              {
+                "name": "its status is reviewed",
+                "ok": true,
+                "detail": "status reviewed"
+              },
+              {
+                "name": "the client's answer carries this run's marker",
+                "ok": true,
+                "detail": "wellbeing=\"Good week D5DFXZ\""
+              },
+              {
+                "name": "the coach's review holds the reply",
+                "ok": true,
+                "detail": "notes \"Nice work D5DFXZ\""
+              },
+              {
+                "name": "exactly one check-in on the relationship carries the marker",
+                "ok": true,
+                "detail": "1 found"
+              },
+              {
+                "name": "the client's own read shows it reviewed, with the reply",
+                "ok": true,
+                "detail": "status reviewed"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "reasons": [
+      "light: journey F10 failed: flow F10-2-offline.yaml (failed (exit 1)); flow F10-3-reconnect.yaml (skipped: an earlier step of journey F10 failed); weight 70.3 kg saved exactly once on Mira Aacyzp (not on the server)",
+      "light: journey F11 failed: the client's answer carries this run's marker (wellbeing=\"Good week VJ9MFAGoo\")"
+    ]
+  }
+}
