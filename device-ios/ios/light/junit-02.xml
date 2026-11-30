@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 369C20B6-B046-4C7E-832A-8B0C3E45A302" tests="1" failures="0" time="118.442" timestamp="2026-11-30T07:25:35">
+    <testcase id="Journey F01 part 2, reopen the intake, submit it, wait for review" name="Journey F01 part 2, reopen the intake, submit it, wait for review" classname="Journey F01 part 2, reopen the intake, submit it, wait for review" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F01-2-intake-submit.yaml" time="118.364" timestamp="2026-11-30T07:25:35" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f01, trainee"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

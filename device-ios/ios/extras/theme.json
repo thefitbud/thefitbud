@@ -1,0 +1,92 @@
+{
+  "result": "mean screenshot luminance: light 0.913 (16), dark — (0)",
+  "light": 0.913,
+  "dark": null,
+  "count": {
+    "light": 16,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "journey-F01-reopened-light-ios.png",
+      "theme": "light",
+      "luma": 0.927
+    },
+    {
+      "file": "journey-F01-waiting-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "journey-F11-inbox-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "journey-F11-progress-reviewed-light-ios.png",
+      "theme": "light",
+      "luma": 0.909
+    },
+    {
+      "file": "journey-F11-review-light-ios.png",
+      "theme": "light",
+      "luma": 0.91
+    },
+    {
+      "file": "journey-F11-trainee-reviewed-light-ios.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "journey-F11-trainer-review-light-ios.png",
+      "theme": "light",
+      "luma": 0.931
+    },
+    {
+      "file": "launch-trainer-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-026-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-027-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-028-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "step-028-assertCondition-reviewed_your_check-in-light-ios.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "step-031-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.811
+    },
+    {
+      "file": "step-034-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.811
+    },
+    {
+      "file": "step-035-assertCondition-reviewed_your_check-in-light-ios.png",
+      "theme": "light",
+      "luma": 0.811
+    },
+    {
+      "file": "step-037-assertCondition-Weight__J_WEIGHT__kg-light-ios.png",
+      "theme": "light",
+      "luma": 0.938
+    }
+  ],
+  "w03DarkTooBright": []
+}

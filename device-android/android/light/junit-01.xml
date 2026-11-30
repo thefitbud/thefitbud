@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="116.291" timestamp="2026-11-30T01:40:44">
+    <testcase id="Journey F01 part 1, fill the intake and leave it mid-way (Android back / ✕ saves)" name="Journey F01 part 1, fill the intake and leave it mid-way (Android back / ✕ saves)" classname="Journey F01 part 1, fill the intake and leave it mid-way (Android back / ✕ saves)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/journeys/F01-1-intake-progress.yaml" time="116.219" timestamp="2026-11-30T01:40:44" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, journeys, journey-f01, trainee"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>
