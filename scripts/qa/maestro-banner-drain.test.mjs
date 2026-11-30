@@ -33,14 +33,18 @@ function walk(dir) {
   return out;
 }
 
-/** Problems in one flow: any visible/notVisible text selector on the banner's words. */
+/**
+ * Problems in one flow: a wait or gate on the banner's words, i.e. `notVisible:` /
+ * `assertNotVisible:` (draining it) or a bare `visible:` (a `when:` gate or an
+ * `extendedWaitUntil`). `assertVisible:` stays allowed, so a flow can still check
+ * the check-in card's own line ("Rahul reviewed your check-in.").
+ */
 export function bannerDrainProblems(text) {
   const problems = [];
   const lines = text.split("\n");
   lines.forEach((line, i) => {
     if (line.trimStart().startsWith("#")) return;
-    // `visible: "..."` / `notVisible: "..."` (also under `when:`) and a nested `text:`.
-    const m = line.match(/^\s*(?:-\s*)?(visible|notVisible|text):\s*(.+)$/);
+    const m = line.match(/^\s*(?:-\s*)?(visible|notVisible|assertNotVisible):\s*(.+)$/);
     if (m && BANNER_WORDS.test(m[2])) {
       problems.push(`line ${i + 1}: ${m[1]} on the banner's words; use id: "notice-banner"`);
     }
@@ -58,6 +62,9 @@ test("a wait on the banner's words is rejected (self-test)", () => {
     '          notVisible: ".*reviewed your check-in.*"',
   ].join("\n");
   assert.equal(bannerDrainProblems(bad).length, 2);
+  assert.equal(bannerDrainProblems('- assertNotVisible: ".*reviewed your check-in.*"').length, 1);
+  // The card's own line may still be asserted.
+  assert.deepEqual(bannerDrainProblems('- assertVisible: "Rahul reviewed your check-in\\."'), []);
   const good = [
     "# the card reads \"Rahul reviewed your check-in.\"",
     "- runFlow:",
