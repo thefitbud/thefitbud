@@ -1,0 +1,187 @@
+{
+  "result": "mean screenshot luminance: light 0.907 (17), dark 0.12 (18)",
+  "light": 0.907,
+  "dark": 0.12,
+  "count": {
+    "light": 17,
+    "dark": 18
+  },
+  "shots": [
+    {
+      "file": "journey-F01-reopened-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.145
+    },
+    {
+      "file": "journey-F01-reopened-light-ios.png",
+      "theme": "light",
+      "luma": 0.927
+    },
+    {
+      "file": "journey-F01-waiting-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.102
+    },
+    {
+      "file": "journey-F01-waiting-light-ios.png",
+      "theme": "light",
+      "luma": 0.95
+    },
+    {
+      "file": "journey-F10-offline-relaunch-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.115
+    },
+    {
+      "file": "journey-F10-offline-relaunch-light-ios.png",
+      "theme": "light",
+      "luma": 0.943
+    },
+    {
+      "file": "journey-F10-sent-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.074
+    },
+    {
+      "file": "journey-F10-sent-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "journey-F10-waiting-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.088
+    },
+    {
+      "file": "journey-F10-waiting-light-ios.png",
+      "theme": "light",
+      "luma": 0.937
+    },
+    {
+      "file": "journey-F11-inbox-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "journey-F11-inbox-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "journey-F11-progress-reviewed-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.135
+    },
+    {
+      "file": "journey-F11-progress-reviewed-light-ios.png",
+      "theme": "light",
+      "luma": 0.909
+    },
+    {
+      "file": "journey-F11-review-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.122
+    },
+    {
+      "file": "journey-F11-review-light-ios.png",
+      "theme": "light",
+      "luma": 0.91
+    },
+    {
+      "file": "journey-F11-trainee-reviewed-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.132
+    },
+    {
+      "file": "journey-F11-trainee-reviewed-light-ios.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "journey-F11-trainer-review-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.111
+    },
+    {
+      "file": "journey-F11-trainer-review-light-ios.png",
+      "theme": "light",
+      "luma": 0.932
+    },
+    {
+      "file": "launch-trainer-attention-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.115
+    },
+    {
+      "file": "launch-trainer-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-004-runFlow-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.153
+    },
+    {
+      "file": "step-004-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-026-assertCondition-today-summary-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.092
+    },
+    {
+      "file": "step-026-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-027-assertCondition-trainee-today-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.092
+    },
+    {
+      "file": "step-027-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-028-assertCondition-attention-screen-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.153
+    },
+    {
+      "file": "step-028-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-028-assertCondition-reviewed_your_check-in-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "step-030-runFlow-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.153
+    },
+    {
+      "file": "step-030-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-031-assertCondition-reviewed_your_check-in-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.153
+    },
+    {
+      "file": "step-031-assertCondition-reviewed_your_check-in-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    }
+  ],
+  "w03DarkTooBright": []
+}
