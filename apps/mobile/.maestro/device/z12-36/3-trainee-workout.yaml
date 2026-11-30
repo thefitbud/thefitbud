@@ -23,7 +23,7 @@ tags:
     permissions:
       all: allow
 - runFlow:
-    file: sign-in-password.yaml
+    file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_SLIPPING_EMAIL}
 # Drain check-in review banner; prove Today with an above-the-fold marker (FitBud #485).

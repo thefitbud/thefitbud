@@ -100,20 +100,17 @@ tags:
     timeout: 20000
 
 # Sign in again: the archived account gets the reactivate screen, not the app.
-- tapOn: "you@example.com or 9876543210"
-- inputText: ${output.deleteEmail}
+# Email and password through the shared helpers (#633: by testID, after focus
+# on Android, typed once and read back; no placeholder taps, no blind retypes).
 - runFlow:
-    when:
-      notVisible: "${output.deleteEmail}.*"
-    commands:
-      - eraseText: 60
-      - inputText: ${output.deleteEmail}
-- tapOn: "Your password"
-- inputText: ${QA_PASSWORD}
-- tapOn: "Use the mobile number or email your coach invited\\."
-- tapOn:
-    text: "Sign in"
-    below: "Forgot password\\??"
+    file: ../../common/enter-email.yaml
+    env:
+      SIGN_IN_EMAIL: ${output.deleteEmail}
+- runFlow:
+    file: ../../common/submit-password.yaml
+    env:
+      SIGN_IN_EMAIL: ${output.deleteEmail}
+      SIGN_IN_PASSWORD: ${QA_PASSWORD}
 - extendedWaitUntil:
     visible: "Welcome back"
     timeout: 60000

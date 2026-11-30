@@ -308,8 +308,9 @@ test("the smoke-path auth flows dismiss the keyboard with a tap, not hideKeyboar
   const files = {
     // Password filled assert/retry may sit between the first QA_PASSWORD type
     // and the keyboard-dismiss tap (FitBud #484 / #516).
-    "common/sign-in-password.yaml": /- inputText: \$\{QA_PASSWORD\}\n[\s\S]*?- tapOn: "Use the mobile number or email your coach invited\\\\\."/,
-    "common/sign-in-code-request.yaml": /- inputText: \$\{SIGN_IN_EMAIL\}\n[\s\S]*?- tapOn: "Use the mobile number or email your coach invited\\\\\."/,
+    // common/sign-in-password.yaml types both fields through this helper (#633).
+    "common/submit-password.yaml": /- inputText: \$\{SIGN_IN_PASSWORD\}\n[\s\S]*?- tapOn: "Use the mobile number or email your coach invited\\\\\."/,
+    "common/sign-in-code-request.yaml": /file: enter-email\.yaml\n[\s\S]*?- tapOn: "Use the mobile number or email your coach invited\\\\\."/,
     // v3 code entry (TR-01c): the sixth digit submits on its own, so nothing is
     // dismissed: the next step waits for the code screen to go.
     "common/sign-in-code.yaml": /- inputText: "\$\{[^"\n]*QA_OTP_CODE\}"\n(?:- runFlow:[\s\S]*?)?- extendedWaitUntil:\n\s+notVisible: "Enter your code"/,
@@ -346,7 +347,7 @@ function yamlRegex(quoted) {
 // accessibilityLabel, which has no "?", so the password button's `below:`
 // anchor never matched there.
 test("the password button's anchor matches the Forgot password label on iOS and the text on Android", () => {
-  const flow = fs.readFileSync(path.join(maestroDir, "common/sign-in-password.yaml"), "utf8");
+  const flow = fs.readFileSync(path.join(maestroDir, "common/submit-password.yaml"), "utf8");
   const step = flow.match(/- tapOn:\n\s+text: "Sign in"\n\s+below: "([^"\n]+)"/);
   assert.ok(step, "the password subflow taps the Sign in button below an anchor");
   const anchor = yamlRegex(step[1]);
