@@ -1,0 +1,47 @@
+{
+  "result": "mean screenshot luminance: light 0.921 (7), dark — (0)",
+  "light": 0.921,
+  "dark": null,
+  "count": {
+    "light": 7,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "launch-trainer-attention-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-004-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.895
+    },
+    {
+      "file": "step-014-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.895
+    },
+    {
+      "file": "step-016-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.895
+    },
+    {
+      "file": "step-017-assertCondition-Email_field_holds__mae-light-android.png",
+      "theme": "light",
+      "luma": 0.895
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    }
+  ],
+  "w03DarkTooBright": []
+}

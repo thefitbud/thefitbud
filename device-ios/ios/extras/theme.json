@@ -1,0 +1,37 @@
+{
+  "result": "mean screenshot luminance: light 0.9 (5), dark — (0)",
+  "light": 0.9,
+  "dark": null,
+  "count": {
+    "light": 5,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "launch-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.811
+    },
+    {
+      "file": "launch-trainer-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-026-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-027-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-028-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.811
+    }
+  ],
+  "w03DarkTooBright": []
+}

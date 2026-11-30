@@ -1,0 +1,3 @@
+Device gate run 46335888469, attempt 1
+App ref: claude/qa-launch-smoke-any-hour
+Run: https://github.com/thefitbud/thefitbud/actions/runs/46335888469
