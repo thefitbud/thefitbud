@@ -38,9 +38,10 @@
 }
 .ui-lockup-words {
   display: block;
-  height: 24px;
-  width: auto;
   margin-left: 8px;
+  font: 700 20px/24px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 /* buttons */
