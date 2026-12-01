@@ -105,8 +105,10 @@ dead_letter_queue = "fitbud-jobs-staging-dlq"
 [env.staging.triggers]
 crons = ["*/5 * * * *"]
 
+# TW-LAT-10: Smart Placement kept staging in remote-MRS while D1 lives in
+# APAC (SIN), so pin staging next to D1. Production stays on smart.
 [env.staging.placement]
-mode = "smart"
+region = "aws:ap-southeast-1"
 
 [env.staging.observability]
 enabled = true
