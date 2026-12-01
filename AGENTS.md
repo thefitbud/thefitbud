@@ -9,8 +9,27 @@ Build the smallest coherent MVP that connects trainer expectations with low-fric
 | Who | Does | Never |
 |---|---|---|
 | **Planning agents** (Grok bots in Cursor) | Turn `docs/tasks/` rows into task specs and batch files, check `main` for gaps, write decisions in. | Build product code, trigger Claude (no `@claude` comments, no API calls on the subscription). |
-| **Coding agents** (Claude Code cloud sessions) | Run a whole batch: build, review, merge, write the batch report. | Run remote or deploy commands, handle secrets. |
+| **Coding agents** (Claude Code sessions) | Take the next row of `docs/tasks/PRIORITY.md`: build, get a fresh review, merge, mark the row done (see "Usage on Claude Pro"). | Run remote or deploy commands, handle secrets. |
 | **Firoz** (owner, tech@thefitbud.com) | Launches a batch, answers open decisions, does the manual steps (DNS, secrets, deploys, store consoles, device checks). | Review code line by line (see "No human code review"); review planning PRs (D-W3b-16). |
+
+## Usage on Claude Pro (Firoz, 1 Dec 2026)
+
+The Claude account moved from Max 5x to **Claude Pro**, and the MVP launch moved to the first week of January 2027. Usage is the scarce resource. This section overrides anything in this file, `CLAUDE.md`, batch files or `RUN-*-prompt.md` files that assumes heavy parallelism (including CLAUDE.md's former "No agent cap").
+
+- **The queue is [`docs/tasks/PRIORITY.md`](docs/tasks/PRIORITY.md).** Take the first `todo` row in order. Skip rows marked ⛔ waiting (never wait for a human). Stop at the end of a wave and post **ready for device run** with the `main` SHA and the flows; FitBud UI does the build and the device pass.
+- **One task per session, one implementation agent at a time.** Two only when PRIORITY.md marks the pair `∥` (both S, disjoint files). No coordinator fan-out, no speculative agents.
+- **Read narrowly.** The task file, the decisions it cites, `AGENTS.md`, and the files the task names. No repo-wide exploration, no reading other batches, mocks or QA history unless the task file points there. Split tasks: only your part's rows.
+- **Cheapest model that fits.** The PRIORITY.md row (Sonnet by default; Haiku for copy-only edits, merging `main` into a branch and PR-body touch-ups; Opus only where the task file justifies it). Reviewers: a fresh, small Sonnet subagent with only the task file, its decisions, the diff and (UI) the QA captures; Opus reviewer only where the row says so.
+- **Checks once.** Run `pnpm build:packages`, then the touched package's lint / typecheck / tests (`pnpm affected` or `pnpm --filter <pkg> …`); the full root `pnpm lint && pnpm typecheck && pnpm test` once before opening the PR. Run e2e locally only when the task adds or changes an e2e spec. Don't re-run checks or CI without a code change.
+- **One background CI wait per PR, no polling loops.** Wait for `ci`, `e2e` and `banned-strings`. The device jobs (`device (android)`, `device (ios)`, `device-report`) and `qa-scripts` are not required; never wait on them. At most one re-run of a failed job, after finding the cause.
+- **Fix rounds:** at most one, in a fresh small session given only the reviewer's numbered findings or the failing check output. Still failing: re-scope smaller, record it in PRIORITY.md, move on.
+- **Merge** after green `ci`, `e2e`, `banned-strings` and a reviewer PASS (merge commit, never squash or `--admin`), with the PRIORITY.md status change in the same PR.
+- **Where a task file says "the coordinator"**, that is you, the single session running the row.
+- **No device runs** and no `device.yml` dispatches; FitBud UI does device passes.
+- **Running low on usage** (about 90%): stop starting new work, commit and push a working state, open or update the PR as draft, set the row to `partial (#PR): <what's left>`, and end with a short report. Hard stop at 95%.
+- **Keep it short.** PR bodies and the final report: what changed, checks run, decisions taken, what's left. No long narratives, no pasted logs.
+
+All standing rules below still hold: never wait for humans (decide and note), record decisions, never cancel Actions runs, no raw error text on screen, never tag Claude in GitHub comments or PRs, no real credentials anywhere, never force-push.
 
 **Starting a batch from W5 on? Read first** the "Read first" section at the top of [docs/specs/batches/W5.md](docs/specs/batches/W5.md): W4 was run by a Cursor orchestrator agent, not Claude, and the beta plan changed (PLAN-v2.md).
 

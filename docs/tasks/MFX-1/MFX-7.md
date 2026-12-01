@@ -20,6 +20,8 @@ frames: []
 model: sonnet
 size: M
 ---
+> **1 Dec 2026:** MFX-6 is split into 6a/6b/6c. This task needs only **MFX-6a** merged.
+
 ## Outcome
 The Sync page never shows raw API sentences. A failed check-in draft or submit is one row, with friendly copy, Try again and Remove. Details go to Sentry.
 

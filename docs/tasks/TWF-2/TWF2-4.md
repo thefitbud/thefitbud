@@ -20,6 +20,16 @@ frames: []
 model: sonnet
 size: M
 ---
+## Split for Claude Pro (FitBud UI, 1 Dec 2026)
+Run as **two PRs, one session each, in order**. Both append to the same `docs/tasks/TWF-2/AUDIT-FINDINGS.md` (4a creates it).
+
+| Part | Gap items below | Files (subset of `files_owned`) | Size |
+|---|---|---|---|
+| **TWF2-4a** · header, Overview, Clients | Items 1, 2, 3, 6, 7, 8, 9, plus the `banned-strings.spec.ts` lint error. Also fix if still present: Clients "Next check-in" column header clips at 1440 (W14 follow-up). | `WorkspaceHeader.tsx` (+ test), `ClientOverviewPage.tsx` / `.css` (parts TWF2-2/3 did not change), `ClientsPage.tsx`, `FilterBar.tsx`, `styles/clients.css`, `ClientRow.tsx` (only if Q1 = "Quiet"), `e2e/banned-strings.spec.ts`, selector-only e2e edits, `AUDIT-FINDINGS.md`, `docs/qa/TWF2-4a/**` | M |
+| **TWF2-4b** · Plan and Activity | Items 4 and 5. Also fix if still present: Plan headings render at 11 px at 1440 (W14 follow-up). | `ClientPlanPage.tsx` (+ test), `styles/plan.css`, `ClientActivityPage.tsx`, `components/activity/ActivityRow.tsx` (tiers only), selector-only e2e edits, `AUDIT-FINDINGS.md` (append), `docs/qa/TWF2-4b/**` | M |
+
+Each part checks only its own acceptance criteria (the "owned surfaces" in each criterion are that part's files).
+
 ## Outcome
 The client header, Client Overview, Plan and Activity tabs and the Clients page use one button system with the design system's tiers (one Primary per view, Quiet for row actions, Ghost for text actions, Danger only in confirms), shared components instead of hand-rolled ones, and no inline layout styles, so actions sit where a trainer expects them and look the same everywhere.
 

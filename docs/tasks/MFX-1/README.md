@@ -1,5 +1,7 @@
 # MFX-1 · mobile bug-fix batch (Firoz, 30 Nov 2026)
 
+> **Order and parallelism (1 Dec 2026, Claude Pro):** [docs/tasks/PRIORITY.md](../PRIORITY.md) wins over the waves and "can run in parallel" notes below. One task per session; split tasks follow the "Split for Claude Pro" table in their file.
+
 **Status:** Draft, written 30 Nov 2026 (IST) by the planning agent against `main` at `8cee45a2`, from Firoz's build 7 (0.1.0, `6d0267dd`) report (t539u) and 13 screenshots (iOS unless noted; trainee is Rahul's client account).
 **Design source:** `docs/design/v3/DESIGN-SYSTEM-v3.md`, `packages/ui-mobile` tokens and text variants, `apps/mobile/src/components/*`, `AGENTS.md`. **Do not compare against the mocks**: Firoz said on 30 Nov 2026 that they are inconsistent. Decisions: [DECISIONS.md](DECISIONS.md) (`D-MFX1-n`). Open questions: [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md).
 **Coordinator prompt:** [RUN-MFX-1-prompt.md](RUN-MFX-1-prompt.md).

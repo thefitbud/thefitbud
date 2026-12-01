@@ -1,5 +1,7 @@
 # Coordinator prompt: MFX-2 (mobile bug fixes from 1 Dec 2026)
 
+> **Superseded for running work (FitBud UI, 1 Dec 2026, Claude Pro):** do not use this prompt to start parallel waves. Run tasks one at a time from [docs/tasks/PRIORITY.md](../PRIORITY.md) under AGENTS.md "Usage on Claude Pro". The product, safety and merge rules below still apply; the wave table and "Parallel" notes do not.
+
 Paste this into a fresh Claude Code cloud session on `thefitbud/thefitbud`. Recommended model for the coordinator: Sonnet. MFX-2-2 and MFX-2-3 can start immediately if their files are free. MFX-2-1 waits for two MFX-1 tasks to merge.
 
 ---

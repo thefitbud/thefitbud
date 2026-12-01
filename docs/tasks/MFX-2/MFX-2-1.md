@@ -28,6 +28,16 @@ frames: []
 model: sonnet
 size: L
 ---
+## Split for Claude Pro (FitBud UI, 1 Dec 2026)
+Run as **two PRs, one session each, in order**. The split keeps the visible bug (every card says 12:00 am) independent of the pending window decision.
+
+| Part | Scope | Decisions | Files (subset of `files_owned`) | Size |
+|---|---|---|---|---|
+| **MFX-2-1a** · clock time on every meal card | AC 1, AC 2, AC 3 only: show `formatHhMmTime(prescription.localTime)` (omit when missing) in a shared helper; no change to due / overdue logic or to `windowEndsAt`. Tests: the helper bullet and the "Diet (and Today) render" bullet. | D-MFX2-1 | `today/mealTime.ts` (+ test), `DietTab.tsx`, `TodayTab.tsx`, `PlannedMealSheet.tsx`, `SomethingDifferentSheet.tsx`, `food/AteOutForm.tsx`, `trainer/diet/model.ts`, `trainer/reviewSheetContent.ts`, their tests that assert a clock time | M |
+| **MFX-2-1b** · due / overdue follow the planned time | AC 4, AC 5, AC 6: `mealDueStatusLabel` / `nextUp` from the planned instant; API `windowEndsAt` = planned instant + confirmation hours; recompute unlogged rows. Tests: the `nextUp` bullet and the API bullet. Needs a staging API deploy before its device run. | D-MFX2-2, D-MFX2-3 (**start only after Firoz confirms D-MFX2-3**; if he picks "count from midnight", drop AC 5 and the API files and keep only the UI part of D-MFX2-2) | `nextUp.ts` (+ test), `packages/core/src/timezone.ts` (+ test), `apps/api/src/domain/assignment-schedule.ts`, `meal-times-update.ts` (+ tests), Maestro `meal-log.yaml` / `today.yaml` only if a stable assertion exists | M |
+
+Both parts still wait for MFX-1's **MFX-5** (Diet) and **MFX-2** (Today) to merge. 1b also waits for 1a. If 1b moves `windowEndsAt` past midnight (late dinners), the trainer review panel's day label is fixed separately by [MVPF-1](../MVP-FIX/MVPF-1.md).
+
 ## Outcome
 Every meal card (Diet, Today, the planned-meal sheet, something-different and ate-out subtitles, trainer diet/review clock labels) shows the time the trainer (or the trainee's TR-24 override) scheduled, such as 8:00 am, 1:30 pm, 5:00 pm, 8:30 pm. None of them show 12:00 am just because the logging window opens at midnight. "Overdue", "due now" and the countdown follow that planned time, not midnight.
 

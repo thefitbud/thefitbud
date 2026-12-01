@@ -17,6 +17,16 @@ frames: []
 model: sonnet
 size: M
 ---
+## Split for Claude Pro (FitBud UI, 1 Dec 2026)
+Run as **two PRs, one session each, in order** (same files):
+
+| Part | Scope | Size |
+|---|---|---|
+| **MFX-9a** · no "?" loading | AC 1 and AC 2 only: pass the client's display name from `ClientStatusScreen` through `TrainerShell` into `ExceptionReviewScreen`; skeleton until a name exists; never `initialsFromName("")`. Tests: the first two bullets of "Tests to add". Files: `ExceptionReviewScreen.tsx` and its states test, `TrainerShell.tsx` (exception overlay props only), `ClientStatusScreen.tsx` (`onOpenException` arguments only). | S |
+| **MFX-9b** · next / previous | AC 3 and AC 4: the client-scoped pager, reusing `review/reviewSheetNav.ts`. Test: the pager bullet. Maestro extension here, if a stable path exists. | S–M |
+
+MFX-9b is lower priority (Firoz's suggestion, not a bug) and sits later in `docs/tasks/PRIORITY.md`.
+
 ## Outcome
 Opening an item to resolve from a client's page shows a proper skeleton, then the client's first name (never a "?" avatar). After noting or resolving, and while the item is open, the trainer can move to the next or previous open item for that client, as on Attention.
 
