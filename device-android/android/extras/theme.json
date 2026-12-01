@@ -1,0 +1,107 @@
+{
+  "result": "mean screenshot luminance: light 0.882 (19), dark — (0)",
+  "light": 0.882,
+  "dark": null,
+  "count": {
+    "light": 19,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-01a-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "TM-04b-light-android.png",
+      "theme": "light",
+      "luma": 0.665
+    },
+    {
+      "file": "TR-06a-light-android.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "primitives-1-type-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    },
+    {
+      "file": "primitives-2-buttons-light-android.png",
+      "theme": "light",
+      "luma": 0.877
+    },
+    {
+      "file": "primitives-3-chips-light-android.png",
+      "theme": "light",
+      "luma": 0.877
+    },
+    {
+      "file": "primitives-4-cards-light-android.png",
+      "theme": "light",
+      "luma": 0.94
+    },
+    {
+      "file": "primitives-5-inputs-toast-tabbar-light-android.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "primitives-6-sheet-light-android.png",
+      "theme": "light",
+      "luma": 0.717
+    },
+    {
+      "file": "primitives-before-flip-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    },
+    {
+      "file": "step-027-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-028-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.799
+    },
+    {
+      "file": "step-028-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-047-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-049-assertCondition-Something_different-light-android.png",
+      "theme": "light",
+      "luma": 0.933
+    },
+    {
+      "file": "step-050-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-061-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-062-scrollUntilVisible-workout-day-cta-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-080-tapOnElement-Open-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    }
+  ],
+  "w03DarkTooBright": []
+}

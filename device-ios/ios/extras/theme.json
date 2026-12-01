@@ -1,0 +1,107 @@
+{
+  "result": "mean screenshot luminance: light 0.896 (19), dark — (0)",
+  "light": 0.896,
+  "dark": null,
+  "count": {
+    "light": 19,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-01a-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "TM-04b-light-ios.png",
+      "theme": "light",
+      "luma": 0.675
+    },
+    {
+      "file": "TR-06a-light-ios.png",
+      "theme": "light",
+      "luma": 0.801
+    },
+    {
+      "file": "primitives-1-type-light-ios.png",
+      "theme": "light",
+      "luma": 0.853
+    },
+    {
+      "file": "primitives-2-buttons-light-ios.png",
+      "theme": "light",
+      "luma": 0.891
+    },
+    {
+      "file": "primitives-3-chips-light-ios.png",
+      "theme": "light",
+      "luma": 0.892
+    },
+    {
+      "file": "primitives-4-cards-light-ios.png",
+      "theme": "light",
+      "luma": 0.947
+    },
+    {
+      "file": "primitives-5-inputs-toast-tabbar-light-ios.png",
+      "theme": "light",
+      "luma": 0.896
+    },
+    {
+      "file": "primitives-6-sheet-light-ios.png",
+      "theme": "light",
+      "luma": 0.701
+    },
+    {
+      "file": "primitives-before-flip-light-ios.png",
+      "theme": "light",
+      "luma": 0.853
+    },
+    {
+      "file": "step-026-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "step-027-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-028-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "step-028-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-048-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-049-assertCondition-Something_different-light-ios.png",
+      "theme": "light",
+      "luma": 0.929
+    },
+    {
+      "file": "step-051-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-062-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-063-scrollUntilVisible-workout-day-cta-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    }
+  ],
+  "w03DarkTooBright": []
+}
