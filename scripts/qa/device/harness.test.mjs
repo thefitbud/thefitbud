@@ -358,22 +358,52 @@ test("the real launch selection is the two launch smoke flows, and the sign-in w
     signIn,
     /visible: "Today's workout\.\*\|This week\|Rest day\|Recovery is part of the plan\|View summary\|Needs you\|Choose mode\|preparing your plan"/,
   );
+  // The email and password steps live in shared helpers (#633) that every flow
+  // typing an email calls; sign-in-password.yaml calls them in order.
+  assert.match(signIn, /file: enter-email\.yaml[\s\S]*file: submit-password\.yaml/);
+  const maestro = path.join(repo, "apps/mobile/.maestro");
+  const email = fs.readFileSync(path.join(maestro, "common/enter-email.yaml"), "utf8");
+  const password = fs.readFileSync(path.join(maestro, "common/submit-password.yaml"), "utf8");
   // Exact email (no trailing .*): "…testntr" must not pass (FitBud #507 dark launch).
-  assert.match(signIn, /eraseText: 80/);
-  assert.match(signIn, /assertVisible: "\$\{SIGN_IN_EMAIL\}"/);
-  assert.doesNotMatch(signIn, /assertVisible: "\$\{SIGN_IN_EMAIL\}\.\*"/);
+  assert.match(email, /eraseText: 80/);
+  assert.match(email, /assertVisible: "\$\{SIGN_IN_EMAIL\}"/);
+  assert.match(password, /assertVisible: "\$\{SIGN_IN_EMAIL\}"/, "the email is checked again right before Sign in");
+  for (const src of [email, password]) assert.doesNotMatch(src, /assertVisible: "\$\{SIGN_IN_EMAIL\}\.\*"/);
   // Password filled assert (secureTextEntry): "Password, entered", asserted (no retype)
   // (FitBud #484 iOS dark TR-10b: email filled, password empty).
-  assert.match(signIn, /id: "sign-in-password"/);
-  assert.match(signIn, /assertVisible: "Password, entered"/);
+  assert.match(password, /id: "sign-in-password"/);
+  assert.match(password, /assertVisible: "Password, entered"/);
+  assert.equal((password.match(/inputText: \$\{SIGN_IN_PASSWORD\}/g) ?? []).length, 1, "the password is typed once");
   // Email by the field's testID, after it reports focus, read back by testID;
-  // no placeholder-text taps or blind retypes (Android flake, PR "Android
-  // password sign-in types the email reliably").
-  assert.match(signIn, /tapOn:\n\s+id: "sign-in-identifier"/);
-  assert.match(signIn, /platform: Android\n\s+commands:\n\s+- extendedWaitUntil:\n\s+visible:\n\s+id: "sign-in-identifier"\n\s+focused: true/, "the focus wait is Android-only (iOS does not report focused)");
-  assert.match(signIn, /copyTextFrom:\n\s+id: "sign-in-identifier"/);
-  assert.doesNotMatch(signIn, /tapOn: "you@example\.com or 9876543210"/);
-  assert.equal((signIn.match(/inputText: \$\{SIGN_IN_EMAIL\}/g) ?? []).length, 1, "the email is typed once");
+  // no placeholder-text taps or blind retypes (Android flake, #633).
+  assert.match(email, /tapOn:\n\s+id: "sign-in-identifier"/);
+  assert.match(email, /platform: Android\n\s+commands:\n\s+- extendedWaitUntil:\n\s+visible:\n\s+id: "sign-in-identifier"\n\s+focused: true/, "the focus wait is Android-only (iOS does not report focused)");
+  assert.match(email, /copyTextFrom:\n\s+id: "sign-in-identifier"/);
+  assert.match(password, /copyTextFrom:\n\s+id: "sign-in-identifier"/);
+  assert.equal((email.match(/inputText: \$\{SIGN_IN_EMAIL\}/g) ?? []).length, 1, "the email is typed once");
+  assert.doesNotMatch(password, /inputText: \$\{SIGN_IN_EMAIL\}/, "submit-password never retypes the email");
+});
+
+test("every flow types the sign-in email through common/enter-email.yaml, never by the placeholder", () => {
+  const maestro = path.join(repo, "apps/mobile/.maestro");
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(path.join(dir, e.name)) : e.name.endsWith(".yaml") ? [path.join(dir, e.name)] : []);
+  const files = walk(maestro);
+  assert.ok(files.length > 50, "found too few flows; the walk is broken");
+  let callers = 0;
+  for (const file of files) {
+    const rel = path.relative(maestro, file);
+    const src = fs.readFileSync(file, "utf8");
+    // The placeholders were the flaky entry point (#633): tap the fields by testID.
+    assert.doesNotMatch(src, /you@example\.com or 9876543210/, `${rel} taps the email placeholder`);
+    assert.doesNotMatch(src, /tapOn: "Your password"/, `${rel} taps the password placeholder`);
+    if (rel !== "common/enter-email.yaml") {
+      // Only the helper focuses the email field, so only the helper types into it.
+      assert.doesNotMatch(src, /tapOn:\n\s+id: "sign-in-identifier"/, `${rel} taps the email field itself; call common/enter-email.yaml`);
+    }
+    if (/file: (?:\.\.\/\.\.\/common\/)?enter-email\.yaml/.test(src)) callers++;
+  }
+  assert.ok(callers >= 9, `only ${callers} files call enter-email.yaml`);
 });
 
 test("F28 coach Something different path takes editor screenshots for Z12-58", () => {

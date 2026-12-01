@@ -20,28 +20,14 @@ tags:
 - extendedWaitUntil:
     visible: "Sign in with a code instead"
     timeout: 60000
-- tapOn: "you@example.com or 9876543210"
-- inputText: ${QA_ONTRACK_EMAIL}
-# Retype when the field lost keystrokes. On a cold first launch the Android
-# emulator dropped the first letter ("aarav.ontrack@..." arrived as
-# "arav.ontrack@...", device runs 44191354664 and 44200084620, light launch
-# smoke), so the API answered INVALID_CREDENTIALS and TR-01e showed. The
-# field keeps focus: erase and type again (as z12-36/sign-in-password.yaml).
+# Email and code request through the shared subflow (#633: the email by testID,
+# after focus on Android, typed once and read back). It ends on the code step
+# with the boxes empty.
 - runFlow:
-    when:
-      notVisible: "${QA_ONTRACK_EMAIL}.*"
-    commands:
-      - eraseText: 60
-      - inputText: ${QA_ONTRACK_EMAIL}
-- tapOn: "Use the mobile number or email your coach invited\\."
-- tapOn: "Sign in with a code instead"
-- extendedWaitUntil:
-    visible: "Send code"
-    timeout: 10000
-- tapOn: "Send code"
-- extendedWaitUntil:
-    visible: "Enter your code"
-    timeout: 20000
+    file: ../../common/sign-in-code-request.yaml
+    env:
+      SIGN_IN_EMAIL: ${QA_ONTRACK_EMAIL}
+- assertVisible: "Enter your code"
 # A code that is certainly wrong: the six boxes submit on the sixth digit.
 - tapOn: "6-digit code"
 - inputText: "111111"

@@ -19,15 +19,17 @@ tags:
 - extendedWaitUntil:
     visible: "Sign in with a code instead"
     timeout: 60000
-- tapOn: "you@example.com or 9876543210"
-- inputText: harpreet.ready@demo.fitbud.test
-- tapOn: "Your password"
-- inputText: ${QA_PASSWORD}
-# Same dismiss as common/sign-in-password.yaml (old "Your coach's plan…" subtitle gone on main).
-- tapOn: "Use the mobile number or email your coach invited\\."
-- tapOn:
-    text: "Sign in"
-    below: "Forgot password\\??"
+# Email and password through the shared helpers (#633: by testID, after focus
+# on Android, typed once and read back; no placeholder taps, no blind retypes).
+- runFlow:
+    file: ../../common/enter-email.yaml
+    env:
+      SIGN_IN_EMAIL: harpreet.ready@demo.fitbud.test
+- runFlow:
+    file: ../../common/submit-password.yaml
+    env:
+      SIGN_IN_EMAIL: harpreet.ready@demo.fitbud.test
+      SIGN_IN_PASSWORD: ${QA_PASSWORD}
 - extendedWaitUntil:
     visible: "Diet"
     timeout: 60000
