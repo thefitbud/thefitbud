@@ -1,5 +1,7 @@
 # TWF-2 · trainer web UI fixes, part 2 (Firoz, 30 Nov 2026)
 
+> **Order and parallelism (1 Dec 2026, Claude Pro):** [docs/tasks/PRIORITY.md](../PRIORITY.md) wins over the waves and "can run in parallel" notes below. One task per session; split tasks follow the "Split for Claude Pro" table in their file.
+
 **Status:** Draft, written 30 Nov 2026 (IST) by the planning agent against `main` at `8eb7de22`, with open PR #640 (TWF-1) read.
 **Depends on:** PR #640 (TWF-1, branch `claude/dreamy-darwin-e403r5`) merged to `main`. Every TWF-2 task starts from a `main` that already contains #640. Re-check each gap against that `main`.
 **Design source:** `docs/design/v3-web/DESIGN-SYSTEM-v3-web.md` (tokens, button tiers §5.1, modal vs side panel §5.9), `apps/trainer-web/src/components/ui/*`, `apps/trainer-web/src/styles/tokens.css` and `kit.css`, `AGENTS.md`, `docs/design/*.md`. **Do not compare against the trainer web mocks**: Firoz said on 30 Nov 2026 that they are inconsistent. Decisions: [DECISIONS.md](DECISIONS.md) (`D-TWF2-n`); TWF-1's `docs/tasks/TWF-1/DECISIONS.md` (`D-TWF1-n`, on `main` once #640 merges) stays binding.

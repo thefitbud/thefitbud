@@ -16,6 +16,17 @@ frames: []
 model: sonnet
 size: L
 ---
+## Split for Claude Pro (FitBud UI, 1 Dec 2026)
+This task is run as **three PRs, one session each, in this order** (all edit `CheckinScreen.tsx`, so never in parallel). Each part re-checks only its own gap items, adds only its own tests, and leaves the other parts' acceptance criteria untouched. Branch `claude/MFX-6a-<slug>` etc.; PR title `MFX-6a: …`.
+
+| Part | Gap items and acceptance criteria below | Size | Must not touch |
+|---|---|---|---|
+| **MFX-6a** · reopen and sending | "Re-open" gap; AC 1 (never the form or the conflict sentence once submitted or queued), AC 2 ("Sending…" cannot stick). Tests: the first two bullets of "Tests to add". May map the conflict code in `dataCache.ts` `messageFromSyncResults`. | M | Review footer layout, wizard sections, photo tiles |
+| **MFX-6b** · review actions and wizard | "Review footer" and "Wizard" gaps; AC 3 (D-MFX1-10) and AC 5 (D-MFX1-13). Tests: review actions and wizard bullets. Extend `checkin.yaml` here. | S–M | Send/outbox logic from 6a, photo tiles |
+| **MFX-6c** · photo tiles | "Photos" gap; AC 4 (D-MFX1-12). First spend at most a short search for an existing check-in photo upload path (`packages/contracts`, `apps/api/src/routes/checkins*`, `files.ts`). If none exists, build the honest "I'll add a photo" / "Noted" control and record the follow-up F-MFX1-3 in the PR; do not invent a contract. | S | Everything else on the screen |
+
+`MFX-7` starts after **MFX-6a** merges (it does not need 6b or 6c).
+
 ## Outcome
 The trainee cannot reopen an in-flight or already-sent check-in as an editable form. Review actions are one primary plus quiet Back / Cancel. The wizard steps have the right fields and no duplicated headings. Photo tiles either take a real photo or an honest "Noted" control (D-MFX1-12). No raw version-conflict sentence on this screen.
 

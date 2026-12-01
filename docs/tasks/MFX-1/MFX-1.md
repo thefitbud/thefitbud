@@ -17,6 +17,9 @@ frames: []
 model: sonnet
 size: M
 ---
+## Scope cap for Claude Pro (FitBud UI, 1 Dec 2026)
+Un-opted `<Screen>` call sites on `main` at `35e9974a` (non-test): `WorkoutOverviewScreen.tsx`, `CoachLoggedWorkoutScreen.tsx`, and the trainer client-log screens `ClientLogWorkoutScreen.tsx`, `clientlog/meal/ClientLogMealScreen.tsx`, `clientlog/measurement/ClientLogMeasurementScreen.tsx`. That list is the whole audit: do not search further. Opt a screen in only when it is `v3` plus a token swap for its v2 colours; if it needs layout or component changes, list it in the PR as follow-up F-MFX2-1 instead of restyling it. No other screens (`app.json` and the tests in `files_owned` are still in scope).
+
 ## Outcome
 On a phone in Dark Mode, the trainee and trainer apps (including the workout preview) render the dark tokens on iOS as well as Android. Screens that were still locked to light opt in.
 

@@ -1,5 +1,7 @@
 # Coordinator prompt: TWF-2 (trainer web UI fixes, part 2)
 
+> **Superseded for running work (FitBud UI, 1 Dec 2026, Claude Pro):** do not use this prompt to start parallel waves. Run tasks one at a time from [docs/tasks/PRIORITY.md](../PRIORITY.md) under AGENTS.md "Usage on Claude Pro". The product, safety and merge rules below still apply; the wave table and "Parallel" notes do not.
+
 Paste this into a fresh Claude Code cloud session on `thefitbud/thefitbud` **after PR #640 (TWF-1) has merged**. Recommended model for the coordinator: Sonnet.
 
 ---
