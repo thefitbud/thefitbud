@@ -6,7 +6,7 @@
 - **One Claude session per wave.** Firoz starts it with the wave prompt (`WAVE = N`). The session is a light coordinator: it runs each row of that wave in order, each in a **fresh sub-agent** that gets only its task file, and each PR gets a **fresh small reviewer** sub-agent. The session ends after the wave with **ready for device run**.
 - Rows run one at a time. A row marked `∥` may run at the same time as the next row: both are S and their files don't overlap. That's the only parallelism allowed on Claude Pro.
 - **⛔ waiting / ⛔ gate** means the row needs a decision, a check or a measurement from outside. Skip it and never wait. When FitBud UI clears the flag, the row runs first in the next wave session.
-- Each row's PR sets its Status to `done (#PR)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
+- Each row's PR sets its Status to `done (#648)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
 - At the end of the wave, FitBud UI queues the build or deploy and does the device pass. The next wave starts after that.
 - The Model column is for the implementer sub-agent. Reviewers are a small **Sonnet** sub-agent unless the row says otherwise.
 
@@ -37,7 +37,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 1 ∥ | [TWL-0](TW-LAT/TWL-0.md) | Staging API pinned to `aws:ap-southeast-1`, next to its Singapore D1 | S | haiku + sonnet reviewer | Needed | — | `apps/api/wrangler.toml` `[env.staging.placement]` | **Biggest cheap latency win:** the Worker runs in Marseille (`remote-MRS`) while D1 is in Singapore, so every D1 trip on every screen (web and mobile) pays for it. One config line. Firoz approved FitBud Tech making the change and the staging deploy (1 Dec 2026). | owner (FitBud Tech) |
 | 2 | [QA-1](QA-FIX/QA-1.md) | PR #641 merged: every flow signs in through one helper | S | haiku + sonnet reviewer | Blocker (for testing) | — | `.maestro` sign-in flows | Already built and green apart from the known `main` failures. QA-3 builds on it. | done (#641) |
 | 3 | [QA-2](QA-FIX/QA-2.md) | Launch smoke passes at any hour | M | sonnet | Blocker (for testing) | P2 | `device/launch/*` only | `launch` fails on both platforms in every run after 00:00 IST, and it runs in every device pass. | done (#647) |
-| 4 | [QA-3](QA-FIX/QA-3.md) | Android typed email always sticks | M | sonnet | Blocker (for testing) | P2 | `common/enter-email.yaml`, maybe `SignInScreen` | Nearly every flow starts with sign-in, and the flake fails PR runs at random. | done (#PR) |
+| 4 | [QA-3](QA-FIX/QA-3.md) | Android typed email always sticks | M | sonnet | Blocker (for testing) | P2 | `common/enter-email.yaml`, maybe `SignInScreen` | Nearly every flow starts with sign-in, and the flake fails PR runs at random. | done (#648) |
 | 5 | [QA-4](QA-FIX/QA-4.md) | F17, z12-29/1, z12-36/2, F30 pass on `main` (or app bugs named) | M | sonnet | Needed | P2 | those 4 flow files | They fail on `main` today. z12-36/2 is the Today / Diet journey Wave 2 changes. | todo |
 | 6 | [QA-5](QA-FIX/QA-5.md) | iOS banner hold capped; drain by testID | S | sonnet | Needed | P3 | `noticeQueue.ts`, two `common/wait-*` files | Caused 4 of 13 iOS device-gate failures. The fix is already on an unmerged branch. | todo |
 
