@@ -1,0 +1,36 @@
+# Launch-only subflow (QA-2): the trainee Today is loaded, whatever the day or hour.
+# Used only by device/launch/1-trainee-today.yaml. The shared common/ waits are
+# untouched (they carry day-dependent copy that other flows still rely on).
+#
+# By testID only, no day-dependent copy: "trainee-today" is the screen root and
+# "today-summary" is the summary card, on screen in every loaded state (workout to
+# do, done, rest day, reviewed check-in card). Android drops the 1 px srOnly
+# "Today's workout" heading, so no heading text is asserted.
+#
+# The in-app banner ("notice-banner") gets one bounded wait to go away. The Today
+# check-in card reads "<Coach> reviewed your check-in." for as long as the latest
+# check-in is reviewed, so those words are never waited on. If the banner is still
+# up after the wait, the flow carries on and asserts on the content under it.
+appId: com.thefitbud.mobile.staging
+---
+- extendedWaitUntil:
+    visible:
+      id: "trainee-today"
+    timeout: 60000
+- extendedWaitUntil:
+    notVisible: ".*Loading your day.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: "today-summary"
+    timeout: 30000
+- runFlow:
+    when:
+      visible:
+        id: "notice-banner"
+    commands:
+      - extendedWaitUntil:
+          notVisible:
+            id: "notice-banner"
+          timeout: 10000
+          optional: true
