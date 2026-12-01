@@ -15,9 +15,26 @@ files_owned:
   - apps/api/src/lib/expo-push.ts and its tests (send path, channel id, sound, priority — no secret values)
   - docs/qa/MFX-12/** (findings and, if a code fix lands, what changed)
 frames: []
-model: opus
-size: L
+model: sonnet
+size: S-M
 ---
+## Re-scoped 1 Dec 2026 (FitBud Tech's read-only checks): code fixes only, Sonnet, S–M
+FitBud Tech found the root causes, so **skip the "Investigation" section below**. This section overrides the Outcome, the acceptance criteria and the Opus reasoning further down.
+
+**Already found (config and usage, not code; nothing for the agent to do):**
+- **Android never received pushes:** the EAS file env var `GOOGLE_SERVICES_JSON` is missing in the `preview` environment (the `staging-store` profile), so builds 3–7 shipped without Firebase config. Firoz adds it before build 8 (PRIORITY.md owner row), and build 8 carries it.
+- **iOS APNs key and Expo project id:** PASS.
+- **The iOS "sometimes" pattern** is one iPhone switching between trainer and trainee accounts. The token reassignment rule gives pushes only to the last signed-in account. That's by design, not a bug. The device pass needs **one phone per account**.
+
+**Code fixes in this PR (only these):**
+1. `apps/mobile/src/notifications/foregroundHandler.ts:15-18` reads `data.type`, but the API payload key is `notificationType` (`apps/api/src/lib/expo-push.ts:150, 217`). Read `notificationType` (fall back to `type` for old payloads), so the daily summary stays silent and every other type shows a banner.
+2. `apps/api/src/lib/expo-push.ts:58-71`: `categoryFor` maps everything except `DeviceNotRegistered`, `MessageTooBig` and `InvalidCredentials` to `provider_error`. Add `MismatchSenderId` as its own category and handle it like `InvalidCredentials` (a credentials problem: keep the token, don't retry forever). For any other unknown `details.error`, keep `provider_error` but record the error code string (code only, no payload, token or email) where failures are logged.
+3. `apps/mobile/src/notifications/register.ts:269`: the `catch` swallows registration failures. Report them through the existing `apps/mobile/src/lib/sentry.ts` helper with a short tag (stage: permission / token / send), with no token or email, and still return `{ status: "failed" }`.
+
+**Files:** `foregroundHandler.ts` + test, `register.ts` + test, `apps/api/src/lib/expo-push.ts` + its tests, `docs/qa/MFX-12/FINDINGS.md` (short: FitBud Tech's findings above plus the three fixes; no secrets). No `app.config.js`, channel or plugin changes unless a test proves one is wrong.
+
+**Acceptance:** the three fixes, each with a test that fails before the fix. `pnpm lint`, `pnpm typecheck`, `pnpm test` pass. Device run on build 8 (with `GOOGLE_SERVICES_JSON` set): one phone per account, with a trainer event and a trainee event each showing a banner and a lock-screen notification on iOS and Android, and the daily summary silent in the foreground.
+
 ## Outcome
 Trainee and trainer pushes show a banner and a lock-screen notification on iOS and Android when permission is granted, including when the app is in the foreground (except the daily summary, which stays silent). In-app inbox still works. The PR records the root cause and any staging-config checks FitBud Tech must do.
 

@@ -9,25 +9,27 @@ Build the smallest coherent MVP that connects trainer expectations with low-fric
 | Who | Does | Never |
 |---|---|---|
 | **Planning agents** (Grok bots in Cursor) | Turn `docs/tasks/` rows into task specs and batch files, check `main` for gaps, write decisions in. | Build product code, trigger Claude (no `@claude` comments, no API calls on the subscription). |
-| **Coding agents** (Claude Code sessions) | Take the next row of `docs/tasks/PRIORITY.md`: build, get a fresh review, merge, mark the row done (see "Usage on Claude Pro"). | Run remote or deploy commands, handle secrets. |
+| **Coding agents** (Claude Code sessions) | One session per wave of `docs/tasks/PRIORITY.md`, coordinating a fresh sub-agent per task and a fresh reviewer per PR; merge and mark rows done (see "Usage on Claude Pro"). | Run remote or deploy commands, handle secrets. |
 | **Firoz** (owner, tech@thefitbud.com) | Launches a batch, answers open decisions, does the manual steps (DNS, secrets, deploys, store consoles, device checks). | Review code line by line (see "No human code review"); review planning PRs (D-W3b-16). |
 
 ## Usage on Claude Pro (Firoz, 1 Dec 2026)
 
 The Claude account moved from Max 5x to **Claude Pro**, and the MVP launch moved to the first week of January 2027. Usage is the scarce resource. This section overrides anything in this file, `CLAUDE.md`, batch files or `RUN-*-prompt.md` files that assumes heavy parallelism (including CLAUDE.md's former "No agent cap").
 
-- **The queue is [`docs/tasks/PRIORITY.md`](docs/tasks/PRIORITY.md).** Take the first `todo` row in order. Skip rows marked ⛔ waiting (never wait for a human). Stop at the end of a wave and post **ready for device run** with the `main` SHA and the flows; FitBud UI does the build and the device pass.
-- **One task per session, one implementation agent at a time.** Two only when PRIORITY.md marks the pair `∥` (both S, disjoint files). No coordinator fan-out, no speculative agents.
-- **Read narrowly.** The task file, the decisions it cites, `AGENTS.md`, and the files the task names. No repo-wide exploration, no reading other batches, mocks or QA history unless the task file points there. Split tasks: only your part's rows.
-- **Cheapest model that fits.** The PRIORITY.md row (Sonnet by default; Haiku for copy-only edits, merging `main` into a branch and PR-body touch-ups; Opus only where the task file justifies it). Reviewers: a fresh, small Sonnet subagent with only the task file, its decisions, the diff and (UI) the QA captures; Opus reviewer only where the row says so.
-- **Checks once.** Run `pnpm build:packages`, then the touched package's lint / typecheck / tests (`pnpm affected` or `pnpm --filter <pkg> …`); the full root `pnpm lint && pnpm typecheck && pnpm test` once before opening the PR. Run e2e locally only when the task adds or changes an e2e spec. Don't re-run checks or CI without a code change.
-- **One background CI wait per PR, no polling loops.** Wait for `ci`, `e2e` and `banned-strings`. The device jobs (`device (android)`, `device (ios)`, `device-report`) and `qa-scripts` are not required; never wait on them. At most one re-run of a failed job, after finding the cause.
-- **Fix rounds:** at most one, in a fresh small session given only the reviewer's numbered findings or the failing check output. Still failing: re-scope smaller, record it in PRIORITY.md, move on.
+- **The queue is [`docs/tasks/PRIORITY.md`](docs/tasks/PRIORITY.md), run one wave per Claude session.** Firoz pastes the wave prompt with `WAVE = N`. That session is a **light coordinator**: it reads AGENTS.md and PRIORITY.md, and for each row of the wave, in order, starts a **fresh implementer sub-agent** given only the task file (and, for split tasks, its part). It never builds code itself. It ends the session after the wave by posting **ready for device run** with the `main` SHA, the merged PRs and the flows. FitBud UI does the build and the device pass.
+- **Parallelism:** one implementer at a time. Two only when PRIORITY.md marks the pair `∥` (both S, disjoint files). No speculative agents.
+- **Skip ⛔ rows** and never wait for a human. Re-running the same wave prompt resumes at the first row that isn't `done`.
+- **Implementers read narrowly:** the task file, the decisions it cites, `AGENTS.md`, and the files the task names. No repo-wide exploration, and no other batches, mocks or QA history unless the task file points there.
+- **Cheapest model that fits:** the PRIORITY.md Model column (Sonnet by default; Haiku for copy-only edits, merging `main` into a branch and PR-body touch-ups; Opus only where the task file justifies it).
+- **Reviewer:** a fresh, small Sonnet sub-agent given only the task file, its decisions, the diff and (UI) the QA captures, never the implementer's summary. Opus only where the row says so.
+- **Checks once:** `pnpm build:packages`, then the touched package's lint / typecheck / tests, then the full root `pnpm lint && pnpm typecheck && pnpm test` once before the PR. Local e2e only when the task adds or changes an e2e spec. Never re-run checks or CI without a code change.
+- **One background CI wait per PR, no polling loops.** Wait for `ci`, `e2e` and `banned-strings`. The device jobs and `qa-scripts` are not required; don't wait on them, **except in QA-FIX tasks**, where the PR device smoke is the evidence (wait once for `device-report`). At most one re-run of a failed job, after finding the cause.
+- **Fix rounds:** at most one per PR, in a fresh small sub-agent given only the reviewer's numbered findings or the failing output. Still failing: mark the row `partial`, and move on.
 - **Merge** after green `ci`, `e2e`, `banned-strings` and a reviewer PASS (merge commit, never squash or `--admin`), with the PRIORITY.md status change in the same PR.
-- **Where a task file says "the coordinator"**, that is you, the single session running the row.
-- **No device runs** and no `device.yml` dispatches; FitBud UI does device passes.
-- **Running low on usage** (about 90%): stop starting new work, commit and push a working state, open or update the PR as draft, set the row to `partial (#PR): <what's left>`, and end with a short report. Hard stop at 95%.
-- **Keep it short.** PR bodies and the final report: what changed, checks run, decisions taken, what's left. No long narratives, no pasted logs.
+- **Where a task file says "the coordinator"**, that means the wave session.
+- **No device.yml dispatches, EAS builds or deploys.**
+- **Running low on usage** (about 90%): start nothing new; let the running sub-agent push a working state (a draft PR); mark its row `partial (#PR): <what's left>`; end with a short report. Hard stop at 95%.
+- **Keep it short.** PR bodies and reports cover what changed, checks run, decisions taken and what's left. No narratives, no pasted logs.
 
 All standing rules below still hold: never wait for humans (decide and note), record decisions, never cancel Actions runs, no raw error text on screen, never tag Claude in GitHub comments or PRs, no real credentials anywhere, never force-push.
 

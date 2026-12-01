@@ -28,7 +28,7 @@ No other Firoz item from t539u is already fixed on `main`.
 
 ## Tasks and waves
 
-Sonnet is the default. Opus is only used for MFX-12 (notifications: token registration, Expo / FCM / APNs config, channels, foreground handler, and the API send path).
+Sonnet is the default. MFX-12 was Opus; on 1 Dec 2026 FitBud Tech found its root causes, and it is now three code fixes, S–M, Sonnet (see the task file).
 
 | Task | Title | Size | Model | Wave | Depends on |
 |---|---|---|---|---|---|
@@ -39,7 +39,7 @@ Sonnet is the default. Opus is only used for MFX-12 (notifications: token regist
 | [MFX-10](MFX-10.md) | Trainer More → Profile typography | S | sonnet | 1 | — |
 | [MFX-11](MFX-11.md) | Trainer check-in review loading state | S | sonnet | 1 | — |
 | [MFX-13](MFX-13.md) | Workout tab offline copy | S | sonnet | 1 | — |
-| [MFX-12](MFX-12.md) | Notifications: investigate and fix iOS inconsistency and Android silence | L | opus | 1 | — |
+| [MFX-12](MFX-12.md) | Notifications: three code fixes (root causes found by FitBud Tech) | S–M | sonnet | 1 | — |
 | [MFX-5](MFX-5.md) | Diet: edit and photo on any logged meal; collapse on return | M | sonnet | 2 | — |
 | [MFX-6](MFX-6.md) | Check-in flow: sending state, photos, review actions, wizard | L | sonnet | 2 | — |
 | [MFX-8](MFX-8.md) | Meal plan: safe-area header, and find and fix the freeze | M | sonnet | 2 | — |
@@ -92,4 +92,4 @@ Device runs: agents never dispatch `device.yml`. After `ci`, `e2e` and `banned-s
 - **F-MFX1-2** Attention batch resolve on mobile (Q2), after TWF-2.
 - **F-MFX1-3** Real check-in photo uploads, if D-MFX1-12 finds no API path.
 - **F-MFX1-4** TWL-M1 (one trainer socket), scheduled with the next mobile build.
-- **F-MFX1-5** Staging push-credential checks listed in MFX-12, for FitBud Tech.
+- **F-MFX1-5** ~~Staging push-credential checks~~ Done by FitBud Tech, 1 Dec 2026: Android needs EAS `GOOGLE_SERVICES_JSON` in the `preview` env (Firoz, before build 8); iOS APNs and Expo project id PASS.

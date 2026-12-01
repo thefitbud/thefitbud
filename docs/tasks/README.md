@@ -1,13 +1,14 @@
 # docs/tasks
 
-**Start here: [PRIORITY.md](PRIORITY.md)** is the single ordered work queue until the MVP launch (first week of January 2027). Take rows in order; the rules are in [AGENTS.md](../../AGENTS.md) "Usage on Claude Pro".
+**Start here: [PRIORITY.md](PRIORITY.md)** is the single ordered work queue until the MVP launch (first week of January 2027). It runs one Claude session per wave; the rules are in [AGENTS.md](../../AGENTS.md) "Usage on Claude Pro".
 
 | Folder | What | State on 1 Dec 2026 |
 |---|---|---|
+| [QA-FIX/](QA-FIX/README.md) | Device-run harness fixes (Wave 0) | Queued first; finishes PR #641 |
 | [MFX-1/](MFX-1/README.md) | Mobile fixes from build 7 | Not started; queued in PRIORITY.md (MFX-6, MFX-9 split) |
 | [MFX-2/](MFX-2/README.md) | Meal times, rest timer, legend | Not started; queued (MFX-2-1 split into 1a / 1b) |
 | [TWF-2/](TWF-2/README.md) | Trainer web UI fixes, part 2 | Waits for PR #640 (TWF-1); queued (TWF2-4 split) |
-| [TW-LAT/](TW-LAT/README.md) | Trainer web latency | Cheap server and Templates tasks queued; the rest is post-MVP |
+| [TW-LAT/](TW-LAT/README.md) | Trainer web latency | TWL-0 (placement), cheap server and Templates tasks queued; the rest post-MVP |
 | [MVP-FIX/](MVP-FIX/README.md) | Two small W14 leftovers | Queued |
 | [LIB-MICRO/](LIB-MICRO/LIB-MICRO-1.md) | Micronutrients on food detail | Parked (pending Firoz) |
 | W14-build6/ | Build 6 fix batch | Done (record only) |
