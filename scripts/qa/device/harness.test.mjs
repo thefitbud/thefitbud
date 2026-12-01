@@ -349,6 +349,10 @@ test("the real smoke selection is the four smoke flows", () => {
 test("the real launch selection is the two launch smoke flows, and the sign-in wait takes a rest-day Today", () => {
   const files = selectFlows({ flows: "launch" }).map((f) => path.relative(path.join(repo, "apps/mobile/.maestro"), f));
   assert.deepEqual(files, ["device/launch/1-trainee-today.yaml", "device/launch/2-trainer-attention.yaml"]);
+  // QA-2: the trainee launch flow waits by testID in its own launch-only subflow.
+  const launchTrainee = fs.readFileSync(path.join(repo, "apps/mobile/.maestro/device/launch/1-trainee-today.yaml"), "utf8");
+  assert.match(launchTrainee, /runFlow: wait-today-any-state\.yaml/);
+  assert.ok(fs.existsSync(path.join(repo, "apps/mobile/.maestro/device/launch/wait-today-any-state.yaml")));
   const signIn = fs.readFileSync(path.join(repo, "apps/mobile/.maestro/common/sign-in-password.yaml"), "utf8");
   // Date-independent Today home (FitBud batch 2): testIDs + Rest day / Recovery
   // so Android Friday rest days pass; trainer / role markers stay.

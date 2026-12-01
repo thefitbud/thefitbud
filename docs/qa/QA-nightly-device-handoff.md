@@ -108,6 +108,15 @@ Not from this work, but merged by other sessions while it ran and relevant to it
 - **Fix:** the config plugin `apps/mobile/plugins/withPredictiveBackDisabled.js` sets `android:enableOnBackInvokedCallback="false"`, with a config test.
 - **Status: merged (30 Nov) after a fresh review** (root cause confirmed in RN 0.76.9 `ReactActivity.onBackPressed`; config test mutation-checked). Device: on API 36 (run [46334993241](https://github.com/thefitbud/thefitbud/actions/runs/46334993241)), launch and F31 trainee back PASS; F30 fails the same way on API 35 ([46334995655](https://github.com/thefitbud/thefitbud/actions/runs/46334995655)), so that is unrelated. Real phones need a new EAS build.
 
+## Known failures on `main` (recorded 1 Dec 2026, QA-2)
+
+These fail on `main` itself, so a PR's device report showing them is not caused by the PR. Proof run: [46647922431](https://github.com/thefitbud/thefitbud/actions/runs/46647922431) on `main` 40f61315.
+
+| Flow | Fails at | Platform |
+|---|---|---|
+| `device/z12-36/2` | the "Something different" step | both, as in the proof run |
+| `device/z12-36/3` | `id: workout-day-cta` not found | Android |
+
 ## Open items, in priority order
 
 Every PR from this work is now merged or closed; nothing is open. The next agent should:
