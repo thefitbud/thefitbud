@@ -384,7 +384,10 @@ test("the real launch selection is the two launch smoke flows, and the sign-in w
   assert.match(email, /platform: Android\n\s+commands:\n\s+- extendedWaitUntil:\n\s+visible:\n\s+id: "sign-in-identifier"\n\s+focused: true/, "the focus wait is Android-only (iOS does not report focused)");
   assert.match(email, /copyTextFrom:\n\s+id: "sign-in-identifier"/);
   assert.match(password, /copyTextFrom:\n\s+id: "sign-in-identifier"/);
-  assert.equal((email.match(/inputText: \$\{SIGN_IN_EMAIL\}/g) ?? []).length, 1, "the email is typed once");
+  // QA-3: one retype, only when the read-back is the placeholder, and logged.
+  assert.equal((email.match(/inputText: \$\{SIGN_IN_EMAIL\}/g) ?? []).length, 2, "typed once, plus one conditional retype");
+  assert.match(email, /when:\n\s+true: \$\{maestro\.copiedText\.indexOf\(' or '\) > 0\}\n\s+commands:\n\s+- evalScript: \$\{console\.log\('retyped email after empty read-back'\)\}[\s\S]*?inputText: \$\{SIGN_IN_EMAIL\}/, "the retype is conditional on the placeholder read-back and logged");
+  assert.equal(email.indexOf("inputText: ${SIGN_IN_EMAIL}"), email.indexOf("- inputText: ${SIGN_IN_EMAIL}") + 2, "first type is unconditional");
   assert.doesNotMatch(password, /inputText: \$\{SIGN_IN_EMAIL\}/, "submit-password never retypes the email");
 });
 
