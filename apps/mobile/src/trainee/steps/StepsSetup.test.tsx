@@ -3,9 +3,10 @@
  * `fakeProvider`; the sync controller, its permission rules and the
  * `/me/steps/days` contract stand-in are the real ones.
  */
+import { cleanup } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Linking } from "react-native";
-import { createStepsSyncController } from "../../lib/health/syncController";
+import { createStepsSyncController, type ConnectedMemory } from "../../lib/health/syncController";
 import { createStepsServer, fakeProvider, memoryFlag } from "../../lib/health/testSupport";
 import { act, fireEvent, mockAuth, render, screen, waitFor } from "../../test/render";
 
@@ -36,7 +37,7 @@ vi.mock("../../lib/health", async () => {
 import { StepsSetupScreen, devPreview } from "./StepsSetupScreen";
 import { noticeForResult } from "./useStepsSetup";
 
-function setup(script: Parameters<typeof fakeProvider>[0]) {
+function setup(script: Parameters<typeof fakeProvider>[0], connected?: ConnectedMemory) {
   const fake = fakeProvider(script);
   const server = createStepsServer();
   hoisted.api = server.api;
@@ -45,6 +46,7 @@ function setup(script: Parameters<typeof fakeProvider>[0]) {
     controller: createStepsSyncController({
       loadProvider: async () => fake.provider,
       memory: memoryFlag(),
+      connected,
       now: () => NOW,
     }),
   };
@@ -133,6 +135,50 @@ describe("steps setup", () => {
       await c.sync({ api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "auto" });
     });
     await waitFor(() => expect(screen.getAllByText("Connected").length).toBeGreaterThan(0));
+  });
+
+  it("iOS: stays Connected after a relaunch (fresh controller) once a sync saved steps", async () => {
+    let stored = false;
+    const connected: ConnectedMemory = {
+      isConnected: async () => stored,
+      setConnected: async (v) => {
+        stored = v;
+      },
+    };
+    const script = { source: "apple_health" as const, permission: (): "requested" => "requested", totals: { "2026-11-11": 3100 } };
+    setup(script, connected);
+    renderScreen();
+    await screen.findByRole("button", { name: "Connect" });
+    await act(async () => {
+      const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
+      await c.sync({ api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "auto" });
+    });
+    expect(stored).toBe(true);
+    cleanup();
+    // Relaunch: new controller, snapshot idle, syncedAt null; only the flag remains.
+    setup(script, connected);
+    renderScreen();
+    await waitFor(() => expect(screen.getAllByText("Connected").length).toBeGreaterThan(0));
+    expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
+  });
+
+  it("iOS: a denied result clears the flag and shows Connect", async () => {
+    let stored = true;
+    const connected: ConnectedMemory = {
+      isConnected: async () => stored,
+      setConnected: async (v) => {
+        stored = v;
+      },
+    };
+    setup({ source: "apple_health", permission: () => "denied" }, connected);
+    renderScreen();
+    await screen.findByRole("button", { name: "Connect" });
+    expect(screen.queryByText("Connected")).toBeNull();
+    const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
+    await act(async () => {
+      await c.sync({ api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "auto" });
+    });
+    expect(stored).toBe(false);
   });
 
   it("while checking, shows a neutral loading state with no Health Connect copy", () => {

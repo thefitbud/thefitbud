@@ -93,9 +93,11 @@ export function useStepsSetup(): StepsSetupModel {
         const asked = await securePermissionMemory.wasAsked();
         const permission = await loaded.permission(asked);
         const syncedNow = stepsSyncController.getSnapshot().status.kind === "synced";
-        // HealthKit hides read denial, so "connected" there means steps arrived.
+        // HealthKit hides read denial, so "connected" there means steps arrived,
+        // now or on an earlier launch (persisted flag, D-MFX1-8).
+        const wasConnected = permission !== "denied" && (await stepsSyncController.isConnected());
         next =
-          permission === "granted" || (permission === "requested" && syncedNow)
+          permission === "granted" || (permission === "requested" && syncedNow) || wasConnected
             ? { kind: "connected" }
             : { kind: "connect", denied: permission === "denied" };
       }
