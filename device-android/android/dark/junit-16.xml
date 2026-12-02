@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="100.38" timestamp="2026-12-02T18:21:44">
+    <testcase id="F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)" name="F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)" classname="F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F06-interruptions.yaml" time="100.319" timestamp="2026-12-02T18:21:44" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-45"/>
+      </properties>
+      <failure>Assertion is false: ".*, (in progress,|paused at) [0-9:]+\. .*\. Resume" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

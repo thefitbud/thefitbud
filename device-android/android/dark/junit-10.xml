@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="77.676" timestamp="2026-12-02T18:02:59">
+    <testcase id="Z12-44 Finish a workout (in progress, relaunch, summary, View summary only)" name="Z12-44 Finish a workout (in progress, relaunch, summary, View summary only)" classname="Z12-44 Finish a workout (in progress, relaunch, summary, View summary only)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-44/2-finish-workout.yaml" time="77.594" timestamp="2026-12-02T18:02:59" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-44"/>
+      </properties>
+      <failure>Assertion is false: "You missed .*" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="88.568" timestamp="2026-12-02T18:27:48">
+    <testcase id="F09 Diet edit and late log (Z12-42)" name="F09 Diet edit and late log (Z12-42)" classname="F09 Diet edit and late log (Z12-42)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F09-diet-edit-delete-late.yaml" time="88.506" timestamp="2026-12-02T18:27:48" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-42"/>
+      </properties>
+      <failure>Element not found: Text matching regex: Back</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="20.601" timestamp="2026-12-02T17:52:05">
+    <testcase id="Z12-36 live theme flip on the primitives gallery" name="Z12-36 live theme flip on the primitives gallery" classname="Z12-36 live theme flip on the primitives gallery" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-36/1-primitives-gallery.yaml" time="20.58" timestamp="2026-12-02T17:52:05" status="ERROR">
+      <properties>
+        <property name="tags" value="device, z12-36"/>
+      </properties>
+      <failure>Assertion is false: "Large title 30" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
