@@ -38,7 +38,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 2 | [QA-1](QA-FIX/QA-1.md) | PR #641 merged: every flow signs in through one helper | S | haiku + sonnet reviewer | Blocker (for testing) | — | `.maestro` sign-in flows | Already built and green apart from the known `main` failures. QA-3 builds on it. | done (#641) |
 | 3 | [QA-2](QA-FIX/QA-2.md) | Launch smoke passes at any hour | M | sonnet | Blocker (for testing) | P2 | `device/launch/*` only | `launch` fails on both platforms in every run after 00:00 IST, and it runs in every device pass. | done (#647) |
 | 4 | [QA-3](QA-FIX/QA-3.md) | Android typed email always sticks | M | sonnet | Blocker (for testing) | P2 | `common/enter-email.yaml`, maybe `SignInScreen` | Nearly every flow starts with sign-in, and the flake fails PR runs at random. | done (#648) |
-| 5 | [QA-4](QA-FIX/QA-4.md) | F17, z12-29/1, z12-36/2, F30 pass on `main` (or app bugs named) | M | sonnet | Needed | P2 | those 4 flow files | They fail on `main` today. z12-36/2 is the Today / Diet journey Wave 2 changes. | done (#PR) |
+| 5 | [QA-4](QA-FIX/QA-4.md) | F17, z12-29/1, z12-36/2, F30 pass on `main` (or app bugs named) | M | sonnet | Needed | P2 | those 4 flow files | They fail on `main` today. z12-36/2 is the Today / Diet journey Wave 2 changes. | done (#649) |
 | 6 | [QA-5](QA-FIX/QA-5.md) | iOS banner hold capped; drain by testID | S | sonnet | Needed | P3 | `noticeQueue.ts`, two `common/wait-*` files | Caused 4 of 13 iOS device-gate failures. The fix is already on an unmerged branch. | todo |
 
 ## Wave 1 · blockers, notifications and cheap wins → Firoz's Firebase step, then staging build 8 + trainer-web deploy (#640) + API deploy (MFX-12)
