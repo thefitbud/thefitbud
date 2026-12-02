@@ -31,13 +31,40 @@ export type StepsSyncRequest = {
   trigger: "auto" | "user";
 };
 
+/** Survives app restarts: set once a sync saved steps, cleared on a definite denial (D-MFX1-8). */
+export type ConnectedMemory = {
+  isConnected(): Promise<boolean>;
+  setConnected(connected: boolean): Promise<void>;
+};
+
 export type StepsSyncDeps = {
   loadProvider: () => Promise<HealthStepsProvider>;
   memory: PermissionMemory;
+  /** Defaults to a flag that lasts only this process. */
+  connected?: ConnectedMemory;
   now: () => Date;
 };
 
 const ASKED_KEY = "fitbud.steps.permissionAsked";
+const CONNECTED_KEY = "fitbud.steps.connected";
+
+/** Keychain / keystore flag that Steps was connected on this install. */
+export const secureConnectedMemory: ConnectedMemory = {
+  async isConnected() {
+    try {
+      return (await secureGet(CONNECTED_KEY)) === "1";
+    } catch {
+      return false;
+    }
+  },
+  async setConnected(connected) {
+    try {
+      await secureSet(CONNECTED_KEY, connected ? "1" : "0");
+    } catch (err) {
+      reportError("steps.connected.save", err);
+    }
+  },
+};
 
 /** Keychain / keystore flag; native only (the web provider never asks). */
 export const securePermissionMemory: PermissionMemory = {
@@ -59,6 +86,13 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
   const listeners = new Set<() => void>();
   let inFlight: Promise<StepsSyncResult> | null = null;
   let launchSyncStarted = false;
+  let processConnected = false;
+  const connected: ConnectedMemory = deps.connected ?? {
+    isConnected: async () => processConnected,
+    setConnected: async (value) => {
+      processConnected = value;
+    },
+  };
 
   function set(next: StepsSyncSnapshot): void {
     snapshot = next;
@@ -88,6 +122,8 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
           memory: deps.memory,
           trigger: request.trigger,
         });
+        if (result.kind === "synced") await connected.setConnected(true);
+        else if (result.kind === "denied") await connected.setConnected(false);
         set({
           status: result,
           syncedAt: result.kind === "synced" ? result.syncedAt : snapshot.syncedAt,
@@ -109,6 +145,8 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
       return sync({ ...request, trigger: "auto" });
     },
     getSnapshot: (): StepsSyncSnapshot => snapshot,
+    /** True when a sync saved steps on an earlier launch (or this one) and nothing denied since. */
+    isConnected: (): Promise<boolean> => connected.isConnected(),
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
       return () => {
@@ -129,5 +167,6 @@ export function cameToForeground(previous: string | null | undefined, next: stri
 export const stepsSyncController = createStepsSyncController({
   loadProvider: loadHealthStepsProvider,
   memory: securePermissionMemory,
+  connected: secureConnectedMemory,
   now: () => new Date(),
 });

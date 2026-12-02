@@ -53,6 +53,32 @@ describe("steps sync controller", () => {
     expect(loads).toBe(2);
   });
 
+  it("keeps the connected flag: set by a synced result, cleared by a denied one", async () => {
+    let stored = false;
+    let permission: "granted" | "denied" = "granted";
+    const fake = fakeProvider({ source: "apple_health", permission: () => permission, totals: { "2026-11-11": 700 } });
+    const server = createStepsServer();
+    const controller = createStepsSyncController({
+      loadProvider: async () => fake.provider,
+      memory: memoryFlag(),
+      connected: {
+        isConnected: async () => stored,
+        setConnected: async (v) => {
+          stored = v;
+        },
+      },
+      now: () => NOW,
+    });
+    expect(await controller.isConnected()).toBe(false);
+    await controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
+    expect(stored).toBe(true);
+    expect(await controller.isConnected()).toBe(true);
+    permission = "denied";
+    await controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
+    expect(stored).toBe(false);
+    expect(await controller.isConnected()).toBe(false);
+  });
+
   it("runs the app-start sync once per launch", async () => {
     const { controller, server, fake } = controllerWith({ permission: () => "granted", totals: { "2026-11-11": 700 } });
     const first = controller.syncOnLaunch({ api: server.api, timeZone: "Asia/Kolkata" });
