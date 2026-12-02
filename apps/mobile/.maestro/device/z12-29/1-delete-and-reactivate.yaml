@@ -38,16 +38,44 @@ tags:
 - extendedWaitUntil:
     visible: "SIGN-IN"
     timeout: 20000
-- tapOn: "Privacy"
+# The More footer link also says "Privacy", so wait for the Account page first.
+# Android exposes the row's hint text; iOS exposes only the row's accessibility
+# label ("Privacy"), so the hint is not findable there. Account has one Privacy row.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - scrollUntilVisible:
+          element: "What your coach can see"
+          direction: DOWN
+      - tapOn: "What your coach can see"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - scrollUntilVisible:
+          element: "Privacy"
+          direction: DOWN
+      - tapOn: "Privacy"
 - extendedWaitUntil:
-    visible: "How FitBud handles your data\\."
+    visible:
+      id: "privacy"
     timeout: 20000
-- assertVisible: "Delete account"
+- assertVisible: "How FitBud handles your data\\."
+# The Legal list pushes Delete account below the fold on a phone: scroll to it.
+- scrollUntilVisible:
+    element:
+      id: "privacy-delete-account"
+    direction: DOWN
+    timeout: 30000
+- assertVisible:
+    id: "privacy-delete-account"
 - takeScreenshot: z12-29-privacy
 - runFlow: ../../common/assert-no-crash.yaml
 
 # Delete account: the archive copy, the email for immediate deletion, typed confirm.
-- tapOn: "Delete account"
+- tapOn:
+    id: "privacy-delete-account"
 - extendedWaitUntil:
     visible: "We'll archive your account for 6 months\\..*"
     timeout: 20000

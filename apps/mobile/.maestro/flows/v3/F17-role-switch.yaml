@@ -9,7 +9,7 @@ tags:
 # - first run: role select (TM-08a) with no Back; pick Client.
 # - trainee More (TM-08d): "Switch to coach view" asks first (TM-08c); Cancel
 #   stays, Switch moves to the coach view.
-# - coach More: "Switch role" opens role select WITH Back; Back keeps the coach
+# - coach More: "Switch to client view" (dual-role row) opens role select WITH Back; Back keeps the coach
 #   view (roleSelectRequested cleared).
 # A coach push tapped in trainee mode shows the same prompt; a push cannot be
 # sent from a Maestro flow, so that path is on Z12-58's real-phone checklist
@@ -79,12 +79,12 @@ tags:
     timeout: 60000
 - runFlow: ../../common/assert-no-crash.yaml
 
-# Coach More → Switch role → role select with Back; Back keeps the coach view.
+# Coach More → Switch to client view → role select with Back; Back keeps the coach view.
 - tapOn: "More"
 - scrollUntilVisible:
-    element: "Switch role"
+    element: "Switch to client view"
     direction: DOWN
-- tapOn: "Switch role"
+- tapOn: "Switch to client view"
 - extendedWaitUntil:
     visible: "How do you want to use FitBud\\?"
     timeout: 20000
