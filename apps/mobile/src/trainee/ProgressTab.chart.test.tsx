@@ -12,6 +12,7 @@ vi.mock("expo-modules-core", () => ({
 }));
 
 const {
+  checkMeasurementValue,
   clampMarkerLeft,
   monthTickPoints,
   monthTickTextAnchor,
@@ -111,5 +112,28 @@ describe("weightChartBox (Z14-9)", () => {
   }
   it("reserves more room for longer labels", () => {
     expect(weightChartBox(300, ["100.5"]).padRight).toBeGreaterThan(weightChartBox(300, ["77"]).padRight);
+  });
+});
+
+describe("checkMeasurementValue (D-MFX1-7)", () => {
+  it("rejects weights outside 20-300 kg", () => {
+    expect(checkMeasurementValue("body_weight_kg", 19, 80).kind).toBe("reject");
+    expect(checkMeasurementValue("body_weight_kg", 301, 80).kind).toBe("reject");
+    expect(checkMeasurementValue("body_weight_kg", 1000, null).kind).toBe("reject");
+  });
+  it("rejects measurements outside 10-250 cm", () => {
+    expect(checkMeasurementValue("waist_cm", 9, 80).kind).toBe("reject");
+    expect(checkMeasurementValue("waist_cm", 251, 80).kind).toBe("reject");
+  });
+  it("confirms a jump over max(10, 15%) and accepts a normal change", () => {
+    expect(checkMeasurementValue("body_weight_kg", 100, 80).kind).toBe("confirm");
+    expect(checkMeasurementValue("body_weight_kg", 79, 80).kind).toBe("ok");
+    expect(checkMeasurementValue("body_weight_kg", 180, 150).kind).toBe("confirm");
+    expect(checkMeasurementValue("body_weight_kg", 170, 160).kind).toBe("ok");
+    expect(checkMeasurementValue("waist_cm", 100, 80).kind).toBe("confirm");
+  });
+  it("confirms a first weigh-in outside 30-250 kg only", () => {
+    expect(checkMeasurementValue("body_weight_kg", 25, null).kind).toBe("confirm");
+    expect(checkMeasurementValue("body_weight_kg", 70, null).kind).toBe("ok");
   });
 });

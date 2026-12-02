@@ -120,6 +120,48 @@ function latestOfType(
   return rows[0] ?? null;
 }
 
+export type MeasurementCheck =
+  | { kind: "ok" }
+  | { kind: "reject"; reason: string }
+  | { kind: "confirm" };
+
+const HARD_BOUNDS: Record<"kg" | "cm", { min: number; max: number }> = {
+  kg: { min: 20, max: 300 },
+  cm: { min: 10, max: 250 },
+};
+
+/**
+ * D-MFX1-7. Hard bounds match `packages/core/src/checkin-keys.ts` (weight
+ * 20-300 kg, measurements 10-250 cm) and are never storable. Inside them, a
+ * value more than 10 or 15% (the larger) away from the last value of that type
+ * needs a second Save; a first weigh-in outside 30-250 kg does too.
+ */
+export function checkMeasurementValue(
+  type: MeasurementType,
+  value: number,
+  last: number | null,
+): MeasurementCheck {
+  const unit = type === "body_weight_kg" ? "kg" : "cm";
+  const { min, max } = HARD_BOUNDS[unit];
+  if (!Number.isFinite(value) || value <= 0) {
+    return { kind: "reject", reason: "Enter a valid measurement." };
+  }
+  if (value < min || value > max) {
+    return {
+      kind: "reject",
+      reason: `Enter a value between ${min} and ${max} ${unit}.`,
+    };
+  }
+  if (last != null) {
+    if (Math.abs(value - last) > Math.max(10, last * 0.15)) {
+      return { kind: "confirm" };
+    }
+  } else if (type === "body_weight_kg" && (value < 30 || value > 250)) {
+    return { kind: "confirm" };
+  }
+  return { kind: "ok" };
+}
+
 function earliestOfType(
   measurements: Measurement[],
   type: MeasurementType,
@@ -446,13 +488,53 @@ function ProgressTabInner({
   /** What the trainee has typed on the keypad (TR-13c). */
   const [logText, setLogText] = useState("");
   const [confirmOdd, setConfirmOdd] = useState<number | null>(null);
+  const [logProblem, setLogProblem] = useState<string | null>(null);
+
+  /**
+   * D-MFX1-6: a server payload that does not yet hold a logged-but-unsent
+   * measurement must not drop it. Rows still in the outbox are merged in.
+   */
+  const withUnsentMeasurements = useCallback(
+    async (fetched: ProgressSummary): Promise<ProgressSummary> => {
+      try {
+        const outbox = await sync.store.listOutbox();
+        const unsent = new Set(
+          outbox
+            .filter((e) => e.operation === "measurement.create")
+            .map((e) => e.recordId),
+        );
+        if (unsent.size === 0) return fetched;
+        const have = new Set(fetched.measurements.map((m) => m.id));
+        const local = await sync.store.listLocal("measurement");
+        const extra = local
+          .filter(
+            (row) =>
+              !row.tombstone &&
+              row.payloadJson &&
+              unsent.has(row.recordId) &&
+              !have.has(row.recordId),
+          )
+          .map(
+            (row) =>
+              JSON.parse(row.payloadJson!) as ProgressSummary["measurements"][number],
+          );
+        if (extra.length === 0) return fetched;
+        return { ...fetched, measurements: [...extra, ...fetched.measurements] };
+      } catch (err) {
+        reportError("ProgressTab.withUnsentMeasurements", err);
+        return fetched;
+      }
+    },
+    [sync],
+  );
 
   const load = useCallback(
     async (opts?: { soft?: boolean }) => {
       if (!opts?.soft) setLoading(true);
       setError(null);
       try {
-        const result = await api.getProgressSummary(relationship.id);
+        const fetched = await api.getProgressSummary(relationship.id);
+        const result = await withUnsentMeasurements(fetched);
         setSummary(result);
         setCached(cacheKey, result);
         setOffline(false);
@@ -492,7 +574,7 @@ function ProgressTabInner({
         setRefreshing(false);
       }
     },
-    [api, cacheKey, relationship.id, sync],
+    [api, cacheKey, relationship.id, sync, withUnsentMeasurements],
   );
 
   const loadCheckins = useCallback(async () => {
@@ -584,29 +666,57 @@ function ProgressTabInner({
     setLogType(type);
     setLogText(String(Math.round(fallback * 10) / 10));
     setConfirmOdd(null);
+    setLogProblem(null);
     setLogOpen(true);
   }
 
   async function saveMeasurement(value: number) {
-    if (!Number.isFinite(value) || value <= 0) {
-      setError("Enter a valid measurement.");
+    const check = checkMeasurementValue(
+      logType,
+      value,
+      latestOfType(measurements, logType)?.value ?? null,
+    );
+    if (check.kind === "reject") {
+      setConfirmOdd(null);
+      setLogProblem(check.reason);
       return;
     }
-    if (
-      logType === "body_weight_kg" &&
-      (value < 30 || value > 250) &&
-      confirmOdd !== value
-    ) {
+    setLogProblem(null);
+    if (check.kind === "confirm" && confirmOdd !== value) {
       setConfirmOdd(value);
       return;
     }
     setActing(true);
     setError(null);
     setConfirmOdd(null);
+    const measurementId = createIdempotencyKey();
+    const unit = logType === "body_weight_kg" ? "kg" : "cm";
+    const observedAt = new Date().toISOString();
+    const row: ProgressSummary["measurements"][number] = {
+      id: measurementId,
+      coachingRelationshipId: relationship.id,
+      traineeUserId: me?.userId ?? relationship.traineeUserId,
+      type: logType,
+      value,
+      unit,
+      observedAt,
+      source: "trainee_entry",
+      checkinId: null,
+      mediaAssetId: null,
+      recordVersion: 0,
+      createdAt: observedAt,
+      updatedAt: observedAt,
+    };
+    // D-MFX1-6: paint the new point and close the sheet before any I/O.
+    const optimistic: ProgressSummary = {
+      measurements: [row, ...(summary?.measurements ?? [])],
+      entries: summary?.entries ?? [],
+      media: summary?.media ?? [],
+    };
+    setSummary(optimistic);
+    setCached(cacheKey, optimistic);
+    setLogOpen(false);
     try {
-      const measurementId = createIdempotencyKey();
-      const unit = logType === "body_weight_kg" ? "kg" : "cm";
-      const observedAt = new Date().toISOString();
       const { results } = await enqueueAndPush(sync, {
         mutationId: measurementId,
         idempotencyKey: measurementId,
@@ -623,55 +733,23 @@ function ProgressTabInner({
             observedAt,
           },
         },
-        localPayload: {
-          id: measurementId,
-          coachingRelationshipId: relationship.id,
-          traineeUserId: me?.userId ?? relationship.traineeUserId,
-          type: logType,
-          value,
-          unit,
-          observedAt,
-          source: "trainee_entry",
-          checkinId: null,
-          mediaAssetId: null,
-          recordVersion: 0,
-          createdAt: observedAt,
-          updatedAt: observedAt,
-        },
+        localPayload: row,
       });
       const syncMsg = messageFromSyncResults(results);
       if (syncMsg) {
         setError(syncMsg);
       }
-      setLogOpen(false);
-      const optimistic: ProgressSummary = {
-        measurements: [
-          {
-            id: measurementId,
-            coachingRelationshipId: relationship.id,
-            traineeUserId: me?.userId ?? relationship.traineeUserId,
-            type: logType,
-            value,
-            unit,
-            observedAt,
-            source: "trainee_entry",
-            checkinId: null,
-            mediaAssetId: null,
-            recordVersion: 0,
-            createdAt: observedAt,
-            updatedAt: observedAt,
-          },
-          ...(summary?.measurements ?? []),
-        ],
-        entries: summary?.entries ?? [],
-        media: summary?.media ?? [],
-      };
-      setSummary(optimistic);
-      setCached(cacheKey, optimistic);
       await load({ soft: true });
       await sync.pullAndApply().catch(() => undefined);
     } catch (err) {
       reportError("ProgressTab.saveMeasurement", err);
+      // The enqueue failed before anything was stored: take the point back off.
+      const rolledBack: ProgressSummary = {
+        ...optimistic,
+        measurements: optimistic.measurements.filter((m) => m.id !== measurementId),
+      };
+      setSummary(rolledBack);
+      setCached(cacheKey, rolledBack);
       if (err instanceof ApiClientError) {
         setError(userFacingMessage(err));
       } else if (isNetworkFailure(err)) {
@@ -1006,9 +1084,14 @@ function ProgressTabInner({
             {logWhen}
           </Text>
         </View>
+        {logProblem ? (
+          <Text style={styles.confirmOdd} accessibilityRole="alert">
+            {logProblem}
+          </Text>
+        ) : null}
         {confirmOdd != null ? (
           <Text style={styles.confirmOdd}>
-            {formatKg(confirmOdd)} kg looks unusual. Tap Save again to confirm.
+            {formatKg(confirmOdd)} {logUnit} looks unusual. Tap Save again to confirm.
           </Text>
         ) : null}
         <PrimaryButton
