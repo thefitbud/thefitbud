@@ -1,0 +1,52 @@
+{
+  "result": "mean screenshot luminance: light 0.875 (8), dark — (0)",
+  "light": 0.875,
+  "dark": null,
+  "count": {
+    "light": 8,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TR-01a-light-android.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "TR-01b-light-android.png",
+      "theme": "light",
+      "luma": 0.909
+    },
+    {
+      "file": "TR-01c-light-android.png",
+      "theme": "light",
+      "luma": 0.946
+    },
+    {
+      "file": "TR-01e-light-android.png",
+      "theme": "light",
+      "luma": 0.902
+    },
+    {
+      "file": "TR-22a-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "TR-22b-light-android.png",
+      "theme": "light",
+      "luma": 0.702
+    },
+    {
+      "file": "z12-49-ended-code-light-android.png",
+      "theme": "light",
+      "luma": 0.715
+    },
+    {
+      "file": "z12-49-past-coaching-light-android.png",
+      "theme": "light",
+      "luma": 0.968
+    }
+  ],
+  "w03DarkTooBright": []
+}
