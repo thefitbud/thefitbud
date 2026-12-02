@@ -521,6 +521,67 @@ describe("rest bar (W-05a, W-05b)", () => {
     });
     expect(haptics.notificationAsync).not.toHaveBeenCalled();
   });
+
+  it("no rest bar once the last set of the session is logged (D-MFX2-4)", () => {
+    renderScreen("20 kg");
+    tap(/^Log set 1/);
+    expect(screen.getByRole("timer")).toBeTruthy();
+    // Replace-then-clear: the second log ends the running rest, no second timer.
+    tap(/^Log set 2/);
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.queryByText("Skip rest")).toBeNull();
+    expect(screen.queryByText("−15")).toBeNull();
+    expect(screen.queryByText("Rest done")).toBeNull();
+  });
+
+  it("rest still starts between exercises when sets remain", () => {
+    renderScreen("20 kg", twoExercises());
+    tap(/^Log set 2/);
+    expect(screen.getByRole("timer")).toBeTruthy();
+  });
+
+  it("skipping the last remaining set clears a running rest", () => {
+    renderScreen("20 kg");
+    tap(/^Log set 1/);
+    expect(screen.getByRole("timer")).toBeTruthy();
+    tap("Set 2 options");
+    tap("Skip set");
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.queryByText("Skip rest")).toBeNull();
+  });
+
+  it("Finish clears the Rest done bar", async () => {
+    vi.useFakeTimers({ now: new Date("2026-11-11T06:10:00.000Z") });
+    renderScreen("20 kg");
+    tap(/^Log set 1/);
+    await act(async () => {
+      vi.advanceTimersByTime(91_000);
+      await Promise.resolve();
+    });
+    expect(screen.getByText("Rest done")).toBeTruthy();
+    tap("Finish workout");
+    await act(async () => {
+      tap("Finish anyway");
+    });
+    expect(screen.queryByText("Rest done")).toBeNull();
+    expect(screen.queryByRole("timer")).toBeNull();
+  });
+
+  it("Discard clears the Rest done bar", async () => {
+    vi.useFakeTimers({ now: new Date("2026-11-11T06:10:00.000Z") });
+    renderScreen("20 kg");
+    tap(/^Log set 1/);
+    await act(async () => {
+      vi.advanceTimersByTime(91_000);
+      await Promise.resolve();
+    });
+    expect(screen.getByText("Rest done")).toBeTruthy();
+    tap("Discard workout");
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole("button", { name: "Discard workout" }).at(-1)!);
+    });
+    expect(screen.queryByText("Rest done")).toBeNull();
+  });
 });
 
 describe("exercise menu and set actions (W-08, W-09, W-09b, W-13)", () => {

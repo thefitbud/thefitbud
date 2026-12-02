@@ -51,7 +51,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 10 | [MFX-6a](MFX-1/MFX-6.md) | Reopening a sent check-in shows Sent; "Sending…" can't stick | M | sonnet | Blocker | — | `CheckinScreen.tsx` | Raw server text and a stuck send hurt trust. Unblocks MFX-7. | done (#653) |
 | 11 ∥ | [MFX-4](MFX-1/MFX-4.md) | iOS Steps stays Connected after relaunch | S | sonnet | Needed | — | `steps/*`, `syncController` | Cheap. Reconnecting on every launch looks broken. | done (#654) |
 | 12 | [MFX-3](MFX-1/MFX-3.md) | Progress graph updates at once; odd weights bounded | S | sonnet | Needed | — | `ProgressTab` | Cheap. Stale progress looks like lost data. | done (#655) |
-| 13 | [MFX-2-2](MFX-2/MFX-2-2.md) | Rest timer clears after the last set and on Finish / Discard | M | sonnet | Needed | — | `ActiveWorkoutScreen` (never `WorkoutTab.tsx`) | Firoz hit it; it happens in every workout. | todo |
+| 13 | [MFX-2-2](MFX-2/MFX-2-2.md) | Rest timer clears after the last set and on Finish / Discard | M | sonnet | Needed | — | `ActiveWorkoutScreen` (never `WorkoutTab.tsx`) | Firoz hit it; it happens in every workout. | done (#656) |
 
 ## Wave 2 · Today and Diet correctness → staging build 9 + staging API deploy
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
