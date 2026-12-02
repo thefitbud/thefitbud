@@ -1,0 +1,212 @@
+{
+  "result": "mean screenshot luminance: light 0.904 (40), dark — (0)",
+  "light": 0.904,
+  "dark": null,
+  "count": {
+    "light": 40,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-08a-light-android.png",
+      "theme": "light",
+      "luma": 0.903
+    },
+    {
+      "file": "TM-08c-light-android.png",
+      "theme": "light",
+      "luma": 0.723
+    },
+    {
+      "file": "TM-08d-light-android.png",
+      "theme": "light",
+      "luma": 0.96
+    },
+    {
+      "file": "TR-01a-light-android.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "TR-01b-light-android.png",
+      "theme": "light",
+      "luma": 0.909
+    },
+    {
+      "file": "TR-01c-light-android.png",
+      "theme": "light",
+      "luma": 0.946
+    },
+    {
+      "file": "TR-01e-light-android.png",
+      "theme": "light",
+      "luma": 0.902
+    },
+    {
+      "file": "TR-06a-light-android.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "TR-07a-light-android.png",
+      "theme": "light",
+      "luma": 0.932
+    },
+    {
+      "file": "TR-16a-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "TR-20a-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "TR-22a-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "TR-22b-light-android.png",
+      "theme": "light",
+      "luma": 0.702
+    },
+    {
+      "file": "W-03-light-android.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "BK-client-page-light-android.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "BK-review-light-android.png",
+      "theme": "light",
+      "luma": 0.75
+    },
+    {
+      "file": "BK-trainee-password-light-android.png",
+      "theme": "light",
+      "luma": 0.988
+    },
+    {
+      "file": "BP1-delete-account-light-android.png",
+      "theme": "light",
+      "luma": 0.916
+    },
+    {
+      "file": "BP1-reactivate-account-light-android.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "launch-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "launch-trainer-attention-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-039-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-040-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-040-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-041-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.944
+    },
+    {
+      "file": "step-041-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-042-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.797
+    },
+    {
+      "file": "step-081-tapOnElement-Open-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    },
+    {
+      "file": "step-083-assertCondition-exception-resolve-light-android.png",
+      "theme": "light",
+      "luma": 0.75
+    },
+    {
+      "file": "step-100-tapOnElement-Open-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    },
+    {
+      "file": "step-120-assertCondition-SIGN-IN-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "z12-29-archived-notice-light-android.png",
+      "theme": "light",
+      "luma": 0.912
+    },
+    {
+      "file": "z12-29-delete-proof-light-android.png",
+      "theme": "light",
+      "luma": 0.922
+    },
+    {
+      "file": "z12-29-privacy-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "z12-29-reactivated-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "z12-49-ended-code-light-android.png",
+      "theme": "light",
+      "luma": 0.715
+    },
+    {
+      "file": "z12-49-meal-times-light-android.png",
+      "theme": "light",
+      "luma": 0.909
+    },
+    {
+      "file": "z12-49-past-coaching-light-android.png",
+      "theme": "light",
+      "luma": 0.968
+    },
+    {
+      "file": "z12-49-quiet-hours-light-android.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "z12-49-role-select-from-more-light-android.png",
+      "theme": "light",
+      "luma": 0.901
+    }
+  ],
+  "w03DarkTooBright": []
+}
