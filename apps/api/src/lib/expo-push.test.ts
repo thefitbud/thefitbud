@@ -166,6 +166,7 @@ describe("sendExpoPushMessages", () => {
           { status: "error", message: `"${token(2)}" is not registered`, details: { error: "DeviceNotRegistered" } },
           { status: "error", message: "too big", details: { error: "MessageTooBig" } },
           { status: "error", message: "creds", details: { error: "InvalidCredentials" } },
+          { status: "error", message: "sender", details: { error: "MismatchSenderId" } },
           { status: "error", message: "rate", details: { error: "MessageRateExceeded" } },
           { status: "error", message: "no details" },
           { status: "ok" },
@@ -173,7 +174,7 @@ describe("sendExpoPushMessages", () => {
       }),
     );
     const results = await sendExpoPushMessages(
-      Array.from({ length: 8 }, (_, i) => ({ to: token(i), payload: PAYLOAD })),
+      Array.from({ length: 9 }, (_, i) => ({ to: token(i), payload: PAYLOAD })),
       { fetchImpl: fn },
     );
     expect(results).toEqual([
@@ -182,11 +183,12 @@ describe("sendExpoPushMessages", () => {
       { ok: false, outcome: "answered", failureCategory: "DeviceNotRegistered" },
       { ok: false, outcome: "answered", failureCategory: "MessageTooBig" },
       { ok: false, outcome: "answered", failureCategory: "InvalidCredentials" },
+      { ok: false, outcome: "answered", failureCategory: "MismatchSenderId" },
       // An unrecognised code, no details, and a ticket with no id: fate unknown.
       { ok: false, outcome: "unknown", failureCategory: "provider_error" },
       { ok: false, outcome: "unknown", failureCategory: "provider_error" },
       { ok: false, outcome: "unknown", failureCategory: "provider_error" },
-      // Missing ticket for the 8th message.
+      // Missing ticket for the 9th message.
       { ok: false, outcome: "unknown", failureCategory: "provider_error" },
     ]);
   });
@@ -231,6 +233,28 @@ describe("sendExpoPushMessages", () => {
     await expect(pending).resolves.toEqual([
       { ok: false, outcome: "unknown", failureCategory: "provider_error" },
     ]);
+  });
+
+  it("logs only the code of an unrecognised ticket error", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { fn } = mockFetch(() =>
+      Response.json({
+        data: [
+          {
+            status: "error",
+            message: `${token(1)} secret text`,
+            details: { error: "MessageRateExceeded", expoPushToken: token(1) },
+          },
+        ],
+      }),
+    );
+    await sendExpoPushMessages([{ to: token(1), payload: PAYLOAD }], { fetchImpl: fn, accessToken: ACCESS });
+    expect(warn).toHaveBeenCalledTimes(1);
+    const line = String(warn.mock.calls[0]![0]);
+    expect(line).toContain("MessageRateExceeded");
+    expect(line).not.toContain(token(1));
+    expect(line).not.toContain("secret text");
+    warn.mockRestore();
   });
 
   it("never logs", async () => {

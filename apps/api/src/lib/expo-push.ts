@@ -8,6 +8,7 @@
 
 import type { NotificationType, PushPayload } from "@fitbud/contracts";
 import { labelFor } from "@fitbud/core";
+import { writeStructuredLog } from "./log.js";
 import type { PushSendOutcome } from "./push-provider.js";
 
 export const EXPO_PUSH_SEND_URL = "https://exp.host/--/api/v2/push/send";
@@ -20,6 +21,7 @@ export type ExpoFailureCategory =
   | "DeviceNotRegistered"
   | "MessageTooBig"
   | "InvalidCredentials"
+  | "MismatchSenderId"
   | "provider_error";
 
 export type ExpoTicketResult =
@@ -59,16 +61,35 @@ const KNOWN_ERRORS = new Set<ExpoFailureCategory>([
   "DeviceNotRegistered",
   "MessageTooBig",
   "InvalidCredentials",
+  "MismatchSenderId",
 ]);
 
+/** Expo error codes are short identifiers; anything else is not logged. */
+const SAFE_ERROR_CODE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+
+/**
+ * `InvalidCredentials` and `MismatchSenderId` are credential problems on the
+ * sending side (FCM / APNs config), not a dead token: the token is kept and
+ * only `DeviceNotRegistered` revokes it. An unrecognised `details.error` stays
+ * `provider_error`, and its code string alone (no payload, token or message
+ * text) is logged so a new Expo error is visible.
+ */
 function categoryFor(value: unknown): ExpoFailureCategory {
   const error =
     value && typeof value === "object"
       ? (value as { details?: { error?: unknown } }).details?.error
       : undefined;
-  return typeof error === "string" && KNOWN_ERRORS.has(error as ExpoFailureCategory)
-    ? (error as ExpoFailureCategory)
-    : "provider_error";
+  if (typeof error === "string" && KNOWN_ERRORS.has(error as ExpoFailureCategory)) {
+    return error as ExpoFailureCategory;
+  }
+  if (typeof error === "string" && SAFE_ERROR_CODE.test(error)) {
+    writeStructuredLog({
+      level: "warn",
+      message: "expo_push.unrecognised_error",
+      errorCode: error,
+    });
+  }
+  return "provider_error";
 }
 
 /**

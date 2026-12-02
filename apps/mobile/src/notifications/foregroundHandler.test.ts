@@ -25,6 +25,17 @@ describe("foreground notification handler (Z14-6)", () => {
     expect(foregroundPresentation(undefined).shouldShowBanner).toBe(true);
   });
 
+  it("reads the API's notificationType key (MFX-12)", () => {
+    expect(foregroundPresentation({ notificationType: "daily_summary" })).toMatchObject({
+      shouldShowBanner: true,
+      shouldPlaySound: false,
+    });
+    expect(foregroundPresentation({ notificationType: "meal_reminder" })).toMatchObject({
+      shouldShowBanner: true,
+      shouldPlaySound: true,
+    });
+  });
+
   it("installs once and answers through the same rule", async () => {
     installForegroundNotificationHandler();
     installForegroundNotificationHandler();

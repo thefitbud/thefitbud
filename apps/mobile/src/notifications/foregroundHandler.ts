@@ -12,10 +12,12 @@ export function foregroundPresentation(data: unknown): {
   shouldPlaySound: boolean;
   shouldSetBadge: boolean;
 } {
-  const type =
-    data && typeof data === "object" && "type" in data
-      ? (data as { type?: unknown }).type
+  // The API sends `notificationType`; `type` is the older key (MFX-12).
+  const read = (key: string): unknown =>
+    data && typeof data === "object" && key in data
+      ? (data as Record<string, unknown>)[key]
       : undefined;
+  const type = read("notificationType") ?? read("type");
   return {
     shouldShowAlert: true,
     shouldShowBanner: true,
