@@ -68,7 +68,7 @@ Not from this work, but merged by other sessions while it ran and relevant to it
 - [#623](https://github.com/thefitbud/thefitbud/pull/623): `device.yml` runs on every pull request. The `device-scope` job (`scripts/qa/device/pr-scope.mjs`) decides from the merge diff whether mobile-relevant paths changed: `apps/mobile`, its workspace packages, `packages/brand/app/`, root toolchain files and the harness. If they did, it runs both platforms, light theme, the `launch` flows, plus any journey whose flow files changed, plus `Device flows:` opt-ins from the PR body. `device-report` (`pr-report.mjs`) writes the app commit × platform × role/flow table and fails on any NOT RUN or FAIL row. A `push: main` run (launch only) keeps the native-build and AVD caches warm. There is no concurrency group (never cancel runs).
 - **Check names:** `device-scope`, `device-harness-tests`, `device (android)`, `device (ios)`, `device-report` (`device-publish` runs on dispatch only).
 - **Evidence:** [46268197345](https://github.com/thefitbud/thefitbud/actions/runs/46268197345) passed all four role/platform outcomes in about 23 min (Android 8m15s, iOS 21m27s) with warm caches. A cold run took about 47 min.
-- [#633](https://github.com/thefitbud/thefitbud/pull/633) fixed an Android sign-in flake: the typed email sometimes didn't stick after a cold launch, in 3 of 5 attempts. The email field now has testID `sign-in-identifier`; on Android, `common/sign-in-password.yaml` waits for focus, types once and reads the value back.
+- [#633](https://github.com/thefitbud/thefitbud/pull/633) fixed an Android sign-in flake: the typed email sometimes didn't stick after a cold launch, in 3 of 5 attempts. The email field now has testID `sign-in-identifier`; on Android, `common/enter-email.yaml` (called by `common/sign-in-password.yaml`, `common/sign-in-code-request.yaml` and every journey that types an email, #641) waits for focus, types once and reads the value back.
 - **Open problem:** the fix attempt [#637](https://github.com/thefitbud/thefitbud/pull/637) was closed without merging (see Open items, item 1). The launch smoke fails in every run started after 00:00 IST, because the demo trainee's Today state changes (a workout still to do; a reviewed check-in card). The flows assert the Workout chip and the banner testID instead. Until a fix lands, the device checks are unreliable for part of each day, so **do not make them required in branch protection yet.**
 
 ## 3. Journeys: PR #632 closed, work kept on its branch
@@ -107,6 +107,21 @@ Not from this work, but merged by other sessions while it ran and relevant to it
 - **Bug:** with targetSdk 36 on Android 16, predictive back stops calling `Activity.onBackPressed()`, and RN 0.76's `ReactActivity` relies on it. So every `BackHandler` is silent and back closes the app. Intake answers are lost (Z14-46, D-W14-24, W14 diagnosis #28).
 - **Fix:** the config plugin `apps/mobile/plugins/withPredictiveBackDisabled.js` sets `android:enableOnBackInvokedCallback="false"`, with a config test.
 - **Status: merged (30 Nov) after a fresh review** (root cause confirmed in RN 0.76.9 `ReactActivity.onBackPressed`; config test mutation-checked). Device: on API 36 (run [46334993241](https://github.com/thefitbud/thefitbud/actions/runs/46334993241)), launch and F31 trainee back PASS; F30 fails the same way on API 35 ([46334995655](https://github.com/thefitbud/thefitbud/actions/runs/46334995655)), so that is unrelated. Real phones need a new EAS build.
+
+## Known failures on `main` (recorded 1 Dec 2026, QA-2)
+
+These fail on `main` itself, so a PR's device report showing them is not caused by the PR. Proof run: [46647922431](https://github.com/thefitbud/thefitbud/actions/runs/46647922431) on `main` 40f61315.
+
+| Flow | Fails at | Platform |
+|---|---|---|
+| `device/z12-36/2` | the "Something different" step | both, as in the proof run |
+| `device/z12-36/3` | `id: workout-day-cta` not found | Android |
+| `device/z12-36/3` | "Log set" failure | iOS |
+| F15 | `"SIGN-IN" is visible` | Android |
+| F15 | `"Coached by Rahul.*" is visible` | iOS |
+| F31 | `Element not found: Id matching regex: tab-progress` | iOS |
+
+F15, F31 and z12-36/3 (iOS) added from FitBud UI device pass run [46855985757](https://github.com/thefitbud/thefitbud/actions/runs/46855985757) on `main` 5e58d02 (2 Dec 2026).
 
 ## Open items, in priority order
 

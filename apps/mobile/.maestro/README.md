@@ -28,9 +28,8 @@ next to it. The branches that exist today:
 | Where | Why |
 |---|---|
 | `flows/trainer/attention.yaml` | dismissing the review sheet: `pressKey: back` on Android, a tap on the "Dismiss sheet" scrim above the sheet (a point, the scrim's centre is under the sheet) on iOS, which has no hardware back key |
-| `common/sign-in-password.yaml` | Android waits for the email and password fields to report `focused` and reads the typed email back by testID `sign-in-identifier` (the first keystrokes after a cold launch could miss the field, #633); iOS reports no `focused` for these fields and Maestro reads an iOS field's label, so iOS asserts the visible text instead |
+| `common/enter-email.yaml`, `common/submit-password.yaml` | Android waits for the email and password fields to report `focused` and reads the typed email back by testID `sign-in-identifier` (the first keystrokes after a cold launch could miss the field, #633); iOS reports no `focused` for these fields and Maestro reads an iOS field's label, so iOS asserts the visible text instead. Every flow that types a sign-in email goes through `enter-email.yaml` (directly, or via `common/sign-in-password.yaml` / `common/sign-in-code-request.yaml`); flows whose password sign-in lands somewhere other than the signed-in home call `enter-email.yaml` then `submit-password.yaml` and wait for their own screen |
 | `flows/trainee/settings.yaml` | opening Privacy under Account: the row's hint "What your coach can see" on Android (More's footer "Privacy" link is still in the tree under the page), the row's own label "Privacy" on iOS (the row is one element there, its hint is not exposed) |
-| `common/sign-in-code-request.yaml` (as `common/sign-in-password.yaml`, #633) | the email field: wait for `focused: true` and read the typed value back on Android only (iOS reports neither; the lost keystrokes were Android-only) |
 | `session-persists.yaml` step 3 | "back on the root screen leaves the app" is Android-only behaviour; iOS has no equivalent, so the step is skipped there and step 2 (kill and relaunch) carries the platform-independent half |
 
 ## Layout
@@ -40,7 +39,9 @@ next to it. The branches that exist today:
   config.yaml                   workspace config: flows/** and the tag filters
   common/
     assert-no-crash.yaml        QT4: red-box / error-screen assertions
-    sign-in-password.yaml       sign in with email + password
+    enter-email.yaml            type the sign-in email once, by testID, and read it back
+    submit-password.yaml        type the password, check both fields, tap Sign in
+    sign-in-password.yaml       sign in with email + password, ends on the signed-in home
     sign-in-code-request.yaml   up to the empty code field
     sign-in-code.yaml           sign in with the staging login code (v3: six boxes,
                                 the sixth digit submits); in the device gate the code

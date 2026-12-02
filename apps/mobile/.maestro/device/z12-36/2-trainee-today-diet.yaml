@@ -15,7 +15,7 @@ tags:
     permissions:
       all: allow
 - runFlow:
-    file: sign-in-password.yaml
+    file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_ONTRACK_EMAIL}
 - extendedWaitUntil:
@@ -29,7 +29,10 @@ tags:
 
 - tapOn: "Diet"
 - extendedWaitUntil:
-    visible: "Something different"
+    # "Something different" only shows under a meal that can still be logged, which
+    # depends on the time of day; the Diet header (day-eyebrow) always shows.
+    visible:
+      id: "day-eyebrow"
     timeout: 30000
 - takeScreenshot: TR-07a
 - runFlow: ../../common/assert-no-crash.yaml

@@ -1,0 +1,88 @@
+# Subflow: type the sign-in email into the identifier field of the sign-in
+# screen, once, and prove it landed. Shared by every flow that types an email
+# (common/sign-in-password.yaml, common/sign-in-code-request.yaml and the
+# journeys whose sign-in ends somewhere other than the signed-in home).
+#
+# Input (env, passed by the caller with runFlow.env):
+#   SIGN_IN_EMAIL  the address to type
+#
+# The caller has already waited for the sign-in screen. Leaves the field focused
+# with the keyboard up.
+#
+# Why this shape (Android flake, PR #623 runs 46261686894 / 46264294580): the
+# old steps tapped the placeholder text, typed at once and stacked retypes, and
+# 3 of 5 Android attempts still ended without the email. Instrumented runs
+# (device runs 46267818137 and 46269986476..46270937899) showed the field
+# FOCUSED and then holding nothing after inputText: the typed characters went
+# nowhere, not a garbled value. That fits keystrokes injected while the
+# just-focused field's input connection is still coming up (first focus after a
+# cold launch, soft keyboard still animating in); the runs did not prove it, and
+# they ruled out a dropped-character race in the controlled input. So the email
+# is entered against the field's own testID, only after the field reports focus
+# and the keyboard animation has settled, and its value is read back by testID
+# (no text match on the placeholder, no blind retypes). A wrong value fails
+# with what the field held (#633).
+#
+# Maestro parses every file reached by `runFlow:` as a flow in its own right, so
+# this subflow needs a config section and the `---` separator even though it only
+# ever runs from a caller, and `appId` in that section is required rather than
+# inherited (CU18; the full reasoning is in common/assert-no-crash.yaml). The
+# value is inert for a subflow -- the calling flow's config governs -- and no
+# `tags:` are set, so this file is never collected as a top-level flow.
+appId: com.thefitbud.mobile.staging
+---
+- tapOn:
+    id: "sign-in-identifier"
+# Android only: iOS does not report `focused` for the field (device run
+# 46272138768), and the flake was Android-only.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible:
+            id: "sign-in-identifier"
+            focused: true
+          timeout: 10000
+# The soft keyboard slides in after focus; typing during that transition is what
+# lost the whole email on Android.
+- waitForAnimationToEnd:
+    timeout: 5000
+- eraseText: 80
+- inputText: ${SIGN_IN_EMAIL}
+# Android: read the value back by testID and fail with what the field held.
+# (On iOS Maestro reads the field's accessibility label, not its value, so the
+# exact-text match below is the check there.) An empty field reads back as its
+# placeholder ("... or <number>", matched without quoting it); only that read-back (QA-3: the second sign-in after Sign out
+# lost the typed text) earns ONE retype, logged, never an unconditional one.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - copyTextFrom:
+          id: "sign-in-identifier"
+      - runFlow:
+          when:
+            true: ${maestro.copiedText.indexOf(' or ') > 0}
+          commands:
+            - evalScript: ${console.log('retyped email after empty read-back')}
+            - tapOn:
+                id: "sign-in-identifier"
+            - extendedWaitUntil:
+                visible:
+                  id: "sign-in-identifier"
+                  focused: true
+                timeout: 10000
+            - waitForAnimationToEnd:
+                timeout: 5000
+            - eraseText: 80
+            - inputText: ${SIGN_IN_EMAIL}
+            - copyTextFrom:
+                id: "sign-in-identifier"
+      - runFlow:
+          when:
+            true: ${maestro.copiedText != SIGN_IN_EMAIL}
+          commands:
+            # Fails on purpose, with the field's value in the report.
+            - assertVisible: "Email field holds [${maestro.copiedText}], expected ${SIGN_IN_EMAIL}"
+- assertVisible: "${SIGN_IN_EMAIL}"

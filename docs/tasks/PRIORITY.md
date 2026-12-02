@@ -1,0 +1,133 @@
+# MVP priority queue (FitBud UI, 1 Dec 2026)
+
+**This is the one work queue until the MVP launch (first week of January 2027).** AI integration is parked. Order: make the device runs trustworthy (and fix the placement config), then fix bugs, then refine the UI. Written against `main` at `35e9974a`. Rules for running it: [AGENTS.md](../../AGENTS.md) "Usage on Claude Pro".
+
+## How to use this file
+- **One Claude session per wave.** Firoz starts it with the wave prompt (`WAVE = N`). The session is a light coordinator: it runs each row of that wave in order, each in a **fresh sub-agent** that gets only its task file, and each PR gets a **fresh small reviewer** sub-agent. The session ends after the wave with **ready for device run**.
+- Rows run one at a time. A row marked `∥` may run at the same time as the next row: both are S and their files don't overlap. That's the only parallelism allowed on Claude Pro.
+- **⛔ waiting / ⛔ gate** means the row needs a decision, a check or a measurement from outside. Skip it and never wait. When FitBud UI clears the flag, the row runs first in the next wave session.
+- Each row's PR sets its Status to `done (#PR)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
+- At the end of the wave, FitBud UI queues the build or deploy and does the device pass. The next wave starts after that.
+- The Model column is for the implementer sub-agent. Reviewers are a small **Sonnet** sub-agent unless the row says otherwise.
+
+Scoring: **Quality** = user-visible severity, trust and data correctness, looks shippable. **Effort** = S / M / L (token cost). **MVP** = Blocker, Needed, Nice, Post-MVP.
+
+## Why QA goes first
+Every wave ends with a device run, and today that run can't be trusted:
+- The launch smoke fails on both platforms after 00:00 IST.
+- Android sign-in is flaky.
+- Four flows fail on `main`.
+- An iOS banner hold causes about a third of the iOS failures.
+
+Without Wave 0, each device pass would come back red, and each red row would cost tokens to triage. The QA tasks touch only Maestro flows, harness tests and one small app file. Evidence: [QA-FIX/README.md](QA-FIX/README.md). PR #641 is finished and merged as QA-1, not closed. TWL-0 runs alongside QA-1 because it's a one-line config change that speeds up every screen, and its staging deploy fits the end of Wave 0.
+
+## Where latency sits (TW-LAT)
+| When | Tasks | Why there |
+|---|---|---|
+| Wave 0 | **TWL-0** placement (S), ∥ with QA-1 | FitBud Tech found `remote-MRS` (Marseille) while D1 is in Singapore. Pinning to `aws:ap-southeast-1` should cut every D1 trip, which helps every screen on web and mobile. |
+| End of Wave 0 | **Measure after placement** (FitBud Tech, read-only) | Re-measure the audited calls on staging: Home sections (re-engagement, subscriptions attention), `/templates/:id`, check-in review-context, `/exceptions/attention`, exercise drawings. FitBud UI then keeps or demotes the gated rows. |
+| Wave 2 | TWL-2 (M, includes TWL-3 (S)), TWL-3 bundled into TWL-2; gate cleared (re-measure 2 Dec) | Cleared on the 2 Dec re-measure. They ride the API deploy MFX-2-1b needs anyway. |
+| Wave 3 | TWL-9a, TWL-9b (S, ungated); TWL-17 (S, gate cleared) | Request counts in the browser don't improve with placement. |
+| Wave 6 (if usage allows) | TWL-1, TWL-5, TWL-10a, TWL-10b, TWL-16 | Smaller wins; re-check after the re-measure. |
+| Post-MVP | TWL-4, 6, 7, 8, 11, 12, 13a, 13b, 14, 15, M1 | Cache and realtime rework: M or Opus, and touches many files. |
+
+## Wave 0 · QA gate and placement → staging API deploy (TWL-0); FitBud UI runs launch and the journeys on `main` as the new baseline; FitBud Tech re-measures latency
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 ∥ | [TWL-0](TW-LAT/TWL-0.md) | Staging API pinned to `aws:ap-southeast-1`, next to its Singapore D1 | S | haiku + sonnet reviewer | Needed | — | `apps/api/wrangler.toml` `[env.staging.placement]` | **Biggest cheap latency win:** the Worker runs in Marseille (`remote-MRS`) while D1 is in Singapore, so every D1 trip on every screen (web and mobile) pays for it. One config line. Firoz approved FitBud Tech making the change and the staging deploy (1 Dec 2026). | owner (FitBud Tech) |
+| 2 | [QA-1](QA-FIX/QA-1.md) | PR #641 merged: every flow signs in through one helper | S | haiku + sonnet reviewer | Blocker (for testing) | — | `.maestro` sign-in flows | Already built and green apart from the known `main` failures. QA-3 builds on it. | done (#641) |
+| 3 | [QA-2](QA-FIX/QA-2.md) | Launch smoke passes at any hour | M | sonnet | Blocker (for testing) | P2 | `device/launch/*` only | `launch` fails on both platforms in every run after 00:00 IST, and it runs in every device pass. | done (#647) |
+| 4 | [QA-3](QA-FIX/QA-3.md) | Android typed email always sticks | M | sonnet | Blocker (for testing) | P2 | `common/enter-email.yaml`, maybe `SignInScreen` | Nearly every flow starts with sign-in, and the flake fails PR runs at random. | done (#648) |
+| 5 | [QA-4](QA-FIX/QA-4.md) | F17, z12-29/1, z12-36/2, F30 pass on `main` (or app bugs named) | M | sonnet | Needed | P2 | those 4 flow files | They fail on `main` today. z12-36/2 is the Today / Diet journey Wave 2 changes. | done (#649) |
+| 6 | [QA-5](QA-FIX/QA-5.md) | iOS banner hold capped; drain by testID | S | sonnet | Needed | P3 | `noticeQueue.ts`, two `common/wait-*` files | Caused 4 of 13 iOS device-gate failures. The fix is already on an unmerged branch. | done (#650) |
+
+## Wave 1 · blockers, notifications and cheap wins → Firoz's Firebase step, then staging build 8 + trainer-web deploy (#640) + API deploy (MFX-12)
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| — | **Owner step (Firoz), before build 8** | Add the Android Firebase config: `eas env:create --name GOOGLE_SERVICES_JSON --type file --environment preview --visibility secret` | — | — | Blocker | — | EAS `preview` environment (no repo change) | Builds 3–7 shipped without Firebase config, so Android never received a push. Build 8 must carry it. Not agent work. | owner |
+| 7 | [PR #640 TWF-1](https://github.com/thefitbud/thefitbud/pull/640) | Trainer web quick fixes merged | S | haiku (update branch) + sonnet reviewer | Needed | — | trainer-web shell, Clients, Activity | Finished work waiting on a review. Unblocks TWF-2 and several TW-LAT tasks. Review against `docs/tasks/TWF-1/` on the PR branch. | todo |
+| 8 | [MFX-8](MFX-1/MFX-8.md) | Meal plan no longer freezes the app; header below the status bar | M | sonnet | Blocker | — | `AssignedMealPlanScreen`, `TraineeShell` `tabbedOverlay` | A freeze that needs a force-quit is the worst product bug. | todo |
+| 9 | [MFX-12](MFX-1/MFX-12.md) | Push code fixes: foreground reads `notificationType`, `MismatchSenderId` handled, registration failures reach Sentry | S–M | sonnet | Blocker | — | `notifications/foregroundHandler`, `register`, API `expo-push.ts` | **Moved up and re-scoped:** FitBud Tech found the root causes (missing Android Firebase config; one iPhone switching accounts). Only three small code fixes are left, and they ride build 8 with the config fix. Notifications are MVP-critical. Device pass: one phone per account. | todo |
+| 10 | [MFX-6a](MFX-1/MFX-6.md) | Reopening a sent check-in shows Sent; "Sending…" can't stick | M | sonnet | Blocker | — | `CheckinScreen.tsx` | Raw server text and a stuck send hurt trust. Unblocks MFX-7. | todo |
+| 11 ∥ | [MFX-4](MFX-1/MFX-4.md) | iOS Steps stays Connected after relaunch | S | sonnet | Needed | — | `steps/*`, `syncController` | Cheap. Reconnecting on every launch looks broken. | todo |
+| 12 | [MFX-3](MFX-1/MFX-3.md) | Progress graph updates at once; odd weights bounded | S | sonnet | Needed | — | `ProgressTab` | Cheap. Stale progress looks like lost data. | todo |
+| 13 | [MFX-2-2](MFX-2/MFX-2-2.md) | Rest timer clears after the last set and on Finish / Discard | M | sonnet | Needed | — | `ActiveWorkoutScreen` (never `WorkoutTab.tsx`) | Firoz hit it; it happens in every workout. | todo |
+
+## Wave 2 · Today and Diet correctness → staging build 9 + staging API deploy
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 14 | [MFX-2](MFX-1/MFX-2.md) | Today: one workout card, chips open Workout / Meals, title aligned | M | sonnet | Blocker | — | `TodayTab`, `today/*`, `nextUp.ts` | The home screen shows a finished workout twice. Unblocks MFX-2-1. | todo |
+| 15 | [MFX-5](MFX-1/MFX-5.md) | Diet: edit and photo on any logged meal; meals collapse on return | M | sonnet | Needed | — | `DietTab`, `LoggedMealSheet` | Logging is the core loop. Unblocks MFX-2-1. | todo |
+| 16 | [MFX-2-1a](MFX-2/MFX-2-1.md) | Every meal card shows the planned time, never 12:00 am | M | sonnet | Blocker | P14, P15 | `DietTab`, `TodayTab`, meal sheets, `mealTime.ts` | Every meal reads 12:00 am. Obvious to every tester. | todo |
+| 17 | [MFX-2-1b](MFX-2/MFX-2-1.md) | Due / Overdue follow the planned time; window = planned time + confirmation hours | M | sonnet | Blocker | P16 | `nextUp.ts`, `core/timezone`, API `assignment-schedule`, `meal-times-update` | Every unlogged meal turns Overdue after 6 am, which also feeds trainer attention. D-MFX2-3 confirmed by Firoz on 1 Dec 2026. | todo |
+| 18 | [MFX-7](MFX-1/MFX-7.md) | Sync page: one row per check-in action, no raw server errors | M | sonnet | Needed | P10 | `sync/engine`, `outboxCopy`, `SyncStatusScreen` | Raw error text breaks a product rule; duplicate rows look like data loss. | todo |
+| 19 | [TWL-3](TW-LAT/TWL-3.md) | Subscriptions attention in 1–2 D1 trips (was ~3.3 s) | S | sonnet | Needed | — | API `subscriptions.ts` | S, API only. The N+1 grows with each client, even with fast D1 trips. Rides this wave's API deploy. Gate cleared on re-measure, 2 Dec. Bundled into TWL-2 (one PR). | cleared (re-measure 2 Dec); bundled into TWL-2 (one PR) |
+| 20 | [TWL-2](TW-LAT/TWL-2.md) | Re-engagement candidates in 1–2 D1 trips (was 6–7 s) | M | sonnet | Needed | — | API `responsiveness.ts`, `notifications.ts` | Was the slowest call on Home (2 trips per active client). Rides this wave's API deploy. Gate cleared on re-measure, 2 Dec. Includes TWL-3 (one PR). | cleared (re-measure 2 Dec) |
+
+## Wave 3 · trainer web fixes → staging API + trainer-web deploy (no mobile build)
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 21 ∥ | [TWF2-1](TWF-2/TWF2-1.md) | Resolve several: a clear "Select all" button | S | sonnet | Needed | P7 | `BulkPanel`, `side-panel.css` | Cheap; Firoz's item. | todo |
+| 22 | [MVPF-2](MVP-FIX/MVPF-2.md) | Signed file URLs compare signatures in constant time | S | sonnet | Needed | — | API `lib/files.ts` | Tiny security fix before real users. | todo |
+| 23 | [TWF2-2](TWF-2/TWF2-2.md) | Client Overview: one exceptions summary row with Review | M | sonnet | Needed | P7 | `ClientOverviewPage` attention section | Firoz's item; the most-used trainer page. | todo |
+| 24 | [TWF2-3](TWF-2/TWF2-3.md) | Add note and Reminders details open in the shared Modal | M | sonnet | Needed | P23 | `WorkspaceModals`, `NoteComposer`, `ResponsivenessPanel`, `ClientOverviewPage` side cards | Today these open broken, raw sidebars. | todo |
+| 25 ∥ | [MVPF-1](MVP-FIX/MVPF-1.md) | Review panel shows the right day when a window ends after midnight | S | sonnet | Needed | — | `ExceptionDrawer.tsx` `windowLine` | More frequent now that P17 moves window ends past midnight. | todo |
+| 26 | [TWL-9a](TW-LAT/TWL-9a.md) | API: template list items carry a structure summary | S | sonnet | Needed | — | API `templates.ts`, contracts `template.ts` (additive) | The Templates hub fires 72–105 browser requests per visit. Fast D1 doesn't fix a request count, so this stays ungated. | todo |
+| 27 | [TWL-9b](TW-LAT/TWL-9b.md) | Templates hub uses the summary; clients load only on "Use template" | S | sonnet | Needed | P26 | `TemplatesHub` | Completes P26. | todo |
+| 28 | [TWL-17](TW-LAT/TWL-17.md) | Exercise drawings skip the D1 lookup and are edge-cached | S | sonnet | Nice | P22 (same signing helper) | API `library-media.ts`, signing helper | Cheap; ~600 ms per drawing, partly the D1 lookup. Gate cleared on re-measure, 2 Dec. | cleared (re-measure 2 Dec) |
+
+## Wave 4 · trainer polish → staging build 10
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 29 ∥ | [MFX-9a](MFX-1/MFX-9.md) | Resolve from client details: no "?" avatar | S | sonnet | Needed | — | `ExceptionReviewScreen`, `TrainerShell` props, `ClientStatusScreen` | Cheap; looks broken today. | todo |
+| 30 | [MFX-10](MFX-1/MFX-10.md) | Trainer Profile typography on shared components | S | sonnet | Nice | — | `TrainerProfileScreen` | Cheap polish. | todo |
+| 31 ∥ | [MFX-11](MFX-1/MFX-11.md) | Check-in review loading is a skeleton, not a "?" header | S | sonnet | Needed | — | `CheckinReviewScreen` | Cheap; same "?" bug family as P29. | todo |
+| 32 | [MFX-13](MFX-1/MFX-13.md) | Workout tab offline copy shown once, in context | S | sonnet | Nice | — | `WorkoutTab` | Cheap copy fix. | todo |
+| 33 | [MFX-2-3](MFX-2/MFX-2-3.md) | Target legend stops naming a colour | S | haiku (sonnet if tests fight back) | Nice | P13 (shares a test file) | `LogParts` `TargetLegend` | Copy only. | todo |
+
+## Wave 5 · looks shippable → staging build 11
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 34 | [MFX-1](MFX-1/MFX-1.md) | Dark mode follows the system on iOS; listed screens opt in | M | sonnet | Needed | P8 | `app.json`, the 5 screens named in the scope cap | Every dark-mode tester sees it. Later than the bugs because nothing breaks in light mode. | todo |
+| 35 | [MFX-6b](MFX-1/MFX-6.md) | Check-in review: one primary; wizard steps grouped right | S–M | sonnet | Needed | P10 | `CheckinScreen.tsx` | UX clean-up after the trust fix in P10. | todo |
+| 36 | [MFX-6c](MFX-1/MFX-6.md) | Photo tiles: real photo if an upload path exists, else an honest "Noted" control | S | sonnet | Needed | P35 | `CheckinScreen.tsx` | A fake photo button misleads; the honest version is cheap. | todo |
+| 37 | [MFX-9b](MFX-1/MFX-9.md) | Next / previous between a client's open items | S–M | sonnet | Nice | P29 | `ExceptionReviewScreen`, `reviewSheetNav` | Firoz's suggestion, not a bug. | todo |
+
+**MVP cut line.** Everything above is planned for the January launch. Below runs only if usage allows after Wave 5 and the full device pass.
+
+## Wave 6 · only if usage allows (web only → staging deploys)
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 38 | [TWL-1](TW-LAT/TWL-1.md) | Home paints each section as it lands; polling backs off | M | sonnet | Nice | — | `useHomeSections`, `HomePage` | Matters less once TWL-0 lands and the slow Home calls are fast. Re-check against the placement re-measure. | todo |
+| 39 | [TWL-5](TW-LAT/TWL-5.md) | Check-ins Reviewed tab: one call instead of one per client | S | sonnet | Nice | — | `CheckinsPage` | Cheap; a less-used tab. | todo |
+| 40 | [TWF2-4a](TWF-2/TWF2-4.md) | Buttons audit: header, Overview, Clients | M | sonnet | Nice | P7, P21, P23, P24 | see the split table | Polish; nothing is broken. | todo |
+| 41 | [TWF2-4b](TWF-2/TWF2-4.md) | Buttons audit: Plan and Activity | M | sonnet | Nice | P40 | see the split table | Polish. | todo |
+| 42 | [TWL-10a](TW-LAT/TWL-10a.md) | API: activity items carry meal name and compliance | S | sonnet | Nice | — | API `workspaces.ts`, contracts `workspace.ts` | Activity N+1. | todo |
+| 43 | [TWL-10b](TW-LAT/TWL-10b.md) | Activity meal rows use embedded data | S | sonnet | Nice | P7, P42 | `ClientActivityPage` | Completes P42. | todo |
+| 44 | [TWL-16](TW-LAT/TWL-16.md) | Route-level code splitting | S | sonnet | Nice | — | `App.tsx`, `vite.config.ts` | Affects cold load only. | todo |
+
+## Parked / post-MVP (do not start)
+- **AI integration:** parked by Firoz on 1 Dec 2026. No task files on `main`.
+- **LIB-MICRO-1** micronutrients: pending Firoz's scope and D-W14-54. Not tiny (api + web + contracts).
+- **TW-LAT rest:** see "Where latency sits".
+- **Follow-ups:**
+  - Mobile: F-MFX1-1 trainer client Progress, F-MFX1-2 mobile batch resolve, F-MFX1-3 real check-in photo uploads, F-MFX2-1 leftover v2 indigo.
+  - Trainer web: F-TWF2-1 legacy Button migration, F-TWF2-2 shared Select, F-TWF2-3 trainer-web error reporting.
+  - W14 small follow-ups: Duplicated notice on refresh, Archive confirm Esc, intake double-tap ✕, rest-day e2e drift.
+- **QA, later:** move the remaining flows to the any-state Today wait (after QA-2); resume the journeys from branch `claude/qa-device-journeys` (handoff item 3); `api-smoke` expectations; the intermittent iOS "Something went wrong" match; making the device checks required (owner, after a week of green runs).
+
+## Not agent work (ops, no Claude usage)
+- **FitBud Tech's checks (1 Dec 2026, done):**
+  - placement is `remote-MRS` with D1 in Singapore, so TWL-0 is ready;
+  - Android push is broken by the missing EAS `GOOGLE_SERVICES_JSON` (`preview` env); iOS APNs and Expo project id PASS;
+  - the iOS inconsistency is one phone switching accounts.
+- **Firoz, before build 8:** `eas env:create --name GOOGLE_SERVICES_JSON --type file --environment preview --visibility secret` (the owner row in Wave 1).
+- **FitBud Tech, end of Wave 0:** the staging API deploy with TWL-0, then the "measure after placement" re-measure.
+- **Device passes for notifications:** one phone per account (trainer and trainee on separate phones). The token goes only to the last signed-in account.
+- **End of each wave:** FitBud UI queues the staging EAS build (mobile waves), asks FitBud Tech for staging API / trainer-web deploys, then does the device pass.
+
+## Decisions in effect
+- **D-MFX2-3** confirmed by Firoz (1 Dec 2026): overdue counts from the planned meal time + the confirmation window.
+- Defaults are used unless Firoz says otherwise:
+  - TWF-2 README Q1–Q3: Clients row stays Primary, centred Modal, header primary stays.
+  - MFX-1 OPEN-QUESTIONS Q1–Q3: no client Progress, no mobile batch resolve, honest photo control if there's no upload path.

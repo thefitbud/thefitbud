@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BANNER_MS,
+  HOLD_MAX_MS,
   NOTICE_TICK_MS,
   TOAST_ACTION_MS,
   TOAST_MS,
@@ -167,12 +168,68 @@ describe("notice queue (Z12-38)", () => {
     const id = queue.showBanner(note)!;
     vi.advanceTimersByTime(3000);
     queue.hold(id);
-    vi.advanceTimersByTime(10_000);
+    vi.advanceTimersByTime(HOLD_MAX_MS - 1);
     expect(queue.getSnapshot().banner?.id).toBe(id);
     queue.resume(id);
     vi.advanceTimersByTime(999);
     expect(queue.getSnapshot().banner?.id).toBe(id);
     vi.advanceTimersByTime(1);
+    expect(queue.getSnapshot().banner).toBeNull();
+  });
+
+  it("a hold whose release never comes lapses after HOLD_MAX_MS, then the banner runs out its time", () => {
+    // A gesture's release or terminate that never reaches BannerLayer (another
+    // view takes the responder) must not keep the banner up for ever.
+    const armed = vi.spyOn(globalThis, "setTimeout");
+    const queue = createNoticeQueue();
+    const onDismiss = vi.fn();
+    const id = queue.showBanner({ ...note, onDismiss })!;
+    vi.advanceTimersByTime(1000);
+    queue.hold(id);
+    vi.advanceTimersByTime(HOLD_MAX_MS - 1);
+    expect(queue.getSnapshot().banner?.id).toBe(id);
+    vi.advanceTimersByTime(1);
+    // Lapsed: the 3 s it had left now run, as if the finger had lifted.
+    vi.advanceTimersByTime(BANNER_MS - 1000 - 1);
+    expect(queue.getSnapshot().banner?.id).toBe(id);
+    vi.advanceTimersByTime(1);
+    expect(queue.getSnapshot().banner).toBeNull();
+    expect(onDismiss).toHaveBeenCalledWith("timeout");
+    // Still no JS timer longer than 1 s while held.
+    const delays = armed.mock.calls.map((call) => Number(call[1] ?? 0));
+    expect(Math.max(...delays)).toBeLessThanOrEqual(1000);
+    armed.mockRestore();
+  });
+
+  it("a late resume after a lapsed hold changes nothing; a new hold pauses again", () => {
+    const queue = createNoticeQueue();
+    const id = queue.showBanner(note)!;
+    queue.hold(id);
+    vi.advanceTimersByTime(HOLD_MAX_MS);
+    queue.resume(id);
+    vi.advanceTimersByTime(BANNER_MS - 1);
+    expect(queue.getSnapshot().banner?.id).toBe(id);
+    queue.hold(id);
+    vi.advanceTimersByTime(5000);
+    expect(queue.getSnapshot().banner?.id).toBe(id);
+    queue.resume(id);
+    vi.advanceTimersByTime(1000);
+    expect(queue.getSnapshot().banner).toBeNull();
+  });
+
+  it("a hold lapses on the wall clock even when ticks are held back", () => {
+    let clock = 1_000_000;
+    const queue = createNoticeQueue({ now: () => clock });
+    const id = queue.showBanner(note)!;
+    queue.hold(id);
+    vi.advanceTimersByTime(HOLD_MAX_MS * 3);
+    expect(queue.getSnapshot().banner?.id).toBe(id);
+    clock += HOLD_MAX_MS + BANNER_MS + 5000;
+    vi.advanceTimersByTime(NOTICE_TICK_MS);
+    // Lapsed now; it gets back the time it had when held, from the next tick.
+    expect(queue.getSnapshot().banner?.id).toBe(id);
+    clock += BANNER_MS;
+    vi.advanceTimersByTime(NOTICE_TICK_MS);
     expect(queue.getSnapshot().banner).toBeNull();
   });
 

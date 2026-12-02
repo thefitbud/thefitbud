@@ -7,6 +7,8 @@ tags:
 env:
   CLIENT_SLUG: rohan-mehta
 ---
+# The client page is detected by its "client-add-note" button: the wrapper View
+# testID "client-status" has no layout props and is not exposed on Android.
 # F30 (Z14-18, D-W14-24): Android back (Maestro `back`) always does what the
 # on-screen back would; iOS swipes back from the left edge. The back target for
 # each screen is the table in docs/specs/Z14-18.md.
@@ -50,7 +52,7 @@ env:
     id: "client-row-${CLIENT_SLUG}"
 - extendedWaitUntil:
     visible:
-      id: "client-status"
+      id: "client-add-note"
     timeout: 30000
 - takeScreenshot: BK-client-page
 
@@ -66,7 +68,7 @@ env:
       - back
       - extendedWaitUntil:
           visible:
-            id: "client-status"
+            id: "client-add-note"
           timeout: 15000
       - assertNotVisible: "Log in person for.*"
       - tapOn: "More"
@@ -78,7 +80,7 @@ env:
       - back
       - extendedWaitUntil:
           visible:
-            id: "client-status"
+            id: "client-add-note"
           timeout: 15000
       - back
       - extendedWaitUntil:
@@ -106,14 +108,24 @@ env:
 - tapOn:
     id: "needs-you-action"
     index: 0
+# The review opens as a sheet or the exception screen; both have Resolve… when
+# the item is open. iOS exposes the Remind button by its testID, not "Remind.*".
 - extendedWaitUntil:
-    visible: "Remind.*"
+    visible:
+      id: "review-sheet-resolve"
     timeout: 30000
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "exception-resolve"
+    timeout: 30000
+    optional: true
 - takeScreenshot: BK-review
 - runFlow:
     when:
       platform: Android
     commands:
+      - assertVisible: "Remind.*"
       - tapOn: "Remind.*"
       - extendedWaitUntil:
           visible: "Send|Cancel|Close"
@@ -127,4 +139,22 @@ env:
           visible:
             id: "attention-screen"
           timeout: 15000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "review-sheet-resolve"
+          commands:
+            - assertVisible:
+                id: "review-sheet-remind"
+      - runFlow:
+          when:
+            visible:
+              id: "exception-resolve"
+          commands:
+            - assertVisible:
+                id: "exception-remind"
 - runFlow: ../../common/assert-no-crash.yaml
