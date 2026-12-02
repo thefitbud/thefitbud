@@ -116,6 +116,12 @@ These fail on `main` itself, so a PR's device report showing them is not caused 
 |---|---|---|
 | `device/z12-36/2` | the "Something different" step | both, as in the proof run |
 | `device/z12-36/3` | `id: workout-day-cta` not found | Android |
+| `device/z12-36/3` | "Log set" failure | iOS |
+| F15 | `"SIGN-IN" is visible` | Android |
+| F15 | `"Coached by Rahul.*" is visible` | iOS |
+| F31 | `Element not found: Id matching regex: tab-progress` | iOS |
+
+F15, F31 and z12-36/3 (iOS) added from FitBud UI device pass run [46855985757](https://github.com/thefitbud/thefitbud/actions/runs/46855985757) on `main` 5e58d02 (2 Dec 2026).
 
 ## Open items, in priority order
 

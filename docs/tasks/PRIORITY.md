@@ -26,8 +26,8 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 |---|---|---|
 | Wave 0 | **TWL-0** placement (S), ∥ with QA-1 | FitBud Tech found `remote-MRS` (Marseille) while D1 is in Singapore. Pinning to `aws:ap-southeast-1` should cut every D1 trip, which helps every screen on web and mobile. |
 | End of Wave 0 | **Measure after placement** (FitBud Tech, read-only) | Re-measure the audited calls on staging: Home sections (re-engagement, subscriptions attention), `/templates/:id`, check-in review-context, `/exceptions/attention`, exercise drawings. FitBud UI then keeps or demotes the gated rows. |
-| Wave 2 | TWL-3 (S), TWL-2 (M), both ⛔ gate | Only if they're still slow after placement. They ride the API deploy MFX-2-1b needs anyway. |
-| Wave 3 | TWL-9a, TWL-9b (S, ungated); TWL-17 (S, ⛔ gate) | Request counts in the browser don't improve with placement. |
+| Wave 2 | TWL-2 (M, includes TWL-3 (S)), TWL-3 bundled into TWL-2; gate cleared (re-measure 2 Dec) | Cleared on the 2 Dec re-measure. They ride the API deploy MFX-2-1b needs anyway. |
+| Wave 3 | TWL-9a, TWL-9b (S, ungated); TWL-17 (S, gate cleared) | Request counts in the browser don't improve with placement. |
 | Wave 6 (if usage allows) | TWL-1, TWL-5, TWL-10a, TWL-10b, TWL-16 | Smaller wins; re-check after the re-measure. |
 | Post-MVP | TWL-4, 6, 7, 8, 11, 12, 13a, 13b, 14, 15, M1 | Cache and realtime rework: M or Opus, and touches many files. |
 
@@ -39,7 +39,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 3 | [QA-2](QA-FIX/QA-2.md) | Launch smoke passes at any hour | M | sonnet | Blocker (for testing) | P2 | `device/launch/*` only | `launch` fails on both platforms in every run after 00:00 IST, and it runs in every device pass. | done (#647) |
 | 4 | [QA-3](QA-FIX/QA-3.md) | Android typed email always sticks | M | sonnet | Blocker (for testing) | P2 | `common/enter-email.yaml`, maybe `SignInScreen` | Nearly every flow starts with sign-in, and the flake fails PR runs at random. | done (#648) |
 | 5 | [QA-4](QA-FIX/QA-4.md) | F17, z12-29/1, z12-36/2, F30 pass on `main` (or app bugs named) | M | sonnet | Needed | P2 | those 4 flow files | They fail on `main` today. z12-36/2 is the Today / Diet journey Wave 2 changes. | done (#649) |
-| 6 | [QA-5](QA-FIX/QA-5.md) | iOS banner hold capped; drain by testID | S | sonnet | Needed | P3 | `noticeQueue.ts`, two `common/wait-*` files | Caused 4 of 13 iOS device-gate failures. The fix is already on an unmerged branch. | todo |
+| 6 | [QA-5](QA-FIX/QA-5.md) | iOS banner hold capped; drain by testID | S | sonnet | Needed | P3 | `noticeQueue.ts`, two `common/wait-*` files | Caused 4 of 13 iOS device-gate failures. The fix is already on an unmerged branch. | done (#650) |
 
 ## Wave 1 · blockers, notifications and cheap wins → Firoz's Firebase step, then staging build 8 + trainer-web deploy (#640) + API deploy (MFX-12)
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
@@ -61,8 +61,8 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 16 | [MFX-2-1a](MFX-2/MFX-2-1.md) | Every meal card shows the planned time, never 12:00 am | M | sonnet | Blocker | P14, P15 | `DietTab`, `TodayTab`, meal sheets, `mealTime.ts` | Every meal reads 12:00 am. Obvious to every tester. | todo |
 | 17 | [MFX-2-1b](MFX-2/MFX-2-1.md) | Due / Overdue follow the planned time; window = planned time + confirmation hours | M | sonnet | Blocker | P16 | `nextUp.ts`, `core/timezone`, API `assignment-schedule`, `meal-times-update` | Every unlogged meal turns Overdue after 6 am, which also feeds trainer attention. D-MFX2-3 confirmed by Firoz on 1 Dec 2026. | todo |
 | 18 | [MFX-7](MFX-1/MFX-7.md) | Sync page: one row per check-in action, no raw server errors | M | sonnet | Needed | P10 | `sync/engine`, `outboxCopy`, `SyncStatusScreen` | Raw error text breaks a product rule; duplicate rows look like data loss. | todo |
-| 19 | [TWL-3](TW-LAT/TWL-3.md) | Subscriptions attention in 1–2 D1 trips (was ~3.3 s) | S | sonnet | Needed | — | API `subscriptions.ts` | S, API only. The N+1 grows with each client, even with fast D1 trips. Rides this wave's API deploy. **⛔ gate: measure after placement.** FitBud UI keeps this row if FitBud Tech's re-measure (end of Wave 0) still shows the call as slow, and moves it to Wave 6 otherwise. | ⛔ gate |
-| 20 | [TWL-2](TW-LAT/TWL-2.md) | Re-engagement candidates in 1–2 D1 trips (was 6–7 s) | M | sonnet | Needed | — | API `responsiveness.ts`, `notifications.ts` | Was the slowest call on Home (2 trips per active client). Rides this wave's API deploy. **⛔ gate: measure after placement.** FitBud UI keeps this row if FitBud Tech's re-measure (end of Wave 0) still shows the call as slow, and moves it to Wave 6 otherwise. | ⛔ gate |
+| 19 | [TWL-3](TW-LAT/TWL-3.md) | Subscriptions attention in 1–2 D1 trips (was ~3.3 s) | S | sonnet | Needed | — | API `subscriptions.ts` | S, API only. The N+1 grows with each client, even with fast D1 trips. Rides this wave's API deploy. Gate cleared on re-measure, 2 Dec. Bundled into TWL-2 (one PR). | cleared (re-measure 2 Dec); bundled into TWL-2 (one PR) |
+| 20 | [TWL-2](TW-LAT/TWL-2.md) | Re-engagement candidates in 1–2 D1 trips (was 6–7 s) | M | sonnet | Needed | — | API `responsiveness.ts`, `notifications.ts` | Was the slowest call on Home (2 trips per active client). Rides this wave's API deploy. Gate cleared on re-measure, 2 Dec. Includes TWL-3 (one PR). | cleared (re-measure 2 Dec) |
 
 ## Wave 3 · trainer web fixes → staging API + trainer-web deploy (no mobile build)
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
@@ -74,7 +74,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 25 ∥ | [MVPF-1](MVP-FIX/MVPF-1.md) | Review panel shows the right day when a window ends after midnight | S | sonnet | Needed | — | `ExceptionDrawer.tsx` `windowLine` | More frequent now that P17 moves window ends past midnight. | todo |
 | 26 | [TWL-9a](TW-LAT/TWL-9a.md) | API: template list items carry a structure summary | S | sonnet | Needed | — | API `templates.ts`, contracts `template.ts` (additive) | The Templates hub fires 72–105 browser requests per visit. Fast D1 doesn't fix a request count, so this stays ungated. | todo |
 | 27 | [TWL-9b](TW-LAT/TWL-9b.md) | Templates hub uses the summary; clients load only on "Use template" | S | sonnet | Needed | P26 | `TemplatesHub` | Completes P26. | todo |
-| 28 | [TWL-17](TW-LAT/TWL-17.md) | Exercise drawings skip the D1 lookup and are edge-cached | S | sonnet | Nice | P22 (same signing helper) | API `library-media.ts`, signing helper | Cheap; ~600 ms per drawing, partly the D1 lookup. **⛔ gate: measure after placement.** FitBud UI keeps this row if FitBud Tech's re-measure (end of Wave 0) still shows the call as slow, and moves it to Wave 6 otherwise. | ⛔ gate |
+| 28 | [TWL-17](TW-LAT/TWL-17.md) | Exercise drawings skip the D1 lookup and are edge-cached | S | sonnet | Nice | P22 (same signing helper) | API `library-media.ts`, signing helper | Cheap; ~600 ms per drawing, partly the D1 lookup. Gate cleared on re-measure, 2 Dec. | cleared (re-measure 2 Dec) |
 
 ## Wave 4 · trainer polish → staging build 10
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |

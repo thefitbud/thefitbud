@@ -46,6 +46,15 @@ export const TOAST_ACTION_MS = 6000;
  */
 export const NOTICE_TICK_MS = 250;
 
+/**
+ * The longest a finger can pause an item (`hold`). A hold ends with `resume`
+ * when the gesture is released or terminated, but a gesture whose release
+ * never reaches the app (a responder another view takes, a lost touch end)
+ * would otherwise keep the item up for ever. Past this the item runs out its
+ * remaining time as if released. Long enough for a slow drag or a read.
+ */
+export const HOLD_MAX_MS = 10000;
+
 /** Why an item left. Only the person's own dismissals and the timer call `onDismiss`. */
 export type NoticeDismissReason =
   | "timeout"
@@ -103,12 +112,14 @@ type Lane<T extends NoticeItem> = {
   /** Time left when a finger paused the item (hold/resume). */
   remaining: number;
   held: boolean;
+  /** Wall-clock time (ms) at which a hold lapses on its own (`HOLD_MAX_MS`). */
+  holdUntil: number;
   /** The latest a `refresh` may push the deadline (twice the item's time from when it came up). */
   cap: number;
 };
 
 function emptyLane<T extends NoticeItem>(): Lane<T> {
-  return { current: null, waiting: [], timer: null, deadline: 0, remaining: 0, held: false, cap: 0 };
+  return { current: null, waiting: [], timer: null, deadline: 0, remaining: 0, held: false, holdUntil: 0, cap: 0 };
 }
 
 export function toastDuration(item: Pick<ToastInput, "actionLabel" | "onAction">): number {
@@ -150,7 +161,19 @@ export function createNoticeQueue(options: { now?: () => number } = {}) {
   /** Check the deadline now and again every tick until it passes (see NOTICE_TICK_MS). */
   function tick(lane: Lane<NoticeItem>, item: NoticeItem) {
     lane.timer = null;
-    if (lane.current?.id !== item.id || lane.held) return;
+    if (lane.current?.id !== item.id) return;
+    if (lane.held) {
+      // A hold no release ended: lapse it, then run out the time left (as `resume`).
+      if (now() < lane.holdUntil) {
+        lane.timer = setTimeout(
+          () => tick(lane, item),
+          Math.min(NOTICE_TICK_MS, lane.holdUntil - now()),
+        );
+        return;
+      }
+      startTimer(lane, Math.max(1000, lane.remaining));
+      return;
+    }
     const left = lane.deadline - now();
     if (left <= 0) {
       dismiss(item.id, "timeout");
@@ -258,13 +281,20 @@ export function createNoticeQueue(options: { now?: () => number } = {}) {
     item.onAction?.();
   }
 
-  /** Pause the visible item's timer (a finger is on it). */
+  /**
+   * Pause the visible item's timer (a finger is on it), for at most
+   * `HOLD_MAX_MS`: a hold whose `resume` never comes lapses on its own.
+   */
   function hold(id: string): void {
     const found = find(id);
     if (!found?.current || found.lane.held) return;
-    clearTimer(found.lane);
-    found.lane.remaining = Math.max(0, found.lane.deadline - now());
-    found.lane.held = true;
+    const lane = found.lane;
+    const item = found.item;
+    clearTimer(lane);
+    lane.remaining = Math.max(0, lane.deadline - now());
+    lane.held = true;
+    lane.holdUntil = now() + HOLD_MAX_MS;
+    lane.timer = setTimeout(() => tick(lane, item), Math.min(NOTICE_TICK_MS, HOLD_MAX_MS));
   }
 
   /** Restart the timer with what was left (at least one second). */
