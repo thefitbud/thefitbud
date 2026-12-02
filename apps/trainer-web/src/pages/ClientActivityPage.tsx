@@ -4,7 +4,7 @@ import {
   useParams,
   useSearchParams,
 } from "react-router-dom";
-import { userFacingMessage } from "@fitbud/api-client";
+import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
   ClientWorkspace,
   MealAssignment,
@@ -102,6 +102,12 @@ function mealOverrideLines(
   });
 }
 
+/** D-TWF1-8b: first name only, no pronouns. */
+export function remindLimitMessage(displayName: string | null | undefined): string {
+  const first = (displayName ?? "").trim().split(/\s+/)[0] || "this client";
+  return `You've already reminded ${first} today. You can remind again tomorrow.`;
+}
+
 export function ClientActivityPage() {
   const { relationshipId = "" } = useParams();
   const { me } = useAuth();
@@ -170,6 +176,7 @@ export function ClientActivityPage() {
     { type: "meal" | "workout"; id: string } | null
   >(null);
   const requestId = useRef(0);
+  const nudgeInFlight = useRef(false);
 
   const loadMealDetails = useCallback(async (rows: WorkspaceActivityItem[]) => {
     const mealIds = rows.filter((row) => row.type === "meal").map((row) => row.id);
@@ -362,7 +369,9 @@ export function ClientActivityPage() {
   }
 
   async function nudge(item: WorkspaceActivityItem) {
-    if (!relationshipId || ended) return;
+    // TWF-1 item 8: one request at a time; rapid taps are dropped (D-TWF1-8a).
+    if (!relationshipId || ended || nudgeInFlight.current) return;
+    nudgeInFlight.current = true;
     setNudgingId(item.id);
     try {
       const result = await apiClient.nudgeActivity(relationshipId, {
@@ -408,8 +417,24 @@ export function ClientActivityPage() {
         }));
       }
     } catch (err) {
-      setError(userFacingMessage(err, { fallback: "Could not send the reminder." }));
+      // TWF-1 item 8: a failed reminder never replaces the page. The daily
+      // limit gets the friendly line; anything else stays inline too.
+      const limited =
+        err instanceof ApiClientError &&
+        (err.code === "NUDGE_LIMIT" || err.code === "NUDGE_RATE_LIMITED");
+      const message = limited
+        ? err.code === "NUDGE_LIMIT"
+          ? remindLimitMessage(header?.traineeDisplayName)
+          : userFacingMessage(err, { fallback: "Try again in a few minutes." })
+        : userFacingMessage(err, { fallback: "Could not send the reminder." });
+      setNudgeState((current) => ({
+        ...current,
+        [item.id]: limited
+          ? { kind: "limited", message }
+          : { kind: "failed", message },
+      }));
     } finally {
+      nudgeInFlight.current = false;
       setNudgingId(null);
     }
   }

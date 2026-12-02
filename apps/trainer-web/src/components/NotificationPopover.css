@@ -1,0 +1,59 @@
+/* TWF-1 item 6 · notification popover. Tokens only. */
+.notif-popover {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: 440px;
+  overflow: auto;
+  background: var(--white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(26 18 72 / 10%);
+  padding: 8px;
+  z-index: 40;
+}
+.notif-popover:focus { outline: none; }
+.notif-list { list-style: none; margin: 0; padding: 0; }
+.notif-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.notif-row:hover,
+.notif-row:focus-visible { background: var(--bg); }
+.notif-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--ink2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.notif-copy { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.notif-title { font-weight: 600; font-size: 14px; line-height: 20px; }
+.notif-body,
+.notif-time {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink2);
+}
+.notif-body { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notif-meta { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.notif-time { white-space: nowrap; }
+.notif-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--coral-strong); }
+.notif-empty { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 24px 16px; color: var(--ink2); text-align: center; }
+.notif-empty-title { margin: 8px 0 0; font-weight: 600; color: var(--ink); }
+.notif-empty-body { margin: 0; font-size: 13px; }
+
+/* Keep the bell at the right edge when the header search is hidden (Clients). */
+.shell-bell-wrap { margin-left: auto; }

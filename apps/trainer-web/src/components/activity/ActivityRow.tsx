@@ -35,7 +35,9 @@ import { UnreadLogEditsContext } from "./unreadLogEdits";
 export type NudgeUiState =
   | { kind: "ready" }
   | { kind: "sent"; label: string }
-  | { kind: "limited"; message: string };
+  | { kind: "limited"; message: string }
+  /** Unexpected failure: inline note, Remind stays available to retry. */
+  | { kind: "failed"; message: string };
 
 type Props = {
   item: WorkspaceActivityItem;
@@ -253,17 +255,35 @@ export function ActivityRow({
               Sent {nudge.label}
             </Button>
           ) : nudge?.kind === "limited" ? (
-            <span className="muted activity-nudge-note">{nudge.message}</span>
+            <>
+              <span
+                className="muted activity-nudge-note"
+                role="status"
+                data-testid="remind-limit-note"
+              >
+                {nudge.message}
+              </span>
+              <Button type="button" variant="quiet" size="sm" disabled>
+                Remind
+              </Button>
+            </>
           ) : (
-            <Button
-              type="button"
-              variant="quiet"
-              size="sm"
-              disabled={!online || nudging}
-              onClick={onNudge}
-            >
-              {nudging ? "Reminding…" : "Remind"}
-            </Button>
+            <>
+              {nudge?.kind === "failed" ? (
+                <span className="muted activity-nudge-note" role="status">
+                  {nudge.message}
+                </span>
+              ) : null}
+              <Button
+                type="button"
+                variant="quiet"
+                size="sm"
+                disabled={!online || nudging}
+                onClick={onNudge}
+              >
+                {nudging ? "Reminding…" : "Remind"}
+              </Button>
+            </>
           )
         ) : null}
         <Button type="button" variant="secondary" size="sm" onClick={onView}>

@@ -236,7 +236,7 @@ test.describe("W13-10 client header, tabs and Settings tab", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
-  test("header: seven tabs ending in Settings, Remind and Note, ⋯ keeps End coaching only", async ({
+  test("header: seven tabs ending in Settings, Note (no Remind), ⋯ keeps End coaching only", async ({
     page,
   }) => {
     await page.goto(`/clients/${ROHAN}/overview`);
@@ -253,7 +253,7 @@ test.describe("W13-10 client header, tabs and Settings tab", () => {
       "Settings",
     ]);
     await expect(header.getByRole("link", { name: "Message on WhatsApp" })).toBeVisible();
-    await expect(header.getByTestId("wsh-remind")).toHaveText("Remind");
+    await expect(header.getByTestId("wsh-remind")).toHaveCount(0); // TWF-1 item 5
     await expect(header.getByTestId("wsh-note")).toBeVisible();
     await expect(header).not.toContainText(/nudg/i);
     await header.getByRole("button", { name: /More actions|Open menu/i }).click();
@@ -376,8 +376,8 @@ test.describe("W13-10 client header, tabs and Settings tab", () => {
         expect(await metaLineProblems(page), `meta line, ${hash} at ${width}`).toEqual([]);
         const plan = await planLinkProblems(page);
         expect(plan.bad, `plan link, ${hash} at ${width}`).toEqual([]);
-        // Rohan's subtitle fits one line at 1180 and wraps at 1024: both cases are hit-tested.
-        expect(plan.wrapped, `meta line wraps, ${hash} at ${width}`).toBe(width === 1024);
+        // TWF-1 item 5: without the header Remind button Rohan's subtitle fits one line at 1024 and 1180.
+        expect(plan.wrapped, `meta line wraps, ${hash} at ${width}`).toBe(false);
       }
     }
   });

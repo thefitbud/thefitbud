@@ -288,8 +288,14 @@ describe("ClientPlanPage current program card (frame 150)", () => {
     expect(within(table).getByRole("columnheader", { name: "Part" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
     expect(table.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|effective|%/);
-    // The toggle still collapses it.
-    fireEvent.click(screen.getByRole("button", { name: /Versions/ }));
+    // TWF-1 item 7: the chevron toggle carries aria-expanded and rotates; no Hide/Show text.
+    const toggle = screen.getByRole("button", { name: "Versions" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(toggle.querySelector(".plan-versions-chevron.is-open")).not.toBeNull();
+    expect(toggle.textContent).not.toMatch(/Hide|Show/);
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.querySelector(".plan-versions-chevron.is-open")).toBeNull();
     expect(view.container.querySelector(".versions-table")).toBeNull();
   });
 

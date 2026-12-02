@@ -153,7 +153,7 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
       "Action",
     ]);
     expect(screen.getByText("Ended Sat 3 Oct")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Reactivate" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reactivate" })).toBeTruthy();
     expect(
       screen.getByText(
         "Ended clients are read-only. Their history and progress stay visible.",
@@ -208,7 +208,13 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
     expect(coached.textContent).toBe("");
   });
 
-  it("renders Open as the outlined action and keeps other actions tinted", async () => {
+  it("has exactly one search box on /clients (TWF-1 item 3)", async () => {
+    renderAt("/clients");
+    await screen.findByText("Rohan Mehta");
+    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+  });
+
+  it("renders every row action as the shared primary Button", async () => {
     api.listClients.mockImplementation(async () => ({
       items: [
         ...CURRENT,
@@ -219,12 +225,11 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
     }));
     renderAt("/clients");
     await screen.findByText("Rohan Mehta");
-    const open = screen.getByRole("link", { name: "Open" });
-    expect(open.className).toContain("client-row-cta-outline");
-    expect(open.className).not.toContain("button-tinted");
-    const setUp = screen.getByRole("link", { name: "Set up plan" });
-    expect(setUp.className).toContain("button-tinted");
-    expect(setUp.className).not.toContain("client-row-cta-outline");
+    for (const label of ["Open", "Set up plan"]) {
+      const btn = screen.getByRole("button", { name: label });
+      expect(btn.className).toContain("button-primary");
+      expect(btn.className).toContain("client-row-cta");
+    }
   });
 });
 

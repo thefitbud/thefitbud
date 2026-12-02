@@ -1,5 +1,6 @@
 import type { Notification } from "@fitbud/contracts";
 import { trainerNotificationCopy } from "@fitbud/core";
+import type { BellItem } from "../components/NotificationPopover";
 
 /**
  * Z14-16 (D-W14-23 b, g): the web bell rows for clients' meal-log changes.
@@ -11,7 +12,7 @@ export function logEditBellItems(
   notifications: readonly Notification[],
   names: ReadonlyMap<string, string>,
   today: string,
-): Array<{ id: string; title: string; href: string }> {
+): BellItem[] {
   return notifications
     .filter(
       (row) =>
@@ -27,14 +28,41 @@ export function logEditBellItems(
       const rel = row.coachingRelationshipId!;
       const query = new URLSearchParams({ date: edit.mealDate });
       if (edit.action === "edited") query.set("entry", edit.entryId);
+      const copy = trainerNotificationCopy(
+        "trainer_client_log_edited",
+        names.get(rel) ?? row.clientDisplayName,
+        { logEdit: edit, today },
+      );
       return {
         id: `log-${row.id}`,
-        title: trainerNotificationCopy(
-          "trainer_client_log_edited",
-          names.get(rel) ?? row.clientDisplayName,
-          { logEdit: edit, today },
-        ).title,
+        kind: "log" as const,
+        title: copy.title,
+        body: copy.body,
+        at: row.createdAt,
         href: `/clients/${rel}/activity?${query.toString()}`,
       };
     });
+}
+
+function firstName(name: string | null | undefined): string | null {
+  const first = name?.trim().split(/\s+/)[0];
+  return first && !/^clients?$/i.test(first) && !first.includes("_") ? first : null;
+}
+
+/** D-TWF1-6c: bell copy built here (core copy is shared with mobile and the API push): first name only, no pronouns. */
+export function bellRowCopy(
+  kind: "ask" | "checkin",
+  clientName: string | null | undefined,
+): { title: string; body: string } {
+  const first = firstName(clientName);
+  if (kind === "ask") {
+    return {
+      title: first ? `${first} asked on WhatsApp` : "Asked on WhatsApp",
+      body: "Open the item asked about.",
+    };
+  }
+  return {
+    title: first ? `${first} sent a check-in` : "Check-in submitted",
+    body: "Review when you're ready.",
+  };
 }

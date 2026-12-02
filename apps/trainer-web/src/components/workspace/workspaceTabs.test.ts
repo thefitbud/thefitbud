@@ -108,6 +108,7 @@ describe("client workspace tabs", () => {
     expect(source).not.toMatch(/>\s*Configure\s*</);
     // No "Nudge" anywhere in the header (D-W13-5): the button is Remind.
     expect(source).not.toMatch(/nudg/i);
-    expect(source).toContain(">Remind<");
+    // TWF-1 item 5: reminding lives in Activity, not the header.
+    expect(source).not.toContain(">Remind<");
   });
 });
