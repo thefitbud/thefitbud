@@ -38,10 +38,16 @@ tags:
 - extendedWaitUntil:
     visible: "SIGN-IN"
     timeout: 20000
-- tapOn: "Privacy"
+# The row hint is unique; the bare word "Privacy" also matches the More footer link.
+- scrollUntilVisible:
+    element: "What your coach can see"
+    direction: DOWN
+- tapOn: "What your coach can see"
 - extendedWaitUntil:
-    visible: "How FitBud handles your data\\."
+    visible:
+      id: "privacy"
     timeout: 20000
+- assertVisible: "How FitBud handles your data\\."
 - assertVisible: "Delete account"
 - takeScreenshot: z12-29-privacy
 - runFlow: ../../common/assert-no-crash.yaml
