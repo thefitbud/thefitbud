@@ -98,9 +98,13 @@ const api = {
 };
 const auth = mockAuth({ api, me: { timezone: "Asia/Kolkata" } });
 vi.mock("../auth/AuthProvider", () => ({ useAuth: () => auth }));
-vi.mock("../sync/SyncProvider", () => ({
-  useSyncEngine: () => ({ pushNow: vi.fn(), enqueue: vi.fn() }),
-}));
+const outboxRows: Array<{ operation: string; recordId: string; status: string }> = [];
+const syncEngine = {
+  pushNow: vi.fn(),
+  enqueue: vi.fn(),
+  store: { listOutbox: vi.fn(async () => outboxRows) },
+};
+vi.mock("../sync/SyncProvider", () => ({ useSyncEngine: () => syncEngine }));
 vi.mock("../sync/actions", () => ({ enqueueAndPush: vi.fn(async () => ({})) }));
 
 const { CheckinScreen } = await import("./CheckinScreen");
@@ -260,5 +264,64 @@ describe("a send the server refuses (TR-14e)", () => {
     await fillAndSend();
     expect(await screen.findByRole("button", { name: "Send to Rahul" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/Sent to/)).toBeNull());
+  });
+});
+
+describe("reopening a sent or queued check-in (D-MFX1-11)", () => {
+  afterEach(() => {
+    outboxRows.length = 0;
+    vi.useRealTimers();
+  });
+
+  it("shows Saved, not the form, when a submit row is in the outbox", async () => {
+    outboxRows.push({ operation: "checkin.submit", recordId: checkin.id, status: "in_flight" });
+    vi.mocked(enqueueAndPush).mockClear();
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    expect(await screen.findByText("Saved for Rahul")).toBeTruthy();
+    expect(screen.queryByLabelText("Waist, cm")).toBeNull();
+    expect(screen.queryByText(/changed after this version/)).toBeNull();
+    expect(
+      vi.mocked(enqueueAndPush).mock.calls.some(
+        ([, op]) => (op as { operation: string }).operation === "checkin.save_draft",
+      ),
+    ).toBe(false);
+  });
+
+  it("shows Sent, not the form, when the record is already submitted", async () => {
+    const sent = checkinSchema.parse({
+      ...checkin,
+      recordStatus: "submitted",
+      submittedAt: "2026-10-23T06:00:00.000Z",
+      status: "submitted",
+      recordVersion: 1,
+    });
+    vi.mocked(enqueueAndPush).mockClear();
+    render(<CheckinScreen relationship={relationship} checkin={sent} onDone={() => {}} />);
+    expect(await screen.findByText("Sent to Rahul")).toBeTruthy();
+    expect(screen.queryByLabelText("Waist, cm")).toBeNull();
+    expect(vi.mocked(enqueueAndPush)).not.toHaveBeenCalled();
+  });
+
+  it("leaves Sending… when the push hangs: Saved, never stuck", async () => {
+    vi.mocked(enqueueAndPush).mockImplementation(async (_sync, op) => {
+      if ((op as { operation: string }).operation !== "checkin.submit") {
+        return {} as Awaited<ReturnType<typeof enqueueAndPush>>;
+      }
+      return new Promise(() => {});
+    });
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    const waist = await screen.findByLabelText("Waist, cm");
+    fireEvent.change(waist, { target: { value: "93.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Energy 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    const send = await screen.findByRole("button", { name: "Send to Rahul" });
+    vi.useFakeTimers();
+    fireEvent.click(send);
+    await vi.advanceTimersByTimeAsync(21_000);
+    vi.useRealTimers();
+    expect(await screen.findByText("Saved for Rahul")).toBeTruthy();
+    vi.mocked(enqueueAndPush).mockImplementation(async () => ({}) as Awaited<ReturnType<typeof enqueueAndPush>>);
   });
 });
