@@ -26,8 +26,8 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 |---|---|---|
 | Wave 0 | **TWL-0** placement (S), ∥ with QA-1 | FitBud Tech found `remote-MRS` (Marseille) while D1 is in Singapore. Pinning to `aws:ap-southeast-1` should cut every D1 trip, which helps every screen on web and mobile. |
 | End of Wave 0 | **Measure after placement** (FitBud Tech, read-only) | Re-measure the audited calls on staging: Home sections (re-engagement, subscriptions attention), `/templates/:id`, check-in review-context, `/exceptions/attention`, exercise drawings. FitBud UI then keeps or demotes the gated rows. |
-| Wave 2 | TWL-3 (S), TWL-2 (M), both ⛔ gate | Only if they're still slow after placement. They ride the API deploy MFX-2-1b needs anyway. |
-| Wave 3 | TWL-9a, TWL-9b (S, ungated); TWL-17 (S, ⛔ gate) | Request counts in the browser don't improve with placement. |
+| Wave 2 | TWL-2 (M, includes TWL-3 (S)), TWL-3 bundled into TWL-2; gate cleared (re-measure 2 Dec) | Cleared on the 2 Dec re-measure. They ride the API deploy MFX-2-1b needs anyway. |
+| Wave 3 | TWL-9a, TWL-9b (S, ungated); TWL-17 (S, gate cleared) | Request counts in the browser don't improve with placement. |
 | Wave 6 (if usage allows) | TWL-1, TWL-5, TWL-10a, TWL-10b, TWL-16 | Smaller wins; re-check after the re-measure. |
 | Post-MVP | TWL-4, 6, 7, 8, 11, 12, 13a, 13b, 14, 15, M1 | Cache and realtime rework: M or Opus, and touches many files. |
 
