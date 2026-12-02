@@ -9,7 +9,15 @@ import {
 } from "@fitbud/core";
 import { spacing } from "@fitbud/ui-mobile";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Platform,
+  Pressable,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  View,
+} from "react-native";
 import type { EffectivePlanState } from "./TodayTab";
 import {
   ChevronLeft,
@@ -161,6 +169,13 @@ function AssignedMealPlanBody({
 
   return (
     <View style={styles.root}>
+      <SafeAreaView
+        style={[
+          styles.headerSafe,
+          Platform.OS === "android" ? { paddingTop: StatusBar.currentHeight ?? 24 } : null,
+        ]}
+        testID="assigned-plan-safe-top"
+      >
       <View style={styles.header} testID="assigned-plan-header">
         <Pressable
           accessibilityRole="button"
@@ -195,6 +210,7 @@ function AssignedMealPlanBody({
           ) : null}
         </View>
       </View>
+      </SafeAreaView>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -353,6 +369,8 @@ function AssignedMealPlanBody({
 
 const useStyles = createThemedStyles((t) => ({
   root: { backgroundColor: t.colors.bg, flex: 1 },
+  /** Clear of the status bar: iOS through SafeAreaView, Android by the bar's height (MFX-8). */
+  headerSafe: { backgroundColor: t.colors.card },
   header: {
     alignItems: "center",
     backgroundColor: t.colors.card,

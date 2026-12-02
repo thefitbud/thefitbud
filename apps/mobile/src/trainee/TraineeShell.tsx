@@ -1437,20 +1437,63 @@ export function TraineeShell({
               <PushedScreen onBack={popTop}>{hostFor(entry, "fullscreen")}</PushedScreen>
             );
             return (
-              <View
+              <OverlayFrame
                 key={`${index}:${entry.screen}`}
                 testID={`trainee-overlay-${entry.screen}`}
-                style={[
-                  layer === "tabbed" ? styles.tabbedOverlay : StyleSheet.absoluteFill,
-                  { pointerEvents: isTop ? "auto" : "none" },
-                ]}
-                {...(isTop ? {} : HIDDEN_FROM_READERS)}
+                tabbed={layer === "tabbed"}
+                isTop={isTop}
               >
                 {inner}
-              </View>
+              </OverlayFrame>
             );
           })}
 
+    </View>
+  );
+}
+
+/**
+ * The frame of a stacked overlay. A tabbed one stops above the tab bar and
+ * takes the theme background (MFX-8, D-MFX1-15), so it follows dark mode
+ * instead of a hard-coded white that showed while the page slid in.
+ */
+function OverlayFrame(props: {
+  testID: string;
+  tabbed: boolean;
+  isTop: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <ThemeScope scheme="system" drivesSystemBars={false}>
+      <OverlayFrameBody {...props} />
+    </ThemeScope>
+  );
+}
+
+function OverlayFrameBody({
+  testID,
+  tabbed,
+  isTop,
+  children,
+}: {
+  testID: string;
+  tabbed: boolean;
+  isTop: boolean;
+  children: ReactNode;
+}) {
+  const theme = useTheme();
+  return (
+    <View
+      testID={testID}
+      style={[
+        tabbed
+          ? [styles.tabbedOverlay, { backgroundColor: theme.colors.bg }]
+          : StyleSheet.absoluteFill,
+        { pointerEvents: isTop ? "auto" : "none" },
+      ]}
+      {...(isTop ? {} : HIDDEN_FROM_READERS)}
+    >
+      {children}
     </View>
   );
 }
@@ -1578,7 +1621,6 @@ const styles = StyleSheet.create({
     paddingTop: 0,
   },
   tabbedOverlay: {
-    backgroundColor: colors.white,
     bottom: 56,
     left: 0,
     position: "absolute",
