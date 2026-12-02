@@ -11,7 +11,7 @@ import {
   coachingRelationshipSchema,
   type CoachingRelationship,
 } from "@fitbud/contracts";
-import { mockAuth, render, screen, waitFor } from "../test/render";
+import { fireEvent, mockAuth, render, screen, waitFor } from "../test/render";
 
 vi.mock("expo-modules-core", () => ({
   requireOptionalNativeModule: () => null,
@@ -60,15 +60,26 @@ vi.mock("../auth/AuthProvider", async () => {
   return { ...actual, useAuth: () => auth };
 });
 
+let outboxRows: Array<{ operation: string; recordId: string }> = [];
+let localRows: Array<Record<string, unknown>> = [];
+let pushGate: Promise<unknown> = Promise.resolve([]);
+const enqueued: Array<{ payloadJson: string }> = [];
+
 const syncEngine = {
   pullAndApply: async () => undefined,
+  pushPending: () => pushGate,
   store: {
-    upsertLocal: async () => undefined,
-    listLocal: async () => [],
-    listOutbox: async () => [],
+    upsertLocal: async (row: Record<string, unknown>) => {
+      localRows.push(row);
+    },
+    listLocal: async () => localRows,
+    listOutbox: async () => outboxRows,
     getMeta: async () => ({ cursor: null, lastSyncedAt: null }),
   },
-  enqueue: async () => undefined,
+  enqueue: async (entry: { payloadJson: string; recordId: string; operation: string }) => {
+    enqueued.push(entry);
+    outboxRows.push({ operation: entry.operation, recordId: entry.recordId });
+  },
 };
 
 vi.mock("../sync/SyncProvider", async () => {
@@ -85,6 +96,10 @@ const { ProgressTab } = await import("./ProgressTab");
 
 beforeEach(() => {
   progressCalls = 0;
+  outboxRows = [];
+  localRows = [];
+  enqueued.length = 0;
+  pushGate = Promise.resolve([]);
 });
 
 describe("ProgressTab fetch count", () => {
@@ -151,5 +166,77 @@ describe("ProgressTab chart with two weigh-ins on one day", () => {
     } finally {
       errorSpy.mockRestore();
     }
+  });
+});
+
+/*
+ * MFX-3 (D-MFX1-6, D-MFX1-7): the log sheet paints at once and refuses
+ * unusual-but-impossible weights.
+ */
+const weighIn = {
+  id: "00000000-0000-4000-8000-000000000101",
+  coachingRelationshipId: relationship.id,
+  traineeUserId: relationship.traineeUserId,
+  type: "body_weight_kg",
+  value: 80,
+  unit: "kg",
+  observedAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+  source: "trainee_entry",
+  checkinId: null,
+  mediaAssetId: null,
+  recordVersion: 1,
+  createdAt: "2026-11-20T06:30:00.000Z",
+  updatedAt: "2026-11-20T06:30:00.000Z",
+};
+
+async function openWeightSheet() {
+  api.getProgressSummary.mockResolvedValue({
+    measurements: [weighIn],
+    entries: [],
+    media: [],
+  } as never);
+  render(<ProgressTab relationship={relationship} />);
+  await screen.findByText(/Last weigh-in/);
+  const open = await screen.findAllByLabelText("Log weight");
+  fireEvent.click(open[0]!);
+  return (await screen.findByDisplayValue("80")) as HTMLInputElement;
+}
+
+describe("ProgressTab logging", () => {
+  it("rejects 19 and 301 kg inline and never stores them, even on a second Save", async () => {
+    const input = await openWeightSheet();
+    for (const bad of ["19", "301"]) {
+      fireEvent.change(input, { target: { value: bad } });
+      fireEvent.click(screen.getByText("Save weight"));
+      fireEvent.click(screen.getByText("Save weight"));
+      await screen.findByText("Enter a value between 20 and 300 kg.");
+    }
+    expect(enqueued).toHaveLength(0);
+  });
+
+  it("asks to confirm a +20 kg jump, then stores it on the second Save", async () => {
+    const input = await openWeightSheet();
+    fireEvent.change(input, { target: { value: "100" } });
+    fireEvent.click(screen.getByText("Save weight"));
+    await screen.findByText("100 kg looks unusual. Tap Save again to confirm.");
+    expect(enqueued).toHaveLength(0);
+    fireEvent.click(screen.getByText("Save weight"));
+    await waitFor(() => expect(enqueued).toHaveLength(1));
+  });
+
+  it("paints the new point before the push resolves and keeps it through a stale refresh", async () => {
+    const input = await openWeightSheet();
+    pushGate = new Promise(() => undefined); // push never finishes
+    fireEvent.change(input, { target: { value: "79" } });
+    fireEvent.click(screen.getByText("Save weight"));
+    await waitFor(() => expect(enqueued).toHaveLength(1));
+    const id = JSON.parse(enqueued[0]!.payloadJson).id as string;
+    // The refresh after Save returns a server payload without the new id.
+    await waitFor(() => {
+      expect(screen.getAllByText(/79/).length).toBeGreaterThan(0);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getAllByText(/79/).length).toBeGreaterThan(0);
+    expect(outboxRows.some((r) => r.recordId === id)).toBe(true);
   });
 });
