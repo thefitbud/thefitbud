@@ -36,6 +36,9 @@ const notificationsMock = {
 };
 vi.mock("expo-notifications", () => notificationsMock);
 
+const reportErrorMock = vi.hoisted(() => vi.fn());
+vi.mock("../lib/reportError", () => ({ reportError: reportErrorMock }));
+
 const ensureChannels = vi.fn(async () => undefined);
 vi.mock("./androidChannels", () => ({
   ensureAndroidNotificationChannels: ensureChannels,
@@ -103,6 +106,7 @@ class ApiError extends Error {
 }
 
 beforeEach(() => {
+  reportErrorMock.mockClear();
   resetPushRegistration();
   pushListeners = [];
   expoConfig.extra = { eas: { projectId: "proj-1" } };
@@ -273,6 +277,19 @@ describe("registerDeviceTokenForPush", () => {
       status: "failed",
     });
     expect(api.registerDeviceToken).not.toHaveBeenCalled();
+    expect(reportErrorMock).toHaveBeenCalledWith("push-registration-token", expect.any(Error));
+  });
+
+  it("reports a permission lookup failure with the permission stage", async () => {
+    notificationsMock.getPermissionsAsync.mockRejectedValueOnce(new Error("no module"));
+    expect(await registerDeviceTokenForPush(fakeApi().client)).toEqual({ status: "failed" });
+    expect(reportErrorMock).toHaveBeenCalledWith("push-registration-permission", expect.any(Error));
+  });
+
+  it("reports a failed token send with the send stage", async () => {
+    const api = fakeApi({ register: async () => Promise.reject(new Error("boom")) });
+    expect(await registerDeviceTokenForPush(api.client)).toEqual({ status: "failed" });
+    expect(reportErrorMock).toHaveBeenCalledWith("push-registration-send", expect.any(Error));
   });
 });
 

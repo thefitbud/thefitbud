@@ -215,7 +215,9 @@ async function sendRegistration(
       platform: input.platform,
     };
     return { status: "registered", registration };
-  } catch {
+  } catch (err) {
+    // Stage tag only; reportError scrubs, and no token or email is attached.
+    reportError("push-registration-send", err);
     return { status: "failed" };
   }
 }
@@ -255,6 +257,8 @@ export async function registerDeviceTokenForPush(
   }
 
   let token: string;
+  // Which step threw, so the report says "permission" or "token" (MFX-12).
+  let stage: "permission" | "token" = "permission";
   try {
     const notifications = await loadNotifications();
     const current = await notifications.getPermissionsAsync();
@@ -264,10 +268,12 @@ export async function registerDeviceTokenForPush(
       const asked = await notifications.requestPermissionsAsync();
       if (!asked.granted) return { status: "permission_denied" };
     }
+    stage = "token";
     const result = await notifications.getExpoPushTokenAsync({ projectId });
     token = result.data;
-  } catch {
+  } catch (err) {
     // Permission or token lookup failed (no dev build, no network, simulator).
+    reportError(`push-registration-${stage}`, err);
     return { status: "failed" };
   }
   if (!token) return { status: "failed" };
