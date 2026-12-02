@@ -553,6 +553,16 @@ export function ActiveWorkoutScreen({
     setError(message);
   }
 
+  function clearRest() {
+    setRest(null);
+    setRestDone(null);
+  }
+
+  function hasPendingSets(exec: WorkoutExecution) {
+    const { done, skipped, total } = sessionSetCounts(exec);
+    return done + skipped < total;
+  }
+
   function startRestForSet(setTargetId: string) {
     const prescribed = restSecondsBySetTargetId[setTargetId];
     const seconds =
@@ -595,7 +605,9 @@ export function ActiveWorkoutScreen({
       // The log moves on from the set just logged; a correction leaves the
       // current set where it is and starts no rest.
       setPickedSetId(set.id);
-      startRestForSet(set.setTargetId);
+      // D-MFX2-4: no rest once nothing is left to do; one window otherwise.
+      if (hasPendingSets(optimistic)) startRestForSet(set.setTargetId);
+      else clearRest();
       setLoggedHaptic();
     }
 
@@ -658,7 +670,9 @@ export function ActiveWorkoutScreen({
     const previous = setIds
       .map((id) => findSessionSet(base, id)?.set)
       .filter((set): set is ExecutionSet => set != null);
-    apply(skipSetsLocally(base, setIds));
+    const skipped = skipSetsLocally(base, setIds);
+    apply(skipped);
+    if (!hasPendingSets(skipped)) clearRest();
     setKeypad(null);
     setSheetSetId(null);
     setMenuExerciseId(null);
@@ -769,7 +783,7 @@ export function ActiveWorkoutScreen({
     apply(optimistic);
     setFinishOpen(false);
     setDiscardOpen(false);
-    setRest(null);
+    clearRest();
     const mutationId = finishMutationId(base.id);
     void (async () => {
       try {
@@ -798,7 +812,7 @@ export function ActiveWorkoutScreen({
     if (endedOnPhone()) return;
     endingRef.current = true;
     settlePendingSkip();
-    setRest(null);
+    clearRest();
     const base = executionRef.current;
     markWorkoutEndedLocally(base);
     apply(discardLocally(base));
