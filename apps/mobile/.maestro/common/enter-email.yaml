@@ -52,13 +52,33 @@ appId: com.thefitbud.mobile.staging
 - inputText: ${SIGN_IN_EMAIL}
 # Android: read the value back by testID and fail with what the field held.
 # (On iOS Maestro reads the field's accessibility label, not its value, so the
-# exact-text match below is the check there.)
+# exact-text match below is the check there.) An empty field reads back as its
+# placeholder ("... or <number>", matched without quoting it); only that read-back (QA-3: the second sign-in after Sign out
+# lost the typed text) earns ONE retype, logged, never an unconditional one.
 - runFlow:
     when:
       platform: Android
     commands:
       - copyTextFrom:
           id: "sign-in-identifier"
+      - runFlow:
+          when:
+            true: ${maestro.copiedText.indexOf(' or ') > 0}
+          commands:
+            - evalScript: ${console.log('retyped email after empty read-back')}
+            - tapOn:
+                id: "sign-in-identifier"
+            - extendedWaitUntil:
+                visible:
+                  id: "sign-in-identifier"
+                  focused: true
+                timeout: 10000
+            - waitForAnimationToEnd:
+                timeout: 5000
+            - eraseText: 80
+            - inputText: ${SIGN_IN_EMAIL}
+            - copyTextFrom:
+                id: "sign-in-identifier"
       - runFlow:
           when:
             true: ${maestro.copiedText != SIGN_IN_EMAIL}
