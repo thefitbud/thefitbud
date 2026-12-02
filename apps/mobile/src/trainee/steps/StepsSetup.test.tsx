@@ -162,6 +162,17 @@ describe("steps setup", () => {
     expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
   });
 
+  it("iOS: a stale flag with not_requested (reinstall) shows Connect, not Connected", async () => {
+    const connected: ConnectedMemory = {
+      isConnected: async () => true,
+      setConnected: async () => {},
+    };
+    setup({ source: "apple_health", permission: () => "not_requested" }, connected);
+    renderScreen();
+    await screen.findByRole("button", { name: "Connect" });
+    expect(screen.queryByText("Connected")).toBeNull();
+  });
+
   it("iOS: a denied result clears the flag and shows Connect", async () => {
     let stored = true;
     const connected: ConnectedMemory = {

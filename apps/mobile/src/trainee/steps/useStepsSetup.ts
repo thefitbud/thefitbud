@@ -95,7 +95,9 @@ export function useStepsSetup(): StepsSetupModel {
         const syncedNow = stepsSyncController.getSnapshot().status.kind === "synced";
         // HealthKit hides read denial, so "connected" there means steps arrived,
         // now or on an earlier launch (persisted flag, D-MFX1-8).
-        const wasConnected = permission !== "denied" && (await stepsSyncController.isConnected());
+        // Only "requested" counts: after a reinstall the Keychain flag can outlive
+        // the grant, and HealthKit then reports "not_requested".
+        const wasConnected = permission === "requested" && (await stepsSyncController.isConnected());
         next =
           permission === "granted" || (permission === "requested" && syncedNow) || wasConnected
             ? { kind: "connected" }
