@@ -373,6 +373,9 @@ export function messageFromSyncResults(
     "reason" in bad.error.details
       ? String((bad.error.details as { reason?: string }).reason)
       : null;
+  if (code === "CHECKIN_VERSION_CONFLICT") {
+    return "This check-in was already sent, or changed. Pull to refresh and continue from the latest copy.";
+  }
   if (code === "LOCKED" || reason === "exception_resolved") {
     return `${coachName} closed this meal before your log was sent.`;
   }

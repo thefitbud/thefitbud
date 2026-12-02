@@ -124,6 +124,9 @@ function groupFields(
   return order.map((title) => ({ title, fields: map.get(title)! }));
 }
 
+/** How long Send waits for the push before showing Saved (it stays queued). */
+const SEND_TIMEOUT_MS = 20_000;
+
 function canEditCheckin(status: Checkin["status"]): boolean {
   // Scheduled (not yet due) is read-only — show "Next check-in …" instead.
   return status === "due" || status === "overdue";
@@ -571,6 +574,11 @@ function CheckinScreenInner({
       : "form",
   );
   const [acting, setActing] = useState(false);
+  // A submit row for this check-in is already in the outbox (D-MFX1-11).
+  const [queued, setQueued] = useState(false);
+  const mountedRef = useRef(true);
+  const stepRef = useRef(step);
+  stepRef.current = step;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
@@ -590,6 +598,41 @@ function CheckinScreenInner({
     }
     return "This check-in is overdue. You can still send it.";
   }, [checkin.localDate, checkin.status, today]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      setActing(false);
+    };
+  }, []);
+
+  // Reopening a check-in whose send is waiting or in flight shows the Saved
+  // state, never the editable form (D-MFX1-11).
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const rows = (await sync.store?.listOutbox?.()) ?? [];
+        if (cancelled) return;
+        const hasSubmit = rows.some(
+          (row) =>
+            row.operation === "checkin.submit" &&
+            row.recordId === checkin.id &&
+            (row.status === "pending" || row.status === "in_flight"),
+        );
+        if (hasSubmit) {
+          setQueued(true);
+          setStep("done");
+        }
+      } catch (err) {
+        reportError("checkin.listOutbox", err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [checkin.id, sync]);
 
   useEffect(() => {
     let cancelled = false;
@@ -711,6 +754,8 @@ function CheckinScreenInner({
 
   const saveDraft = useCallback(async () => {
     if (!form || !canEditCheckin(checkin.status)) return;
+    // Never save a draft once the check-in is sent or its send is queued.
+    if (stepRef.current === "done" || checkin.recordStatus === "submitted") return;
     // Serialize drafts so overlapping blur+debounce saves cannot share a stale etag.
     if (draftInFlight.current) {
       await draftInFlight.current;
@@ -780,7 +825,7 @@ function CheckinScreenInner({
     } finally {
       if (draftInFlight.current === run) draftInFlight.current = null;
     }
-  }, [api, checkin.id, checkin.status, coach, fields, form, sync]);
+  }, [api, checkin.id, checkin.recordStatus, checkin.status, coach, fields, form, sync]);
 
   function scheduleDraftSave() {
     if (draftTimer.current) clearTimeout(draftTimer.current);
@@ -840,15 +885,30 @@ function CheckinScreenInner({
         // keep ref
       }
       const expected = recordVersionRef.current;
-      const { results } = await enqueueAndPush(sync, {
-        recordId: checkin.id,
-        operation: "checkin.submit",
-        expectedServerVersion: expected,
-        payload: {
-          checkinId: checkin.id,
-          body: submitBody(expected, fields, values),
-        },
-      });
+      const pushed = await Promise.race([
+        enqueueAndPush(sync, {
+          recordId: checkin.id,
+          operation: "checkin.submit",
+          expectedServerVersion: expected,
+          payload: {
+            checkinId: checkin.id,
+            body: submitBody(expected, fields, values),
+          },
+        }),
+        new Promise<null>((resolve) => {
+          setTimeout(() => resolve(null), SEND_TIMEOUT_MS);
+        }),
+      ]);
+      if (pushed === null) {
+        // The send is saved on the phone but the push hung: show Saved, not
+        // a "Sending…" that never ends.
+        if (mountedRef.current) {
+          setQueued(true);
+          setStep("done");
+        }
+        return;
+      }
+      const { results } = pushed;
       const conflict = results.some(
         (item) => item.error?.code === "CHECKIN_VERSION_CONFLICT",
       );
@@ -1044,7 +1104,7 @@ function CheckinScreenInner({
         footer={<PrimaryButton label="Done" onPress={onDone} />}
       >
         {error ? <ErrorBanner message={error} /> : null}
-        {offline ? (
+        {offline && !queued ? (
           <Text style={styles.offline}>You're offline · it will send when you're back</Text>
         ) : null}
         <View style={styles.sentCenter}>
@@ -1052,10 +1112,12 @@ function CheckinScreenInner({
             <Check size={44} color={theme.colors.done} strokeWidth={2.5} />
           </View>
           <Text variant="title" style={styles.sentTitle} accessibilityRole="header">
-            {offline ? `Saved for ${coach}` : `Sent to ${coach}`}
+            {offline || queued ? `Saved for ${coach}` : `Sent to ${coach}`}
           </Text>
           <Text variant="body" tone="ink2" style={styles.sentTitle}>
-            {offline
+            {queued
+              ? "It will send as soon as you're connected."
+              : offline
               ? "It will send when you're back online."
               : `${coach} will review it. We'll let you know.`}
           </Text>
