@@ -18,13 +18,16 @@ appId: com.thefitbud.mobile.staging
     timeout: 60000
 # A foreground check-in review banner can cover the header for ~4 s (TR-06h /
 # ReviewedBanner). Wait it out before callers assert on Today content.
+# The in-app banner by its testID (NoticeHost "notice-banner"), never by its words:
+# the Today check-in card (TodayCheckinCard) reads "<Coach> reviewed your check-in."
+# whenever the latest check-in was reviewed without a note, and iOS Maestro matches
+# it below the fold, so a wait on the words never ends (device run 46296789641).
 - runFlow:
     when:
-      visible: ".*reviewed your check-in.*"
+      visible:
+        id: "notice-banner"
     commands:
-      # Optional: on iOS the same words can be the system notification banner,
-      # which the app does not control (device run 46257872437, iOS check-in).
       - extendedWaitUntil:
-          notVisible: ".*reviewed your check-in.*"
+          notVisible:
+            id: "notice-banner"
           timeout: 15000
-          optional: true

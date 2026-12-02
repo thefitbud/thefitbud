@@ -9,12 +9,18 @@ appId: com.thefitbud.mobile.staging
 - extendedWaitUntil:
     notVisible: ".*Loading your day.*"
     timeout: 30000
+# The in-app banner by its testID (NoticeHost "notice-banner"), never by its words:
+# the Today check-in card (TodayCheckinCard) reads "<Coach> reviewed your check-in."
+# whenever the latest check-in was reviewed without a note, and iOS Maestro matches
+# it below the fold, so a wait on the words never ends (device run 46296789641).
 - runFlow:
     when:
-      visible: ".*reviewed your check-in.*"
+      visible:
+        id: "notice-banner"
     commands:
       - extendedWaitUntil:
-          notVisible: ".*reviewed your check-in.*"
+          notVisible:
+            id: "notice-banner"
           timeout: 15000
 - extendedWaitUntil:
     visible:
