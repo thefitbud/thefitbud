@@ -6,7 +6,7 @@
 - **One Claude session per wave.** Firoz starts it with the wave prompt (`WAVE = N`). The session is a light coordinator: it runs each row of that wave in order, each in a **fresh sub-agent** that gets only its task file, and each PR gets a **fresh small reviewer** sub-agent. The session ends after the wave with **ready for device run**.
 - Rows run one at a time. A row marked `∥` may run at the same time as the next row: both are S and their files don't overlap. That's the only parallelism allowed on Claude Pro.
 - **⛔ waiting / ⛔ gate** means the row needs a decision, a check or a measurement from outside. Skip it and never wait. When FitBud UI clears the flag, the row runs first in the next wave session.
-- Each row's PR sets its Status to `done (#652)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
+- Each row's PR sets its Status to `done (#PR)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
 - At the end of the wave, FitBud UI queues the build or deploy and does the device pass. The next wave starts after that.
 - The Model column is for the implementer sub-agent. Reviewers are a small **Sonnet** sub-agent unless the row says otherwise.
 
