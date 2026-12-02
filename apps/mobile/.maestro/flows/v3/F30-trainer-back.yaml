@@ -108,14 +108,24 @@ env:
 - tapOn:
     id: "needs-you-action"
     index: 0
+# The review opens as a sheet or the exception screen; both have Resolve… when
+# the item is open. iOS exposes the Remind button by its testID, not "Remind.*".
 - extendedWaitUntil:
-    visible: "Remind.*"
+    visible:
+      id: "review-sheet-resolve"
     timeout: 30000
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "exception-resolve"
+    timeout: 30000
+    optional: true
 - takeScreenshot: BK-review
 - runFlow:
     when:
       platform: Android
     commands:
+      - assertVisible: "Remind.*"
       - tapOn: "Remind.*"
       - extendedWaitUntil:
           visible: "Send|Cancel|Close"
@@ -129,4 +139,22 @@ env:
           visible:
             id: "attention-screen"
           timeout: 15000
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - runFlow:
+          when:
+            visible:
+              id: "review-sheet-resolve"
+          commands:
+            - assertVisible:
+                id: "review-sheet-remind"
+      - runFlow:
+          when:
+            visible:
+              id: "exception-resolve"
+          commands:
+            - assertVisible:
+                id: "exception-remind"
 - runFlow: ../../common/assert-no-crash.yaml
