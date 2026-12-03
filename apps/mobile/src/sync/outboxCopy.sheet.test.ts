@@ -367,3 +367,51 @@ describe("a refused meal edit (Z14-13b)", () => {
     expect(items[0]?.detail).toMatch(/^Diet · log changed · /);
   });
 });
+
+describe("check-in rows (D-MFX1-14)", () => {
+  const RAW = "The check-in was changed after this version was loaded.";
+  const CHECKIN = "40000000-0000-4000-8000-000000000001";
+  const checkin = (over: Partial<SheetRow> = {}) =>
+    row({
+      operation: "checkin.save_draft",
+      recordId: CHECKIN,
+      payloadJson: JSON.stringify({ checkinId: CHECKIN, body: {} }),
+      status: "rejected",
+      lastError: RAW,
+      lastErrorCode: "CHECKIN_VERSION_CONFLICT",
+      ...over,
+    });
+
+  it("a version conflict reads as the D-MFX1-11 sentence, never the raw one", () => {
+    const reason = failureReason(checkin(), "Rahul");
+    expect(reason).toBe(
+      "This check-in was already sent, or changed. Pull to refresh and continue from the latest copy.",
+    );
+    expect(reason).not.toContain("after this version");
+  });
+
+  it("any other check-in code, with any raw lastError, gets the generic line", () => {
+    expect(
+      failureReason(checkin({ lastErrorCode: "SOMETHING_NEW", lastError: "Raw server text 42." }), "Rahul"),
+    ).toBe("Couldn't send this check-in. Try again.");
+    expect(failureReason(checkin({ lastErrorCode: null, lastError: null }), "Rahul")).toBe(
+      "Couldn't send this check-in. Try again.",
+    );
+  });
+
+  it("three stored rows for one check-in action are one line and one count", () => {
+    const rows = [0, 1, 2].map((i) =>
+      checkin({ operation: "checkin.submit", clientOccurredAt: `2026-11-30T05:3${i}:00.000Z` }),
+    );
+    const items = sheetItems(rows, { timeZone: TZ });
+    expect(items).toHaveLength(1);
+    expect(items[0]?.mutationIds).toEqual(rows.map((r) => r.mutationId));
+    expect(items[0]?.reason).not.toContain("after this version");
+    expect(sheetTitle(items)).toBe("1 item couldn't be sent");
+  });
+
+  it("a draft and a submit for the same check-in stay two actions", () => {
+    const items = sheetItems([checkin(), checkin({ operation: "checkin.submit" })], { timeZone: TZ });
+    expect(items).toHaveLength(2);
+  });
+});

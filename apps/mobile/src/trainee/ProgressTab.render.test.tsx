@@ -76,9 +76,17 @@ const syncEngine = {
     listOutbox: async () => outboxRows,
     getMeta: async () => ({ cursor: null, lastSyncedAt: null }),
   },
-  enqueue: async (entry: { payloadJson: string; recordId: string; operation: string }) => {
+  enqueue: async (entry: {
+    mutationId: string;
+    idempotencyKey?: string;
+    payloadJson: string;
+    recordId: string;
+    operation: string;
+  }) => {
     enqueued.push(entry);
     outboxRows.push({ operation: entry.operation, recordId: entry.recordId });
+    // Like the engine: the queued row, so callers can follow its id.
+    return { ...entry, idempotencyKey: entry.idempotencyKey ?? entry.mutationId };
   },
 };
 

@@ -647,3 +647,82 @@ describe("summariseOutbox", () => {
     ).toBeNull();
   });
 });
+
+describe("one outbox row per check-in action (D-MFX1-14)", () => {
+  const CHECKIN = "40000000-0000-4000-8000-000000000001";
+  const draft = (engine: SyncEngine, n: number, version = 1) =>
+    engine.enqueue({
+      mutationId: uuid(n),
+      entityType: "checkin",
+      recordId: CHECKIN,
+      operation: "checkin.save_draft",
+      expectedServerVersion: version,
+      clientOccurredAt: `2026-11-30T05:3${n % 10}:00.000Z`,
+      payloadJson: JSON.stringify({ checkinId: CHECKIN, body: { n } }),
+    });
+
+  it("two save_draft enqueues for one check-in are one row with the latest content", async () => {
+    const store = createMemorySyncStore();
+    const server = fakeServer();
+    const engine = engineFor(store, server.push);
+    const first = await draft(engine, 1);
+    const second = await draft(engine, 2, 2);
+    expect(second.mutationId).toBe(first.mutationId);
+    const rows = await store.listOutbox();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ expectedServerVersion: 2, status: "pending" });
+    expect(JSON.parse(rows[0]!.payloadJson).body).toEqual({ n: 2 });
+    // Never sent yet: the idempotency key stays the first one.
+    expect(rows[0]!.idempotencyKey).toBe(first.idempotencyKey);
+  });
+
+  it("a refused row is revived by the next save, not joined by a sibling", async () => {
+    const store = createMemorySyncStore();
+    const engine = engineFor(store, fakeServer().push);
+    const first = await draft(engine, 1);
+    await store.patchOutbox(first.mutationId, {
+      status: "rejected",
+      lastError: "The check-in was changed after this version was loaded.",
+      lastErrorCode: "CHECKIN_VERSION_CONFLICT",
+      attempts: 1,
+    });
+    await draft(engine, 2, 3);
+    const rows = await store.listOutbox();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      status: "pending",
+      lastError: null,
+      lastErrorCode: null,
+    });
+    // Changed content after an attempt must not reuse the old key.
+    expect(rows[0]!.idempotencyKey).not.toBe(first.idempotencyKey);
+  });
+
+  it("an identical retry after an attempt keeps its idempotency key", async () => {
+    const store = createMemorySyncStore();
+    const engine = engineFor(store, fakeServer().push);
+    const first = await draft(engine, 1);
+    await store.patchOutbox(first.mutationId, { status: "rejected", attempts: 1 });
+    await draft(engine, 1);
+    const [row] = await store.listOutbox();
+    expect(row!.idempotencyKey).toBe(first.idempotencyKey);
+  });
+
+  it("a row being sent is left alone and a different action or record is its own row", async () => {
+    const store = createMemorySyncStore();
+    const engine = engineFor(store, fakeServer().push);
+    const first = await draft(engine, 1);
+    await store.patchOutbox(first.mutationId, { status: "in_flight" });
+    await draft(engine, 2);
+    await engine.enqueue({
+      mutationId: uuid(3),
+      entityType: "checkin",
+      recordId: CHECKIN,
+      operation: "checkin.submit",
+      expectedServerVersion: 1,
+      clientOccurredAt: "2026-11-30T05:40:00.000Z",
+      payloadJson: "{}",
+    });
+    expect(await store.listOutbox()).toHaveLength(3);
+  });
+});

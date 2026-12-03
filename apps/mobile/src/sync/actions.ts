@@ -87,7 +87,9 @@ export async function enqueueAndPush(
     });
   }
 
-  await engine.enqueue({
+  // A check-in action may join the row already waiting for that record, so
+  // the verdict to follow is the row's id, not the one minted above.
+  const queued = await engine.enqueue({
     mutationId,
     idempotencyKey,
     entityType,
@@ -101,7 +103,8 @@ export async function enqueueAndPush(
   const pushed: Promise<SyncMutationResult[]> = engine.pushPending().then(
     // Only this action's verdict: another row refused in the same request is
     // not this action's failure (the sync status screen shows that one).
-    (results) => results.filter((result) => result.mutationId === mutationId),
+    (results) =>
+      results.filter((result) => result.mutationId === queued.mutationId),
     // Not sent this time. The row is waiting in the outbox with the reason,
     // and the triggers (reconnect, foreground, 30 s, next API call) retry it.
     () => [],
@@ -109,8 +112,8 @@ export async function enqueueAndPush(
 
   const wait = input.wait ?? AWAITS_VERDICT.has(input.operation);
   return {
-    mutationId,
-    idempotencyKey,
+    mutationId: queued.mutationId,
+    idempotencyKey: queued.idempotencyKey,
     results: wait ? await pushed : [],
     pushed,
   };

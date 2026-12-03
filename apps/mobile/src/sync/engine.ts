@@ -109,8 +109,22 @@ export type OutboxPatch = Partial<
     | "attempts"
     | "lastAttemptAt"
     | "keptAt"
+    | "idempotencyKey"
+    | "expectedServerVersion"
+    | "clientOccurredAt"
+    | "payloadJson"
   >
 >;
+
+/**
+ * Operations where one record has one logical action in the outbox at a time
+ * (D-MFX1-14): a later save or retry for the same check-in replaces the
+ * waiting or refused row's content instead of adding a sibling row.
+ */
+const ONE_ROW_PER_RECORD = new Set<string>([
+  "checkin.save_draft",
+  "checkin.submit",
+]);
 
 /** Pending file uploads stay outside structured sync mutations. */
 export type PendingUpload = {
@@ -854,6 +868,38 @@ export function createSyncEngine(
       // One key per logical action: the idempotency key defaults to the
       // mutation id, so a row re-created from the same id reuses both.
       const idempotencyKey = input.idempotencyKey ?? mutationId;
+      if (ONE_ROW_PER_RECORD.has(input.operation)) {
+        const rows = await store.listOutbox();
+        // A row being sent right now is left alone; anything else is the
+        // same logical action, so it takes the new content and goes again.
+        const same = rows.find(
+          (row) =>
+            row.recordId === input.recordId &&
+            row.operation === input.operation &&
+            row.status !== "in_flight",
+        );
+        if (same) {
+          const unchanged =
+            same.payloadJson === input.payloadJson &&
+            same.expectedServerVersion === input.expectedServerVersion;
+          // New content must not replay an answer the server may already
+          // hold for the old key; an identical retry keeps its key.
+          const reusesKey = unchanged || same.attempts === 0;
+          await store.patchOutbox(same.mutationId, {
+            status: "pending",
+            lastError: null,
+            lastErrorCode: null,
+            lastErrorReason: null,
+            keptAt: null,
+            expectedServerVersion: input.expectedServerVersion,
+            clientOccurredAt: input.clientOccurredAt,
+            payloadJson: input.payloadJson,
+            ...(reusesKey ? {} : { idempotencyKey: createId() }),
+          });
+          const updated = await store.getOutbox(same.mutationId);
+          if (updated) return updated;
+        }
+      }
       return store.enqueueOutbox({
         mutationId,
         idempotencyKey,
