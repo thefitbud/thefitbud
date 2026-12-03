@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { mealTimeLabel } from "./today/mealTime";
 import { ActivityIndicator, Image, Platform, Pressable, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Svg, { Circle } from "react-native-svg";
@@ -24,7 +25,7 @@ import {
 import { Text } from "../components/Text";
 import { isNetworkFailure, userFacingMessage } from "@fitbud/api-client";
 import type { CoachingRelationship, MealAssignment } from "@fitbud/contracts";
-import { formatClockTime, formatCivilDate, formatNumber } from "@fitbud/core";
+import { formatCivilDate, formatNumber } from "@fitbud/core";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { BellButton } from "../components/BellButton";
 import { OfflineBanner } from "../components/OfflineBanner";
@@ -1022,7 +1023,7 @@ function DietTabBody({
    */
   function renderPlannedRow(meal: MealAssignment) {
     const planKcal = nutrientsFromMealPrescription(meal).kcal;
-    const timeLabel = formatClockTime(meal.windowStartsAt, timeZone);
+    const timeLabel = mealTimeLabel(meal);
     const name = cleanFoodLabel(meal.mealName);
     const Glyph = mealGlyph(name);
     return (
@@ -1040,7 +1041,7 @@ function DietTabBody({
         <View style={styles.rowText}>
           <Text variant="headline" numberOfLines={1}>
             {name}
-            <Text variant="caption"> {timeLabel}</Text>
+            {timeLabel ? <Text variant="caption"> {timeLabel}</Text> : null}
           </Text>
           <Text variant="subhead" numberOfLines={1}>
             {plannedSummaryLine(meal)}
@@ -1229,7 +1230,7 @@ function DietTabBody({
       : planKcal;
     const missed = !isLogged && !isLocked && windowClosed(meal, now);
     const name = cleanFoodLabel(meal.mealName);
-    const timeLabel = formatClockTime(meal.windowStartsAt, timeZone);
+    const timeLabel = mealTimeLabel(meal);
     const Glyph = mealGlyph(name);
     const canLogNow =
       !isLogged &&
@@ -1303,7 +1304,7 @@ function DietTabBody({
                 style={isLocked ? styles.muted : null}
               >
                 {name}
-                <Text variant="caption"> {timeLabel}</Text>
+                {timeLabel ? <Text variant="caption"> {timeLabel}</Text> : null}
               </Text>
               {isLocked ? (
                 <Text variant="subhead" numberOfLines={1}>
@@ -1434,8 +1435,7 @@ function DietTabBody({
             <Text variant="headline" numberOfLines={1}>
               {name}
               <Text variant="caption">
-                {" "}
-                {formatClockTime(meal.windowStartsAt, timeZone)}
+                {mealTimeLabel(meal) ? ` ${mealTimeLabel(meal)}` : ""}
               </Text>
               <Text
                 variant="caption"

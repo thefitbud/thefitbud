@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { mealTimeLabel } from "./today/mealTime";
 import { Modal, Pressable, View } from "react-native";
 import {
   ChevronRight,
@@ -14,7 +15,7 @@ import {
 } from "lucide-react-native";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { LoggedFoodItem, MealAssignment } from "@fitbud/contracts";
-import { formatClockTime, formatNumber } from "@fitbud/core";
+import { formatNumber } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { PrimaryButton } from "../components/PrimaryButton";
@@ -380,7 +381,7 @@ function SomethingDifferentSheetBody({
       testID="something-different-subscreen"
       title={edit ? "Edit portion" : "Changed the portion"}
       saveLabel={edit ? "Save changes" : "Save"}
-      subtitle={`${mealName} \u00b7 ${formatClockTime(assignment.windowStartsAt, timeZone)}`}
+      subtitle={[mealName, mealTimeLabel(assignment)].filter(Boolean).join(" \u00b7 ")}
       onBack={backToMenu}
       onSave={() => void savePortion()}
       saving={saving}

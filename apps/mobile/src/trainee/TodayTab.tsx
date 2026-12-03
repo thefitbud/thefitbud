@@ -1,4 +1,5 @@
 import { isNetworkFailure, userFacingMessage } from "@fitbud/api-client";
+import { mealTimeLabel } from "./today/mealTime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
@@ -1119,8 +1120,9 @@ function TodayTabInner({
               <>
                 <Text style={styles.heroTitle}>
                   {hero.meal.mealName}
-                  {" · "}
-                  {formatClockTime(hero.meal.windowStartsAt, timeZone)}
+                  {mealTimeLabel(hero.meal)
+                    ? ` · ${mealTimeLabel(hero.meal)}`
+                    : ""}
                 </Text>
                 {mealItemLine(hero.meal) ? (
                   <Text style={styles.heroItems}>{mealItemLine(hero.meal)}</Text>
@@ -1327,7 +1329,7 @@ function TodayTabInner({
                         ]}
                       >
                         <Text style={styles.mealTime}>
-                          {formatClockTime(meal.windowStartsAt, timeZone)}
+                          {mealTimeLabel(meal) ?? ""}
                         </Text>
                         <View style={styles.mealMain}>
                           <Text style={styles.mealName}>
@@ -1347,7 +1349,7 @@ function TodayTabInner({
                       style={[styles.mealRow, index > 0 && styles.mealRowRule]}
                     >
                       <Text style={styles.mealTime}>
-                        {formatClockTime(meal.windowStartsAt, timeZone)}
+                        {mealTimeLabel(meal) ?? ""}
                       </Text>
                       <View style={styles.mealMain}>
                         <Text style={styles.mealName}>

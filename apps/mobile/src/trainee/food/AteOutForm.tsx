@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { mealTimeLabel } from "../today/mealTime";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -13,7 +14,7 @@ import {
 import { ActivityIndicator } from "react-native";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { LoggedFoodItem, MealAssignment } from "@fitbud/contracts";
-import { formatClockTime, formatNumber } from "@fitbud/core";
+import { formatNumber } from "@fitbud/core";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { HeaderBack } from "../../components/HeaderBack";
 import { OfflineBanner } from "../../components/OfflineBanner";
@@ -265,7 +266,6 @@ export function AteOutForm({
   assignment,
   relationshipId,
   coachName,
-  timeZone,
   onCancel,
   onSaved,
   style,
@@ -424,7 +424,7 @@ export function AteOutForm({
         {error ? <ErrorBanner message={error} /> : null}
     </>
   );
-  const subtitle = `${mealName} \u00b7 ${formatClockTime(assignment.windowStartsAt, timeZone)}`;
+  const subtitle = [mealName, mealTimeLabel(assignment)].filter(Boolean).join(" \u00b7 ");
 
   if (layout === "screen") {
     const saveLabel = edit

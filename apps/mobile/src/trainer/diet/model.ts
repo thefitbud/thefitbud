@@ -4,7 +4,8 @@
  * Not due yet) — not raw enum values.
  */
 import type { MealAssignment } from "@fitbud/contracts";
-import { formatClockTime, formatNumber } from "@fitbud/core";
+import { formatNumber } from "@fitbud/core";
+import { mealTimeLabel as sharedMealTimeLabel } from "../../trainee/today/mealTime";
 import {
   isMealLoggedForCount,
   loggedMacrosForMeal,
@@ -89,8 +90,8 @@ export function mealKcalPair(meal: MealAssignment): {
   return { logged: loggedMacrosForMeal(meal).kcal, planned };
 }
 
-export function mealTimeLabel(meal: MealAssignment, zone: string): string {
-  return formatClockTime(meal.windowStartsAt, zone);
+export function mealTimeLabel(meal: MealAssignment): string {
+  return sharedMealTimeLabel(meal) ?? "";
 }
 
 export function mealsLoggedCount(meals: MealAssignment[]): {

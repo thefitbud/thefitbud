@@ -1,7 +1,8 @@
 import { Pressable, View } from "react-native";
+import { mealTimeLabel } from "./today/mealTime";
 import { Check, X } from "lucide-react-native";
 import type { MealAssignment } from "@fitbud/contracts";
-import { formatClockTime, formatKcal } from "@fitbud/core";
+import { formatKcal } from "@fitbud/core";
 import { BottomSheet } from "../components/BottomSheet";
 import { Text } from "../components/Text";
 import { plannedRowsFromAssignment } from "../lib/plannedMealItems";
@@ -20,7 +21,6 @@ import { nutrientsFromMealPrescription } from "./nutrition";
 export function PlannedMealSheet({
   meal,
   coachName,
-  timeZone,
   onClose,
   actions,
 }: {
@@ -41,7 +41,7 @@ export function PlannedMealSheet({
   // A meal with no listed foods (instructions only) has no totals to show.
   const kcalKnown = rows.length > 0 && (!macros.unknown || macros.kcal > 0);
   const subtitle = [
-    `Planned for ${formatClockTime(meal.windowStartsAt, timeZone)}`,
+    mealTimeLabel(meal) ? `Planned for ${mealTimeLabel(meal)}` : "Planned",
     kcalKnown ? formatKcal(macros.kcal) : null,
   ]
     .filter(Boolean)
