@@ -18,7 +18,7 @@ import { createMemoryDb } from "../test-support/memory-db.js";
  *
  * The story runs on a fake clock (Asia/Kolkata trainee):
  *   Mon 9 Nov   coaching runs, the Monday workout and lunch are missed
- *   Tue 10 Nov  01:00 evaluate → exceptions for Monday; Tuesday's lunch is
+ *   Tue 10 Nov  01:05 evaluate → exceptions for Monday; Tuesday's lunch is
  *               missed later without an evaluation
  *   Wed 11 Nov  trainer ends coaching (open exceptions close as coaching_ended)
  *   Thu 12 Nov  reactivated; back-logs for Mon/Tue are rejected; a new plan is
@@ -353,8 +353,10 @@ describe("Z6-12 ended period stays frozen after reactivation", () => {
     const mondayLunch = await story.lunchOn("2026-11-09");
     const tuesdayLunch = await story.lunchOn("2026-11-10");
 
-    // Tue 01:00: Monday's windows are closed, Tuesday's lunch is still open.
-    vi.setSystemTime(at("10T01:00"));
+    // Tue 01:05: Monday's windows are closed (the 13:00 lunch window ends at
+    // 01:00, and a window only counts as overdue strictly after its end),
+    // Tuesday's lunch is still open.
+    vi.setSystemTime(at("10T01:05"));
     expect(Date.parse(mondayWorkout.windowEndsAt)).toBeLessThanOrEqual(Date.now());
     expect(Date.parse(mondayLunch.windowEndsAt)).toBeLessThanOrEqual(Date.now());
     expect(Date.parse(tuesdayLunch.windowEndsAt)).toBeGreaterThan(Date.now());
