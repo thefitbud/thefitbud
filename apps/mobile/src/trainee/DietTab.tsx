@@ -853,6 +853,33 @@ function DietTabBody({
   const [removeMealId, setRemoveMealId] = useState<string | null>(null);
   const [editToast, setEditToast] = useState<{ id: number; message: string } | null>(null);
   const afterSheet = useRef<(() => void) | null>(null);
+  const afterSheetFallback = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function runAfterSheet() {
+    if (afterSheetFallback.current) clearTimeout(afterSheetFallback.current);
+    afterSheetFallback.current = null;
+    const next = afterSheet.current;
+    afterSheet.current = null;
+    next?.();
+  }
+  useEffect(
+    () => () => {
+      if (afterSheetFallback.current) clearTimeout(afterSheetFallback.current);
+    },
+    [],
+  );
+  /**
+   * MFX-5 (D-MFX1-9): the just-logged meal's inline Edit / Add photo last for
+   * this visit only. Leaving Diet remembers which meal was latest, so coming
+   * back shows every meal collapsed; a newer log shows its actions again.
+   */
+  const [inlineSeenId, setInlineSeenId] = useState<string | null>(null);
+  const latestLoggedRef = useRef<string | null>(null);
+  latestLoggedRef.current = latestLoggedId;
+  useEffect(() => {
+    if (onScreen) return;
+    setInlineSeenId(latestLoggedRef.current);
+    setViewMealId(null);
+  }, [onScreen]);
   const toastSeq = useRef(0);
 
   // The server's edit window is the only 24 h rule (D-W14-22): this only
@@ -882,6 +909,10 @@ function DietTabBody({
     setViewMealId(null);
     if (Platform.OS === "ios") {
       afterSheet.current = next;
+      // MFX-5: if `onClosed` never fires (the sheet unmounts with the meal),
+      // the action still runs, once, after the close animation.
+      if (afterSheetFallback.current) clearTimeout(afterSheetFallback.current);
+      afterSheetFallback.current = setTimeout(runAfterSheet, 450);
     } else {
       setTimeout(next, 0);
     }
@@ -1363,7 +1394,8 @@ function DietTabBody({
           waiting,
           name,
         })}
-        {meal.id === latestLoggedId && !waiting ? renderEditActions(meal, editState) : null}
+        {meal.id === latestLoggedId && meal.id !== inlineSeenId && !waiting
+          ? renderEditActions(meal, editState) : null}
       </View>
     );
   }
@@ -1715,11 +1747,7 @@ function DietTabBody({
               timeZone={timeZone}
               waitingToSend={pendingSendIds.has(viewMeal.id)}
               onClose={() => setViewMealId(null)}
-              onClosed={() => {
-                const next = afterSheet.current;
-                afterSheet.current = null;
-                next?.();
-              }}
+              onClosed={runAfterSheet}
               edit={viewEditState}
               onEdit={
                 viewPhotoBusy

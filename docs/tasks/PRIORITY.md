@@ -57,7 +57,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | 14 | [MFX-2](MFX-1/MFX-2.md) | Today: one workout card, chips open Workout / Meals, title aligned | M | sonnet | Blocker | — | `TodayTab`, `today/*`, `nextUp.ts` | The home screen shows a finished workout twice. Unblocks MFX-2-1. | done (#658) |
-| 15 | [MFX-5](MFX-1/MFX-5.md) | Diet: edit and photo on any logged meal; meals collapse on return | M | sonnet | Needed | — | `DietTab`, `LoggedMealSheet` | Logging is the core loop. Unblocks MFX-2-1. | todo |
+| 15 | [MFX-5](MFX-1/MFX-5.md) | Diet: edit and photo on any logged meal; meals collapse on return | M | sonnet | Needed | — | `DietTab`, `LoggedMealSheet` | Logging is the core loop. Unblocks MFX-2-1. | done (#659) |
 | 16 | [MFX-2-1a](MFX-2/MFX-2-1.md) | Every meal card shows the planned time, never 12:00 am | M | sonnet | Blocker | P14, P15 | `DietTab`, `TodayTab`, meal sheets, `mealTime.ts` | Every meal reads 12:00 am. Obvious to every tester. | todo |
 | 17 | [MFX-2-1b](MFX-2/MFX-2-1.md) | Due / Overdue follow the planned time; window = planned time + confirmation hours | M | sonnet | Blocker | P16 | `nextUp.ts`, `core/timezone`, API `assignment-schedule`, `meal-times-update` | Every unlogged meal turns Overdue after 6 am, which also feeds trainer attention. D-MFX2-3 confirmed by Firoz on 1 Dec 2026. | todo |
 | 18 | [MFX-7](MFX-1/MFX-7.md) | Sync page: one row per check-in action, no raw server errors | M | sonnet | Needed | P10 | `sync/engine`, `outboxCopy`, `SyncStatusScreen` | Raw error text breaks a product rule; duplicate rows look like data loss. | todo |
