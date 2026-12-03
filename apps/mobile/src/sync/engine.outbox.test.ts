@@ -712,7 +712,18 @@ describe("one outbox row per check-in action (D-MFX1-14)", () => {
     const store = createMemorySyncStore();
     const server = fakeServer();
     let lose = true;
+    // The record's server version: starts at 1, each applied draft bumps it.
+    let serverVersion = 1;
     const engine = engineFor(store, async (body) => {
+      for (const m of body.mutations) {
+        if (server.rows.has(m.mutationId)) continue;
+        if (m.expectedServerVersion !== serverVersion) {
+          throw new Error(
+            `version conflict: expected ${String(m.expectedServerVersion)}, server at ${serverVersion}`,
+          );
+        }
+        serverVersion += 1;
+      }
       const response = await server.push(body);
       if (lose) throw new TypeError("Network request failed");
       return response;
@@ -736,6 +747,23 @@ describe("one outbox row per check-in action (D-MFX1-14)", () => {
       body: { n: 2 },
     });
     expect(await store.listOutbox()).toHaveLength(0);
+  });
+
+  it("A in flight and failing, then saves B and C: exactly one row holding C", async () => {
+    const store = createMemorySyncStore();
+    const engine = engineFor(store, fakeServer().push);
+    const a = await draft(engine, 1);
+    // A is in flight; B arrives and finds it busy, so B is its own row.
+    await store.patchOutbox(a.mutationId, { status: "in_flight" });
+    await draft(engine, 2, 2);
+    expect(await store.listOutbox()).toHaveLength(2);
+    // A's request fails: the row goes back to waiting after an attempt.
+    await store.patchOutbox(a.mutationId, { status: "pending", attempts: 1 });
+    await draft(engine, 3, 3);
+    const rows = await store.listOutbox();
+    expect(rows).toHaveLength(1);
+    expect(JSON.parse(rows[0]!.payloadJson).body).toEqual({ n: 3 });
+    expect(rows[0]).toMatchObject({ status: "pending", expectedServerVersion: 3 });
   });
 
   it("a save that joins between the drain's snapshot and the in-flight mark is the one sent", async () => {

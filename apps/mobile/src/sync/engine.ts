@@ -896,36 +896,43 @@ export function createSyncEngine(
           const rows = await store.listOutbox();
           // A row being sent right now is left alone; anything else is the
           // same logical action, so it takes the new content and goes again.
-          const same = rows.find(
+          // Join the NEWEST such row and drop older siblings (a save that
+          // ran while an earlier one was in flight can have left several).
+          const matches = rows.filter(
             (row) =>
               row.recordId === input.recordId &&
               row.operation === input.operation &&
               row.status !== "in_flight",
           );
+          const same = matches[matches.length - 1];
           if (!same) return null;
           const unchanged =
             same.payloadJson === input.payloadJson &&
             same.expectedServerVersion === input.expectedServerVersion;
+          const siblings = matches.slice(0, -1);
           if (unchanged || same.attempts === 0) {
             // An identical retry (or a row never sent) keeps its id and key.
-            await store.patchOutbox(same.mutationId, {
-              status: "pending",
-              lastError: null,
-              lastErrorCode: null,
-              lastErrorReason: null,
-              keptAt: null,
-              expectedServerVersion: input.expectedServerVersion,
-              clientOccurredAt: input.clientOccurredAt,
-              payloadJson: input.payloadJson,
+            return store.transaction(async () => {
+              for (const old of siblings) await store.removeOutbox(old.mutationId);
+              await store.patchOutbox(same.mutationId, {
+                status: "pending",
+                lastError: null,
+                lastErrorCode: null,
+                lastErrorReason: null,
+                keptAt: null,
+                expectedServerVersion: input.expectedServerVersion,
+                clientOccurredAt: input.clientOccurredAt,
+                payloadJson: input.payloadJson,
+              });
+              return store.getOutbox(same.mutationId);
             });
-            return store.getOutbox(same.mutationId);
           }
           // New content after an attempt: the server replays an applied
           // mutation by its id (whatever the payload), so the old answer
           // would swallow this content. Replace the row with a new id and
           // key; the check-in still has one row.
           return store.transaction(async () => {
-            await store.removeOutbox(same.mutationId);
+            for (const old of matches) await store.removeOutbox(old.mutationId);
             return store.enqueueOutbox({
               mutationId: createId(),
               idempotencyKey: createId(),
