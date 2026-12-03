@@ -408,6 +408,7 @@ export async function planMealAssignments(
       localDate: placement.localDate,
       timeZone: input.timeZone,
       confirmationWindowHours: input.confirmationWindowHours,
+      localTime: placement.meal.localTime,
     });
     const photoRequired = resolveMealPhotoRequired({
       photoRequirement: input.photoRequirement,
@@ -651,7 +652,7 @@ async function loadActiveWorkoutHours(
   return rows[0]?.hours ?? null;
 }
 
-async function loadActiveNutrition(
+export async function loadActiveNutrition(
   db: Db,
   relationshipId: string,
 ): Promise<{
@@ -907,6 +908,15 @@ export async function replenishRelationship(
   };
 }
 
+export function prescriptionLocalTime(mealPrescriptionJson: string): string | null {
+  try {
+    const parsed = JSON.parse(mealPrescriptionJson) as { localTime?: unknown };
+    return typeof parsed.localTime === "string" ? parsed.localTime : null;
+  } catch {
+    return null;
+  }
+}
+
 function prescriptionPhotoRequired(mealPrescriptionJson: string): boolean {
   try {
     const parsed = JSON.parse(mealPrescriptionJson) as { photoRequired?: unknown };
@@ -1002,6 +1012,7 @@ async function planScheduleRetiming(
         localDate: row.localDate,
         timeZone: input.timeZone,
         confirmationWindowHours: nutrition.confirmationWindowHours,
+        localTime: prescriptionLocalTime(row.mealPrescriptionJson),
       });
       const photoRequired = resolveMealPhotoRequired({
         photoRequirement: nutrition.photoRequirement,

@@ -1505,8 +1505,9 @@ describe("coaching configuration", () => {
       48 * 60 * 60 * 1000,
     );
     const tomorrowMeal = mealById.get(mealsBefore[1]!.id)!;
+    // D-MFX2-3: the window closes N hours after the planned 08:00 meal.
     expect(Date.parse(tomorrowMeal.windowEndsAt) - Date.parse(tomorrowMeal.windowStartsAt)).toBe(
-      12 * 60 * 60 * 1000,
+      (8 + 12) * 60 * 60 * 1000,
     );
     expect(tomorrowMeal.photoRequired).toBe(true);
     expect(loggedMeal.photoRequired).toBe(false);
@@ -1792,7 +1793,7 @@ describe("coaching configuration", () => {
       });
       expect(meals[0]).toMatchObject({
         localDate: "2026-11-10",
-        windowEndsAt: plusHours(istMidnight("2026-11-10"), 6),
+        windowEndsAt: plusHours(istMidnight("2026-11-10"), 8 + 6),
         photoRequired: false,
       });
       // From tomorrow, v2's targets.
@@ -1805,7 +1806,7 @@ describe("coaching configuration", () => {
         });
         expect(meals[index]).toMatchObject({
           localDate,
-          windowEndsAt: plusHours(istMidnight(localDate), 12),
+          windowEndsAt: plusHours(istMidnight(localDate), 8 + 12),
           photoRequired: true,
         });
       }

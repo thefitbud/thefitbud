@@ -92,17 +92,41 @@ export function workoutWindowForLocalDate(input: {
   });
 }
 
-/** Meal confirmation window: local midnight → +confirmationWindowHours. */
+/**
+ * Meal logging window (D-MFX2-3). It opens at local midnight so a meal can be
+ * logged early. It closes `confirmationWindowHours` after the planned meal
+ * time (`localTime`, trainee-local `HH:mm`); with no usable `localTime` it
+ * keeps the old midnight → +N hours window.
+ */
 export function mealWindowForLocalDate(input: {
   localDate: string;
   timeZone: string;
   confirmationWindowHours: number;
+  localTime?: string | null;
 }): { windowStartsAt: string; windowEndsAt: string } {
-  return confirmationWindowForLocalDate({
+  const window = confirmationWindowForLocalDate({
     localDate: input.localDate,
     timeZone: input.timeZone,
     windowHours: input.confirmationWindowHours,
   });
+  const match = /^(\d{1,2}):(\d{2})$/.exec(input.localTime?.trim() ?? "");
+  if (!match) return window;
+  const hour = Number(match[1]);
+  const minute = Number(match[2]);
+  if (hour > 23 || minute > 59) return window;
+  const plannedAt = localDateTimeToUtcIso(
+    input.localDate,
+    input.timeZone,
+    hour,
+    minute,
+    0,
+  );
+  return {
+    windowStartsAt: window.windowStartsAt,
+    windowEndsAt: new Date(
+      Date.parse(plannedAt) + input.confirmationWindowHours * 60 * 60 * 1000,
+    ).toISOString(),
+  };
 }
 
 /** Check-in due window: local midnight of due date → +dueWindowHours. */

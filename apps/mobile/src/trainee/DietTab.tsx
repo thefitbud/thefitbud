@@ -815,6 +815,7 @@ function DietTabBody({
       meals: assignments,
       workout: null,
       checkin: null,
+      timeZone,
     });
     // A meal whose window has not opened yet offers no log (Z12-41 hand-off):
     // it stays a planned row until it opens.
@@ -822,7 +823,7 @@ function DietTabBody({
       return hero.meal.id;
     }
     return null;
-  }, [assignments, isFuture]);
+  }, [assignments, isFuture, timeZone]);
 
   /** The most recently logged meal of the day carries the Edit actions (TR-07m4). */
   const latestLoggedId = useMemo(() => {

@@ -1,6 +1,6 @@
 import { and, eq, gte } from "drizzle-orm";
 import { mealPrescriptionSchema } from "@fitbud/contracts";
-import { formatLocalDate } from "@fitbud/core";
+import { formatLocalDate, mealWindowForLocalDate } from "@fitbud/core";
 import type { Db } from "../db/client.js";
 import {
   coachingRelationships,
@@ -13,6 +13,7 @@ import {
   storeInboxNotification,
   type TrainerPushConfig,
 } from "./inbox-notify.js";
+import { loadActiveNutrition } from "./assignment-schedule.js";
 import { listMergedMealTimeSlots } from "./meal-time-slots.js";
 
 const TRAINER_MEAL_TIMES_MERGE_MS = 15 * 60 * 1000;
@@ -91,6 +92,7 @@ export async function recomputeMealAssignmentTimes(
     merged.slots.map((slot) => [slot.slotKey, slot.overrideTime ?? slot.planTime]),
   );
   if (timeBySlot.size === 0) return 0;
+  const nutrition = await loadActiveNutrition(db, input.relationshipId);
 
   const assignments = await db
     .select()
@@ -119,7 +121,21 @@ export async function recomputeMealAssignmentTimes(
 
     const raw = readPrescription(assignment.mealPrescriptionJson);
     if (!raw) continue;
-    if (raw.localTime === overrideTime) continue;
+    // D-MFX2-3: the window ends N hours after the planned time, so a row
+    // whose time already matches may still carry the old midnight-based end.
+    const window = nutrition
+      ? mealWindowForLocalDate({
+          localDate: assignment.localDate,
+          timeZone,
+          confirmationWindowHours: nutrition.confirmationWindowHours,
+          localTime: overrideTime,
+        })
+      : null;
+    const windowChanged =
+      window !== null &&
+      (window.windowStartsAt !== assignment.windowStartsAt ||
+        window.windowEndsAt !== assignment.windowEndsAt);
+    if (raw.localTime === overrideTime && !windowChanged) continue;
 
     const nextJson = JSON.stringify({
       ...raw,
@@ -129,6 +145,12 @@ export async function recomputeMealAssignmentTimes(
       .update(mealAssignments)
       .set({
         mealPrescriptionJson: nextJson,
+        ...(window
+          ? {
+              windowStartsAt: window.windowStartsAt,
+              windowEndsAt: window.windowEndsAt,
+            }
+          : {}),
         updatedAt: input.now,
       })
       .where(eq(mealAssignments.id, assignment.id));
