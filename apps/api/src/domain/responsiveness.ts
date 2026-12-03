@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray } from "drizzle-orm";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import type {
   ResponsivenessCategoryCounts,
   ResponsivenessLabel,
@@ -465,57 +465,52 @@ export async function deriveReengagementCandidates(
   const active = input.relationships.filter((r) => r.status === "active");
   if (active.length === 0) return [];
 
-  const traineeIds = active.map((r) => r.traineeUserId);
-  const profiles = await db
-    .select()
-    .from(traineeProfiles)
-    .where(inArray(traineeProfiles.userId, traineeIds));
-  const nameByUser = new Map(profiles.map((p) => [p.userId, p.displayName]));
-
-  const identities = await db
-    .select({
-      userId: userIdentities.userId,
-      mobileE164: userIdentities.mobileE164,
-    })
-    .from(userIdentities)
-    .where(inArray(userIdentities.userId, traineeIds));
-  const phoneByUser = new Map(
-    identities.map((row) => [row.userId, row.mobileE164]),
-  );
-
   const since48h = new Date(
     Date.parse(input.nowIso) - 2 * 86_400_000,
   ).toISOString();
+
+  // TWL-2: one statement for every active client's profile name, sign-in mobile,
+  // "any log in the last 48 h" flag and 48 h reminder count (was 2 + 2 per client).
+  // Scoped by the trainer ids of the relationships passed in (not by an id list,
+  // so D1's bound-parameter limit never applies); rows are then matched back to
+  // exactly those relationships, so only the caller's own clients are read.
+  const trainerIds = [...new Set(active.map((r) => r.trainerUserId))];
+  const rows = await db
+    .select({
+      relationshipId: coachingRelationships.id,
+      displayName: traineeProfiles.displayName,
+      mobileE164: userIdentities.mobileE164,
+      hasRecentLog: sql<number>`exists (select 1 from ${mealCompliance} where ${mealCompliance.coachingRelationshipId} = ${coachingRelationships.id} and ${mealCompliance.loggedAt} >= ${since48h})`,
+      recentReminderCount: sql<number>`(select count(*) from ${notifications} where ${notifications.coachingRelationshipId} = ${coachingRelationships.id} and ${notifications.createdAt} >= ${since48h})`,
+    })
+    .from(coachingRelationships)
+    .leftJoin(
+      traineeProfiles,
+      eq(traineeProfiles.userId, coachingRelationships.traineeUserId),
+    )
+    .leftJoin(
+      userIdentities,
+      eq(userIdentities.userId, coachingRelationships.traineeUserId),
+    )
+    .where(
+      and(
+        inArray(coachingRelationships.trainerUserId, trainerIds),
+        eq(coachingRelationships.status, "active"),
+      ),
+    );
+  const facts = new Map(rows.map((row) => [row.relationshipId, row]));
+
   const items = [];
   for (const rel of active) {
-    const recentLog = await db
-      .select({ id: mealCompliance.id })
-      .from(mealCompliance)
-      .where(
-        and(
-          eq(mealCompliance.coachingRelationshipId, rel.id),
-          gte(mealCompliance.loggedAt, since48h),
-        ),
-      )
-      .limit(1);
-    if (recentLog[0]) continue;
-
-    const recentReminders = await db
-      .select()
-      .from(notifications)
-      .where(
-        and(
-          eq(notifications.coachingRelationshipId, rel.id),
-          gte(notifications.createdAt, since48h),
-        ),
-      )
-      .limit(10);
-    if (recentReminders.length < 3) continue;
+    const fact = facts.get(rel.id);
+    if (!fact) continue;
+    if (Number(fact.hasRecentLog) > 0) continue;
+    if (Number(fact.recentReminderCount) < 3) continue;
 
     // Z9-18: the trainer-set phone and name first; the draft goes to that phone.
     const clientWhatsappE164 = resolveClientWhatsappE164(
       rel,
-      phoneByUser.get(rel.traineeUserId),
+      fact.mobileE164,
     );
     const waMeUrl = clientWhatsappE164
       ? whatsappHref({
@@ -527,7 +522,7 @@ export async function deriveReengagementCandidates(
     items.push({
       relationshipId: rel.id,
       traineeDisplayName:
-        resolveClientDisplayName(rel, nameByUser.get(rel.traineeUserId)) ??
+        resolveClientDisplayName(rel, fact.displayName) ??
         "Client",
       waMeUrl,
       clientWhatsappE164,
