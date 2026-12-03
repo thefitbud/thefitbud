@@ -98,8 +98,10 @@ const useStyles = createThemedStyles((t) => ({
   titles: {
     flex: 1,
   },
+  // No ad-hoc offset: "Today" uses the largeTitle metrics and the block is
+  // centred against the 44 pt buttons (D-MFX1-5).
   title: {
-    marginTop: 2,
+    marginTop: 0,
   },
   iconBtn: {
     alignItems: "center",

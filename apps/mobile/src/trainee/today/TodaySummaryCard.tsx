@@ -32,6 +32,10 @@ export type TodaySummaryProps = {
   steps: StepsChipState;
   /** Opens the steps setup screen from the Steps chip. */
   onOpenSteps?: () => void;
+  /** Workout chip opens the Workout tab (a rest day too, D-MFX1-3). */
+  onOpenWorkout?: () => void;
+  /** Meals chip opens the Diet tab. */
+  onOpenMeals?: () => void;
   /** The day failed to load: the Workout chip must not claim a rest day. */
   workoutUnknown?: boolean;
 };
@@ -374,6 +378,7 @@ export function TodaySummaryCard(props: TodaySummaryProps) {
               ? null
               : fillFraction(props.workoutDone, props.workoutTotal)
           }
+          onPress={workoutUnknown ? undefined : props.onOpenWorkout}
         />
         <Chip
           icon={<Utensils {...icon} />}
@@ -382,6 +387,7 @@ export function TodaySummaryCard(props: TodaySummaryProps) {
           accessibilityLabel={`Meals ${props.mealsDone} of ${props.mealsTotal}${mealsDone ? ", done" : ""}`}
           variant={mealsDone ? "done" : "default"}
           fraction={fillFraction(props.mealsDone, props.mealsTotal)}
+          onPress={props.onOpenMeals}
         />
         <Chip
           icon={<Footprints {...icon} />}

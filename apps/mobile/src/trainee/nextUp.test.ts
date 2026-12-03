@@ -121,6 +121,31 @@ describe("nextUp", () => {
     expect(hero?.kind).toBe("workout");
   });
 
+  it("treats a completed execution as done while the assignment status lags", () => {
+    const lagging = {
+      ...workout("assigned"),
+      execution: { status: "completed" },
+    } as unknown as WorkoutAssignment;
+    const now = new Date("2026-10-18T10:00:00.000Z");
+    expect(
+      nextUp({
+        meals: [meal({ id: "m1", status: "confirmed" })],
+        workout: lagging,
+        checkin: null,
+        now,
+      }),
+    ).toBeNull();
+    // A due check-in may still show beside the Done card.
+    expect(
+      nextUp({
+        meals: [meal({ id: "m1", status: "confirmed" })],
+        workout: lagging,
+        checkin: checkin("due"),
+        now,
+      })?.kind,
+    ).toBe("checkin");
+  });
+
   it("falls back to due check-in", () => {
     const hero = nextUp({
       meals: [meal({ id: "m1", status: "confirmed" })],
