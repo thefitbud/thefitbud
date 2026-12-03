@@ -467,6 +467,30 @@ describe("Today v3 done and rest states", () => {
     expect(view.container.textContent).not.toMatch(/%|\bleft\b/);
   });
 
+  it("lagging assignment status with a completed execution: Done card, no Start workout, due check-in still shows (MFX-2)", async () => {
+    workouts = [
+      workoutAssignmentSchema.parse({
+        ...completedWorkout,
+        status: "assigned",
+      }),
+    ];
+    checkinItems = [
+      {
+        id: "00000000-0000-4000-8000-0000000b0003",
+        localDate: TODAY,
+        status: "due",
+        review: null,
+      },
+    ];
+    renderToday(TODAY, { onViewSummary: () => undefined });
+    await screen.findByText("Weekly check-in");
+    expect(screen.getByLabelText("Start check-in")).toBeTruthy();
+    expect(screen.getByText("Lower body B")).toBeTruthy();
+    expect(screen.getByLabelText("View summary")).toBeTruthy();
+    expect(screen.queryByLabelText("Start workout")).toBeNull();
+    expect(screen.queryByText("Start workout")).toBeNull();
+  });
+
   it("partly done day: chips not yet complete carry no done state", async () => {
     workouts = [completedWorkout];
     meals = [
