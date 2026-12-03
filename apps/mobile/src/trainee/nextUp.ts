@@ -3,6 +3,8 @@ import type {
   MealAssignment,
   WorkoutAssignment,
 } from "@fitbud/contracts";
+import { isWorkoutDone } from "./workoutHeroState";
+
 export type NextUpHero =
   | { kind: "meal"; meal: MealAssignment; reason: "overdue" | "window" }
   | { kind: "workout"; workout: WorkoutAssignment }
@@ -19,8 +21,13 @@ function isLoggedMealStatus(status: MealAssignment["status"]): boolean {
   );
 }
 
-function isDoneWorkout(status: WorkoutAssignment["status"]): boolean {
-  return status === "completed" || status === "skipped" || status === "missed";
+/** Done by assignment or execution (D-MFX1-4), or skipped / missed. */
+function isDoneWorkout(workout: WorkoutAssignment): boolean {
+  return (
+    isWorkoutDone(workout) ||
+    workout.status === "skipped" ||
+    workout.status === "missed"
+  );
 }
 
 /** Minutes until window start (negative = already started). */
@@ -84,7 +91,7 @@ export function nextUp(input: {
     return { kind: "meal", meal: overdueMeals[0], reason: "overdue" };
   }
 
-  if (input.workout && !isDoneWorkout(input.workout.status)) {
+  if (input.workout && !isDoneWorkout(input.workout)) {
     return { kind: "workout", workout: input.workout };
   }
 

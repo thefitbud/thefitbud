@@ -1324,6 +1324,7 @@ export function TraineeShell({
                 setTab("workout");
               }}
               onOpenDiet={() => setTab("diet")}
+              onOpenWorkoutTab={() => setTab("workout")}
               onOpenCheckin={setActiveCheckin}
               onRefreshPlan={() => {
                 void refreshSession();

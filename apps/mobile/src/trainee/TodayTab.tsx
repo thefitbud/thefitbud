@@ -315,6 +315,8 @@ type TodayTabProps = {
   onSelectDate: (localDate: string) => void;
   onStartWorkout: () => void;
   onOpenDiet: () => void;
+  /** Workout chip: switch to the Workout tab for the visible day. */
+  onOpenWorkoutTab?: () => void;
   onOpenCheckin: (checkin: Checkin) => void;
   onRefreshPlan: () => void;
   onOpenOverlay: TraineeOverlayOpener;
@@ -345,6 +347,7 @@ function TodayTabInner({
   onSelectDate,
   onStartWorkout,
   onOpenDiet,
+  onOpenWorkoutTab,
   onOpenCheckin,
   onRefreshPlan,
   onOpenOverlay,
@@ -708,6 +711,8 @@ function TodayTabInner({
     // is then carried by the Meals list. A due check-in still shows.
     const next = nextUp({ meals, workout, checkin });
     const workoutCardLeads = !workout || isWorkoutDone(workout);
+    // A done workout never leads as Start / Continue (D-MFX1-4).
+    if (next?.kind === "workout" && isWorkoutDone(next.workout)) return null;
     return next && next.kind === "meal" && workoutCardLeads ? null : next;
   }, [checkin, isToday, meals, today, workout]);
 
@@ -1025,6 +1030,8 @@ function TodayTabInner({
             // a day with nothing cached does not.
             workoutUnknown={bundle === undefined}
             onOpenSteps={() => onOpenOverlay({ screen: "steps_settings" })}
+            onOpenWorkout={onOpenWorkoutTab}
+            onOpenMeals={onOpenDiet}
           />
         ) : null}
 
