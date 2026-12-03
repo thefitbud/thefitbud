@@ -4,6 +4,7 @@ import type {
   MealAssignment,
   WorkoutAssignment,
 } from "@fitbud/contracts";
+import { mealTimeLabel } from "../trainee/today/mealTime";
 import {
   formatCivilDate,
   formatClockTime,
@@ -223,7 +224,6 @@ function workoutPlanned(
 function mealPlanned(
   meal: MealAssignment | null,
   mealKcal: number | null = null,
-  timeZone?: string,
 ): {
   sourceName: string | null;
   plannedClock: string | null;
@@ -234,7 +234,7 @@ function mealPlanned(
   }
   return {
     sourceName: meal.mealName,
-    plannedClock: formatClockTime(meal.windowStartsAt, timeZone) || null,
+    plannedClock: mealTimeLabel(meal),
     mealKcal,
   };
 }
@@ -265,7 +265,6 @@ export function buildReviewSheetCardModel(input: {
   const mealBits = mealPlanned(
     input.meal ?? null,
     input.mealKcal ?? null,
-    input.timeZone,
   );
   const sourceName =
     workoutBits.sourceName ??

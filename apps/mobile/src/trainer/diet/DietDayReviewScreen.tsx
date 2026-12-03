@@ -410,7 +410,7 @@ export function DietDayReviewScreen({
             >
               <View style={{ flex: 1 }}>
                 <Text style={styles.mealTitle}>
-                  {`${meal.mealName} · ${mealTimeLabel(meal, clientZone)}`}
+                  {[meal.mealName, mealTimeLabel(meal)].filter(Boolean).join(" · ")}
                 </Text>
                 <Text style={styles.mealFood} numberOfLines={2}>
                   {food}
