@@ -32,19 +32,27 @@ type Opts = {
   editableUntil?: string | null;
   canRemove?: boolean;
   lastEditedByRole?: "trainee" | "coach" | null;
+  id?: string;
+  entryId?: string;
+  name?: string;
+  loggedAgoMs?: number;
 };
 
 function meal(opts: Opts = {}): MealAssignment {
   const now = Date.now();
   const iso = (ms: number) => new Date(ms).toISOString();
   const outcome = opts.outcome ?? "confirmed";
+  const mealId = opts.id ?? MEAL_ID;
+  const entryId = opts.entryId ?? ENTRY_ID;
+  const name = opts.name ?? "Lunch";
+  const loggedAgo = opts.loggedAgoMs ?? 60_000;
   return mealAssignmentSchema.parse({
-    id: MEAL_ID,
+    id: mealId,
     coachingRelationshipId: REL,
     planId: "3c1e4f2a-5b6d-4e7f-8a9b-0c1d2e3f4a5b",
     planVersionId: "4d2f5a3b-6c7e-4f80-9bac-1d2e3f4a5b6c",
     mealPrescriptionId: "5e306b4c-7d8f-4091-8cbd-2e3f4a5b6c7d",
-    mealName: "Lunch",
+    mealName: name,
     localDate: DATE,
     windowStartsAt: iso(now - 30 * 60_000),
     windowEndsAt: iso(now + 30 * 60_000),
@@ -54,7 +62,7 @@ function meal(opts: Opts = {}): MealAssignment {
     prescription: {
       id: "5e306b4c-7d8f-4091-8cbd-2e3f4a5b6c7d",
       order: 1,
-      name: "Lunch",
+      name,
       localTime: "13:00",
       scheduleHint: null,
       instructions: null,
@@ -62,14 +70,14 @@ function meal(opts: Opts = {}): MealAssignment {
       items: [],
     },
     compliance: {
-      id: ENTRY_ID,
-      assignmentId: MEAL_ID,
+      id: entryId,
+      assignmentId: mealId,
       coachingRelationshipId: REL,
       planVersionId: "4d2f5a3b-6c7e-4f80-9bac-1d2e3f4a5b6c",
       traineeUserId: USER,
       outcome,
       recordVersion: 3,
-      loggedAt: iso(now - 60_000),
+      loggedAt: iso(now - loggedAgo),
       deviationKind: opts.deviationKind ?? null,
       notes: null,
       photoRequired: false,
@@ -140,6 +148,7 @@ vi.mock("../providers/ConfigProvider", async () => {
 });
 
 const { DietTab } = await import("./DietTab");
+const { Platform } = await import("react-native");
 const { resetMealPhotoJobsForTests } = await import("./food/mealPhotoJobs");
 const { resetMealSavedNotice } = await import("./food/mealSavedNotice");
 const { resetDeviceStorageForTests } = await import("../sync/storage");
@@ -158,8 +167,8 @@ const relationship = coachingRelationshipSchema.parse({
   trainerDisplayName: "Rahul Verma",
 });
 
-function renderDiet() {
-  return render(
+function dietEl(active = true) {
+  return (
     <DietTab
       relationship={relationship}
       selectedDate={DATE}
@@ -167,8 +176,13 @@ function renderDiet() {
       onOpenOverlay={(overlay) => {
         overlayCalls.opened.push(overlay);
       }}
-    />,
+      active={active}
+    />
   );
+}
+
+function renderDiet() {
+  return render(dietEl());
 }
 
 async function outbox() {
@@ -361,5 +375,55 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
     // The server said the 24 hours had passed: the row is refused, not applied.
     await syncEngine.store.updateOutboxStatus(row!.mutationId, "rejected");
     await waitFor(() => expect(screen.queryByTestId("meal-edited-tag")).toBeNull());
+  });
+
+  describe("MFX-5 any editable meal, collapse on return (D-MFX1-9)", () => {
+    const EARLIER = "c3333333-3333-4333-8333-333333333333";
+    const EARLIER_ENTRY = "f6666666-6666-4666-8666-666666666666";
+    function twoMeals() {
+      server.items = [
+        meal({ id: EARLIER, entryId: EARLIER_ENTRY, name: "Breakfast", loggedAgoMs: 3_600_000 }),
+        meal({ name: "Lunch", loggedAgoMs: 60_000 }),
+      ];
+    }
+
+    it("opening the earlier meal shows Edit and Add photo, and Edit opens the editor", async () => {
+      twoMeals();
+      renderDiet();
+      fireEvent.click(await screen.findByRole("button", { name: "Breakfast, logged" }));
+      expect(await screen.findByTestId("logged-meal-add-photo")).toBeTruthy();
+      fireEvent.click(await screen.findByTestId("logged-meal-edit"));
+      expect(await screen.findByText("Change this log")).toBeTruthy();
+    });
+
+    it("on iOS, Edit still opens the editor when the sheet never reports onClosed", async () => {
+      const original = Platform.OS;
+      Object.defineProperty(Platform, "OS", { configurable: true, value: "ios" });
+      try {
+        twoMeals();
+        renderDiet();
+        fireEvent.click(await screen.findByRole("button", { name: "Breakfast, logged" }));
+        fireEvent.click(await screen.findByTestId("logged-meal-edit"));
+        expect(await screen.findByText("Change this log", undefined, { timeout: 3000 })).toBeTruthy();
+      } finally {
+        Object.defineProperty(Platform, "OS", { configurable: true, value: original });
+      }
+    });
+
+    it("the just-logged meal shows inline actions; after leaving and returning nothing is expanded", async () => {
+      twoMeals();
+      const view = renderDiet();
+      expect(await screen.findByTestId("meal-edit-actions")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Breakfast, logged" }));
+      expect(await screen.findByTestId("logged-meal-edit")).toBeTruthy();
+      view.rerender(dietEl(false));
+      await waitFor(() => expect(screen.queryByTestId("logged-meal-edit")).toBeNull());
+      view.rerender(dietEl(true));
+      await waitFor(() => expect(screen.getByText("2 of 2 logged")).toBeTruthy());
+      expect(screen.queryByTestId("meal-edit-actions")).toBeNull();
+      expect(screen.queryByTestId("logged-meal-edit")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Lunch, logged" }));
+      expect(await screen.findByTestId("logged-meal-edit")).toBeTruthy();
+    });
   });
 });
