@@ -708,6 +708,63 @@ describe("one outbox row per check-in action (D-MFX1-14)", () => {
     expect(row!.idempotencyKey).toBe(first.idempotencyKey);
   });
 
+  it("an applied draft whose answer was lost does not swallow a changed draft", async () => {
+    const store = createMemorySyncStore();
+    const server = fakeServer();
+    let lose = true;
+    const engine = engineFor(store, async (body) => {
+      const response = await server.push(body);
+      if (lose) throw new TypeError("Network request failed");
+      return response;
+    });
+    const first = await draft(engine, 1);
+    await engine.pushPending().catch(() => undefined);
+    // The server applied draft A, the phone never heard.
+    expect(server.rows.has(first.mutationId)).toBe(true);
+    const [waiting] = await store.listOutbox();
+    expect(waiting).toMatchObject({ status: "pending", attempts: 1 });
+
+    lose = false;
+    const second = await draft(engine, 2, 2);
+    expect(second.mutationId).not.toBe(first.mutationId);
+    expect(second.idempotencyKey).not.toBe(first.idempotencyKey);
+    expect(await store.listOutbox()).toHaveLength(1);
+
+    const results = await engine.pushPending();
+    expect(results.map((r) => r.status)).toEqual(["applied"]);
+    expect(server.rows.get(second.mutationId)!.payload).toMatchObject({
+      body: { n: 2 },
+    });
+    expect(await store.listOutbox()).toHaveLength(0);
+  });
+
+  it("a save that joins between the drain's snapshot and the in-flight mark is the one sent", async () => {
+    const inner = createMemorySyncStore();
+    const server = fakeServer();
+    const holder: { engine?: SyncEngine } = {};
+    let joined = false;
+    const store: TraineeSyncStore = {
+      ...inner,
+      async listPendingOutbox() {
+        const rows = await inner.listPendingOutbox();
+        if (!joined && rows.length > 0) {
+          joined = true;
+          await draft(holder.engine!, 2, 1);
+        }
+        return rows;
+      },
+    };
+    const engine = engineFor(store, server.push);
+    holder.engine = engine;
+    const first = await draft(engine, 1);
+    await engine.pushPending();
+    const sent = server.requests.flat();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.payload).toMatchObject({ body: { n: 2 } });
+    expect(sent[0]!.mutationId).toBe(first.mutationId);
+    expect(await inner.listOutbox()).toHaveLength(0);
+  });
+
   it("a row being sent is left alone and a different action or record is its own row", async () => {
     const store = createMemorySyncStore();
     const engine = engineFor(store, fakeServer().push);
