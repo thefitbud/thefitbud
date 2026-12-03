@@ -208,7 +208,7 @@ async function reachCoaching(db: Db, timeZone = "Asia/Kolkata") {
     expectedVersion: 0,
     goalShort: "Strength",
     workout: { sessionsPerWeek: 2, completionWindowHours: 24 },
-    nutrition: { mealsPerDay: 1, confirmationWindowHours: 24, photoRequirement: "none" },
+    nutrition: { mealsPerDay: 1, confirmationWindowHours: 12, photoRequirement: "none" },
     checkin: { cadence: "weekly", dueWindowHours: 48 },
     tracking: {
       requireBodyWeight: false,

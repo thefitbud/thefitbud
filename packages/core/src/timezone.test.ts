@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { formatLocalDate, localDateTimeToUtcIso } from "./timezone.js";
+import {
+  formatLocalDate,
+  localDateTimeToUtcIso,
+  mealWindowForLocalDate,
+} from "./timezone.js";
 import { greetingFor } from "./greeting.js";
 import { formatClockTime, formatWindow } from "./format.js";
 import { localTimeHhMm } from "./reminder.js";
@@ -288,6 +292,31 @@ describe("the user-visible strings, on an engine modelled on Firoz's iPhone", ()
       );
     } finally {
       restore();
+    }
+  });
+});
+
+describe("mealWindowForLocalDate (D-MFX2-3)", () => {
+  it("opens at local midnight and closes N hours after the planned time", () => {
+    const w = mealWindowForLocalDate({
+      localDate: "2026-11-10",
+      timeZone: "Asia/Kolkata",
+      confirmationWindowHours: 6,
+      localTime: "13:30",
+    });
+    expect(w.windowStartsAt).toBe("2026-11-09T18:30:00.000Z");
+    expect(w.windowEndsAt).toBe("2026-11-10T14:00:00.000Z");
+  });
+
+  it("keeps midnight + N hours with a missing or unreadable time", () => {
+    for (const localTime of [undefined, null, "", "25:00", "noon"]) {
+      const w = mealWindowForLocalDate({
+        localDate: "2026-11-10",
+        timeZone: "Asia/Kolkata",
+        confirmationWindowHours: 6,
+        localTime,
+      });
+      expect(w.windowEndsAt).toBe("2026-11-10T00:30:00.000Z");
     }
   });
 });

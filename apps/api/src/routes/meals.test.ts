@@ -583,8 +583,11 @@ describe("meal assignment and compliance", () => {
 
   describe("log-time bounds (EC1 rule 2)", () => {
     async function setup(suffix: string) {
+      // D-MFX2-3: the window closes N hours after the planned time. 16 h after
+      // the 08:00 breakfast is the next local midnight, which these cases need.
       const plan = await reachEffectiveMealPlan(suffix, {
         content: threeMealContent(),
+        confirmationWindowHours: 16,
       });
       const listed = await app.request(
         `/meals/relationships/${plan.relationshipId}/assignments?fromDate=${plan.today}&toDate=${plan.toDate}`,

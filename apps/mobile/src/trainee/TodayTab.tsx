@@ -710,12 +710,12 @@ function TodayTabInner({
     }
     // Done and rest cards lead the day (frames 04 done / rest); the meal
     // is then carried by the Meals list. A due check-in still shows.
-    const next = nextUp({ meals, workout, checkin });
+    const next = nextUp({ meals, workout, checkin, timeZone });
     const workoutCardLeads = !workout || isWorkoutDone(workout);
     // A done workout never leads as Start / Continue (D-MFX1-4).
     if (next?.kind === "workout" && isWorkoutDone(next.workout)) return null;
     return next && next.kind === "meal" && workoutCardLeads ? null : next;
-  }, [checkin, isToday, meals, today, workout]);
+  }, [checkin, isToday, meals, timeZone, today, workout]);
 
   // Continue or Start from the one hero state Workout reads too (Z12-44
   // review): a session the list's status has not caught up with (the
@@ -1106,7 +1106,7 @@ function TodayTabInner({
         ) : null}
 
         {planState.status === "loaded" && hero && !loading ? (
-          <View style={styles.hero} accessibilityLabel={nextUpEyebrow(hero)}>
+          <View style={styles.hero} accessibilityLabel={nextUpEyebrow(hero, undefined, timeZone)}>
             <Text style={styles.heroEyebrow}>
               {hero.kind === "workout" &&
               hero.workout.status !== "in_progress" &&
@@ -1114,7 +1114,7 @@ function TodayTabInner({
                 ? ["Today", workoutTimeLabel(hero.workout.windowStartsAt, timeZone)]
                     .filter(Boolean)
                     .join(" · ")
-                : nextUpEyebrow(hero)}
+                : nextUpEyebrow(hero, undefined, timeZone)}
             </Text>
             {hero.kind === "meal" ? (
               <>

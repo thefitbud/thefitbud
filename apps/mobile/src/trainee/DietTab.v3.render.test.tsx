@@ -87,6 +87,9 @@ function mealAt(
     windowEndsAt: at(window[1]),
     prescription: {
       ...base.prescription,
+      // These rows place the window around "now"; with no planned time Diet
+      // falls back to the window start (D-MFX2-2), keeping the case relative.
+      localTime: null,
       items: [
         {
           snapshotKind: "calculated",

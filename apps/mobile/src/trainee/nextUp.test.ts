@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Checkin, MealAssignment, WorkoutAssignment } from "@fitbud/contracts";
-import { nextUp, nextUpEyebrow } from "./nextUp";
+import { mealDueStatusLabel, nextUp, nextUpEyebrow } from "./nextUp";
 
 function meal(
   partial: Partial<MealAssignment> & Pick<MealAssignment, "id" | "status">,
@@ -175,6 +175,57 @@ describe("nextUp", () => {
       expect(nextUpEyebrow(hero, new Date("2026-10-18T02:30:00.000Z"))).toMatch(
         /in 30 min/,
       );
+    }
+  });
+});
+
+// D-MFX2-2: due / overdue follow the planned time, not local midnight.
+describe("planned time (Asia/Kolkata)", () => {
+  const TZ = "Asia/Kolkata";
+  // Window opens at local midnight, the stale server end is 6 h after it.
+  const midnight = "2026-10-17T18:30:00.000Z";
+  const staleEnd = "2026-10-18T00:30:00.000Z";
+  function planned(id: string, name: string, localTime: string, windowEndsAt: string) {
+    const base = meal({
+      id,
+      status: "overdue", // the old midnight-based status
+      mealName: name,
+      windowStartsAt: midnight,
+      windowEndsAt,
+    });
+    return { ...base, prescription: { ...base.prescription, localTime } } as MealAssignment;
+  }
+  const at10 = new Date("2026-10-18T04:30:00.000Z"); // 10:00 am IST
+
+  it("lunch 13:30 is a countdown at 10:00 even when status and end are stale", () => {
+    const lunch = planned("lunch", "Lunch", "13:30", staleEnd);
+    expect(mealDueStatusLabel(lunch, TZ, at10)).toBe("in 3 h 30 min");
+  });
+
+  it("breakfast 08:00 with a 6 h window is due now at 10:00, Overdue at 14:30", () => {
+    const breakfast = planned("b", "Breakfast", "08:00", "2026-10-18T08:30:00.000Z");
+    expect(mealDueStatusLabel(breakfast, TZ, at10)).toBe("due now");
+    expect(
+      mealDueStatusLabel(breakfast, TZ, new Date("2026-10-18T09:00:00.000Z")),
+    ).toBe("Overdue");
+  });
+
+  it("nextUp does not call a future lunch overdue and picks the planned order", () => {
+    const hero = nextUp({
+      meals: [
+        planned("lunch", "Lunch", "13:30", "2026-10-18T14:00:00.000Z"),
+        planned("dinner", "Dinner", "20:30", "2026-10-18T20:30:00.000Z"),
+      ],
+      workout: null,
+      checkin: null,
+      now: at10,
+      timeZone: TZ,
+    });
+    expect(hero?.kind).toBe("meal");
+    if (hero?.kind === "meal") {
+      expect(hero.meal.id).toBe("lunch");
+      expect(hero.reason).toBe("window");
+      expect(nextUpEyebrow(hero, at10, TZ)).toBe("Next up · in 3 h 30 min");
     }
   });
 });
