@@ -64,6 +64,11 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 19 | [TWL-3](TW-LAT/TWL-3.md) | Subscriptions attention in 1–2 D1 trips (was ~3.3 s) | S | sonnet | Needed | — | API `subscriptions.ts` | S, API only. The N+1 grows with each client, even with fast D1 trips. Rides this wave's API deploy. Gate cleared on re-measure, 2 Dec. Bundled into TWL-2 (one PR). | cleared (re-measure 2 Dec); bundled into TWL-2 (one PR) |
 | 20 | [TWL-2](TW-LAT/TWL-2.md) | Re-engagement candidates in 1–2 D1 trips (was 6–7 s) | M | sonnet | Needed | — | API `responsiveness.ts`, `notifications.ts` | Was the slowest call on Home (2 trips per active client). Rides this wave's API deploy. Gate cleared on re-measure, 2 Dec. Includes TWL-3 (one PR). | cleared (re-measure 2 Dec) |
 
+## Follow-ups from device runs
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| — | DEV-FLOWS (no task file yet; a planner writes one) | F03/F04/F05 device journeys stand alone: a workout session left in progress by an earlier flow (F06 part 1 failing and leaving the workout minimised, run 46930150446) makes `Log workout\|Start workout` not found, and F04 fails `assertNotVisible` on a skipped set. Start each workout journey from a clean state (`clearState` or end the session first); verify after the F06 fix | S | sonnet | Needed | F06 flow fix | `.maestro/flows/v3/F03-first-workout.yaml`, `F04-plan-deviation.yaml`, `F05-exercise-detail-rest.yaml` | The failures are in the flows, not the app, and hide real results behind leftover state. | todo |
+
 ## Wave 3 · trainer web fixes → staging API + trainer-web deploy (no mobile build)
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
 |---|---|---|---|---|---|---|---|---|---|
