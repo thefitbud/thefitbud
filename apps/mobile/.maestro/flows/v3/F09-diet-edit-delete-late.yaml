@@ -45,7 +45,8 @@ tags:
           visible: "Log it myself"
           timeout: 30000
       - runFlow: ../../common/assert-no-crash.yaml
-      - tapOn: "Back"
+      # Sheet variant closes with "Close"; the full-screen variant (Edit) with "Cancel".
+      - tapOn: "Close|Cancel"
       - extendedWaitUntil:
           visible: ".*kcal eaten.*"
           timeout: 10000
@@ -64,7 +65,8 @@ tags:
           timeout: 15000
       - takeScreenshot: f09-diet-edit
       - runFlow: ../../common/assert-no-crash.yaml
-      - tapOn: "Back"
+      # Sheet variant closes with "Close"; the full-screen variant (Edit) with "Cancel".
+      - tapOn: "Close|Cancel"
       - extendedWaitUntil:
           visible: ".*kcal eaten.*"
           timeout: 10000

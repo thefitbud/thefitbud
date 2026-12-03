@@ -11,7 +11,7 @@ tags:
 # Account: Meera (`meera.ack`, local demo seed, password from QA_PASSWORD). Her
 # check-in dated today is a draft the trainee can start (the seed makes one per
 # demo day; her form requires the "Wellbeing" line, filled where it shows), and her
-# 8 Nov check-in is reviewed. ASSERTED, not skipped: a seed
+# older Sunday check-ins are reviewed. ASSERTED, not skipped: a seed
 # without them fails here. Writes one submitted check-in to the local DB.
 #
 # Screens and screenshots (named by v3 screen ID):
@@ -73,12 +73,15 @@ tags:
 
 # TR-14g: a reviewed check-in opens read-only, with the coach's reply.
 - tapOn: "Progress"
+# The list shows the newest 3 and the seed is relative to today, so no fixed date: the
+# target is a Sunday row whose label ("Sun 22 Nov, Acknowledged") is not "<coach> will
+# review" (the one just sent, and any recent unreviewed one).
 - scrollUntilVisible:
-    element: "Sun 8 Nov.*"
+    element: "Sun [^,]*, (?!.*will review).*"
     timeout: 30000
 # The row can stop under the floating tab bar (iOS), where a tap lands on Diet: lift it.
 - scroll
-- tapOn: "Sun 8 Nov.*"
+- tapOn: "Sun [^,]*, (?!.*will review).*"
 - extendedWaitUntil:
     visible: "Your answers"
     timeout: 30000
