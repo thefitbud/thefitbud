@@ -8,8 +8,8 @@ tags:
 # F06 (Z12-45): what interrupts a workout, in the session F03 left open (Rohan,
 # local demo seed).
 #   * W-14: Minimise tucks the log into the bar above the tab bar; the bar
-#     brings it back as it was. (The bar shows on the Workout tab; the shell
-#     mount for the other tabs waits for Z12-46, see the PR.)
+#     brings it back as it was. (The bar is hidden on the Workout tab, where
+#     the day card's "Continue workout" resumes; it shows on the other tabs.)
 #   * W-18: kill the app mid-workout and reopen it: "Pick up where you left
 #     off?", and Resume returns to the log with what was logged.
 #   * W-19: Pause is a labelled control away from Minimise; the banner says
