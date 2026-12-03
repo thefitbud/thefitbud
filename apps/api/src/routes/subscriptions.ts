@@ -1,7 +1,7 @@
 import {
   operation,
 } from "../openapi/document";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import {
   saveSubscriptionRequestSchema,
@@ -277,24 +277,51 @@ subscriptionAttentionRoutes.get(
       return fail(c, 401, "UNAUTHENTICATED", "Authentication required.");
     }
     const db = createDb(c.env.DB);
-    const relationships = await db
-      .select()
+    // TWL-3: one statement for the trainer's non-ended relationships, each one's
+    // latest subscription version (highest version number; unique per
+    // relationship) and the trainer's timezone. Was 2 + one query per relationship.
+    const rows = await db
+      .select({
+        coachingRelationshipId: coachingRelationships.id,
+        traineeUserId: coachingRelationships.traineeUserId,
+        timezone: users.timezone,
+        planName: subscriptionVersions.planName,
+        paymentFrequency: subscriptionVersions.paymentFrequency,
+        renewsOn: subscriptionVersions.renewsOn,
+        versionNumber: subscriptionVersions.versionNumber,
+      })
       .from(coachingRelationships)
-      .where(eq(coachingRelationships.trainerUserId, actor.userId));
-    const today = await trainerToday(db, actor.userId);
+      .innerJoin(users, eq(users.id, coachingRelationships.trainerUserId))
+      .innerJoin(
+        subscriptionVersions,
+        and(
+          eq(
+            subscriptionVersions.coachingRelationshipId,
+            coachingRelationships.id,
+          ),
+          sql`${subscriptionVersions.versionNumber} = (select max(latest.version_number) from subscription_versions as latest where latest.coaching_relationship_id = ${coachingRelationships.id})`,
+        ),
+      )
+      .where(
+        and(
+          eq(coachingRelationships.trainerUserId, actor.userId),
+          ne(coachingRelationships.status, "ended"),
+        ),
+      );
+    const today = formatLocalDate(
+      new Date(nowIso()),
+      rows[0]?.timezone ?? "UTC",
+    );
     const items: SubscriptionAttentionItem[] = [];
-    for (const relationship of relationships) {
-      if (relationship.status === "ended") continue;
-      const current = await latestSubscription(db, relationship.id);
-      if (!current) continue;
+    for (const current of rows) {
       const renewalState = deriveRenewalState({
         today,
         renewsOn: current.renewsOn,
       });
       if (renewalState === "current") continue;
       items.push({
-        coachingRelationshipId: relationship.id,
-        traineeUserId: relationship.traineeUserId,
+        coachingRelationshipId: current.coachingRelationshipId,
+        traineeUserId: current.traineeUserId,
         planName: current.planName,
         paymentFrequency: current.paymentFrequency,
         renewsOn: current.renewsOn,
