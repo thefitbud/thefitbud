@@ -1,3 +1,4 @@
+import { userFacingMessage } from "@fitbud/api-client";
 import type { SyncMutationResult } from "@fitbud/contracts";
 import { formatClockTime, formatRelative } from "@fitbud/core";
 
@@ -214,12 +215,19 @@ export function isPlanChangeConflict(row: {
   return row.status === "conflicted" && row.lastErrorReason === "superseded";
 }
 
+/** D-MFX1-11: the check-in was sent already, or changed on the server. */
+export const CHECKIN_CONFLICT_COPY =
+  "This check-in was already sent, or changed. Pull to refresh and continue from the latest copy.";
+const CHECKIN_FALLBACK_COPY = "Couldn't send this check-in. Try again.";
+
 /**
- * Why the server refused a row. The API's own message is static, curated text
- * (AGENTS.md), so it is shown as it is when no better line is known.
+ * Why the server refused a row. The stored `lastError` is for Sentry and
+ * debugging; it only reaches the screen through `userFacingMessage` (never for
+ * check-ins, which use fixed lines: D-MFX1-14).
  */
 export function failureReason(
-  row: Pick<SheetRow, "status" | "lastError" | "lastErrorCode" | "lastErrorReason">,
+  row: Pick<SheetRow, "status" | "lastError" | "lastErrorCode" | "lastErrorReason"> &
+    Partial<Pick<SheetRow, "operation">>,
   coachFirstName: string,
 ): string {
   if (isPlanChangeConflict(row)) {
@@ -234,7 +242,14 @@ export function failureReason(
   if (row.lastErrorCode === FINISHED_WORKOUT_CODE) {
     return "This workout was already finished, so nothing was changed.";
   }
-  return row.lastError?.trim() || "Couldn't send.";
+  if (row.operation?.startsWith("checkin.")) {
+    return row.lastErrorCode === "CHECKIN_VERSION_CONFLICT"
+      ? CHECKIN_CONFLICT_COPY
+      : CHECKIN_FALLBACK_COPY;
+  }
+  return userFacingMessage(row.lastError?.trim() || undefined, {
+    fallback: "Couldn't send.",
+  });
 }
 
 const MEASUREMENT_LABELS: Record<string, string> = {
@@ -322,7 +337,12 @@ export function sheetItems(
     const isWorkout = row.operation.startsWith("workout.");
     const workoutId =
       text(body.executionId) ?? text(body.assignmentId) ?? row.recordId;
-    const key = isWorkout ? `workout:${workoutId}` : row.mutationId;
+    // Leftover identical rows (same check-in, same action) are one line.
+    const key = isWorkout
+      ? `workout:${workoutId}`
+      : row.operation.startsWith("checkin.")
+        ? `checkin:${row.recordId}:${row.operation}`
+        : row.mutationId;
     const reason =
       state === "failed"
         ? (mealEditFailureReason(

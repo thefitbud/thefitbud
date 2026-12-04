@@ -278,6 +278,44 @@ describe("sync status (TR-19a)", () => {
     expect(env.pushed.map((m) => m.mutationId)).toEqual([row!.mutationId]);
   });
 
+  it("leftover refused check-in rows are one line, with friendly copy and no raw server sentence (D-MFX1-14)", async () => {
+    const env = setup();
+    const CHECKIN = "40000000-0000-4000-8000-000000000001";
+    const RAW = "The check-in was changed after this version was loaded.";
+    for (let i = 0; i < 3; i += 1) {
+      const mutationId = id();
+      await env.store.enqueueOutbox({
+        mutationId,
+        idempotencyKey: mutationId,
+        entityType: "checkin",
+        recordId: CHECKIN,
+        operation: "checkin.save_draft",
+        expectedServerVersion: 1,
+        clientOccurredAt: `2026-11-30T05:3${i}:00.000Z`,
+        payloadJson: JSON.stringify({ checkinId: CHECKIN, body: {} }),
+      });
+      await env.store.patchOutbox(mutationId, {
+        status: "rejected",
+        lastError: RAW,
+        lastErrorCode: "CHECKIN_VERSION_CONFLICT",
+      });
+    }
+    show();
+
+    expect(await screen.findByText("1 item couldn't be sent")).toBeTruthy();
+    expect(screen.getAllByText("Check-in")).toHaveLength(1);
+    expect(screen.queryByText(RAW)).toBeNull();
+    expect(screen.queryByText(/changed after this version/)).toBeNull();
+    expect(
+      screen.getByText(/This check-in was already sent, or changed\./),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Try again/ })).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Remove/ }));
+    expect(await screen.findByText("All saved")).toBeTruthy();
+    expect(await env.store.listOutbox()).toEqual([]);
+  });
+
   it("Remove takes a refused log off the phone", async () => {
     const env = setup();
     await logMeal(env.engine);

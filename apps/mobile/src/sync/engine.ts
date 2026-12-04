@@ -109,8 +109,22 @@ export type OutboxPatch = Partial<
     | "attempts"
     | "lastAttemptAt"
     | "keptAt"
+    | "idempotencyKey"
+    | "expectedServerVersion"
+    | "clientOccurredAt"
+    | "payloadJson"
   >
 >;
+
+/**
+ * Operations where one record has one logical action in the outbox at a time
+ * (D-MFX1-14): a later save or retry for the same check-in replaces the
+ * waiting or refused row's content instead of adding a sibling row.
+ */
+const ONE_ROW_PER_RECORD = new Set<string>([
+  "checkin.save_draft",
+  "checkin.submit",
+]);
 
 /** Pending file uploads stay outside structured sync mutations. */
 export type PendingUpload = {
@@ -656,15 +670,29 @@ export function createSyncEngine(
     entries: OutboxEntry[],
   ): Promise<{ results: SyncMutationResult[]; sent: number }> {
     const attemptAt = nowIso();
-    await store.transaction(async () => {
-      for (const entry of entries) {
-        await store.patchOutbox(entry.mutationId, {
-          status: "in_flight",
-          attempts: entry.attempts + 1,
-          lastAttemptAt: attemptAt,
-        });
-      }
-    });
+    // Re-read each row under the outbox lock: a save that joined it since the
+    // drain's snapshot has already replaced the content, and the newer
+    // content is what goes out.
+    const current = await withOutboxLock(() =>
+      store.transaction(async () => {
+        const fresh: OutboxEntry[] = [];
+        for (const entry of entries) {
+          const row = await store.getOutbox(entry.mutationId);
+          if (!row || (row.status !== "pending" && row.status !== "in_flight")) {
+            continue;
+          }
+          await store.patchOutbox(row.mutationId, {
+            status: "in_flight",
+            attempts: row.attempts + 1,
+            lastAttemptAt: attemptAt,
+          });
+          fresh.push({ ...row, attempts: row.attempts + 1 });
+        }
+        return fresh;
+      }),
+    );
+    if (current.length === 0) return { results: [], sent: 0 };
+    entries = current;
 
     let response: { results: SyncMutationResult[] };
     try {
@@ -758,6 +786,15 @@ export function createSyncEngine(
       results.push(...outcome.results);
       sent += outcome.sent;
     }
+  }
+
+  // Joining a save into a row and marking rows in flight must not interleave
+  // (the join would be lost). Short, never held across a request.
+  let outboxTail: Promise<unknown> = Promise.resolve();
+  function withOutboxLock<T>(work: () => Promise<T>): Promise<T> {
+    const run = outboxTail.then(work, work);
+    outboxTail = run.catch(() => undefined);
+    return run;
   }
 
   // One push at a time. A caller that arrives during a push waits for it and
@@ -854,6 +891,77 @@ export function createSyncEngine(
       // One key per logical action: the idempotency key defaults to the
       // mutation id, so a row re-created from the same id reuses both.
       const idempotencyKey = input.idempotencyKey ?? mutationId;
+      if (ONE_ROW_PER_RECORD.has(input.operation)) {
+        const joined = await withOutboxLock(async () => {
+          const rows = await store.listOutbox();
+          // A row being sent right now is left alone; anything else is the
+          // same logical action, so it takes the new content and goes again.
+          // Join the NEWEST such row and drop older siblings (a save that
+          // ran while an earlier one was in flight can have left several).
+          const matches = rows.filter(
+            (row) =>
+              row.recordId === input.recordId &&
+              row.operation === input.operation &&
+              row.status !== "in_flight",
+          );
+          const same = matches[matches.length - 1];
+          // Lookup and insert share this locked section: two overlapping
+          // first saves cannot both find no row and both insert.
+          if (!same) {
+            return store.enqueueOutbox({
+              mutationId,
+              idempotencyKey,
+              entityType: input.entityType,
+              recordId: input.recordId,
+              operation: input.operation,
+              expectedServerVersion: input.expectedServerVersion,
+              clientOccurredAt: input.clientOccurredAt,
+              payloadJson: input.payloadJson,
+            });
+          }
+          const unchanged =
+            same.payloadJson === input.payloadJson &&
+            same.expectedServerVersion === input.expectedServerVersion;
+          const siblings = matches.slice(0, -1);
+          if (unchanged || same.attempts === 0) {
+            // An identical retry (or a row never sent) keeps its id and key.
+            return store.transaction(async () => {
+              for (const old of siblings) await store.removeOutbox(old.mutationId);
+              await store.patchOutbox(same.mutationId, {
+                status: "pending",
+                lastError: null,
+                lastErrorCode: null,
+                lastErrorReason: null,
+                keptAt: null,
+                expectedServerVersion: input.expectedServerVersion,
+                clientOccurredAt: input.clientOccurredAt,
+                payloadJson: input.payloadJson,
+              });
+              const patched = await store.getOutbox(same.mutationId);
+              if (!patched) throw new Error("Outbox row vanished while joining.");
+              return patched;
+            });
+          }
+          // New content after an attempt: the server replays an applied
+          // mutation by its id (whatever the payload), so the old answer
+          // would swallow this content. Replace the row with a new id and
+          // key; the check-in still has one row.
+          return store.transaction(async () => {
+            for (const old of matches) await store.removeOutbox(old.mutationId);
+            return store.enqueueOutbox({
+              mutationId: createId(),
+              idempotencyKey: createId(),
+              entityType: input.entityType,
+              recordId: input.recordId,
+              operation: input.operation,
+              expectedServerVersion: input.expectedServerVersion,
+              clientOccurredAt: input.clientOccurredAt,
+              payloadJson: input.payloadJson,
+            });
+          });
+        });
+        return joined;
+      }
       return store.enqueueOutbox({
         mutationId,
         idempotencyKey,

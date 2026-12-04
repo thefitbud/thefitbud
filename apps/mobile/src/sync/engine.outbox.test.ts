@@ -647,3 +647,186 @@ describe("summariseOutbox", () => {
     ).toBeNull();
   });
 });
+
+describe("one outbox row per check-in action (D-MFX1-14)", () => {
+  const CHECKIN = "40000000-0000-4000-8000-000000000001";
+  const draft = (engine: SyncEngine, n: number, version = 1) =>
+    engine.enqueue({
+      mutationId: uuid(n),
+      entityType: "checkin",
+      recordId: CHECKIN,
+      operation: "checkin.save_draft",
+      expectedServerVersion: version,
+      clientOccurredAt: `2026-11-30T05:3${n % 10}:00.000Z`,
+      payloadJson: JSON.stringify({ checkinId: CHECKIN, body: { n } }),
+    });
+
+  it("two save_draft enqueues for one check-in are one row with the latest content", async () => {
+    const store = createMemorySyncStore();
+    const server = fakeServer();
+    const engine = engineFor(store, server.push);
+    const first = await draft(engine, 1);
+    const second = await draft(engine, 2, 2);
+    expect(second.mutationId).toBe(first.mutationId);
+    const rows = await store.listOutbox();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ expectedServerVersion: 2, status: "pending" });
+    expect(JSON.parse(rows[0]!.payloadJson).body).toEqual({ n: 2 });
+    // Never sent yet: the idempotency key stays the first one.
+    expect(rows[0]!.idempotencyKey).toBe(first.idempotencyKey);
+  });
+
+  it("two overlapping first saves are one row holding the later content", async () => {
+    const memory = createMemorySyncStore();
+    // A real store (SQLite) yields while it inserts; model that so the
+    // lookup and the insert can interleave with another enqueue.
+    const store: TraineeSyncStore = {
+      ...memory,
+      enqueueOutbox: async (entry) => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        return memory.enqueueOutbox(entry);
+      },
+    };
+    const engine = engineFor(store, fakeServer().push);
+    await Promise.all([draft(engine, 1), draft(engine, 2, 2)]);
+    const rows = await store.listOutbox();
+    expect(rows).toHaveLength(1);
+    expect(JSON.parse(rows[0]!.payloadJson).body).toEqual({ n: 2 });
+    expect(rows[0]).toMatchObject({ expectedServerVersion: 2, status: "pending" });
+  });
+
+  it("a refused row is revived by the next save, not joined by a sibling", async () => {
+    const store = createMemorySyncStore();
+    const engine = engineFor(store, fakeServer().push);
+    const first = await draft(engine, 1);
+    await store.patchOutbox(first.mutationId, {
+      status: "rejected",
+      lastError: "The check-in was changed after this version was loaded.",
+      lastErrorCode: "CHECKIN_VERSION_CONFLICT",
+      attempts: 1,
+    });
+    await draft(engine, 2, 3);
+    const rows = await store.listOutbox();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      status: "pending",
+      lastError: null,
+      lastErrorCode: null,
+    });
+    // Changed content after an attempt must not reuse the old key.
+    expect(rows[0]!.idempotencyKey).not.toBe(first.idempotencyKey);
+  });
+
+  it("an identical retry after an attempt keeps its idempotency key", async () => {
+    const store = createMemorySyncStore();
+    const engine = engineFor(store, fakeServer().push);
+    const first = await draft(engine, 1);
+    await store.patchOutbox(first.mutationId, { status: "rejected", attempts: 1 });
+    await draft(engine, 1);
+    const [row] = await store.listOutbox();
+    expect(row!.idempotencyKey).toBe(first.idempotencyKey);
+  });
+
+  it("an applied draft whose answer was lost does not swallow a changed draft", async () => {
+    const store = createMemorySyncStore();
+    const server = fakeServer();
+    let lose = true;
+    // The record's server version: starts at 1, each applied draft bumps it.
+    let serverVersion = 1;
+    const engine = engineFor(store, async (body) => {
+      for (const m of body.mutations) {
+        if (server.rows.has(m.mutationId)) continue;
+        if (m.expectedServerVersion !== serverVersion) {
+          throw new Error(
+            `version conflict: expected ${String(m.expectedServerVersion)}, server at ${serverVersion}`,
+          );
+        }
+        serverVersion += 1;
+      }
+      const response = await server.push(body);
+      if (lose) throw new TypeError("Network request failed");
+      return response;
+    });
+    const first = await draft(engine, 1);
+    await engine.pushPending().catch(() => undefined);
+    // The server applied draft A, the phone never heard.
+    expect(server.rows.has(first.mutationId)).toBe(true);
+    const [waiting] = await store.listOutbox();
+    expect(waiting).toMatchObject({ status: "pending", attempts: 1 });
+
+    lose = false;
+    const second = await draft(engine, 2, 2);
+    expect(second.mutationId).not.toBe(first.mutationId);
+    expect(second.idempotencyKey).not.toBe(first.idempotencyKey);
+    expect(await store.listOutbox()).toHaveLength(1);
+
+    const results = await engine.pushPending();
+    expect(results.map((r) => r.status)).toEqual(["applied"]);
+    expect(server.rows.get(second.mutationId)!.payload).toMatchObject({
+      body: { n: 2 },
+    });
+    expect(await store.listOutbox()).toHaveLength(0);
+  });
+
+  it("A in flight and failing, then saves B and C: exactly one row holding C", async () => {
+    const store = createMemorySyncStore();
+    const engine = engineFor(store, fakeServer().push);
+    const a = await draft(engine, 1);
+    // A is in flight; B arrives and finds it busy, so B is its own row.
+    await store.patchOutbox(a.mutationId, { status: "in_flight" });
+    await draft(engine, 2, 2);
+    expect(await store.listOutbox()).toHaveLength(2);
+    // A's request fails: the row goes back to waiting after an attempt.
+    await store.patchOutbox(a.mutationId, { status: "pending", attempts: 1 });
+    await draft(engine, 3, 3);
+    const rows = await store.listOutbox();
+    expect(rows).toHaveLength(1);
+    expect(JSON.parse(rows[0]!.payloadJson).body).toEqual({ n: 3 });
+    expect(rows[0]).toMatchObject({ status: "pending", expectedServerVersion: 3 });
+  });
+
+  it("a save that joins between the drain's snapshot and the in-flight mark is the one sent", async () => {
+    const inner = createMemorySyncStore();
+    const server = fakeServer();
+    const holder: { engine?: SyncEngine } = {};
+    let joined = false;
+    const store: TraineeSyncStore = {
+      ...inner,
+      async listPendingOutbox() {
+        const rows = await inner.listPendingOutbox();
+        if (!joined && rows.length > 0) {
+          joined = true;
+          await draft(holder.engine!, 2, 1);
+        }
+        return rows;
+      },
+    };
+    const engine = engineFor(store, server.push);
+    holder.engine = engine;
+    const first = await draft(engine, 1);
+    await engine.pushPending();
+    const sent = server.requests.flat();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.payload).toMatchObject({ body: { n: 2 } });
+    expect(sent[0]!.mutationId).toBe(first.mutationId);
+    expect(await inner.listOutbox()).toHaveLength(0);
+  });
+
+  it("a row being sent is left alone and a different action or record is its own row", async () => {
+    const store = createMemorySyncStore();
+    const engine = engineFor(store, fakeServer().push);
+    const first = await draft(engine, 1);
+    await store.patchOutbox(first.mutationId, { status: "in_flight" });
+    await draft(engine, 2);
+    await engine.enqueue({
+      mutationId: uuid(3),
+      entityType: "checkin",
+      recordId: CHECKIN,
+      operation: "checkin.submit",
+      expectedServerVersion: 1,
+      clientOccurredAt: "2026-11-30T05:40:00.000Z",
+      payloadJson: "{}",
+    });
+    expect(await store.listOutbox()).toHaveLength(3);
+  });
+});
