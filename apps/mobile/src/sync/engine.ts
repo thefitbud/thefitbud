@@ -905,7 +905,20 @@ export function createSyncEngine(
               row.status !== "in_flight",
           );
           const same = matches[matches.length - 1];
-          if (!same) return null;
+          // Lookup and insert share this locked section: two overlapping
+          // first saves cannot both find no row and both insert.
+          if (!same) {
+            return store.enqueueOutbox({
+              mutationId,
+              idempotencyKey,
+              entityType: input.entityType,
+              recordId: input.recordId,
+              operation: input.operation,
+              expectedServerVersion: input.expectedServerVersion,
+              clientOccurredAt: input.clientOccurredAt,
+              payloadJson: input.payloadJson,
+            });
+          }
           const unchanged =
             same.payloadJson === input.payloadJson &&
             same.expectedServerVersion === input.expectedServerVersion;
@@ -924,7 +937,9 @@ export function createSyncEngine(
                 clientOccurredAt: input.clientOccurredAt,
                 payloadJson: input.payloadJson,
               });
-              return store.getOutbox(same.mutationId);
+              const patched = await store.getOutbox(same.mutationId);
+              if (!patched) throw new Error("Outbox row vanished while joining.");
+              return patched;
             });
           }
           // New content after an attempt: the server replays an applied
@@ -945,7 +960,7 @@ export function createSyncEngine(
             });
           });
         });
-        if (joined) return joined;
+        return joined;
       }
       return store.enqueueOutbox({
         mutationId,

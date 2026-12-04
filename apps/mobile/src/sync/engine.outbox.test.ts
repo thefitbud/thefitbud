@@ -676,6 +676,25 @@ describe("one outbox row per check-in action (D-MFX1-14)", () => {
     expect(rows[0]!.idempotencyKey).toBe(first.idempotencyKey);
   });
 
+  it("two overlapping first saves are one row holding the later content", async () => {
+    const memory = createMemorySyncStore();
+    // A real store (SQLite) yields while it inserts; model that so the
+    // lookup and the insert can interleave with another enqueue.
+    const store: TraineeSyncStore = {
+      ...memory,
+      enqueueOutbox: async (entry) => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        return memory.enqueueOutbox(entry);
+      },
+    };
+    const engine = engineFor(store, fakeServer().push);
+    await Promise.all([draft(engine, 1), draft(engine, 2, 2)]);
+    const rows = await store.listOutbox();
+    expect(rows).toHaveLength(1);
+    expect(JSON.parse(rows[0]!.payloadJson).body).toEqual({ n: 2 });
+    expect(rows[0]).toMatchObject({ expectedServerVersion: 2, status: "pending" });
+  });
+
   it("a refused row is revived by the next save, not joined by a sibling", async () => {
     const store = createMemorySyncStore();
     const engine = engineFor(store, fakeServer().push);
