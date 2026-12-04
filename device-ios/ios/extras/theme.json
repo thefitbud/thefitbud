@@ -1,0 +1,207 @@
+{
+  "result": "mean screenshot luminance: light 0.911 (20), dark 0.132 (19)",
+  "light": 0.911,
+  "dark": 0.132,
+  "count": {
+    "light": 20,
+    "dark": 19
+  },
+  "shots": [
+    {
+      "file": "TR-14a-light-ios.png",
+      "theme": "light",
+      "luma": 0.911
+    },
+    {
+      "file": "TR-14c-light-ios.png",
+      "theme": "light",
+      "luma": 0.91
+    },
+    {
+      "file": "TR-14d-light-ios.png",
+      "theme": "light",
+      "luma": 0.908
+    },
+    {
+      "file": "W-14-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "f09-diet-edit-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.089
+    },
+    {
+      "file": "f09-diet-edit-light-ios.png",
+      "theme": "light",
+      "luma": 0.948
+    },
+    {
+      "file": "f09-diet-locked-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.087
+    },
+    {
+      "file": "f09-diet-locked-light-ios.png",
+      "theme": "light",
+      "luma": 0.737
+    },
+    {
+      "file": "f09-diet-yesterday-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.133
+    },
+    {
+      "file": "f09-diet-yesterday-light-ios.png",
+      "theme": "light",
+      "luma": 0.926
+    },
+    {
+      "file": "launch-trainee-today-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "launch-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.943
+    },
+    {
+      "file": "launch-trainer-attention-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.114
+    },
+    {
+      "file": "launch-trainer-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-004-assertCondition-Minimise_workout-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.147
+    },
+    {
+      "file": "step-004-assertCondition-Minimise_workout-light-ios.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "step-004-runFlow-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.212
+    },
+    {
+      "file": "step-004-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-005-tapOnElement-More-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.212
+    },
+    {
+      "file": "step-005-tapOnElement-More-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-008-tapOnElement-Increase-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.211
+    },
+    {
+      "file": "step-008-tapOnElement-Increase-light-ios.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.114
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "step-048-scrollUntilVisible-Sun____.will_rev-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.124
+    },
+    {
+      "file": "step-053-scrollUntilVisible-Sync_status-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.108
+    },
+    {
+      "file": "step-053-scrollUntilVisible-Sync_status-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-058-assertCondition-_In_progressPaused_____0-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "step-064-assertCondition-___in_progress_paused_at-light-ios.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "step-066-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-067-scrollUntilVisible-Continue_workout-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-069-assertCondition-___in_progress_paused_at-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "step-075-assertCondition-Minimise_workout-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.147
+    },
+    {
+      "file": "step-101-scrollUntilVisible-Sun____.will_rev-light-ios.png",
+      "theme": "light",
+      "luma": 0.948
+    },
+    {
+      "file": "TR-14-card-next-checkin-dark-ios.png",
+      "theme": "dark",
+      "luma": 0.111
+    }
+  ],
+  "w03DarkTooBright": []
+}

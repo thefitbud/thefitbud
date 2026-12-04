@@ -1,0 +1,362 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 7 of 10 flows failed",
+    "dark: 7 of 10 flows failed"
+  ],
+  "flows": [
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml",
+    "flows/v3/F06-interruptions.yaml",
+    "flows/v3/F06b-interruptions-offline.yaml",
+    "flows/v3/F06c-interruptions-end.yaml",
+    "flows/v3/F09-diet-edit-delete-late.yaml",
+    "flows/v3/F10-offline-sync.yaml",
+    "flows/v3/F10b-offline-sync-offline.yaml",
+    "flows/v3/F10c-offline-sync-reconnect.yaml",
+    "flows/v3/F11-weekly-checkin.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 10,
+      "passed": 3,
+      "failed": 7,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)",
+          "message": "No visible element found: \"Continue workout\""
+        },
+        {
+          "flow": "F06 Interruptions, part 2 (offline mid-workout, W-20)",
+          "message": "Assertion is false: \"Minimise workout\" is visible"
+        },
+        {
+          "flow": "F06 Interruptions, part 3 (back online; light finishes early, dark discards)",
+          "message": "Assertion is false: \"Minimise workout\" is visible"
+        },
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "message": "No visible element found: \"Sync status\""
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "message": "Element not found: Text matching regex: Increase"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "message": "Element not found: Text matching regex: More"
+        },
+        {
+          "flow": "F11 Weekly check-in, sent, and a reviewed one (Z12-46)",
+          "message": "No visible element found: \"Sun [^,]*, (?!.*will review).*\""
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    },
+    {
+      "theme": "dark",
+      "maestroExit": 1,
+      "total": 10,
+      "passed": 3,
+      "failed": 7,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)",
+          "message": "Assertion is false: \"Minimise workout\" is visible"
+        },
+        {
+          "flow": "F06 Interruptions, part 2 (offline mid-workout, W-20)",
+          "message": "Assertion is false: \"Minimise workout\" is visible"
+        },
+        {
+          "flow": "F06 Interruptions, part 3 (back online; light finishes early, dark discards)",
+          "message": "Assertion is false: \"Minimise workout\" is visible"
+        },
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "message": "No visible element found: \"Sync status\""
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "message": "Element not found: Text matching regex: Increase"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "message": "Element not found: Text matching regex: More"
+        },
+        {
+          "flow": "F11 Weekly check-in, sent, and a reviewed one (Z12-46)",
+          "message": "No visible element found: \"Sun [^,]*, (?!.*will review).*\""
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 157 s",
+      "mode": "cache-hit",
+      "seconds": 157,
+      "cacheKey": "device-native-ios-51ab833fac8bab2c70bb7caf28024ccf45f2e2ba"
+    },
+    {
+      "file": "lockscreen-live-activity.json",
+      "platform": "ios",
+      "target": "live-activity",
+      "match": "Log set [0-9]+|Skip rest|FitBud · ",
+      "outcome": "not-found",
+      "note": "no lock-screen element matches /Log set [0-9]+|Skip rest|FitBud · /i (dump: lockscreen/ios-live-activity-locked-swiped.json)"
+    },
+    {
+      "file": "lockscreen-notification.json",
+      "platform": "ios",
+      "target": "notification",
+      "match": "FitBud",
+      "outcome": "not-found",
+      "note": "no lock-screen element matches /FitBud/i (dump: lockscreen/ios-notification-locked-swiped.json)"
+    },
+    {
+      "file": "offline.json",
+      "result": "ok",
+      "method": "local API stopped and restarted (the simulator has no airplane mode)",
+      "note": "screenshots offline-app and online-app"
+    },
+    {
+      "file": "push.json",
+      "platform": "ios",
+      "notificationType": "daily_summary",
+      "method": "simctl-push",
+      "note": "APNs payload in Expo's envelope delivered by xcrun simctl push; the tap reaches the app's notification response listener"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.911 (20), dark 0.132 (19)",
+      "light": 0.911,
+      "dark": 0.132,
+      "count": {
+        "light": 20,
+        "dark": 19
+      },
+      "shots": [
+        {
+          "file": "TR-14a-light-ios.png",
+          "theme": "light",
+          "luma": 0.911
+        },
+        {
+          "file": "TR-14c-light-ios.png",
+          "theme": "light",
+          "luma": 0.91
+        },
+        {
+          "file": "TR-14d-light-ios.png",
+          "theme": "light",
+          "luma": 0.908
+        },
+        {
+          "file": "W-14-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "f09-diet-edit-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.089
+        },
+        {
+          "file": "f09-diet-edit-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "f09-diet-locked-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.087
+        },
+        {
+          "file": "f09-diet-locked-light-ios.png",
+          "theme": "light",
+          "luma": 0.737
+        },
+        {
+          "file": "f09-diet-yesterday-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "f09-diet-yesterday-light-ios.png",
+          "theme": "light",
+          "luma": 0.926
+        },
+        {
+          "file": "launch-trainee-today-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "launch-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.943
+        },
+        {
+          "file": "launch-trainer-attention-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.114
+        },
+        {
+          "file": "launch-trainer-attention-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-004-assertCondition-Minimise_workout-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.147
+        },
+        {
+          "file": "step-004-assertCondition-Minimise_workout-light-ios.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "step-004-runFlow-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.212
+        },
+        {
+          "file": "step-004-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-005-tapOnElement-More-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.212
+        },
+        {
+          "file": "step-005-tapOnElement-More-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-008-tapOnElement-Increase-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.211
+        },
+        {
+          "file": "step-008-tapOnElement-Increase-light-ios.png",
+          "theme": "light",
+          "luma": 0.806
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.114
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-048-scrollUntilVisible-Sun____.will_rev-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.124
+        },
+        {
+          "file": "step-053-scrollUntilVisible-Sync_status-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.108
+        },
+        {
+          "file": "step-053-scrollUntilVisible-Sync_status-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-058-assertCondition-_In_progressPaused_____0-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "step-064-assertCondition-___in_progress_paused_at-light-ios.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "step-066-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-067-scrollUntilVisible-Continue_workout-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-069-assertCondition-___in_progress_paused_at-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "step-075-assertCondition-Minimise_workout-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.147
+        },
+        {
+          "file": "step-101-scrollUntilVisible-Sun____.will_rev-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "TR-14-card-next-checkin-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.111
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}

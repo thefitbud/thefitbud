@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - B83C908C-DC33-4611-8362-2E5CA4B867A5" tests="1" failures="1" time="32.057" timestamp="2026-12-04T09:16:42">
+    <testcase id="F10 offline sync, part 3 (online again; everything sends without a tap)" name="F10 offline sync, part 3 (online again; everything sends without a tap)" classname="F10 offline sync, part 3 (online again; everything sends without a tap)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F10c-offline-sync-reconnect.yaml" time="31.998" timestamp="2026-12-04T09:16:43" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-41"/>
+      </properties>
+      <failure>Element not found: Text matching regex: More</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

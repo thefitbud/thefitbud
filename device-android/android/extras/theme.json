@@ -1,0 +1,207 @@
+{
+  "result": "mean screenshot luminance: light 0.886 (20), dark 0.124 (19)",
+  "light": 0.886,
+  "dark": 0.124,
+  "count": {
+    "light": 20,
+    "dark": 19
+  },
+  "shots": [
+    {
+      "file": "TR-14a-light-android.png",
+      "theme": "light",
+      "luma": 0.919
+    },
+    {
+      "file": "TR-14c-light-android.png",
+      "theme": "light",
+      "luma": 0.915
+    },
+    {
+      "file": "TR-14d-light-android.png",
+      "theme": "light",
+      "luma": 0.916
+    },
+    {
+      "file": "TR-14g-dark-android.png",
+      "theme": "dark",
+      "luma": 0.121
+    },
+    {
+      "file": "TR-14g-light-android.png",
+      "theme": "light",
+      "luma": 0.913
+    },
+    {
+      "file": "W-14-dark-android.png",
+      "theme": "dark",
+      "luma": 0.154
+    },
+    {
+      "file": "TR-14-card-next-checkin-dark-android.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "f09-diet-edit-dark-android.png",
+      "theme": "dark",
+      "luma": 0.088
+    },
+    {
+      "file": "f09-diet-edit-light-android.png",
+      "theme": "light",
+      "luma": 0.925
+    },
+    {
+      "file": "f09-diet-locked-dark-android.png",
+      "theme": "dark",
+      "luma": 0.088
+    },
+    {
+      "file": "f09-diet-locked-light-android.png",
+      "theme": "light",
+      "luma": 0.736
+    },
+    {
+      "file": "f09-diet-yesterday-dark-android.png",
+      "theme": "dark",
+      "luma": 0.14
+    },
+    {
+      "file": "f09-diet-yesterday-light-android.png",
+      "theme": "light",
+      "luma": 0.927
+    },
+    {
+      "file": "launch-trainee-today-dark-android.png",
+      "theme": "dark",
+      "luma": 0.123
+    },
+    {
+      "file": "launch-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.945
+    },
+    {
+      "file": "launch-trainer-attention-dark-android.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "launch-trainer-attention-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-004-assertCondition-Minimise_workout-dark-android.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "step-004-assertCondition-Minimise_workout-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-004-runFlow-dark-android.png",
+      "theme": "dark",
+      "luma": 0.133
+    },
+    {
+      "file": "step-004-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.682
+    },
+    {
+      "file": "step-005-tapOnElement-More-dark-android.png",
+      "theme": "dark",
+      "luma": 0.133
+    },
+    {
+      "file": "step-005-tapOnElement-More-light-android.png",
+      "theme": "light",
+      "luma": 0.682
+    },
+    {
+      "file": "step-008-tapOnElement-Increase-dark-android.png",
+      "theme": "dark",
+      "luma": 0.133
+    },
+    {
+      "file": "step-008-tapOnElement-Increase-light-android.png",
+      "theme": "light",
+      "luma": 0.682
+    },
+    {
+      "file": "step-039-assertCondition-today-summary-dark-android.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "step-039-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-040-assertCondition-trainee-today-dark-android.png",
+      "theme": "dark",
+      "luma": 0.116
+    },
+    {
+      "file": "step-040-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-041-assertCondition-attention-screen-dark-android.png",
+      "theme": "dark",
+      "luma": 0.123
+    },
+    {
+      "file": "step-041-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.824
+    },
+    {
+      "file": "step-059-scrollUntilVisible-Sync_status-dark-android.png",
+      "theme": "dark",
+      "luma": 0.106
+    },
+    {
+      "file": "step-059-scrollUntilVisible-Sync_status-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-064-assertCondition-_In_progressPaused_____0-dark-android.png",
+      "theme": "dark",
+      "luma": 0.154
+    },
+    {
+      "file": "step-070-assertCondition-___in_progress_paused_at-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-072-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-073-scrollUntilVisible-Continue_workout-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-075-assertCondition-___in_progress_paused_at-dark-android.png",
+      "theme": "dark",
+      "luma": 0.154
+    },
+    {
+      "file": "step-112-assertCondition-was_in_progress_.__0-9-dark-android.png",
+      "theme": "dark",
+      "luma": 0.116
+    }
+  ],
+  "w03DarkTooBright": []
+}

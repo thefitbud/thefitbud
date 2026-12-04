@@ -1,0 +1,441 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 6 of 10 flows failed",
+    "dark: 6 of 10 flows failed"
+  ],
+  "flows": [
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml",
+    "flows/v3/F06-interruptions.yaml",
+    "flows/v3/F06b-interruptions-offline.yaml",
+    "flows/v3/F06c-interruptions-end.yaml",
+    "flows/v3/F09-diet-edit-delete-late.yaml",
+    "flows/v3/F10-offline-sync.yaml",
+    "flows/v3/F10b-offline-sync-offline.yaml",
+    "flows/v3/F10c-offline-sync-reconnect.yaml",
+    "flows/v3/F11-weekly-checkin.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 10,
+      "passed": 4,
+      "failed": 6,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)",
+          "message": "No visible element found: \"Continue workout\"",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 2 (offline mid-workout, W-20)",
+          "message": "Assertion is false: \"Minimise workout\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 3 (back online; light finishes early, dark discards)",
+          "message": "Assertion is false: \"Minimise workout\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "message": "No visible element found: \"Sync status\"",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "message": "Element not found: Text matching regex: Increase",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "message": "Element not found: Text matching regex: More",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 2 (offline mid-workout, W-20)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 3 (back online; light finishes early, dark discards)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    },
+    {
+      "theme": "dark",
+      "maestroExit": 1,
+      "total": 10,
+      "passed": 4,
+      "failed": 6,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)",
+          "message": "Assertion is false: \".* was in progress\\. [0-9]+ sets? (was|were) logged, the last at [0-9]+:[0-9]{2} (am|pm)\\.\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 2 (offline mid-workout, W-20)",
+          "message": "Assertion is false: \"Minimise workout\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 3 (back online; light finishes early, dark discards)",
+          "message": "Assertion is false: \"Minimise workout\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "message": "No visible element found: \"Sync status\"",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "message": "Element not found: Text matching regex: Increase",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "message": "Element not found: Text matching regex: More",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 2 (offline mid-workout, W-20)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 3 (back online; light finishes early, dark discards)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 10s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)",
+        "theme dark: steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 7s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 10s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen); theme dark: steady for 8 checks after 7s (0 drop(s) seen); retry (dark): steady for 8 checks after 8s (0 drop(s) seen); retry (dark): steady for 8 checks after 8s (0 drop(s) seen); retry (dark): steady for 8 checks after 8s (0 drop(s) seen); retry (dark): steady for 8 checks after 7s (0 drop(s) seen); retry (dark): steady for 8 checks after 7s (0 drop(s) seen); retry (dark): steady for 8 checks after 7s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "cache-hit in 62 s",
+      "mode": "cache-hit",
+      "seconds": 62,
+      "cacheKey": "device-native-android-81b6fc54b7974d367ab80ff789dcead8df974003"
+    },
+    {
+      "file": "lockscreen-live-activity.json",
+      "platform": "android",
+      "target": "live-activity",
+      "match": "Log set [0-9]+|Skip rest|FitBud · ",
+      "outcome": "not-found",
+      "note": "no lock-screen element matches /Log set [0-9]+|Skip rest|FitBud · /i, on the lock screen or in the shade over it (dumps: lockscreen/android-live-activity-locked*.xml)"
+    },
+    {
+      "file": "lockscreen-notification.json",
+      "platform": "android",
+      "target": "notification",
+      "match": "FitBud",
+      "outcome": "tapped-no-app",
+      "note": "tapped at 588 728 twice; com.thefitbud.mobile.staging does not have the window focus (see lockscreen/android-notification-focus.txt)"
+    },
+    {
+      "file": "offline.json",
+      "result": "ok",
+      "method": "adb shell cmd connectivity airplane-mode enable/disable",
+      "note": "screenshots offline-app and online-app"
+    },
+    {
+      "file": "push.json",
+      "platform": "android",
+      "notificationType": "daily_summary",
+      "method": "shell-notification",
+      "note": "no Firebase config in this APK (google-services.json is an EAS secret), so a shell-owned notification with the same title and text was posted; it proves the lock-screen tap mechanics, not app routing"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.886 (20), dark 0.124 (19)",
+      "light": 0.886,
+      "dark": 0.124,
+      "count": {
+        "light": 20,
+        "dark": 19
+      },
+      "shots": [
+        {
+          "file": "TR-14a-light-android.png",
+          "theme": "light",
+          "luma": 0.919
+        },
+        {
+          "file": "TR-14c-light-android.png",
+          "theme": "light",
+          "luma": 0.915
+        },
+        {
+          "file": "TR-14d-light-android.png",
+          "theme": "light",
+          "luma": 0.916
+        },
+        {
+          "file": "TR-14g-dark-android.png",
+          "theme": "dark",
+          "luma": 0.121
+        },
+        {
+          "file": "TR-14g-light-android.png",
+          "theme": "light",
+          "luma": 0.913
+        },
+        {
+          "file": "W-14-dark-android.png",
+          "theme": "dark",
+          "luma": 0.154
+        },
+        {
+          "file": "TR-14-card-next-checkin-dark-android.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "f09-diet-edit-dark-android.png",
+          "theme": "dark",
+          "luma": 0.088
+        },
+        {
+          "file": "f09-diet-edit-light-android.png",
+          "theme": "light",
+          "luma": 0.925
+        },
+        {
+          "file": "f09-diet-locked-dark-android.png",
+          "theme": "dark",
+          "luma": 0.088
+        },
+        {
+          "file": "f09-diet-locked-light-android.png",
+          "theme": "light",
+          "luma": 0.736
+        },
+        {
+          "file": "f09-diet-yesterday-dark-android.png",
+          "theme": "dark",
+          "luma": 0.14
+        },
+        {
+          "file": "f09-diet-yesterday-light-android.png",
+          "theme": "light",
+          "luma": 0.927
+        },
+        {
+          "file": "launch-trainee-today-dark-android.png",
+          "theme": "dark",
+          "luma": 0.123
+        },
+        {
+          "file": "launch-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.945
+        },
+        {
+          "file": "launch-trainer-attention-dark-android.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "launch-trainer-attention-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-004-assertCondition-Minimise_workout-dark-android.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "step-004-assertCondition-Minimise_workout-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-004-runFlow-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "step-004-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.682
+        },
+        {
+          "file": "step-005-tapOnElement-More-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "step-005-tapOnElement-More-light-android.png",
+          "theme": "light",
+          "luma": 0.682
+        },
+        {
+          "file": "step-008-tapOnElement-Increase-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "step-008-tapOnElement-Increase-light-android.png",
+          "theme": "light",
+          "luma": 0.682
+        },
+        {
+          "file": "step-039-assertCondition-today-summary-dark-android.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "step-039-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-040-assertCondition-trainee-today-dark-android.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "step-040-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-041-assertCondition-attention-screen-dark-android.png",
+          "theme": "dark",
+          "luma": 0.123
+        },
+        {
+          "file": "step-041-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.824
+        },
+        {
+          "file": "step-059-scrollUntilVisible-Sync_status-dark-android.png",
+          "theme": "dark",
+          "luma": 0.106
+        },
+        {
+          "file": "step-059-scrollUntilVisible-Sync_status-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-064-assertCondition-_In_progressPaused_____0-dark-android.png",
+          "theme": "dark",
+          "luma": 0.154
+        },
+        {
+          "file": "step-070-assertCondition-___in_progress_paused_at-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-072-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-073-scrollUntilVisible-Continue_workout-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-075-assertCondition-___in_progress_paused_at-dark-android.png",
+          "theme": "dark",
+          "luma": 0.154
+        },
+        {
+          "file": "step-112-assertCondition-was_in_progress_.__0-9-dark-android.png",
+          "theme": "dark",
+          "luma": 0.116
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
