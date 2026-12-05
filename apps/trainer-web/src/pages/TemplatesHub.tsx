@@ -162,33 +162,59 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   const [showAll, setShowAll] = useState(false);
   const q = params.get("q") ?? "";
   const debouncedQ = useDebounced(q, 300);
+  // Base and Mine filter on the server: lists are newest-first and paged, so
+  // filtering only the loaded page hides the oldest (FitBud base) rows once a
+  // trainer has more than a page of their own templates.
 
-  const workouts = useCursorPage(`hub-workouts-${debouncedQ}`, (cursor) =>
+  const workouts = useCursorPage(`hub-workouts-${debouncedQ}-${scope}`, (cursor) =>
     listPlanTemplatesExtended({
       cursor,
       limit: 50,
       templateType: "workout",
-      scope: "all",
+      scope,
       q: debouncedQ || undefined,
     }),
   );
-  const diets = useCursorPage(`hub-diets-${debouncedQ}`, (cursor) =>
+  const diets = useCursorPage(`hub-diets-${debouncedQ}-${scope}`, (cursor) =>
     listPlanTemplatesExtended({
       cursor,
       limit: 50,
       templateType: "nutrition",
-      scope: "all",
+      scope,
       q: debouncedQ || undefined,
     }),
   );
-  const fullPlans = useCursorPage(`hub-full-${debouncedQ}`, (cursor) =>
+  const fullPlans = useCursorPage(`hub-full-${debouncedQ}-${scope}`, (cursor) =>
     listPlanTemplatesExtended({
       cursor,
       limit: 50,
       templateType: "combined",
-      scope: "all",
+      scope,
       q: debouncedQ || undefined,
     }),
+  );
+  // Tab badges never follow the scope filter: with a narrower scope, count from
+  // an unscoped fetch; with scope "all" the visible lists are already that.
+  const countPage = (templateType: "workout" | "nutrition" | "combined") =>
+    scope === "all"
+      ? Promise.resolve({ items: [] as PlanTemplateListItem[], nextCursor: null })
+      : listPlanTemplatesExtended({
+          limit: 50,
+          templateType,
+          scope: "all",
+          q: debouncedQ || undefined,
+        });
+  const workoutCounts = useCursorPage(
+    `hub-workouts-count-${debouncedQ}-${scope === "all"}`,
+    () => countPage("workout"),
+  );
+  const dietCounts = useCursorPage(
+    `hub-diets-count-${debouncedQ}-${scope === "all"}`,
+    () => countPage("nutrition"),
+  );
+  const fullCounts = useCursorPage(
+    `hub-full-count-${debouncedQ}-${scope === "all"}`,
+    () => countPage("combined"),
   );
   const onboarding = useCursorPage(`hub-onboarding-${debouncedQ}`, (cursor) =>
     apiClient.listOnboardingFormTemplates({ cursor, limit: 50 }),
@@ -354,16 +380,75 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
     );
   }, [typedRows, scope, q, status, sort]);
 
-  const counts = useMemo(
-    () => ({
-      all: rows.length,
-      workout: rows.filter((row) => row.kind === "workout").length,
-      nutrition: rows.filter((row) => row.kind === "nutrition").length,
-      checkin: rows.filter((row) => row.kind === "checkin").length,
-      onboarding: rows.filter((row) => row.kind === "onboarding").length,
-    }),
-    [rows],
-  );
+  // Badges only trust a list whose items were fetched for the current key; while
+  // a scope switch is in flight they keep the last good unscoped counts.
+  const lastCounts = useRef<Record<"workout" | "nutrition" | "combined", number>>({
+    workout: 0,
+    nutrition: 0,
+    combined: 0,
+  });
+  const counts = useMemo(() => {
+    const unscopedKey = (name: string) =>
+      `hub-${name}-count-${debouncedQ}-false`;
+    const countOf = (
+      type: "workout" | "nutrition" | "combined",
+      scoped: typeof workouts,
+      scopedKey: string,
+      unscoped: typeof workouts,
+      unscopedName: string,
+    ) => {
+      const fresh =
+        scope === "all"
+          ? scoped.itemsKey === scopedKey
+          : unscoped.itemsKey === unscopedKey(unscopedName);
+      if (fresh) {
+        lastCounts.current[type] = (scope === "all" ? scoped : unscoped).items.length;
+      }
+      return lastCounts.current[type];
+    };
+    const workout = countOf(
+      "workout",
+      workouts,
+      `hub-workouts-${debouncedQ}-all`,
+      workoutCounts,
+      "workouts",
+    );
+    const nutrition = countOf(
+      "nutrition",
+      diets,
+      `hub-diets-${debouncedQ}-all`,
+      dietCounts,
+      "diets",
+    );
+    const combined = countOf(
+      "combined",
+      fullPlans,
+      `hub-full-${debouncedQ}-all`,
+      fullCounts,
+      "full",
+    );
+    const checkin = rows.filter((row) => row.kind === "checkin").length;
+    const onboardingCount = rows.filter(
+      (row) => row.kind === "onboarding",
+    ).length;
+    return {
+      all: workout + nutrition + combined + checkin + onboardingCount,
+      workout,
+      nutrition,
+      checkin,
+      onboarding: onboardingCount,
+    };
+  }, [
+    scope,
+    debouncedQ,
+    rows,
+    workouts,
+    diets,
+    fullPlans,
+    workoutCounts,
+    dietCounts,
+    fullCounts,
+  ]);
   const shownRows = showAll ? scoped : scoped.slice(0, PAGE_ROWS);
 
   useEffect(() => {

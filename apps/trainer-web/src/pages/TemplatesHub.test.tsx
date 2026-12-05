@@ -233,6 +233,124 @@ describe("TemplatesHub Z12-13", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("sends the selected scope to the API and keeps tab badges unscoped", async () => {
+    api.listPlanTemplatesExtended.mockImplementation(
+      async (query: { templateType?: string; scope?: string }) => ({
+        nextCursor: null,
+        items: [
+          plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", "Fat loss base · Rahul", "workout", "trainer"),
+          plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", "Strength base", "workout", "global"),
+          plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3", "Demo Indian meals", "nutrition", "trainer"),
+        ].filter(
+          (item) =>
+            (!query.templateType || item.templateType === query.templateType) &&
+            (query.scope === "bases"
+              ? item.ownership === "global"
+              : query.scope === "mine"
+                ? item.ownership === "trainer"
+                : true),
+        ),
+      }),
+    );
+    renderHub("/templates/workouts?scope=bases");
+    await waitFor(() => expect(screen.getByText("Strength base")).toBeTruthy());
+    expect(screen.queryByText("Fat loss base · Rahul")).toBeNull();
+    const calls = api.listPlanTemplatesExtended.mock.calls.map(
+      (c) => c[0] as { templateType?: string; scope?: string },
+    );
+    expect(
+      calls.some((c) => c.templateType === "workout" && c.scope === "bases"),
+    ).toBe(true);
+    const tabs = within(screen.getByRole("tablist", { name: "Template types" }));
+    // Badges ignore the scope filter: both workouts and the one nutrition
+    // template are still counted.
+    await waitFor(() =>
+      expect(tabs.getByRole("tab", { name: /^Workouts\s*2/ })).toBeTruthy(),
+    );
+    expect(tabs.getByRole("tab", { name: /^Nutrition\s*1/ })).toBeTruthy();
+  });
+
+  describe("tab badges during a scope switch", () => {
+    const rowsAll = [
+      plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", "Fat loss base · Rahul", "workout", "trainer"),
+      plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", "Strength base", "workout", "global"),
+      plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3", "Demo Indian meals", "nutrition", "trainer"),
+    ];
+    let hold = false;
+    let pending: Array<() => void> = [];
+
+    function installDeferredMock() {
+      hold = false;
+      pending = [];
+      api.listPlanTemplatesExtended.mockImplementation(
+        (query: { templateType?: string; scope?: string }) => {
+          const result = {
+            nextCursor: null,
+            items: rowsAll.filter(
+              (item) =>
+                (!query.templateType || item.templateType === query.templateType) &&
+                (query.scope === "bases"
+                  ? item.ownership === "global"
+                  : query.scope === "mine"
+                    ? item.ownership === "trainer"
+                    : true),
+            ),
+          };
+          if (!hold) return Promise.resolve(result);
+          return new Promise((resolve) => {
+            pending.push(() => resolve(result));
+          });
+        },
+      );
+    }
+
+    async function switchOwner(label: string) {
+      fireEvent.click(screen.getByRole("button", { name: /^Owner/ }));
+      fireEvent.click(screen.getByRole("option", { name: new RegExp(`^${label}`) }));
+    }
+
+    function badges() {
+      const tabs = within(screen.getByRole("tablist", { name: "Template types" }));
+      return {
+        all: tabs.getByRole("tab", { name: /^All/ }).textContent,
+        workouts: tabs.getByRole("tab", { name: /^Workouts/ }).textContent,
+        nutrition: tabs.getByRole("tab", { name: /^Nutrition/ }).textContent,
+      };
+    }
+
+    async function expectStableAcrossSwitch(start: string, label: string) {
+      installDeferredMock();
+      renderHub(start);
+      await waitFor(() =>
+        expect(
+          within(screen.getByRole("tablist", { name: "Template types" })).getByRole("tab", {
+            name: /^Workouts\s*2/,
+          }),
+        ).toBeTruthy(),
+      );
+      const before = badges();
+      expect(before.nutrition).toMatch(/^Nutrition\s*1/);
+      hold = true;
+      await switchOwner(label);
+      // New-scope fetches are still in flight: no badge may change.
+      await waitFor(() => expect(pending.length).toBeGreaterThan(0));
+      expect(badges()).toEqual(before);
+      const release = pending;
+      pending = [];
+      hold = false;
+      release.forEach((resolve) => resolve());
+      await waitFor(() => expect(badges()).toEqual(before));
+    }
+
+    it("keeps badges while switching all -> FitBud base", async () => {
+      await expectStableAcrossSwitch("/templates/workouts", "FitBud base");
+    });
+
+    it("keeps badges while switching FitBud base -> all", async () => {
+      await expectStableAcrossSwitch("/templates/workouts?scope=bases", "Anyone");
+    });
+  });
+
   it("opens Use modal with Open draft copy", async () => {
     renderHub("/templates/workouts");
     await waitFor(() =>
