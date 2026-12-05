@@ -162,31 +162,34 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   const [showAll, setShowAll] = useState(false);
   const q = params.get("q") ?? "";
   const debouncedQ = useDebounced(q, 300);
+  // Base and Mine filter on the server: lists are newest-first and paged, so
+  // filtering only the loaded page hides the oldest (FitBud base) rows once a
+  // trainer has more than a page of their own templates.
 
-  const workouts = useCursorPage(`hub-workouts-${debouncedQ}`, (cursor) =>
+  const workouts = useCursorPage(`hub-workouts-${debouncedQ}-${scope}`, (cursor) =>
     listPlanTemplatesExtended({
       cursor,
       limit: 50,
       templateType: "workout",
-      scope: "all",
+      scope,
       q: debouncedQ || undefined,
     }),
   );
-  const diets = useCursorPage(`hub-diets-${debouncedQ}`, (cursor) =>
+  const diets = useCursorPage(`hub-diets-${debouncedQ}-${scope}`, (cursor) =>
     listPlanTemplatesExtended({
       cursor,
       limit: 50,
       templateType: "nutrition",
-      scope: "all",
+      scope,
       q: debouncedQ || undefined,
     }),
   );
-  const fullPlans = useCursorPage(`hub-full-${debouncedQ}`, (cursor) =>
+  const fullPlans = useCursorPage(`hub-full-${debouncedQ}-${scope}`, (cursor) =>
     listPlanTemplatesExtended({
       cursor,
       limit: 50,
       templateType: "combined",
-      scope: "all",
+      scope,
       q: debouncedQ || undefined,
     }),
   );

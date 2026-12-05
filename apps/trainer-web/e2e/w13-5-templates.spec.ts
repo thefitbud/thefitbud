@@ -97,7 +97,7 @@ test.describe("W13-5 templates and library", () => {
 
   test("Make a copy from a base template opens the editor", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/templates/workouts");
+    await page.goto("/templates/workouts?scope=bases");
     const baseRow = page.locator("tr", { hasText: "FitBud base" }).first();
     await expect(baseRow).toBeVisible({ timeout: 30_000 });
     await baseRow.getByRole("button", { name: /More actions for/i }).click();
@@ -147,7 +147,7 @@ test.describe("W13-5 templates and library", () => {
       await expect(useModal).toBeHidden();
 
       // W-175 Make a copy, from a FitBud base row.
-      await page.goto("/templates/workouts");
+      await page.goto("/templates/workouts?scope=bases");
       await expect(page.locator("tr", { hasText: "FitBud base" }).first()).toBeVisible({ timeout: 30_000 });
       await page
         .locator("tr", { hasText: "FitBud base" })
