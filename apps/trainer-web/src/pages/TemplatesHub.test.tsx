@@ -233,6 +233,43 @@ describe("TemplatesHub Z12-13", () => {
     ).toBeGreaterThan(0);
   });
 
+  it("sends the selected scope to the API and keeps tab badges unscoped", async () => {
+    api.listPlanTemplatesExtended.mockImplementation(
+      async (query: { templateType?: string; scope?: string }) => ({
+        nextCursor: null,
+        items: [
+          plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1", "Fat loss base · Rahul", "workout", "trainer"),
+          plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", "Strength base", "workout", "global"),
+          plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3", "Demo Indian meals", "nutrition", "trainer"),
+        ].filter(
+          (item) =>
+            (!query.templateType || item.templateType === query.templateType) &&
+            (query.scope === "bases"
+              ? item.ownership === "global"
+              : query.scope === "mine"
+                ? item.ownership === "trainer"
+                : true),
+        ),
+      }),
+    );
+    renderHub("/templates/workouts?scope=bases");
+    await waitFor(() => expect(screen.getByText("Strength base")).toBeTruthy());
+    expect(screen.queryByText("Fat loss base · Rahul")).toBeNull();
+    const calls = api.listPlanTemplatesExtended.mock.calls.map(
+      (c) => c[0] as { templateType?: string; scope?: string },
+    );
+    expect(
+      calls.some((c) => c.templateType === "workout" && c.scope === "bases"),
+    ).toBe(true);
+    const tabs = within(screen.getByRole("tablist", { name: "Template types" }));
+    // Badges ignore the scope filter: both workouts and the one nutrition
+    // template are still counted.
+    await waitFor(() =>
+      expect(tabs.getByRole("tab", { name: /^Workouts\s*2/ })).toBeTruthy(),
+    );
+    expect(tabs.getByRole("tab", { name: /^Nutrition\s*1/ })).toBeTruthy();
+  });
+
   it("opens Use modal with Open draft copy", async () => {
     renderHub("/templates/workouts");
     await waitFor(() =>

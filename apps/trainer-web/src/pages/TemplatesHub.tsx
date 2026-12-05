@@ -193,6 +193,29 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
       q: debouncedQ || undefined,
     }),
   );
+  // Tab badges never follow the scope filter: with a narrower scope, count from
+  // an unscoped fetch; with scope "all" the visible lists are already that.
+  const countPage = (templateType: "workout" | "nutrition" | "combined") =>
+    scope === "all"
+      ? Promise.resolve({ items: [] as PlanTemplateListItem[], nextCursor: null })
+      : listPlanTemplatesExtended({
+          limit: 50,
+          templateType,
+          scope: "all",
+          q: debouncedQ || undefined,
+        });
+  const workoutCounts = useCursorPage(
+    `hub-workouts-count-${debouncedQ}-${scope === "all"}`,
+    () => countPage("workout"),
+  );
+  const dietCounts = useCursorPage(
+    `hub-diets-count-${debouncedQ}-${scope === "all"}`,
+    () => countPage("nutrition"),
+  );
+  const fullCounts = useCursorPage(
+    `hub-full-count-${debouncedQ}-${scope === "all"}`,
+    () => countPage("combined"),
+  );
   const onboarding = useCursorPage(`hub-onboarding-${debouncedQ}`, (cursor) =>
     apiClient.listOnboardingFormTemplates({ cursor, limit: 50 }),
   );
@@ -357,16 +380,35 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
     );
   }, [typedRows, scope, q, status, sort]);
 
-  const counts = useMemo(
-    () => ({
-      all: rows.length,
-      workout: rows.filter((row) => row.kind === "workout").length,
-      nutrition: rows.filter((row) => row.kind === "nutrition").length,
-      checkin: rows.filter((row) => row.kind === "checkin").length,
-      onboarding: rows.filter((row) => row.kind === "onboarding").length,
-    }),
-    [rows],
-  );
+  const counts = useMemo(() => {
+    const countOf = (
+      scopedItems: PlanTemplateListItem[],
+      unscopedItems: PlanTemplateListItem[],
+    ) => (scope === "all" ? scopedItems : unscopedItems).length;
+    const workout = countOf(workouts.items, workoutCounts.items);
+    const nutrition = countOf(diets.items, dietCounts.items);
+    const combined = countOf(fullPlans.items, fullCounts.items);
+    const checkin = rows.filter((row) => row.kind === "checkin").length;
+    const onboardingCount = rows.filter(
+      (row) => row.kind === "onboarding",
+    ).length;
+    return {
+      all: workout + nutrition + combined + checkin + onboardingCount,
+      workout,
+      nutrition,
+      checkin,
+      onboarding: onboardingCount,
+    };
+  }, [
+    scope,
+    rows,
+    workouts.items,
+    diets.items,
+    fullPlans.items,
+    workoutCounts.items,
+    dietCounts.items,
+    fullCounts.items,
+  ]);
   const shownRows = showAll ? scoped : scoped.slice(0, PAGE_ROWS);
 
   useEffect(() => {
