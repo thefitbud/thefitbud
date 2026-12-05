@@ -14,6 +14,7 @@ export function useCursorPage<T>(
   fetchPageRef.current = fetchPage;
   const generation = useRef(0);
   const [items, setItems] = useState<T[]>([]);
+  const [itemsKey, setItemsKey] = useState<string | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -30,11 +31,13 @@ export function useCursorPage<T>(
       .then((page) => {
         if (cancelled || request !== generation.current) return;
         setItems(page.items);
+        setItemsKey(resetKey);
         setNextCursor(page.nextCursor);
       })
       .catch((err: unknown) => {
         if (cancelled || request !== generation.current) return;
         setItems([]);
+        setItemsKey(resetKey);
         setNextCursor(null);
         setError(errorText(err, "Could not load this list."));
       })
@@ -67,6 +70,8 @@ export function useCursorPage<T>(
 
   return {
     items,
+    /** The resetKey the current items were fetched for (null before the first load). */
+    itemsKey,
     setItems,
     nextCursor,
     loading,

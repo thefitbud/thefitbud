@@ -380,14 +380,53 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
     );
   }, [typedRows, scope, q, status, sort]);
 
+  // Badges only trust a list whose items were fetched for the current key; while
+  // a scope switch is in flight they keep the last good unscoped counts.
+  const lastCounts = useRef<Record<"workout" | "nutrition" | "combined", number>>({
+    workout: 0,
+    nutrition: 0,
+    combined: 0,
+  });
   const counts = useMemo(() => {
+    const unscopedKey = (name: string) =>
+      `hub-${name}-count-${debouncedQ}-false`;
     const countOf = (
-      scopedItems: PlanTemplateListItem[],
-      unscopedItems: PlanTemplateListItem[],
-    ) => (scope === "all" ? scopedItems : unscopedItems).length;
-    const workout = countOf(workouts.items, workoutCounts.items);
-    const nutrition = countOf(diets.items, dietCounts.items);
-    const combined = countOf(fullPlans.items, fullCounts.items);
+      type: "workout" | "nutrition" | "combined",
+      scoped: typeof workouts,
+      scopedKey: string,
+      unscoped: typeof workouts,
+      unscopedName: string,
+    ) => {
+      const fresh =
+        scope === "all"
+          ? scoped.itemsKey === scopedKey
+          : unscoped.itemsKey === unscopedKey(unscopedName);
+      if (fresh) {
+        lastCounts.current[type] = (scope === "all" ? scoped : unscoped).items.length;
+      }
+      return lastCounts.current[type];
+    };
+    const workout = countOf(
+      "workout",
+      workouts,
+      `hub-workouts-${debouncedQ}-all`,
+      workoutCounts,
+      "workouts",
+    );
+    const nutrition = countOf(
+      "nutrition",
+      diets,
+      `hub-diets-${debouncedQ}-all`,
+      dietCounts,
+      "diets",
+    );
+    const combined = countOf(
+      "combined",
+      fullPlans,
+      `hub-full-${debouncedQ}-all`,
+      fullCounts,
+      "full",
+    );
     const checkin = rows.filter((row) => row.kind === "checkin").length;
     const onboardingCount = rows.filter(
       (row) => row.kind === "onboarding",
@@ -401,13 +440,14 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
     };
   }, [
     scope,
+    debouncedQ,
     rows,
-    workouts.items,
-    diets.items,
-    fullPlans.items,
-    workoutCounts.items,
-    dietCounts.items,
-    fullCounts.items,
+    workouts,
+    diets,
+    fullPlans,
+    workoutCounts,
+    dietCounts,
+    fullCounts,
   ]);
   const shownRows = showAll ? scoped : scoped.slice(0, PAGE_ROWS);
 
