@@ -25,11 +25,9 @@ tags:
 - runFlow: ../../common/assert-no-crash.yaml
 
 # Nothing is waiting on a fresh sign-in: the sync screen says so and has no "Last sent".
-- tapOn: "More"
-- scrollUntilVisible:
-    element: "Sync status"
-    timeout: 20000
-- tapOn: "Sync status"
+- tapOn:
+    id: "tab-today"
+- tapOn: "Sync status, .*"
 - extendedWaitUntil:
     visible: "All saved"
     timeout: 20000

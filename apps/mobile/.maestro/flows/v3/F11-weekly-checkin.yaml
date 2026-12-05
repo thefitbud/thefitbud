@@ -74,14 +74,16 @@ tags:
 # TR-14g: a reviewed check-in opens read-only, with the coach's reply.
 - tapOn: "Progress"
 # The list shows the newest 3 and the seed is relative to today, so no fixed date: the
-# target is a Sunday row whose label ("Sun 22 Nov, Acknowledged") is not "<coach> will
-# review" (the one just sent, and any recent unreviewed one).
+# target is a Sunday row whose label is not "<coach> will review" (the one just sent,
+# and any recent unreviewed one). Android reads the row as "Sun 22 Nov, Acknowledged",
+# iOS joins the same texts with spaces ("Sun 22 Nov Acknowledged", device run
+# 47252519490), so the pattern must not require a comma after the date.
 - scrollUntilVisible:
-    element: "Sun [^,]*, (?!.*will review).*"
+    element: "Sun [0-9]+ [A-Za-z]+(?!.*will review).*"
     timeout: 30000
 # The row can stop under the floating tab bar (iOS), where a tap lands on Diet: lift it.
 - scroll
-- tapOn: "Sun [^,]*, (?!.*will review).*"
+- tapOn: "Sun [0-9]+ [A-Za-z]+(?!.*will review).*"
 - extendedWaitUntil:
     visible: "Your answers"
     timeout: 30000

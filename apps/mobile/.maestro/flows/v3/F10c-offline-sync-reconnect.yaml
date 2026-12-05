@@ -15,11 +15,9 @@ tags:
     when:
       notVisible: "Try sending now"
     commands:
-      - tapOn: "More"
-      - scrollUntilVisible:
-          element: "Sync status"
-          timeout: 20000
-      - tapOn: "Sync status"
+      - tapOn:
+          id: "tab-today"
+      - tapOn: "Sync status, .*"
 - extendedWaitUntil:
     visible: "All saved"
     timeout: 120000

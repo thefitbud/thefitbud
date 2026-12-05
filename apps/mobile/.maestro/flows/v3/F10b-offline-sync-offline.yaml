@@ -42,11 +42,9 @@ tags:
 - runFlow: ../../common/assert-no-crash.yaml
 
 # Sync status (TR-19a): the outbox as it is. Every line is "Saved on phone".
-- tapOn: "More"
-- scrollUntilVisible:
-    element: "Sync status"
-    timeout: 20000
-- tapOn: "Sync status"
+- tapOn:
+    id: "tab-today"
+- tapOn: "Sync status, .*"
 - extendedWaitUntil:
     visible: "2 items waiting to send"
     timeout: 20000
@@ -102,11 +100,9 @@ tags:
     timeout: 10000
 - assertNotVisible: "Loading meals…"
 - runFlow: ../../common/assert-no-crash.yaml
-- tapOn: "More"
-- scrollUntilVisible:
-    element: "Sync status"
-    timeout: 20000
-- tapOn: "Sync status"
+- tapOn:
+    id: "tab-today"
+- tapOn: "Sync status, .*"
 - extendedWaitUntil:
     visible: "2 items waiting to send"
     timeout: 20000
