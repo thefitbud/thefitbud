@@ -55,7 +55,7 @@ test.describe("TW-F templates, forms, libraries", () => {
   });
 
   test("TW-27 Fork modal lands on Mine editor", async ({ page }) => {
-    await page.goto("/templates/workouts");
+    await page.goto("/templates/workouts?scope=bases");
     await expect(page.getByText("FitBud base").first()).toBeVisible({ timeout: 20_000 });
     await page
       .locator("tr", { hasText: "FitBud base" })
