@@ -16,7 +16,7 @@ Build the smallest coherent MVP that connects trainer expectations with low-fric
 
 The Claude account moved from Max 5x to **Claude Pro**, and the MVP launch moved to the first week of January 2027. Usage is the scarce resource. This section overrides anything in this file, `CLAUDE.md`, batch files or `RUN-*-prompt.md` files that assumes heavy parallelism (including CLAUDE.md's former "No agent cap").
 
-- **The queue is [`docs/tasks/PRIORITY.md`](docs/tasks/PRIORITY.md), run one wave per Claude session.** Firoz pastes the wave prompt with `WAVE = N`. That session is a **light coordinator**: it reads AGENTS.md and PRIORITY.md, and for each row of the wave, in order, starts a **fresh implementer sub-agent** given only the task file (and, for split tasks, its part). It never builds code itself. It ends the session after the wave by posting **ready for device run** with the `main` SHA, the merged PRs and the flows. FitBud UI does the build and the device pass.
+- **The queue is [`docs/tasks/PRIORITY.md`](docs/tasks/PRIORITY.md), run one wave per Claude session.** Firoz pastes the wave prompt with `WAVE = N`. That session is a **light coordinator**: it reads AGENTS.md and PRIORITY.md, and for each row of the wave, in order, starts a **fresh implementer sub-agent** given only the task file (and, for split tasks, its part). It never builds code itself. After each mobile task merges it posts **ready for device run** with the `main` SHA and flows, then **keeps going** with the next rows; it does not stop or wait for the device pass (Firoz, 6 Dec 2026). FitBud UI runs device passes in parallel and sends findings back as new fix rows. The session ends when the wave's rows are done.
 - **Parallelism:** one implementer at a time. Two only when PRIORITY.md marks the pair `∥` (both S, disjoint files). No speculative agents.
 - **Skip ⛔ rows** and never wait for a human. Re-running the same wave prompt resumes at the first row that isn't `done`.
 - **Implementers read narrowly:** the task file, the decisions it cites, `AGENTS.md`, and the files the task names. No repo-wide exploration, and no other batches, mocks or QA history unless the task file points there.
@@ -24,7 +24,9 @@ The Claude account moved from Max 5x to **Claude Pro**, and the MVP launch moved
 - **Reviewer:** a fresh, small Sonnet sub-agent given only the task file, its decisions, the diff and (UI) the QA captures, never the implementer's summary. Opus only where the row says so.
 - **Checks once:** `pnpm build:packages`, then the touched package's lint / typecheck / tests, then the full root `pnpm lint && pnpm typecheck && pnpm test` once before the PR. Local e2e only when the task adds or changes an e2e spec. Never re-run checks or CI without a code change.
 - **One background CI wait per PR, no polling loops.** Wait for `ci`, `e2e` and `banned-strings`. The device jobs and `qa-scripts` are not required; don't wait on them, **except in QA-FIX tasks**, where the PR device smoke is the evidence (wait once for `device-report`). At most one re-run of a failed job, after finding the cause.
-- **Fix rounds:** at most one per PR, in a fresh small sub-agent given only the reviewer's numbered findings or the failing output. Still failing: mark the row `partial`, and move on.
+- **Fix rounds:** up to two per PR without asking anyone (Firoz, 6 Dec 2026), each in a fresh small sub-agent given only the reviewer's numbered findings or the failing output. If the review keeps finding problems at the cap, the coordinator picks the simpler design option itself, records it as a decision, and does one final round; it asks Firoz only when the choice changes product scope. Still failing after that: mark the row `partial`, and move on.
+- **Reviewer blocks only on real bugs** (Firoz, 6 Dec 2026): regressions, or bugs in behaviour the PR changed or added. Anything else (style, extra hardening, untested edge cases outside the change) is a non-blocking note that goes into PRIORITY.md as a follow-up row, not a fix round.
+- **A red `main` from an unrelated test doesn't freeze the wave** (Firoz, 6 Dec 2026): the coordinator starts a small fix task for it as a side row and keeps working through the other rows. PRs that touch the failing area wait for the fix; others merge once their own required checks are green and the red job is the known unrelated failure (named in the PR).
 - **Merge** after green `ci`, `e2e`, `banned-strings` and a reviewer PASS (merge commit, never squash or `--admin`), with the PRIORITY.md status change in the same PR.
 - **Where a task file says "the coordinator"**, that means the wave session.
 - **No device.yml dispatches, EAS builds or deploys.**
@@ -177,7 +179,7 @@ No person reads code line by line. Agents write, review and merge code at every 
 Agents compensate with care:
 - Every code PR gets a **fresh reviewer** that sees only the spec, its batch file's decisions, the diff and, for UI, the named frames and the QA screenshots; never the builder's conclusions.
 - Extra scrutiny and tests on auth, data and security changes; mutation-checked tests for fixes.
-- At most one fix round from review, then re-scope smaller.
+- Up to two fix rounds from review (see "Fix rounds" above), then decide the simpler option or re-scope smaller.
 
 **Standing authorization (owner, 31 Oct 2026), for coding agents only:** open the PR when the work is done, get the fresh review, fix what it confirms, and merge once `ci` is green and review passes. This counts as the batch file allowing the merge. The stop rules above still apply.
 
