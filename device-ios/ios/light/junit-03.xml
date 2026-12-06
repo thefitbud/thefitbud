@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 9FD2610D-D2E4-4F59-9F5D-3435A5ED6D24" tests="1" failures="1" time="162.975" timestamp="2026-12-06T10:25:19">
+    <testcase id="F10 offline sync, part 1 (online; sign in and load what will be used offline)" name="F10 offline sync, part 1 (online; sign in and load what will be used offline)" classname="F10 offline sync, part 1 (online; sign in and load what will be used offline)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F10-offline-sync.yaml" time="162.737" timestamp="2026-12-06T10:25:20" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-41"/>
+      </properties>
+      <failure>Assertion is false: "Today's meals" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

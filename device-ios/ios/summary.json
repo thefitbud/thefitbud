@@ -1,0 +1,250 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 4 of 6 flows failed",
+    "dark: 3 of 6 flows failed"
+  ],
+  "flows": [
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml",
+    "flows/v3/F10-offline-sync.yaml",
+    "flows/v3/F10b-offline-sync-offline.yaml",
+    "flows/v3/F10c-offline-sync-reconnect.yaml",
+    "flows/v3/F11-weekly-checkin.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 6,
+      "passed": 2,
+      "failed": 4,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "message": "Assertion is false: \"Today's meals\" is visible"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "message": "Element not found: Text matching regex: Increase"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "message": "Element not found: Id matching regex: tab-today"
+        },
+        {
+          "flow": "F11 Weekly check-in, sent, and a reviewed one (Z12-46)",
+          "message": "No visible element found: \"Start|Next check-in.*\""
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    },
+    {
+      "theme": "dark",
+      "maestroExit": 1,
+      "total": 6,
+      "passed": 3,
+      "failed": 3,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "message": "Assertion is false: \"Today's meals\" is visible"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "message": "Element not found: Text matching regex: Increase"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "message": "Element not found: Id matching regex: tab-today"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 173 s",
+      "mode": "cache-hit",
+      "seconds": 173,
+      "cacheKey": "device-native-ios-51ab833fac8bab2c70bb7caf28024ccf45f2e2ba"
+    },
+    {
+      "file": "lockscreen-live-activity.json",
+      "platform": "ios",
+      "target": "live-activity",
+      "match": "Log set [0-9]+|Skip rest|FitBud · ",
+      "outcome": "not-found",
+      "note": "no lock-screen element matches /Log set [0-9]+|Skip rest|FitBud · /i (dump: lockscreen/ios-live-activity-locked-swiped.json)"
+    },
+    {
+      "file": "lockscreen-notification.json",
+      "platform": "ios",
+      "target": "notification",
+      "match": "FitBud",
+      "outcome": "not-found",
+      "note": "no lock-screen element matches /FitBud/i (dump: lockscreen/ios-notification-locked-swiped.json)"
+    },
+    {
+      "file": "offline.json",
+      "result": "ok",
+      "method": "local API stopped and restarted (the simulator has no airplane mode)",
+      "note": "screenshots offline-app and online-app"
+    },
+    {
+      "file": "push.json",
+      "platform": "ios",
+      "notificationType": "daily_summary",
+      "method": "simctl-push",
+      "note": "APNs payload in Expo's envelope delivered by xcrun simctl push; the tap reaches the app's notification response listener"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.909 (10), dark 0.145 (13)",
+      "light": 0.909,
+      "dark": 0.145,
+      "count": {
+        "light": 10,
+        "dark": 13
+      },
+      "shots": [
+        {
+          "file": "TR-14a-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.146
+        },
+        {
+          "file": "TR-14c-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.122
+        },
+        {
+          "file": "TR-14d-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.114
+        },
+        {
+          "file": "TR-14g-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.127
+        },
+        {
+          "file": "launch-trainee-today-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "launch-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "launch-trainer-attention-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.114
+        },
+        {
+          "file": "launch-trainer-attention-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-004-runFlow-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.218
+        },
+        {
+          "file": "step-004-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.823
+        },
+        {
+          "file": "step-005-tapOnElement-tab-today-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.218
+        },
+        {
+          "file": "step-005-tapOnElement-tab-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.823
+        },
+        {
+          "file": "step-008-tapOnElement-Increase-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.218
+        },
+        {
+          "file": "step-008-tapOnElement-Increase-light-ios.png",
+          "theme": "light",
+          "luma": 0.823
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.098
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.114
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.126
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-040-scrollUntilVisible-StartNext_check-in-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-078-assertCondition-Today_s_meals-light-ios.png",
+          "theme": "light",
+          "luma": 0.91
+        },
+        {
+          "file": "step-079-assertCondition-Today_s_meals-dark-ios.png",
+          "theme": "dark",
+          "luma": 0.149
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}

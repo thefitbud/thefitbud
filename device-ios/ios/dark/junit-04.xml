@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 9FD2610D-D2E4-4F59-9F5D-3435A5ED6D24" tests="1" failures="1" time="41.745" timestamp="2026-12-06T10:49:46">
+    <testcase id="F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)" name="F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)" classname="F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F10b-offline-sync-offline.yaml" time="41.43" timestamp="2026-12-06T10:49:46" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-41, device-offline"/>
+      </properties>
+      <failure>Element not found: Text matching regex: Increase</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 9FD2610D-D2E4-4F59-9F5D-3435A5ED6D24" tests="1" failures="1" time="136.666" timestamp="2026-12-06T10:35:33">
+    <testcase id="F11 Weekly check-in, sent, and a reviewed one (Z12-46)" name="F11 Weekly check-in, sent, and a reviewed one (Z12-46)" classname="F11 Weekly check-in, sent, and a reviewed one (Z12-46)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F11-weekly-checkin.yaml" time="136.301" timestamp="2026-12-06T10:35:33" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-46"/>
+      </properties>
+      <failure>No visible element found: "Start|Next check-in.*"</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
