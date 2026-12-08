@@ -27,6 +27,7 @@ import type {
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { Button } from "../Button";
+import { Button as UiButton } from "../ui/Button";
 import { StatusChip } from "../StatusChip";
 import { itemShortLabel } from "./panelModel";
 import { ResolveForm, type ResolveOutcomeOption } from "./ResolveForm";
@@ -132,7 +133,6 @@ export function BulkPanel<T extends BulkResolveOutcome>({
   const [undoOpen, setUndoOpen] = useState(false);
   const [undoing, setUndoing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const selectAllRef = useRef<HTMLInputElement>(null);
   const pendingFocusRef = useRef<Focus | null>("select-all");
   /** One key per logical bulk action, reused on retry (AGENTS.md). */
   const resolveKeyRef = useRef<{ key: string; fingerprint: string } | null>(
@@ -168,12 +168,6 @@ export function BulkPanel<T extends BulkResolveOutcome>({
     [items],
   );
 
-  useLayoutEffect(() => {
-    if (selectAllRef.current) {
-      selectAllRef.current.indeterminate = count > 0 && !allSelected;
-    }
-  });
-
   // Move focus to the control the new state shows, never to <body>.
   useLayoutEffect(() => {
     const want = pendingFocusRef.current;
@@ -181,7 +175,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
     if (!want || !root) return;
     const target =
       want === "select-all"
-        ? selectAllRef.current
+        ? root.querySelector<HTMLElement>(".sp-bulk-all button")
         : want === "bar-resolve"
           ? root.querySelector<HTMLElement>(".sp-bulk-bar .button-primary")
           : want === "undo"
@@ -522,20 +516,21 @@ export function BulkPanel<T extends BulkResolveOutcome>({
             Open items
           </h3>
           <div className="sp-bulk-all">
-            <label className="sp-bulk-all-label">
-              <input
-                ref={selectAllRef}
-                type="checkbox"
-                className="sp-bulk-check"
-                checked={allSelected}
-                disabled={compatible.length === 0 || formOpen}
-                aria-label="Select all items that can be resolved together"
-                onChange={toggleAll}
-              />
-              <span aria-live="polite" data-testid="bulk-count">
-                {count} of {compatible.length} selected
-              </span>
-            </label>
+            <span
+              className="sp-bulk-all-count"
+              aria-live="polite"
+              data-testid="bulk-count"
+            >
+              {count} of {compatible.length} selected
+            </span>
+            <UiButton
+              variant="ghost"
+              size="sm"
+              disabled={compatible.length === 0 || formOpen}
+              onClick={toggleAll}
+            >
+              {allSelected ? "Clear selection" : "Select all"}
+            </UiButton>
           </div>
           <ul className="sp-bulk-list" data-testid="bulk-select-list">
             {orderedItems.map((item) => {

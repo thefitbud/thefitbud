@@ -1490,9 +1490,7 @@ describe("Side panel bulk select, confirm, partial and Undo (Z7-8)", () => {
     expect(screen.queryByRole("button", { name: "Next item" })).toBeNull();
 
     fireEvent.click(
-      screen.getByRole("checkbox", {
-        name: "Select all items that can be resolved together",
-      }),
+      screen.getByRole("button", { name: "Select all" }),
     );
     expect(screen.getByTestId("bulk-count").textContent).toBe("5 of 5 selected");
     expect(screen.getByRole("button", { name: "Resolve 5 items…" })).toBeTruthy();
@@ -1554,9 +1552,7 @@ describe("Side panel bulk select, confirm, partial and Undo (Z7-8)", () => {
     await findTitle(/Missed workout 1/);
     fireEvent.click(await screen.findByRole("button", { name: "Resolve several…" }));
     fireEvent.click(
-      await screen.findByRole("checkbox", {
-        name: "Select all items that can be resolved together",
-      }),
+      await screen.findByRole("button", { name: "Select all" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Resolve 5 items…" }));
     const dialog = await screen.findByRole("dialog", { name: "Resolve 5 items for Rohan?" });
@@ -1587,9 +1583,7 @@ describe("Side panel bulk select, confirm, partial and Undo (Z7-8)", () => {
     );
     await openBulk();
     fireEvent.click(
-      screen.getByRole("checkbox", {
-        name: "Select all items that can be resolved together",
-      }),
+      screen.getByRole("button", { name: "Select all" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Resolve 5 items…" }));
     fireEvent.click(await screen.findByRole("button", { name: "Resolve 5 items" }));
@@ -1614,9 +1608,7 @@ describe("Side panel bulk select, confirm, partial and Undo (Z7-8)", () => {
     });
     await openBulk();
     fireEvent.click(
-      screen.getByRole("checkbox", {
-        name: "Select all items that can be resolved together",
-      }),
+      screen.getByRole("button", { name: "Select all" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Resolve 5 items…" }));
     fireEvent.click(await screen.findByRole("button", { name: "Resolve 5 items" }));
