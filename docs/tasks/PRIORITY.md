@@ -84,7 +84,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 ## Wave 4 · trainer polish → staging build 10
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 29 ∥ | [MFX-9a](MFX-1/MFX-9.md) | Resolve from client details: no "?" avatar | S | sonnet | Needed | — | `ExceptionReviewScreen`, `TrainerShell` props, `ClientStatusScreen` | Cheap; looks broken today. | todo |
+| 29 ∥ | [MFX-9a](MFX-1/MFX-9.md) | Resolve from client details: no "?" avatar | S | sonnet | Needed | — | `ExceptionReviewScreen`, `TrainerShell` props, `ClientStatusScreen` | Cheap; looks broken today. | done (#678) |
 | 30 | [MFX-10](MFX-1/MFX-10.md) | Trainer Profile typography on shared components | S | sonnet | Nice | — | `TrainerProfileScreen` | Cheap polish. | todo |
 | 31 ∥ | [MFX-11](MFX-1/MFX-11.md) | Check-in review loading is a skeleton, not a "?" header | S | sonnet | Needed | — | `CheckinReviewScreen` | Cheap; same "?" bug family as P29. | todo |
 | 32 | [MFX-13](MFX-1/MFX-13.md) | Workout tab offline copy shown once, in context | S | sonnet | Nice | — | `WorkoutTab` | Cheap copy fix. | todo |
