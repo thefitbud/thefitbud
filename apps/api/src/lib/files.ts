@@ -25,6 +25,23 @@ export async function signFileAccessToken(input: {
   );
 }
 
+/**
+ * Compares two strings without exiting early on the first differing byte.
+ * Lengths are compared first (the expected signature has a fixed length, so
+ * that leaks nothing useful), then every byte is XOR-folded.
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  const encoder = new TextEncoder();
+  const left = encoder.encode(a);
+  const right = encoder.encode(b);
+  if (left.length !== right.length) return false;
+  let diff = 0;
+  for (let i = 0; i < left.length; i += 1) {
+    diff |= left[i]! ^ right[i]!;
+  }
+  return diff === 0;
+}
+
 export async function verifyFileAccessToken(input: {
   mediaAssetId: string;
   expiresAtUnix: number;
@@ -37,7 +54,7 @@ export async function verifyFileAccessToken(input: {
     expiresAtUnix: input.expiresAtUnix,
     secret: input.secret,
   });
-  return expected === input.token;
+  return constantTimeEqual(expected, input.token);
 }
 
 export function buildObjectKey(input: {

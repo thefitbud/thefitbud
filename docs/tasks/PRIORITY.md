@@ -73,7 +73,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | 21 ∥ | [TWF2-1](TWF-2/TWF2-1.md) | Resolve several: a clear "Select all" button | S | sonnet | Needed | P7 | `BulkPanel`, `side-panel.css` | Cheap; Firoz's item. | done (#669) |
-| 22 | [MVPF-2](MVP-FIX/MVPF-2.md) | Signed file URLs compare signatures in constant time | S | sonnet | Needed | — | API `lib/files.ts` | Tiny security fix before real users. | todo |
+| 22 | [MVPF-2](MVP-FIX/MVPF-2.md) | Signed file URLs compare signatures in constant time | S | sonnet | Needed | — | API `lib/files.ts` | Tiny security fix before real users. | done (#670) |
 | 23 | [TWF2-2](TWF-2/TWF2-2.md) | Client Overview: one exceptions summary row with Review | M | sonnet | Needed | P7 | `ClientOverviewPage` attention section | Firoz's item; the most-used trainer page. | todo |
 | 24 | [TWF2-3](TWF-2/TWF2-3.md) | Add note and Reminders details open in the shared Modal | M | sonnet | Needed | P23 | `WorkspaceModals`, `NoteComposer`, `ResponsivenessPanel`, `ClientOverviewPage` side cards | Today these open broken, raw sidebars. | todo |
 | 25 ∥ | [MVPF-1](MVP-FIX/MVPF-1.md) | Review panel shows the right day when a window ends after midnight | S | sonnet | Needed | — | `ExceptionDrawer.tsx` `windowLine` | More frequent now that P17 moves window ends past midnight. | todo |
