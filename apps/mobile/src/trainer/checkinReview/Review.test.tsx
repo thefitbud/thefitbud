@@ -359,4 +359,88 @@ describe("CheckinReviewScreen on the demo seed's form", () => {
     expect(screen.queryByLabelText("Add a note for Rohan")).toBeNull();
     expect(api.recordCheckinReview).not.toHaveBeenCalled();
   });
+
+  describe("MFX-11 loading", () => {
+    const open = (relationshipId = "") =>
+      render(<CheckinReviewScreen checkinId={CHECKIN} relationshipId={relationshipId} onBack={vi.fn()} onOpenClient={vi.fn()} />);
+
+    it("with no known name, shows a labelled skeleton and no ? avatar or empty header", async () => {
+      let release: (c: CheckinReviewContext) => void = () => {};
+      api.getCheckinReviewContext.mockImplementationOnce(
+        () => new Promise<CheckinReviewContext>((resolve) => { release = resolve; }),
+      );
+      open();
+      expect(screen.getByLabelText("Loading check-in")).toBeTruthy();
+      expect(screen.queryByText("?")).toBeNull();
+      expect(screen.queryByText("Client")).toBeNull();
+      release(context(false));
+      expect(await screen.findByText("Mark reviewed")).toBeTruthy();
+      await waitFor(() => expect(screen.queryByLabelText("Loading check-in")).toBeNull());
+      expect(screen.getByText("Rohan Mehta")).toBeTruthy();
+    });
+
+    it("a failed load shows Try again, never a ? avatar or raw error text", async () => {
+      api.getCheckinReviewContext.mockImplementationOnce(async () => {
+        throw new Error("boom internal 500");
+      });
+      open();
+      expect(await screen.findByText("Couldn't load. Pull to try again.")).toBeTruthy();
+      expect(screen.getByText("Try again")).toBeTruthy();
+      expect(screen.queryByText("?")).toBeNull();
+      expect(screen.queryByText(/boom/)).toBeNull();
+      api.getCheckinReviewContext.mockImplementationOnce(async () => context(false));
+      fireEvent.click(screen.getByText("Try again"));
+      expect(await screen.findByText("Mark reviewed")).toBeTruthy();
+    });
+
+    it("while the name read is pending, keeps the skeleton: no body, footer actions, header, ? or Client", async () => {
+      let release: (w: unknown) => void = () => {};
+      api.getCheckinReviewContext.mockImplementation(async () => context(false));
+      api.getClientWorkspace.mockImplementationOnce(
+        () => new Promise((resolve) => { release = resolve; }) as never,
+      );
+      open(REL);
+      await waitFor(() => expect(api.getCheckinReviewContext).toHaveBeenCalled());
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.getByLabelText("Loading check-in")).toBeTruthy();
+      expect(screen.queryByText("Mark reviewed")).toBeNull();
+      expect(screen.queryByText("Reply")).toBeNull();
+      expect(screen.queryByText("Rohan Mehta")).toBeNull();
+      expect(screen.queryByText("?")).toBeNull();
+      expect(screen.queryByText("Client")).toBeNull();
+      release({ header: { traineeDisplayName: "Rohan Mehta" } });
+      expect(await screen.findByText("Mark reviewed")).toBeTruthy();
+      expect(screen.getByText("Rohan Mehta")).toBeTruthy();
+      expect(screen.queryByLabelText("Loading check-in")).toBeNull();
+    });
+
+    it("when the name read fails after the check-in read, the skeleton ends and the body shows without a name", async () => {
+      let fail: (e: Error) => void = () => {};
+      api.getCheckinReviewContext.mockImplementation(async () => context(false));
+      api.getClientWorkspace.mockImplementationOnce(
+        () => new Promise((_, reject) => { fail = reject; }) as never,
+      );
+      open(REL);
+      await waitFor(() => expect(api.getCheckinReviewContext).toHaveBeenCalled());
+      await new Promise((r) => setTimeout(r, 20));
+      expect(screen.getByLabelText("Loading check-in")).toBeTruthy();
+      expect(screen.queryByText("Mark reviewed")).toBeNull();
+      fail(new Error("down"));
+      expect(await screen.findByText("Mark reviewed")).toBeTruthy();
+      expect(screen.queryByLabelText("Loading check-in")).toBeNull();
+      expect(screen.queryByText("?")).toBeNull();
+      expect(screen.queryByText("Client")).toBeNull();
+    });
+
+    it("when the workspace read fails, the header omits the name instead of a placeholder", async () => {
+      api.getCheckinReviewContext.mockImplementation(async () => context(false));
+      api.getClientWorkspace.mockImplementationOnce(async () => {
+        throw new Error("down");
+      });
+      open(REL);
+      expect(await screen.findByText("Mark reviewed")).toBeTruthy();
+      expect(screen.queryByText("?")).toBeNull();
+      expect(screen.queryByText("Client")).toBeNull();
+    });
+  });
 });
