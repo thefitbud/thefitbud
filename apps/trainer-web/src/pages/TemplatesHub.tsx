@@ -149,6 +149,22 @@ function TemplatesHubChrome() {
   return <TemplatesHubList routeType={resolvedType} />;
 }
 
+/** Row text from the list's `structureSummary`; blank when an older API omits it. */
+function summaryText(
+  templateType: PlanTemplateType,
+  summary: PlanTemplateListItem["structureSummary"],
+): string {
+  if (!summary) return structureSummary(templateType, null);
+  const { workoutDays: days, exercises, meals } = summary;
+  if (templateType === "workout") {
+    return `${days} day${days === 1 ? "" : "s"} · ${exercises} exercise${exercises === 1 ? "" : "s"}`;
+  }
+  if (templateType === "nutrition") {
+    return `${meals} meal${meals === 1 ? "" : "s"}`;
+  }
+  return `${days} day${days === 1 ? "" : "s"} · ${meals} meal${meals === 1 ? "" : "s"}`;
+}
+
 function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   const navigate = useNavigate();
   const online = useOnline();
@@ -201,9 +217,6 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   );
 
   const [clients, setClients] = useState<ApplyClient[]>([]);
-  const [planMeta, setPlanMeta] = useState<Record<string, { summary: string }>>(
-    {},
-  );
   const [usePlan, setUsePlan] = useState<PlanTemplateSummary | null>(null);
   const [useCheckin, setUseCheckin] =
     useState<CheckinFormTemplateSummary | null>(null);
@@ -218,19 +231,31 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   const [newOpen, setNewOpen] = useState(false);
   const newMenuRef = useRef<HTMLDivElement>(null);
 
+  // The client directory loads only when a Use flow opens (once per open),
+  // not on hub load (TWL-9b).
+  const [preparingUse, setPreparingUse] = useState(false);
+  const mountedRef = useRef(true);
   useEffect(() => {
-    let cancelled = false;
-    void pageClientDirectory((query) => apiClient.listClients(query))
-      .then((items) => {
-        if (!cancelled) setClients(withRelationship(items));
-      })
-      .catch(() => {
-        if (!cancelled) setClients([]);
-      });
+    mountedRef.current = true;
     return () => {
-      cancelled = true;
+      mountedRef.current = false;
     };
   }, []);
+  async function loadClientsThen(open: () => void) {
+    if (preparingUse) return;
+    setPreparingUse(true);
+    try {
+      const items = await pageClientDirectory((query) =>
+        apiClient.listClients(query),
+      );
+      if (mountedRef.current) setClients(withRelationship(items));
+    } catch {
+      if (mountedRef.current) setClients([]);
+    }
+    if (!mountedRef.current) return;
+    setPreparingUse(false);
+    open();
+  }
 
   useEffect(() => {
     if (!newOpen) return;
@@ -267,9 +292,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
           : kind === "combined"
             ? "full-plans"
             : "workouts";
-      const detail =
-        planMeta[item.id]?.summary ??
-        structureSummary(item.templateType, null);
+      const detail = summaryText(item.templateType, item.structureSummary);
       next.push({
         id: item.id,
         kind,
@@ -332,7 +355,6 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
     fullPlans.items,
     onboarding.items,
     checkins.items,
-    planMeta,
   ]);
 
   const typedRows = useMemo(() => {
@@ -368,42 +390,6 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
     [rows],
   );
   const shownRows = showAll ? scoped : scoped.slice(0, PAGE_ROWS);
-
-  useEffect(() => {
-    let cancelled = false;
-    const missing = scoped
-      .filter((row) => row.plan && !planMeta[row.id])
-      .slice(0, 24);
-    if (missing.length === 0) return;
-    void Promise.all(
-      missing.map(async (row) => {
-        try {
-          const detail = await apiClient.getPlanTemplate(row.id);
-          return [
-            row.id,
-            structureSummary(row.plan!.templateType, detail?.content),
-          ] as const;
-        } catch {
-          return [
-            row.id,
-            structureSummary(row.plan!.templateType, null),
-          ] as const;
-        }
-      }),
-    ).then((entries) => {
-      if (cancelled) return;
-      setPlanMeta((current) => {
-        const next = { ...current };
-        for (const [id, summary] of entries) {
-          next[id] = { summary };
-        }
-        return next;
-      });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [scoped, planMeta]);
 
   const rowsById = useMemo(
     () => new Map(rows.map((row) => [row.id, row])),
@@ -545,11 +531,13 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
 
   function onUse(row: HubRow) {
     if (row.plan) {
-      setUsePlan(row.plan);
+      const plan = row.plan;
+      void loadClientsThen(() => setUsePlan(plan));
       return;
     }
     if (row.checkin) {
-      setUseCheckin(row.checkin);
+      const checkin = row.checkin;
+      void loadClientsThen(() => setUseCheckin(checkin));
       return;
     }
     if (row.onboarding) {

@@ -322,6 +322,48 @@ describe("TemplatesHub Z12-13", () => {
     }
   });
 
+  it("loads no template detail and no client directory on hub load (TWL-9b)", async () => {
+    api.listPlanTemplatesExtended.mockImplementation(
+      async (query: { templateType?: string }) => ({
+        nextCursor: null,
+        items: [
+          {
+            ...plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", "Strength base", "workout", "global"),
+            structureSummary: { workoutDays: 3, exercises: 12, meals: 0 },
+          },
+          {
+            ...plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4", "Veg fat-loss base", "nutrition", "global"),
+            structureSummary: { workoutDays: 0, exercises: 0, meals: 1 },
+          },
+          {
+            ...plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5", "Full block", "combined", "global"),
+            structureSummary: { workoutDays: 1, exercises: 4, meals: 5 },
+          },
+        ].filter((i) => (query.templateType ? i.templateType === query.templateType : true)),
+      }),
+    );
+    renderHub("/templates");
+    await waitFor(() => expect(screen.getByText("Strength base")).toBeTruthy());
+    // Row text comes from the list summary.
+    expect(screen.getByText("Workout · 3 days · 12 exercises · v2")).toBeTruthy();
+    expect(screen.getByText("Nutrition · 1 meal · v2")).toBeTruthy();
+    expect(screen.getByText("Full plan · 1 day · 5 meals · v2")).toBeTruthy();
+    expect(api.getPlanTemplate).not.toHaveBeenCalled();
+    expect(api.listClients).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Use for client" })[0]!);
+    await screen.findByTestId("use-template-modal");
+    expect(api.listClients).toHaveBeenCalledTimes(1);
+    expect(api.getPlanTemplate).not.toHaveBeenCalled();
+  });
+
+  it("falls back to the plain row text when the list has no summary", async () => {
+    renderHub("/templates/workouts");
+    await waitFor(() => expect(screen.getByText("Strength base")).toBeTruthy());
+    expect(api.getPlanTemplate).not.toHaveBeenCalled();
+    expect(screen.getAllByText("Workout · v2").length).toBeGreaterThan(0);
+  });
+
   it("opens Make your own copy from the base overflow", async () => {
     renderHub("/templates/workouts");
     await waitFor(() =>
