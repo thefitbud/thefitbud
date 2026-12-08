@@ -63,6 +63,19 @@ export const templateRoutes = new Hono<{
   Variables: Variables;
 }>();
 
+/** Counts from the row already loaded by the list query; no extra query. */
+function structureSummaryFor(contentJson: string) {
+  const content = parsePlanContentJson(contentJson);
+  return {
+    workoutDays: content.workoutDays.length,
+    exercises: content.workoutDays.reduce(
+      (sum, day) => sum + day.exercises.length,
+      0,
+    ),
+    meals: content.mealPrescriptions.length,
+  };
+}
+
 templateRoutes.get(
   "/",
   operation({
@@ -158,6 +171,7 @@ templateRoutes.get(
       rows.map((row) => ({
         ...mapPlanTemplateSummary(row),
         usedBy: usedByFor(usage, row.id),
+        structureSummary: structureSummaryFor(row.contentJson),
       })),
       limit,
       (item) => item.updatedAt,
