@@ -46,6 +46,7 @@ import { isFutureDay, opensOnLabel, useLocalToday } from "./futureDay";
 import { enqueueAndPush } from "../sync/actions";
 import { recordFinishedWorkoutNotes } from "../sync/outboxCopy";
 import { useSyncEngine } from "../sync/SyncProvider";
+import { summariseOutbox } from "../sync/engine";
 import { ActiveWorkoutScreen } from "./ActiveWorkoutScreen";
 import { WorkoutOverviewScreen } from "./WorkoutOverviewScreen";
 import {
@@ -62,7 +63,6 @@ import { dayEyebrow, longDayLabel, useDayState } from "./useDayState";
 import { fetchDayInto } from "./useTraineeDayCache";
 import {
   EFFECTIVE_PLAN_LOADING,
-  PLAN_UNAVAILABLE_MESSAGE,
   type EffectivePlanState,
 } from "./TodayTab";
 import { WorkoutSummaryScreen } from "./WorkoutSummaryScreen";
@@ -146,6 +146,9 @@ export function workoutWeekStateFor(
 }
 
 /** No assignments to derive from, shared so each render does not allocate. */
+/** Body of the unavailable-plan card; the title already says "Couldn't load your plan" (D-MFX1-19). */
+const WORKOUT_PLAN_UNAVAILABLE_BODY = "Check your connection and try again.";
+
 const NO_ASSIGNMENTS: WorkoutAssignment[] = [];
 
 const SKIP_REASONS = [
@@ -257,6 +260,42 @@ export function WorkoutTab({
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
+  // Rows still on the phone: waiting, sending, or refused and kept (D-MFX1-19).
+  // Read only while offline, through a ref so a new engine object never
+  // restarts the read. An unreadable outbox claims nothing.
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
+  const [unsent, setUnsent] = useState(false);
+  useEffect(() => {
+    if (!offline) {
+      setUnsent(false);
+      return;
+    }
+    let active = true;
+    async function read() {
+      try {
+        const rows = await syncRef.current.store.listOutbox();
+        if (!active) return;
+        const status = summariseOutbox(rows, null);
+        setUnsent(status.waiting + status.sending + status.failed > 0);
+      } catch (error) {
+        reportError("workout.outbox.read", error);
+        if (active) setUnsent(false);
+      }
+    }
+    void read();
+    const engine = syncRef.current;
+    const stop =
+      typeof engine.subscribe === "function"
+        ? engine.subscribe(() => {
+            void read();
+          })
+        : undefined;
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [offline, weekState]);
   // The open workout lives in the session store (Z12-45), so minimising the
   // log (W-14) and leaving this tab both keep it.
   const session = useActiveSession(relationship.id);
@@ -1038,6 +1077,7 @@ export function WorkoutTab({
           onSelectDate={pickDate}
           error={error}
           offline={offline}
+          unsent={unsent}
           weekState={weekState}
           noPlan={noPlan}
           coachName={coachName}
@@ -1200,6 +1240,8 @@ type DayViewProps = {
   onSelectDate: (date: string) => void;
   error: string | null;
   offline: boolean;
+  /** Something is waiting in the outbox (D-MFX1-19). */
+  unsent: boolean;
   weekState: WorkoutWeekState;
   noPlan: boolean;
   coachName: string;
@@ -1266,7 +1308,7 @@ function WorkoutDayView(props: DayViewProps) {
       ) : null}
 
       {props.error ? <ErrorBanner message={props.error} /> : null}
-      {props.offline ? (
+      {props.offline && props.unsent ? (
         <Text variant="caption" tone="ink3" style={styles.offline}>
           Saved on phone · Not sent yet
         </Text>
@@ -1307,14 +1349,15 @@ function WorkoutDayView(props: DayViewProps) {
         /*
           The week could not be loaded and nothing was cached (CU24,
           D-W3b-29): never "no plan". The copy is static and shared with
-          Today's own unavailable state (D-W3b-27).
+          Today's own unavailable state (D-W3b-27); the body drops the sentence
+          the title already says (D-MFX1-19).
         */
         <View style={[styles.card, styles.emptyCard]}>
           <Text variant="headline" accessibilityRole="header">
             Couldn&apos;t load your plan
           </Text>
           <Text variant="body" tone="ink2" style={styles.emptyBody}>
-            {PLAN_UNAVAILABLE_MESSAGE}
+            {WORKOUT_PLAN_UNAVAILABLE_BODY}
           </Text>
           <Button label="Try again" variant="outline" onPress={props.onRetry} />
         </View>
