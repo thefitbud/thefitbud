@@ -6,7 +6,7 @@
 - **One Claude session per wave.** Firoz starts it with the wave prompt (`WAVE = N`). The session is a light coordinator: it runs each row of that wave in order, each in a **fresh sub-agent** that gets only its task file, and each PR gets a **fresh small reviewer** sub-agent. The session ends after the wave with **ready for device run**.
 - Rows run one at a time. A row marked `∥` may run at the same time as the next row: both are S and their files don't overlap. That's the only parallelism allowed on Claude Pro.
 - **⛔ waiting / ⛔ gate** means the row needs a decision, a check or a measurement from outside. Skip it and never wait. When FitBud UI clears the flag, the row runs first in the next wave session.
-- Each row's PR sets its Status to `done (#671)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
+- Each row's PR sets its Status to `done (#PR)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
 - At the end of the wave, FitBud UI queues the build or deploy and does the device pass. The next wave starts after that.
 - The Model column is for the implementer sub-agent. Reviewers are a small **Sonnet** sub-agent unless the row says otherwise.
 
@@ -79,7 +79,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 25 ∥ | [MVPF-1](MVP-FIX/MVPF-1.md) | Review panel shows the right day when a window ends after midnight | S | sonnet | Needed | — | `ExceptionDrawer.tsx` `windowLine` | More frequent now that P17 moves window ends past midnight. | done (#673) |
 | 26 | [TWL-9a](TW-LAT/TWL-9a.md) | API: template list items carry a structure summary | S | sonnet | Needed | — | API `templates.ts`, contracts `template.ts` (additive) | The Templates hub fires 72–105 browser requests per visit. Fast D1 doesn't fix a request count, so this stays ungated. | done (#674) |
 | 27 | [TWL-9b](TW-LAT/TWL-9b.md) | Templates hub uses the summary; clients load only on "Use template" | S | sonnet | Needed | P26 | `TemplatesHub` | Completes P26. | done (#675) |
-| 28 | [TWL-17](TW-LAT/TWL-17.md) | Exercise drawings skip the D1 lookup and are edge-cached | S | sonnet | Nice | P22 (same signing helper) | API `library-media.ts`, signing helper | Cheap; ~600 ms per drawing, partly the D1 lookup. Gate cleared on re-measure, 2 Dec. | cleared (re-measure 2 Dec) |
+| 28 | [TWL-17](TW-LAT/TWL-17.md) | Exercise drawings skip the D1 lookup and are edge-cached | S | sonnet | Nice | P22 (same signing helper) | API `library-media.ts`, signing helper | Cheap; ~600 ms per drawing, partly the D1 lookup. Gate cleared on re-measure, 2 Dec. | ⛔ blocked (stop rule, 8 Dec 2026): needs a one-line edit to `apps/api/src/routes/libraries.ts` (`mediaByExerciseId` must select `storageKey` so the signed URL can carry it), which is outside `files_owned`. Plan once approved: signed URL `&k=<storageKey>`, subject `exercise-media:<id>:<key>`, old id-only URLs keep the D1 path; R2 read with no D1 query; `caches.default` keyed by the signed URL, checked only after the signature passes; update the `library-media.test.ts` "no storage keys" assertion. Firoz: allow the `libraries.ts` edit (and the key-in-URL design) or amend `files_owned`. |
 
 ## Wave 4 · trainer polish → staging build 10
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
@@ -118,6 +118,12 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 - **Follow-ups:**
   - Mobile: F-MFX1-1 trainer client Progress, F-MFX1-2 mobile batch resolve, F-MFX1-3 real check-in photo uploads, F-MFX2-1 leftover v2 indigo.
   - Trainer web: F-TWF2-1 legacy Button migration, F-TWF2-2 shared Select, F-TWF2-3 trainer-web error reporting.
+  - Wave 3 review notes (non-blocking, 8 Dec 2026):
+    - TWF2-2: the Overview exceptions row reads "1 item needs attention" while the full list loads or if it fails; the meta line's ellipsis hides text from keyboard and touch users.
+    - TWF2-3: `useDialog` lists `onClose` in its effect deps, so a parent re-render with an inline `onClose` moves focus out of the note field; the note footer shows a fragment of the last note beneath it; 1024×768 and delete-confirm captures are missing; the nested delete confirm in `NoteComposer` is still a raw `<dialog>`; the shared `ui/Modal` close button is 36 px on desktop.
+    - TWL-9a: `structureSummaryFor` uses the strict parse, so one malformed `content_json` row would make `GET /templates` return 500; omit `structureSummary` for that row instead.
+    - TWL-9b: before the first Use click the Used-by column shows "·" avatars and "N clients" instead of "All clients" (the client directory no longer loads on hub load; D-TWLAT-11 proposed); no busy state while the client directory loads; the Templates hub has no "Load more" past 50 per type.
+    - FIX-3/F10: `docs/spec/mobile/TR-20-more-profile-and-settings.md` still lists a Sync status row on More (v3 moved it to the Today header).
   - W14 small follow-ups: Duplicated notice on refresh, Archive confirm Esc, intake double-tap ✕, rest-day e2e drift.
 - **QA, later:** move the remaining flows to the any-state Today wait (after QA-2); resume the journeys from branch `claude/qa-device-journeys` (handoff item 3); `api-smoke` expectations; the intermittent iOS "Something went wrong" match; making the device checks required (owner, after a week of green runs).
 
