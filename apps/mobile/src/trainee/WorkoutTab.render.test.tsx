@@ -142,6 +142,9 @@ vi.mock("../auth/AuthProvider", async () => {
   return { ...actual, useAuth: () => auth };
 });
 
+/** What the mocked outbox holds; a test sets it to put a row on the phone. */
+let outboxRows: Array<{ status: string; lastErrorCode: string | null }> = [];
+
 vi.mock("../sync/SyncProvider", async () => {
   const actual = await vi.importActual<Record<string, unknown>>(
     "../sync/SyncProvider",
@@ -153,7 +156,7 @@ vi.mock("../sync/SyncProvider", async () => {
       store: {
         upsertLocal: async () => undefined,
         listLocal: async () => [],
-        listOutbox: async () => [],
+        listOutbox: async () => outboxRows,
         getMeta: async () => ({ cursor: null, lastSyncedAt: null }),
       },
       enqueue: async () => undefined,
@@ -165,6 +168,7 @@ const { WorkoutTab } = await import("./WorkoutTab");
 const { PLAN_UNAVAILABLE_MESSAGE } = await import("./TodayTab");
 const { invalidateRelationshipDayData } = await import("./dataCache");
 
+const PLAN_UNAVAILABLE_BODY = "Check your connection and try again.";
 const NO_PLAN_YET = "No workouts planned yet";
 
 function renderWorkout() {
@@ -174,6 +178,7 @@ function renderWorkout() {
 }
 
 beforeEach(() => {
+  outboxRows = [];
   // The week cache is module state shared by every trainee screen, so a test
   // that left a cached week behind would make the next one's "nothing cached"
   // a lie.
@@ -196,7 +201,7 @@ describe("WorkoutTab week state", () => {
     // The assertion the defect fails. "No plan yet" is a claim about the
     // coach, and nothing has answered yet.
     expect(screen.queryByText(NO_PLAN_YET)).toBeNull();
-    expect(screen.queryByText(PLAN_UNAVAILABLE_MESSAGE)).toBeNull();
+    expect(screen.queryByText(PLAN_UNAVAILABLE_BODY)).toBeNull();
     expect(screen.queryByText("Rest day")).toBeNull();
   });
 
@@ -211,7 +216,7 @@ describe("WorkoutTab week state", () => {
     expect(
       screen.getByText("Rahul hasn’t added workouts to your plan. You’ll get a notification when they’re added."),
     ).toBeTruthy();
-    expect(screen.queryByText(PLAN_UNAVAILABLE_MESSAGE)).toBeNull();
+    expect(screen.queryByText(PLAN_UNAVAILABLE_BODY)).toBeNull();
   });
 
   it("says the plan could not be loaded when the read fails with nothing cached", async () => {
@@ -219,18 +224,45 @@ describe("WorkoutTab week state", () => {
     renderWorkout();
 
     await waitFor(() => {
-      expect(screen.getByText(PLAN_UNAVAILABLE_MESSAGE)).toBeTruthy();
+      expect(screen.getByText(PLAN_UNAVAILABLE_BODY)).toBeTruthy();
     });
 
     // The decided copy, verbatim (D-W3b-27), shared with Today.
     expect(
       screen.getByText(
-        "Couldn't load your plan. Check your connection and try again",
+        "Check your connection and try again.",
       ),
     ).toBeTruthy();
+    // The title says it once; the body does not repeat it (D-MFX1-19).
+    expect(screen.getAllByText(/^Couldn't load your plan/)).toHaveLength(1);
+    // Today's shared constant is untouched.
+    expect(PLAN_UNAVAILABLE_MESSAGE).toBe(
+      "Couldn't load your plan. Check your connection and try again",
+    );
     // And this is what goes red if `unavailable` collapses back into `none`.
     expect(screen.queryByText(NO_PLAN_YET)).toBeNull();
     expect(screen.queryByText("Loading workouts…")).toBeNull();
+  });
+
+  it("offline with an empty outbox does not say anything is saved on the phone", async () => {
+    failWith("Request failed");
+    outboxRows = [];
+    renderWorkout();
+
+    await waitFor(() => {
+      expect(screen.getByText(PLAN_UNAVAILABLE_BODY)).toBeTruthy();
+    });
+    expect(screen.queryByText("Saved on phone · Not sent yet")).toBeNull();
+  });
+
+  it("offline with a waiting row says it is saved on the phone", async () => {
+    failWith("Request failed");
+    outboxRows = [{ status: "pending", lastErrorCode: null }];
+    renderWorkout();
+
+    await waitFor(() => {
+      expect(screen.getByText("Saved on phone · Not sent yet")).toBeTruthy();
+    });
   });
 
   it("offers a retry that re-attempts the read", async () => {
@@ -238,7 +270,7 @@ describe("WorkoutTab week state", () => {
     renderWorkout();
 
     await waitFor(() => {
-      expect(screen.getByText(PLAN_UNAVAILABLE_MESSAGE)).toBeTruthy();
+      expect(screen.getByText(PLAN_UNAVAILABLE_BODY)).toBeTruthy();
     });
     const callsBefore = listCalls;
 
@@ -252,7 +284,7 @@ describe("WorkoutTab week state", () => {
       expect(listCalls).toBeGreaterThan(callsBefore);
     });
     await waitFor(() => {
-      expect(screen.queryByText(PLAN_UNAVAILABLE_MESSAGE)).toBeNull();
+      expect(screen.queryByText(PLAN_UNAVAILABLE_BODY)).toBeNull();
     });
   });
 
@@ -291,7 +323,7 @@ describe("WorkoutTab week state", () => {
     await waitFor(() => {
       expect(screen.getByText("Lower body B")).toBeTruthy();
     });
-    expect(screen.queryByText(PLAN_UNAVAILABLE_MESSAGE)).toBeNull();
+    expect(screen.queryByText(PLAN_UNAVAILABLE_BODY)).toBeNull();
     expect(screen.queryByText(NO_PLAN_YET)).toBeNull();
   });
 });
