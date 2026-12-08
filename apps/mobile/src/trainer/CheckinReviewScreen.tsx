@@ -118,7 +118,9 @@ export function CheckinReviewScreen({
           )
         : null;
       const result = await api.getCheckinReviewContext(checkinId);
-      setContext(result);
+      // A known name shows the body now; otherwise the labelled skeleton stays
+      // until the name read settles, so the body never paints without a header.
+      if (name) setContext(result);
       const rid = relationshipId || result.checkin.coachingRelationshipId;
       const at = Date.parse(result.checkin.localDate + "T12:00:00Z");
       if (cachedMeta && !workspaceNeeded) {
@@ -146,6 +148,7 @@ export function CheckinReviewScreen({
           reportError("checkinReview.workspace", read.workspaceError);
         }
       }
+      setContext(result);
       setOffline(false);
     } catch (err) {
       const network =
