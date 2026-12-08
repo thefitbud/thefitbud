@@ -334,7 +334,9 @@ test.describe("W13-10 client header, tabs and Settings tab", () => {
       .locator("section", { has: page.getByRole("heading", { name: "Reminders", exact: true }) })
       .getByRole("button", { name: "Details", exact: true })
       .click();
-    const drawer = page.getByTestId("screen-TW-31");
+    // TWF2-3: the shared modal's footer sits outside the screen-TW-31 body.
+    await expect(page.getByTestId("screen-TW-31")).toBeVisible();
+    const drawer = page.getByRole("dialog", { name: /^Reminders · / });
     await expect(drawer).toBeVisible();
     await expect(drawer).toContainText(/Switch categories on or off in Settings › Reminders/);
     await expect(drawer).toContainText("Opened from Overview › Reminders › Details");

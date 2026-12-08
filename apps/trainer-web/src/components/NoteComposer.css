@@ -205,6 +205,28 @@
   color: var(--ink-500, var(--ink3));
 }
 
+/* In the shared modal the action row is the modal footer (D-TWF2-4): pinned
+   to the bottom of the scrolling body, full width, Cancel and Save right. */
+.ui-modal-b .note-composer {
+  height: auto;
+  flex: none;
+  overflow: visible;
+  padding-bottom: 0;
+}
+
+.ui-modal-b .note-composer-actions {
+  flex-wrap: nowrap;
+  margin: auto -24px -20px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-plain);
+}
+
+.ui-modal-b .note-composer-helper {
+  flex: 1;
+  width: auto;
+}
+
 .note-delete-modal {
   max-width: 28rem;
 }

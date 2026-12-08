@@ -46,11 +46,10 @@ describe("IP1a iPad hit-target styles", () => {
     expect(rule).toMatch(/min-height:\s*44px\s*!important/);
   });
 
-  it("marks only the reminders drawer Close control", () => {
-    const reminders = modals.slice(modals.indexOf('modal.type === "responsiveness"'));
-    expect(reminders).toContain('className="icon-btn reminders-close"');
-    const note = modals.slice(0, modals.indexOf('modal.type === "responsiveness"'));
-    expect(note).not.toContain("reminders-close");
+  it("workspace dialogs use the shared modal, whose Close is sized by the ui-btn-icon tablet rule (TWF2-3)", () => {
+    expect(modals).not.toContain("reminders-close");
+    expect(modals).not.toContain("drawer-panel");
+    expect(modals).toContain("<Modal");
   });
 });
 

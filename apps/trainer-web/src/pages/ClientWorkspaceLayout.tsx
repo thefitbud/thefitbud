@@ -219,7 +219,6 @@ export function ClientWorkspaceLayout() {
           traineeName={workspace.header.traineeDisplayName}
           traineeGender={workspace.header.traineeProfile.gender}
           lastPlanTitle={workspace.header.effectivePlan?.title ?? null}
-          clientWhatsappE164={workspace.header.clientWhatsappE164}
           ended={ended}
           modal={modal}
           onClose={() => setModal(null)}

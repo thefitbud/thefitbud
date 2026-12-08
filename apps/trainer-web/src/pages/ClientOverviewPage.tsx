@@ -40,7 +40,6 @@ import {
   mealChipLabel,
   workoutChipLabel,
 } from "../components/activity/activityUtils";
-import { Button } from "../components/Button";
 import { Button as UiButton } from "../components/ui/Button";
 import { ExceptionDrawer } from "../components/ExceptionDrawer";
 import {
@@ -54,6 +53,7 @@ import {
   RemindersDrawer,
   ResponsivenessPanel,
 } from "../components/workspace/ResponsivenessPanel";
+import { WorkspaceDialog } from "../components/workspace/WorkspaceModals";
 import { WeekCircle } from "../components/WeekCircle";
 import { apiClient } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
@@ -263,13 +263,9 @@ export function ClientOverviewPage() {
   const [notes, setNotes] = useState<TrainerNote[]>([]);
   const [weekError, setWeekError] = useState(false);
 
-  // Frame 181: the Reminders drawer opens over Overview; closing returns focus to Details.
+  // Reminders details open as the shared modal; `useDialog` returns focus to Details on close.
   const [remindersOpen, setRemindersOpen] = useState(false);
-  const remindersDetailsRef = useRef<HTMLButtonElement>(null);
-  const closeReminders = useCallback(() => {
-    setRemindersOpen(false);
-    remindersDetailsRef.current?.focus();
-  }, []);
+  const closeReminders = useCallback(() => setRemindersOpen(false), []);
 
   const [noteBusyId, setNoteBusyId] = useState<string | null>(null);
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -988,16 +984,15 @@ export function ClientOverviewPage() {
         <section className="ov-card ov-side">
           <div className="ov-side-h">
             <h3>Reminders</h3>
-            <button
-              ref={remindersDetailsRef}
-              type="button"
-              className="text-link"
+            <UiButton
+              variant="ghost"
+              size="sm"
               aria-haspopup="dialog"
               aria-expanded={remindersOpen}
               onClick={() => setRemindersOpen(true)}
             >
               Details
-            </button>
+            </UiButton>
           </div>
           <ResponsivenessPanel
             relationshipId={relationshipId}
@@ -1027,14 +1022,14 @@ export function ClientOverviewPage() {
         <section className="ov-card ov-side">
           <div className="ov-side-h">
             <h3>Coach notes</h3>
-            <button
-              type="button"
-              className="text-link"
+            <UiButton
+              variant="ghost"
+              size="sm"
               disabled={!online}
               onClick={() => openWorkspaceModal({ type: "note" })}
             >
               Add note
-            </button>
+            </UiButton>
           </div>
           {noteError ? (
             <p className="form-error" role="alert">
@@ -1103,38 +1098,28 @@ export function ClientOverviewPage() {
       </aside>
 
       {notePendingDelete ? (
-        <div
-          className="modal-scrim"
-          role="presentation"
-          onClick={() => setNotePendingDelete(null)}
-        >
-          <dialog
-            className="modal-card"
-            open
-            aria-labelledby="delete-note-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="delete-note-title">Delete this note?</h2>
-            <p className="muted">This cannot be undone.</p>
-            <div className="button-row">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setNotePendingDelete(null)}
-              >
+        <WorkspaceDialog
+          screenId="screen-TW-34-delete"
+          title="Delete this note?"
+          onClose={() => setNotePendingDelete(null)}
+          footer={
+            <>
+              <span className="ui-sp" />
+              <UiButton variant="secondary" onClick={() => setNotePendingDelete(null)}>
                 Cancel
-              </Button>
-              <Button
-                type="button"
-                variant="primary"
+              </UiButton>
+              <UiButton
+                variant="danger"
                 disabled={!online}
                 onClick={() => void confirmDeleteNote()}
               >
                 Delete note
-              </Button>
-            </div>
-          </dialog>
-        </div>
+              </UiButton>
+            </>
+          }
+        >
+          <p className="muted">This cannot be undone.</p>
+        </WorkspaceDialog>
       ) : null}
 
       {remindersOpen ? (

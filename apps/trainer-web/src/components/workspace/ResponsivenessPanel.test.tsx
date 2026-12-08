@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ResponsivenessResponse } from "@fitbud/contracts";
 
@@ -116,5 +116,27 @@ describe("RemindersDrawer opened-from line (FLOW §6 item 4)", () => {
   it("an explicit openedFrom wins", async () => {
     renderDrawer("/", "Review › Signals › Details");
     expect(await screen.findByText("Opened from Review › Signals › Details")).toBeTruthy();
+  });
+});
+
+describe("RemindersDrawer is the shared modal (D-TWF2-4)", () => {
+  it("renders in a dialog titled with the first name and closes on Esc", async () => {
+    stage1.getResponsiveness.mockResolvedValue(RESPONSIVE);
+    const onClose = vi.fn();
+    render(
+      <MemoryRouter initialEntries={[`/clients/${REL_ID}/overview`]}>
+        <RemindersDrawer
+          relationshipId={REL_ID}
+          traineeName="Rohan Mehta"
+          timeZone="Asia/Kolkata"
+          onClose={onClose}
+        />
+      </MemoryRouter>,
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Reminders · Rohan" });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(document.querySelector(".drawer-panel")).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalled();
   });
 });
