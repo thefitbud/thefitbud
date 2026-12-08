@@ -115,7 +115,7 @@ type Props = {
    */
   active?: boolean;
   onBack: () => void;
-  onOpenException: (exceptionId: string) => void;
+  onOpenException: (exceptionId: string, displayName: string) => void;
   onOpenCheckin: (checkinId: string) => void;
 };
 
@@ -930,7 +930,9 @@ export function ClientStatusScreen({
             testID="client-review-exception"
             accessibilityRole="button"
             disabled={offline}
-            onPress={() => onOpenException(open.id)}
+            onPress={() =>
+              onOpenException(open.id, header?.traineeDisplayName || displayName)
+            }
             style={[styles.tintBtn, offline ? styles.disabled : null]}
           >
             <Text style={styles.tintBtnText}>Review</Text>

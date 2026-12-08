@@ -45,7 +45,7 @@ import { ThemeScope, createThemedStyles } from "../providers/ThemeProvider";
 type TrainerTab = "attention" | "clients" | "checkins" | "more";
 
 type Overlay =
-  | { kind: "exception"; exceptionId: string }
+  | { kind: "exception"; exceptionId: string; displayName?: string }
   | {
       kind: "client";
       relationshipId: string;
@@ -92,6 +92,9 @@ const TABS: Array<{ id: TrainerTab; label: string }> = [
   { id: "checkins", label: "Check-ins" },
   { id: "more", label: "More" },
 ];
+
+// Shown on the client page only when no name could be loaded; never a real name.
+const CLIENT_NAME_PLACEHOLDER = "Client";
 
 export function TrainerShell() {
   return (
@@ -194,7 +197,7 @@ function TrainerShellBody() {
     push?: number,
     mode: "push" | "start" = "push",
   ) {
-    let displayName = "Client";
+    let displayName = CLIENT_NAME_PLACEHOLDER;
     let statusLabelText = "Unknown";
     // Z14-19: the name and status come from the client-meta cache, then from
     // this one client's workspace header, never from a page of the list (a
@@ -435,6 +438,7 @@ function TrainerShellBody() {
       <ExceptionReviewScreen
         key={refreshNonce}
         exceptionId={overlay.exceptionId}
+        {...(overlay.displayName ? { displayName: overlay.displayName } : {})}
         onBack={() => goBack()}
         onOpenClient={(relationshipId) => openClientById(relationshipId)}
       />
@@ -449,9 +453,18 @@ function TrainerShellBody() {
         backLabel={parentLabel(index)}
         active={index === overlays.length - 1}
         onBack={() => goBack()}
-        onOpenException={(exceptionId) =>
-          open({ kind: "exception", exceptionId })
-        }
+        onOpenException={(exceptionId, name) => {
+          // MFX-9a: forward only a real name; the "Client" placeholder is
+          // unknown, so the review screen shows a skeleton, never a "C".
+          const known = name || overlay.displayName;
+          open({
+            kind: "exception",
+            exceptionId,
+            ...(known && known !== CLIENT_NAME_PLACEHOLDER
+              ? { displayName: known }
+              : {}),
+          });
+        }}
         onOpenCheckin={(checkinId) =>
           open({
             kind: "checkin",
