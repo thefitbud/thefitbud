@@ -6,7 +6,7 @@
 - **One Claude session per wave.** Firoz starts it with the wave prompt (`WAVE = N`). The session is a light coordinator: it runs each row of that wave in order, each in a **fresh sub-agent** that gets only its task file, and each PR gets a **fresh small reviewer** sub-agent. The session ends after the wave with **ready for device run**.
 - Rows run one at a time. A row marked `∥` may run at the same time as the next row: both are S and their files don't overlap. That's the only parallelism allowed on Claude Pro.
 - **⛔ waiting / ⛔ gate** means the row needs a decision, a check or a measurement from outside. Skip it and never wait. When FitBud UI clears the flag, the row runs first in the next wave session.
-- Each row's PR sets its Status to `done (#PR)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
+- Each row's PR sets its Status to `done (#677)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
 - At the end of the wave, FitBud UI queues the build or deploy and does the device pass. The next wave starts after that.
 - The Model column is for the implementer sub-agent. Reviewers are a small **Sonnet** sub-agent unless the row says otherwise.
 
@@ -79,7 +79,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 25 ∥ | [MVPF-1](MVP-FIX/MVPF-1.md) | Review panel shows the right day when a window ends after midnight | S | sonnet | Needed | — | `ExceptionDrawer.tsx` `windowLine` | More frequent now that P17 moves window ends past midnight. | done (#673) |
 | 26 | [TWL-9a](TW-LAT/TWL-9a.md) | API: template list items carry a structure summary | S | sonnet | Needed | — | API `templates.ts`, contracts `template.ts` (additive) | The Templates hub fires 72–105 browser requests per visit. Fast D1 doesn't fix a request count, so this stays ungated. | done (#674) |
 | 27 | [TWL-9b](TW-LAT/TWL-9b.md) | Templates hub uses the summary; clients load only on "Use template" | S | sonnet | Needed | P26 | `TemplatesHub` | Completes P26. | done (#675) |
-| 28 | [TWL-17](TW-LAT/TWL-17.md) | Exercise drawings skip the D1 lookup and are edge-cached | S | sonnet | Nice | P22 (same signing helper) | API `library-media.ts`, signing helper | Cheap; ~600 ms per drawing, partly the D1 lookup. Gate cleared on re-measure, 2 Dec. | done (#PR) |
+| 28 | [TWL-17](TW-LAT/TWL-17.md) | Exercise drawings skip the D1 lookup and are edge-cached | S | sonnet | Nice | P22 (same signing helper) | API `library-media.ts`, signing helper | Cheap; ~600 ms per drawing, partly the D1 lookup. Gate cleared on re-measure, 2 Dec. | done (#677) |
 
 ## Wave 4 · trainer polish → staging build 10
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
