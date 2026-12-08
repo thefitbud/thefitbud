@@ -313,7 +313,10 @@ export function windowLine(
   if (!dueIso) return day ? `Due ${day}` : "No due time";
   const clock = formatClockTime(dueIso, VIEWER_TZ);
   if (clock === "12:00 am" && day) return `Due by end of ${day}`;
-  return day ? `Due by ${clock} ${day}` : `Due by ${clock}`;
+  // The window can end after midnight (a late meal plus its confirmation
+  // hours): name the day of the due moment, in the same zone as the clock.
+  const dueDay = formatCivilDate(formatLocalDate(new Date(dueIso), VIEWER_TZ));
+  return `Due by ${clock} ${dueDay}`;
 }
 
 /** Planned row of the source card, e.g. "Lower body A · 5 exercises · 16 sets". */
