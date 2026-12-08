@@ -588,17 +588,14 @@
   flex-wrap: wrap;
 }
 
-.sp-bulk-all-label {
+.sp-bulk-all-count {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
   min-height: 44px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   color: var(--deep-navy, #1a1248);
-  cursor: pointer;
 }
-
 
 .sp-bulk-check {
   flex: none;
@@ -615,8 +612,7 @@
  * tall and full width, so the box itself keeps its 22 px drawing.
  */
 @media (max-width: 1024px), (pointer: coarse) {
-  .sp-bulk-row-inner .sp-bulk-check,
-  .sp-bulk-all-label .sp-bulk-check {
+  .sp-bulk-row-inner .sp-bulk-check {
     width: 22px !important;
     height: 22px !important;
     min-width: 22px !important;
