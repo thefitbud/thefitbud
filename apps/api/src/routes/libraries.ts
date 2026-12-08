@@ -116,6 +116,7 @@ async function mediaByExerciseId(
   const rows = await db
     .select({
       id: exerciseLibraryMedia.id,
+      storageKey: exerciseLibraryMedia.storageKey,
       exerciseId: exerciseLibraryMedia.exerciseLibraryItemId,
       kind: exerciseLibraryMedia.kind,
       frame: exerciseLibraryMedia.frame,
@@ -132,7 +133,7 @@ async function mediaByExerciseId(
       asc(exerciseLibraryMedia.id),
     );
   for (const row of rows) {
-    const url = await signedExerciseMediaPath(env, row.id);
+    const url = await signedExerciseMediaPath(env, row.id, row.storageKey);
     const current = grouped.get(row.exerciseId) ?? {
       media: [],
       thumbnailMediaId: null,

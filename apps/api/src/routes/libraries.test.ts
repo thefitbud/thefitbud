@@ -265,7 +265,7 @@ describe("exercise detail API (Z14-51)", () => {
     for (const rel of [...body.related.easier, ...body.related.harder, ...body.related.swapFor]) {
       if (rel.thumbnailUrl) {
         expect(rel.thumbnailUrl).toMatch(
-          /^\/library\/exercise-media\/[0-9a-f-]{36}\?exp=\d+&sig=[0-9a-f]+$/,
+          /^\/library\/exercise-media\/[0-9a-f-]{36}\?exp=\d+&sig=[0-9a-f]+&k=[^&]+$/,
         );
       }
     }

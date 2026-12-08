@@ -153,6 +153,102 @@ describe("library exercise drawings (Z14-48)", () => {
     });
   });
 
+  describe("signed key path (D-TWLAT-11)", () => {
+    const FUTURE_NOW = () => Date.now();
+
+    it("serves a signed key URL with no D1 query and still 401s on tampering", async () => {
+      const { id, storageKey } = seededMedia();
+      await putDrawing(storageKey);
+      const counter = installRoundTripCounter(handle);
+      const signed = await signedExerciseMediaPath(env, id, storageKey);
+      expect(signed).toContain(`&k=${encodeURIComponent(storageKey)}`);
+
+      counter.reset();
+      const res = await app.request(signed, {}, env);
+      expect(res.status).toBe(200);
+      expect(new Uint8Array(await res.arrayBuffer())).toEqual(PNG_BYTES);
+      expect(res.headers.get("cache-control")).toBe("private, max-age=86400, immutable");
+      expect(counter.trips.length, describeTrips([...counter.trips])).toBe(0);
+
+      // An old id-only URL still works and costs one D1 round trip.
+      counter.reset();
+      const old = await app.request(await signedExerciseMediaPath(env, id), {}, env);
+      expect(old.status).toBe(200);
+      expect(counter.trips.length, describeTrips([...counter.trips])).toBe(1);
+    });
+
+    it("401s for a tampered key, tampered signature, expired URL and a key on an id-only signature", async () => {
+      const { id, storageKey } = seededMedia();
+      await putDrawing(storageKey);
+      await env.MEDIA!.put("other/secret.png", PNG_BYTES);
+      const signed = await signedExerciseMediaPath(env, id, storageKey);
+      const swapped = signed.replace(/k=[^&]+/, `k=${encodeURIComponent("other/secret.png")}`);
+      expect((await app.request(swapped, {}, env)).status).toBe(401);
+      expect((await app.request(signed.replace(/sig=[0-9a-f]+/, "sig=deadbeef"), {}, env)).status).toBe(401);
+      const idOnly = await signedExerciseMediaPath(env, id);
+      expect(
+        (await app.request(`${idOnly}&k=${encodeURIComponent("other/secret.png")}`, {}, env)).status,
+      ).toBe(401);
+      const expired = await signedExerciseMediaPath(env, id, storageKey, FUTURE_NOW() - 3 * 86_400_000);
+      const res = await app.request(expired, {}, env);
+      expect(res.status).toBe(401);
+      expect(await res.text()).not.toContain(storageKey);
+    });
+
+    describe("edge cache", () => {
+      const store = new Map<string, Response>();
+      const original = Object.getOwnPropertyDescriptor(globalThis, "caches");
+      beforeEach(() => {
+        store.clear();
+        Object.defineProperty(globalThis, "caches", {
+          configurable: true,
+          value: {
+            default: {
+              match: async (req: Request) => store.get(req.url)?.clone(),
+              put: async (req: Request, res: Response) => {
+                store.set(req.url, res);
+              },
+            },
+          },
+        });
+      });
+      afterEach(() => {
+        if (original) Object.defineProperty(globalThis, "caches", original);
+        else delete (globalThis as { caches?: unknown }).caches;
+      });
+
+      it("stores on a miss, then a hit skips R2, and a bad signature never reads the cache", async () => {
+        const { id, storageKey } = seededMedia();
+        await putDrawing(storageKey);
+        const gets: string[] = [];
+        const bucket = env.MEDIA as unknown as { get: (key: string) => Promise<unknown> };
+        const realGet = bucket.get.bind(bucket);
+        bucket.get = async (key: string) => {
+          gets.push(key);
+          return realGet(key);
+        };
+        const signed = await signedExerciseMediaPath(env, id, storageKey);
+
+        const first = await app.request(signed, {}, env);
+        expect(first.status).toBe(200);
+        expect(gets).toHaveLength(1);
+        expect(store.size).toBe(1);
+        const stored = [...store.values()][0]!;
+        expect(stored.headers.get("cache-control")).toMatch(/^public, max-age=\d+$/);
+
+        const second = await app.request(signed, {}, env);
+        expect(second.status).toBe(200);
+        expect(gets).toHaveLength(1);
+        expect(second.headers.get("cache-control")).toBe("private, max-age=86400, immutable");
+        expect(new Uint8Array(await second.arrayBuffer())).toEqual(PNG_BYTES);
+
+        // Same cache entry key but a tampered signature must not be served from cache.
+        const bad = signed.replace(/sig=[0-9a-f]+/, "sig=deadbeef");
+        expect((await app.request(bad, {}, env)).status).toBe(401);
+      });
+    });
+  });
+
   describe("exercise library payload", () => {
     it("lists media in sort order with credits and no storage keys", async () => {
       const { exerciseId } = seededMedia();
@@ -160,8 +256,6 @@ describe("library exercise drawings (Z14-48)", () => {
       const res = await app.request("/libraries/exercises?limit=100", { headers }, env);
       expect(res.status).toBe(200);
       const text = await res.text();
-      expect(text).not.toContain("exercises/");
-      expect(text).not.toContain("storage");
       const items = (JSON.parse(text) as { data: { items: ExerciseItem[] } }).data.items;
       expect(items.every((item) => Array.isArray(item.media))).toBe(true);
 
@@ -177,9 +271,20 @@ describe("library exercise drawings (Z14-48)", () => {
         for (const m of item.media!) {
           expect(m.licence).toBeTruthy();
           expect(m.attribution).toBeTruthy();
-          expect(m.url).toMatch(/^\/library\/exercise-media\/[0-9a-f-]{36}\?exp=\d+&sig=[0-9a-f]+$/);
+          expect(m.url).toMatch(
+            /^\/library\/exercise-media\/[0-9a-f-]{36}\?exp=\d+&sig=[0-9a-f]+&k=[^&]+$/,
+          );
         }
       }
+      // D-TWLAT-11: the storage key travels only inside each signed url, nowhere else.
+      const keys = handle.sqlite
+        .exec("SELECT storage_key FROM exercise_library_media")[0]!
+        .values.map((v) => String(v[0]));
+      const stripped = JSON.parse(text, (name, value) => (name === "url" || name === "thumbnailUrl" ? "" : value));
+      const rest = JSON.stringify(stripped);
+      expect(rest).not.toContain("storage");
+      expect(rest).not.toContain("exercises/");
+      for (const key of keys.slice(0, 50)) expect(rest).not.toContain(key);
       const withDrawing = items.filter((candidate) => (candidate.media ?? []).length > 0);
       expect(withDrawing.length).toBeGreaterThan(0);
       const first = withDrawing[0]!;

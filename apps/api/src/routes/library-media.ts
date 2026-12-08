@@ -17,8 +17,9 @@ import type { Env, Variables } from "../types";
  * Library exercise drawings (Z14-48). Library media is global, so any signed-in user may
  * read it. An `<img>` tag cannot send a bearer token, so the exercise payload carries a
  * signed path (`exp` + `sig`, the same scheme as /files/:id/content) next to the credit.
- * The storage key never leaves the API: the row is looked up by id in D1 and only then is
- * the object read from R2.
+ * New URLs also carry the storage key (`k`) inside the signed subject (D-TWLAT-11), so a
+ * valid signature reads R2 with no D1 query and the response is edge-cached by signed URL.
+ * Old id-only URLs and session reads still look the row up in D1.
  */
 export const libraryMediaRoutes = new Hono<{
   Bindings: Env;
@@ -27,10 +28,19 @@ export const libraryMediaRoutes = new Hono<{
 
 export const LIBRARY_MEDIA_PATH = "/library/exercise-media";
 const DAY_SECONDS = 24 * 60 * 60;
+const BROWSER_CACHE_CONTROL = "private, max-age=86400, immutable";
+
+/** The Workers edge cache, or null where it does not exist (Node tests, local tooling). */
+function edgeCache(): Cache | null {
+  const store = (globalThis as { caches?: { default?: Cache } }).caches;
+  return store?.default ?? null;
+}
 
 /** Domain-separated so a files token can never open a library drawing or the reverse. */
-function tokenSubject(mediaId: string): string {
-  return `exercise-media:${mediaId}`;
+function tokenSubject(mediaId: string, storageKey?: string): string {
+  return storageKey === undefined
+    ? `exercise-media:${mediaId}`
+    : `exercise-media:${mediaId}:${storageKey}`;
 }
 
 /**
@@ -41,15 +51,18 @@ function tokenSubject(mediaId: string): string {
 export async function signedExerciseMediaPath(
   env: Pick<Env, "MEDIA_SIGNING_SECRET" | "ENVIRONMENT">,
   mediaId: string,
+  storageKey?: string,
   nowMs: number = Date.now(),
 ): Promise<string> {
   const exp = (Math.floor(nowMs / 1000 / DAY_SECONDS) + 2) * DAY_SECONDS;
   const sig = await signFileAccessToken({
-    mediaAssetId: tokenSubject(mediaId),
+    mediaAssetId: tokenSubject(mediaId, storageKey),
     expiresAtUnix: exp,
     secret: fileSigningSecret(env.MEDIA_SIGNING_SECRET, env.ENVIRONMENT),
   });
-  return `${LIBRARY_MEDIA_PATH}/${mediaId}?exp=${exp}&sig=${sig}`;
+  // D-TWLAT-11: the key rides only inside the signed URL; the signature authorises it.
+  const key = storageKey === undefined ? "" : `&k=${encodeURIComponent(storageKey)}`;
+  return `${LIBRARY_MEDIA_PATH}/${mediaId}?exp=${exp}&sig=${sig}${key}`;
 }
 
 libraryMediaRoutes.get(
@@ -71,11 +84,12 @@ libraryMediaRoutes.get(
     const mediaId = c.req.param("mediaId");
     const exp = c.req.query("exp");
     const sig = c.req.query("sig");
+    const signedKey = c.req.query("k");
 
     let authorized = false;
     if (exp && sig) {
       authorized = await verifyFileAccessToken({
-        mediaAssetId: tokenSubject(mediaId),
+        mediaAssetId: tokenSubject(mediaId, signedKey),
         expiresAtUnix: Number(exp),
         token: sig,
         secret: fileSigningSecret(c.env.MEDIA_SIGNING_SECRET, c.env.ENVIRONMENT),
@@ -97,18 +111,44 @@ libraryMediaRoutes.get(
       );
     }
 
-    const db = createDb(c.env.DB);
-    const rows = await db
-      .select({ storageKey: exerciseLibraryMedia.storageKey })
-      .from(exerciseLibraryMedia)
-      .where(eq(exerciseLibraryMedia.id, mediaId))
-      .limit(1);
-    const row = rows[0];
-    if (!row) {
-      return fail(c, 404, "LIBRARY_MEDIA_NOT_FOUND", "Drawing not found.");
+    // Signed-key path: the signature already vouched for the key, so no D1 read.
+    // The edge cache is consulted only here, after the signature and expiry passed.
+    const viaSignedKey = Boolean(exp && sig && signedKey !== undefined);
+    const edge = viaSignedKey ? edgeCache() : null;
+    const cacheKey = edge ? new Request(c.req.url) : null;
+    if (edge && cacheKey) {
+      const hit = await edge.match(cacheKey);
+      if (hit) {
+        const headers = new Headers(hit.headers);
+        headers.set("cache-control", BROWSER_CACHE_CONTROL);
+        return new Response(hit.body, { headers });
+      }
     }
 
-    const object = await bucket.get(mediaKey(c.env, row.storageKey));
+    let storageKey: string;
+    if (viaSignedKey) {
+      storageKey = signedKey!;
+    } else {
+      const db = createDb(c.env.DB);
+      const rows = await db
+        .select({ storageKey: exerciseLibraryMedia.storageKey })
+        .from(exerciseLibraryMedia)
+        .where(eq(exerciseLibraryMedia.id, mediaId))
+        .limit(1);
+      const row = rows[0];
+      if (!row) {
+        return fail(c, 404, "LIBRARY_MEDIA_NOT_FOUND", "Drawing not found.");
+      }
+      storageKey = row.storageKey;
+    }
+
+    let r2Key: string;
+    try {
+      r2Key = mediaKey(c.env, storageKey);
+    } catch {
+      return fail(c, 404, "LIBRARY_MEDIA_NOT_FOUND", "Drawing not found.");
+    }
+    const object = await bucket.get(r2Key);
     if (!object) {
       // Id only: the storage key is never logged.
       console.warn("library media object missing", { mediaId });
@@ -118,7 +158,27 @@ libraryMediaRoutes.get(
     const headers = new Headers();
     object.writeHttpMetadata(headers);
     headers.set("etag", object.httpEtag);
-    headers.set("cache-control", "private, max-age=86400, immutable");
-    return new Response(object.body, { headers });
+    headers.set("cache-control", BROWSER_CACHE_CONTROL);
+    if (!edge || !cacheKey) return new Response(object.body, { headers });
+
+    // Drawings are small; buffer once so the edge copy and the reply share the bytes.
+    const bytes = await object.arrayBuffer();
+    const remaining = Math.min(
+      Math.floor(Number(exp) - Date.now() / 1000),
+      DAY_SECONDS,
+    );
+    if (remaining > 0) {
+      // The Cache API does not store `private`, so the edge copy is `public` and only
+      // ever served after the signature check above.
+      const stored = new Headers(headers);
+      stored.set("cache-control", `public, max-age=${remaining}`);
+      const put = edge.put(cacheKey, new Response(bytes, { headers: stored }));
+      try {
+        c.executionCtx.waitUntil(put);
+      } catch {
+        await put;
+      }
+    }
+    return new Response(bytes, { headers });
   },
 );
