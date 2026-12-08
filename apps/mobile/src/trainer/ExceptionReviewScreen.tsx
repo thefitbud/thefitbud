@@ -99,6 +99,8 @@ import { openContextualWhatsApp } from "./whatsapp";
 
 type Props = {
   exceptionId: string;
+  /** The client's name when the opener already has it (client page). */
+  displayName?: string;
   onBack: () => void;
   onOpenClient: (relationshipId: string) => void;
 };
@@ -148,7 +150,12 @@ function infoFromMeta(meta: ClientMeta | null): ClientInfo | null {
   };
 }
 
-function ExceptionReviewBody({ exceptionId, onBack, onOpenClient }: Props) {
+function ExceptionReviewBody({
+  exceptionId,
+  displayName,
+  onBack,
+  onOpenClient,
+}: Props) {
   const { api, me } = useAuth();
   const theme = useTheme();
   const styles = useStyles();
@@ -544,8 +551,11 @@ function ExceptionReviewBody({ exceptionId, onBack, onOpenClient }: Props) {
   const status: ExceptionReviewStatus | null = detail
     ? exceptionReviewStatus(detail.status, ended)
     : null;
-  const name = formatPersonName(client?.name ?? "");
-  const first = firstNameOf(client?.name);
+  // MFX-9a: a name passed by the opener shows at once and is kept when the
+  // client read lands; with neither, the skeleton stays (never a "?" avatar).
+  const knownName = client?.name || displayName || "";
+  const name = formatPersonName(knownName);
+  const first = firstNameOf(knownName);
   const nudgeable = detail ? isNudgeableExceptionType(detail.type) : false;
   const live = coaching === "active" && status != null && status !== "resolved";
   const disabled = offline || acting;
@@ -611,6 +621,23 @@ function ExceptionReviewBody({ exceptionId, onBack, onOpenClient }: Props) {
         {!detail ? (
           loading ? (
             <LoadingSkeleton />
+          ) : null
+        ) : !knownName.trim() ? (
+          // No name from the opener or the client read: never an identity row
+          // with a "?" avatar. Skeleton while loading; if the client read
+          // failed, only the retry the banner above explains.
+          loading ? (
+            <LoadingSkeleton />
+          ) : coaching === "unknown" && !offline ? (
+            <View style={styles.stack}>
+              <Button
+                label="Try again"
+                variant="secondary"
+                onPress={() => {
+                  void load();
+                }}
+              />
+            </View>
           ) : null
         ) : (
           <View style={styles.stack}>

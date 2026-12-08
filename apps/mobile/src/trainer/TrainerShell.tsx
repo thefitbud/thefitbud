@@ -45,7 +45,7 @@ import { ThemeScope, createThemedStyles } from "../providers/ThemeProvider";
 type TrainerTab = "attention" | "clients" | "checkins" | "more";
 
 type Overlay =
-  | { kind: "exception"; exceptionId: string }
+  | { kind: "exception"; exceptionId: string; displayName?: string }
   | {
       kind: "client";
       relationshipId: string;
@@ -435,6 +435,7 @@ function TrainerShellBody() {
       <ExceptionReviewScreen
         key={refreshNonce}
         exceptionId={overlay.exceptionId}
+        {...(overlay.displayName ? { displayName: overlay.displayName } : {})}
         onBack={() => goBack()}
         onOpenClient={(relationshipId) => openClientById(relationshipId)}
       />
@@ -450,7 +451,11 @@ function TrainerShellBody() {
         active={index === overlays.length - 1}
         onBack={() => goBack()}
         onOpenException={(exceptionId) =>
-          open({ kind: "exception", exceptionId })
+          open({
+            kind: "exception",
+            exceptionId,
+            displayName: overlay.displayName,
+          })
         }
         onOpenCheckin={(checkinId) =>
           open({

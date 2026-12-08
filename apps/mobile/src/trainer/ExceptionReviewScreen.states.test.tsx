@@ -76,10 +76,15 @@ function workspace(endedAt: string | null) {
   };
 }
 
-function renderScreen(onOpenClient = vi.fn(), onBack = vi.fn()) {
+function renderScreen(
+  onOpenClient = vi.fn(),
+  onBack = vi.fn(),
+  displayName?: string,
+) {
   render(
     <ExceptionReviewScreen
       exceptionId={ID}
+      {...(displayName ? { displayName } : {})}
       onBack={onBack}
       onOpenClient={onOpenClient}
     />,
@@ -104,6 +109,24 @@ describe("ExceptionReviewScreen states", () => {
     api.getException.mockReturnValue(new Promise(() => {}));
     renderScreen();
     expect(screen.getByLabelText("Loading exception")).toBeTruthy();
+  });
+
+  it("MFX-9a: a passed name shows no '?' avatar while the item loads, and the header keeps it once detail lands", async () => {
+    api.getException.mockResolvedValue(exception());
+    api.getClientWorkspace.mockReturnValue(new Promise(() => {}));
+    renderScreen(vi.fn(), vi.fn(), "Kavya Nair");
+    await screen.findByText("Kavya Nair");
+    expect(screen.queryByText("?")).toBeNull();
+    expect(screen.queryByLabelText("Loading exception")).toBeNull();
+  });
+
+  it("MFX-9a: detail with no name from anywhere keeps the skeleton, never a '?' avatar", async () => {
+    api.getException.mockResolvedValue(exception());
+    api.getClientWorkspace.mockReturnValue(new Promise(() => {}));
+    renderScreen();
+    await waitFor(() => expect(api.getException).toHaveBeenCalled());
+    await screen.findByLabelText("Loading exception");
+    expect(screen.queryByText("?")).toBeNull();
   });
 
   it("TM-04g: a 404 shows the not-found state with Back to Attention and nothing live", async () => {
