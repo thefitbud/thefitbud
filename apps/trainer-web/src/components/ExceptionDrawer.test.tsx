@@ -63,13 +63,14 @@ import {
   REVIEW_ORDER_IDS,
   REVIEW_ORDER_ROWS,
 } from "./side-panel/reviewOrder.fixture";
-import { formatCivilDate, formatLocalDate } from "@fitbud/core";
+import { formatCivilDate, formatClockTime, formatLocalDate } from "@fitbud/core";
 import {
   ExceptionDrawer,
   formatTimelineDateTime,
   notedStateText,
   outcomeChipLabel,
   outcomeOptions,
+  windowLine,
   resolvedCloseLabel,
   trainerResolveBannerText,
   trainerResolveTimelineText,
@@ -2180,5 +2181,44 @@ describe("Review pager order and all-done summary (W13-13)", () => {
     });
     const asked = api.getMealAssignment.mock.calls.map((call) => call[0]);
     for (const id of ids) expect(asked).toContain(id);
+  });
+});
+
+describe("windowLine day of the due moment (MVPF-1)", () => {
+  // VIEWER_TZ is the runtime zone, so find the instant that reads 2:30 am on
+  // the given civil day in that zone (works in UTC and Asia/Kolkata alike).
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  function instantAt(localDate: string, clock: string): string {
+    const start = Date.UTC(2026, 11, 1);
+    for (let i = 0; i < 6 * 24 * 4; i += 1) {
+      const d = new Date(start + i * 15 * 60_000);
+      if (formatLocalDate(d, tz) === localDate && formatClockTime(d.toISOString(), tz) === clock) {
+        return d.toISOString();
+      }
+    }
+    throw new Error("no instant");
+  }
+  const meal = (localDate: string) => ({
+    sourceEntityType: "meal_assignment" as const,
+    details: { localDate },
+  });
+
+  it("meal window ending after midnight names the next day", () => {
+    expect(windowLine(meal("2026-12-02") as never, instantAt("2026-12-03", "2:30 am"))).toBe(
+      "Due by 2:30 am Thu 3 Dec",
+    );
+  });
+
+  it("meal due the same day is unchanged", () => {
+    expect(windowLine(meal("2026-12-02") as never, instantAt("2026-12-02", "8:30 pm"))).toBe(
+      "Due by 8:30 pm Wed 2 Dec",
+    );
+  });
+
+  it("workout keeps end of the planned day", () => {
+    const w = { sourceEntityType: "workout_assignment", details: { localDate: "2026-12-02" } };
+    expect(windowLine(w as never, instantAt("2026-12-03", "2:30 am"))).toBe(
+      "Due by end of Wed 2 Dec",
+    );
   });
 });
