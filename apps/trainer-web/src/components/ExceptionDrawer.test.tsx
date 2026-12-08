@@ -2185,6 +2185,15 @@ describe("Review pager order and all-done summary (W13-13)", () => {
 });
 
 describe("windowLine day of the due moment (MVPF-1)", () => {
+  // formatCivilDate appends the year when it differs from "now", so pin the
+  // clock to 2026 and keep the expectations independent of the real date.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-03T09:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   // VIEWER_TZ is the runtime zone, so find the instant that reads 2:30 am on
   // the given civil day in that zone (works in UTC and Asia/Kolkata alike).
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
