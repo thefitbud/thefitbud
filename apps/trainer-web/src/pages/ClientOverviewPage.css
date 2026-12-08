@@ -173,10 +173,6 @@
 }
 
 /* W13-6 (frame W-03): Needs attention list, Today's food card, Weight card. */
-.overview-grid .ov-attention .ov-att + .ov-att {
-  border-top: 1px solid var(--line);
-}
-
 .overview-grid .ov-ml,
 .overview-grid .note-vis-badge {
   font-size: 0.75rem;
@@ -507,7 +503,9 @@
 }
 
 /* W13-21: one-line title with an ellipsis; the pill and Review never move. */
-.overview-grid .ov-attention .ov-att-tx b {
+.overview-grid .ov-attention .ov-att-tx b,
+.overview-grid .ov-attention .ov-att-tx span {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

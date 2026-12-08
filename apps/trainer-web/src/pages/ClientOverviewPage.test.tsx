@@ -831,19 +831,47 @@ describe("ClientOverviewPage review modal (W13-6)", () => {
     detectedAt: `2026-10-0${n}T09:00:00.000Z`,
   });
 
-  it("lists every open item, most severe first, and Review opens the modal in list mode", async () => {
+  it("renders no section with 0 open items", async () => {
+    api.listExceptions.mockResolvedValue({ items: [], nextCursor: null });
+    renderPage("active", "current");
+    await screen.findByTestId("screen-TW-09");
+    await waitFor(() => expect(api.listExceptions).toHaveBeenCalled());
+    expect(screen.queryByTestId("ov-attention")).toBeNull();
+  });
+
+  it("one open item reads '1 item needs attention' with one Review", async () => {
     api.listExceptions.mockResolvedValue({
-      items: [item(1, "attention"), item(2, "critical"), item(3, "attention", "resolved")],
+      items: [item(1, "critical")],
       nextCursor: null,
     });
     renderPage("active", "current");
-    const rows = await screen.findAllByRole("button", { name: "Review" });
-    expect(rows).toHaveLength(2);
-    const card = screen.getByTestId("ov-attention");
-    expect(within(card).getByText("2 open · most severe first")).toBeTruthy();
-    expect(within(card).queryByText("Item 3 summary")).toBeNull();
-    const titles = within(card).getAllByText(/Item \d summary/).map((n) => n.textContent);
-    expect(titles).toEqual(["Item 2 summary", "Item 1 summary"]);
+    const card = await screen.findByTestId("ov-attention");
+    expect(within(card).getByText("1 item needs attention")).toBeTruthy();
+    expect(within(card).getByText(/^Most severe: Item 1 summary · open /)).toBeTruthy();
+    expect(within(card).queryByText(/noted by you/)).toBeNull();
+    expect(within(card).getAllByRole("button", { name: "Review" })).toHaveLength(1);
+  });
+
+  it("three items (one critical, one noted) render ONE row; Review opens the most severe", async () => {
+    api.listExceptions.mockResolvedValue({
+      items: [
+        item(1, "attention"),
+        item(2, "critical"),
+        item(3, "attention", "acknowledged"),
+        item(4, "attention", "resolved"),
+      ],
+      nextCursor: null,
+    });
+    renderPage("active", "current");
+    const card = await screen.findByTestId("ov-attention");
+    await within(card).findByText("3 items need attention");
+    // Mutation check: more than one row (or one Review per item) fails here.
+    expect(card.querySelectorAll(".ov-att")).toHaveLength(1);
+    const rows = within(card).getAllByRole("button", { name: "Review" });
+    expect(rows).toHaveLength(1);
+    expect(within(card).getByText(/^Most severe: Item 2 summary · open .* · 1 noted by you$/)).toBeTruthy();
+    expect(within(card).queryByText("Item 1 summary")).toBeNull();
+    expect(within(card).queryByText(/Item 4/)).toBeNull();
 
     fireEvent.click(rows[0]!);
     const stub = await screen.findByTestId("drawer-stub");
@@ -852,25 +880,20 @@ describe("ClientOverviewPage review modal (W13-6)", () => {
     expect(stub.getAttribute("data-eid")).toBe(item(2, "critical").id);
   });
 
-  it("card order matches the review panel's order (shared fixture, D-W13-21)", async () => {
+  it("the single row targets the first item of the shared review order (D-W13-21)", async () => {
     api.listExceptions.mockResolvedValue({
       items: REVIEW_ORDER_ROWS,
       nextCursor: null,
     });
     renderPage("active", "current");
-    const reviews = await screen.findAllByRole("button", { name: "Review" });
-    expect(reviews).toHaveLength(REVIEW_ORDER_IDS.length);
-    // Row k's Review opens the item the panel shows as "k+1 of n".
-    for (let k = 0; k < REVIEW_ORDER_IDS.length; k += 1) {
-      fireEvent.click(screen.getAllByRole("button", { name: "Review" })[k]!);
-      const stub = await screen.findByTestId("drawer-stub");
-      expect(stub.getAttribute("data-eid")).toBe(REVIEW_ORDER_IDS[k]);
-      fireEvent.click(screen.getByRole("button", { name: "Close stub" }));
-      await waitFor(() => expect(screen.queryByTestId("drawer-stub")).toBeNull());
-    }
+    const review = await screen.findByRole("button", { name: "Review" });
+    await screen.findByText(`${REVIEW_ORDER_IDS.length} items need attention`);
+    fireEvent.click(review);
+    const stub = await screen.findByTestId("drawer-stub");
+    expect(stub.getAttribute("data-eid")).toBe(REVIEW_ORDER_IDS[0]);
   });
 
-  it("two missed meals read as two distinguishable titles (W13-21)", async () => {
+  it("the most severe meal title carries its meal and date (W13-21)", async () => {
     const meal = (n: number, mealName: string, localDate: string) => ({
       ...item(n, "attention"),
       type: "meal_overdue",
@@ -882,15 +905,11 @@ describe("ClientOverviewPage review modal (W13-6)", () => {
       nextCursor: null,
     });
     renderPage("active", "current");
-    await screen.findAllByRole("button", { name: "Review" });
-    const card = screen.getByTestId("ov-attention");
-    const titles = within(card)
-      .getAllByText(/^Overdue meal/)
-      .map((n) => n.textContent);
-    expect(titles).toEqual([
-      "Overdue meal · Dinner · Tue 24 Nov",
-      "Overdue meal · Lunch · Mon 23 Nov",
-    ]);
+    const card = await screen.findByTestId("ov-attention");
+    await within(card).findByText("2 items need attention");
+    expect(
+      within(card).getByText(/^Most severe: Overdue meal · Dinner · Tue 24 Nov · open /),
+    ).toBeTruthy();
   });
 
   it("closing the modal returns focus to the Review button that opened it", async () => {

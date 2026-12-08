@@ -41,6 +41,7 @@ import {
   workoutChipLabel,
 } from "../components/activity/activityUtils";
 import { Button } from "../components/Button";
+import { Button as UiButton } from "../components/ui/Button";
 import { ExceptionDrawer } from "../components/ExceptionDrawer";
 import {
   compareReviewOrder,
@@ -455,6 +456,11 @@ export function ClientOverviewPage() {
       : openEx
         ? [openEx]
         : [];
+  const topItem = attentionRows[0];
+  const topTitle = topItem ? itemTitle({ details: null, ...topItem }) : "";
+  const notedCount = attentionRows.filter(
+    (row) => row.status === "acknowledged",
+  ).length;
   const nutrition = week?.todayNutrition;
   const traineeTz = resolveTraineeTimezone(header).timezone;
   const todayDate =
@@ -532,48 +538,45 @@ export function ClientOverviewPage() {
   return (
     <div className="overview-grid" data-testid="screen-TW-09">
       <div className="overview-main">
-        {attentionRows.length > 0 ? (
+        {topItem ? (
           <section className="ov-card ov-attention" data-testid="ov-attention">
             <div className="ov-card-h">
               <h2 className="t-h3">Needs attention</h2>
-              <span className="t-cap muted">
-                {attentionRows.length} open · most severe first
-              </span>
             </div>
-            {attentionRows.map((row) => (
-              <div className="ov-att" key={row.id}>
-                <span
-                  className={`ov-att-ico is-${row.severity}`}
-                  aria-hidden="true"
-                >
-                  {row.severity === "critical" ? (
-                    <AlertOctagon size={20} strokeWidth={1.75} />
-                  ) : (
-                    <AlertTriangle size={20} strokeWidth={1.75} />
-                  )}
+            <div className="ov-att">
+              <span
+                className={`ov-att-ico is-${topItem.severity}`}
+                aria-hidden="true"
+              >
+                {topItem.severity === "critical" ? (
+                  <AlertOctagon size={20} strokeWidth={1.75} />
+                ) : (
+                  <AlertTriangle size={20} strokeWidth={1.75} />
+                )}
+              </span>
+              <div className="ov-att-tx">
+                <b>
+                  {attentionRows.length === 1
+                    ? "1 item needs attention"
+                    : `${attentionRows.length} items need attention`}
+                </b>
+                <span title={topTitle}>
+                  Most severe: {topTitle} · open {formatRelative(topItem.detectedAt)}
+                  {notedCount > 0 ? ` · ${notedCount} noted by you` : ""}
                 </span>
-                <div className="ov-att-tx">
-                  <b title={itemTitle({ details: null, ...row })}>
-                    {itemTitle({ details: null, ...row })}
-                  </b>
-                  <span>
-                    Open {formatRelative(row.detectedAt)}
-                    {row.status === "acknowledged" ? " · Noted by you" : ""}
-                  </span>
-                </div>
-                <StatusChip kind="severity" value={row.severity} />
-                <Button
-                  variant="tinted"
-                  disabled={!online}
-                  onClick={(e) => {
-                    reviewBtnRef.current = e.currentTarget;
-                    setParams({ exception: row.id });
-                  }}
-                >
-                  Review
-                </Button>
               </div>
-            ))}
+              <StatusChip kind="severity" value={topItem.severity} />
+              <UiButton
+                variant="quiet"
+                disabled={!online}
+                onClick={(e) => {
+                  reviewBtnRef.current = e.currentTarget;
+                  setParams({ exception: topItem.id });
+                }}
+              >
+                Review
+              </UiButton>
+            </div>
           </section>
         ) : null}
 
