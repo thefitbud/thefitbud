@@ -124,6 +124,11 @@ Without Wave 0, each device pass would come back red, and each red row would cos
     - TWL-9a: `structureSummaryFor` uses the strict parse, so one malformed `content_json` row would make `GET /templates` return 500; omit `structureSummary` for that row instead.
     - TWL-9b: before the first Use click the Used-by column shows "·" avatars and "N clients" instead of "All clients" (the client directory no longer loads on hub load; D-TWLAT-11 proposed); no busy state while the client directory loads; the Templates hub has no "Load more" past 50 per type.
     - FIX-3/F10: `docs/spec/mobile/TR-20-more-profile-and-settings.md` still lists a Sync status row on More (v3 moved it to the Today header).
+  - Wave 4 review notes (non-blocking, 8 Dec 2026):
+    - MFX-7 / Wave 3 TWL-17: the signed `&k=` subject joins parts with `:`; validate the id as a UUID and the key shape so a colon in a key can't blur the subject.
+    - MFX-11 (#680): `load` depends on `name`, so a name that settles late refetches once; a failed load with a cached name shows no Try again; Prettier reflow made the diff noisy.
+    - MFX-13 (#681): a doc comment sits near `NO_ASSIGNMENTS` instead of beside what it describes; a test comment still says "shared with Today".
+    - Flaky test: `apps/mobile/src/screens/IntakeScreen.layout.render.test.tsx:231` (`expect(version).toBe(1)` got 0) failed once on CI with main green; passed on re-run.
   - W14 small follow-ups: Duplicated notice on refresh, Archive confirm Esc, intake double-tap ✕, rest-day e2e drift.
 - **QA, later:** move the remaining flows to the any-state Today wait (after QA-2); resume the journeys from branch `claude/qa-device-journeys` (handoff item 3); `api-smoke` expectations; the intermittent iOS "Something went wrong" match; making the device checks required (owner, after a week of green runs).
 
