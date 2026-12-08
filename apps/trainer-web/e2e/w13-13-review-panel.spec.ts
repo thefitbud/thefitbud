@@ -300,8 +300,9 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
     await expect(page.locator(".ov-card").first()).toBeVisible({ timeout: 30_000 });
     // Wait for the full list: until it loads the card shows only the most
     // severe item from the workspace read model.
-    await expect(page.locator(".ov-att")).toHaveCount(
-      (await openItems(rohan.relationshipId)).length,
+    const nOpen = (await openItems(rohan.relationshipId)).length;
+    await expect(page.locator(".ov-att-tx b")).toHaveText(
+      nOpen === 1 ? "1 item needs attention" : `${nOpen} items need attention`,
       { timeout: 20_000 },
     );
     await page.locator(".ov-att").getByRole("button", { name: "Review" }).first().click();
@@ -313,7 +314,7 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
     await expect(panel.getByRole("button", { name: /^resolve…$/i })).toBeVisible();
     expect((await windowLocked(page)).windowScrolls).toBe(false);
     // The first card row is item 1 of n in the modal (one order everywhere).
-    const firstRow = (await page.locator(".ov-att .ov-att-tx b").first().textContent())?.trim() ?? "";
+    const firstRow = (await page.locator(".ov-att .ov-att-tx span").first().getAttribute("title"))?.trim() ?? "";
     // The card row is titled from the list payload ("Overdue meal · Tue 24 Nov");
     // the panel resolves the meal name too ("Overdue meal · Dinner · Tue 24 Nov").
     // Compare what both share: the type up front and the date at the end.
@@ -436,8 +437,9 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
       await page.goto(`/clients/${rohan.relationshipId}`);
       await expect(page.locator(".ov-card").first()).toBeVisible({ timeout: 30_000 });
       await expect(page.locator("[class*=skel]")).toHaveCount(0, { timeout: 20_000 });
-      await expect(page.locator(".ov-att")).toHaveCount(
-        (await openItems(rohan.relationshipId)).length,
+      const nOpenX = (await openItems(rohan.relationshipId)).length;
+      await expect(page.locator(".ov-att-tx b")).toHaveText(
+        nOpenX === 1 ? "1 item needs attention" : `${nOpenX} items need attention`,
         { timeout: 20_000 },
       );
       await page.locator(".ov-att").getByRole("button", { name: "Review" }).first().click();

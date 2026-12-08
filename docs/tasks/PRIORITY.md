@@ -6,7 +6,7 @@
 - **One Claude session per wave.** Firoz starts it with the wave prompt (`WAVE = N`). The session is a light coordinator: it runs each row of that wave in order, each in a **fresh sub-agent** that gets only its task file, and each PR gets a **fresh small reviewer** sub-agent. The session ends after the wave with **ready for device run**.
 - Rows run one at a time. A row marked `∥` may run at the same time as the next row: both are S and their files don't overlap. That's the only parallelism allowed on Claude Pro.
 - **⛔ waiting / ⛔ gate** means the row needs a decision, a check or a measurement from outside. Skip it and never wait. When FitBud UI clears the flag, the row runs first in the next wave session.
-- Each row's PR sets its Status to `done (#PR)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
+- Each row's PR sets its Status to `done (#671)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
 - At the end of the wave, FitBud UI queues the build or deploy and does the device pass. The next wave starts after that.
 - The Model column is for the implementer sub-agent. Reviewers are a small **Sonnet** sub-agent unless the row says otherwise.
 
@@ -74,7 +74,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 |---|---|---|---|---|---|---|---|---|---|
 | 21 ∥ | [TWF2-1](TWF-2/TWF2-1.md) | Resolve several: a clear "Select all" button | S | sonnet | Needed | P7 | `BulkPanel`, `side-panel.css` | Cheap; Firoz's item. | done (#669) |
 | 22 | [MVPF-2](MVP-FIX/MVPF-2.md) | Signed file URLs compare signatures in constant time | S | sonnet | Needed | — | API `lib/files.ts` | Tiny security fix before real users. | done (#670) |
-| 23 | [TWF2-2](TWF-2/TWF2-2.md) | Client Overview: one exceptions summary row with Review | M | sonnet | Needed | P7 | `ClientOverviewPage` attention section | Firoz's item; the most-used trainer page. | todo |
+| 23 | [TWF2-2](TWF-2/TWF2-2.md) | Client Overview: one exceptions summary row with Review | M | sonnet | Needed | P7 | `ClientOverviewPage` attention section | Firoz's item; the most-used trainer page. | done (#671) |
 | 24 | [TWF2-3](TWF-2/TWF2-3.md) | Add note and Reminders details open in the shared Modal | M | sonnet | Needed | P23 | `WorkspaceModals`, `NoteComposer`, `ResponsivenessPanel`, `ClientOverviewPage` side cards | Today these open broken, raw sidebars. | todo |
 | 25 ∥ | [MVPF-1](MVP-FIX/MVPF-1.md) | Review panel shows the right day when a window ends after midnight | S | sonnet | Needed | — | `ExceptionDrawer.tsx` `windowLine` | More frequent now that P17 moves window ends past midnight. | todo |
 | 26 | [TWL-9a](TW-LAT/TWL-9a.md) | API: template list items carry a structure summary | S | sonnet | Needed | — | API `templates.ts`, contracts `template.ts` (additive) | The Templates hub fires 72–105 browser requests per visit. Fast D1 doesn't fix a request count, so this stays ungated. | todo |
