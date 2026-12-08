@@ -639,7 +639,7 @@ export function LogSetRow({
   );
 }
 
-/** "Purple values are Rahul’s targets. Tap ✓ to log them as is." */
+/** "Unfilled values are Rahul’s targets. Tap ✓ to log them as is." (D-MFX2-5: names the coach, not a colour) */
 export function TargetLegend({ coachFirst }: { coachFirst: string }) {
   const styles = useStyles();
   const owner = coachFirst === "your coach" ? "your coach’s" : `${coachFirst}’s`;
@@ -647,7 +647,7 @@ export function TargetLegend({ coachFirst }: { coachFirst: string }) {
     <View style={styles.legend}>
       <View style={styles.legendDot} />
       <Text variant="caption" style={styles.flex1}>
-        Purple values are {owner} targets. Tap ✓ to log them as is.
+        Unfilled values are {owner} targets. Tap ✓ to log them as is.
       </Text>
     </View>
   );
