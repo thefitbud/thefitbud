@@ -112,4 +112,39 @@ describe("trainer profile layout (D-MFX1-17)", () => {
     const expected = `rgba(${n(ink, 1)}, ${n(ink, 3)}, ${n(ink, 5)}, 1.00)`;
     expect(window.getComputedStyle(screen.getByLabelText("Name")).color).toBe(expected);
   });
+
+  describe.each(["light", "dark"] as const)("header actions in %s", (scheme) => {
+    const hex = (c: string) => {
+      const n = (i: number) => Number.parseInt(c.slice(i, i + 2), 16);
+      return `rgba(${n(1)}, ${n(3)}, ${n(5)}, 1.00)`;
+    };
+    function renderScheme() {
+      vi.spyOn(Appearance, "getColorScheme").mockReturnValue(scheme);
+      render(
+        <ThemeProvider>
+          <TrainerProfileScreen onBack={vi.fn()} />
+        </ThemeProvider>,
+      );
+    }
+    const colorOf = (label: string) =>
+      window.getComputedStyle(screen.getByText(label)).color;
+
+    it("paints Cancel and Save with the brand token", () => {
+      renderScheme();
+      const brand = hex(themes[scheme].colors.brand);
+      expect(colorOf("Cancel")).toBe(brand);
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rahul V" } });
+      expect(colorOf("Save")).toBe(brand);
+    });
+
+    it("dims a disabled Save brand at 0.4 opacity, not ink4", () => {
+      renderScheme();
+      const save = screen.getByText("Save");
+      expect(colorOf("Save")).toBe(hex(themes[scheme].colors.brand));
+      expect(colorOf("Save")).not.toBe(hex(themes[scheme].colors.ink4));
+      expect(window.getComputedStyle(save).opacity).toBe("0.4");
+      fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rahul V" } });
+      expect(window.getComputedStyle(screen.getByText("Save")).opacity).not.toBe("0.4");
+    });
+  });
 });

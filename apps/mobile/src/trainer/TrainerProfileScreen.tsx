@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, SafeAreaView, ScrollView, View } from "react-native";
 import { KeyRound } from "lucide-react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { spacing } from "@fitbud/ui-mobile";
@@ -15,8 +15,13 @@ import type {
 import { Screen } from "../components/Screen";
 import { Field } from "../components/Field";
 import { PrimaryButton } from "../components/PrimaryButton";
-import { M2Group, M2Page, M2Row } from "../trainee/settings/m2";
-import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { M2Group, M2Row } from "../trainee/settings/m2";
+import { androidTopInset } from "../screens/auth/authParts";
+import {
+  ThemeScope,
+  createThemedStyles,
+  useTheme,
+} from "../providers/ThemeProvider";
 import { stage1Api } from "../lib/stage1Api";
 
 /** `PUT /me/trainer-profile` is installed on the client at runtime (api-client stage1-augment) but is not in the typed wrappers. */
@@ -128,9 +133,18 @@ export function ChangePasswordForm({ onBack }: { onBack: () => void }) {
   );
 }
 
-export function TrainerProfileScreen({ onBack, onChangePassword }: Props) {
+/** Follows the system light or dark setting (D-W12-12), like the other settings pages. */
+export function TrainerProfileScreen(props: Props) {
+  return (
+    <ThemeScope scheme="system">
+      <ProfileEditor {...props} />
+    </ThemeScope>
+  );
+}
 
+function ProfileEditor({ onBack, onChangePassword }: Props) {
   const theme = useTheme();
+  const styles = useStyles();
   const { me, api, reloadMe } = useAuth();
   const profile = me?.trainerProfile;
   const [name, setName] = useState(profile?.displayName ?? "");
@@ -182,18 +196,51 @@ export function TrainerProfileScreen({ onBack, onChangePassword }: Props) {
     }
   }
 
+  const saveOff = !canSave || saving;
   return (
-    <M2Page
-      title="Profile"
-      onCancel={onBack}
-      onSave={() => {
-        void onSave();
-      }}
-      saveDisabled={!canSave}
-      saving={saving}
-      plain
-      testID="trainer-profile"
-    >
+    <SafeAreaView style={styles.page} testID="trainer-profile">
+      {/* Header actions stay in the brand colour (D-MFX1-17), so this is local, not M2Page. */}
+      <View style={styles.nav}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cancel"
+          onPress={onBack}
+          style={styles.navAction}
+        >
+          <Text variant="body" style={styles.navActionText}>
+            Cancel
+          </Text>
+        </Pressable>
+        <Text
+          variant="headline"
+          style={styles.navTitle}
+          accessibilityRole="header"
+          numberOfLines={1}
+        >
+          Profile
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Save"
+          accessibilityState={{ disabled: saveOff, busy: saving }}
+          disabled={saveOff}
+          onPress={() => {
+            void onSave();
+          }}
+          style={[styles.navAction, styles.navActionRight]}
+        >
+          <Text
+            variant="bodyStrong"
+            style={[styles.navActionText, saveOff ? styles.dim : null]}
+          >
+            {saving ? "Saving…" : "Save"}
+          </Text>
+        </Pressable>
+      </View>
+      <ScrollView
+        contentContainerStyle={styles.pageContent}
+        keyboardShouldPersistTaps="handled"
+      >
       {error ? <ErrorBanner message={error} /> : null}
       <Field
         label="Name"
@@ -225,10 +272,38 @@ export function TrainerProfileScreen({ onBack, onChangePassword }: Props) {
           onPress={onChangePassword ?? (() => setPasswordOpen(true))}
         />
       </M2Group>
-    </M2Page>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-const useStyles = createThemedStyles(() => ({
+const useStyles = createThemedStyles((t) => ({
   formStack: { gap: spacing.md },
+  page: {
+    backgroundColor: t.colors.bgPlain,
+    flex: 1,
+    paddingTop: androidTopInset,
+  },
+  nav: {
+    alignItems: "center",
+    flexDirection: "row",
+    minHeight: 52,
+    paddingHorizontal: 8,
+  },
+  navAction: {
+    justifyContent: "center",
+    minHeight: 44,
+    minWidth: 72,
+    paddingHorizontal: 8,
+  },
+  navActionRight: { alignItems: "flex-end" },
+  navActionText: { color: t.colors.brand },
+  navTitle: { flex: 1, textAlign: "center" },
+  dim: { opacity: 0.4 },
+  pageContent: {
+    gap: 12,
+    paddingBottom: 32,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 12,
+  },
 }));
