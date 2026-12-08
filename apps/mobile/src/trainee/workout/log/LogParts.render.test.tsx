@@ -12,7 +12,24 @@ vi.mock("expo-modules-core", () => ({
   EventEmitter: class {},
 }));
 
-const { LogNav, OFFLINE_NAV_LINE } = await import("./LogParts");
+const { LogNav, OFFLINE_NAV_LINE, TargetLegend } = await import("./LogParts");
+
+describe("TargetLegend (D-MFX2-5)", () => {
+  it("names the coach, not a colour", () => {
+    render(<TargetLegend coachFirst="Rahul" />);
+    expect(
+      screen.getByText("Unfilled values are Rahul’s targets. Tap ✓ to log them as is."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/purple|violet|periwinkle|grey|gray/i)).toBeNull();
+  });
+
+  it("uses your coach’s when the name is missing", () => {
+    render(<TargetLegend coachFirst="your coach" />);
+    expect(
+      screen.getByText("Unfilled values are your coach’s targets. Tap ✓ to log them as is."),
+    ).toBeTruthy();
+  });
+});
 
 describe("LogNav offline line (W-20)", () => {
   it("renders the full Offline · sets save on your phone string", () => {
