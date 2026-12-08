@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Appearance } from "react-native";
+import { themes } from "@fitbud/ui-mobile";
+import { ThemeProvider } from "../providers/ThemeProvider";
 import { ApiClientError, USER_FACING_OFFLINE } from "@fitbud/api-client";
 import { fireEvent, mockAuth, render, screen, waitFor } from "../test/render";
 
@@ -66,5 +69,47 @@ describe("trainer profile change password (frame 55)", () => {
     await screen.findByText("Password updated.");
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => screen.getByText("Mobile / WhatsApp"));
+  });
+});
+
+describe("trainer profile layout (D-MFX1-17)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("edits name and mobile, and keeps email and timezone read-only", () => {
+    render(<TrainerProfileScreen onBack={vi.fn()} />);
+    expect(screen.getByLabelText("Name").hasAttribute("readonly")).toBe(false);
+    expect(screen.getByLabelText("Mobile / WhatsApp").hasAttribute("readonly")).toBe(false);
+    expect(screen.getByLabelText("Email").hasAttribute("readonly")).toBe(true);
+    expect(screen.getByLabelText("Timezone").hasAttribute("readonly")).toBe(true);
+    expect((screen.getByLabelText("Timezone") as HTMLInputElement).value).toBe("India (IST)");
+  });
+
+  it("keeps Cancel and Save as header actions; Save waits for a change", () => {
+    const onBack = vi.fn();
+    render(<TrainerProfileScreen onBack={onBack} />);
+    expect(screen.getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Rahul V" } });
+    expect(screen.getByRole("button", { name: "Save" }).hasAttribute("disabled")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onBack).toHaveBeenCalled();
+  });
+
+  it("uses no input text larger than the body size", () => {
+    render(<TrainerProfileScreen onBack={vi.fn()} />);
+    const size = window.getComputedStyle(screen.getByLabelText("Name")).fontSize;
+    expect(Number.parseFloat(size)).toBeLessThanOrEqual(17);
+  });
+
+  it("renders with dark tokens when the system scheme is dark", () => {
+    vi.spyOn(Appearance, "getColorScheme").mockReturnValue("dark");
+    render(
+      <ThemeProvider>
+        <TrainerProfileScreen onBack={vi.fn()} />
+      </ThemeProvider>,
+    );
+    const n = (hex: string, i: number) => Number.parseInt(hex.slice(i, i + 2), 16);
+    const ink = themes.dark.colors.ink;
+    const expected = `rgba(${n(ink, 1)}, ${n(ink, 3)}, ${n(ink, 5)}, 1.00)`;
+    expect(window.getComputedStyle(screen.getByLabelText("Name")).color).toBe(expected);
   });
 });
