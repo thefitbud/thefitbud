@@ -72,10 +72,22 @@ export const templateUsedBySchema = z.object({
 });
 export type TemplateUsedBy = z.infer<typeof templateUsedBySchema>;
 
+/** Counts behind the Templates hub row text; derived server-side from content. */
+export const templateStructureSummarySchema = z.object({
+  workoutDays: z.number().int().nonnegative(),
+  exercises: z.number().int().nonnegative(),
+  meals: z.number().int().nonnegative(),
+});
+export type TemplateStructureSummary = z.infer<
+  typeof templateStructureSummarySchema
+>;
+
 export const planTemplateListItemSchema = planTemplateObjectSchema
   .omit({ content: true })
   .extend({
     usedBy: templateUsedBySchema,
+    /** Optional and additive (D-TWLAT-7): older API builds omit it. */
+    structureSummary: templateStructureSummarySchema.optional(),
   })
   .superRefine(refinePlanTemplateOwnership);
 export type PlanTemplateListItem = z.infer<typeof planTemplateListItemSchema>;
