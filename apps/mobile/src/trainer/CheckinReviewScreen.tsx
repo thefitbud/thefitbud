@@ -28,6 +28,7 @@ import {
 } from "@fitbud/core";
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
+import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Screen } from "../components/Screen";
 import { Snackbar } from "../components/Snackbar";
@@ -61,13 +62,19 @@ type Props = {
   onOpenClient: (relationshipId: string) => void;
 };
 
+/** A real display name, or "" for none: never an empty or "Client" placeholder. */
+function knownPersonName(raw: string | null | undefined): string {
+  const trimmed = raw?.trim() ?? "";
+  if (!trimmed || trimmed.toLowerCase() === "client") return "";
+  return formatPersonName(trimmed);
+}
+
 export function CheckinReviewScreen({
   checkinId,
   relationshipId,
   onBack,
   onOpenClient,
 }: Props) {
-
   const theme = useTheme();
   const styles = useStyles();
   const { api } = useAuth();
@@ -75,10 +82,11 @@ export function CheckinReviewScreen({
   const zone = deviceTimeZone();
   const [context, setContext] = useState<CheckinReviewContext | null>(null);
   // Z14-3: the header paints from the per-client cache at once.
-  const [meta] = useState(() => (relationshipId ? readClientMeta(relationshipId) : null));
-  const [name, setName] = useState(
-    meta?.name ? formatPersonName(meta.name) : "Client",
+  const [meta] = useState(() =>
+    relationshipId ? readClientMeta(relationshipId) : null,
   );
+  // MFX-11: no known name stays "" (never a "Client" placeholder or "?" avatar).
+  const [name, setName] = useState(() => knownPersonName(meta?.name));
   const [note, setNote] = useState("");
   const [alsoMarkReviewed, setAlsoMarkReviewed] = useState(true);
   const [replyOpen, setReplyOpen] = useState(false);
@@ -101,7 +109,8 @@ export function CheckinReviewScreen({
       // Z14-3: with the client known up front, the header read runs beside the
       // check-in read instead of after it; a full cache entry needs no read.
       const cachedMeta = relationshipId ? readClientMeta(relationshipId) : null;
-      const workspaceNeeded = Boolean(relationshipId) && cachedMeta?.timeZone == null;
+      const workspaceNeeded =
+        Boolean(relationshipId) && cachedMeta?.timeZone == null;
       const earlyWorkspace = workspaceNeeded
         ? api.getClientWorkspace(relationshipId).then(
             (workspace) => ({ workspace }) as const,
@@ -113,7 +122,7 @@ export function CheckinReviewScreen({
       const rid = relationshipId || result.checkin.coachingRelationshipId;
       const at = Date.parse(result.checkin.localDate + "T12:00:00Z");
       if (cachedMeta && !workspaceNeeded) {
-        setName(formatPersonName(cachedMeta.name ?? "Client"));
+        setName(knownPersonName(cachedMeta.name));
         setWhatsapp(cachedMeta.whatsappE164 ?? null);
         setWeekNumber(coachingWeekAt(cachedMeta.startedAt, at));
       } else if (rid) {
@@ -125,13 +134,16 @@ export function CheckinReviewScreen({
           ));
         if ("workspace" in read) {
           const header = read.workspace.header;
-          writeClientMeta(rid, clientMetaFromWorkspaceHeader(header), cacheEpoch);
-          setName(formatPersonName(header.traineeDisplayName));
+          writeClientMeta(
+            rid,
+            clientMetaFromWorkspaceHeader(header),
+            cacheEpoch,
+          );
+          setName(knownPersonName(header.traineeDisplayName));
           setWhatsapp(header.clientWhatsappE164 ?? null);
           setWeekNumber(coachingWeekAt(header.startedAt, at));
         } else {
           reportError("checkinReview.workspace", read.workspaceError);
-          setName("Client");
         }
       }
       setOffline(false);
@@ -144,9 +156,19 @@ export function CheckinReviewScreen({
         setOffline(true);
         setError(null);
       } else if (err instanceof ApiClientError && err.status === 409) {
-        setError(`${name.split(" ")[0]}'s check-in changed. Pull to reload.`);
+        setError(
+          name
+            ? `${name.split(" ")[0]}'s check-in changed. Pull to reload.`
+            : "This check-in changed. Pull to reload.",
+        );
       } else {
-        setError("Couldn't load. Pull to try again.");
+        if (!(err instanceof ApiClientError))
+          reportError("checkinReview.load", err);
+        setError(
+          userFacingMessage(err, {
+            fallback: "Couldn't load. Pull to try again.",
+          }),
+        );
       }
     } finally {
       setLoading(false);
@@ -159,8 +181,11 @@ export function CheckinReviewScreen({
 
   const reviewed =
     Boolean(context?.checkin.review) || context?.checkin.status === "reviewed";
+  const hasName = name.length > 0;
   const first = name.split(" ")[0] || "them";
-  const savedNote = context ? noteForCheckin(context.previousNotes, checkinId) : null;
+  const savedNote = context
+    ? noteForCheckin(context.previousNotes, checkinId)
+    : null;
   const savedReview = context?.checkin.review ?? null;
   const canReview = context
     ? canRecordCheckinReview({
@@ -210,20 +235,20 @@ export function CheckinReviewScreen({
       setReplyOpen(false);
       setNote("");
       setToast(
-        withNote?.trim()
-          ? `Reply sent · shared with ${first}`
-          : "Review saved",
+        withNote?.trim() ? `Reply sent · shared with ${first}` : "Review saved",
       );
       await load();
     } catch (err) {
       if (recorded) {
         void load();
-        if (!(err instanceof ApiClientError)) reportError("checkinReview.save", err);
+        if (!(err instanceof ApiClientError))
+          reportError("checkinReview.save", err);
         setError("Review saved. The note wasn't shared.");
       } else if (err instanceof ApiClientError && err.status === 409) {
         setError(`${first}'s check-in changed. Pull to reload.`);
       } else {
-        if (!(err instanceof ApiClientError)) reportError("checkinReview.save", err);
+        if (!(err instanceof ApiClientError))
+          reportError("checkinReview.save", err);
         setError(
           userFacingMessage(err, {
             fallback: "Couldn't save the review. Try again.",
@@ -255,7 +280,8 @@ export function CheckinReviewScreen({
       setToast(`Reply sent · shared with ${first}`);
       await load();
     } catch (err) {
-      if (!(err instanceof ApiClientError)) reportError("checkinReview.reply", err);
+      if (!(err instanceof ApiClientError))
+        reportError("checkinReview.reply", err);
       setError(
         userFacingMessage(err, {
           fallback: "Couldn't send the reply. Try again.",
@@ -266,11 +292,14 @@ export function CheckinReviewScreen({
     }
   }
 
-  const profileId = relationshipId || context?.checkin.coachingRelationshipId || "";
+  const profileId =
+    relationshipId || context?.checkin.coachingRelationshipId || "";
   const openProfile = profileId ? () => onOpenClient(profileId) : undefined;
   const submitted = context?.checkin.submittedAt;
   const weekPart =
-    weekNumber != null && weekNumber > 0 ? `Week ${weekNumber}` : "Week check-in";
+    weekNumber != null && weekNumber > 0
+      ? `Week ${weekNumber}`
+      : "Week check-in";
   const subtitle = context
     ? [
         weekPart,
@@ -293,13 +322,12 @@ export function CheckinReviewScreen({
         activityId: context.checkin.id,
         kindLabel: "Check-in",
         sourceName: null,
-        dayLabel: formatCivilDate(context.checkin.localDate).split(/\s+/)[0] ?? null,
+        dayLabel:
+          formatCivilDate(context.checkin.localDate).split(/\s+/)[0] ?? null,
       }
     : null;
 
-  const workoutNow = context
-    ? context.recentWorkoutAdherence.completed
-    : 0;
+  const workoutNow = context ? context.recentWorkoutAdherence.completed : 0;
   const workoutTotal = context
     ? context.recentWorkoutAdherence.completed +
       context.recentWorkoutAdherence.missed +
@@ -379,70 +407,112 @@ export function CheckinReviewScreen({
           }
           style={styles.navBtn}
         >
-          <MoreHorizontal color={theme.colors.ink} size={22} strokeWidth={2.2} />
+          <MoreHorizontal
+            color={theme.colors.ink}
+            size={22}
+            strokeWidth={2.2}
+          />
         </Pressable>
       </View>
 
       {toast ? (
-        <Snackbar leadingCheck message={toast} onDismiss={() => setToast(null)} />
+        <Snackbar
+          leadingCheck
+          message={toast}
+          onDismiss={() => setToast(null)}
+        />
       ) : null}
       {offline ? (
         <View style={styles.offlineBanner} accessibilityRole="summary">
           <WifiOff color={theme.colors.ink2} size={16} strokeWidth={2.2} />
           <Text style={styles.offline}>
-            You’re offline. You can read this check-in, but replying and reviewing need a connection.
+            You’re offline. You can read this check-in, but replying and
+            reviewing need a connection.
           </Text>
         </View>
       ) : null}
       {error ? <ErrorBanner message={error} /> : null}
       {loading && !context ? (
-        <View style={styles.skeleton} accessibilityLabel="Loading" />
+        <View
+          style={styles.skeleton}
+          accessibilityRole="progressbar"
+          accessibilityLabel="Loading check-in"
+        />
+      ) : null}
+      {!loading && !context && !hasName ? (
+        <View style={styles.retry}>
+          <Button
+            label="Try again"
+            variant="secondary"
+            onPress={() => {
+              void load();
+            }}
+          />
+        </View>
       ) : null}
 
-      <View style={styles.header}>
-        <ClientAvatar
-          name={name}
-          size={56}
-          fontSize={18}
-          onPress={openProfile}
-        />
-        <View style={styles.headerBody}>
-          <ClientNameLink name={name} style={styles.h1} onPress={openProfile}>
-            {name}
-          </ClientNameLink>
-          {subtitle ? <Text style={styles.meta}>{subtitle}</Text> : null}
-          <View style={styles.chipRow}>
-            {reviewed ? (
-              <View style={[styles.chip, styles.chipReviewed]}>
-                <Check color={theme.colors.done} size={13} strokeWidth={2.6} />
-                <Text style={[styles.chipText, { color: theme.colors.done }]}>
-                  {savedReview
-                    ? `Reviewed ${formatCivilDate(savedReview.createdAt.slice(0, 10))}`
-                    : "Reviewed"}
-                </Text>
-              </View>
-            ) : context?.checkin.status === "overdue" ? (
-              <View style={[styles.chip, styles.chipOverdue]}>
-                <Clock3 color={theme.colors.warn} size={13} strokeWidth={2.2} />
-                <Text style={[styles.chipText, { color: theme.colors.warn }]}>
-                  Overdue
-                </Text>
-              </View>
-            ) : canReview ? (
-              <View style={[styles.chip, styles.chipReview]}>
-                <ClipboardCheck
-                  color={theme.colors.info}
-                  size={13}
-                  strokeWidth={2.2}
-                />
-                <Text style={[styles.chipText, { color: theme.colors.info }]}>
-                  To review
-                </Text>
-              </View>
+      {hasName || (context && !loading) ? (
+        <View style={styles.header}>
+          {hasName ? (
+            <ClientAvatar
+              name={name}
+              size={56}
+              fontSize={18}
+              onPress={openProfile}
+            />
+          ) : null}
+          <View style={styles.headerBody}>
+            {hasName ? (
+              <ClientNameLink
+                name={name}
+                style={styles.h1}
+                onPress={openProfile}
+              >
+                {name}
+              </ClientNameLink>
             ) : null}
+            {subtitle ? <Text style={styles.meta}>{subtitle}</Text> : null}
+            <View style={styles.chipRow}>
+              {reviewed ? (
+                <View style={[styles.chip, styles.chipReviewed]}>
+                  <Check
+                    color={theme.colors.done}
+                    size={13}
+                    strokeWidth={2.6}
+                  />
+                  <Text style={[styles.chipText, { color: theme.colors.done }]}>
+                    {savedReview
+                      ? `Reviewed ${formatCivilDate(savedReview.createdAt.slice(0, 10))}`
+                      : "Reviewed"}
+                  </Text>
+                </View>
+              ) : context?.checkin.status === "overdue" ? (
+                <View style={[styles.chip, styles.chipOverdue]}>
+                  <Clock3
+                    color={theme.colors.warn}
+                    size={13}
+                    strokeWidth={2.2}
+                  />
+                  <Text style={[styles.chipText, { color: theme.colors.warn }]}>
+                    Overdue
+                  </Text>
+                </View>
+              ) : canReview ? (
+                <View style={[styles.chip, styles.chipReview]}>
+                  <ClipboardCheck
+                    color={theme.colors.info}
+                    size={13}
+                    strokeWidth={2.2}
+                  />
+                  <Text style={[styles.chipText, { color: theme.colors.info }]}>
+                    To review
+                  </Text>
+                </View>
+              ) : null}
+            </View>
           </View>
         </View>
-      </View>
+      ) : null}
 
       {notSubmittedLine ? (
         <View style={styles.card}>
@@ -646,7 +716,6 @@ export function CheckinReviewScreen({
 }
 
 function MeasureRow({ item }: { item: ReviewMeasureTile }) {
-
   const styles = useStyles();
   const last =
     item.since != null
@@ -913,6 +982,7 @@ const useStyles = createThemedStyles((t) => ({
     marginTop: 10,
   },
   disabled: { opacity: 0.45 },
+  retry: { marginBottom: 12 },
   skeleton: {
     backgroundColor: t.colors.skel1,
     borderRadius: 20,
