@@ -105,7 +105,13 @@ vi.mock("./TrainerNotificationSettingsScreen", () => ({
 }));
 vi.mock("./TrainerProfileScreen", () => ({ TrainerProfileScreen: () => <div /> }));
 vi.mock("./CheckinReviewScreen", () => ({ CheckinReviewScreen: () => <div /> }));
-vi.mock("./ExceptionReviewScreen", () => ({ ExceptionReviewScreen: () => <div /> }));
+const exceptionProps = vi.fn();
+vi.mock("./ExceptionReviewScreen", () => ({
+  ExceptionReviewScreen: (p: { displayName?: string }) => {
+    exceptionProps(p);
+    return <div data-testid="exception-screen" />;
+  },
+}));
 
 const { TrainerShell } = await import("./TrainerShell");
 
@@ -159,5 +165,20 @@ describe("opening a client from a detail screen", () => {
     await screen.findByTestId("ask-screen");
     fireEvent.click(screen.getByText("open-profile"));
     await screen.findByTestId("client-status");
+  });
+
+  it("MFX-9a: a failed first header read never forwards the 'Client' placeholder; the review gets the real header name", async () => {
+    exceptionProps.mockClear();
+    api.getClientWorkspace.mockRejectedValueOnce(new Error("network down"));
+    render(<TrainerShell />);
+    fireEvent.click(screen.getByText("open-ask"));
+    await screen.findByTestId("ask-screen");
+    fireEvent.click(screen.getByText("open-profile"));
+    // The page's own read succeeds later and shows the real name.
+    fireEvent.click(await screen.findByTestId("client-review-exception"));
+    await screen.findByTestId("exception-screen");
+    const names = exceptionProps.mock.calls.map((c) => c[0].displayName);
+    expect(names).not.toContain("Client");
+    expect(names.at(-1)).toBe("Meera Iyer");
   });
 });

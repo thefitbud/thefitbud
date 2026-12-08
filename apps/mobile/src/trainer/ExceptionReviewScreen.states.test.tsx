@@ -120,6 +120,15 @@ describe("ExceptionReviewScreen states", () => {
     expect(screen.queryByLabelText("Loading exception")).toBeNull();
   });
 
+  it("MFX-9a: the loaded client name wins over a differing passed name once detail loads", async () => {
+    api.getException.mockResolvedValue(exception());
+    api.getClientWorkspace.mockResolvedValue(workspace(null));
+    renderScreen(vi.fn(), vi.fn(), "Old Name");
+    await screen.findByText("Kavya Nair");
+    expect(screen.queryByText("Old Name")).toBeNull();
+    expect(screen.queryByText("?")).toBeNull();
+  });
+
   it("MFX-9a: detail with no name from anywhere keeps the skeleton, never a '?' avatar", async () => {
     api.getException.mockResolvedValue(exception());
     api.getClientWorkspace.mockReturnValue(new Promise(() => {}));
