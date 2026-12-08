@@ -207,8 +207,8 @@ describe("ClientOverviewPage Reminders card and drawer (03c, 181)", () => {
     details.focus();
     fireEvent.click(details);
 
-    const dialog = await screen.findByRole("dialog", { name: "Reminders · Kavya Menon" });
-    expect(screen.getByTestId("screen-TW-31")).toBe(dialog);
+    const dialog = await screen.findByRole("dialog", { name: "Reminders · Kavya" });
+    expect(within(dialog).getByTestId("screen-TW-31")).toBeTruthy();
     // Overview stays underneath.
     expect(screen.getByTestId("screen-TW-09")).toBeTruthy();
     expect(within(dialog).getByText(/^Last 14 days · \w{3} \d{1,2} \w{3} — \w{3} \d{1,2} \w{3}$/)).toBeTruthy();
@@ -227,10 +227,8 @@ describe("ClientOverviewPage Reminders card and drawer (03c, 181)", () => {
 
     const setup = within(dialog).getByRole("link", { name: "Open coaching setup" });
     expect(setup.getAttribute("href")).toBe(`/clients/${REL_ID}/configure`);
-    // Focus moves into the drawer, onto its header Close.
-    expect(document.activeElement).toBe(
-      within(dialog).getAllByRole("button", { name: "Close" })[0],
-    );
+    // Focus moves into the dialog (shared Modal).
+    expect(dialog.contains(document.activeElement)).toBe(true);
 
     fireEvent.click(within(dialog).getAllByRole("button", { name: "Close" }).at(-1)!);
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -239,7 +237,9 @@ describe("ClientOverviewPage Reminders card and drawer (03c, 181)", () => {
 
   it("Escape closes the drawer and returns focus to Details", async () => {
     renderPage("active", "current");
-    fireEvent.click(await screen.findByRole("button", { name: "Details" }));
+    const details = await screen.findByRole("button", { name: "Details" });
+    details.focus();
+    fireEvent.click(details);
     await screen.findByRole("dialog");
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();

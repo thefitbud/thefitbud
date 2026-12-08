@@ -418,6 +418,16 @@ export function NoteComposer({
         ) : null}
 
         <div className="note-composer-actions">
+          <p className="note-composer-helper">
+            {visibility === "client"
+              ? `${firstName} will see this note on Today.`
+              : "Private notes are only for you."}
+          </p>
+          {onClose ? (
+            <Button type="button" variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+          ) : null}
           <Button type="submit" variant="primary" disabled={submitting}>
             {submitting
               ? "Saving…"
@@ -425,16 +435,6 @@ export function NoteComposer({
                 ? "Save changes"
                 : "Save note"}
           </Button>
-          {onClose ? (
-            <Button type="button" variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
-          ) : null}
-          <p className="note-composer-helper">
-            {visibility === "client"
-              ? `${firstName} will see this note on Today.`
-              : "Private notes are only for you."}
-          </p>
         </div>
       </form>
 

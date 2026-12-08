@@ -1,5 +1,5 @@
 import { userFacingMessage } from "@fitbud/api-client";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import type {
   ResponsivenessCategoryCounts,
@@ -15,6 +15,7 @@ import { stage1Api } from "../../lib/stage1-api";
 import { clientWhatsappHref } from "../../lib/whatsapp";
 import { Button } from "../Button";
 import { LoadingBlock } from "../StatePanels";
+import { WorkspaceDialog } from "./WorkspaceModals";
 
 /** The API's responsiveness window, in days (`?days=` on the request). */
 export const RESPONSIVENESS_WINDOW_DAYS = 14;
@@ -320,11 +321,8 @@ export function ResponsivenessPanel({
   );
 }
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 /**
- * Frame 181: the Reminders drawer drawn over the client Overview, opened from
+ * Reminders details (was frame 181's drawer), now the shared centred modal (D-TWF2-4), over the client Overview, opened from
  * the Reminders card's Details. The opener restores focus after `onClose`.
  */
 export function RemindersDrawer({
@@ -355,8 +353,6 @@ export function RemindersDrawer({
   openedFrom?: string | null;
   onClose: () => void;
 }) {
-  const panelRef = useRef<HTMLElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const onOverview =
@@ -369,12 +365,6 @@ export function RemindersDrawer({
         ? "Overview › Reminders › Details"
         : null;
   const firstName = traineeName.trim().split(/\s+/)[0] ?? traineeName;
-  const initials = traineeName
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join("");
 
   // The API window is the last 14 × 24 h, so it starts on the civil day 14 days back.
   const [range] = useState(() => {
@@ -387,84 +377,14 @@ export function RemindersDrawer({
     return `${formatCivilDate(from)} — ${formatCivilDate(to)}`;
   });
 
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    function onKey(ev: KeyboardEvent) {
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        onClose();
-        return;
-      }
-      if (ev.key !== "Tab" || !panelRef.current) return;
-      const focusable = panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE);
-      if (focusable.length === 0) return;
-      const first = focusable[0]!;
-      const last = focusable[focusable.length - 1]!;
-      if (ev.shiftKey && document.activeElement === first) {
-        ev.preventDefault();
-        last.focus();
-      } else if (!ev.shiftKey && document.activeElement === last) {
-        ev.preventDefault();
-        first.focus();
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   return (
-    <div className="drawer-backdrop" role="presentation" onClick={onClose}>
-      <aside
-        ref={panelRef}
-        className="drawer-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="reminders-drawer-title"
-        data-testid="screen-TW-31"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header className="drawer-head">
-          <span
-            className="avatar workspace-avatar"
-            aria-hidden="true"
-          >
-            {initials}
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <h2 id="reminders-drawer-title" style={{ fontSize: 16 }}>
-              Reminders · {traineeName}
-            </h2>
-            <p style={{ ...FOOTER_TEXT, marginTop: 2 }}>
-              Last {RESPONSIVENESS_WINDOW_DAYS} days · {range}
-            </p>
-          </div>
-          <button
-            ref={closeRef}
-            type="button"
-            className="icon-btn reminders-close"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            ×
-          </button>
-        </header>
-        <div className="drawer-body">
-          <ResponsivenessPanel
-            relationshipId={relationshipId}
-            gender={gender}
-            traineeFirstName={firstName}
-            clientWhatsappE164={clientWhatsappE164}
-            refreshEpoch={refreshEpoch}
-            ended={ended}
-          />
-        </div>
-        <footer
-          className="drawer-foot"
-          style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap" }}
-        >
+    <WorkspaceDialog
+      screenId="screen-TW-31"
+      title={`Reminders · ${firstName}`}
+      subtitle={`Last ${RESPONSIVENESS_WINDOW_DAYS} days · ${range}`}
+      onClose={onClose}
+      footer={
+        <>
           <p style={{ ...FOOTER_TEXT, flex: "1 1 160px" }}>
             {openedFromLine ? `Opened from ${openedFromLine}` : null}
           </p>
@@ -479,8 +399,17 @@ export function RemindersDrawer({
           <Button type="button" variant="primary" onClick={onClose}>
             Close
           </Button>
-        </footer>
-      </aside>
-    </div>
+        </>
+      }
+    >
+      <ResponsivenessPanel
+        relationshipId={relationshipId}
+        gender={gender}
+        traineeFirstName={firstName}
+        clientWhatsappE164={clientWhatsappE164}
+        refreshEpoch={refreshEpoch}
+        ended={ended}
+      />
+    </WorkspaceDialog>
   );
 }
