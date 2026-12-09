@@ -43,6 +43,24 @@ import { useAuth } from "../auth/AuthProvider";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import "../components/activity/activity.css";
 
+/**
+ * The slice of a meal assignment the Activity rows read, built from the
+ * embedded fields of a meal activity item (TWL-10a). `plannedEnergyKcal`
+ * stands in as one planned item so the planned-kcal helpers sum it unchanged.
+ */
+function assignmentFromEmbedded(
+  item: Extract<WorkspaceActivityItem, { type: "meal" }>,
+): MealAssignment {
+  const kcal = item.plannedEnergyKcal ?? 0;
+  return {
+    id: item.id,
+    localDate: item.localDate,
+    status: item.state,
+    compliance: item.compliance ?? null,
+    prescription: { items: kcal > 0 ? [{ calories: kcal }] : [] },
+  } as unknown as MealAssignment;
+}
+
 /** The parts of a feed event the removed-log rows read (activityFeedEventSchema). */
 type FeedEvent = {
   id: string;
@@ -165,9 +183,6 @@ export function ClientActivityPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [mealAssignments, setMealAssignments] = useState<
-    Map<string, MealAssignment>
-  >(() => new Map());
   const [nudgeState, setNudgeState] = useState<Record<string, NudgeUiState>>(
     {},
   );
@@ -178,28 +193,53 @@ export function ClientActivityPage() {
   const requestId = useRef(0);
   const nudgeInFlight = useRef(false);
 
-  const loadMealDetails = useCallback(async (rows: WorkspaceActivityItem[]) => {
-    const mealIds = rows.filter((row) => row.type === "meal").map((row) => row.id);
-    if (mealIds.length === 0) {
-      setMealAssignments(new Map());
-      return;
+  // TWL-10b: meal rows render from the fields the activity list embeds
+  // (`compliance`, `plannedEnergyKcal`, `state`, `title`), so no per-row
+  // `GET /meals/assignments/:id`. Only rows from an older server that lacks
+  // the embedded fields are fetched, once per id (Load more fetches only new
+  // ids). The drawer keeps its own single fetch.
+  const fetchedAssignments = useRef(new Map<string, MealAssignment>());
+  const requestedAssignments = useRef(new Set<string>());
+  const [fetchedVersion, setFetchedVersion] = useState(0);
+
+  const mealAssignments = useMemo(() => {
+    const map = new Map<string, MealAssignment>();
+    for (const item of items) {
+      if (item.type !== "meal") continue;
+      if (item.compliance !== undefined || item.plannedEnergyKcal !== undefined) {
+        map.set(item.id, assignmentFromEmbedded(item));
+        continue;
+      }
+      const fetched = fetchedAssignments.current.get(item.id);
+      if (fetched) map.set(item.id, fetched);
     }
-    const entries = await Promise.all(
-      mealIds.map(async (id) => {
+    return map;
+  }, [items, fetchedVersion]);
+
+  useEffect(() => {
+    const missing = items.filter(
+      (item) =>
+        item.type === "meal" &&
+        item.compliance === undefined &&
+        item.plannedEnergyKcal === undefined &&
+        !requestedAssignments.current.has(item.id),
+    );
+    if (missing.length === 0) return;
+    for (const item of missing) requestedAssignments.current.add(item.id);
+    void Promise.all(
+      missing.map(async (item) => {
         try {
-          const assignment = await apiClient.getMealAssignment(id);
-          return [id, assignment] as const;
+          fetchedAssignments.current.set(
+            item.id,
+            await apiClient.getMealAssignment(item.id),
+          );
         } catch {
-          return null;
+          // The row stays neutral (item.state and title) until the next load.
+          requestedAssignments.current.delete(item.id);
         }
       }),
-    );
-    const map = new Map<string, MealAssignment>();
-    for (const entry of entries) {
-      if (entry) map.set(entry[0], entry[1]);
-    }
-    setMealAssignments(map);
-  }, []);
+    ).then(() => setFetchedVersion((v) => v + 1));
+  }, [items]);
 
   const load = useCallback(
     async (cursor?: string | null) => {
@@ -223,15 +263,9 @@ export function ClientActivityPage() {
           limit: 40,
         });
         if (requestId.current !== id) return;
-        setItems((current) => {
-          const merged = appending
-            ? [...current, ...result.items]
-            : result.items;
-          if (activityType === "meal") {
-            void loadMealDetails(merged);
-          }
-          return merged;
-        });
+        setItems((current) =>
+          appending ? [...current, ...result.items] : result.items,
+        );
         setNextCursor(result.nextCursor);
       } catch (err) {
         if (requestId.current !== id) return;
@@ -247,7 +281,6 @@ export function ClientActivityPage() {
     },
     [
       activityType,
-      loadMealDetails,
       range.from,
       range.to,
       relationshipId,
@@ -347,17 +380,22 @@ export function ClientActivityPage() {
 
   useEffect(() => {
     if (!entryParam) return;
-    for (const assignment of mealAssignments.values()) {
-      if (assignment.compliance?.id !== entryParam) continue;
-      setDrawer({ type: "meal", id: assignment.id });
+    for (const item of items) {
+      if (item.type !== "meal") continue;
+      const complianceId =
+        item.compliance !== undefined
+          ? item.compliance?.id
+          : mealAssignments.get(item.id)?.compliance?.id;
+      if (complianceId !== entryParam) continue;
+      setDrawer({ type: "meal", id: item.id });
       const next = new URLSearchParams(searchParams);
       next.delete("entry");
-      next.set("item", `meal:${assignment.id}`);
+      next.set("item", `meal:${item.id}`);
       setSearchParams(next, { replace: true });
       markEntryRead(entryParam);
       return;
     }
-  }, [entryParam, mealAssignments]);
+  }, [entryParam, items, mealAssignments]);
 
   function patchParams(patch: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams);
