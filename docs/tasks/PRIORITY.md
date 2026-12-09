@@ -104,7 +104,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | 38 | [TWL-1](TW-LAT/TWL-1.md) | Home paints each section as it lands; polling backs off | M | sonnet | Nice | — | `useHomeSections`, `HomePage` | Matters less once TWL-0 lands and the slow Home calls are fast. Re-check against the placement re-measure. | partial (#689): polling backoff left (needs realtime status signal) |
-| 39 | [TWL-5](TW-LAT/TWL-5.md) | Check-ins Reviewed tab: one call instead of one per client | S | sonnet | Nice | — | `CheckinsPage` | Cheap; a less-used tab. | todo |
+| 39 | [TWL-5](TW-LAT/TWL-5.md) | Check-ins Reviewed tab: one call instead of one per client | S | sonnet | Nice | — | `CheckinsPage` | Cheap; a less-used tab. | done (#690) |
 | 40 | [TWF2-4a](TWF-2/TWF2-4.md) | Buttons audit: header, Overview, Clients | M | sonnet | Nice | P7, P21, P23, P24 | see the split table | Polish; nothing is broken. | todo |
 | 41 | [TWF2-4b](TWF-2/TWF2-4.md) | Buttons audit: Plan and Activity | M | sonnet | Nice | P40 | see the split table | Polish. | todo |
 | 42 | [TWL-10a](TW-LAT/TWL-10a.md) | API: activity items carry meal name and compliance | S | sonnet | Nice | — | API `workspaces.ts`, contracts `workspace.ts` | Activity N+1. | todo |
