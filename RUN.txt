@@ -1,0 +1,3 @@
+Device gate run 48352613618, attempt 1
+App ref: b75a5323054ad9cbdfbe7e0b002e13473ee2fbd8
+Run: https://github.com/thefitbud/thefitbud/actions/runs/48352613618
