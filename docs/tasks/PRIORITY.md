@@ -109,7 +109,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 41 | [TWF2-4b](TWF-2/TWF2-4.md) | Buttons audit: Plan and Activity | M | sonnet | Nice | P40 | see the split table | Polish. | done (#692) |
 | 42 | [TWL-10a](TW-LAT/TWL-10a.md) | API: activity items carry meal name and compliance | S | sonnet | Nice | — | API `workspaces.ts`, contracts `workspace.ts` | Activity N+1. | todo |
 | 43 | [TWL-10b](TW-LAT/TWL-10b.md) | Activity meal rows use embedded data | S | sonnet | Nice | P7, P42 | `ClientActivityPage` | Completes P42. | todo |
-| 44 | [TWL-16](TW-LAT/TWL-16.md) | Route-level code splitting | S | sonnet | Nice | — | `App.tsx`, `vite.config.ts` | Affects cold load only. | done (#694) |
+| 44 | [TWL-16](TW-LAT/TWL-16.md) | Route-level code splitting | S | sonnet | Nice | — | `App.tsx`, `vite.config.ts` | Affects cold load only. | partial (#694): entry 539 kB raw / 148 kB gz vs the 450 kB target; not reachable while D-TWLAT-10 keeps Home, Clients and workspace tabs eager; needs a decision to relax to about 550 kB or split those more |
 
 ## Parked / post-MVP (do not start)
 - **AI integration:** parked by Firoz on 1 Dec 2026. No task files on `main`.
