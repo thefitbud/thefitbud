@@ -87,7 +87,11 @@ export function CheckinsPage() {
     try {
       const [clients, inbox] = await Promise.all([
         apiClient.listClients({ limit: 100 }),
-        apiClient.listTrainerCheckinInbox(),
+        // The Reviewed tab shows only reviewed rows, so it skips the
+        // unsegmented read and takes one segment read below instead.
+        tab === "reviewed"
+          ? Promise.resolve(null)
+          : apiClient.listTrainerCheckinInbox(),
       ]);
       const names = new Map<string, string>();
       // Ended comes from the relationship status the API returns, never names.
@@ -98,7 +102,43 @@ export function CheckinsPage() {
         names.set(row.relationshipId, row.traineeDisplayName ?? "Client");
       }
 
-      let rows: Row[] = inbox.items.map((item) => ({
+      let inboxItems: TrainerCheckinInboxItem[] = inbox?.items ?? [];
+      if (tab === "reviewed") {
+        // One segment read (newest review first), last 14 days only; keep
+        // paging while the page is full and still inside the window.
+        const since = addDaysToLocalDate(
+          formatLocalDate(new Date(), "UTC"),
+          -14,
+        );
+        inboxItems = [];
+        let cursor: string | undefined;
+        for (;;) {
+          const page = await apiClient.listTrainerCheckinInbox({
+            segment: "reviewed",
+            limit: 50,
+            cursor,
+          });
+          inboxItems.push(...page.items);
+          const last = page.items[page.items.length - 1];
+          const lastReviewed = last?.checkin.review?.createdAt.slice(0, 10);
+          if (
+            !page.nextCursor ||
+            (lastReviewed !== undefined && lastReviewed < since)
+          ) {
+            break;
+          }
+          cursor = page.nextCursor;
+        }
+        // A review is never earlier than its check-in's day, so this keeps
+        // exactly the check-ins from the last 14 days.
+        inboxItems = inboxItems.filter(
+          (item) =>
+            item.checkin.status === "reviewed" &&
+            item.checkin.localDate >= since,
+        );
+      }
+
+      let rows: Row[] = inboxItems.map((item) => ({
         ...item,
         traineeDisplayName:
           item.traineeDisplayName ??
@@ -108,42 +148,6 @@ export function CheckinsPage() {
         clientWhatsappE164: null,
         formLabel: "Weekly check-in",
       }));
-
-      if (tab === "reviewed") {
-        const active = clients.items.filter(
-          (row) =>
-            row.relationshipId &&
-            row.status !== "ended",
-        );
-        const since = addDaysToLocalDate(
-          formatLocalDate(new Date(), "UTC"),
-          -14,
-        );
-        const reviewedLists = await Promise.all(
-          active.slice(0, 20).map(async (client) => {
-            if (!client.relationshipId) return [] as Row[];
-            const list = await apiClient.listCheckins(client.relationshipId, {
-              fromDate: since,
-              limit: 20,
-            });
-            return list.items
-              .filter((checkin) => checkin.status === "reviewed")
-              .map(
-                (checkin) =>
-                  ({
-                    checkin,
-                    coachingRelationshipId: client.relationshipId!,
-                    traineeUserId: "",
-                    traineeDisplayName: client.traineeDisplayName ?? "Client",
-                    traineeTimezone: "Asia/Kolkata",
-                    clientWhatsappE164: null,
-                    formLabel: "Weekly check-in",
-                  }) satisfies Row,
-              );
-          }),
-        );
-        rows = reviewedLists.flat();
-      }
 
       rows = rows.filter((row) => !endedIds.has(row.coachingRelationshipId));
 
