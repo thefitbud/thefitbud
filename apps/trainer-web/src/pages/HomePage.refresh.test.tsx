@@ -3,6 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { StrictMode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import type { RealtimeEvent, RealtimeEventType, RealtimeEntityType } from "@fitbud/contracts";
 import { HOME_POLL_MS, VISIBLE_REFRESH_GAP_MS } from "./home/useHomeSections";
@@ -459,4 +460,47 @@ describe("HomePage section refresh (Z7-1)", () => {
     });
     expect(api.listTrainerCheckinInbox.mock.calls.length).toBe(2);
   });
+
+  it("keeps the same attention rows while a re-run of the first load is pending (development StrictMode)", async () => {
+    // A second loud refresh joins the first and re-runs once it ends. It must
+    // not blank the rows already on screen: a click that began on a row would
+    // lose its target and the side panel would not open.
+    let finishCheckins: (value: { items: [] }) => void = () => undefined;
+    api.listTrainerCheckinInbox.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishCheckins = resolve;
+      }),
+    );
+    let finishRerun: (value: { groups: unknown[] }) => void = () => undefined;
+    api.getAttentionGroups.mockResolvedValueOnce({ groups: [group()] });
+    api.getAttentionGroups.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishRerun = resolve;
+      }),
+    );
+    render(
+      <StrictMode>
+        <MemoryRouter>
+          <HomePage />
+        </MemoryRouter>
+      </StrictMode>,
+    );
+    await screen.findByRole("grid", { name: "Needs attention" });
+    const row = screen.getByRole("row", { name: /Rohan Mehta/ });
+    await act(async () => {
+      finishCheckins({ items: [] });
+      for (let i = 0; i < 20; i += 1) await Promise.resolve();
+    });
+    // The re-run is now waiting on its attention answer: rows are still there.
+    expect(api.getAttentionGroups.mock.calls.length).toBeGreaterThan(1);
+    expect(screen.queryByLabelText("Loading")).toBeNull();
+    expect(screen.getByRole("row", { name: /Rohan Mehta/ })).toBe(row);
+    await act(async () => {
+      finishRerun({ groups: [group()] });
+      for (let i = 0; i < 20; i += 1) await Promise.resolve();
+    });
+    expect(screen.getByRole("row", { name: /Rohan Mehta/ })).toBe(row);
+    expect(row.isConnected).toBe(true);
+  });
+
 });
