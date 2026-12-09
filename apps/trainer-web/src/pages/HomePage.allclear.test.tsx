@@ -169,6 +169,19 @@ describe("Home all clear (Z7-4, frame 135)", () => {
     expect(screen.queryByText(/all caught up/i)).toBeNull();
   });
 
+  it("does not read as all caught up when the attention request fails", async () => {
+    api.getAttentionGroups.mockRejectedValue(new Error("boom"));
+    renderHome();
+    expect(await screen.findByText("Try again", { exact: false })).toBeTruthy();
+    expect(screen.queryByText(/all caught up/i)).toBeNull();
+    expect(screen.queryByText("Nobody needs you right now.")).toBeNull();
+    const cards = screen.getByRole("group", { name: "Open a full list" });
+    // Only the three loaded-empty tiles read "Nothing new"; attention is unknown.
+    expect(within(cards).getAllByText("Nothing new")).toHaveLength(3);
+    const tile = within(cards).getByText("Needs attention").closest(".home-tile-copy")!;
+    expect(within(tile as HTMLElement).getByText("—")).toBeTruthy();
+  });
+
   it("leaves out the next-due part when the client list is incomplete", async () => {
     api.listClients.mockResolvedValue({ items: CLIENTS, nextCursor: "more" });
     renderHome();

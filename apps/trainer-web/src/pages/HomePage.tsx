@@ -878,7 +878,14 @@ export function HomePage() {
     ? nextCheckinDue(directory.items, todayLocal, directory.complete)
     : null;
 
-  const summary = error
+  // A failed attention request leaves the list unknown, so no summary text is
+  // shown (like a page error); a failed other section with nothing needing
+  // attention must not read as caught up either.
+  const summaryUnknown =
+    Boolean(error) ||
+    Boolean(sectionErrors.attention) ||
+    (attentionCount === 0 && Object.keys(sectionErrors).length > 0);
+  const summary = summaryUnknown
     ? null
     : loading || (listsLoading && attentionCount === 0)
       ? "Loading your day…"
@@ -1011,7 +1018,7 @@ export function HomePage() {
             label="Needs attention"
             count={attentionCount}
             href="/home/attention"
-            pending={sectionLoading.attention || Boolean(error)}
+            pending={sectionLoading.attention || Boolean(error) || Boolean(sectionErrors.attention)}
             iconBg="#FEF2F2"
             iconColor="#B91C1C"
             icon={<OctagonAlert size={20} strokeWidth={1.75} aria-hidden />}
@@ -1020,7 +1027,7 @@ export function HomePage() {
             label="Check-ins to review"
             count={checkinCount}
             href="/checkins?tab=to-review"
-            pending={sectionLoading.checkins || Boolean(error)}
+            pending={sectionLoading.checkins || Boolean(error) || Boolean(sectionErrors.checkins)}
             iconBg="#EDEAFF"
             iconColor="#4527C6"
             icon={<ClipboardCheck size={20} strokeWidth={1.75} aria-hidden />}
@@ -1029,7 +1036,7 @@ export function HomePage() {
             label="Renewals due"
             count={renewalCount}
             href="/home/renewals"
-            pending={sectionLoading.renewals || Boolean(error)}
+            pending={sectionLoading.renewals || Boolean(error) || Boolean(sectionErrors.renewals)}
             iconBg="#FFFBEB"
             iconColor="#B45309"
             icon={<Wallet size={20} strokeWidth={1.75} aria-hidden />}
@@ -1038,7 +1045,7 @@ export function HomePage() {
             label="Asked you"
             count={coachAsks.length}
             href="/home/asks"
-            pending={sectionLoading.asks || Boolean(error)}
+            pending={sectionLoading.asks || Boolean(error) || Boolean(sectionErrors.asks)}
             iconBg="#F3F4F6"
             iconColor="#3F4654"
             icon={<MessageCircle size={20} strokeWidth={1.75} aria-hidden />}
