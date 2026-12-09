@@ -12,7 +12,7 @@ import {
   errorKindFromFailure,
   type ErrorKind,
 } from "../components/StatePanels";
-import { Button } from "../components/Button";
+import { Button } from "../components/ui/Button";
 import { apiClient } from "../lib/api";
 import {
   CLIENT_ADHERENCE_FILTERS,
@@ -321,7 +321,10 @@ export function ClientsPage() {
           <h1>Clients</h1>
           {headerSubtitle}
         </div>
-        <Link to="/clients/add" className="button-primary clients-add">
+        <Link
+          to="/clients/add"
+          className={`ui-btn ${isTrueEmpty ? "ui-btn-secondary" : "ui-btn-primary"} clients-add`}
+        >
           <Plus size={16} strokeWidth={2} aria-hidden="true" />
           Add client
         </Link>
@@ -456,7 +459,7 @@ export function ClientsPage() {
           </span>
           <h2>No clients yet</h2>
           <p>Invite your first client to start coaching.</p>
-          <Link to="/clients/add" className="button-primary">
+          <Link to="/clients/add" className="ui-btn ui-btn-primary">
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
             Add client
           </Link>

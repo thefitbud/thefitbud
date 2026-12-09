@@ -514,3 +514,28 @@
 .overview-grid .ov-attention .ov-att > :not(.ov-att-tx) {
   flex: none;
 }
+
+/* TWF2-4a: classes replacing inline styles. */
+.ov-week-range {
+  margin-top: 2px;
+}
+
+.ov-setup-plan {
+  margin-top: 12px;
+}
+
+.ov-ended-notes-body {
+  padding: 0 1.25rem 1.25rem;
+}
+
+.ov-ended-note-text {
+  margin: 0.25rem 0 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--deep-navy, #1a1248);
+  white-space: pre-line;
+}
+
+.ov-ended-note-time {
+  font-weight: 600;
+}

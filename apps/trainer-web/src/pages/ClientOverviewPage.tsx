@@ -416,7 +416,7 @@ export function ClientOverviewPage() {
             : "Waiting for the client to finish onboarding."}
         </p>
         <Link
-          className="button-primary"
+          className="ui-btn ui-btn-secondary"
           to={`/clients/${relationshipId}/onboarding`}
         >
           Open onboarding
@@ -589,7 +589,7 @@ export function ClientOverviewPage() {
                         : "Week"}
                   </h2>
                   {week ? (
-                    <div className="t-cap muted" style={{ marginTop: 2 }}>
+                    <div className="t-cap muted ov-week-range">
                       {formatCivilDate(week.start)}
                       {weekEnd ? ` – ${formatCivilDate(weekEnd)}` : ""}
                       {isCurrentWeek && weekNumber != null
@@ -736,13 +736,13 @@ export function ClientOverviewPage() {
           ) : weekError ? (
             <p className="form-error" role="alert">
               Could not load this week.{" "}
-              <button
-                type="button"
-                className="text-link"
+              <UiButton
+                variant="ghost"
+                size="sm"
                 onClick={() => loadWeek(weekStart)}
               >
                 Retry
-              </button>
+              </UiButton>
             </p>
           ) : (
             <p className="muted">Loading week…</p>
@@ -972,9 +972,8 @@ export function ClientOverviewPage() {
             </div>
             <div className="ov-big">No plan yet</div>
             <Link
-              className="button-primary"
+              className="ui-btn ui-btn-secondary ov-setup-plan"
               to={`/clients/${relationshipId}/plan`}
-              style={{ marginTop: 12, display: "inline-flex" }}
             >
               Set up plan
             </Link>
@@ -1063,32 +1062,32 @@ export function ClientOverviewPage() {
                     </time>
                   </div>
                   <div className="ov-note-actions">
-                    <button
-                      type="button"
-                      className="text-link"
+                    <UiButton
+                      variant="ghost"
+                      size="sm"
                       disabled={!online || noteBusyId === note.id}
                       onClick={() => openWorkspaceModal({ type: "note", note })}
                     >
                       Edit
-                    </button>
+                    </UiButton>
                     {note.visibility === "client" ? (
-                      <button
-                        type="button"
-                        className="text-link"
-                        disabled={!online || noteBusyId === note.id}
-                        onClick={() => void makeNotePrivate(note)}
-                      >
-                        Make private
-                      </button>
+                      <UiButton
+                      variant="ghost"
+                      size="sm"
+                      disabled={!online || noteBusyId === note.id}
+                      onClick={() => void makeNotePrivate(note)}
+                    >
+                      Make private
+                    </UiButton>
                     ) : null}
-                    <button
-                      type="button"
-                      className="text-link"
+                    <UiButton
+                      variant="ghost"
+                      size="sm"
                       disabled={!online || noteBusyId === note.id}
                       onClick={() => setNotePendingDelete(note)}
                     >
                       Delete
-                    </button>
+                    </UiButton>
                   </div>
                 </li>
               ))}
@@ -1399,13 +1398,13 @@ function EndedOverviewBody({
   const errorLine = loadError ? (
     <p className="form-error ov-pad" role="alert">
       {loadError}{" "}
-      <button
-        type="button"
-        className="text-link"
+      <UiButton
+        variant="ghost"
+        size="sm"
         onClick={() => setAttempt((n) => n + 1)}
       >
         Retry
-      </button>
+      </UiButton>
     </p>
   ) : null;
 
@@ -1457,7 +1456,7 @@ function EndedOverviewBody({
               Your notes
             </h2>
           </div>
-          <div style={{ padding: "0 1.25rem 1.25rem" }}>
+          <div className="ov-ended-notes-body">
             {notesLoadError ? (
               <ErrorState
                 kind="server"
@@ -1469,21 +1468,12 @@ function EndedOverviewBody({
               />
             ) : latestNote ? (
               <div>
-                <p
-                  style={{
-                    margin: "0.25rem 0 0.375rem",
-                    fontSize: "0.875rem",
-                    lineHeight: 1.5,
-                    color: "var(--deep-navy, #1a1248)",
-                    whiteSpace: "pre-line",
-                  }}
-                >
+                <p className="ov-ended-note-text">
                   {latestNote.body}
                 </p>
                 <time
-                  className="t-cap muted"
+                  className="t-cap muted ov-ended-note-time"
                   dateTime={latestNote.createdAt}
-                  style={{ fontWeight: 600 }}
                 >
                   {`${formatCivilDate(
                     formatLocalDate(new Date(latestNote.createdAt), viewerTz),

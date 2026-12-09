@@ -39,7 +39,6 @@ const SPEC_PATH = resolve(
 );
 const banned = JSON.parse(readFileSync(SPEC_PATH, "utf8")) as BannedSpec;
 
-const API = process.env.FITBUD_API_URL ?? "http://127.0.0.1:8787";
 const EMAIL = "rahul.coach@demo.fitbud.test";
 const PASSWORD = "FitBud-demo-2026";
 const EXPO_WEB_URL = process.env.EXPO_WEB_URL;
@@ -206,26 +205,6 @@ async function signInTrainerWeb(page: Page) {
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.getByRole("button", { name: /^sign in$/i }).click();
   await expect(page).toHaveURL("/", { timeout: 45_000 });
-}
-
-async function resolveClientWorkspacePath(page: Page): Promise<string> {
-  const token = await page.evaluate(() =>
-    sessionStorage.getItem("fitbud.trainer.accessToken"),
-  );
-  const res = await fetch(`${API}/clients?limit=5`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
-  });
-  const json = (await res.json()) as {
-    data?: { items?: Array<{ relationshipId?: string; id?: string }> };
-    items?: Array<{ relationshipId?: string; id?: string }>;
-  };
-  const items = json.data?.items ?? json.items ?? [];
-  const withWorkspace = items.find(
-    (item) => typeof item.relationshipId === "string" && item.relationshipId,
-  );
-  const id = withWorkspace?.relationshipId ?? withWorkspace?.id;
-  if (!id) throw new Error("no client for workspace banned-strings check");
-  return `/clients/${id}`;
 }
 
 test.describe("banned-strings · trainer web", () => {

@@ -246,8 +246,9 @@ describe("WorkspaceHeader ended state (frame 179)", () => {
     expect(screen.queryByRole("button", { name: /Reactivate coaching/ })).toBeNull();
     const reactivate = screen.getByRole("button", { name: "Reactivate" });
     // Frame 179 draws Reactivate as the filled primary button (see PR note).
-    expect(reactivate.className).toContain("button-primary");
+    expect(reactivate.className).toContain("ui-btn-primary");
     expect(reactivate.className).toContain("wsh-reactivate");
+    expect(document.querySelector(".button-primary, .button-secondary")).toBeNull();
     fireEvent.click(reactivate);
     expect(onOpenModal).toHaveBeenCalledWith({ type: "reactivate" });
   });
@@ -309,7 +310,11 @@ describe("WorkspaceHeader ended state (frame 179)", () => {
     );
     expect(screen.getByRole("status").textContent).toMatch(/^Waiting for Kavya to confirm/);
     expect(screen.getByRole("link", { name: /Remind on WhatsApp/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Cancel request" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel request" }).className).toContain(
+      "ui-btn-secondary",
+    );
+    // TWF2-4a: one button system, no legacy button-* classes in the header.
+    expect(document.querySelector(".button-primary, .button-secondary, .button-whatsapp")).toBeNull();
     expect(screen.queryByRole("button", { name: "Reactivate" })).toBeNull();
     expect(screen.getByTestId("screen-TW-30")).toBeTruthy();
   });
