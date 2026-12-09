@@ -95,14 +95,53 @@ describe("CheckinsPage (Z7-3)", () => {
     );
   });
 
-  it("the Reviewed tab skips ended clients using status", async () => {
+  it("the Reviewed tab makes one segment=reviewed inbox call, no per-client reads, and skips ended clients", async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    const reviewed = (rid: string, name: string, id: string) => {
+      const base = item(rid, name, id, "reviewed");
+      return {
+        ...base,
+        checkin: {
+          ...base.checkin,
+          localDate: day,
+          review: { createdAt: `${day}T05:00:00.000Z` },
+        },
+      };
+    };
+    api.listTrainerCheckinInbox.mockResolvedValue({
+      items: [reviewed(ACTIVE, "Rohan Mehta", "r1"), reviewed(ENDED, "Tara Shah", "r2")],
+      nextCursor: null,
+    });
     renderAt("/checkins?tab=reviewed");
-    await waitFor(() => expect(api.listCheckins).toHaveBeenCalled());
     await waitFor(() =>
       expect(screen.getAllByText("Rohan Mehta").length).toBeGreaterThan(0),
     );
-    expect(api.listCheckins).toHaveBeenCalledTimes(1);
-    expect(api.listCheckins.mock.calls[0]![0]).toBe(ACTIVE);
+    expect(screen.queryByText("Tara Shah")).toBeNull();
+    expect(api.listTrainerCheckinInbox).toHaveBeenCalledTimes(1);
+    expect(api.listTrainerCheckinInbox.mock.calls[0]![0]).toMatchObject({
+      segment: "reviewed",
+    });
+    expect(api.listCheckins).not.toHaveBeenCalled();
+  });
+
+  it("the Reviewed tab follows the cursor when a page is full", async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    const reviewed = (id: string) => {
+      const base = item(ACTIVE, "Rohan Mehta", id, "reviewed");
+      return {
+        ...base,
+        checkin: { ...base.checkin, localDate: day, review: { createdAt: `${day}T05:00:00.000Z` } },
+      };
+    };
+    api.listTrainerCheckinInbox
+      .mockResolvedValueOnce({ items: [reviewed("r1")], nextCursor: "cur-2" })
+      .mockResolvedValueOnce({ items: [reviewed("r2")], nextCursor: null });
+    renderAt("/checkins?tab=reviewed");
+    await waitFor(() => expect(api.listTrainerCheckinInbox).toHaveBeenCalledTimes(2));
+    expect(api.listTrainerCheckinInbox.mock.calls[1]![0]).toMatchObject({
+      segment: "reviewed",
+      cursor: "cur-2",
+    });
   });
 
   it("opens on To review for ?tab=to-review and for no param", async () => {
