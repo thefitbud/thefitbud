@@ -706,7 +706,11 @@ export function useHomeSections(options: { timeZone: string }) {
     activity,
     gettingStarted,
     nameByRid,
-    loading: sectionLoading.attention,
+    // The attention list is "not loaded" only while there is nothing to show.
+    // A loud re-run (a second mount in development, a Retry that joined a run
+    // in flight) sets the flag again, and that must not swap rows already on
+    // screen for the skeleton: a click that began on a row would lose it.
+    loading: sectionLoading.attention && groups.length === 0,
     sectionLoading,
     error,
     sectionErrors,
