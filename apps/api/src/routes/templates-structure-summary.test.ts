@@ -178,4 +178,30 @@ describe("template list structureSummary", () => {
       meals: 4,
     });
   });
+
+  it("omits structureSummary for a row with malformed content_json and still serves the list", async () => {
+    const coach = await createTrainerSession("summary-malformed@example.com");
+    const now = nowIso();
+    const mineId = await trainerUserId(coach.cookie);
+    const base = {
+      ownership: "trainer" as const,
+      trainerUserId: mineId,
+      recordVersion: 0,
+      createdAt: now,
+    };
+    const ids = { good: uuid(11), badJson: uuid(12), badShape: uuid(13), good2: uuid(14) };
+    await (handle.db as Db).insert(planTemplates).values([
+      { ...base, id: ids.good, title: "Good", templateType: "combined", contentJson: JSON.stringify(content(2, 3, 4)), updatedAt: "2026-01-04T00:00:00.000Z" },
+      { ...base, id: ids.badJson, title: "Bad json", templateType: "workout", contentJson: "{not json", updatedAt: "2026-01-03T00:00:00.000Z" },
+      { ...base, id: ids.badShape, title: "Bad shape", templateType: "workout", contentJson: JSON.stringify({ workoutDays: "legacy" }), updatedAt: "2026-01-02T00:00:00.000Z" },
+      { ...base, id: ids.good2, title: "Good 2", templateType: "nutrition", contentJson: JSON.stringify(content(0, 0, 5)), updatedAt: "2026-01-01T00:00:00.000Z" },
+    ]);
+
+    const mine = (await list(coach.cookie)).filter((i) => Object.values(ids).includes(i.id));
+    expect(mine.map((i) => i.id)).toEqual([ids.good, ids.badJson, ids.badShape, ids.good2]);
+    expect(mine[0]!.structureSummary).toEqual({ workoutDays: 2, exercises: 6, meals: 4 });
+    expect(mine[1]).not.toHaveProperty("structureSummary");
+    expect(mine[2]).not.toHaveProperty("structureSummary");
+    expect(mine[3]!.structureSummary).toEqual({ workoutDays: 0, exercises: 0, meals: 5 });
+  });
 });

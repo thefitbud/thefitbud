@@ -63,9 +63,18 @@ export const templateRoutes = new Hono<{
   Variables: Variables;
 }>();
 
-/** Counts from the row already loaded by the list query; no extra query. */
+/**
+ * Counts from the row already loaded by the list query; no extra query.
+ * Returns undefined (summary omitted) when the row's content cannot be parsed.
+ */
 function structureSummaryFor(contentJson: string) {
-  const content = parsePlanContentJson(contentJson);
+  let content: ReturnType<typeof parsePlanContentJson>;
+  try {
+    content = parsePlanContentJson(contentJson);
+  } catch {
+    // Malformed or legacy row: omit the optional summary, keep serving the list.
+    return undefined;
+  }
   return {
     workoutDays: content.workoutDays.length,
     exercises: content.workoutDays.reduce(
