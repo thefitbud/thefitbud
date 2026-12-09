@@ -29,3 +29,22 @@ Not edited. Checked by reading the markup and CSS, not by running the app.
 - Menu, search, bell and account buttons are icon or composite controls with `aria-label`s and their own classes (`shell-menu-btn` 44x44, `shell-acct` min-height 44). `shell-menu-btn` has a `:focus-visible` rule; a `:focus-visible` rule for `shell-search`, `shell-bell` and `shell-acct` was not found in the files grepped (follow-up: confirm focus rings).
 - Help dialog (`~:1065-1075`): "Email support" is a raw `button-primary` link and "Close" a raw `button-secondary` button; they should be `ui-btn` primary and secondary (follow-up, file owned by TW-LAT TWL-6 and #640).
 - Account-menu and nav items (`shell-menu-item`, nav rows) are list-style menu buttons, not button tiers; no change suggested.
+
+## 4b · Plan and Activity
+
+No before/after screenshots (no seeded app run in this session); unit tests assert the tier and component changes. Checked against `main` at `0cd677a9`.
+
+| # | Where (before) | Finding | Fix |
+|---|---|---|---|
+| 15 | `ClientPlanPage.tsx` Part filter (`pp-part-segment`) | Hand-rolled buttons with `aria-pressed`. | `ui/Seg` (D-TWF2-8): radiogroup "Part", `aria-checked`. Status select unchanged. |
+| 16 | `ClientPlanPage.tsx` template picker Cancel / confirm, Load more, empty-state Start / Build, Replace / Adjust, Discard, discard-confirm Cancel / confirm | Raw `button-primary` / `button-secondary` / `button-ghost` buttons. | `ui/Button` with the same tiers. Per state: empty plan has one Primary (Start from a template), current plan one (Adjust plan), draft banner none. Each modal has one. |
+| 17 | `ClientPlanPage.tsx` Open builder x2, Continue editing | `button-secondary` links. | `ui-btn ui-btn-secondary` links. |
+| 18 | `ClientPlanPage.tsx` discard-draft confirm | Confirm was Primary. | `ui/Button` danger (Danger only in confirms). |
+| 19 | `styles/plan.css` | `.current-plan-actions` and `.plan-empty-actions` 44 px rules targeted `.button-*`. | Retargeted to `.ui-btn-primary` / `.ui-btn-secondary`. `.plan-head-actions .button-*` targets nothing in the TSX (dead, left). |
+| 20 | `styles/plan.css` `.pp-part-kicker` | Workout / Nutrition label on the program card was 11 px. | 12 px. Other 11 px rules (`:67`, `:184`, `:401`) not touched. |
+| 21 | `ActivityRow.tsx` | Remind Quiet, View Secondary in one row. | View is Quiet. Remind logic untouched. |
+| 22 | `ClientActivityPage.tsx` Load more | Secondary, page level, not a row action. | Left as is. |
+
+Follow-ups (files not owned by 4b):
+- `components/plan/plan-modals.css:172-205` `.pp-part-segment*` rules are now dead; delete them.
+- Plan modals in `components/plan/*` (`AssignPlanModal`, `AssignPartialFailureModal`) were not audited.
