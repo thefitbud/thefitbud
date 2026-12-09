@@ -103,19 +103,20 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 ## Wave 6 · only if usage allows (web only → staging deploys)
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 38 | [TWL-1](TW-LAT/TWL-1.md) | Home paints each section as it lands; polling backs off | M | sonnet | Nice | — | `useHomeSections`, `HomePage` | Matters less once TWL-0 lands and the slow Home calls are fast. Re-check against the placement re-measure. | partial (#689): polling backoff left (needs realtime status signal) |
+| 38 | [TWL-1](TW-LAT/TWL-1.md) | Home paints each section as it lands; polling backs off | M | sonnet | Nice | — | `useHomeSections`, `HomePage` | Matters less once TWL-0 lands and the slow Home calls are fast. Re-check against the placement re-measure. | done (#689): loading part; polling backoff is post-MVP, see Parked follow-ups |
 | 39 | [TWL-5](TW-LAT/TWL-5.md) | Check-ins Reviewed tab: one call instead of one per client | S | sonnet | Nice | — | `CheckinsPage` | Cheap; a less-used tab. | done (#690) |
 | 40 | [TWF2-4a](TWF-2/TWF2-4.md) | Buttons audit: header, Overview, Clients | M | sonnet | Nice | P7, P21, P23, P24 | see the split table | Polish; nothing is broken. | done (#691) |
 | 41 | [TWF2-4b](TWF-2/TWF2-4.md) | Buttons audit: Plan and Activity | M | sonnet | Nice | P40 | see the split table | Polish. | done (#692) |
-| 42 | [TWL-10a](TW-LAT/TWL-10a.md) | API: activity items carry meal name and compliance | S | sonnet | Nice | — | API `workspaces.ts`, contracts `workspace.ts` | Activity N+1. | ⛔ blocked: needs `apps/api/src/domain/workspace.ts` (`mealActivityItem`, `listMealActivity`) added to files_owned; Firoz/FitBud UI to approve or amend the task file |
-| 43 | [TWL-10b](TW-LAT/TWL-10b.md) | Activity meal rows use embedded data | S | sonnet | Nice | P7, P42 | `ClientActivityPage` | Completes P42. | ⛔ waits for P42 |
-| 44 | [TWL-16](TW-LAT/TWL-16.md) | Route-level code splitting | S | sonnet | Nice | — | `App.tsx`, `vite.config.ts` | Affects cold load only. | partial (#694): entry 539 kB raw / 148 kB gz vs the 450 kB target; not reachable while D-TWLAT-10 keeps Home, Clients and workspace tabs eager; needs a decision to relax to about 550 kB or split those more |
+| 42 | [TWL-10a](TW-LAT/TWL-10a.md) | API: activity items carry meal name and compliance | S | sonnet | Nice | — | API `workspaces.ts`, contracts `workspace.ts` | Activity N+1. | todo (approved 9 Dec 2026: `apps/api/src/domain/workspace.ts` joins files_owned; embed only what the Activity meal row and drawer read today) |
+| 43 | [TWL-10b](TW-LAT/TWL-10b.md) | Activity meal rows use embedded data | S | sonnet | Nice | P7, P42 | `ClientActivityPage` | Completes P42. | todo |
+| 44 | [TWL-16](TW-LAT/TWL-16.md) | Route-level code splitting | S | sonnet | Nice | — | `App.tsx`, `vite.config.ts` | Affects cold load only. | done (#694): entry target relaxed to 550 kB raw (Firoz/FitBud UI, 9 Dec 2026), keeps D-TWLAT-10 eager tabs; entry is 539 kB, no more splitting |
 
 ## Parked / post-MVP (do not start)
 - **AI integration:** parked by Firoz on 1 Dec 2026. No task files on `main`.
 - **LIB-MICRO-1** micronutrients: pending Firoz's scope and D-W14-54. Not tiny (api + web + contracts).
 - **TW-LAT rest:** see "Where latency sits".
 - **Follow-ups:**
+  - **Not MVP (FitBud UI, 9 Dec 2026), TWL-1 polling backoff (D-TWLAT-6):** the Home poll stays at 45 s. Needs an optional `onOpen` on `subscribeRealtime` and a connection-status signal, then an attention-only 2 min poll while a socket is open and a 30 s focus throttle. Owns `packages/api-client/src/index.ts`, `apps/trainer-web/src/realtime/useRealtimeHints.ts` and `useHomeSections`.
   - Mobile: F-MFX1-1 trainer client Progress, F-MFX1-2 mobile batch resolve, F-MFX1-3 real check-in photo uploads, F-MFX2-1 leftover v2 indigo.
   - Trainer web: F-TWF2-1 legacy Button migration, F-TWF2-2 shared Select, F-TWF2-3 trainer-web error reporting.
   - Wave 3 review notes (non-blocking, 8 Dec 2026):
@@ -135,7 +136,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
     - MFX-6c (#686): F-MFX1-3 real check-in photo uploads needs an API and contract slot-to-asset link first; a generic `checkin_photo` upload target already exists in `files.ts`.
     - MFX-9b (#687): the pager's queue is read once per visit (not refreshed) and the pager hides if the opened id isn't in the list; no Maestro flow covers it.
   - Wave 6 review notes and follow-ups (non-blocking, 9 Dec 2026):
-    - **New row, TWL-1 polling backoff (D-TWLAT-6):** the Home poll still runs every 45 s. It needs an optional `onOpen` on `subscribeRealtime` in `packages/api-client/src/index.ts` and a connection-status signal from `apps/trainer-web/src/realtime/useRealtimeHints.ts`, then an attention-only 2 min poll while a socket is open and a 30 s focus throttle. Owns those two files plus `useHomeSections`.
+    - TWL-1 polling backoff (D-TWLAT-6): moved to Parked / post-MVP follow-ups below (9 Dec 2026).
     - TWL-10a/10b: the N+1 is on the web side (`GET /meals/assignments/:id` per row); `listMealActivity` already joins compliance. Approve adding `apps/api/src/domain/workspace.ts` to TWL-10a's files_owned (the overview's `recentActivity` shares that builder), and name the compliance fields the meal row shows (TWL-10b `ClientActivityPage`).
     - Home (fix #693): `loading` is now `attention loading && no rows`, so a re-run of the first load (StrictMode, Retry) keeps the rows. After a successful refresh failure with rows on screen the Needs attention tile reads "—" while the rows and inline Retry stay.
     - TWL-5: the Reviewed tab stops paging on the UTC date of the review, so a check-in reviewed within minutes of the trainee's local midnight on the window's first day could be missed; a tab-switch race can let a slower previous load overwrite `items`; the tests don't cover the 14-day stop.
