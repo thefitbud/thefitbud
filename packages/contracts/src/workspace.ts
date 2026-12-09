@@ -4,7 +4,7 @@ import { checkinSchema, checkinStatusSchema } from "./checkin.js";
 import { coachingConfigurationSchema } from "./configuration.js";
 import { activeExceptionSummarySchema } from "./exception.js";
 import { cursorPageSchema, isoDateTimeSchema, uuidSchema } from "./identity.js";
-import { mealAssignmentStatusSchema } from "./meal.js";
+import { mealAssignmentStatusSchema, mealComplianceSchema } from "./meal.js";
 import { effectivePlanResponseSchema } from "./plan.js";
 import { progressSummarySchema } from "./progress.js";
 import {
@@ -13,6 +13,19 @@ import {
 } from "./relationship.js";
 import { renewalStateSchema, subscriptionSchema } from "./subscription.js";
 import { localDateSchema, workoutAssignmentStatusSchema } from "./workout.js";
+
+/** The slice of a meal log the Activity row renders (TWL-10a). */
+export const mealActivityComplianceSchema = mealComplianceSchema.pick({
+  id: true,
+  outcome: true,
+  notes: true,
+  deviationKind: true,
+  mediaAssetId: true,
+  loggedItems: true,
+  loggedTotals: true,
+  lastEditedByRole: true,
+});
+export type MealActivityCompliance = z.infer<typeof mealActivityComplianceSchema>;
 
 export const workspaceActivityTypeSchema = z.enum(["workout", "meal", "checkin"]);
 export type WorkspaceActivityType = z.infer<typeof workspaceActivityTypeSchema>;
@@ -40,6 +53,14 @@ export const workspaceActivityItemSchema = z.discriminatedUnion("type", [
     type: z.literal("meal"),
     state: mealAssignmentStatusSchema,
     planVersionId: uuidSchema,
+    /**
+     * TWL-10a (D-TWLAT-7, additive): what the Activity meal row shows, so the
+     * web need not fetch each assignment. `title` is the meal name.
+     * Absent from older servers; `null` when nothing is logged yet.
+     */
+    compliance: mealActivityComplianceSchema.nullable().optional(),
+    /** Planned energy of the meal's prescription, in kcal (derived server-side). */
+    plannedEnergyKcal: z.number().int().nonnegative().optional(),
   }),
   z.object({
     ...activityIdentitySchema,
