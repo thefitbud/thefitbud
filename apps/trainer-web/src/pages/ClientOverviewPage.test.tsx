@@ -188,6 +188,17 @@ describe("ClientOverviewPage renewal link (CE3)", () => {
   });
 });
 
+describe("ClientOverviewPage uses the shared button system (TWF2-4a)", () => {
+  it("no legacy button-* classes or inline-styled Set up plan link; no plan: card link is Secondary", async () => {
+    renderPage("active", "current");
+    await screen.findByRole("heading", { name: "Weight" });
+    const setUp = screen.getByRole("link", { name: "Set up plan" });
+    expect(setUp.className).toContain("ui-btn-secondary");
+    expect(setUp.getAttribute("style")).toBeNull();
+    expect(document.querySelector(".button-primary, .button-secondary, button.text-link")).toBeNull();
+  });
+});
+
 describe("ClientOverviewPage Reminders card and drawer (03c, 181)", () => {
   it("the card shows the label and the 14-day line from the API", async () => {
     renderPage("active", "current");

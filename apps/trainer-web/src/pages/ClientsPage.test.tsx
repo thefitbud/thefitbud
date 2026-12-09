@@ -281,6 +281,11 @@ describe("ClientsPage states (Z12-3)", () => {
     expect(
       document.querySelector(".clients-count")?.textContent?.trim(),
     ).toBe("No clients yet");
+    // TWF2-4a: the empty view shows one Primary (the empty state's), header one is Secondary.
+    expect(document.querySelectorAll(".ui-btn-primary")).toHaveLength(1);
+    expect(empty.querySelector("a.ui-btn-primary")).toBeTruthy();
+    expect(document.querySelector(".clients-header a.ui-btn-secondary")).toBeTruthy();
+    expect(document.querySelector(".button-primary")).toBeNull();
   });
 
   it("centres ErrorState with Retry and Email support on list failure", async () => {

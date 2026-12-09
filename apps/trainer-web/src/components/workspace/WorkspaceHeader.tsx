@@ -12,7 +12,6 @@ import {
   resolveIntlTimeZone,
 } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
-import { Button } from "../Button";
 import { Button as UiButton } from "../ui";
 import { OverflowMenu, type OverflowMenuItem } from "../OverflowMenu";
 import { StatusChip } from "../StatusChip";
@@ -277,7 +276,7 @@ export function WorkspaceHeader({
           <div className="wsh-pending-actions button-row">
             {remindHref ? (
               <a
-                className="button-secondary button-whatsapp"
+                className="ui-btn ui-btn-secondary"
                 href={remindHref}
                 target="_blank"
                 rel="noreferrer"
@@ -286,18 +285,17 @@ export function WorkspaceHeader({
                 Remind on WhatsApp
               </a>
             ) : (
-              <button type="button" className="button-secondary" disabled>
+              <UiButton variant="secondary" disabled>
                 Remind on WhatsApp
-              </button>
+              </UiButton>
             )}
-            <button
-              type="button"
-              className="button-secondary"
+            <UiButton
+              variant="secondary"
               disabled={!online || cancelBusy}
               onClick={() => void cancelPendingReactivation()}
             >
               Cancel request
-            </button>
+            </UiButton>
           </div>
           {cancelError ? (
             <p className="form-error" role="alert">
@@ -415,18 +413,18 @@ export function WorkspaceHeader({
               </>
             ) : null}
             {ended && !pendingReactivation ? (
-              <Button
+              <UiButton
                 variant="primary"
                 className="wsh-reactivate"
                 disabled={!online}
                 onClick={() => onOpenModal({ type: "reactivate" })}
               >
                 Reactivate
-              </Button>
+              </UiButton>
             ) : primary ? (
-              <Button variant="primary" disabled={!online} onClick={runPrimary}>
+              <UiButton variant="primary" disabled={!online} onClick={runPrimary}>
                 {primary.label}
-              </Button>
+              </UiButton>
             ) : null}
             {overflowItems.length > 0 ? (
               <OverflowMenu items={overflowItems} variant="wide" />
