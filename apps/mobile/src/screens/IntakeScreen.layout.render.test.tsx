@@ -8,7 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FitBudApiClient } from "@fitbud/api-client";
-import { fireEvent, render, screen, waitFor } from "../test/render";
+import { act, fireEvent, render, screen, waitFor } from "../test/render";
 
 const RELATIONSHIP_ID = "6f1d2a4e-0c1b-4b8e-9a53-1f4f7c1d2e01";
 const FORM_ID = "6f1d2a4e-0c1b-4b8e-9a53-1f4f7c1d2e02";
@@ -102,6 +102,20 @@ function start() {
 }
 
 const press = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+/**
+ * Press Close once React has committed AND flushed the passive effects of the
+ * render that showed the form. react-native-web's Pressable swaps in its new
+ * `onPress` in an effect, so a click fired the moment the DOM updates (what
+ * `waitFor` resolves on) can still reach the handler of the previous, loading
+ * render, whose `openCloseSheet` skips the save. Under CPU load that flush
+ * lags the DOM commit and the test saw version 0 (draftCalls 0, "nothing to
+ * save" copy).
+ */
+async function pressClose() {
+  await act(async () => {});
+  press(/^Close$/);
+}
 
 beforeEach(() => {
   fields = DEFAULT_FIELDS;
@@ -226,7 +240,7 @@ describe("Intake layout (Z14-46)", () => {
   it("the close button opens Finish later?, saves first, and Keep going closes it", async () => {
     start();
     await waitFor(() => expect(screen.getByText("Step 1 of 2")).toBeTruthy());
-    press(/^Close$/);
+    await pressClose();
     await waitFor(() => expect(screen.getByText("Finish later?")).toBeTruthy());
     expect(version).toBe(1);
     expect(
@@ -244,7 +258,7 @@ describe("Intake layout (Z14-46)", () => {
   it("Sign out from the sheet calls signOut", async () => {
     start();
     await waitFor(() => expect(screen.getByText("Step 1 of 2")).toBeTruthy());
-    press(/^Close$/);
+    await pressClose();
     await waitFor(() => expect(screen.getByText("Finish later?")).toBeTruthy());
     press(/^Sign out$/);
     expect(signOut).toHaveBeenCalledTimes(1);
@@ -254,7 +268,7 @@ describe("Intake layout (Z14-46)", () => {
     start();
     await waitFor(() => expect(screen.getByText("Step 1 of 2")).toBeTruthy());
     failDraft = true;
-    press(/^Close$/);
+    await pressClose();
     await waitFor(() =>
       expect(screen.getByText("We couldn't save your last answers. Sign out anyway?")).toBeTruthy(),
     );
@@ -265,7 +279,7 @@ describe("Intake layout (Z14-46)", () => {
   it("closing while the form is still loading does not claim answers are saved", async () => {
     formLoadFails = true;
     start();
-    press(/^Close$/);
+    await pressClose();
     await waitFor(() => expect(screen.getByText("Finish later?")).toBeTruthy());
     expect(
       screen.getByText("Sign out for now? You can sign in again any time to carry on."),
@@ -284,7 +298,7 @@ describe("Intake layout (Z14-46)", () => {
       expect(screen.getByText("You're offline. We'll retry when you're back.")).toBeTruthy(),
     );
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
-    press(/^Close$/);
+    await pressClose();
     await waitFor(() => expect(screen.getByText("Finish later?")).toBeTruthy());
     press(/^Sign out$/);
     expect(signOut).toHaveBeenCalledTimes(1);
