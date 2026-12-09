@@ -44,6 +44,7 @@ import {
   createThemedStyles,
   useTheme,
 } from "../providers/ThemeProvider";
+import { stage1Api } from "../lib/stage1Api";
 import { clientStatusApi } from "./clientStatus/api";
 import { labelFor } from "./labels";
 import {
@@ -96,6 +97,13 @@ import {
   storeReviewItem,
 } from "./reviewItemCache";
 import { openContextualWhatsApp } from "./whatsapp";
+import {
+  canGoNextReviewSheet,
+  canGoPrevReviewSheet,
+  reviewSheetItemLabel,
+  reviewSheetItemsForRelationship,
+  stepReviewSheetIndex,
+} from "./reviewSheetNav";
 
 type Props = {
   exceptionId: string;
@@ -103,6 +111,13 @@ type Props = {
   displayName?: string;
   onBack: () => void;
   onOpenClient: (relationshipId: string) => void;
+};
+
+type BodyProps = Props & {
+  /** The client's open item ids in Attention order, once read. */
+  queue: string[] | null;
+  onQueue: (ids: string[]) => void;
+  onStep: (exceptionId: string) => void;
 };
 
 type ClientInfo = {
@@ -122,9 +137,22 @@ type ClientInfo = {
  * ended client are read only. Follows the system theme (Z12-51).
  */
 export function ExceptionReviewScreen(props: Props) {
+  // MFX-9b: the screen steps through the client's open items in place. The
+  // queue is read once (Attention order) and kept for the visit, so an item
+  // resolved on the way stays reachable, read only. Stepping only changes
+  // which item is shown; it never notes or resolves anything.
+  const [currentId, setCurrentId] = useState(props.exceptionId);
+  const [queue, setQueue] = useState<string[] | null>(null);
   return (
     <ThemeScope scheme="system">
-      <ExceptionReviewBody {...props} />
+      <ExceptionReviewBody
+        key={currentId}
+        {...props}
+        exceptionId={currentId}
+        queue={queue}
+        onQueue={setQueue}
+        onStep={setCurrentId}
+      />
     </ThemeScope>
   );
 }
@@ -155,7 +183,10 @@ function ExceptionReviewBody({
   displayName,
   onBack,
   onOpenClient,
-}: Props) {
+  queue,
+  onQueue,
+  onStep,
+}: BodyProps) {
   const { api, me } = useAuth();
   const theme = useTheme();
   const styles = useStyles();
@@ -514,6 +545,31 @@ function ExceptionReviewBody({
     }
   }
 
+  const relationshipForQueue = detail?.coachingRelationshipId ?? null;
+  useEffect(() => {
+    if (queue || !relationshipForQueue) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const groups = await stage1Api(api).getAttentionGroups();
+        if (cancelled) return;
+        onQueue(
+          reviewSheetItemsForRelationship(
+            groups.groups,
+            relationshipForQueue,
+          ).map((item) => item.id),
+        );
+      } catch (err) {
+        // The pager is an extra: without the list the screen simply has no
+        // Next / Previous. Nothing to show the trainer.
+        if (!isNetworkFailure(err)) reportError("trainer.exception.queue", err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [api, queue, relationshipForQueue, onQueue]);
+
   if (notFound) {
     return (
       <Screen v3 chrome="app" title="Exception" showHeader={false}>
@@ -570,6 +626,13 @@ function ExceptionReviewBody({
           : status === "ended"
             ? "ended"
             : null;
+  const queueIndex = queue ? queue.indexOf(exceptionId) : -1;
+  const pagerTotal = queue && queueIndex >= 0 ? queue.length : 0;
+  const stepTo = (delta: -1 | 1) => {
+    if (!queue) return;
+    const next = queue[stepReviewSheetIndex(queueIndex, queue.length, delta)];
+    if (next && next !== exceptionId) onStep(next);
+  };
   const openNudge = () => setNudgeOpen(true);
   const openResolve = () => {
     setResolveError(null);
@@ -641,6 +704,15 @@ function ExceptionReviewBody({
           ) : null
         ) : (
           <View style={styles.stack}>
+            {pagerTotal > 1 ? (
+              <ItemPager
+                index={queueIndex}
+                total={pagerTotal}
+                disabled={acting}
+                onPrev={() => stepTo(-1)}
+                onNext={() => stepTo(1)}
+              />
+            ) : null}
             <Identity
               name={name}
               onOpenProfile={
@@ -794,6 +866,60 @@ function TopBar({
         {title ?? ""}
       </Text>
       <View style={styles.topBtn} />
+    </View>
+  );
+}
+
+function ItemPager({
+  index,
+  total,
+  disabled,
+  onPrev,
+  onNext,
+}: {
+  index: number;
+  total: number;
+  disabled: boolean;
+  onPrev: () => void;
+  onNext: () => void;
+}) {
+  const theme = useTheme();
+  const styles = useStyles();
+  const canPrev = canGoPrevReviewSheet(index);
+  const canNext = canGoNextReviewSheet(index, total);
+  const label = reviewSheetItemLabel(index, total);
+  return (
+    <View style={styles.pager} testID="exception-pager">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Previous item"
+        accessibilityState={{ disabled: disabled || !canPrev }}
+        disabled={disabled || !canPrev}
+        onPress={onPrev}
+        style={[styles.topBtn, !canPrev ? styles.pagerOff : null]}
+        testID="exception-prev-item"
+      >
+        <ChevronLeft size={22} color={theme.colors.ink} strokeWidth={2} />
+      </Pressable>
+      <Text
+        variant="caption"
+        tone="ink2"
+        accessibilityLabel={`Item ${label}`}
+        testID="exception-pager-label"
+      >
+        {label}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Next item"
+        accessibilityState={{ disabled: disabled || !canNext }}
+        disabled={disabled || !canNext}
+        onPress={onNext}
+        style={[styles.topBtn, !canNext ? styles.pagerOff : null]}
+        testID="exception-next-item"
+      >
+        <ChevronRight size={22} color={theme.colors.ink} strokeWidth={2} />
+      </Pressable>
     </View>
   );
 }
@@ -998,6 +1124,12 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: t.touchTarget,
   },
+  pager: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  pagerOff: { opacity: 0.35 },
   moreBtn: { backgroundColor: t.colors.fill, borderRadius: 999 },
   topTitle: { flex: 1, textAlign: "center" },
   stateBanner: {
