@@ -76,6 +76,25 @@ type SectionData = {
   gettingStarted: GettingStartedRow[];
 };
 
+export type HomeLoadingKey =
+  | "attention"
+  | "asks"
+  | "checkins"
+  | "renewals"
+  | "gettingStarted"
+  | "reengage"
+  | "activity";
+
+const ALL_LOADING: Record<HomeLoadingKey, boolean> = {
+  attention: true,
+  asks: true,
+  checkins: true,
+  renewals: true,
+  gettingStarted: true,
+  reengage: true,
+  activity: true,
+};
+
 type RefreshOpts = {
   quiet?: boolean;
   /** Loud attention failure replaces the page. Section refreshes leave it. */
@@ -157,7 +176,10 @@ export function useHomeSections(options: { timeZone: string }) {
   const [activity, setActivity] = useState<HomeActivityEvent[]>([]);
   const [gettingStarted, setGettingStarted] = useState<GettingStartedRow[]>([]);
   const [nameByRid, setNameByRid] = useState<Map<string, string>>(new Map());
-  const [loading, setLoading] = useState(true);
+  // D-TWLAT-1: each section settles on its own request. Nothing gates on all.
+  const [sectionLoading, setSectionLoading] = useState<
+    Record<HomeLoadingKey, boolean>
+  >({ ...ALL_LOADING });
   const [error, setError] = useState<HomeLoadError | null>(null);
   const [sectionErrors, setSectionErrors] = useState<Record<string, string>>(
     {},
@@ -428,27 +450,26 @@ export function useHomeSections(options: { timeZone: string }) {
       }
       const run = (async () => {
         if (!quiet) {
-          setLoading(true);
+          setSectionLoading({ ...ALL_LOADING });
           setError(null);
           setSectionErrors({});
         }
-        try {
-          await Promise.all([
-            refreshSection("attention", {
-              quiet,
-              reportPageError: !quiet,
-            }),
-            refreshSection("asks", { quiet }),
-            refreshSection("checkins", { quiet }),
-            refreshSection("renewals", { quiet }),
-            refreshSection("gettingStarted", { quiet }),
-            refreshSection("reviewed", { quiet }),
-            loadActivity(),
-            loadReengage(),
-          ]);
-        } finally {
-          if (!quiet) setLoading(false);
-        }
+        // Each loader clears only its own flag when it settles, so a slow
+        // section never holds the others on a skeleton.
+        const settle = (key: HomeLoadingKey, work: Promise<void>) =>
+          work.finally(() => {
+            if (!quiet) setSectionLoading((prev) => ({ ...prev, [key]: false }));
+          });
+        await Promise.all([
+          settle("attention", refreshSection("attention", { quiet })),
+          settle("asks", refreshSection("asks", { quiet })),
+          settle("checkins", refreshSection("checkins", { quiet })),
+          settle("renewals", refreshSection("renewals", { quiet })),
+          settle("gettingStarted", refreshSection("gettingStarted", { quiet })),
+          refreshSection("reviewed", { quiet }),
+          settle("activity", loadActivity()),
+          settle("reengage", loadReengage()),
+        ]);
       })();
       allInflightRef.current = run;
       try {
@@ -685,7 +706,8 @@ export function useHomeSections(options: { timeZone: string }) {
     activity,
     gettingStarted,
     nameByRid,
-    loading,
+    loading: sectionLoading.attention,
+    sectionLoading,
     error,
     sectionErrors,
     counts,

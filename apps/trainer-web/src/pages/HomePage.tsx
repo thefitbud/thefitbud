@@ -262,6 +262,60 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
+/**
+ * Placeholder for one Home section that has no rows yet: its own skeleton
+ * while its request is out, or its own inline error with Try again.
+ */
+function SectionStatus({
+  label,
+  loading,
+  error,
+  onRetry,
+}: {
+  label: string;
+  loading: boolean;
+  error: string | undefined;
+  onRetry?: () => void;
+}) {
+  if (loading) {
+    return (
+      <section
+        className="home-card"
+        aria-busy="true"
+        aria-label={`Loading ${label}`}
+      >
+        <div className="home-card-h">
+          <div className="home-skel home-skel-title" />
+        </div>
+        <div className="home-list">
+          <div className="home-li">
+            <div className="home-skel home-skel-av" />
+            <div className="home-li-tx">
+              <div className="home-skel home-skel-line" />
+              <div className="home-skel home-skel-sub" />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+  if (!error) return null;
+  return (
+    <p className="form-error" role="alert">
+      {error}
+      {onRetry ? (
+        <>
+          {" "}
+          ·{" "}
+          <button type="button" className="text-link" onClick={onRetry}>
+            Try again
+          </button>
+        </>
+      ) : null}
+    </p>
+  );
+}
+
 export function HomePage() {
   const { me } = useAuth();
   const online = useOnlineStatus();
@@ -292,6 +346,7 @@ export function HomePage() {
     gettingStarted,
     nameByRid,
     loading,
+    sectionLoading,
     error,
     sectionErrors,
     refreshAll,
@@ -760,8 +815,14 @@ export function HomePage() {
   // Z7-4 / frame 135: nothing in any "needs you" list. Getting started and
   // Noted, still open can still show below; a failed section never reads
   // as all clear.
+  const listsLoading =
+    sectionLoading.attention ||
+    sectionLoading.asks ||
+    sectionLoading.checkins ||
+    sectionLoading.renewals ||
+    sectionLoading.reengage;
   const allClear =
-    !loading &&
+    !listsLoading &&
     !error &&
     Object.keys(sectionErrors).length === 0 &&
     openGroups.length === 0 &&
@@ -819,7 +880,7 @@ export function HomePage() {
 
   const summary = error
     ? null
-    : loading
+    : loading || (listsLoading && attentionCount === 0)
       ? "Loading your day…"
       : allClear
         ? "Nobody needs you right now."
@@ -950,7 +1011,7 @@ export function HomePage() {
             label="Needs attention"
             count={attentionCount}
             href="/home/attention"
-            pending={loading || Boolean(error)}
+            pending={sectionLoading.attention || Boolean(error)}
             iconBg="#FEF2F2"
             iconColor="#B91C1C"
             icon={<OctagonAlert size={20} strokeWidth={1.75} aria-hidden />}
@@ -959,7 +1020,7 @@ export function HomePage() {
             label="Check-ins to review"
             count={checkinCount}
             href="/checkins?tab=to-review"
-            pending={loading || Boolean(error)}
+            pending={sectionLoading.checkins || Boolean(error)}
             iconBg="#EDEAFF"
             iconColor="#4527C6"
             icon={<ClipboardCheck size={20} strokeWidth={1.75} aria-hidden />}
@@ -968,7 +1029,7 @@ export function HomePage() {
             label="Renewals due"
             count={renewalCount}
             href="/home/renewals"
-            pending={loading || Boolean(error)}
+            pending={sectionLoading.renewals || Boolean(error)}
             iconBg="#FFFBEB"
             iconColor="#B45309"
             icon={<Wallet size={20} strokeWidth={1.75} aria-hidden />}
@@ -977,7 +1038,7 @@ export function HomePage() {
             label="Asked you"
             count={coachAsks.length}
             href="/home/asks"
-            pending={loading || Boolean(error)}
+            pending={sectionLoading.asks || Boolean(error)}
             iconBg="#F3F4F6"
             iconColor="#3F4654"
             icon={<MessageCircle size={20} strokeWidth={1.75} aria-hidden />}
@@ -1079,6 +1140,14 @@ export function HomePage() {
       {!error && !loading && !allClear ? (
       <div className="home-grid">
         <div className="home-col">
+          {openGroups.length === 0 ? (
+            <SectionStatus
+              label="needs attention"
+              loading={false}
+              error={sectionErrors.attention}
+              onRetry={() => void refreshSection("attention")}
+            />
+          ) : null}
           {openGroups.length > 0 ? (
             <section className="home-card" aria-labelledby="na">
               <div className="home-card-h">
@@ -1249,6 +1318,14 @@ export function HomePage() {
             </section>
           ) : null}
 
+          {coachAsks.length === 0 ? (
+            <SectionStatus
+              label="asked-coach items"
+              loading={sectionLoading.asks}
+              error={sectionErrors.asks}
+              onRetry={() => void refreshSection("asks")}
+            />
+          ) : null}
           {coachAsks.length > 0 ? (
             <section
               className="home-card"
@@ -1333,6 +1410,9 @@ export function HomePage() {
 
           {gettingStartedSection}
 
+          {reengage.length === 0 && sectionLoading.reengage ? (
+            <SectionStatus label="re-engagement" loading error={undefined} />
+          ) : null}
           {reengage.length > 0 ? (
             <section className="home-card" aria-labelledby="re">
               <div className="home-card-h">
@@ -1377,6 +1457,14 @@ export function HomePage() {
         </div>
 
         <div className="home-col home-rail">
+          {checkins.length === 0 ? (
+            <SectionStatus
+              label="check-ins"
+              loading={sectionLoading.checkins}
+              error={sectionErrors.checkins}
+              onRetry={() => void refreshSection("checkins")}
+            />
+          ) : null}
           {checkins.length > 0 ? (
             <section className="home-card">
               <div className="home-card-h">
@@ -1437,6 +1525,14 @@ export function HomePage() {
             </section>
           ) : null}
 
+          {renewals.length === 0 ? (
+            <SectionStatus
+              label="renewals"
+              loading={sectionLoading.renewals}
+              error={sectionErrors.renewals}
+              onRetry={() => void refreshSection("renewals")}
+            />
+          ) : null}
           {renewals.length > 0 ? (
             <section className="home-card">
               <div className="home-card-h">
@@ -1491,6 +1587,9 @@ export function HomePage() {
             </section>
           ) : null}
 
+          {activity.length === 0 && sectionLoading.activity ? (
+            <SectionStatus label="recent activity" loading error={undefined} />
+          ) : null}
           {activity.length > 0 ? (
             <section className="home-card">
               <div className="home-card-h">
