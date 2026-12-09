@@ -1,57 +1,123 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { Suspense, lazy, Component, type ComponentType, type ReactNode } from "react";
+import { userFacingMessage } from "@fitbud/api-client";
+import { ErrorState, LoadingBlock } from "./components/StatePanels";
 import { AuthProvider } from "./auth/AuthProvider";
 import { CodeSignInPage } from "./auth/CodeSignInPage";
 import { ForgotPasswordPage } from "./auth/ForgotPasswordPage";
 import { SetPasswordPage } from "./auth/SetPasswordPage";
 import { SignInPage } from "./auth/SignInPage";
 import { RequireAuth } from "./layout/RequireAuth";
-import { AddClientPage } from "./pages/AddClientPage";
-import { CheckinReviewPage } from "./pages/CheckinReviewPage";
-import { CheckinsPage } from "./pages/CheckinsPage";
 import { ClientActivityPage } from "./pages/ClientActivityPage";
 import { ClientCheckinsPage } from "./pages/ClientCheckinsPage";
 import { ClientHistoryPage } from "./pages/ClientHistoryPage";
 import { ClientOverviewPage } from "./pages/ClientOverviewPage";
 import { ClientPlanPage } from "./pages/ClientPlanPage";
-import { PlanBuilderPage } from "./pages/plan/PlanBuilderPage";
 import { GoResolverPage } from "./pages/GoResolverPage";
-import { LogEntryRoutes } from "./pages/log-entry/LogEntryRoutes";
-import { LogWorkoutCreateRoute, LogWorkoutEditRoute } from "./pages/log-workout/LogWorkoutPage";
-import { ClientSettingsPage } from "./pages/client-settings/ClientSettingsPage";
-import { ClientSettingsRedirect } from "./pages/client-settings/SettingsRedirect";
-import { ClientProgressPage } from "./pages/ClientProgressPage";
 import { ClientWorkspaceLayout } from "./pages/ClientWorkspaceLayout";
 import { ClientsPage } from "./pages/ClientsPage";
 import { ExceptionDetailPage } from "./pages/ExceptionDetailPage";
 import { HomePage } from "./pages/HomePage";
-import { AsksViewPage } from "./pages/home-views/AsksViewPage";
-import { AttentionViewPage } from "./pages/home-views/AttentionViewPage";
-import { RenewalsViewPage } from "./pages/home-views/RenewalsViewPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import { PendingInvitationPage } from "./pages/PendingInvitationPage";
-import { TemplatesHub } from "./pages/TemplatesHub";
-import { ExerciseDetailPage } from "./pages/library/ExerciseDetailPage";
 import { WelcomePage } from "./pages/WelcomePage";
-import { BusinessPackagesPage } from "./pages/settings/BusinessPackagesPage";
-import { EndedClientsSettingsPage } from "./pages/settings/EndedClientsSettingsPage";
-import { NotificationSettingsPage } from "./pages/settings/NotificationSettingsPage";
-import { ProfileSettingsPage } from "./pages/settings/ProfileSettingsPage";
-import { PrivacyDataPage } from "./pages/settings/PrivacyDataPage";
-import { SettingsHelpPage } from "./pages/settings/SettingsHelpPage";
-import { SettingsLayout } from "./pages/settings/SettingsLayout";
-import { UnitsLanguagePage } from "./pages/settings/UnitsLanguagePage";
-import { SpecimensPage } from "./pages/SpecimensPage";
-import { DesignSystemPage } from "./pages/DesignSystemPage";
-import {
-  AcceptableUsePage,
-  BetaTermsPage,
-  CreditsPage,
-  HealthPage,
-  PrivacyPage,
-  TermsPage,
-  TraineeTermsPage,
-  TrainerTermsPage,
-} from "./pages/legal/LegalPage";
+
+/**
+ * Route-level code splitting (TWL-16, D-TWLAT-10). Home, Clients and the client
+ * workspace stay in the entry chunk; everything else loads on first visit.
+ */
+type RouteBoundaryProps = { children: ReactNode; onRetry: () => void };
+type RouteBoundaryState = { error: unknown; failed: boolean };
+
+/** Shows a recoverable state when a route chunk fails to load (offline, stale deploy). */
+export class RouteBoundary extends Component<RouteBoundaryProps, RouteBoundaryState> {
+  state: RouteBoundaryState = { error: null, failed: false };
+
+  static getDerivedStateFromError(error: unknown): RouteBoundaryState {
+    return { error, failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="centered-status">
+        <ErrorState
+          message={userFacingMessage(this.state.error, {
+            fallback: "Something went wrong on our side. Try again.",
+          })}
+          onRetry={() => {
+            this.props.onRetry();
+            this.setState({ error: null, failed: false });
+          }}
+        />
+      </main>
+    );
+  }
+}
+
+/** Lazy route component for a named export. Retry re-requests the chunk (React.lazy caches a rejection). */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyComponent = ComponentType<any>;
+
+export function page<M extends Record<K, AnyComponent>, K extends string>(
+  load: () => Promise<M>,
+  name: K,
+): M[K] {
+  const make = () => lazy(() => load().then((m) => ({ default: m[name] as AnyComponent })));
+  let Lazy = make();
+  function Inner(props: object) {
+    return <Lazy {...props} />;
+  }
+  function LazyPage(props: object) {
+    return (
+      <RouteBoundary
+        onRetry={() => {
+          Lazy = make();
+        }}
+      >
+        <Suspense fallback={<LoadingBlock />}>
+          <Inner {...props} />
+        </Suspense>
+      </RouteBoundary>
+    );
+  }
+  return LazyPage as unknown as M[K];
+}
+
+const PlanBuilderPage = page(() => import("./pages/plan/PlanBuilderPage"), "PlanBuilderPage");
+const LogEntryRoutes = page(() => import("./pages/log-entry/LogEntryRoutes"), "LogEntryRoutes");
+const LogWorkoutCreateRoute = page(() => import("./pages/log-workout/LogWorkoutPage"), "LogWorkoutCreateRoute");
+const LogWorkoutEditRoute = page(() => import("./pages/log-workout/LogWorkoutPage"), "LogWorkoutEditRoute");
+const ClientSettingsPage = page(() => import("./pages/client-settings/ClientSettingsPage"), "ClientSettingsPage");
+const ClientSettingsRedirect = page(() => import("./pages/client-settings/SettingsRedirect"), "ClientSettingsRedirect");
+const ClientProgressPage = page(() => import("./pages/ClientProgressPage"), "ClientProgressPage");
+const TemplatesHub = page(() => import("./pages/TemplatesHub"), "TemplatesHub");
+const ExerciseDetailPage = page(() => import("./pages/library/ExerciseDetailPage"), "ExerciseDetailPage");
+const BusinessPackagesPage = page(() => import("./pages/settings/BusinessPackagesPage"), "BusinessPackagesPage");
+const EndedClientsSettingsPage = page(() => import("./pages/settings/EndedClientsSettingsPage"), "EndedClientsSettingsPage");
+const NotificationSettingsPage = page(() => import("./pages/settings/NotificationSettingsPage"), "NotificationSettingsPage");
+const ProfileSettingsPage = page(() => import("./pages/settings/ProfileSettingsPage"), "ProfileSettingsPage");
+const PrivacyDataPage = page(() => import("./pages/settings/PrivacyDataPage"), "PrivacyDataPage");
+const SettingsHelpPage = page(() => import("./pages/settings/SettingsHelpPage"), "SettingsHelpPage");
+const SettingsLayout = page(() => import("./pages/settings/SettingsLayout"), "SettingsLayout");
+const UnitsLanguagePage = page(() => import("./pages/settings/UnitsLanguagePage"), "UnitsLanguagePage");
+const SpecimensPage = page(() => import("./pages/SpecimensPage"), "SpecimensPage");
+const DesignSystemPage = page(() => import("./pages/DesignSystemPage"), "DesignSystemPage");
+const AcceptableUsePage = page(() => import("./pages/legal/LegalPage"), "AcceptableUsePage");
+const BetaTermsPage = page(() => import("./pages/legal/LegalPage"), "BetaTermsPage");
+const CreditsPage = page(() => import("./pages/legal/LegalPage"), "CreditsPage");
+const HealthPage = page(() => import("./pages/legal/LegalPage"), "HealthPage");
+const PrivacyPage = page(() => import("./pages/legal/LegalPage"), "PrivacyPage");
+const TermsPage = page(() => import("./pages/legal/LegalPage"), "TermsPage");
+const TraineeTermsPage = page(() => import("./pages/legal/LegalPage"), "TraineeTermsPage");
+const TrainerTermsPage = page(() => import("./pages/legal/LegalPage"), "TrainerTermsPage");
+
+const AddClientPage = page(() => import("./pages/AddClientPage"), "AddClientPage");
+const CheckinReviewPage = page(() => import("./pages/CheckinReviewPage"), "CheckinReviewPage");
+const CheckinsPage = page(() => import("./pages/CheckinsPage"), "CheckinsPage");
+const PendingInvitationPage = page(() => import("./pages/PendingInvitationPage"), "PendingInvitationPage");
+const AsksViewPage = page(() => import("./pages/home-views/AsksViewPage"), "AsksViewPage");
+const AttentionViewPage = page(() => import("./pages/home-views/AttentionViewPage"), "AttentionViewPage");
+const RenewalsViewPage = page(() => import("./pages/home-views/RenewalsViewPage"), "RenewalsViewPage");
 
 export function App() {
   return (

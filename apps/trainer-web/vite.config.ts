@@ -44,6 +44,21 @@ const apiTarget =
 
 export default defineConfig({
   plugins: [react(), buildStamp()],
+  build: {
+    rollupOptions: {
+      output: {
+        // TWL-16: stable vendor chunks stay cached across app deploys.
+        manualChunks(id) {
+          if (!id.includes("node_modules")) return undefined;
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|@remix-run)[\\/]/.test(id)) {
+            return "vendor-react";
+          }
+          if (/[\\/]node_modules[\\/]zod[\\/]/.test(id)) return "vendor-zod";
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     host: "127.0.0.1",
     port: 5173,
