@@ -3,7 +3,7 @@
   "slug": "thefitbud",
   "version": "0.1.0",
   "orientation": "portrait",
-  "userInterfaceStyle": "light",
+  "userInterfaceStyle": "automatic",
   "scheme": "fitbud",
   "icon": "../../packages/brand/app/icon.png",
   "splash": {

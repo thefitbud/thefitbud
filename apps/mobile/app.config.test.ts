@@ -518,3 +518,10 @@ describe("Z14-5 Android live workout notification (TR-15d)", () => {
     expect(receiver()).toContain("LiveActivityModule.notifyOutboxRow(");
   });
 });
+
+describe("userInterfaceStyle (MFX-1, D-W12-12/13)", () => {
+  it("follows the system on iOS and Android, no light pin", () => {
+    expect(appJson.userInterfaceStyle).toBe("automatic");
+    expect(configFor(undefined).userInterfaceStyle).toBe("automatic");
+  });
+});

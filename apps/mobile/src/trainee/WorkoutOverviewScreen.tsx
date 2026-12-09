@@ -4,11 +4,11 @@ import { ChevronLeft, MessageSquare, Play, Timer } from "lucide-react-native";
 import { Text } from "../components/Text";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { WorkoutAssignment } from "@fitbud/contracts";
-import { colors, radii, spacing } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { OverflowMenu } from "../components/OverflowMenu";
 import { Screen } from "../components/Screen";
+import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { localDateInTimezone } from "../lib/dates";
 import { estimateDurationMinutesFromDay } from "./workoutDuration";
 import { assignmentDayEyebrow } from "./workoutDisplay";
@@ -80,7 +80,19 @@ function startButtonLabel(assignment: WorkoutAssignment): string {
   return "Start workout";
 }
 
-export function WorkoutOverviewScreen({
+/**
+ * Opts the whole screen in (MFX-1): the hooks below read the theme above
+ * `<Screen v3>`, so the scope has to wrap the component, not just `Screen`.
+ */
+export function WorkoutOverviewScreen(props: Props) {
+  return (
+    <ThemeScope scheme="system">
+      <WorkoutOverviewBody {...props} />
+    </ThemeScope>
+  );
+}
+
+function WorkoutOverviewBody({
   assignmentId,
   onBack,
   onStart,
@@ -88,6 +100,8 @@ export function WorkoutOverviewScreen({
   coachName = "Your coach",
   onAskCoach,
 }: Props) {
+  const theme = useTheme();
+  const styles = useStyles();
   const { api, me } = useAuth();
   const [assignment, setAssignment] = useState<WorkoutAssignment | null>(null);
   const [loading, setLoading] = useState(true);
@@ -172,7 +186,7 @@ export function WorkoutOverviewScreen({
             startLoading ? styles.startBtnDisabled : null,
           ]}
         >
-          <Play color={colors.white} size={20} fill={colors.white} />
+          <Play color={theme.colors.onCoach} size={20} fill={theme.colors.onCoach} />
           <Text style={styles.startBtnText}>
             {startButtonLabel(assignment!)}
           </Text>
@@ -193,6 +207,7 @@ export function WorkoutOverviewScreen({
   return (
     <View style={styles.root}>
       <Screen
+        v3
         chrome="app"
         title="Workout"
         showHeader={false}
@@ -209,7 +224,7 @@ export function WorkoutOverviewScreen({
             onPress={onBack}
             style={styles.topnavBack}
           >
-            <ChevronLeft color={colors.indigo} size={24} />
+            <ChevronLeft color={theme.colors.coach} size={24} />
             <Text style={styles.topnavLabel}>Workout</Text>
           </Pressable>
           {menuItems.length > 0 ? (
@@ -261,7 +276,7 @@ export function WorkoutOverviewScreen({
 
             {assignment.workoutDay.instructions?.trim() ? (
               <View style={styles.note}>
-                <MessageSquare color={colors.indigo} size={18} />
+                <MessageSquare color={theme.colors.coach} size={18} />
                 <Text style={styles.noteBody}>
                   {/* First name only, as on every v3 screen ("Rahul:"), whatever the caller passes (Z12-23 → Z12-44). */}
                   <Text style={styles.noteBold}>
@@ -300,7 +315,7 @@ export function WorkoutOverviewScreen({
                           {rest ? (
                             <View style={styles.presChipRow}>
                               <Timer
-                                color={colors.midGrey}
+                                color={theme.colors.ink3}
                                 size={13}
                               />
                               <Text style={styles.presChipText}>{rest}</Text>
@@ -312,7 +327,7 @@ export function WorkoutOverviewScreen({
                     {note ? (
                       <View style={styles.cn}>
                         <MessageSquare
-                          color={colors.indigo}
+                          color={theme.colors.coach}
                           size={15}
                         />
                         <Text style={styles.cnText}>{note}</Text>
@@ -331,7 +346,7 @@ export function WorkoutOverviewScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((t) => ({
   root: {
     flex: 1,
   },
@@ -339,37 +354,37 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: spacing.md,
+    marginBottom: t.spacing.md,
     minHeight: TARGET,
   },
   topnavBack: {
     alignItems: "center",
     flexDirection: "row",
     gap: 2,
-    marginLeft: -spacing.xs,
+    marginLeft: -t.spacing.xs,
     minHeight: TARGET,
   },
   topnavSpacer: {
     width: TARGET,
   },
   topnavLabel: {
-    color: colors.indigo,
+    color: t.colors.coach,
     fontSize: 16,
     fontWeight: "600",
   },
   stack: {
-    gap: spacing.md,
+    gap: t.spacing.md,
   },
   dayh: {
     paddingHorizontal: 4,
   },
   eyebrow: {
-    color: colors.midGrey,
+    color: t.colors.ink3,
     fontSize: 14,
     fontWeight: "600",
   },
   h1: {
-    color: colors.deepNavy,
+    color: t.colors.ink,
     fontSize: 30,
     fontWeight: "700",
     letterSpacing: -0.5,
@@ -378,32 +393,32 @@ const styles = StyleSheet.create({
   },
   dstats: {
     flexDirection: "row",
-    gap: spacing.sm,
-    marginTop: spacing.sm,
+    gap: t.spacing.sm,
+    marginTop: t.spacing.sm,
   },
   dstat: {
-    backgroundColor: colors.white,
-    borderColor: colors.lightGrey,
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.line,
     borderRadius: 16,
     borderWidth: 1,
     flex: 1,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: t.spacing.md,
     paddingVertical: 10,
   },
   dstatB: {
-    color: colors.deepNavy,
+    color: t.colors.ink,
     fontSize: 20,
     fontWeight: "700",
     lineHeight: 24,
   },
   dstatS: {
-    color: colors.midGrey,
+    color: t.colors.ink3,
     fontSize: 12,
     fontWeight: "600",
   },
   note: {
-    backgroundColor: "#F9F7FF",
-    borderColor: "#E4DEFF",
+    backgroundColor: t.colors.coachTint,
+    borderColor: t.colors.line,
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: "row",
@@ -412,39 +427,39 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   noteBody: {
-    color: colors.darkGrey,
+    color: t.colors.ink2,
     flex: 1,
     fontSize: 15,
     lineHeight: 21,
   },
   noteBold: {
-    color: colors.deepNavy,
+    color: t.colors.ink,
     fontWeight: "700",
   },
   excCard: {
-    backgroundColor: colors.white,
-    borderColor: colors.lightGrey,
-    borderRadius: radii.card,
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.line,
+    borderRadius: t.radii.card,
     borderWidth: 1,
-    marginTop: spacing.sm,
+    marginTop: t.spacing.sm,
     overflow: "hidden",
   },
   exc: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: t.spacing.lg,
     paddingVertical: 14,
   },
   excBorder: {
-    borderTopColor: colors.lightGrey,
+    borderTopColor: t.colors.line,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   excRow: {
     flexDirection: "row",
-    gap: spacing.md,
+    gap: t.spacing.md,
   },
   exn: {
     alignItems: "center",
-    backgroundColor: "#F6F4FF",
-    borderColor: "#E6E0FF",
+    backgroundColor: t.colors.coachTint,
+    borderColor: t.colors.line,
     borderRadius: 12,
     borderWidth: 1,
     height: 40,
@@ -452,7 +467,7 @@ const styles = StyleSheet.create({
     width: 40,
   },
   exnText: {
-    color: colors.indigo,
+    color: t.colors.coach,
     fontSize: 15,
     fontWeight: "700",
   },
@@ -461,7 +476,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   excName: {
-    color: colors.deepNavy,
+    color: t.colors.ink,
     fontSize: 17,
     fontWeight: "700",
     lineHeight: 22,
@@ -473,11 +488,11 @@ const styles = StyleSheet.create({
     marginTop: 7,
   },
   presChip: {
-    backgroundColor: colors.background,
-    borderColor: colors.lightGrey,
+    backgroundColor: t.colors.bg,
+    borderColor: t.colors.line,
     borderRadius: 8,
     borderWidth: 1,
-    color: colors.darkGrey,
+    color: t.colors.ink2,
     fontSize: 13,
     fontWeight: "600",
     overflow: "hidden",
@@ -486,8 +501,8 @@ const styles = StyleSheet.create({
   },
   presChipRow: {
     alignItems: "center",
-    backgroundColor: colors.background,
-    borderColor: colors.lightGrey,
+    backgroundColor: t.colors.bg,
+    borderColor: t.colors.line,
     borderRadius: 8,
     borderWidth: 1,
     flexDirection: "row",
@@ -496,7 +511,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   presChipText: {
-    color: colors.darkGrey,
+    color: t.colors.ink2,
     fontSize: 13,
     fontWeight: "600",
   },
@@ -507,25 +522,25 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   cnText: {
-    color: colors.indigo,
+    color: t.colors.coach,
     flex: 1,
     fontSize: 14,
     lineHeight: 20,
   },
   abar: {
-    backgroundColor: "rgba(255,255,255,0.94)",
-    borderTopColor: colors.lightGrey,
+    backgroundColor: t.colors.glass,
+    borderTopColor: t.colors.line,
     borderTopWidth: 1,
-    paddingBottom: spacing.xl,
-    paddingHorizontal: spacing.lg,
+    paddingBottom: t.spacing.xl,
+    paddingHorizontal: t.spacing.lg,
     paddingTop: 12,
   },
   startBtn: {
     alignItems: "center",
-    backgroundColor: colors.indigo,
-    borderRadius: radii.control,
+    backgroundColor: t.colors.coach,
+    borderRadius: t.radii.button,
     flexDirection: "row",
-    gap: spacing.sm,
+    gap: t.spacing.sm,
     height: 56,
     justifyContent: "center",
   },
@@ -533,7 +548,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   startBtnText: {
-    color: colors.white,
+    color: t.colors.onCoach,
     fontSize: 17,
     fontWeight: "700",
   },
@@ -541,12 +556,12 @@ const styles = StyleSheet.create({
     height: 72,
   },
   muted: {
-    color: colors.midGrey,
+    color: t.colors.ink3,
     fontSize: 15,
   },
   offline: {
-    color: colors.midGrey,
+    color: t.colors.ink3,
     fontSize: 13,
-    marginBottom: spacing.sm,
+    marginBottom: t.spacing.sm,
   },
-});
+}));

@@ -21,9 +21,8 @@
  * recently mounted opted-in scope (`useBarScheme`, read by `SystemBars`),
  * else light.
  *
- * iOS note: `app.json` still sets `userInterfaceStyle: "light"`, which pins
- * `Appearance` to light on iOS until Z12-57 changes it to "automatic" (native
- * config, D-W12-13). Android follows the system already.
+ * iOS note: `app.json` sets `userInterfaceStyle: "automatic"` (MFX-1, native
+ * config, D-W12-13), so `Appearance` follows the system on iOS as on Android.
  */
 import {
   createContext,
