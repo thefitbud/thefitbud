@@ -286,7 +286,7 @@ export function ActivityRow({
             </>
           )
         ) : null}
-        <Button type="button" variant="secondary" size="sm" onClick={onView}>
+        <Button type="button" variant="quiet" size="sm" onClick={onView}>
           View
         </Button>
       </div>

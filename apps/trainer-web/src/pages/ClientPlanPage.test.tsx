@@ -269,7 +269,13 @@ describe("ClientPlanPage current program card (frame 150)", () => {
     expect(within(nav).getByRole("link", { name: "Coaching setup" }).getAttribute("href")).toBe(
       `/clients/${REL}/settings#coaching`,
     );
-    expect(screen.getByRole("button", { name: "Adjust plan" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Adjust plan" }).className).toContain(
+      "ui-btn-primary",
+    );
+    expect(screen.getByRole("button", { name: "Replace from template" }).className).toContain(
+      "ui-btn-secondary",
+    );
+    expect(document.querySelector(".button-primary, .button-secondary, .button-ghost")).toBeNull();
     expect(screen.getByRole("button", { name: "Replace from template" })).toBeTruthy();
   });
 
@@ -286,7 +292,7 @@ describe("ClientPlanPage current program card (frame 150)", () => {
     ]);
     expect(screen.getByTestId("versions-count").textContent).toBe("3 of 3");
     expect(within(table).getByRole("columnheader", { name: "Part" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "All" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("radio", { name: "All" }).getAttribute("aria-checked")).toBe("true");
     expect(table.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|effective|%/);
     // TWF-1 item 7: the chevron toggle carries aria-expanded and rotates; no Hide/Show text.
     const toggle = screen.getByRole("button", { name: "Versions" });
@@ -320,8 +326,9 @@ describe("ClientPlanPage current program card (frame 150)", () => {
   it("filters the versions table by Workout / Nutrition part (frame 200)", async () => {
     renderPage({ plan: true });
     await screen.findByRole("table");
-    fireEvent.click(screen.getByRole("button", { name: "Workout" }));
-    expect(screen.getByRole("button", { name: "Workout" }).getAttribute("aria-pressed")).toBe(
+    expect(screen.getByRole("radiogroup", { name: "Part" }).className).toContain("ui-seg");
+    fireEvent.click(screen.getByRole("radio", { name: "Workout" }));
+    expect(screen.getByRole("radio", { name: "Workout" }).getAttribute("aria-checked")).toBe(
       "true",
     );
     // Combined plans stay visible under Workout; Part column reads Workout.

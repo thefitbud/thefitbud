@@ -39,6 +39,7 @@ import { WEEK_ORDER, weekdayShort } from "../components/builder/weekdays";
 import { publishIssues } from "../components/builder/validation";
 import { OverflowMenu } from "../components/OverflowMenu";
 import { PlanConsistencyNotice } from "../components/PlanConsistencyNotice";
+import { Button, Seg } from "../components/ui";
 import { AssignPlanModal } from "../components/plan/AssignPlanModal";
 import { AssignPartialFailureModal } from "../components/plan/AssignPartialFailureModal";
 import { DietScopePicker } from "../components/plan/DietScopePicker";
@@ -238,7 +239,10 @@ function ProgramParts({
           <p className="pp-part-meta">{provenance}</p>
         </div>
       </div>
-      <Link className="button-secondary pp-open pp-open-workout" to={`${builderPath}?tab=workout`}>
+      <Link
+        className="ui-btn ui-btn-secondary pp-open pp-open-workout"
+        to={`${builderPath}?tab=workout`}
+      >
         Open builder
         <span className="sr-only"> for workouts</span>
       </Link>
@@ -253,7 +257,10 @@ function ProgramParts({
           <p className="pp-part-meta">{provenance}</p>
         </div>
       </div>
-      <Link className="button-secondary pp-open pp-open-nutrition" to={`${builderPath}?tab=nutrition`}>
+      <Link
+        className="ui-btn ui-btn-secondary pp-open pp-open-nutrition"
+        to={`${builderPath}?tab=nutrition`}
+      >
         Open builder
         <span className="sr-only"> for nutrition</span>
       </Link>
@@ -413,17 +420,16 @@ function TemplatePicker({
           </div>
         )}
         <div className="assign-actions">
-          <button type="button" className="button-secondary" disabled={busy} onClick={onClose}>
+          <Button variant="secondary" disabled={busy} onClick={onClose}>
             Cancel
-          </button>
-          <button
-            type="button"
-            className="button-primary"
+          </Button>
+          <Button
+            variant="primary"
             disabled={busy || !selected}
             onClick={() => onPick(selected)}
           >
             {busy ? "Working…" : confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -545,25 +551,16 @@ function VersionsTable({
         </button>
         {open ? (
           <div className="pp-versions-tools">
-            <div className="pp-part-segment" role="group" aria-label="Part">
-              {(
-                [
-                  ["all", "All"],
-                  ["workout", "Workout"],
-                  ["nutrition", "Nutrition"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={partFilter === value ? "is-on" : undefined}
-                  aria-pressed={partFilter === value}
-                  onClick={() => setPartFilter(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Seg
+              aria-label="Part"
+              value={partFilter}
+              onChange={setPartFilter}
+              options={[
+                { value: "all", label: "All" },
+                { value: "workout", label: "Workout" },
+                { value: "nutrition", label: "Nutrition" },
+              ]}
+            />
             <label className="pp-status-filter">
               <span className="sr-only">Status</span>
               <select
@@ -668,14 +665,14 @@ function VersionsTable({
             </div>
           ) : null}
           {cursor ? (
-            <button
-              type="button"
-              className="button-secondary pp-load-more"
+            <Button
+              variant="secondary"
+              className="pp-load-more"
               disabled={loading}
               onClick={() => void load(cursor)}
             >
               {loading ? "Loading…" : "Load more"}
-            </button>
+            </Button>
           ) : null}
         </div>
       ) : null}
@@ -1049,22 +1046,20 @@ export function ClientPlanPage() {
               set.
             </p>
             <div className="plan-empty-actions">
-              <button
-                type="button"
-                className="button-primary"
+              <Button
+                variant="primary"
                 disabled={!canEdit}
                 onClick={() => setPicker("start")}
               >
                 Start from a template
-              </button>
-              <button
-                type="button"
-                className="button-secondary"
+              </Button>
+              <Button
+                variant="secondary"
                 disabled={!canEdit}
                 onClick={() => void startBlank()}
               >
                 Build from scratch
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -1148,23 +1143,22 @@ export function ClientPlanPage() {
         {effectivePlan && effectiveVersion ? (
           !ended ? (
             <div className="current-plan-actions">
-              <button
-                type="button"
-                className="button-secondary"
+              <Button
+                variant="secondary"
                 disabled={!canEdit}
                 onClick={() => setPicker("replace")}
               >
                 Replace from template
-              </button>
-              <button
-                type="button"
-                className="button-primary pp-adjust"
+              </Button>
+              <Button
+                variant="primary"
+                className="pp-adjust"
                 disabled={!canEdit}
                 onClick={() => void adjustPlan()}
               >
                 <Pencil size={16} strokeWidth={2} aria-hidden="true" />
                 Adjust plan
-              </button>
+              </Button>
               <OverflowMenu
                 label="More plan actions"
                 items={[
@@ -1190,19 +1184,18 @@ export function ClientPlanPage() {
           </p>
           <div className="draft-banner-actions">
             <Link
-              className="button-secondary"
+              className="ui-btn ui-btn-secondary"
               to={`${planPath}/${draft.planId}/versions/${draft.versionId}/edit`}
             >
               Continue editing
             </Link>
-            <button
-              type="button"
-              className="button-ghost"
+            <Button
+              variant="ghost"
               disabled={!canEdit}
               onClick={() => setDiscardConfirm(true)}
             >
               Discard
-            </button>
+            </Button>
           </div>
         </section>
       ) : null}
@@ -1263,21 +1256,19 @@ export function ClientPlanPage() {
             <h2 id="discard-draft-title">Discard draft v{draft.versionNumber}?</h2>
             <p className="muted">This cannot be undone.</p>
             <div className="button-row">
-              <button
-                type="button"
-                className="button-secondary"
+              <Button
+                variant="secondary"
                 onClick={() => setDiscardConfirm(false)}
               >
                 Cancel
-              </button>
-              <button
-                type="button"
-                className="button-primary"
+              </Button>
+              <Button
+                variant="danger"
                 disabled={acting}
                 onClick={() => void discardDraft()}
               >
                 Discard draft
-              </button>
+              </Button>
             </div>
           </dialog>
         </div>

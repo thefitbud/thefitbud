@@ -1173,8 +1173,8 @@
   outline-offset: 1px;
 }
 
-.current-plan-actions .button-primary,
-.current-plan-actions .button-secondary {
+.current-plan-actions .ui-btn-primary,
+.current-plan-actions .ui-btn-secondary {
   min-height: 44px;
 }
 
@@ -1325,7 +1325,7 @@
 .pp-part-kicker {
   margin: 0 0 0.125rem;
   color: var(--ink-500, var(--ink3));
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1542,8 +1542,8 @@
   justify-content: center;
 }
 
-.pp-empty .plan-empty-actions .button-primary,
-.pp-empty .plan-empty-actions .button-secondary {
+.pp-empty .plan-empty-actions .ui-btn-primary,
+.pp-empty .plan-empty-actions .ui-btn-secondary {
   min-height: 44px;
 }
 

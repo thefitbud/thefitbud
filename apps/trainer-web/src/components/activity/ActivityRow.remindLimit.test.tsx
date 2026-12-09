@@ -56,4 +56,12 @@ describe("Remind limit (TWF-1 item 8)", () => {
     expect((screen.getByRole("button", { name: "Remind" }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole("status").textContent).not.toMatch(/\d{3}|NUDGE/);
   });
+
+  it("keeps both row actions Quiet (TWF2-4b)", () => {
+    renderRow();
+    expect(screen.getByRole("button", { name: "Remind" }).className).toContain("ui-btn-quiet");
+    const view = screen.getByRole("button", { name: /^View/ });
+    expect(view.className).toContain("ui-btn-quiet");
+    expect(view.className).not.toContain("ui-btn-secondary");
+  });
 });
