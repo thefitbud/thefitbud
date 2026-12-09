@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Appearance } from "react-native";
+import { themes } from "@fitbud/ui-mobile";
+import { ThemeProvider } from "../../../providers/ThemeProvider";
 import { workoutExecutionSchema } from "@fitbud/contracts";
 import { render, screen } from "../../../test/render";
 import { CoachLoggedWorkoutScreen } from "./CoachLoggedWorkoutScreen";
@@ -147,5 +150,27 @@ describe("coach-logged workout (Z9-11)", () => {
       />,
     );
     expect(screen.queryByText(/by your coach/)).toBeNull();
+  });
+});
+
+describe("coach-logged workout theme (MFX-1)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it.each(["dark", "light"] as const)("follows the system scheme: %s", (system) => {
+    vi.spyOn(Appearance, "getColorScheme").mockReturnValue(system);
+    render(
+      <ThemeProvider>
+        <CoachLoggedWorkoutScreen
+          execution={execution({ loggedByRole: "coach" })}
+          coachName="Rahul Verma"
+          timeZone="Asia/Kolkata"
+          onBack={() => undefined}
+        />
+      </ThemeProvider>,
+    );
+    const ink = themes[system].colors.ink;
+    const n = parseInt(ink.slice(1), 16);
+    const rgba = `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, 1.00)`;
+    expect(getComputedStyle(screen.getByText("Bench press")).color).toBe(rgba);
   });
 });

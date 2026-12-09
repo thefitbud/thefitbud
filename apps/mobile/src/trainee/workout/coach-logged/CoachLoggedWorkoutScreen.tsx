@@ -1,38 +1,51 @@
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Check, ChevronDown, ChevronLeft, Lock } from "lucide-react-native";
 import type { WorkoutAssignment, WorkoutExecution } from "@fitbud/contracts";
-import { colors } from "@fitbud/ui-mobile";
 import { Screen } from "../../../components/Screen";
 import { Text } from "../../../components/Text";
+import { ThemeScope, createThemedStyles, useTheme } from "../../../providers/ThemeProvider";
 import { CoachLogBanner } from "./CoachLogBanner";
 
 function loadText(label: string | null): string {
   return label?.trim() ? label.trim() : "—";
 }
 
-/**
- * Read-only view of a workout the coach logged (DS8-w9, R1). There is no
- * Start, Edit or note box: the trainee can only read it and go back.
- */
-export function CoachLoggedWorkoutScreen({
-  execution,
-  assignment = null,
-  coachName,
-  timeZone,
-  onBack,
-}: {
+type Props = {
   execution: WorkoutExecution;
   assignment?: WorkoutAssignment | null;
   coachName: string;
   timeZone: string;
   onBack: () => void;
-}) {
+};
+
+/** Opts the whole screen in (MFX-1): its hooks read the theme above `<Screen v3>`. */
+export function CoachLoggedWorkoutScreen(props: Props) {
+  return (
+    <ThemeScope scheme="system">
+      <CoachLoggedWorkoutBody {...props} />
+    </ThemeScope>
+  );
+}
+
+/**
+ * Read-only view of a workout the coach logged (DS8-w9, R1). There is no
+ * Start, Edit or note box: the trainee can only read it and go back.
+ */
+function CoachLoggedWorkoutBody({
+  execution,
+  assignment = null,
+  coachName,
+  timeZone,
+  onBack,
+}: Props) {
+  const theme = useTheme();
+  const styles = useStyles();
   const exercises = [...execution.exercises].sort((a, b) => a.order - b.order);
   const [openId, setOpenId] = useState<string | null>(exercises[0]?.id ?? null);
 
   return (
-    <Screen chrome="app" title="Workout" showHeader={false}>
+    <Screen v3 chrome="app" title="Workout" showHeader={false}>
       <View style={styles.bar}>
         <Pressable
           accessibilityRole="button"
@@ -40,7 +53,7 @@ export function CoachLoggedWorkoutScreen({
           onPress={onBack}
           style={styles.back}
         >
-          <ChevronLeft color={colors.deepNavy} size={24} />
+          <ChevronLeft color={theme.colors.ink} size={24} />
         </Pressable>
         <Text style={styles.barTitle} accessibilityRole="header">
           {assignment?.workoutDayName ?? "Workout"}
@@ -73,7 +86,7 @@ export function CoachLoggedWorkoutScreen({
               ) : (
                 <>
                   <View style={styles.tick}>
-                    <Check color={colors.white} size={18} />
+                    <Check color={theme.colors.onBrand} size={18} />
                   </View>
                   <View style={styles.tx}>
                     <Text style={styles.exName}>{exercise.name}</Text>
@@ -89,7 +102,7 @@ export function CoachLoggedWorkoutScreen({
                   {sets.length} {sets.length === 1 ? "set" : "sets"}
                 </Text>
               ) : (
-                <ChevronDown color={colors.deepNavy} size={20} />
+                <ChevronDown color={theme.colors.ink} size={20} />
               )}
             </Pressable>
             {open
@@ -104,7 +117,7 @@ export function CoachLoggedWorkoutScreen({
                       <Text style={styles.skipped}>Skipped</Text>
                     ) : (
                       <View style={styles.tick}>
-                        <Check color={colors.white} size={18} />
+                        <Check color={theme.colors.onBrand} size={18} />
                       </View>
                     )}
                   </View>
@@ -115,7 +128,7 @@ export function CoachLoggedWorkoutScreen({
       })}
 
       <View style={styles.lock}>
-        <Lock color={colors.darkGrey} size={18} />
+        <Lock color={theme.colors.ink2} size={18} />
         <Text style={styles.lockText}>
           Read-only · only your coach can change it
         </Text>
@@ -124,7 +137,7 @@ export function CoachLoggedWorkoutScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemedStyles((t) => ({
   bar: {
     alignItems: "center",
     flexDirection: "row",
@@ -132,10 +145,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   back: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
-  barTitle: { color: colors.deepNavy, fontSize: 20, fontWeight: "600" },
+  barTitle: { color: t.colors.ink, fontSize: 20, fontWeight: "600" },
   card: {
-    backgroundColor: colors.white,
-    borderColor: colors.lightGrey,
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.line,
     borderRadius: 20,
     borderWidth: 1,
     marginTop: 12,
@@ -149,11 +162,11 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   tx: { flex: 1 },
-  exName: { color: colors.deepNavy, fontSize: 18, fontWeight: "600" },
-  sub: { color: colors.darkGrey, fontSize: 15, marginTop: 2 },
+  exName: { color: t.colors.ink, fontSize: 18, fontWeight: "600" },
+  sub: { color: t.colors.ink2, fontSize: 15, marginTop: 2 },
   tick: {
     alignItems: "center",
-    backgroundColor: colors.deepNavy,
+    backgroundColor: t.colors.brand,
     borderRadius: 12,
     height: 44,
     justifyContent: "center",
@@ -161,7 +174,7 @@ const styles = StyleSheet.create({
   },
   setRow: {
     alignItems: "center",
-    backgroundColor: colors.paleLavender,
+    backgroundColor: t.colors.brandTint,
     borderRadius: 14,
     flexDirection: "row",
     gap: 12,
@@ -171,20 +184,20 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   setNo: {
-    color: colors.deepNavy,
+    color: t.colors.ink,
     fontSize: 18,
     fontVariant: ["tabular-nums"],
     width: 28,
   },
   setVal: {
-    color: colors.deepNavy,
+    color: t.colors.ink,
     flex: 1,
     fontSize: 20,
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
     textAlign: "center",
   },
-  skipped: { color: colors.darkGrey, fontSize: 14, width: 56, textAlign: "center" },
+  skipped: { color: t.colors.ink2, fontSize: 14, width: 56, textAlign: "center" },
   lock: {
     alignItems: "center",
     flexDirection: "row",
@@ -192,5 +205,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 20,
   },
-  lockText: { color: colors.darkGrey, fontSize: 15 },
-});
+  lockText: { color: t.colors.ink2, fontSize: 15 },
+}));
