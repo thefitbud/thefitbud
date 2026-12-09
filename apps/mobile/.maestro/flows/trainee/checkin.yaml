@@ -109,6 +109,9 @@ tags:
 - extendedWaitUntil:
     visible: "Send to .*"
     timeout: 10000
+# D-MFX1-10: one primary; Back and Cancel are quiet text controls.
+- assertVisible: "Back"
+- assertVisible: "Cancel"
 - takeScreenshot: trainee-checkin__review
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn:

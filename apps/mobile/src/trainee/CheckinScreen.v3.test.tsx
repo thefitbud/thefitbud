@@ -185,7 +185,6 @@ describe("CheckinScreen measurements", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: "Energy 4" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Send to Rahul" }));
     await waitFor(() =>
       expect(
@@ -229,7 +228,6 @@ describe("a send the server refuses (TR-14e)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Energy 4" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Send to Rahul" }));
   }
 
@@ -315,7 +313,6 @@ describe("reopening a sent or queued check-in (D-MFX1-11)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(await screen.findByRole("button", { name: "Energy 4" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Continue" }));
     const send = await screen.findByRole("button", { name: "Send to Rahul" });
     vi.useFakeTimers();
     fireEvent.click(send);
@@ -323,5 +320,53 @@ describe("reopening a sent or queued check-in (D-MFX1-11)", () => {
     vi.useRealTimers();
     expect(await screen.findByText("Saved for Rahul")).toBeTruthy();
     vi.mocked(enqueueAndPush).mockImplementation(async () => ({}) as Awaited<ReturnType<typeof enqueueAndPush>>);
+  });
+});
+
+const reflectionForm = checkinFormVersionSchema.parse({
+  ...form,
+  fields: [
+    { id: "wellbeing", type: "short_text", label: "One line: how was the week?", required: true, maxLength: 1000 },
+    { id: "notes", type: "long_text", label: "Anything you need from me?", required: false, maxLength: 2000 },
+  ],
+});
+
+describe("review actions and wizard steps (D-MFX1-10, D-MFX1-13)", () => {
+  afterEach(() => {
+    api.getCheckinForm.mockImplementation(async () => form);
+  });
+
+  it("review has one primary; Back returns to the form; Cancel closes", async () => {
+    const onDone = vi.fn();
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={onDone} />);
+    fireEvent.change(await screen.findByLabelText("Waist, cm"), { target: { value: "93.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Energy 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    const send = await screen.findByRole("button", { name: "Send to Rahul" });
+    expect(send).toBeTruthy();
+    // One primary: Send. Back and Cancel are quiet text controls, not buttons from PrimaryButton.
+    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(await screen.findByRole("button", { name: "Energy 4" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts wellbeing on How was your week, skips empty steps, and shows Reflection once", async () => {
+    api.getCheckinForm.mockImplementation(async () => reflectionForm);
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    await screen.findByLabelText("One line: how was the week?");
+    // No measurements or photos: the first step is the week, and there are two steps.
+    expect(screen.getByText(/step 1 of 2/)).toBeTruthy();
+    expect(screen.getAllByText("How was your week").length).toBe(1);
+    expect(screen.queryByLabelText("Anything you need from me?")).toBeNull();
+    fireEvent.change(screen.getByLabelText("One line: how was the week?"), { target: { value: "Good" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await screen.findByLabelText("Anything you need from me?");
+    expect(screen.getByText(/step 2 of 2/)).toBeTruthy();
+    expect(screen.getAllByText("Reflection").length).toBe(1);
   });
 });
