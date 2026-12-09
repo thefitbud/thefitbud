@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 09760300-9E37-4DE5-9A9C-D12BC9D78F1B" tests="1" failures="1" time="253.298" timestamp="2026-12-09T20:34:59">
+    <testcase id="F29 Future days are view only (Z12-39)" name="F29 Future days are view only (Z12-39)" classname="F29 Future days are view only (Z12-39)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F29-future-days.yaml" time="252.944" timestamp="2026-12-09T20:34:59" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-39"/>
+      </properties>
+      <failure>Assertion is false: ".*Logging opens on the day\..*" is not visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

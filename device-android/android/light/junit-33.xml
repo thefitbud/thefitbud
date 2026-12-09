@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="161.974" timestamp="2026-12-09T14:08:28">
+    <testcase id="F29 Future days are view only (Z12-39)" name="F29 Future days are view only (Z12-39)" classname="F29 Future days are view only (Z12-39)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F29-future-days.yaml" time="161.927" timestamp="2026-12-09T14:08:28" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-39"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

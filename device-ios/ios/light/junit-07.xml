@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 09760300-9E37-4DE5-9A9C-D12BC9D78F1B" tests="1" failures="1" time="243.058" timestamp="2026-12-09T19:02:03">
+    <testcase id="F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)" name="F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)" classname="F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F04-plan-deviation.yaml" time="242.9" timestamp="2026-12-09T19:02:03" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-45"/>
+      </properties>
+      <failure>Assertion is false: ".*Something went wrong.*" is not visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

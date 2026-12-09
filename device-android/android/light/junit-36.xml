@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="91.302" timestamp="2026-12-09T14:15:12">
+    <testcase id="F32 A client's name opens their profile (Z14-33)" name="F32 A client's name opens their profile (Z14-33)" classname="F32 A client's name opens their profile (Z14-33)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F32-client-profile-from-name.yaml" time="91.261" timestamp="2026-12-09T14:15:12" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z14-33"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 09760300-9E37-4DE5-9A9C-D12BC9D78F1B" tests="1" failures="0" time="430.535" timestamp="2026-12-09T19:57:48">
+    <testcase id="F21 Trainer marks reviewed, resolves and adds a note (Z12-51)" name="F21 Trainer marks reviewed, resolves and adds a note (Z12-51)" classname="F21 Trainer marks reviewed, resolves and adds a note (Z12-51)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F21-review-resolve-notes.yaml" time="430.117" timestamp="2026-12-09T19:57:48" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z12-51"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

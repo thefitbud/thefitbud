@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="126.388" timestamp="2026-12-09T14:11:18">
+    <testcase id="F30 Trainer back on both platforms (Z14-18)" name="F30 Trainer back on both platforms (Z14-18)" classname="F30 Trainer back on both platforms (Z14-18)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F30-trainer-back.yaml" time="126.343" timestamp="2026-12-09T14:11:18" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z14-18"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

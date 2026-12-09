@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 09760300-9E37-4DE5-9A9C-D12BC9D78F1B" tests="1" failures="1" time="153.548" timestamp="2026-12-09T20:50:50">
+    <testcase id="F33 Workout note (type a note on the summary, save it, see it)" name="F33 Workout note (type a note on the summary, save it, see it)" classname="F33 Workout note (type a note on the summary, save it, see it)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F33-workout-note.yaml" time="153.203" timestamp="2026-12-09T20:50:51" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z14-42"/>
+      </properties>
+      <failure>Assertion is false: "Log it" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

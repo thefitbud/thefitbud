@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="87.858" timestamp="2026-12-09T14:16:51">
+    <testcase id="F33 Workout note (type a note on the summary, save it, see it)" name="F33 Workout note (type a note on the summary, save it, see it)" classname="F33 Workout note (type a note on the summary, save it, see it)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F33-workout-note.yaml" time="87.801" timestamp="2026-12-09T14:16:51" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z14-42"/>
+      </properties>
+      <failure>Assertion is false: "Log it" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

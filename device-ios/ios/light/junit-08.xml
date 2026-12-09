@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 09760300-9E37-4DE5-9A9C-D12BC9D78F1B" tests="1" failures="1" time="172.888" timestamp="2026-12-09T19:08:22">
+    <testcase id="F05 Exercise detail and rest (How to, History, rest +15 / −15 / Skip, rest ended)" name="F05 Exercise detail and rest (How to, History, rest +15 / −15 / Skip, rest ended)" classname="F05 Exercise detail and rest (How to, History, rest +15 / −15 / Skip, rest ended)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F05-exercise-detail-rest.yaml" time="172.724" timestamp="2026-12-09T19:08:22" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-45"/>
+      </properties>
+      <failure>Assertion is false: ".*reviewed your check-in.*" is not visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

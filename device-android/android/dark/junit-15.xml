@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="51.848" timestamp="2026-12-09T14:49:58">
+    <testcase id="F10 offline sync, part 1 (online; sign in and load what will be used offline)" name="F10 offline sync, part 1 (online; sign in and load what will be used offline)" classname="F10 offline sync, part 1 (online; sign in and load what will be used offline)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F10-offline-sync.yaml" time="51.807" timestamp="2026-12-09T14:49:58" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-41"/>
+      </properties>
+      <failure>Assertion is false: "Email field holds [you@example.com or 9876543210], expected rohan.slipping@demo.fitbud.test" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
