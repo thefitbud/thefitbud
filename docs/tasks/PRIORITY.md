@@ -129,6 +129,11 @@ Without Wave 0, each device pass would come back red, and each red row would cos
     - MFX-11 (#680): `load` depends on `name`, so a name that settles late refetches once; a failed load with a cached name shows no Try again; Prettier reflow made the diff noisy.
     - MFX-13 (#681): a doc comment sits near `NO_ASSIGNMENTS` instead of beside what it describes; a test comment still says "shared with Today".
     - Flaky test: `apps/mobile/src/screens/IntakeScreen.layout.render.test.tsx:231` (`expect(version).toBe(1)` got 0) failed once on CI with main green; passed on re-run.
+  - Wave 5 review notes (non-blocking, 9 Dec 2026):
+    - MFX-1 (#684): F-MFX2-1 now concretely means `ClientLogWorkoutScreen`, `ClientLogMealScreen` and `ClientLogMeasurementScreen` (shared `clientlog/meal/LogShell.tsx`, about 60 v2 colour sites), which stay light under system dark; on the device pass check that `OverflowMenu`, `ErrorBanner` and `CoachLogBanner` follow the theme on the two opted-in screens; no `docs/qa/MFX-1/` captures exist.
+    - MFX-6b (#685): unkeyed single/multiple choice and yes/no questions also sit on "How was your week" (beyond D-MFX1-13's wording); the "quiet Back/Cancel" part is only provable on device.
+    - MFX-6c (#686): F-MFX1-3 real check-in photo uploads needs an API and contract slot-to-asset link first; a generic `checkin_photo` upload target already exists in `files.ts`.
+    - MFX-9b (#687): the pager's queue is read once per visit (not refreshed) and the pager hides if the opened id isn't in the list; no Maestro flow covers it.
   - W14 small follow-ups: Duplicated notice on refresh, Archive confirm Esc, intake double-tap ✕, rest-day e2e drift.
 - **QA, later:** move the remaining flows to the any-state Today wait (after QA-2); resume the journeys from branch `claude/qa-device-journeys` (handoff item 3); `api-smoke` expectations; the intermittent iOS "Something went wrong" match; making the device checks required (owner, after a week of green runs).
 
