@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 import { formatPersonName, whatsappHref } from "@fitbud/core";
 import { Check, Link2, Mail, QrCode } from "lucide-react";
 import { Button } from "../Button";
@@ -60,9 +59,21 @@ export function InviteShareCard({
     : null;
 
   useEffect(() => {
-    void QRCode.toDataURL(inviteUrl, { width: 180, margin: 1 }).then(
-      setQrDataUrl,
-    );
+    // qrcode is loaded on demand (TWL-16); the QR is a secondary option.
+    let cancelled = false;
+    void import("qrcode")
+      .then(({ default: QRCode }) =>
+        QRCode.toDataURL(inviteUrl, { width: 180, margin: 1 }),
+      )
+      .then((url) => {
+        if (!cancelled) setQrDataUrl(url);
+      })
+      .catch(() => {
+        /* No QR: the link, copy and WhatsApp options still work. */
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [inviteUrl]);
 
   async function copyLink() {
