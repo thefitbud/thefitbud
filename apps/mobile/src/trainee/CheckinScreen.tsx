@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import {
-  Camera,
   Check,
   Minus,
-  PersonStanding,
   Plus,
   RefreshCw,
 } from "lucide-react-native";
@@ -396,7 +394,8 @@ function FieldControl({
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${slot} photo`}
+        accessibilityLabel={`${slot} photo: ${noted ? "Noted" : "I'll add a photo"}`}
+        accessibilityState={{ selected: noted }}
         style={[styles.phTile, noted ? styles.phTileDone : styles.phTileEmpty]}
         onPress={() => {
           onChange(noted ? "" : "noted");
@@ -405,21 +404,14 @@ function FieldControl({
       >
         {noted ? (
           <>
-            <PersonStanding
-              size={64}
-              color="rgba(26, 18, 72, 0.28)"
-              strokeWidth={1.75}
-            />
-            <View style={styles.phOk}>
-              <Check size={13} color={theme.colors.done} strokeWidth={3} />
-            </View>
+            <Check size={22} color={theme.colors.done} strokeWidth={3} />
             <Text style={styles.phTileLabel}>{slot}</Text>
+            <Text style={styles.phTileSub}>Noted</Text>
           </>
         ) : (
           <>
-            <Camera size={24} color={theme.colors.coachInk} strokeWidth={1.75} />
             <Text style={styles.phTileLabel}>{slot}</Text>
-            <Text style={styles.phTileSub}>Add photo</Text>
+            <Text style={styles.phTileSub}>I'll add a photo</Text>
           </>
         )}
       </Pressable>
@@ -2068,6 +2060,9 @@ const useStyles = createThemedStyles((t) => ({
   },
   phTileDone: {
     backgroundColor: t.colors.brandTint2,
+    gap: 6,
+    justifyContent: "center",
+    paddingBottom: 0,
   },
   phTileEmpty: {
     backgroundColor: t.colors.card,
@@ -2077,17 +2072,6 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     gap: 6,
     paddingBottom: 0,
-  },
-  phOk: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderRadius: 11,
-    height: 22,
-    justifyContent: "center",
-    position: "absolute",
-    right: 8,
-    top: 8,
-    width: 22,
   },
   phTileLabel: {
     color: t.colors.ink,

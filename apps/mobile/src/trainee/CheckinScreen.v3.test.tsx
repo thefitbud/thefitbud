@@ -331,6 +331,32 @@ const reflectionForm = checkinFormVersionSchema.parse({
   ],
 });
 
+const photoForm = checkinFormVersionSchema.parse({
+  ...form,
+  fields: [
+    ...form.fields,
+    { id: "pf", type: "photo_intent", label: "Front", photoSlot: "front", required: false },
+  ],
+});
+
+describe("photo tiles (D-MFX1-12, no upload path: honest Noted control)", () => {
+  afterEach(() => {
+    api.getCheckinForm.mockImplementation(async () => form);
+  });
+
+  it("offers I'll add a photo, toggles to Noted, and never claims a picture", async () => {
+    api.getCheckinForm.mockImplementation(async () => photoForm);
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    const tile = await screen.findByRole("button", { name: "Front photo: I'll add a photo" });
+    expect(screen.queryByText("Add photo")).toBeNull();
+    fireEvent.click(tile);
+    const noted = await screen.findByRole("button", { name: "Front photo: Noted" });
+    expect(noted.textContent).toContain("Noted");
+    fireEvent.click(noted);
+    await screen.findByRole("button", { name: "Front photo: I'll add a photo" });
+  });
+});
+
 describe("review actions and wizard steps (D-MFX1-10, D-MFX1-13)", () => {
   afterEach(() => {
     api.getCheckinForm.mockImplementation(async () => form);
