@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Modal,
   Pressable,
@@ -86,7 +86,14 @@ export function CheckinReviewScreen({
     relationshipId ? readClientMeta(relationshipId) : null,
   );
   // MFX-11: no known name stays "" (never a "Client" placeholder or "?" avatar).
-  const [name, setName] = useState(() => knownPersonName(meta?.name));
+  const [name, setNameState] = useState(() => knownPersonName(meta?.name));
+  // The name is read inside `load` through a ref, so a name that settles late
+  // never changes `load`'s identity and never triggers a second fetch.
+  const nameRef = useRef(name);
+  const setName = useCallback((next: string) => {
+    nameRef.current = next;
+    setNameState(next);
+  }, []);
   const [note, setNote] = useState("");
   const [alsoMarkReviewed, setAlsoMarkReviewed] = useState(true);
   const [replyOpen, setReplyOpen] = useState(false);
@@ -120,7 +127,7 @@ export function CheckinReviewScreen({
       const result = await api.getCheckinReviewContext(checkinId);
       // A known name shows the body now; otherwise the labelled skeleton stays
       // until the name read settles, so the body never paints without a header.
-      if (name) setContext(result);
+      if (nameRef.current) setContext(result);
       const rid = relationshipId || result.checkin.coachingRelationshipId;
       const at = Date.parse(result.checkin.localDate + "T12:00:00Z");
       if (cachedMeta && !workspaceNeeded) {
@@ -160,8 +167,8 @@ export function CheckinReviewScreen({
         setError(null);
       } else if (err instanceof ApiClientError && err.status === 409) {
         setError(
-          name
-            ? `${name.split(" ")[0]}'s check-in changed. Pull to reload.`
+          nameRef.current
+            ? `${nameRef.current.split(" ")[0]}'s check-in changed. Pull to reload.`
             : "This check-in changed. Pull to reload.",
         );
       } else {
@@ -176,7 +183,7 @@ export function CheckinReviewScreen({
     } finally {
       setLoading(false);
     }
-  }, [api, checkinId, relationshipId, name]);
+  }, [api, checkinId, relationshipId, setName]);
 
   useEffect(() => {
     void load();
@@ -442,7 +449,7 @@ export function CheckinReviewScreen({
           accessibilityLabel="Loading check-in"
         />
       ) : null}
-      {!loading && !context && !hasName ? (
+      {!loading && !context ? (
         <View style={styles.retry}>
           <Button
             label="Try again"
