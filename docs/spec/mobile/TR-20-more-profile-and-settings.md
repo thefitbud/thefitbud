@@ -37,7 +37,7 @@
      - **Password and sign-in** (change password; the sign-in mobile and email are read-only, with "Ask your coach to update these", D18).
      - **Past coaching** (shown only when there's at least one ended relationship): each past coach with the dates, opening a read-only history of that period (D21).
      - **Language** (English, Hinglish later).
-     - **Sync status** (TR-19).
+     - ~~Sync status~~ is no longer a row on More: v3 moved it to the Today header, where the sync indicator opens the TR-19a sync status sheet (`docs/design/v3/screen-profile.md`; FIX-3 / F10, 9 Dec 2026).
      - **Lock-screen widget** (TR-21 setup tips).
      - **Help**: opens `mailto:tech@thefitbud.com` with the subject "FitBud help · Trainee · v1.4.0 (212)" and a body prefilled with the app version, role, screen ("More"), the device model and the OS version, plus a blank line for the message (D19, §1.6.10). There's no support page. If no mail app is set up, copy the address and show "Email address copied: tech@thefitbud.com". Under the row, the reply promise (D33, §1.6.10): "We'll get back to you within a day." (Hinglish: "Hum ek din ke andar aapko reply karenge.")
      - **Privacy** (what your coach can see; data requests later).

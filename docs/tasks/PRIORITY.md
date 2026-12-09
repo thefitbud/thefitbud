@@ -111,6 +111,15 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 43 | [TWL-10b](TW-LAT/TWL-10b.md) | Activity meal rows use embedded data | S | sonnet | Nice | P7, P42 | `ClientActivityPage` | Completes P42. | done (#698) |
 | 44 | [TWL-16](TW-LAT/TWL-16.md) | Route-level code splitting | S | sonnet | Nice | — | `App.tsx`, `vite.config.ts` | Affects cold load only. | done (#694): entry target relaxed to 550 kB raw (Firoz/FitBud UI, 9 Dec 2026), keeps D-TWLAT-10 eager tabs; entry is 539 kB, no more splitting |
 
+## Wave 7 · follow-up fixes from review notes (FitBud UI asked for them on 9 Dec 2026; no task files, one PR each) → staging build + deploys with the next wave
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 45 | TWL-9a follow-up | `GET /templates` omits `structureSummary` for a malformed row instead of 500 | S | sonnet | Needed | — | API `templates.ts` | A bad row would blank the whole Templates hub. | done (#699) |
+| 46 | TWL-17 follow-up | Exercise-media signed subject validates the id (UUID) and key shape | S | sonnet | Needed | — | API `library-media.ts`, `libraries.ts` | Closes a subject-ambiguity risk. | done (#700) |
+| 47 | TWF2-3 follow-up | `useDialog` no longer steals focus on parent re-render | S | sonnet | Needed | — | `ui/useDialog.ts` | Typing in the note field lost focus. | done (#701) |
+| 48 | MFX-11 follow-up | Check-in review loads once; Try again after any failed load | S | sonnet | Needed | — | `CheckinReviewScreen` | Duplicate fetch and a dead end on failure. | done (#702) |
+| 49 | Flaky test | IntakeScreen layout test no longer races the Pressable handler | S | sonnet | Needed | — | `IntakeScreen.layout.render.test.tsx` | Random red `ci` on mobile PRs. | done (#703) |
+
 ## Parked / post-MVP (do not start)
 - **AI integration:** parked by Firoz on 1 Dec 2026. No task files on `main`.
 - **LIB-MICRO-1** micronutrients: pending Firoz's scope and D-W14-54. Not tiny (api + web + contracts).
@@ -121,15 +130,11 @@ Without Wave 0, each device pass would come back red, and each red row would cos
   - Trainer web: F-TWF2-1 legacy Button migration, F-TWF2-2 shared Select, F-TWF2-3 trainer-web error reporting.
   - Wave 3 review notes (non-blocking, 8 Dec 2026):
     - TWF2-2: the Overview exceptions row reads "1 item needs attention" while the full list loads or if it fails; the meta line's ellipsis hides text from keyboard and touch users.
-    - TWF2-3: `useDialog` lists `onClose` in its effect deps, so a parent re-render with an inline `onClose` moves focus out of the note field; the note footer shows a fragment of the last note beneath it; 1024×768 and delete-confirm captures are missing; the nested delete confirm in `NoteComposer` is still a raw `<dialog>`; the shared `ui/Modal` close button is 36 px on desktop.
-    - TWL-9a: `structureSummaryFor` uses the strict parse, so one malformed `content_json` row would make `GET /templates` return 500; omit `structureSummary` for that row instead.
+    - TWF2-3: the note footer shows a fragment of the last note beneath it; 1024×768 and delete-confirm captures are missing; the nested delete confirm in `NoteComposer` is still a raw `<dialog>`; the shared `ui/Modal` close button is 36 px on desktop.
     - TWL-9b: before the first Use click the Used-by column shows "·" avatars and "N clients" instead of "All clients" (the client directory no longer loads on hub load; D-TWLAT-11 proposed); no busy state while the client directory loads; the Templates hub has no "Load more" past 50 per type.
-    - FIX-3/F10: `docs/spec/mobile/TR-20-more-profile-and-settings.md` still lists a Sync status row on More (v3 moved it to the Today header).
   - Wave 4 review notes (non-blocking, 8 Dec 2026):
-    - MFX-7 / Wave 3 TWL-17: the signed `&k=` subject joins parts with `:`; validate the id as a UUID and the key shape so a colon in a key can't blur the subject.
-    - MFX-11 (#680): `load` depends on `name`, so a name that settles late refetches once; a failed load with a cached name shows no Try again; Prettier reflow made the diff noisy.
+    - MFX-11 (#680): Prettier reflow made the diff noisy (the duplicate fetch and the missing Try again were fixed in #702).
     - MFX-13 (#681): a doc comment sits near `NO_ASSIGNMENTS` instead of beside what it describes; a test comment still says "shared with Today".
-    - Flaky test: `apps/mobile/src/screens/IntakeScreen.layout.render.test.tsx:231` (`expect(version).toBe(1)` got 0) failed once on CI with main green; passed on re-run.
   - Wave 5 review notes (non-blocking, 9 Dec 2026):
     - MFX-1 (#684): F-MFX2-1 now concretely means `ClientLogWorkoutScreen`, `ClientLogMealScreen` and `ClientLogMeasurementScreen` (shared `clientlog/meal/LogShell.tsx`, about 60 v2 colour sites), which stay light under system dark; on the device pass check that `OverflowMenu`, `ErrorBanner` and `CoachLogBanner` follow the theme on the two opted-in screens; no `docs/qa/MFX-1/` captures exist.
     - MFX-6b (#685): unkeyed single/multiple choice and yes/no questions also sit on "How was your week" (beyond D-MFX1-13's wording); the "quiet Back/Cancel" part is only provable on device.
@@ -137,11 +142,16 @@ Without Wave 0, each device pass would come back red, and each red row would cos
     - MFX-9b (#687): the pager's queue is read once per visit (not refreshed) and the pager hides if the opened id isn't in the list; no Maestro flow covers it.
   - Wave 6 review notes and follow-ups (non-blocking, 9 Dec 2026):
     - TWL-1 polling backoff (D-TWLAT-6): moved to Parked / post-MVP follow-ups below (9 Dec 2026).
-    - TWL-10a/10b: the N+1 is on the web side (`GET /meals/assignments/:id` per row); `listMealActivity` already joins compliance. Approve adding `apps/api/src/domain/workspace.ts` to TWL-10a's files_owned (the overview's `recentActivity` shares that builder), and name the compliance fields the meal row shows (TWL-10b `ClientActivityPage`).
     - Home (fix #693): `loading` is now `attention loading && no rows`, so a re-run of the first load (StrictMode, Retry) keeps the rows. After a successful refresh failure with rows on screen the Needs attention tile reads "—" while the rows and inline Retry stay.
     - TWL-5: the Reviewed tab stops paging on the UTC date of the review, so a check-in reviewed within minutes of the trainee's local midnight on the window's first day could be missed; a tab-switch race can let a slower previous load overwrite `items`; the tests don't cover the 14-day stop.
     - TWF2-4a/4b: `.wsh-acts .button-primary.wsh-reactivate` in `styles/workspace.css` (about line 2144) is dead and Reactivate lost its 36 px desktop look; `.pp-part-segment*` in `plan-modals.css` and `.plan-head-actions .button-*` in `plan.css` are dead; `ClientRow.tsx` still uses the legacy Button (README Q1); the AppShell Help dialog still uses raw `button-*`; `AssignPlanModal` and `AssignPartialFailureModal` weren't audited; `Seg` has no `:focus-visible` rule and is 30 px tall on fine pointers; "Make private" in `ClientOverviewPage.tsx` is mis-indented; no before/after captures for 4a or 4b.
     - TWL-16 (partial): entry is 539 kB raw / 148 kB gz against the 450 kB target, which D-TWLAT-10's eager set can't meet; decide to relax to about 550 kB or lazy-load more of the workspace tabs. Per-screen request counts not captured; the chunk-error boundary also catches ordinary render errors; a stale-deploy 404 fails again on Retry until a reload.
+  - Wave 7 review notes (non-blocking, 9 Dec 2026):
+    - Templates: the strict `parsePlanContentJson` is still used in the copy-from-plan-version, fork-global-template and update-template paths and in `mapPlanVersion`, so a malformed row still returns 500 there (the list path is fixed in #699); a malformed row is omitted from the list silently, with no scrubbed `reportError`.
+    - Mobile tests: other render tests that `waitFor(text)` and then press a Pressable right away can hit the same stale-handler window as the IntakeScreen flake (#703); only Close has been seen flaking, so no audit was done.
+    - `useDialog` (#701): no tests for the Tab / Shift+Tab trap, backdrop close or `SidePanel`.
+    - Check-in review (#702): the new test's `describe` sits between an existing doc comment and the demo-seed describe it belongs to; Try again doesn't set `loading` back to true while retrying (unchanged from #680).
+    - TWL-10a/10b: `ActivityRow`, `ActivityDayGroup` and `activityUtils` still read the old assignment shape through the adapter in `ClientActivityPage` (`assignmentFromEmbedded`); move them to read item fields and drop the adapter; the "Load more fetches only new ids" test is missing; request counts are derived, not measured.
   - W14 small follow-ups: Duplicated notice on refresh, Archive confirm Esc, intake double-tap ✕, rest-day e2e drift.
 - **QA, later:** move the remaining flows to the any-state Today wait (after QA-2); resume the journeys from branch `claude/qa-device-journeys` (handoff item 3); `api-smoke` expectations; the intermittent iOS "Something went wrong" match; making the device checks required (owner, after a week of green runs).
 
