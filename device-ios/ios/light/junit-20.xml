@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 477D0F3C-6492-4FAE-BFA2-85CA6A317371" tests="1" failures="0" time="170.725" timestamp="2026-12-09T23:38:23">
+    <testcase id="F13 Notifications inbox and its taps (Z12-47)" name="F13 Notifications inbox and its taps (Z12-47)" classname="F13 Notifications inbox and its taps (Z12-47)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F13-notifications-deep-links.yaml" time="170.653" timestamp="2026-12-09T23:38:23" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-47"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

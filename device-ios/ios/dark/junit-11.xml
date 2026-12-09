@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 477D0F3C-6492-4FAE-BFA2-85CA6A317371" tests="1" failures="1" time="43.745" timestamp="2026-12-10T00:18:58">
+    <testcase id="F06 Interruptions, part 3 (back online; light finishes early, dark discards)" name="F06 Interruptions, part 3 (back online; light finishes early, dark discards)" classname="F06 Interruptions, part 3 (back online; light finishes early, dark discards)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F06c-interruptions-end.yaml" time="43.443" timestamp="2026-12-10T00:18:58" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-45"/>
+      </properties>
+      <failure>Assertion is false: "Minimise workout" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

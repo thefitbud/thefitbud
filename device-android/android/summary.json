@@ -1,0 +1,909 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 7 of 23 flows failed",
+    "dark: 6 of 23 flows failed"
+  ],
+  "flows": [
+    "device/launch/1-trainee-today.yaml",
+    "device/launch/2-trainer-attention.yaml",
+    "flows/v3/F01-first-install.yaml",
+    "flows/v3/F02-sign-in.yaml",
+    "flows/v3/F02b-auth-errors.yaml",
+    "flows/v3/F03-first-workout.yaml",
+    "flows/v3/F04-plan-deviation.yaml",
+    "flows/v3/F05-exercise-detail-rest.yaml",
+    "flows/v3/F06-interruptions.yaml",
+    "flows/v3/F06b-interruptions-offline.yaml",
+    "flows/v3/F06c-interruptions-end.yaml",
+    "flows/v3/F07-diet-day.yaml",
+    "flows/v3/F08-log-it-myself.yaml",
+    "flows/v3/F09-diet-edit-delete-late.yaml",
+    "flows/v3/F10-offline-sync.yaml",
+    "flows/v3/F10b-offline-sync-offline.yaml",
+    "flows/v3/F10c-offline-sync-reconnect.yaml",
+    "flows/v3/F11-weekly-checkin.yaml",
+    "flows/v3/F12-progress-weight.yaml",
+    "flows/v3/F13-notifications-deep-links.yaml",
+    "flows/v3/F15-settings-account.yaml",
+    "flows/v3/F16-expiry-errors-ended.yaml",
+    "flows/v3/F17-role-switch.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 23,
+      "passed": 16,
+      "failed": 7,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)",
+          "message": "Assertion is false: \"Set [0-9]+ skipped\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F05 Exercise detail and rest (How to, History, rest +15 / −15 / Skip, rest ended)",
+          "message": "Element not found: Text matching regex: How to do it",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "message": "Assertion is false: \"Today's meals\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "message": "Element not found: Text matching regex: Increase",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "message": "Element not found: Id matching regex: tab-today",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F11 Weekly check-in, sent, and a reviewed one (Z12-46)",
+          "message": "Assertion is false: \"Your answers\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F15 More, reminders, account, help, profile, password, sign out (Z12-49)",
+          "message": "Assertion is false: \"SIGN-IN\" is visible",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F05 Exercise detail and rest (How to, History, rest +15 / −15 / Skip, rest ended)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F11 Weekly check-in, sent, and a reviewed one (Z12-46)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F15 More, reminders, account, help, profile, password, sign out (Z12-49)",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    },
+    {
+      "theme": "dark",
+      "maestroExit": 1,
+      "total": 23,
+      "passed": 17,
+      "failed": 6,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)",
+          "message": "Assertion is false: \"Set [0-9]+ skipped\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "message": "Assertion is false: \"Today's meals\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "message": "Element not found: Text matching regex: Increase",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "message": "Element not found: Id matching regex: tab-today",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F11 Weekly check-in, sent, and a reviewed one (Z12-46)",
+          "message": "Assertion is false: \"Your answers\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F15 More, reminders, account, help, profile, password, sign out (Z12-49)",
+          "message": "Assertion is false: \"SIGN-IN\" is visible",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F10 offline sync, part 3 (online again; everything sends without a tap)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F11 Weekly check-in, sent, and a reviewed one (Z12-46)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F15 More, reminders, account, help, profile, password, sign out (Z12-49)",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 11s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)",
+        "theme dark: steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (dark): steady for 8 checks after 7s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 11s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen); theme dark: steady for 8 checks after 8s (0 drop(s) seen); retry (dark): steady for 8 checks after 7s (0 drop(s) seen); retry (dark): steady for 8 checks after 8s (0 drop(s) seen); retry (dark): steady for 8 checks after 8s (0 drop(s) seen); retry (dark): steady for 8 checks after 7s (0 drop(s) seen); retry (dark): steady for 8 checks after 7s (0 drop(s) seen); retry (dark): steady for 8 checks after 7s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "cache-hit in 76 s",
+      "mode": "cache-hit",
+      "seconds": 76,
+      "cacheKey": "device-native-android-b70770130eb294c7275d543c1ec864a2c58e6332"
+    },
+    {
+      "file": "lockscreen-live-activity.json",
+      "platform": "android",
+      "target": "live-activity",
+      "match": "Log set [0-9]+|Skip rest|FitBud · ",
+      "outcome": "not-found",
+      "note": "no lock-screen element matches /Log set [0-9]+|Skip rest|FitBud · /i, on the lock screen or in the shade over it (dumps: lockscreen/android-live-activity-locked*.xml)"
+    },
+    {
+      "file": "lockscreen-notification.json",
+      "platform": "android",
+      "target": "notification",
+      "match": "FitBud",
+      "outcome": "tapped-no-app",
+      "note": "tapped at 588 728 twice; com.thefitbud.mobile.staging does not have the window focus (see lockscreen/android-notification-focus.txt)"
+    },
+    {
+      "file": "offline.json",
+      "result": "ok",
+      "method": "adb shell cmd connectivity airplane-mode enable/disable",
+      "note": "screenshots offline-app and online-app"
+    },
+    {
+      "file": "push.json",
+      "platform": "android",
+      "notificationType": "daily_summary",
+      "method": "shell-notification",
+      "note": "no Firebase config in this APK (google-services.json is an EAS secret), so a shell-owned notification with the same title and text was posted; it proves the lock-screen tap mechanics, not app routing"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.894 (64), dark 0.124 (64)",
+      "light": 0.894,
+      "dark": 0.124,
+      "count": {
+        "light": 64,
+        "dark": 64
+      },
+      "shots": [
+        {
+          "file": "TM-08a-dark-android.png",
+          "theme": "dark",
+          "luma": 0.136
+        },
+        {
+          "file": "TM-08a-light-android.png",
+          "theme": "light",
+          "luma": 0.903
+        },
+        {
+          "file": "TM-08c-dark-android.png",
+          "theme": "dark",
+          "luma": 0.131
+        },
+        {
+          "file": "TM-08c-light-android.png",
+          "theme": "light",
+          "luma": 0.723
+        },
+        {
+          "file": "TM-08d-dark-android.png",
+          "theme": "dark",
+          "luma": 0.102
+        },
+        {
+          "file": "TM-08d-light-android.png",
+          "theme": "light",
+          "luma": 0.96
+        },
+        {
+          "file": "TR-01a-dark-android.png",
+          "theme": "dark",
+          "luma": 0.128
+        },
+        {
+          "file": "TR-01a-light-android.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "TR-01b-dark-android.png",
+          "theme": "dark",
+          "luma": 0.119
+        },
+        {
+          "file": "TR-01b-light-android.png",
+          "theme": "light",
+          "luma": 0.909
+        },
+        {
+          "file": "TR-01c-dark-android.png",
+          "theme": "dark",
+          "luma": 0.117
+        },
+        {
+          "file": "TR-01c-light-android.png",
+          "theme": "light",
+          "luma": 0.946
+        },
+        {
+          "file": "TR-01e-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "TR-01e-light-android.png",
+          "theme": "light",
+          "luma": 0.902
+        },
+        {
+          "file": "TR-03-dark-android.png",
+          "theme": "dark",
+          "luma": 0.132
+        },
+        {
+          "file": "TR-03-light-android.png",
+          "theme": "light",
+          "luma": 0.945
+        },
+        {
+          "file": "TR-04-dark-android.png",
+          "theme": "dark",
+          "luma": 0.1
+        },
+        {
+          "file": "TR-04-light-android.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "TR-06a-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "TR-06a-light-android.png",
+          "theme": "light",
+          "luma": 0.934
+        },
+        {
+          "file": "TR-07a-dark-android.png",
+          "theme": "dark",
+          "luma": 0.142
+        },
+        {
+          "file": "TR-07a-light-android.png",
+          "theme": "light",
+          "luma": 0.925
+        },
+        {
+          "file": "TR-07f-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "TR-07f-light-android.png",
+          "theme": "light",
+          "luma": 0.929
+        },
+        {
+          "file": "TR-13a-dark-android.png",
+          "theme": "dark",
+          "luma": 0.121
+        },
+        {
+          "file": "TR-13a-light-android.png",
+          "theme": "light",
+          "luma": 0.944
+        },
+        {
+          "file": "TR-13c-dark-android.png",
+          "theme": "dark",
+          "luma": 0.13
+        },
+        {
+          "file": "TR-13c-light-android.png",
+          "theme": "light",
+          "luma": 0.716
+        },
+        {
+          "file": "TR-14a-light-android.png",
+          "theme": "light",
+          "luma": 0.919
+        },
+        {
+          "file": "TR-14c-light-android.png",
+          "theme": "light",
+          "luma": 0.916
+        },
+        {
+          "file": "TR-14d-light-android.png",
+          "theme": "light",
+          "luma": 0.916
+        },
+        {
+          "file": "TR-15a-dark-android.png",
+          "theme": "dark",
+          "luma": 0.075
+        },
+        {
+          "file": "TR-15a-light-android.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "TR-15b-dark-android.png",
+          "theme": "dark",
+          "luma": 0.07
+        },
+        {
+          "file": "TR-15b-light-android.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "TR-16a-dark-android.png",
+          "theme": "dark",
+          "luma": 0.104
+        },
+        {
+          "file": "TR-16a-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "TR-20a-dark-android.png",
+          "theme": "dark",
+          "luma": 0.106
+        },
+        {
+          "file": "TR-20a-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "TR-22a-dark-android.png",
+          "theme": "dark",
+          "luma": 0.11
+        },
+        {
+          "file": "TR-22a-light-android.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "TR-22b-dark-android.png",
+          "theme": "dark",
+          "luma": 0.13
+        },
+        {
+          "file": "TR-22b-light-android.png",
+          "theme": "light",
+          "luma": 0.702
+        },
+        {
+          "file": "W-02-dark-android.png",
+          "theme": "dark",
+          "luma": 0.139
+        },
+        {
+          "file": "W-02-light-android.png",
+          "theme": "light",
+          "luma": 0.961
+        },
+        {
+          "file": "W-03-dark-android.png",
+          "theme": "dark",
+          "luma": 0.143
+        },
+        {
+          "file": "W-03-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "W-03b-dark-android.png",
+          "theme": "dark",
+          "luma": 0.135
+        },
+        {
+          "file": "W-03b-light-android.png",
+          "theme": "light",
+          "luma": 0.961
+        },
+        {
+          "file": "W-04-dark-android.png",
+          "theme": "dark",
+          "luma": 0.152
+        },
+        {
+          "file": "W-04-light-android.png",
+          "theme": "light",
+          "luma": 0.938
+        },
+        {
+          "file": "W-05a-dark-android.png",
+          "theme": "dark",
+          "luma": 0.156
+        },
+        {
+          "file": "W-05a-light-android.png",
+          "theme": "light",
+          "luma": 0.915
+        },
+        {
+          "file": "W-05b-dark-android.png",
+          "theme": "dark",
+          "luma": 0.172
+        },
+        {
+          "file": "W-05b-light-android.png",
+          "theme": "light",
+          "luma": 0.929
+        },
+        {
+          "file": "W-08-dark-android.png",
+          "theme": "dark",
+          "luma": 0.146
+        },
+        {
+          "file": "W-08-light-android.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "W-14-dark-android.png",
+          "theme": "dark",
+          "luma": 0.148
+        },
+        {
+          "file": "W-14-light-android.png",
+          "theme": "light",
+          "luma": 0.918
+        },
+        {
+          "file": "W-15-dark-android.png",
+          "theme": "dark",
+          "luma": 0.096
+        },
+        {
+          "file": "W-15-light-android.png",
+          "theme": "light",
+          "luma": 0.665
+        },
+        {
+          "file": "W-16-dark-android.png",
+          "theme": "dark",
+          "luma": 0.132
+        },
+        {
+          "file": "W-16-light-android.png",
+          "theme": "light",
+          "luma": 0.751
+        },
+        {
+          "file": "W-18-dark-android.png",
+          "theme": "dark",
+          "luma": 0.114
+        },
+        {
+          "file": "W-18-light-android.png",
+          "theme": "light",
+          "luma": 0.672
+        },
+        {
+          "file": "W-19-dark-android.png",
+          "theme": "dark",
+          "luma": 0.148
+        },
+        {
+          "file": "W-19-light-android.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "W-20-dark-android.png",
+          "theme": "dark",
+          "luma": 0.141
+        },
+        {
+          "file": "W-20-light-android.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "W-26-dark-android.png",
+          "theme": "dark",
+          "luma": 0.073
+        },
+        {
+          "file": "W-27-dark-android.png",
+          "theme": "dark",
+          "luma": 0.07
+        },
+        {
+          "file": "TR-14-card-next-checkin-dark-android.png",
+          "theme": "dark",
+          "luma": 0.118
+        },
+        {
+          "file": "f09-diet-edit-dark-android.png",
+          "theme": "dark",
+          "luma": 0.088
+        },
+        {
+          "file": "f09-diet-edit-light-android.png",
+          "theme": "light",
+          "luma": 0.925
+        },
+        {
+          "file": "f09-diet-locked-dark-android.png",
+          "theme": "dark",
+          "luma": 0.088
+        },
+        {
+          "file": "f09-diet-locked-light-android.png",
+          "theme": "light",
+          "luma": 0.739
+        },
+        {
+          "file": "f09-diet-yesterday-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "f09-diet-yesterday-light-android.png",
+          "theme": "light",
+          "luma": 0.929
+        },
+        {
+          "file": "launch-trainee-today-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "launch-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.934
+        },
+        {
+          "file": "launch-trainer-attention-dark-android.png",
+          "theme": "dark",
+          "luma": 0.117
+        },
+        {
+          "file": "launch-trainer-attention-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-004-runFlow-dark-android.png",
+          "theme": "dark",
+          "luma": 0.13
+        },
+        {
+          "file": "step-004-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.716
+        },
+        {
+          "file": "step-005-tapOnElement-tab-today-dark-android.png",
+          "theme": "dark",
+          "luma": 0.13
+        },
+        {
+          "file": "step-005-tapOnElement-tab-today-light-android.png",
+          "theme": "light",
+          "luma": 0.716
+        },
+        {
+          "file": "step-008-tapOnElement-Increase-dark-android.png",
+          "theme": "dark",
+          "luma": 0.13
+        },
+        {
+          "file": "step-008-tapOnElement-Increase-light-android.png",
+          "theme": "light",
+          "luma": 0.716
+        },
+        {
+          "file": "step-039-assertCondition-today-summary-dark-android.png",
+          "theme": "dark",
+          "luma": 0.117
+        },
+        {
+          "file": "step-039-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-040-assertCondition-trainee-today-dark-android.png",
+          "theme": "dark",
+          "luma": 0.117
+        },
+        {
+          "file": "step-040-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-041-assertCondition-attention-screen-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "step-041-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.934
+        },
+        {
+          "file": "step-042-assertCondition-attention-screen-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "step-042-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.934
+        },
+        {
+          "file": "step-058-assertCondition-Your_answers-dark-android.png",
+          "theme": "dark",
+          "luma": 0.109
+        },
+        {
+          "file": "step-064-assertCondition-_In_progressPaused_____0-dark-android.png",
+          "theme": "dark",
+          "luma": 0.153
+        },
+        {
+          "file": "step-074-assertCondition-___in_progress_paused_at-light-android.png",
+          "theme": "light",
+          "luma": 0.917
+        },
+        {
+          "file": "step-075-assertCondition-Set__0-9__skipped-light-android.png",
+          "theme": "light",
+          "luma": 0.958
+        },
+        {
+          "file": "step-076-assertCondition-Set__0-9__skipped-dark-android.png",
+          "theme": "dark",
+          "luma": 0.142
+        },
+        {
+          "file": "step-076-assertCondition-___in_progress_paused_at-dark-android.png",
+          "theme": "dark",
+          "luma": 0.148
+        },
+        {
+          "file": "step-085-assertCondition-Today_s_meals-dark-android.png",
+          "theme": "dark",
+          "luma": 0.13
+        },
+        {
+          "file": "step-085-assertCondition-Today_s_meals-light-android.png",
+          "theme": "light",
+          "luma": 0.939
+        },
+        {
+          "file": "step-086-tapOnElement-How_to_do_it-light-android.png",
+          "theme": "light",
+          "luma": 0.752
+        },
+        {
+          "file": "step-111-assertCondition-Your_answers-light-android.png",
+          "theme": "light",
+          "luma": 0.916
+        },
+        {
+          "file": "step-120-assertCondition-SIGN-IN-dark-android.png",
+          "theme": "dark",
+          "luma": 0.104
+        },
+        {
+          "file": "step-120-assertCondition-SIGN-IN-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-132-assertCondition-attention-screen-dark-android.png",
+          "theme": "dark",
+          "luma": 0.133
+        },
+        {
+          "file": "step-132-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.934
+        },
+        {
+          "file": "z12-45-discarded-day-dark-android.png",
+          "theme": "dark",
+          "luma": 0.116
+        },
+        {
+          "file": "z12-45-finished-early-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.902
+        },
+        {
+          "file": "z12-47-read-all-dark-android.png",
+          "theme": "dark",
+          "luma": 0.074
+        },
+        {
+          "file": "z12-47-read-all-light-android.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "z12-49-ended-code-dark-android.png",
+          "theme": "dark",
+          "luma": 0.121
+        },
+        {
+          "file": "z12-49-ended-code-light-android.png",
+          "theme": "light",
+          "luma": 0.713
+        },
+        {
+          "file": "z12-49-meal-times-dark-android.png",
+          "theme": "dark",
+          "luma": 0.161
+        },
+        {
+          "file": "z12-49-meal-times-light-android.png",
+          "theme": "light",
+          "luma": 0.909
+        },
+        {
+          "file": "z12-49-past-coaching-dark-android.png",
+          "theme": "dark",
+          "luma": 0.117
+        },
+        {
+          "file": "z12-49-past-coaching-light-android.png",
+          "theme": "light",
+          "luma": 0.968
+        },
+        {
+          "file": "z12-49-quiet-hours-dark-android.png",
+          "theme": "dark",
+          "luma": 0.15
+        },
+        {
+          "file": "z12-49-quiet-hours-light-android.png",
+          "theme": "light",
+          "luma": 0.901
+        },
+        {
+          "file": "z12-49-reset-request-dark-android.png",
+          "theme": "dark",
+          "luma": 0.115
+        },
+        {
+          "file": "z12-49-reset-request-light-android.png",
+          "theme": "light",
+          "luma": 0.912
+        },
+        {
+          "file": "z12-49-role-select-from-more-dark-android.png",
+          "theme": "dark",
+          "luma": 0.138
+        },
+        {
+          "file": "z12-49-role-select-from-more-light-android.png",
+          "theme": "light",
+          "luma": 0.901
+        },
+        {
+          "file": "z12-49-wrong-code-dark-android.png",
+          "theme": "dark",
+          "luma": 0.164
+        },
+        {
+          "file": "z12-49-wrong-code-light-android.png",
+          "theme": "light",
+          "luma": 0.899
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}

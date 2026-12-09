@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 477D0F3C-6492-4FAE-BFA2-85CA6A317371" tests="1" failures="1" time="26.989" timestamp="2026-12-09T23:31:13">
+    <testcase id="F10 offline sync, part 3 (online again; everything sends without a tap)" name="F10 offline sync, part 3 (online again; everything sends without a tap)" classname="F10 offline sync, part 3 (online again; everything sends without a tap)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F10c-offline-sync-reconnect.yaml" time="26.933" timestamp="2026-12-09T23:31:13" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-41"/>
+      </properties>
+      <failure>Element not found: Id matching regex: tab-today</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
