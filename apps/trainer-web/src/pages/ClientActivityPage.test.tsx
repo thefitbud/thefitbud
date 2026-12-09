@@ -68,6 +68,8 @@ beforeEach(() => {
         type: "meal",
         title: "Breakfast",
         state: "pending",
+        compliance: null,
+        plannedEnergyKcal: 520,
         localDate: "2026-11-12",
         occurredAt: "2026-11-12T02:30:00.000Z",
       },
@@ -76,6 +78,17 @@ beforeEach(() => {
         type: "meal",
         title: "Lunch",
         state: "modified",
+        plannedEnergyKcal: 520,
+        compliance: {
+          id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          outcome: "modified",
+          notes: "Ate out",
+          deviationKind: null,
+          mediaAssetId: null,
+          lastEditedByRole: "trainee",
+          loggedItems: [{ name: "Rajma chawal", servingLabel: "1 plate", energyKcal: 640 }],
+          loggedTotals: { energyKcal: 640, proteinG: 20, carbsG: 80, fatG: 12 },
+        },
         localDate: "2026-11-12",
         occurredAt: "2026-11-12T07:30:00.000Z",
       },
@@ -124,6 +137,33 @@ describe("ClientActivityPage (Z12-8)", () => {
     expect(
       screen.getByText("Changed", { selector: ".activity-status span" }),
     ).toBeTruthy();
+  });
+
+  it("renders meal rows from the embedded data with zero per-row meal fetches (TWL-10b)", async () => {
+    render(pageTree());
+    expect(await screen.findByText(/Lunch · Rajma chawal, 1 plate · 640 kcal/)).toBeTruthy();
+    expect(screen.getByText(/Breakfast · 520 kcal planned/)).toBeTruthy();
+    expect(screen.getByText("Planned 1,040 kcal a day")).toBeTruthy();
+    expect(api.getMealAssignment).not.toHaveBeenCalled();
+  });
+
+  it("falls back to one fetch per row only when the server omits the embedded fields", async () => {
+    api.listWorkspaceActivity.mockResolvedValue({
+      items: [
+        {
+          id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+          type: "meal",
+          title: "Lunch",
+          state: "modified",
+          localDate: "2026-11-12",
+          occurredAt: "2026-11-12T07:30:00.000Z",
+        },
+      ],
+      nextCursor: null,
+    });
+    render(pageTree());
+    expect(await screen.findByText(/Lunch · Rajma chawal, 1 plate · 640 kcal/)).toBeTruthy();
+    expect(api.getMealAssignment).toHaveBeenCalledTimes(1);
   });
 
   it("opens the meal panel for ?date=&entry= (the web bell's link) and shows the day", async () => {
