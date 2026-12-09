@@ -12,7 +12,11 @@ import {
   loginHeaders,
   queryCountTestEnv,
 } from "../test-support/query-count.js";
-import { signedExerciseMediaPath } from "./library-media.js";
+import { fileSigningSecret, signFileAccessToken } from "../lib/files.js";
+import {
+  isValidExerciseMediaKey,
+  signedExerciseMediaPath,
+} from "./library-media.js";
 import type { Env } from "../types.js";
 
 type MediaItem = {
@@ -193,6 +197,79 @@ describe("library exercise drawings (Z14-48)", () => {
       const res = await app.request(expired, {}, env);
       expect(res.status).toBe(401);
       expect(await res.text()).not.toContain(storageKey);
+    });
+
+    describe("subject shape validation", () => {
+      const rawSign = (subject: string) =>
+        signFileAccessToken({
+          mediaAssetId: subject,
+          expiresAtUnix: (Math.floor(Date.now() / 1000 / 86400) + 2) * 86400,
+          secret: fileSigningSecret(env.MEDIA_SIGNING_SECRET, env.ENVIRONMENT),
+        }).then((sig) => ({ sig, exp: (Math.floor(Date.now() / 1000 / 86400) + 2) * 86400 }));
+
+      it("accepts every stored key shape and refuses delimiter or odd characters", async () => {
+        const { storageKey } = seededMedia();
+        const all = handle.sqlite
+          .exec("SELECT storage_key FROM exercise_library_media")[0]!
+          .values.map((v) => String(v[0]));
+        expect(all.length).toBeGreaterThan(0);
+        for (const key of [storageKey, ...all]) expect(isValidExerciseMediaKey(key)).toBe(true);
+        for (const bad of ["b:c", "", "/abs/key", "a/../b", "a//b", "a b", "a%3Ab", "a&k=b", "a?b", "é"]) {
+          expect(isValidExerciseMediaKey(bad)).toBe(false);
+        }
+      });
+
+      it("refuses to sign a non-UUID id or a key with a colon", async () => {
+        const { id, storageKey } = seededMedia();
+        await expect(signedExerciseMediaPath(env, "a:b", "c")).rejects.toThrow();
+        await expect(signedExerciseMediaPath(env, "a", "b:c")).rejects.toThrow();
+        await expect(signedExerciseMediaPath(env, id, "b:c")).rejects.toThrow();
+        await expect(signedExerciseMediaPath(env, "not-a-uuid")).rejects.toThrow();
+        await expect(signedExerciseMediaPath(env, id, storageKey)).resolves.toContain("sig=");
+      });
+
+      it("404s a validly signed colon-key subject and never reads storage for it", async () => {
+        const { id } = seededMedia();
+        await env.MEDIA!.put("b:c", PNG_BYTES);
+        // id `a`+key `b:c` and id `a:b`+key `c` share the subject `exercise-media:a:b:c`;
+        // here the same collision with a real id: this signature is correct for the subject.
+        const { sig, exp } = await rawSign(`exercise-media:${id}:b:c`);
+        const res = await app.request(
+          `/library/exercise-media/${id}?exp=${exp}&sig=${sig}&k=${encodeURIComponent("b:c")}`,
+          {},
+          env,
+        );
+        expect(res.status).toBe(404);
+        const body = await res.text();
+        expect(body).toContain("LIBRARY_MEDIA_NOT_FOUND");
+        expect(body).not.toContain("b:c");
+      });
+
+      it("404s a non-UUID id even with a correct signature for its subject", async () => {
+        const { storageKey } = seededMedia();
+        await putDrawing(storageKey);
+        const { sig, exp } = await rawSign(`exercise-media:a:b:${storageKey}`);
+        // Subject of (id "a:b", key storageKey) equals that of (id "a", key "b:" + storageKey).
+        const res = await app.request(
+          `/library/exercise-media/${encodeURIComponent("a:b")}?exp=${exp}&sig=${sig}&k=${encodeURIComponent(storageKey)}`,
+          {},
+          env,
+        );
+        expect(res.status).toBe(404);
+        // And a session read of a non-UUID id is the same static 404.
+        const headers = await loginHeaders(DEMO_TRAINER, "trainer", env);
+        expect((await app.request("/library/exercise-media/a:b", { headers }, env)).status).toBe(404);
+      });
+
+      it("a valid signature for one (id, key) does not open another pair", async () => {
+        const { id, storageKey } = seededMedia();
+        await putDrawing(storageKey);
+        const signed = await signedExerciseMediaPath(env, id, storageKey);
+        const q = signed.slice(signed.indexOf("?"));
+        const colon = q.replace(/k=[^&]+/, `k=${encodeURIComponent(`x:${storageKey}`)}`);
+        expect((await app.request(`/library/exercise-media/${id}${colon}`, {}, env)).status).toBe(404);
+        expect((await app.request(`/library/exercise-media/${id}${q.replace(/&k=[^&]+/, "&k=")}`, {}, env)).status).toBe(404);
+      });
     });
 
     describe("edge cache", () => {

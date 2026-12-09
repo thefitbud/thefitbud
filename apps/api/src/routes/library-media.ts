@@ -36,6 +36,27 @@ function edgeCache(): Cache | null {
   return store?.default ?? null;
 }
 
+const MEDIA_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/**
+ * The real alphabet of stored drawing keys (for example `library/exercises/chin-up/1.png`):
+ * letters, digits, `_`, `.`, `-` and `/` separators. Never `:` (the subject delimiter),
+ * `%`, `&`, `?`, whitespace or a leading `/`.
+ */
+const MEDIA_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_./-]*$/;
+
+export function isValidExerciseMediaId(mediaId: string): boolean {
+  return MEDIA_ID_PATTERN.test(mediaId);
+}
+
+export function isValidExerciseMediaKey(storageKey: string): boolean {
+  return (
+    storageKey.length <= 256 &&
+    MEDIA_KEY_PATTERN.test(storageKey) &&
+    !storageKey.includes("..") &&
+    !storageKey.includes("//")
+  );
+}
+
 /** Domain-separated so a files token can never open a library drawing or the reverse. */
 function tokenSubject(mediaId: string, storageKey?: string): string {
   return storageKey === undefined
@@ -54,6 +75,13 @@ export async function signedExerciseMediaPath(
   storageKey?: string,
   nowMs: number = Date.now(),
 ): Promise<string> {
+  // The subject joins its parts with ":", so both must be validated before signing.
+  if (!isValidExerciseMediaId(mediaId)) {
+    throw new Error("Invalid exercise media id.");
+  }
+  if (storageKey !== undefined && !isValidExerciseMediaKey(storageKey)) {
+    throw new Error("Invalid exercise media storage key.");
+  }
   const exp = (Math.floor(nowMs / 1000 / DAY_SECONDS) + 2) * DAY_SECONDS;
   const sig = await signFileAccessToken({
     mediaAssetId: tokenSubject(mediaId, storageKey),
@@ -85,6 +113,14 @@ libraryMediaRoutes.get(
     const exp = c.req.query("exp");
     const sig = c.req.query("sig");
     const signedKey = c.req.query("k");
+
+    // Invalid shapes never reach verification, the edge cache, D1 or R2.
+    if (
+      !isValidExerciseMediaId(mediaId) ||
+      (signedKey !== undefined && !isValidExerciseMediaKey(signedKey))
+    ) {
+      return fail(c, 404, "LIBRARY_MEDIA_NOT_FOUND", "Drawing not found.");
+    }
 
     let authorized = false;
     if (exp && sig) {
