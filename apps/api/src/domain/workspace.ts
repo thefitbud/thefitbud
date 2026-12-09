@@ -19,6 +19,7 @@ import {
 import {
   activeExceptionSummarySchema,
   clientWorkspaceSchema,
+  NUTRIENT_SCALE,
   subscriptionSchema,
   workspaceActivityItemSchema,
   type WorkspaceActivityItem,
@@ -36,6 +37,7 @@ import {
   deriveMealAssignmentStatus,
   deriveRenewalState,
   deriveWorkoutAssignmentStatus,
+  dayMacrosFromScaledItems,
   formatCivilDate,
   formatLocalDate,
 } from "@fitbud/core";
@@ -80,7 +82,9 @@ import {
   mapMediaAsset,
   mapPlan,
   mapPlanVersion,
+  mapMealCompliance,
   mapProgressEntry,
+  parseMealPrescriptionJson,
 } from "./mappers";
 
 const RECENT_ACTIVITY_LIMIT = 5;
@@ -245,7 +249,38 @@ function mealActivityItem(
     localDate: assignment.localDate,
     title: assignment.mealName,
     planVersionId: compliance?.planVersionId ?? assignment.planVersionId,
+    compliance: compliance ? mealRowCompliance(compliance) : null,
+    plannedEnergyKcal: plannedEnergyKcal(assignment.mealPrescriptionJson),
   });
+}
+
+/** Only what the Activity meal row renders (TWL-10a); no plan-version or user ids. */
+function mealRowCompliance(row: typeof mealCompliance.$inferSelect) {
+  const full = mapMealCompliance(row);
+  return {
+    id: full.id,
+    outcome: full.outcome,
+    notes: full.notes,
+    deviationKind: full.deviationKind,
+    mediaAssetId: full.mediaAssetId,
+    loggedItems: full.loggedItems,
+    loggedTotals: full.loggedTotals,
+    lastEditedByRole: full.lastEditedByRole,
+  };
+}
+
+/** Same rule as the web row's planned kcal: calculated snapshots, else legacy `calories`. */
+function plannedEnergyKcal(prescriptionJson: string): number {
+  const items = parseMealPrescriptionJson(prescriptionJson).items;
+  return dayMacrosFromScaledItems(
+    items.map((row) => {
+      if ("calculated" in row && row.calculated) return row.calculated;
+      if ("calories" in row && typeof row.calories === "number") {
+        return { energyKcalScaled: row.calories * NUTRIENT_SCALE };
+      }
+      return null;
+    }),
+  ).kcal;
 }
 
 function checkinActivityItem(

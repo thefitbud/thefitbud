@@ -9,6 +9,7 @@ wave: 2
 files_owned:
   - apps/api/src/routes/workspaces.ts (the activity list handler only) and its tests
   - packages/contracts/src/workspace.ts (`workspaceActivityItemSchema` meal variant: optional fields only)
+  - apps/api/src/domain/workspace.ts (`mealActivityItem` only; approved by FitBud UI, 9 Dec 2026: the overview's `recentActivity` shares it)
   - docs/qa/TWL-10a/**
 frames: []
 model: sonnet
@@ -26,7 +27,7 @@ Written against the audit at `2268c774` (`main` is now `8eb7de22`); re-check eac
 - Activity meal items carry only ids; the web calls `GET /meals/assignments/:id` per row.
 
 ## Acceptance criteria
-- [ ] Meal activity items include the meal name and compliance state the row displays, from batched queries (no per-item query).
+- [ ] Meal activity items include the meal name (`title`) and what the row displays, from batched queries (no per-item query): optional `compliance` (`id`, `outcome`, `notes`, `deviationKind`, `mediaAssetId`, `loggedItems`, `loggedTotals`, `lastEditedByRole`; null when nothing logged) and `plannedEnergyKcal`.
 - [ ] Optional and additive; contract tests pass; ownership unchanged.
 - [ ] `pnpm lint`, `pnpm typecheck` and `pnpm test` pass.
 
