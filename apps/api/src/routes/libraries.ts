@@ -44,7 +44,7 @@ import {
 } from "../domain/library-fts.js";
 import { createId, nowIso } from "../lib/crypto";
 import { buildPage, decodeCursor } from "../lib/cursor";
-import { signedExerciseMediaPath } from "./library-media";
+import { isValidExerciseMediaKey, signedExerciseMediaPath } from "./library-media";
 import { fail, ok } from "../lib/envelope";
 import {
   optionalAuthMiddleware,
@@ -133,7 +133,12 @@ async function mediaByExerciseId(
       asc(exerciseLibraryMedia.id),
     );
   for (const row of rows) {
-    const url = await signedExerciseMediaPath(env, row.id, row.storageKey);
+    // A stored key outside the expected shape is never signed; the id-only URL still works.
+    const url = await signedExerciseMediaPath(
+      env,
+      row.id,
+      isValidExerciseMediaKey(row.storageKey) ? row.storageKey : undefined,
+    );
     const current = grouped.get(row.exerciseId) ?? {
       media: [],
       thumbnailMediaId: null,
