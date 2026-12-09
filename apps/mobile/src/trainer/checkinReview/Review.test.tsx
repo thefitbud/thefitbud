@@ -4,7 +4,7 @@
  * read-only. DOM-shaped harness: proves copy and states, not layout; the
  * visual check is the authority there.
  */
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   checkinFormVersionSchema,
   checkinReviewContextSchema,
@@ -147,6 +147,8 @@ const reportError = vi.fn();
 vi.mock("../../lib/reportError", () => ({ reportError: (...args: unknown[]) => reportError(...args) }));
 
 const { CheckinReviewScreen } = await import("../CheckinReviewScreen");
+const { clearTrainerCache, setTrainerCacheOwner, trainerCacheEpoch, writeClientMeta } =
+  await import("../cache");
 
 describe("saved review helpers", () => {
   it("formats the saved time like the frame", () => {
@@ -268,6 +270,40 @@ describe("CheckinReviewScreen", () => {
  * an unsubmitted draft with no answers. Fixtures below use the demo seed's
  * pinned form (rahul.coach-cf2) and its answer shape.
  */
+describe("CheckinReviewScreen load", () => {
+  afterEach(() => {
+    clearTrainerCache();
+    setTrainerCacheOwner(null);
+  });
+  const open = () =>
+    render(<CheckinReviewScreen checkinId={CHECKIN} relationshipId={REL} onBack={vi.fn()} onOpenClient={vi.fn()} />);
+
+  it("fetches the review context once when the name settles late", async () => {
+    clearTrainerCache();
+    api.getCheckinReviewContext.mockClear();
+    api.getCheckinReviewContext.mockImplementation(async () => context(false));
+    open();
+    expect(await screen.findByText("Mark reviewed")).toBeTruthy();
+    expect(screen.getAllByText("Rohan Mehta").length).toBeGreaterThan(0);
+    expect(api.getCheckinReviewContext).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers Try again after a failed load even with a cached name", async () => {
+    clearTrainerCache();
+    setTrainerCacheOwner("a00ed048-8bac-4010-b641-dd888c8a8730");
+    writeClientMeta(REL, { name: "Rohan Mehta", goalShort: "Fat loss", startedAt: "2026-09-20T00:00:00.000Z", status: "coaching_ready" }, trainerCacheEpoch());
+    api.getCheckinReviewContext.mockClear();
+    api.getCheckinReviewContext.mockRejectedValueOnce(new Error("boom"));
+    api.getCheckinReviewContext.mockImplementation(async () => context(false));
+    open();
+    expect(await screen.findByText("Try again")).toBeTruthy();
+    expect(screen.getAllByText("Rohan Mehta").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByText("Try again"));
+    expect(await screen.findByText("Mark reviewed")).toBeTruthy();
+    expect(api.getCheckinReviewContext).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe("CheckinReviewScreen on the demo seed's form", () => {
   const SEED_FORM_ID = "9eda0f4d-0fdc-4602-9a08-901227d9d149";
   const seedForm = checkinFormVersionSchema.parse({
