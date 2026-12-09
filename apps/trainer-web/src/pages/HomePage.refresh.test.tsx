@@ -437,4 +437,26 @@ describe("HomePage section refresh (Z7-1)", () => {
       }
     }
   });
+
+  it("paints attention while a 6s re-engagement call is still pending", async () => {
+    api.getReengagementCandidates.mockReturnValue(new Promise(() => undefined));
+    await renderHome();
+    expect(screen.getByText("Rohan Mehta")).toBeTruthy();
+    expect(screen.getByLabelText("Loading re-engagement")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "All clear" })).toBeNull();
+  });
+
+  it("shows a failed section's own Try again without a page error", async () => {
+    api.listTrainerCheckinInbox.mockRejectedValueOnce(new Error("offline"));
+    await renderHome();
+    expect(screen.getByText("Rohan Mehta")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toContain(
+      "Couldn't load check-ins",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(api.listTrainerCheckinInbox.mock.calls.length).toBe(2);
+  });
 });

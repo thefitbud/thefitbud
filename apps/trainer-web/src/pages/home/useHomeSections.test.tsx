@@ -221,3 +221,60 @@ describe("useHomeSections optimistic updates", () => {
     expect(result.current.counts.reviewed).toBe(0);
   });
 });
+
+describe("useHomeSections per-section loading (TWL-1)", () => {
+  beforeEach(() => {
+    api.getAttentionGroups.mockResolvedValue({ groups: [attentionGroup()] });
+    api.listCoachAsks.mockResolvedValue({ items: [ask(ASK_A)] });
+    api.getReengagementCandidates.mockResolvedValue({ items: [] });
+    api.getActivityFeed.mockResolvedValue({ events: [] });
+    api.listSubscriptionAttention.mockResolvedValue({ items: [] });
+    api.listTrainerCheckinInbox.mockResolvedValue({ items: [] });
+    api.listClients.mockResolvedValue({ items: [] });
+    api.listInvitations.mockResolvedValue({ items: [] });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it("does not hold finished sections while a slow section is still loading", async () => {
+    let releaseReengage: (v: { items: [] }) => void = () => undefined;
+    api.getReengagementCandidates.mockReturnValue(
+      new Promise((resolve) => {
+        releaseReengage = resolve;
+      }),
+    );
+    const { result } = renderHook(() =>
+      useHomeSections({ timeZone: "Asia/Kolkata" }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.counts.attention).toBe(1);
+    expect(result.current.sectionLoading.asks).toBe(false);
+    expect(result.current.sectionLoading.reengage).toBe(true);
+
+    await act(async () => {
+      releaseReengage({ items: [] });
+    });
+    await waitFor(() =>
+      expect(result.current.sectionLoading.reengage).toBe(false),
+    );
+  });
+
+  it("shows a failing section's own error and never a page error", async () => {
+    api.listTrainerCheckinInbox.mockRejectedValue(new Error("boom"));
+    api.getAttentionGroups.mockRejectedValue(new Error("boom"));
+    const { result } = renderHook(() =>
+      useHomeSections({ timeZone: "Asia/Kolkata" }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() =>
+      expect(result.current.sectionLoading.checkins).toBe(false),
+    );
+    expect(result.current.error).toBeNull();
+    expect(result.current.sectionErrors.checkins).toBeTruthy();
+    expect(result.current.sectionErrors.attention).toBeTruthy();
+    expect(result.current.coachAsks).toHaveLength(1);
+  });
+});
