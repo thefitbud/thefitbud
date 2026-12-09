@@ -108,7 +108,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 40 | [TWF2-4a](TWF-2/TWF2-4.md) | Buttons audit: header, Overview, Clients | M | sonnet | Nice | P7, P21, P23, P24 | see the split table | Polish; nothing is broken. | done (#691) |
 | 41 | [TWF2-4b](TWF-2/TWF2-4.md) | Buttons audit: Plan and Activity | M | sonnet | Nice | P40 | see the split table | Polish. | done (#692) |
 | 42 | [TWL-10a](TW-LAT/TWL-10a.md) | API: activity items carry meal name and compliance | S | sonnet | Nice | — | API `workspaces.ts`, contracts `workspace.ts` | Activity N+1. | done (#697) |
-| 43 | [TWL-10b](TW-LAT/TWL-10b.md) | Activity meal rows use embedded data | S | sonnet | Nice | P7, P42 | `ClientActivityPage` | Completes P42. | todo |
+| 43 | [TWL-10b](TW-LAT/TWL-10b.md) | Activity meal rows use embedded data | S | sonnet | Nice | P7, P42 | `ClientActivityPage` | Completes P42. | done (#698) |
 | 44 | [TWL-16](TW-LAT/TWL-16.md) | Route-level code splitting | S | sonnet | Nice | — | `App.tsx`, `vite.config.ts` | Affects cold load only. | done (#694): entry target relaxed to 550 kB raw (Firoz/FitBud UI, 9 Dec 2026), keeps D-TWLAT-10 eager tabs; entry is 539 kB, no more splitting |
 
 ## Parked / post-MVP (do not start)
