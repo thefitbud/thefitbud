@@ -96,7 +96,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 34 | [MFX-1](MFX-1/MFX-1.md) | Dark mode follows the system on iOS; listed screens opt in | M | sonnet | Needed | P8 | `app.json`, the 5 screens named in the scope cap | Every dark-mode tester sees it. Later than the bugs because nothing breaks in light mode. | done (#684) |
 | 35 | [MFX-6b](MFX-1/MFX-6.md) | Check-in review: one primary; wizard steps grouped right | S–M | sonnet | Needed | P10 | `CheckinScreen.tsx` | UX clean-up after the trust fix in P10. | done (#685) |
 | 36 | [MFX-6c](MFX-1/MFX-6.md) | Photo tiles: real photo if an upload path exists, else an honest "Noted" control | S | sonnet | Needed | P35 | `CheckinScreen.tsx` | A fake photo button misleads; the honest version is cheap. | done (#686) |
-| 37 | [MFX-9b](MFX-1/MFX-9.md) | Next / previous between a client's open items | S–M | sonnet | Nice | P29 | `ExceptionReviewScreen`, `reviewSheetNav` | Firoz's suggestion, not a bug. | todo |
+| 37 | [MFX-9b](MFX-1/MFX-9.md) | Next / previous between a client's open items | S–M | sonnet | Nice | P29 | `ExceptionReviewScreen`, `reviewSheetNav` | Firoz's suggestion, not a bug. | done (#687) |
 
 **MVP cut line.** Everything above is planned for the January launch. Below runs only if usage allows after Wave 5 and the full device pass.
 

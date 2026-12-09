@@ -15,6 +15,7 @@ import { exceptionWeekModel } from "./sheets/exceptionWeek";
 
 const api = {
   getException: vi.fn(),
+  getAttentionGroups: vi.fn(),
   getClientWorkspace: vi.fn(),
   getWorkoutAssignment: vi.fn(),
   getMealAssignment: vi.fn(),
@@ -136,6 +137,83 @@ describe("ExceptionReviewScreen states", () => {
     await waitFor(() => expect(api.getException).toHaveBeenCalled());
     await screen.findByLabelText("Loading exception");
     expect(screen.queryByText("?")).toBeNull();
+  });
+
+  describe("MFX-9b: next / previous between the client's open items", () => {
+    const ID2 = "44444444-4444-4444-8444-444444444444";
+    const groups = (ids: Array<[string, string, number]>) => ({
+      groups: [
+        {
+          relationshipId: REL,
+          items: ids.map(([id, severity, ageMinutes]) => ({
+            id,
+            status: "active",
+            severity,
+            ageMinutes,
+          })),
+        },
+      ],
+    });
+    beforeEach(() => {
+      api.getClientWorkspace.mockResolvedValue(workspace(null));
+      api.getException.mockImplementation(async (id: string) =>
+        id === ID2
+          ? exception({ id: ID2, type: "missed_meal", summary: "Lunch missed." })
+          : exception(),
+      );
+    });
+
+    it("steps through the open items in Attention order, then back", async () => {
+      // ID2 is critical and ID attention, so ID2 comes first.
+      api.getAttentionGroups.mockResolvedValue(
+        groups([
+          [ID, "attention", 10],
+          [ID2, "critical", 5],
+        ]),
+      );
+      renderScreen(vi.fn(), vi.fn(), "Kavya Nair");
+      await screen.findByText("2 of 2");
+      expect(api.getException).toHaveBeenLastCalledWith(ID);
+      fireEvent.click(button("Previous item"));
+      await screen.findByText("1 of 2");
+      await waitFor(() => expect(api.getException).toHaveBeenLastCalledWith(ID2));
+      fireEvent.click(button("Next item"));
+      await screen.findByText("2 of 2");
+      await waitFor(() => expect(api.getException).toHaveBeenLastCalledWith(ID));
+    });
+
+    it("is hidden with a single open item, and without the list", async () => {
+      api.getAttentionGroups.mockResolvedValue(groups([[ID, "critical", 5]]));
+      renderScreen(vi.fn(), vi.fn(), "Kavya Nair");
+      await screen.findByText("Kavya Nair");
+      await waitFor(() => expect(api.getAttentionGroups).toHaveBeenCalled());
+      expect(screen.queryByRole("button", { name: "Next item" })).toBeNull();
+    });
+
+    it("Next still works after noting; navigation never acknowledges or resolves", async () => {
+      api.getAttentionGroups.mockResolvedValue(
+        groups([
+          [ID, "critical", 10],
+          [ID2, "critical", 5],
+        ]),
+      );
+      renderScreen(vi.fn(), vi.fn(), "Kavya Nair");
+      await screen.findByText("1 of 2");
+      expect(api.getException).toHaveBeenLastCalledWith(ID);
+      api.acknowledgeException.mockResolvedValue({});
+      api.getException.mockImplementation(async (id: string) =>
+        id === ID2
+          ? exception({ id: ID2 })
+          : exception({ status: "acknowledged", acknowledgedAt: "2026-10-20T04:22:00.000Z" }),
+      );
+      fireEvent.click(button("Noted, keep open"));
+      await screen.findByText(/^Noted by you at .* · still open$/);
+      expect(api.acknowledgeException).toHaveBeenCalledTimes(1);
+      fireEvent.click(button("Next item"));
+      await screen.findByText("2 of 2");
+      expect(api.acknowledgeException).toHaveBeenCalledTimes(1);
+      expect(api.resolveException).not.toHaveBeenCalled();
+    });
   });
 
   it("TM-04g: a 404 shows the not-found state with Back to Attention and nothing live", async () => {
