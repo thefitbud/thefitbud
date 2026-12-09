@@ -104,7 +104,16 @@ export function outcomeCopy(
 function sectionForField(field: CheckinFieldDefinition): string {
   if (field.type === "measurement") return "Measurements";
   if (field.type === "photo_intent") return "Photos";
-  if (field.type === "scale_1_5") return "How was your week";
+  // Ratings and wellbeing (D-MFX1-13), plus the quick choice questions.
+  if (
+    field.type === "scale_1_5" ||
+    field.id === "wellbeing" ||
+    field.type === "single_choice" ||
+    field.type === "multiple_choice" ||
+    field.type === "yes_no"
+  ) {
+    return "How was your week";
+  }
   return "Reflection";
 }
 
@@ -743,14 +752,19 @@ function CheckinScreenInner({
     () => checkinAnswerEntries(fields, answersToPayload(fields, values)),
     [fields, values],
   );
+  // A wizard step with no fields is skipped (D-MFX1-13).
+  const activeSteps = useMemo(() => {
+    const titles = new Set(sections.map((section) => section.title));
+    const filled = WIZARD_STEPS.filter((wizard) =>
+      wizard.sectionTitles.some((title) => titles.has(title)),
+    );
+    return filled.length > 0 ? filled : [WIZARD_STEPS[0]];
+  }, [sections]);
+  const currentStep = activeSteps[Math.min(wizardStep, activeSteps.length - 1)]!;
   const visibleSections = useMemo(() => {
-    const allowed = new Set(
-      WIZARD_STEPS[wizardStep]?.sectionTitles ?? WIZARD_STEPS[0].sectionTitles,
-    );
-    return sections.filter((section) =>
-      (allowed as Set<string>).has(section.title),
-    );
-  }, [sections, wizardStep]);
+    const allowed = new Set<string>(currentStep.sectionTitles);
+    return sections.filter((section) => allowed.has(section.title));
+  }, [sections, currentStep]);
 
   const saveDraft = useCallback(async () => {
     if (!form || !canEditCheckin(checkin.status)) return;
@@ -1176,12 +1190,24 @@ function CheckinScreenInner({
             void submit();
           }}
         />
-        <PrimaryButton
-          label="Back"
-          variant="secondary"
-          onPress={() => setStep("form")}
-        />
-        <PrimaryButton label="Cancel" variant="ghost" onPress={onDone} />
+        <View style={styles.reviewQuiet}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            onPress={() => setStep("form")}
+            style={styles.quietBtn}
+          >
+            <Text style={styles.quietLabel}>Back</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cancel"
+            onPress={onDone}
+            style={styles.quietBtn}
+          >
+            <Text style={styles.quietLabel}>Cancel</Text>
+          </Pressable>
+        </View>
       </Screen>
     );
   }
@@ -1210,10 +1236,10 @@ function CheckinScreenInner({
           !form ||
           acting ||
           !canEditCheckin(checkin.status) ||
-          (wizardStep === 0 && measurementsInvalid)
+          ((currentStep.sectionTitles as readonly string[]).includes("Measurements") && measurementsInvalid)
         }
         onPress={() => {
-          if (wizardStep < WIZARD_STEPS.length - 1) {
+          if (wizardStep < activeSteps.length - 1) {
             setWizardStep((index) => index + 1);
           } else {
             setStep("review");
@@ -1247,7 +1273,7 @@ function CheckinScreenInner({
       </View>
 
       <View style={styles.steps3}>
-        {WIZARD_STEPS.map((_, index) => (
+        {activeSteps.map((_, index) => (
           <View
             key={`wizard-seg-${index}`}
             style={[
@@ -1259,9 +1285,9 @@ function CheckinScreenInner({
       </View>
       <View style={styles.stepl}>
         <Text style={styles.steplMain}>
-          <Text style={styles.steplBold}>{WIZARD_STEPS[wizardStep]?.label}</Text>
+          <Text style={styles.steplBold}>{currentStep.label}</Text>
           {" · step "}
-          {wizardStep + 1} of {WIZARD_STEPS.length}
+          {wizardStep + 1} of {activeSteps.length}
         </Text>
         <Text style={styles.steplDue}>{dueLabel}</Text>
       </View>
@@ -1352,14 +1378,16 @@ function CheckinScreenInner({
         }
         return (
           <View key={section.title} style={styles.section}>
-            <View style={styles.sh}>
-              <Text style={styles.sectionTitle} accessibilityRole="header">
-                {section.title}
-                {isPhotos ? (
-                  <Text style={styles.sectionCnt}> optional</Text>
-                ) : null}
-              </Text>
-            </View>
+            {section.title === currentStep.label ? null : (
+              <View style={styles.sh}>
+                <Text style={styles.sectionTitle} accessibilityRole="header">
+                  {section.title}
+                  {isPhotos ? (
+                    <Text style={styles.sectionCnt}> optional</Text>
+                  ) : null}
+                </Text>
+              </View>
+            )}
             <View style={isPhotos ? styles.cardPad : null}>
               {isPhotos ? (
                 <View style={styles.ph3}>
@@ -1780,6 +1808,24 @@ const useStyles = createThemedStyles((t) => ({
     paddingLeft: 2,
   },
   closeLabel: {
+    color: t.colors.coachInk,
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  reviewQuiet: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: spacing.xs,
+  },
+  quietBtn: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 44,
+    minWidth: 44,
+    paddingHorizontal: spacing.sm,
+  },
+  quietLabel: {
     color: t.colors.coachInk,
     fontSize: 16,
     fontWeight: "600",
