@@ -33,7 +33,7 @@ class WorkoutSetNotificationTest {
 
     @Test
     fun postsOnTheLiveWorkoutChannelNotTheReminders() {
-        assertEquals("workout_live", WorkoutSetNotification.CHANNEL_ID)
+        assertEquals("workout_live_v2", WorkoutSetNotification.CHANNEL_ID)
         assertEquals("Live workout", WorkoutSetNotification.CHANNEL_NAME)
         assertFalse(WorkoutSetNotification.CHANNEL_ID == "workout")
     }

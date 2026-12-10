@@ -19,7 +19,7 @@ export const ANDROID_CHANNEL_ID_BY_GROUP: Readonly<Record<PushGroupId, string>> 
   clients: "clients_v2",
 };
 
-/** Channel ids from before Z14-6 (IMPORTANCE_DEFAULT); deleted once. `workout_live` is never touched. */
+/** Channel ids from before Z14-6 (IMPORTANCE_DEFAULT); deleted once. The native `workout_live_v2` channel and its own `workout_live` predecessor are created and deleted in WorkoutSetNotification.kt (DPF-5), never here. */
 export const LEGACY_ANDROID_CHANNEL_IDS = [
   "workout",
   "meal",

@@ -50,6 +50,7 @@ describe("Android channels (Z12-47, Z14-6)", () => {
       ["account", "checkin", "clients", "coach", "meal", "plan", "workout"].sort(),
     );
     expect(deleted).not.toContain("workout_live");
+    expect(deleted).not.toContain("workout_live_v2");
     expect(deleted).not.toContain("summary");
   });
 });
