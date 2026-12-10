@@ -189,6 +189,17 @@ async function outbox() {
   return syncEngine.store.listOutbox();
 }
 
+/** D-DPF-1: logged cards start closed; open one the way a trainee does. */
+async function openCard(name: string) {
+  const toggle = await screen.findByRole("button", { name: `${name}, logged` });
+  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+}
+
+async function openSheet(name: string) {
+  await openCard(name);
+  fireEvent.click(await screen.findByRole("button", { name: `See what you logged for ${name}` }));
+}
+
 function goOffline(offline: boolean) {
   Object.defineProperty(window.navigator, "onLine", { configurable: true, value: !offline });
   act(() => {
@@ -208,9 +219,10 @@ beforeEach(async () => {
 });
 
 describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
-  it("shows Add photo, Edit and the server's window on the just-logged card (TR-07m4)", async () => {
+  it("shows Add photo, Edit and the server's window on an open logged card (TR-07m4, D-DPF-1)", async () => {
     server.items = [meal()];
     renderDiet();
+    await openCard("Lunch");
     expect(await screen.findByRole("button", { name: "Edit" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add photo" })).toBeTruthy();
     expect(screen.getByText(/^Editable until tomorrow, /)).toBeTruthy();
@@ -222,11 +234,13 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
     await waitFor(() => expect(screen.getByText("1 of 1 logged")).toBeTruthy());
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add photo" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Lunch, logged" }));
-    expect(await screen.findByText("Logged entries can be changed for 24 hours.")).toBeTruthy();
+    await openSheet("Lunch");
+    expect(await screen.findByTestId("logged-meal-locked")).toBeTruthy();
+    // The open card says the same inline (D-DPF-1).
+    expect(screen.getByTestId("meal-lock-actions")).toBeTruthy();
     expect(screen.queryByTestId("logged-meal-edit")).toBeNull();
     expect(screen.queryByTestId("logged-meal-remove")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Ask Rahul to fix it" }));
+    fireEvent.click(screen.getByTestId("logged-meal-ask-coach"));
     await waitFor(() =>
       expect(overlayCalls.opened).toEqual([
         expect.objectContaining({ screen: "ask_coach", itemType: "meal_assignment", itemId: MEAL_ID }),
@@ -237,6 +251,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
   it("Edit goes away on an open screen when the server's window passes", async () => {
     server.items = [meal({ editableUntil: new Date(Date.now() + 1_200).toISOString() })];
     renderDiet();
+    await openCard("Lunch");
     expect(await screen.findByRole("button", { name: "Edit" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("button", { name: "Edit" })).toBeNull(), {
       timeout: 4000,
@@ -246,7 +261,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
   it("the logged sheet hides Remove when the meal can no longer be logged (canRemove false)", async () => {
     server.items = [meal({ canRemove: false })];
     renderDiet();
-    fireEvent.click(await screen.findByRole("button", { name: "Lunch, logged" }));
+    await openSheet("Lunch");
     expect(await screen.findByTestId("logged-meal-edit")).toBeTruthy();
     expect(screen.getByTestId("logged-meal-add-photo")).toBeTruthy();
     expect(screen.queryByTestId("logged-meal-remove")).toBeNull();
@@ -258,6 +273,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
   it("an as-planned entry opens Change this log; Ate out saves as an edit with the entry's version", async () => {
     server.items = [meal()];
     renderDiet();
+    await openCard("Lunch");
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(await screen.findByText("Change this log")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Changed the portion" })).toBeTruthy();
@@ -285,6 +301,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
   it("hides Add photo while an edit of the entry is queued (the attach would bump its version)", async () => {
     server.items = [meal()];
     renderDiet();
+    await openCard("Lunch");
     expect(await screen.findByRole("button", { name: "Add photo" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     fireEvent.click(screen.getByRole("button", { name: "Ate out" }));
@@ -293,7 +310,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
     await waitFor(async () => expect((await outbox()).length).toBe(1));
     await screen.findByText("Lunch updated · Rahul sees the change");
     expect(screen.queryByRole("button", { name: "Add photo" })).toBeNull();
-    fireEvent.click(await screen.findByRole("button", { name: "Lunch, logged" }));
+    await openSheet("Lunch");
     await screen.findByTestId("logged-meal-editable");
     expect(screen.queryByTestId("logged-meal-add-photo")).toBeNull();
   });
@@ -301,6 +318,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
   it("an ate-out entry opens Edit ate out prefilled, with Was N kcal and Remove this log (TR-07n5)", async () => {
     server.items = [meal({ outcome: "modified", deviationKind: "restaurant", kcal: 1120 })];
     renderDiet();
+    await openCard("Lunch");
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(await screen.findByText("Edit ate out")).toBeTruthy();
     expect((screen.getByTestId("ate-out-kcal") as HTMLInputElement).value).toBe("1,120");
@@ -314,6 +332,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
     server.items = [meal({ outcome: "modified", deviationKind: "restaurant", kcal: 500 })];
     renderDiet();
     for (const kcal of ["600", "700"]) {
+      await openCard("Lunch");
       fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
       fireEvent.change(await screen.findByTestId("ate-out-kcal"), { target: { value: kcal } });
       fireEvent.click(screen.getByTestId("ate-out-save"));
@@ -329,6 +348,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
   it("the edit screen says the change saves on the phone while offline (TR-07n8)", async () => {
     server.items = [meal({ outcome: "modified", deviationKind: "restaurant" })];
     renderDiet();
+    await openCard("Lunch");
     const edit = await screen.findByRole("button", { name: "Edit" });
     goOffline(true);
     fireEvent.click(edit);
@@ -342,7 +362,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
   it("Remove asks first (TR-07n3), then the meal goes back to not logged", async () => {
     server.items = [meal()];
     renderDiet();
-    fireEvent.click(await screen.findByRole("button", { name: "Lunch, logged" }));
+    await openSheet("Lunch");
     fireEvent.click(await screen.findByTestId("logged-meal-remove"));
     expect(await screen.findByText("Remove the lunch log?")).toBeTruthy();
     expect(
@@ -353,7 +373,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
     fireEvent.click(screen.getByTestId("remove-log-confirm-keep"));
     expect(await outbox()).toHaveLength(0);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Lunch, logged" }));
+    await openSheet("Lunch");
     fireEvent.click(await screen.findByTestId("logged-meal-remove"));
     fireEvent.click(await screen.findByTestId("remove-log-confirm-yes"));
     await waitFor(async () => expect((await outbox()).length).toBe(1));
@@ -366,6 +386,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
   it("a refused edit reverts to the server's version", async () => {
     server.items = [meal()];
     renderDiet();
+    await openCard("Lunch");
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     fireEvent.click(await screen.findByRole("button", { name: "Ate out" }));
     fireEvent.change(await screen.findByTestId("ate-out-kcal"), { target: { value: "900" } });
@@ -390,7 +411,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
     it("opening the earlier meal shows Edit and Add photo, and Edit opens the editor", async () => {
       twoMeals();
       renderDiet();
-      fireEvent.click(await screen.findByRole("button", { name: "Breakfast, logged" }));
+      await openSheet("Breakfast");
       expect(await screen.findByTestId("logged-meal-add-photo")).toBeTruthy();
       fireEvent.click(await screen.findByTestId("logged-meal-edit"));
       expect(await screen.findByText("Change this log")).toBeTruthy();
@@ -402,7 +423,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
       try {
         twoMeals();
         renderDiet();
-        fireEvent.click(await screen.findByRole("button", { name: "Breakfast, logged" }));
+        await openSheet("Breakfast");
         fireEvent.click(await screen.findByTestId("logged-meal-edit"));
         expect(await screen.findByText("Change this log", undefined, { timeout: 3000 })).toBeTruthy();
       } finally {
@@ -410,20 +431,95 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
       }
     });
 
-    it("the just-logged meal shows inline actions; after leaving and returning nothing is expanded", async () => {
+    it("a logged card opens inline on tap and every logged meal has its own Edit (D-DPF-1)", async () => {
       twoMeals();
       const view = renderDiet();
-      expect(await screen.findByTestId("meal-edit-actions")).toBeTruthy();
-      fireEvent.click(screen.getByRole("button", { name: "Breakfast, logged" }));
-      expect(await screen.findByTestId("logged-meal-edit")).toBeTruthy();
-      view.rerender(dietEl(false));
-      await waitFor(() => expect(screen.queryByTestId("logged-meal-edit")).toBeNull());
-      view.rerender(dietEl(true));
       await waitFor(() => expect(screen.getByText("2 of 2 logged")).toBeTruthy());
       expect(screen.queryByTestId("meal-edit-actions")).toBeNull();
-      expect(screen.queryByTestId("logged-meal-edit")).toBeNull();
-      fireEvent.click(screen.getByRole("button", { name: "Lunch, logged" }));
-      expect(await screen.findByTestId("logged-meal-edit")).toBeTruthy();
+      await openCard("Breakfast");
+      await openCard("Lunch");
+      expect(await screen.findAllByRole("button", { name: "Edit" })).toHaveLength(2);
+      expect(screen.getByRole("button", { name: "Breakfast, logged" }).getAttribute("aria-expanded")).toBe("true");
+      // Open or closed is kept while Diet stays mounted, even when it is not on screen.
+      view.rerender(dietEl(false));
+      view.rerender(dietEl(true));
+      expect(await screen.findAllByRole("button", { name: "Edit" })).toHaveLength(2);
+      fireEvent.click(screen.getByRole("button", { name: "Breakfast, logged" }));
+      await waitFor(() => expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1));
     });
+  });
+});
+
+const FOUR = [
+  ["c1111111-1111-4111-8111-111111111111", "d1111111-1111-4111-8111-111111111111", "Breakfast", 4 * 3_600_000],
+  ["c2222222-2222-4222-8222-222222222222", "d2222222-2222-4222-8222-222222222222", "Lunch", 3 * 3_600_000],
+  ["c3333333-3333-4333-8333-333333333333", "d3333333-3333-4333-8333-333333333333", "Snack", 2 * 3_600_000],
+  ["c4444444-4444-4444-8444-444444444444", "d4444444-4444-4444-8444-444444444444", "Dinner", 60_000],
+] as const;
+
+function fourMeals(count: number, override: Record<string, Opts> = {}) {
+  server.items = FOUR.slice(0, count).map(([id, entryId, name, loggedAgoMs]) =>
+    meal({ id, entryId, name, loggedAgoMs, ...override[name] }),
+  );
+}
+
+describe("DPF-3 every logged meal stays editable; each card opens and closes (D-DPF-1)", () => {
+  // Diagnosis of "earlier meals can't be edited": each candidate cause is a
+  // per-entry server state, so it can only hide Edit on that entry. None of
+  // them hides Edit on earlier meals because a later one exists.
+  it.each([1, 2, 3, 4])("with %i meals logged, every editable meal offers Edit once opened", async (count) => {
+    fourMeals(count);
+    renderDiet();
+    await waitFor(() => expect(screen.getByText(`${count} of ${count} logged`)).toBeTruthy());
+    for (const [, , name] of FOUR.slice(0, count)) await openCard(name);
+    expect(await screen.findAllByRole("button", { name: "Edit" })).toHaveLength(count);
+    expect(screen.getAllByText(/^Editable until /)).toHaveLength(count);
+  });
+
+  it("cause 2: a coach-logged earlier entry (no window) is locked on its own card only", async () => {
+    fourMeals(3, { Breakfast: { editableUntil: null } });
+    renderDiet();
+    await waitFor(() => expect(screen.getByText("3 of 3 logged")).toBeTruthy());
+    for (const [, , name] of FOUR.slice(0, 3)) await openCard(name);
+    expect(await screen.findAllByRole("button", { name: "Edit" })).toHaveLength(2);
+    expect(screen.getAllByTestId("meal-lock-actions")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Ask Rahul to fix it" })).toBeTruthy();
+  });
+
+  it("a card toggles open and closed, and says so to assistive tech", async () => {
+    fourMeals(2);
+    renderDiet();
+    const toggle = await screen.findByRole("button", { name: "Breakfast, logged" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle.getAttribute("aria-expanded")).toBe("true"));
+    expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
+    fireEvent.click(toggle);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Edit" })).toBeNull());
+  });
+
+  it("the next unlogged meal is open by default, and logging closes it and opens the next", async () => {
+    const at = (name: string, order: number, startMin: number, localTime: string, status: "pending" | "confirmed") => {
+      const base = meal({ id: FOUR[order]![0], entryId: FOUR[order]![1], name });
+      const raw = JSON.parse(JSON.stringify(base)) as Record<string, unknown>;
+      const now = Date.now();
+      raw.windowStartsAt = new Date(now + startMin * 60_000).toISOString();
+      raw.windowEndsAt = new Date(now + (startMin + 30) * 60_000).toISOString();
+      raw.status = status;
+      // The next-up rule reads the planned clock time (D-MFX2-2).
+      (raw.prescription as { localTime: string }).localTime = localTime;
+      if (status === "pending") raw.compliance = null;
+      return mealAssignmentSchema.parse(raw);
+    };
+    server.items = [at("Breakfast", 0, -120, "00:00", "confirmed"), at("Lunch", 1, -10, "00:01", "pending"), at("Dinner", 2, 600, "23:59", "pending")];
+    renderDiet();
+    const lunch = await screen.findByRole("button", { name: "Lunch, planned" });
+    expect(lunch.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Eaten as planned" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Breakfast, logged" }).getAttribute("aria-expanded")).toBe("false");
+    // Closing the open card hides its actions.
+    fireEvent.click(lunch);
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Eaten as planned" })).toBeNull());
   });
 });
