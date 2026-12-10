@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="91.337" timestamp="2026-12-10T17:41:39">
+    <testcase id="F28 Settings, in-person meal log, sign out (Z12-52 meal steps)" name="F28 Settings, in-person meal log, sign out (Z12-52 meal steps)" classname="F28 Settings, in-person meal log, sign out (Z12-52 meal steps)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F28-settings-inperson-signout.yaml" time="91.297" timestamp="2026-12-10T17:41:39" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainer, z12-52"/>
+      </properties>
+      <failure>Assertion is false: "Log meal|Outcome|Modified|Something different" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
