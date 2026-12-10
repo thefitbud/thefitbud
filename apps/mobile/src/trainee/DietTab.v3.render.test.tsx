@@ -233,7 +233,9 @@ describe("Diet day v3 (Z12-42)", () => {
       />,
     );
     await waitFor(() => expect(screen.getByText("2 of 2 logged")).toBeTruthy());
-    expect(screen.getAllByLabelText("Edit")).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Breakfast, logged"));
+    fireEvent.click(screen.getByLabelText("Lunch, logged"));
+    await waitFor(() => expect(screen.getAllByLabelText("Edit")).toHaveLength(1));
     expect(screen.getByText(/^Editable until /)).toBeTruthy();
   });
 
