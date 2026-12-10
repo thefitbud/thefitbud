@@ -38,6 +38,12 @@ import {
   lastValuesByType,
   measureProblem,
 } from "./checkin/MeasureRow";
+import {
+  CheckinPhotoProblem,
+  CheckinPhotoTile,
+  type CheckinPhotoState,
+  type PhotoProblem,
+} from "./checkin/CheckinPhotoTile";
 import { enqueueAndPush } from "../sync/actions";
 import { useSyncEngine } from "../sync/SyncProvider";
 import {
@@ -147,7 +153,7 @@ function sentEntryText(
   field: CheckinFieldDefinition | undefined,
 ): string {
   const { value } = entry;
-  if (entry.type === "photo_intent") return "Photo noted";
+  if (entry.type === "photo_intent") return "Photo added";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   const optionLabel = (id: string) =>
     field && (field.type === "single_choice" || field.type === "multiple_choice")
@@ -259,6 +265,7 @@ function FieldControl({
   lastWeight,
   lastMeasure,
   firstRow,
+  photoTile,
 }: {
   field: CheckinFieldDefinition;
   value: string;
@@ -269,6 +276,14 @@ function FieldControl({
   /** Last stored value of this measurement, e.g. "94 cm · Fri 9 Oct". */
   lastMeasure?: string | null;
   firstRow?: boolean;
+  /** Photos tiles only: the screen's check-in, relationship and picked picture. */
+  photoTile?: {
+    relationshipId: string;
+    checkinId: string;
+    photo: CheckinPhotoState;
+    onPhoto: (photo: CheckinPhotoState) => void;
+    onProblem: (problem: PhotoProblem | null) => void;
+  };
 }) {
   const theme = useTheme();
   const styles = useStyles();
@@ -390,31 +405,15 @@ function FieldControl({
           : field.photoSlot === "back"
             ? "Back"
             : field.label;
-    const noted = value === "noted";
+    if (!photoTile) return null;
     return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${slot} photo: ${noted ? "Noted" : "I'll add a photo"}`}
-        accessibilityState={{ selected: noted }}
-        style={[styles.phTile, noted ? styles.phTileDone : styles.phTileEmpty]}
-        onPress={() => {
-          onChange(noted ? "" : "noted");
-          onBlur();
-        }}
-      >
-        {noted ? (
-          <>
-            <Check size={22} color={theme.colors.done} strokeWidth={3} />
-            <Text style={styles.phTileLabel}>{slot}</Text>
-            <Text style={styles.phTileSub}>Noted</Text>
-          </>
-        ) : (
-          <>
-            <Text style={styles.phTileLabel}>{slot}</Text>
-            <Text style={styles.phTileSub}>I'll add a photo</Text>
-          </>
-        )}
-      </Pressable>
+      <CheckinPhotoTile
+        slot={slot}
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        {...photoTile}
+      />
     );
   }
 
@@ -551,6 +550,9 @@ function CheckinScreenInner({
   >({});
   const [formError, setFormError] = useState<string | null>(null);
   const [formNonce, setFormNonce] = useState(0);
+  // Photos tiles (D-DPF-12): the picked pictures by field id, and a message under the tiles.
+  const [photoPics, setPhotoPics] = useState<Record<string, CheckinPhotoState>>({});
+  const [photoProblem, setPhotoProblem] = useState<PhotoProblem | null>(null);
   const [step, setStep] = useState<Step>(
     checkin.recordStatus === "submitted" || checkin.status === "reviewed"
       ? "done"
@@ -1138,7 +1140,7 @@ function CheckinScreenInner({
                       ? "Yes"
                       : "No"
                     : field.type === "photo_intent"
-                      ? "Photo noted"
+                      ? "Photo added"
                       : field.type === "measurement"
                         ? `${raw} ${
                             field.measurementType === "body_weight_kg"
@@ -1367,6 +1369,7 @@ function CheckinScreenInner({
             )}
             <View style={isPhotos ? styles.cardPad : null}>
               {isPhotos ? (
+                <>
                 <View style={styles.ph3}>
                   {section.fields.map((field) => (
                     <FieldControl
@@ -1377,9 +1380,19 @@ function CheckinScreenInner({
                       onBlur={() => {
                         void saveDraft();
                       }}
+                      photoTile={{
+                        relationshipId: relationship.id,
+                        checkinId: checkin.id,
+                        photo: photoPics[field.id] ?? null,
+                        onPhoto: (photo) =>
+                          setPhotoPics((current) => ({ ...current, [field.id]: photo })),
+                        onProblem: setPhotoProblem,
+                      }}
                     />
                   ))}
                 </View>
+                {photoProblem ? <CheckinPhotoProblem problem={photoProblem} /> : null}
+                </>
               ) : (
                 section.fields.map((field) => (
                   <FieldControl
@@ -2024,40 +2037,6 @@ const useStyles = createThemedStyles((t) => ({
   ph3: {
     flexDirection: "row",
     gap: 10,
-  },
-  phTile: {
-    alignItems: "center",
-    borderRadius: 18,
-    flex: 1,
-    height: 128,
-    justifyContent: "flex-end",
-    overflow: "hidden",
-    paddingBottom: 10,
-  },
-  phTileDone: {
-    backgroundColor: t.colors.brandTint2,
-    gap: 6,
-    justifyContent: "center",
-    paddingBottom: 0,
-  },
-  phTileEmpty: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderStyle: "dashed",
-    borderWidth: 1.5,
-    justifyContent: "center",
-    gap: 6,
-    paddingBottom: 0,
-  },
-  phTileLabel: {
-    color: t.colors.ink,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  phTileSub: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    fontWeight: "500",
   },
   qLabel: {
     color: t.colors.ink,

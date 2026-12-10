@@ -107,7 +107,19 @@ const syncEngine = {
 vi.mock("../sync/SyncProvider", () => ({ useSyncEngine: () => syncEngine }));
 vi.mock("../sync/actions", () => ({ enqueueAndPush: vi.fn(async () => ({})) }));
 
+const photo = vi.hoisted(() => ({ pick: vi.fn(), prepare: vi.fn(), upload: vi.fn() }));
+vi.mock("./mealActions", async () => {
+  const actual = await vi.importActual<Record<string, unknown>>("./mealActions");
+  return {
+    ...actual,
+    pickMealPhoto: photo.pick,
+    prepareMealPhoto: photo.prepare,
+    uploadCheckinPhotoFile: photo.upload,
+  };
+});
+
 const { CheckinScreen } = await import("./CheckinScreen");
+const { MealPhotoError } = await import("./mealActions");
 
 describe("measurement helpers", () => {
   it("keeps digits and one decimal point", () => {
@@ -339,21 +351,74 @@ const photoForm = checkinFormVersionSchema.parse({
   ],
 });
 
-describe("photo tiles (D-MFX1-12, no upload path: honest Noted control)", () => {
+describe("photo tiles (D-DPF-12: a real photo, optional)", () => {
   afterEach(() => {
     api.getCheckinForm.mockImplementation(async () => form);
+    photo.pick.mockReset();
+    photo.prepare.mockReset();
+    photo.upload.mockReset();
   });
 
-  it("offers I'll add a photo, toggles to Noted, and never claims a picture", async () => {
+  const open = async () => {
     api.getCheckinForm.mockImplementation(async () => photoForm);
     render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
-    const tile = await screen.findByRole("button", { name: "Front photo: I'll add a photo" });
-    expect(screen.queryByText("Add photo")).toBeNull();
+    return screen.findByRole("button", { name: "Front photo: Add photo" });
+  };
+
+  it("offers Add photo and a Take photo / Choose from library / Cancel choice", async () => {
+    const tile = await open();
+    expect(screen.queryByText("I'll add a photo")).toBeNull();
     fireEvent.click(tile);
-    const noted = await screen.findByRole("button", { name: "Front photo: Noted" });
-    expect(noted.textContent).toContain("Noted");
-    fireEvent.click(noted);
-    await screen.findByRole("button", { name: "Front photo: I'll add a photo" });
+    await screen.findByRole("button", { name: "Take photo" });
+    screen.getByRole("button", { name: "Choose from library" });
+    screen.getByRole("button", { name: "Cancel" });
+  });
+
+  it("uploads the picked photo to this check-in, then removes it", async () => {
+    photo.pick.mockResolvedValue({ uri: "file:///p.jpg", width: 800, height: 600 });
+    photo.prepare.mockResolvedValue({ uri: "file:///p-small.jpg", bytes: new Uint8Array([1]) });
+    photo.upload.mockResolvedValue("asset-1");
+    fireEvent.click(await open());
+    fireEvent.click(await screen.findByRole("button", { name: "Choose from library" }));
+    await screen.findByRole("button", { name: "Front photo: Added" });
+    expect(photo.pick).toHaveBeenCalledWith("gallery");
+    expect(photo.upload).toHaveBeenCalledWith(
+      api,
+      RELATIONSHIP_ID,
+      checkin.id,
+      expect.any(Uint8Array),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove Front photo" }));
+    await screen.findByRole("button", { name: "Front photo: Add photo" });
+  });
+
+  it("keeps the tile empty when the picker is cancelled", async () => {
+    photo.pick.mockResolvedValue(null);
+    fireEvent.click(await open());
+    fireEvent.click(await screen.findByRole("button", { name: "Take photo" }));
+    await waitFor(() => expect(photo.pick).toHaveBeenCalledWith("camera"));
+    screen.getByRole("button", { name: "Front photo: Add photo" });
+    expect(photo.upload).not.toHaveBeenCalled();
+  });
+
+  it("shows friendly copy and Open Settings when permission is refused", async () => {
+    photo.pick.mockRejectedValue(new MealPhotoError("permission", "denied"));
+    fireEvent.click(await open());
+    fireEvent.click(await screen.findByRole("button", { name: "Take photo" }));
+    await screen.findByText(/FitBud can't use the camera/);
+    screen.getByRole("button", { name: "Open Settings" });
+    screen.getByRole("button", { name: "Front photo: Add photo" });
+  });
+
+  it("shows safe copy, never the raw error, when the upload fails", async () => {
+    photo.pick.mockResolvedValue({ uri: "file:///p.jpg", width: 800, height: 600 });
+    photo.prepare.mockResolvedValue({ uri: "file:///p-small.jpg", bytes: new Uint8Array([1]) });
+    photo.upload.mockRejectedValue(new Error("boom 500 secret"));
+    fireEvent.click(await open());
+    fireEvent.click(await screen.findByRole("button", { name: "Choose from library" }));
+    await screen.findByText("Couldn't add that photo. Try again.");
+    expect(screen.queryByText(/boom/)).toBeNull();
+    screen.getByRole("button", { name: "Front photo: Add photo" });
   });
 });
 
