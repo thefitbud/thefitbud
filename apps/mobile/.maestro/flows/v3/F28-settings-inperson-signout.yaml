@@ -25,9 +25,8 @@ tags:
     file: ../../common/sign-in-password.yaml
     env:
       SIGN_IN_EMAIL: ${QA_TRAINER_EMAIL}
-- extendedWaitUntil:
-    notVisible: ".*Loading.*"
-    timeout: 30000
+# Shared wait (90 s): the "Loading summary" skeleton outlasted 30 s on the emulator (DPF-7).
+- runFlow: ../../common/wait-attention-loaded.yaml
 - extendedWaitUntil:
     visible: "Needs you|Clients|More"
     timeout: 60000

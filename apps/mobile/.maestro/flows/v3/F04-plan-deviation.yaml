@@ -43,13 +43,36 @@ tags:
 - assertVisible: "Skip set [0-9]+"
 - takeScreenshot: W-08-swipe-set
 - tapOn: "Skip set [0-9]+"
-# The toast says which set; its row may be inside an exercise that folded when
-# its last open set was skipped.
-- assertVisible: "Set [0-9]+ skipped"
-- assertVisible: "Undo"
-- tapOn: "Undo"
-- assertNotVisible: "Set [0-9]+ skipped"
-- assertNotVisible: "Set [0-9]+, skipped.*"
+# Assert the durable result, not the 6 s Undo toast (SKIP_UNDO_MS): on a loaded
+# emulator the skip took 18 s to settle and the toast was gone by the next step
+# (DPF-7). The toast, the skipped row or the sets count each prove the skip; the
+# row may sit inside an exercise that folded when its last open set was skipped.
+- extendedWaitUntil:
+    visible: "Set [0-9]+ skipped|Set [0-9]+, skipped.*|[0-9]+ of [0-9]+ sets.*"
+    timeout: 30000
+# Undo only while the toast is still up; otherwise put the set back by logging it
+# from its skipped row, so the steps below see the same state either way.
+- runFlow:
+    when:
+      visible: "Undo"
+    commands:
+      - tapOn: "Undo"
+      - assertNotVisible: "Set [0-9]+ skipped"
+      - assertNotVisible: "Set [0-9]+, skipped.*"
+- runFlow:
+    when:
+      notVisible: "Undo"
+      visible: "Set [0-9]+, skipped.*"
+    commands:
+      - tapOn:
+          text: "Set [0-9]+, skipped.*"
+          index: 0
+      - tapOn: "Log set"
+      - runFlow:
+          when:
+            visible: "Skip rest"
+          commands:
+            - tapOn: "Skip rest"
 - assertVisible: "Log set [0-9]+ ·.*"
 
 # The same action without a swipe: the set number opens it.

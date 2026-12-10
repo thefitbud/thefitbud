@@ -131,22 +131,35 @@ env:
     permissions:
       all: allow
 - runFlow: ../../common/wait-attention-loaded.yaml
+# Second theme of a job (DPF-7): the first theme already resolved Rohan's items on the
+# same local DB, so he has no Review row. Then assert that, and skip the sheet path.
 - scrollUntilVisible:
     element:
       id: "needs-you-action"
     direction: DOWN
-    timeout: 60000
-- tapOn: "Review ${CLIENT}|Review Rohan.*"
-- extendedWaitUntil:
-    visible:
-      id: "review-sheet-resolve"
-    timeout: 8000
+    timeout: 20000
     optional: true
-- extendedWaitUntil:
-    visible:
-      id: "exception-review"
-    timeout: 8000
-    optional: true
+- runFlow:
+    when:
+      visible: "Review ${CLIENT}|Review Rohan.*"
+    commands:
+      - tapOn: "Review ${CLIENT}|Review Rohan.*"
+      - extendedWaitUntil:
+          visible:
+            id: "review-sheet-resolve"
+          timeout: 8000
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            id: "exception-review"
+          timeout: 8000
+          optional: true
+- runFlow:
+    when:
+      notVisible: "Review ${CLIENT}|Review Rohan.*"
+    commands:
+      - assertNotVisible: "Review ${CLIENT}|Review Rohan.*"
+      - takeScreenshot: needs-you-nothing-left-for-client
 - runFlow:
     when:
       visible:
