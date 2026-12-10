@@ -1,0 +1,263 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 5 of 6 flows failed"
+  ],
+  "flows": [
+    "flows/v3/F04-plan-deviation.yaml",
+    "flows/v3/F05-exercise-detail-rest.yaml",
+    "flows/v3/F21-review-resolve-notes.yaml",
+    "flows/v3/F25-clients-activity.yaml",
+    "flows/v3/F28-settings-inperson-signout.yaml",
+    "flows/v3/F33-workout-note.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 6,
+      "passed": 1,
+      "failed": 5,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)",
+          "message": "Assertion is false: \"Minimise workout\" is visible"
+        },
+        {
+          "flow": "F05 Exercise detail and rest (How to, History, rest +15 / −15 / Skip, rest ended)",
+          "message": "Element not found: Text matching regex: How to do it"
+        },
+        {
+          "flow": "F25 Clients, activity and client detail (Z12-53)",
+          "message": "Element not found: Id matching regex: tab-clients"
+        },
+        {
+          "flow": "F28 Settings, in-person meal log, sign out (Z12-52 meal steps)",
+          "message": "No visible element found: \"Meera.*\""
+        },
+        {
+          "flow": "F33 Workout note (type a note on the summary, save it, see it)",
+          "message": "Assertion is false: id: workout-note-text is visible"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "full in 1960 s",
+      "mode": "full",
+      "seconds": 1960,
+      "cacheKey": "device-native-ios-51a51bf4f7e13df92b7b3384a783a9356ee5634c"
+    },
+    {
+      "file": "lockscreen-live-activity.json",
+      "platform": "ios",
+      "target": "live-activity",
+      "match": "Log set [0-9]+|Skip rest|FitBud · ",
+      "outcome": "not-found",
+      "note": "no lock-screen element matches /Log set [0-9]+|Skip rest|FitBud · /i (dump: lockscreen/ios-live-activity-locked-swiped.json)"
+    },
+    {
+      "file": "lockscreen-notification.json",
+      "platform": "ios",
+      "target": "notification",
+      "match": "FitBud",
+      "outcome": "not-found",
+      "note": "no lock-screen element matches /FitBud/i (dump: lockscreen/ios-notification-locked-swiped.json)"
+    },
+    {
+      "file": "offline.json",
+      "result": "ok",
+      "method": "local API stopped and restarted (the simulator has no airplane mode)",
+      "note": "screenshots offline-app and online-app"
+    },
+    {
+      "file": "push.json",
+      "platform": "ios",
+      "notificationType": "daily_summary",
+      "method": "simctl-push",
+      "note": "APNs payload in Expo's envelope delivered by xcrun simctl push; the tap reaches the app's notification response listener"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.88 (30), dark — (0)",
+      "light": 0.88,
+      "dark": null,
+      "count": {
+        "light": 30,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TM-02a-light-ios.png",
+          "theme": "light",
+          "luma": 0.962
+        },
+        {
+          "file": "TM-03a-light-ios.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "TM-03f-light-ios.png",
+          "theme": "light",
+          "luma": 0.96
+        },
+        {
+          "file": "TM-03i-light-ios.png",
+          "theme": "light",
+          "luma": 0.708
+        },
+        {
+          "file": "TM-03j-light-ios.png",
+          "theme": "light",
+          "luma": 0.725
+        },
+        {
+          "file": "TM-04a-light-ios.png",
+          "theme": "light",
+          "luma": 0.904
+        },
+        {
+          "file": "TM-04d-light-ios.png",
+          "theme": "light",
+          "luma": 0.784
+        },
+        {
+          "file": "TM-04e-light-ios.png",
+          "theme": "light",
+          "luma": 0.944
+        },
+        {
+          "file": "TM-04f-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "TM-04j-light-ios.png",
+          "theme": "light",
+          "luma": 0.904
+        },
+        {
+          "file": "TM-04k-light-ios.png",
+          "theme": "light",
+          "luma": 0.878
+        },
+        {
+          "file": "W-05a-light-ios.png",
+          "theme": "light",
+          "luma": 0.908
+        },
+        {
+          "file": "F33-workout-note-typed-light-ios.png",
+          "theme": "light",
+          "luma": 0.882
+        },
+        {
+          "file": "needs-you-nothing-left-for-client-light-ios.png",
+          "theme": "light",
+          "luma": 0.762
+        },
+        {
+          "file": "review-sheet-light-ios.png",
+          "theme": "light",
+          "luma": 0.762
+        },
+        {
+          "file": "review-sheet-remind-light-ios.png",
+          "theme": "light",
+          "luma": 0.611
+        },
+        {
+          "file": "review-sheet-resolved-light-ios.png",
+          "theme": "light",
+          "luma": 0.748
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-033-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-034-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "step-038-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.915
+        },
+        {
+          "file": "step-045-scrollUntilVisible-Meera-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "step-050-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.915
+        },
+        {
+          "file": "step-052-assertCondition-Minimise_workout-light-ios.png",
+          "theme": "light",
+          "luma": 0.915
+        },
+        {
+          "file": "step-078-assertCondition-workout-note-text-light-ios.png",
+          "theme": "light",
+          "luma": 0.883
+        },
+        {
+          "file": "step-086-tapOnElement-How_to_do_it-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "step-107-tapOnElement-tab-clients-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "step-146-assertCondition-exception-review-light-ios.png",
+          "theme": "light",
+          "luma": 0.762
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}

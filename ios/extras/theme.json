@@ -1,0 +1,162 @@
+{
+  "result": "mean screenshot luminance: light 0.88 (30), dark — (0)",
+  "light": 0.88,
+  "dark": null,
+  "count": {
+    "light": 30,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-02a-light-ios.png",
+      "theme": "light",
+      "luma": 0.962
+    },
+    {
+      "file": "TM-03a-light-ios.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "TM-03f-light-ios.png",
+      "theme": "light",
+      "luma": 0.96
+    },
+    {
+      "file": "TM-03i-light-ios.png",
+      "theme": "light",
+      "luma": 0.708
+    },
+    {
+      "file": "TM-03j-light-ios.png",
+      "theme": "light",
+      "luma": 0.725
+    },
+    {
+      "file": "TM-04a-light-ios.png",
+      "theme": "light",
+      "luma": 0.904
+    },
+    {
+      "file": "TM-04d-light-ios.png",
+      "theme": "light",
+      "luma": 0.784
+    },
+    {
+      "file": "TM-04e-light-ios.png",
+      "theme": "light",
+      "luma": 0.944
+    },
+    {
+      "file": "TM-04f-light-ios.png",
+      "theme": "light",
+      "luma": 0.948
+    },
+    {
+      "file": "TM-04j-light-ios.png",
+      "theme": "light",
+      "luma": 0.904
+    },
+    {
+      "file": "TM-04k-light-ios.png",
+      "theme": "light",
+      "luma": 0.878
+    },
+    {
+      "file": "W-05a-light-ios.png",
+      "theme": "light",
+      "luma": 0.908
+    },
+    {
+      "file": "F33-workout-note-typed-light-ios.png",
+      "theme": "light",
+      "luma": 0.882
+    },
+    {
+      "file": "needs-you-nothing-left-for-client-light-ios.png",
+      "theme": "light",
+      "luma": 0.762
+    },
+    {
+      "file": "review-sheet-light-ios.png",
+      "theme": "light",
+      "luma": 0.762
+    },
+    {
+      "file": "review-sheet-remind-light-ios.png",
+      "theme": "light",
+      "luma": 0.611
+    },
+    {
+      "file": "review-sheet-resolved-light-ios.png",
+      "theme": "light",
+      "luma": 0.748
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "step-033-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "step-034-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-038-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.915
+    },
+    {
+      "file": "step-045-scrollUntilVisible-Meera-light-ios.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "step-050-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.915
+    },
+    {
+      "file": "step-052-assertCondition-Minimise_workout-light-ios.png",
+      "theme": "light",
+      "luma": 0.915
+    },
+    {
+      "file": "step-078-assertCondition-workout-note-text-light-ios.png",
+      "theme": "light",
+      "luma": 0.883
+    },
+    {
+      "file": "step-086-tapOnElement-How_to_do_it-light-ios.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "step-107-tapOnElement-tab-clients-light-ios.png",
+      "theme": "light",
+      "luma": 0.948
+    },
+    {
+      "file": "step-146-assertCondition-exception-review-light-ios.png",
+      "theme": "light",
+      "luma": 0.762
+    }
+  ],
+  "w03DarkTooBright": []
+}
