@@ -7,12 +7,15 @@ import {
   BookOpen,
   Camera,
   Check,
+  ChevronDown,
+  ChevronUp,
   CloudOff,
   Cookie,
   Coffee,
   Clock,
   Ellipsis,
   Lock,
+  MessageCircle,
   Pencil,
   Pizza,
   RefreshCw,
@@ -825,18 +828,6 @@ function DietTabBody({
     return null;
   }, [assignments, isFuture, timeZone]);
 
-  /** The most recently logged meal of the day carries the Edit actions (TR-07m4). */
-  const latestLoggedId = useMemo(() => {
-    let best: { id: string; at: number } | null = null;
-    for (const meal of assignments) {
-      if (!isMealLoggedForCount(meal.status) || meal.status === "skipped") continue;
-      const at = Date.parse(meal.compliance?.loggedAt ?? "");
-      if (Number.isNaN(at)) continue;
-      if (!best || at > best.at) best = { id: meal.id, at };
-    }
-    return best?.id ?? null;
-  }, [assignments]);
-
   function applyOptimistic(id: string, status: MealAssignment["status"]) {
     optimisticStatus.current.set(id, status);
     setOptimisticVersion((n) => n + 1);
@@ -870,16 +861,31 @@ function DietTabBody({
     [],
   );
   /**
-   * MFX-5 (D-MFX1-9): the just-logged meal's inline Edit / Add photo last for
-   * this visit only. Leaving Diet remembers which meal was latest, so coming
-   * back shows every meal collapsed; a newer log shows its actions again.
+   * D-DPF-1: every meal card is an accordion. Only the trainee's own taps are
+   * stored here; a card with no entry follows the default (the next unlogged
+   * meal whose window has opened is open, everything else closed). The state
+   * lasts while Diet stays mounted.
    */
-  const [inlineSeenId, setInlineSeenId] = useState<string | null>(null);
-  const latestLoggedRef = useRef<string | null>(null);
-  latestLoggedRef.current = latestLoggedId;
+  const [openById, setOpenById] = useState<Record<string, boolean>>({});
+  const isOpenCard = (id: string, byDefault: boolean) => openById[id] ?? byDefault;
+  const toggleCard = (id: string, byDefault: boolean) =>
+    setOpenById((prev) => ({ ...prev, [id]: !(prev[id] ?? byDefault) }));
+  // Logging a meal closes it and opens the next unlogged one: drop the taps
+  // for the card that just left focus and the one that took its place.
+  const lastFocusRef = useRef<string | null>(focusMealId);
+  useEffect(() => {
+    const previous = lastFocusRef.current;
+    lastFocusRef.current = focusMealId;
+    if (previous === focusMealId) return;
+    setOpenById((prev) => {
+      const next = { ...prev };
+      if (previous) delete next[previous];
+      if (focusMealId) delete next[focusMealId];
+      return next;
+    });
+  }, [focusMealId]);
   useEffect(() => {
     if (onScreen) return;
-    setInlineSeenId(latestLoggedRef.current);
     setViewMealId(null);
   }, [onScreen]);
   const toastSeq = useRef(0);
@@ -1163,11 +1169,45 @@ function DietTabBody({
     return null;
   }
 
+  /** The sheet's wording for a closed window, inline on an open logged card. */
+  function renderLockActions(meal: MealAssignment) {
+    const coachFirst = coachName.split(" ")[0] ?? coachName;
+    return (
+      <View style={styles.photoArea} testID="meal-lock-actions">
+        <View style={styles.editHint}>
+          <Lock size={16} strokeWidth={1.9} color={theme.colors.ink3} />
+          <Text variant="subhead">Logged entries can be changed for 24 hours.</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Ask ${coachFirst} to fix it`}
+          onPress={() => askCoachAbout(meal)}
+          style={styles.photoBtn}
+          testID="meal-ask-coach"
+        >
+          <MessageCircle size={18} strokeWidth={2} color={theme.colors.ink} />
+          <Text variant="bodyStrong">Ask {coachFirst} to fix it</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  function askCoachAbout(meal: MealAssignment) {
+    onOpenOverlay({
+      screen: "ask_coach",
+      itemType: "meal_assignment",
+      itemId: meal.id,
+      itemLabel: `${cleanFoodLabel(meal.mealName)} log`,
+      dateLabel: formatCivilDate(meal.localDate),
+      topic: "Other",
+    });
+  }
+
   /**
-   * TR-07m4: small Add photo and Edit on the most recently logged meal, with
-   * "Editable until …" under them. Every other logged card stays compact and
-   * opens the logged meal sheet on tap. Shown only while the server says the
-   * entry can still be edited (`editableUntil`).
+   * TR-07m4: small Add photo and Edit on an open logged card (D-DPF-1), with
+   * "Editable until …" under them. Shown only while the server says the entry
+   * can still be edited (`editableUntil`); a closed window shows the lock line
+   * instead (`renderLockActions`).
    */
   function renderEditActions(meal: MealAssignment, state: MealEditState) {
     if (!state.canEdit || !state.until) return null;
@@ -1251,6 +1291,7 @@ function DietTabBody({
       now: now.getTime(),
     });
     const opensLogged = isLogged && !isSkipped;
+    const cardOpen = opensLogged && isOpenCard(meal.id, false);
     const summary = plannedSummaryLine(meal);
 
     const tileStyle = waiting
@@ -1285,13 +1326,17 @@ function DietTabBody({
             }
             accessibilityHint={
               opensLogged
-                ? "Shows what you logged"
+                ? cardOpen
+                  ? "Hides the meal's actions"
+                  : "Shows what you logged and how to change it"
                 : opensDetail
                   ? "Shows the planned meal"
                   : undefined
             }
+            accessibilityState={opensLogged ? { expanded: cardOpen } : undefined}
+            aria-expanded={opensLogged ? cardOpen : undefined}
             onPress={() =>
-              opensLogged ? setViewMealId(meal.id) : setPlannedMeal(meal)
+              opensLogged ? toggleCard(meal.id, false) : setPlannedMeal(meal)
             }
             style={styles.rowMain}
           >
@@ -1359,6 +1404,13 @@ function DietTabBody({
                 <Text variant="caption">{isLogged ? "kcal" : "planned"}</Text>
               </View>
             ) : null}
+            {opensLogged ? (
+              cardOpen ? (
+                <ChevronUp size={20} strokeWidth={2} color={theme.colors.ink3} />
+              ) : (
+                <ChevronDown size={20} strokeWidth={2} color={theme.colors.ink3} />
+              )
+            ) : null}
           </Pressable>
           {waiting ? (
             <View
@@ -1396,8 +1448,24 @@ function DietTabBody({
           waiting,
           name,
         })}
-        {meal.id === latestLoggedId && meal.id !== inlineSeenId && !waiting
-          ? renderEditActions(meal, editState) : null}
+        {cardOpen && !waiting && editState.ready
+          ? editState.canEdit
+            ? renderEditActions(meal, editState)
+            : renderLockActions(meal)
+          : null}
+        {cardOpen ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`See what you logged for ${name}`}
+            onPress={() => setViewMealId(meal.id)}
+            style={styles.detailsLink}
+            testID="meal-details"
+          >
+            <Text variant="bodyStrong" tone="ink2">
+              See what you logged
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     );
   }
@@ -1416,6 +1484,7 @@ function DietTabBody({
     const Glyph = mealGlyph(name);
     const due = mealDueStatusLabel(meal, timeZone, now);
     const overdue = due === "Overdue";
+    const cardOpen = isOpenCard(meal.id, true);
 
     return (
       <View
@@ -1423,7 +1492,14 @@ function DietTabBody({
         style={[styles.rowCard, dueNow && styles.focusCard]}
         testID="diet-focus-meal"
       >
-        <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${name}, planned`}
+          accessibilityState={{ expanded: cardOpen }}
+          aria-expanded={cardOpen}
+          onPress={() => toggleCard(meal.id, true)}
+          style={styles.row}
+        >
           <View
             style={[
               styles.tile,
@@ -1457,8 +1533,13 @@ function DietTabBody({
               <Text variant="caption">kcal</Text>
             </View>
           ) : null}
-        </View>
-        {canLog ? (
+          {cardOpen ? (
+            <ChevronUp size={20} strokeWidth={2} color={theme.colors.ink3} />
+          ) : (
+            <ChevronDown size={20} strokeWidth={2} color={theme.colors.ink3} />
+          )}
+        </Pressable>
+        {cardOpen && canLog ? (
           <View style={styles.actions}>
             <Pressable
               accessibilityRole="button"
@@ -1771,18 +1852,7 @@ function DietTabBody({
                   ? undefined
                   : () => closeViewThen(() => setRemoveMealId(viewMeal.id))
               }
-              onAskCoach={() =>
-                closeViewThen(() =>
-                  onOpenOverlay({
-                    screen: "ask_coach",
-                    itemType: "meal_assignment",
-                    itemId: viewMeal.id,
-                    itemLabel: `${cleanFoodLabel(viewMeal.mealName)} log`,
-                    dateLabel: formatCivilDate(viewMeal.localDate),
-                    topic: "Other",
-                  }),
-                )
-              }
+              onAskCoach={() => closeViewThen(() => askCoachAbout(viewMeal))}
             />
           ) : null}
           {editMeal ? (
@@ -2010,6 +2080,12 @@ const useStyles = createThemedStyles((t) => ({
   /** 44 pt touch target for the "Log {meal}" ellipsis (AGENTS.md). */
   badgeTap: { borderRadius: 22, height: 44, width: 44 },
   badgeDone: { backgroundColor: t.colors.done },
+  detailsLink: {
+    alignItems: "center",
+    justifyContent: "center",
+    minHeight: 44,
+    paddingBottom: 4,
+  },
   editHint: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 4 },
   editedTag: {
     alignSelf: "flex-start",
