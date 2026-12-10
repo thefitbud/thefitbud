@@ -445,25 +445,7 @@ function FieldControl({
               <Text style={styles.wbigUnit}>kg</Text>
             </Text>
             {lastWeight ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Use last weight, ${lastWeight.label}`}
-                disabled={answered}
-                onPress={() => {
-                  onChange(String(lastWeight.value));
-                  onBlur();
-                }}
-                style={styles.lastWeightBtn}
-              >
-                <Text
-                  style={[
-                    styles.lastWeight,
-                    answered ? null : styles.lastWeightLink,
-                  ]}
-                >
-                  Last: {lastWeight.label}
-                </Text>
-              </Pressable>
+              <Text style={styles.lastWeight}>Last: {lastWeight.label}</Text>
             ) : null}
           </View>
           <View style={styles.rstp}>
@@ -647,15 +629,15 @@ function CheckinScreenInner({
         setForm(loaded);
         const initial = valuesFromStoredAnswers(loaded.fields, checkin.answers);
 
-        // The last stored weight is shown as a hint only. It is not put in
-        // `initial`, so it is not counted or sent until the trainee confirms
-        // or changes it (D-W6-34).
-        const weightAnswered = loaded.fields.some(
-          (f) =>
-            f.type === "measurement" &&
-            f.measurementType === "body_weight_kg" &&
-            Boolean(initial[f.id]),
-        );
+        // The last weight fills the weight field when the check-in has no
+        // stored answer for it (D-DPF-3, replacing the hint-only rule of
+        // D-W6-34). A stored answer always wins. The form is not shown until
+        // this load ends, so the trainee cannot have typed yet.
+        const weightFieldId =
+          loaded.fields.find(
+            (f) => f.type === "measurement" && f.measurementType === "body_weight_kg",
+          )?.id ?? null;
+        const weightAnswered = weightFieldId ? Boolean(initial[weightFieldId]) : false;
         const needsLast =
           (hasBodyWeightField(loaded.fields) && !weightAnswered) ||
           loaded.fields.some(
@@ -683,6 +665,9 @@ function CheckinScreenInner({
                 value: latest.value,
                 label: `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)} kg • ${lastDate}`,
               });
+              if (weightFieldId && rounded > 0) {
+                initial[weightFieldId] = String(rounded);
+              }
             }
           } catch (err) {
             // The hints are optional; the form works without them.
@@ -1976,15 +1961,6 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 17,
     marginBottom: spacing.sm,
     marginTop: spacing.md,
-  },
-  lastWeightBtn: {
-    justifyContent: "center",
-    minHeight: touchTargetMin,
-  },
-  lastWeightLink: {
-    color: t.colors.coachInk,
-    fontWeight: "600",
-    textDecorationLine: "underline",
   },
   lastWeight: {
     color: t.colors.ink3,
