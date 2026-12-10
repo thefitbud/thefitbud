@@ -32,8 +32,8 @@ import androidx.core.app.NotificationManagerCompat
  * Collapsed, the system draws the title, "Romanian deadlift · Set 3 of 3", and
  * the Last/Target line. Expanded is at most 252 dp.
  *
- * It is posted on its own "Live workout" channel (`workout_live`, created here,
- * natively): IMPORTANCE_DEFAULT so it shows on the lock screen and in the
+ * It is posted on its own "Live workout" channel (`workout_live_v2`, created here,
+ * natively; the older `workout_live` is deleted, DPF-5): IMPORTANCE_DEFAULT so it shows on the lock screen and in the
  * shade, silent, no vibration, lock-screen visibility PUBLIC. The "Workout
  * reminders" channel (`workout`) is for reminders only and is no longer used
  * here. There is no foreground service (D-W14-12: it needs a Play
@@ -61,7 +61,14 @@ object WorkoutSetNotification {
      * `workout`, so the trainee can keep reminders quiet and still see the
      * running workout, and so the channel's lock-screen setting is its own.
      */
-    const val CHANNEL_ID = "workout_live"
+    const val CHANNEL_ID = "workout_live_v2"
+
+    /**
+     * The first Live workout channel (Z14-5). Android never changes an existing
+     * channel's settings, so a phone holding it with other lock-screen settings
+     * could not be fixed in place: it moved to `_v2` and this one is deleted.
+     */
+    const val LEGACY_CHANNEL_ID = "workout_live"
     const val CHANNEL_NAME = "Live workout"
     const val CHANNEL_DESCRIPTION = "Your workout while it runs, with Log and Open on the lock screen."
 
@@ -442,6 +449,8 @@ object WorkoutSetNotification {
      */
     private fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        // Deleting a channel that does not exist is a no-op.
+        manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
         manager.createNotificationChannel(channel())
     }
 

@@ -467,7 +467,10 @@ describe("Z14-5 Android live workout notification (TR-15d)", () => {
 
   it("posts on its own silent, public 'Live workout' channel, created natively", () => {
     const source = kotlin();
-    expect(source).toContain('const val CHANNEL_ID = "workout_live"');
+    expect(source).toContain('const val CHANNEL_ID = "workout_live_v2"');
+    expect(source).toContain('const val LEGACY_CHANNEL_ID = "workout_live"');
+    expect(source).toContain("manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)");
+    expect(source).toContain("setShowBadge(false)");
     expect(source).toContain('const val CHANNEL_NAME = "Live workout"');
     expect(source).toContain("NotificationManager.IMPORTANCE_DEFAULT");
     expect(source).toContain("setSound(null, null)");
