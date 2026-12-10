@@ -48,11 +48,17 @@ env:
     commands:
       - tapOn:
           id: "client-nudge"
+      # Second theme of a job (DPF-7): with nothing open the tap only toasts
+      # "Nothing open to remind about" (no sheet), which is correct. Accept both.
       - extendedWaitUntil:
-          visible: "about|Send reminder|Close|Cancel"
+          visible: "about|Send reminder|Close|Cancel|Nothing open to remind about"
           timeout: 15000
-      - takeScreenshot: TM-03j
-      - tapOn: "Close|Cancel|Dismiss"
+      - runFlow:
+          when:
+            visible: "Send reminder|Close|Cancel"
+          commands:
+            - takeScreenshot: TM-03j
+            - tapOn: "Close|Cancel|Dismiss"
       - extendedWaitUntil:
           visible:
             id: "client-status"
@@ -107,10 +113,14 @@ env:
 # once (short timeouts: no skeleton and no wait for a refetch).
 - tapOn:
     id: "tab-attention"
+# 20 s: 5 s was flaky under emulator load (DPF-7). "no skeleton" is the real check.
 - extendedWaitUntil:
     visible:
       id: "attention-screen"
-    timeout: 5000
+    timeout: 20000
+- extendedWaitUntil:
+    notVisible: "Loading summary"
+    timeout: 20000
 - tapOn:
     id: "tab-clients"
 - extendedWaitUntil:

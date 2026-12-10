@@ -66,9 +66,9 @@ on:
         default: both
         options: [both, ios, android]
       themes:
-        description: System themes to run the flows in
+        description: System themes to run the flows in (default light; dark is a separate dispatch of the changed flows)
         type: choice
-        default: both
+        default: light
         options: [both, light, dark]
       flows:
         description: "Comma-separated Maestro tags and/or path globs under apps/mobile/.maestro (union, in path order; an item that matches nothing fails), e.g. launch,z12-39 or launch,flows/v3/F29*.yaml. Per task: launch plus the task's flows (D-W12-34)."

@@ -6,7 +6,7 @@
 - **One Claude session per wave.** Firoz starts it with the wave prompt (`WAVE = N`). The session is a light coordinator: it runs each row of that wave in order, each in a **fresh sub-agent** that gets only its task file, and each PR gets a **fresh small reviewer** sub-agent. The session ends after the wave with **ready for device run**.
 - Rows run one at a time. A row marked `∥` may run at the same time as the next row: both are S and their files don't overlap. That's the only parallelism allowed on Claude Pro.
 - **⛔ waiting / ⛔ gate** means the row needs a decision, a check or a measurement from outside. Skip it and never wait. When FitBud UI clears the flag, the row runs first in the next wave session.
-- Each row's PR sets its Status to `done (#PR)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
+- Each row's PR sets its Status to `done (#713)`. If work is left, the Status is `partial (#PR): <one line>`. If the session stops partway, re-running the same wave prompt resumes at the first row that isn't `done`.
 - At the end of the wave, FitBud UI queues the build or deploy and does the device pass. The next wave starts after that.
 - The Model column is for the implementer sub-agent. Reviewers are a small **Sonnet** sub-agent unless the row says otherwise.
 
@@ -129,7 +129,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 53 ∥ | [DPF-4](DPF/DPF-4.md) | Check-in weight starts at the last value | S | sonnet | Needed | — | `CheckinScreen.tsx`, `F11` step 1 | Firoz's phone finding; matches Progress's Log weight. | done (#709) |
 | 54 | [DPF-5](DPF/DPF-5.md) | Android workout notification on the lock screen (fresh public channel) | S | sonnet | Needed | — | `targets/android/WorkoutSetNotification.kt`, `app.config.test.ts` | Firoz's phone finding; needs a new Android build and a phone check. | done (#710) |
 | 55 | [DPF-6](DPF/DPF-6.md) | Maestro flow drift: F10, F10b, F10c, F11, F15, F22, F24 | S | sonnet | Needed | P52, P53 (F10 heading, F11) | `.maestro` flows only | Makes the next full device pass trustworthy. | done (#712) |
-| 56 | [DPF-7](DPF/DPF-7.md) | Seed and timing hardening (F20, F21, F25, F28, F04, F05, F33); light-theme default | M | sonnet | Needed | P50, P55 | `.maestro` flows, `device.yml` `themes` default, QA README | Same, plus a pass that fits the job time limits. | todo |
+| 56 | [DPF-7](DPF/DPF-7.md) | Seed and timing hardening (F20, F21, F25, F28, F04, F05, F33); light-theme default | M | sonnet | Needed | P50, P55 | `.maestro` flows, `device.yml` `themes` default, QA README | Same, plus a pass that fits the job time limits. | done (#713) |
 | 57 | [DPF-8](DPF/DPF-8.md) | Live workout on the lock screen: opaque dark card with a clean edge, Hevy-style rows, grey checkbox logs the set, no Open button (iOS Live Activity and Android notification) | M | sonnet | Needed | P54 | iOS `FitBudLiveActivity.swift`; Android `targets/android/WorkoutSetNotification.kt` (after DPF-5), `fitbud_workout_set.xml`, colours/drawables, `app.config.test.ts` | Firoz's Hevy comparison (10 Dec 2026). Needs new iOS and Android builds and a manual lock-screen check. | done (#714) |
 | 58 ∥ | [DPF-9](DPF/DPF-9.md) | Check-in Photos tiles take a real photo: Take photo / Choose from library, thumbnail, remove or replace | M | sonnet | Needed | P53 | `CheckinScreen.tsx` (photo tiles; DPF-4 owns the weight field), its tests; reuses `mealActions.ts` picker/upload | Firoz's iOS staging finding (10 Dec 2026): tiles do nothing when tapped. | todo |
 
@@ -152,6 +152,11 @@ Notes for the coordinator:
   - Wave 8 review notes (non-blocking, 10 Dec 2026):
     - DPF-4: stale comment above `current` in `CheckinScreen.tsx` (~line 430) still says nothing is an answer until a stepper press; the F11 prefill assertions live in the shared `common/z12-46-send-checkin.yaml`.
     - DPF-5: comments in `LiveActivityModule.kt:15` and `liveActivityNative.ts:30,109` still name `workout_live`; `WorkoutSetNotificationTest.kt` assertion changed outside `files_owned`.
+    - DPF-6: `.maestro/flows/trainee/settings.yaml` still waits for "Coached by" after Back, if that flow is still run; F11's "Reviewed.*" alternative matches no current copy.
+    - DPF-6: F24 taps "Breakfast.*" unconditionally and needs a seeded Breakfast row on its client.
+    - DPF-7: the demo plan exercises (`personas.ts` standard plan) carry no instructions, muscles or equipment of their own; "How to do it" depends on the library rows behind `sourceExerciseLibraryItemId`, so F05 can only probe the first three exercises. Proposed follow-up: seed how-to data (outside DPF-7's `files_owned`).
+    - DPF-7: F04's skip wait also matches "N of M sets" before the skip, so it does not prove the skip; F05 closes the menu with a scrim tap at 50%,8% and only tries exercises 0 to 2; F20 dark run skips the Rohan sheet when nothing is open.
+    - DPF-8: the collapsed Android card is about 120 dp and may be clipped on the lock screen (device check); unused `fitbud_workout_open` string in `strings.xml`; collapsed checkbox is 44 dp vs 48 dp expanded; `AdjustWeightIntent` is now unused (Dynamic Island steppers removed under D-DPF-7).
   - Wave 3 review notes (non-blocking, 8 Dec 2026):
     - TWF2-2: the Overview exceptions row reads "1 item needs attention" while the full list loads or if it fails; the meta line's ellipsis hides text from keyboard and touch users.
     - TWF2-3: the note footer shows a fragment of the last note beneath it; 1024×768 and delete-confirm captures are missing; the nested delete confirm in `NoteComposer` is still a raw `<dialog>`; the shared `ui/Modal` close button is 36 px on desktop.
