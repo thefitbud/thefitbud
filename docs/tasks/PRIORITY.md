@@ -120,11 +120,29 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 48 | MFX-11 follow-up | Check-in review loads once; Try again after any failed load | S | sonnet | Needed | — | `CheckinReviewScreen` | Duplicate fetch and a dead end on failure. | done (#702) |
 | 49 | Flaky test | IntakeScreen layout test no longer races the Pressable handler | S | sonnet | Needed | — | `IntakeScreen.layout.render.test.tsx` | Random red `ci` on mobile PRs. | done (#703) |
 
+## Wave 8 · device-pass and phone fixes (FitBud UI, 10 Dec 2026; the "wave 7" Firoz asked for in chat; task files in [DPF](DPF/README.md)) → staging build + staging API deploy (DPF-1)
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 50 ∥ | [DPF-1](DPF/DPF-1.md) | No raw error text: Nudge sheet "Activity not found." and sign-in "code 500" | S | sonnet | Blocker | — | API `notifications.ts` (nudge message), `NudgeSheet`, `ClientStatusScreen` (`startNudge`), `verifyCodeError.ts` | Standing rule: no technical text on a screen. | todo |
+| 51 | [DPF-2](DPF/DPF-2.md) | Meal plan: tab bar switches tabs and highlights the right one | S | sonnet | Blocker | — | `TraineeShell.tsx`; new flow `F34` | Firoz's phone finding: tabs dead on a page. | todo |
+| 52 | [DPF-3](DPF/DPF-3.md) | Diet: every meal stays editable; meal cards open and close | M | sonnet | Blocker | — | `DietTab.tsx` (+ `mealActions.ts` / `LoggedMealSheet` if the cause is there); new flow `F35` | Firoz's phone finding: earlier meals can't be edited. | todo |
+| 53 ∥ | [DPF-4](DPF/DPF-4.md) | Check-in weight starts at the last value | S | sonnet | Needed | — | `CheckinScreen.tsx`, `F11` step 1 | Firoz's phone finding; matches Progress's Log weight. | todo |
+| 54 | [DPF-5](DPF/DPF-5.md) | Android workout notification on the lock screen (fresh public channel) | S | sonnet | Needed | — | `targets/android/WorkoutSetNotification.kt`, `app.config.test.ts` | Firoz's phone finding; needs a new Android build and a phone check. | todo |
+| 55 | [DPF-6](DPF/DPF-6.md) | Maestro flow drift: F10, F10b, F10c, F11, F15, F22, F24 | S | sonnet | Needed | P52, P53 (F10 heading, F11) | `.maestro` flows only | Makes the next full device pass trustworthy. | todo |
+| 56 | [DPF-7](DPF/DPF-7.md) | Seed and timing hardening (F20, F21, F25, F28, F04, F05, F33); light-theme default | M | sonnet | Needed | P50, P55 | `.maestro` flows, `device.yml` `themes` default, QA README | Same, plus a pass that fits the job time limits. | todo |
+
+Notes for the coordinator:
+- Rows 50+51 and 53+54 are the only pairs that may run together (S, disjoint files). Everything else one at a time.
+- Rows 52 and 55 and 56 each get a fresh implementer; DPF-3 is the one row that may need a second fix round.
+- After row 54 merges, FitBud UI queues one Android build for the lock-screen check. Never dispatch it from here.
+
 ## Parked / post-MVP (do not start)
 - **AI integration:** parked by Firoz on 1 Dec 2026. No task files on `main`.
 - **LIB-MICRO-1** micronutrients: pending Firoz's scope and D-W14-54. Not tiny (api + web + contracts).
 - **TW-LAT rest:** see "Where latency sits".
 - **Follow-ups:**
+  - **Device pass tooling (FitBud UI, 10 Dec 2026), not MVP:** retry a flow once when the local API log shows "Network connection lost" inside its time window (a dropped request on the runner reads as a product failure; today `infra-retry.mjs` is Android-only and adb-only); shard the device workflow across jobs per platform. DPF-7 only changes the `themes` default and adds chunking guidance.
+  - **Android lock screen, product decision for Firoz (10 Dec 2026):** a foreground service for the live workout notification needs a Play health-service declaration (D-W14-12). Only if DPF-5's fresh channel and the phone's settings do not fix the lock screen.
   - **Not MVP (FitBud UI, 9 Dec 2026), TWL-1 polling backoff (D-TWLAT-6):** the Home poll stays at 45 s. Needs an optional `onOpen` on `subscribeRealtime` and a connection-status signal, then an attention-only 2 min poll while a socket is open and a 30 s focus throttle. Owns `packages/api-client/src/index.ts`, `apps/trainer-web/src/realtime/useRealtimeHints.ts` and `useHomeSections`.
   - Mobile: F-MFX1-1 trainer client Progress, F-MFX1-2 mobile batch resolve, F-MFX1-3 real check-in photo uploads, F-MFX2-1 leftover v2 indigo.
   - Trainer web: F-TWF2-1 legacy Button migration, F-TWF2-2 shared Select, F-TWF2-3 trainer-web error reporting.
