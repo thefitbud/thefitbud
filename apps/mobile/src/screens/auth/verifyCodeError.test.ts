@@ -1,6 +1,12 @@
 import { ApiClientError } from "@fitbud/api-client";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { reportError } from "../../lib/reportError";
 import { verifyCodeError } from "./verifyCodeError";
+
+vi.mock("../../lib/reportError", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/reportError")>()),
+  reportError: vi.fn(),
+}));
 
 function apiError(status: number, code: string, message = "server detail") {
   return new ApiClientError({ status, code, message, requestId: "req-1" });
@@ -9,14 +15,20 @@ function apiError(status: number, code: string, message = "server detail") {
 const INVALID = "That code didn't work. Check the latest message or tap Resend.";
 const NETWORK = "Couldn't reach FitBud. Check your connection and try again.";
 
+const FRIENDLY = "Something went wrong on our side. Try again.";
+
 describe("verifyCodeError", () => {
+  beforeEach(() => {
+    vi.mocked(reportError).mockClear();
+  });
+
   it("401 OTP_INVALID keeps the invalid-code copy", () => {
     expect(verifyCodeError(apiError(401, "OTP_INVALID"))).toBe(INVALID);
   });
 
   it("401 with another code does not claim the code was wrong", () => {
     const msg = verifyCodeError(apiError(401, "UNAUTHENTICATED"));
-    expect(msg).toBe("Something went wrong (code 401). Try again.");
+    expect(msg).toBe(FRIENDLY);
     expect(msg).not.toBe(INVALID);
   });
 
@@ -26,10 +38,13 @@ describe("verifyCodeError", () => {
     );
   });
 
-  it.each([500, 503])("%i shows the status only, never the server message", (status) => {
-    const msg = verifyCodeError(apiError(status, "INTERNAL", "secret stack detail"));
-    expect(msg).toBe(`Something went wrong (code ${status}). Try again.`);
+  it.each([500, 502, 503])("%i shows the friendly line, never the status or message, and reports it", (status) => {
+    const err = apiError(status, "INTERNAL", "secret stack detail");
+    const msg = verifyCodeError(err);
+    expect(msg).toBe(FRIENDLY);
+    expect(msg).not.toContain(String(status));
     expect(msg).not.toContain("secret");
+    expect(reportError).toHaveBeenCalledWith("verifyCode", err);
   });
 
   it("network TypeError shows the connection copy", () => {
