@@ -149,6 +149,9 @@ Notes for the coordinator:
   - **Not MVP (FitBud UI, 9 Dec 2026), TWL-1 polling backoff (D-TWLAT-6):** the Home poll stays at 45 s. Needs an optional `onOpen` on `subscribeRealtime` and a connection-status signal, then an attention-only 2 min poll while a socket is open and a 30 s focus throttle. Owns `packages/api-client/src/index.ts`, `apps/trainer-web/src/realtime/useRealtimeHints.ts` and `useHomeSections`.
   - Mobile: F-MFX1-1 trainer client Progress, F-MFX1-2 mobile batch resolve, F-MFX1-3 real check-in photo uploads, F-MFX2-1 leftover v2 indigo.
   - Trainer web: F-TWF2-1 legacy Button migration, F-TWF2-2 shared Select, F-TWF2-3 trainer-web error reporting.
+  - Wave 8 review notes (non-blocking, 10 Dec 2026):
+    - DPF-4: stale comment above `current` in `CheckinScreen.tsx` (~line 430) still says nothing is an answer until a stepper press; the F11 prefill assertions live in the shared `common/z12-46-send-checkin.yaml`.
+    - DPF-5: comments in `LiveActivityModule.kt:15` and `liveActivityNative.ts:30,109` still name `workout_live`; `WorkoutSetNotificationTest.kt` assertion changed outside `files_owned`.
   - Wave 3 review notes (non-blocking, 8 Dec 2026):
     - TWF2-2: the Overview exceptions row reads "1 item needs attention" while the full list loads or if it fails; the meta line's ellipsis hides text from keyboard and touch users.
     - TWF2-3: the note footer shows a fragment of the last note beneath it; 1024×768 and delete-confirm captures are missing; the nested delete confirm in `NoteComposer` is still a raw `<dialog>`; the shared `ui/Modal` close button is 36 px on desktop.
