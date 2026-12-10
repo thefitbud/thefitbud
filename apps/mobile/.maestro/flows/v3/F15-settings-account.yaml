@@ -52,8 +52,14 @@ tags:
     timeout: 10000
 - takeScreenshot: z12-49-quiet-hours
 - tapOn: "Back"
+# Back lands on Reminders, not More: assert Reminders, go Back again, then assert
+# something only More has (hidden More text matches on Android otherwise).
 - extendedWaitUntil:
-    visible: "Coached by Rahul.*"
+    visible: "REMIND ME ABOUT"
+    timeout: 10000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Sign out"
     timeout: 10000
 - tapOn: "Reminders"
 - extendedWaitUntil:
@@ -66,8 +72,14 @@ tags:
 - takeScreenshot: z12-49-meal-times
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Back"
+# Back lands on Reminders, not More: assert Reminders, go Back again, then assert
+# something only More has (hidden More text matches on Android otherwise).
 - extendedWaitUntil:
-    visible: "Coached by Rahul.*"
+    visible: "REMIND ME ABOUT"
+    timeout: 10000
+- tapOn: "Back"
+- extendedWaitUntil:
+    visible: "Sign out"
     timeout: 10000
 
 # TR-20c, then TR-20g from its Password row.

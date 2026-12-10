@@ -54,6 +54,6 @@ tags:
     timeout: 30000
 - tapOn: "Diet"
 - extendedWaitUntil:
-    visible: "Today's meals"
+    visible: "Meals|.* of .* logged"
     timeout: 30000
 - runFlow: ../../common/assert-no-crash.yaml

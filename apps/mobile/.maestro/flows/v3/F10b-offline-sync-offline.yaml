@@ -26,18 +26,27 @@ tags:
     visible: "Log weight"
     timeout: 20000
 - tapOn: "Log weight"
-- tapOn: "Increase"
-- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Save weight"
+    timeout: 20000
+# Typed keypad (as F12): erase the selected old value, type, save.
+- eraseText: 6
+- inputText: "78.3"
+- tapOn: "Save weight"
 # A log returns as soon as it is on the phone (Z14-2): the sheet closes at once,
 # never after a network timeout.
 - extendedWaitUntil:
-    notVisible: "Adjust with the stepper, then save\\."
+    notVisible: "Save weight"
     timeout: 5000
 - tapOn: "Log Waist"
-- tapOn: "Increase"
+- extendedWaitUntil:
+    visible: "Save"
+    timeout: 20000
+- eraseText: 6
+- inputText: "82.5"
 - tapOn: "Save"
 - extendedWaitUntil:
-    notVisible: "Adjust with the stepper, then save\\."
+    notVisible: "Save"
     timeout: 20000
 - runFlow: ../../common/assert-no-crash.yaml
 
