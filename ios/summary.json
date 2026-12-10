@@ -1,0 +1,260 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 6 of 9 flows failed"
+  ],
+  "flows": [
+    "flows/v3/F10-offline-sync.yaml",
+    "flows/v3/F10b-offline-sync-offline.yaml",
+    "flows/v3/F10c-offline-sync-reconnect.yaml",
+    "flows/v3/F11-weekly-checkin.yaml",
+    "flows/v3/F12-progress-weight.yaml",
+    "flows/v3/F15-settings-account.yaml",
+    "flows/v3/F22-reply-question.yaml",
+    "flows/v3/F24-session-diet-review.yaml",
+    "flows/v3/F35-diet-edit-earlier-meals.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 9,
+      "passed": 3,
+      "failed": 6,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F10 offline sync, part 1 (online; sign in and load what will be used offline)",
+          "message": "Assertion is false: \".*Something went wrong.*\" is not visible"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "message": "Element not found: Text matching regex: Log Waist"
+        },
+        {
+          "flow": "F11 Weekly check-in, sent, and a reviewed one (Z12-46)",
+          "message": "No visible element found: \"Acknowledged|Reviewed.*|.* · reviewed\""
+        },
+        {
+          "flow": "F15 More, reminders, account, help, profile, password, sign out (Z12-49)",
+          "message": "Assertion is false: \"Use phone's time zone\" is visible"
+        },
+        {
+          "flow": "F22 Coach replies to a question (Z12-53)",
+          "message": "Assertion is false: \"Answered|Undo|Needs you\" is visible"
+        },
+        {
+          "flow": "F35 Diet every logged meal can be edited (DPF-3)",
+          "message": "Assertion is false: \".*, logged\", Index: 1 is visible"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "full in 2005 s",
+      "mode": "full",
+      "seconds": 2005,
+      "cacheKey": "device-native-ios-51a51bf4f7e13df92b7b3384a783a9356ee5634c"
+    },
+    {
+      "file": "lockscreen-live-activity.json",
+      "platform": "ios",
+      "target": "live-activity",
+      "match": "Log set [0-9]+|Skip rest|FitBud · ",
+      "outcome": "not-found",
+      "note": "no lock-screen element matches /Log set [0-9]+|Skip rest|FitBud · /i (dump: lockscreen/ios-live-activity-locked-swiped.json)"
+    },
+    {
+      "file": "lockscreen-notification.json",
+      "platform": "ios",
+      "target": "notification",
+      "match": "FitBud",
+      "outcome": "not-found",
+      "note": "no lock-screen element matches /FitBud/i (dump: lockscreen/ios-notification-locked-swiped.json)"
+    },
+    {
+      "file": "offline.json",
+      "result": "ok",
+      "method": "local API stopped and restarted (the simulator has no airplane mode)",
+      "note": "screenshots offline-app and online-app"
+    },
+    {
+      "file": "push.json",
+      "platform": "ios",
+      "notificationType": "daily_summary",
+      "method": "simctl-push",
+      "note": "APNs payload in Expo's envelope delivered by xcrun simctl push; the tap reaches the app's notification response listener"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.912 (28), dark — (0)",
+      "light": 0.912,
+      "dark": null,
+      "count": {
+        "light": 28,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TM-01a-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "TM-01a2-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "TM-10a-light-ios.png",
+          "theme": "light",
+          "luma": 0.936
+        },
+        {
+          "file": "TM-12a-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "TM-12b-light-ios.png",
+          "theme": "light",
+          "luma": 0.683
+        },
+        {
+          "file": "TR-06a-light-ios.png",
+          "theme": "light",
+          "luma": 0.797
+        },
+        {
+          "file": "TR-13a-light-ios.png",
+          "theme": "light",
+          "luma": 0.913
+        },
+        {
+          "file": "TR-13c-light-ios.png",
+          "theme": "light",
+          "luma": 0.824
+        },
+        {
+          "file": "TR-14a-light-ios.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "TR-14c-light-ios.png",
+          "theme": "light",
+          "luma": 0.913
+        },
+        {
+          "file": "TR-14d-light-ios.png",
+          "theme": "light",
+          "luma": 0.91
+        },
+        {
+          "file": "TR-16a-light-ios.png",
+          "theme": "light",
+          "luma": 0.963
+        },
+        {
+          "file": "TR-20a-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "TR-20c-light-ios.png",
+          "theme": "light",
+          "luma": 0.96
+        },
+        {
+          "file": "step-013-tapOnElement-Log_Waist-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-033-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-034-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-037-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.799
+        },
+        {
+          "file": "step-044-assertCondition-Something_went_wrong-light-ios.png",
+          "theme": "light",
+          "luma": 0.799
+        },
+        {
+          "file": "step-047-assertCondition-__logged-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "step-079-assertCondition-AnsweredUndoNeeds_you-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "step-104-scrollUntilVisible-AcknowledgedReviewed-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "step-121-assertCondition-Use_phone_s_time_zone-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "z12-49-meal-times-light-ios.png",
+          "theme": "light",
+          "luma": 0.906
+        },
+        {
+          "file": "z12-49-quiet-hours-light-ios.png",
+          "theme": "light",
+          "luma": 0.897
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}

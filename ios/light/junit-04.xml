@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - ACA82448-E215-45A1-8A80-152CA556FF46" tests="1" failures="1" time="313.712" timestamp="2026-12-10T23:40:26">
+    <testcase id="F11 Weekly check-in, sent, and a reviewed one (Z12-46)" name="F11 Weekly check-in, sent, and a reviewed one (Z12-46)" classname="F11 Weekly check-in, sent, and a reviewed one (Z12-46)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F11-weekly-checkin.yaml" time="313.365" timestamp="2026-12-10T23:40:26" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-46"/>
+      </properties>
+      <failure>No visible element found: "Acknowledged|Reviewed.*|.* · reviewed"</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
