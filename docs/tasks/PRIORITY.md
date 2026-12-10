@@ -130,11 +130,14 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 | 54 | [DPF-5](DPF/DPF-5.md) | Android workout notification on the lock screen (fresh public channel) | S | sonnet | Needed | — | `targets/android/WorkoutSetNotification.kt`, `app.config.test.ts` | Firoz's phone finding; needs a new Android build and a phone check. | todo |
 | 55 | [DPF-6](DPF/DPF-6.md) | Maestro flow drift: F10, F10b, F10c, F11, F15, F22, F24 | S | sonnet | Needed | P52, P53 (F10 heading, F11) | `.maestro` flows only | Makes the next full device pass trustworthy. | todo |
 | 56 | [DPF-7](DPF/DPF-7.md) | Seed and timing hardening (F20, F21, F25, F28, F04, F05, F33); light-theme default | M | sonnet | Needed | P50, P55 | `.maestro` flows, `device.yml` `themes` default, QA README | Same, plus a pass that fits the job time limits. | todo |
+| 57 | [DPF-8](DPF/DPF-8.md) | Live workout on the lock screen: opaque dark card with a clean edge, Hevy-style rows, grey checkbox logs the set, no Open button (iOS Live Activity and Android notification) | M | sonnet | Needed | P54 | iOS `FitBudLiveActivity.swift`; Android `targets/android/WorkoutSetNotification.kt` (after DPF-5), `fitbud_workout_set.xml`, colours/drawables, `app.config.test.ts` | Firoz's Hevy comparison (10 Dec 2026). Needs new iOS and Android builds and a manual lock-screen check. | todo |
+| 58 ∥ | [DPF-9](DPF/DPF-9.md) | Check-in Photos tiles take a real photo: Take photo / Choose from library, thumbnail, remove or replace | M | sonnet | Needed | P53 | `CheckinScreen.tsx` (photo tiles; DPF-4 owns the weight field), its tests; reuses `mealActions.ts` picker/upload | Firoz's iOS staging finding (10 Dec 2026): tiles do nothing when tapped. | todo |
 
 Notes for the coordinator:
 - Rows 50+51 and 53+54 are the only pairs that may run together (S, disjoint files). Everything else one at a time.
 - Rows 52 and 55 and 56 each get a fresh implementer; DPF-3 is the one row that may need a second fix round.
 - After row 54 merges, FitBud UI queues one Android build for the lock-screen check. Never dispatch it from here.
+- Rows 57 and 58 were added on 10 Dec 2026 from Firoz's lock-screen comparison with Hevy and his check-in photo finding. Row 57 waits for row 54 (same Android file) and can run alongside row 58. Row 58 waits for row 53 (same screen). Both need a manual device check; row 57 needs new iOS and Android builds.
 
 ## Parked / post-MVP (do not start)
 - **AI integration:** parked by Firoz on 1 Dec 2026. No task files on `main`.
