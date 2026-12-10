@@ -1,14 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Dark shade of the workout notification (TR-15d in docs/design/v3/png-dark):
-  the Log button stays navy with white text, Open is a raised grey, Target is
-  a light coach lavender.
--->
+<!-- Same values as values/colors.xml: the card is dark in every shade (D-DPF-6). -->
 <resources>
-    <color name="fitbud_workout_accent">#1A1248</color>
-    <color name="fitbud_workout_on_accent">#FFFFFF</color>
-    <color name="fitbud_workout_group">#3A3744</color>
-    <color name="fitbud_workout_coach">#B4A8FF</color>
-    <color name="fitbud_workout_coral">#EE456E</color>
-    <color name="fitbud_workout_coral_track">#40FFFFFF</color>
+    <color name="fitbud_workout_card">#1A1A20</color>
+    <color name="fitbud_workout_ink">#F2F2F6</color>
+    <color name="fitbud_workout_ink3">#92929F</color>
+    <color name="fitbud_workout_fill2">#33333C</color>
+    <color name="fitbud_workout_fill">#26262E</color>
+    <color name="fitbud_workout_on_fill">#FFFFFF</color>
 </resources>

@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Collapsed (lock screen and shade) view of the ongoing workout notification
+  (DPF-8, D-DPF-10): the same rows as fitbud_workout_set.xml in compact form, so
+  the lock screen shows the card and not the system template. Same view ids.
+  The checkbox stays 44 dp, the minimum touch target.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/fitbud_workout_card"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_fitbud_notification" />
+
+        <TextView
+            android:id="@+id/fitbud_workout_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="@color/fitbud_workout_ink"
+            android:text="" />
+
+        <Chronometer
+            android:id="@+id/fitbud_workout_timer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:textSize="14sp"
+            android:textColor="@color/fitbud_workout_ink3" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/fitbud_workout_exercise"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:maxLines="1"
+        android:ellipsize="end"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:textColor="@color/fitbud_workout_ink"
+        android:text="" />
+
+    <TextView
+        android:id="@+id/fitbud_workout_set"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxLines="1"
+        android:textSize="14sp"
+        android:textColor="@color/fitbud_workout_ink3"
+        android:text="" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/fitbud_workout_load"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/fitbud_workout_ink"
+            android:text="" />
+
+        <ImageButton
+            android:id="@+id/fitbud_workout_log"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/fitbud_workout_checkbox"
+            android:src="@drawable/ic_fitbud_check"
+            android:scaleType="centerInside"
+            android:padding="10dp"
+            android:contentDescription="Log set" />
+    </LinearLayout>
+</LinearLayout>

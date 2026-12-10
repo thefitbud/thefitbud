@@ -13,24 +13,24 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
 /**
- * The ongoing workout notification: Android's TR-15d lock-screen tile (Z14-5,
- * D-W14-12). Expo web does not compile this file; a dev build does, through
- * the local Expo module (modules/live-activity/android, LA3), which puts this
- * directory on its source path.
+ * The ongoing workout notification (Z14-5, D-W14-12; redrawn in DPF-8, D-DPF-6..11).
+ * Expo web does not compile this file; a dev build does, through the local Expo
+ * module (modules/live-activity/android, LA3), which puts this directory on its
+ * source path.
  *
- * Layout, as on iOS (targets/FitBudLiveActivity/FitBudLiveActivity.swift):
- * - title row (the system header): "FitBud · Lower body B" and the elapsed
- *   workout timer, a chronometer counting up from the workout's start;
- * - "Romanian deadlift" and "Set 3 of 3";
- * - "Last 42.5 kg × 10" (only when there is a previous set) and
- *   "Target 40 kg × 10" in the coach colour;
- * - "✓ Log 40 kg × 10" and "Open";
- * - the coral progress line through the exercise's sets.
- * There are no ± steppers: Log logs the target shown, exactly like the iOS
- * button. Changing the values is done in the app (Open).
- *
- * Collapsed, the system draws the title, "Romanian deadlift · Set 3 of 3", and
- * the Last/Target line. Expanded is at most 252 dp.
+ * It is one opaque dark rounded card, as on iOS
+ * (targets/FitBudLiveActivity/FitBudLiveActivity.swift). There is no
+ * DecoratedCustomViewStyle: the card draws its own header, in a collapsed view
+ * (lock screen) and an expanded view (shade), so the card is the whole
+ * notification:
+ * - header: FitBud mark, workout name ("Lower body B"), elapsed workout timer
+ *   (a chronometer counting up from the workout's start);
+ * - "Romanian deadlift" with "Set 3 of 3" under it in grey;
+ * - bottom row: the load to log ("40 kg × 10", or "12 reps") and a grey
+ *   rounded-square checkbox that logs the set.
+ * No Open button: the content intent (a tap anywhere else on the card) opens
+ * the workout. No Last / Target line, no progress line, no exercise thumbnail
+ * (the state carries no image), no ± steppers: the checkbox logs the load shown.
  *
  * It is posted on its own "Live workout" channel (`workout_live_v2`, created here,
  * natively; the older `workout_live` is deleted, DPF-5): IMPORTANCE_DEFAULT so it shows on the lock screen and in the
@@ -39,16 +39,16 @@ import androidx.core.app.NotificationManagerCompat
  * here. There is no foreground service (D-W14-12: it needs a Play
  * health-service declaration; a follow-up if a lock screen still hides this).
  *
- * Buttons are PendingIntents, not LiveActivityIntent:
+ * The checkbox is a PendingIntent, not LiveActivityIntent:
  * - Log writes workout.log_set and advances to the next set
- * - Open uses the fitbud://workout/{assignmentId} deep link
+ * - the card opens the fitbud://workout/{assignmentId} deep link
  *
  * With rest on (LA3c, D-W3-3, frame 27-android-rest.png) the same notification
  * shows a rest countdown with Skip rest instead of the set controls, and goes
  * back to the next set when the trainee skips. The countdown is a Chronometer
  * counting down to `restEndsAt`: the device counts, so rest costs no repost
  * per second and no timer in JS. Rest itself is decided by the app, exactly as
- * on iOS (27c) — the notification never starts a rest of its own.
+ * on iOS (27c) - the notification never starts a rest of its own.
  * Rest shows the countdown only: no progress bar and no foreground service
  * (D-W3-13, frame 27-android-rest.png).
  *
@@ -70,7 +70,7 @@ object WorkoutSetNotification {
      */
     const val LEGACY_CHANNEL_ID = "workout_live"
     const val CHANNEL_NAME = "Live workout"
-    const val CHANNEL_DESCRIPTION = "Your workout while it runs, with Log and Open on the lock screen."
+    const val CHANNEL_DESCRIPTION = "Your workout while it runs, with a checkbox to log each set on the lock screen."
 
     const val ACTION_LOG_SET = "com.thefitbud.mobile.workout.LOG_SET"
     const val ACTION_SKIP_REST = "com.thefitbud.mobile.workout.SKIP_REST"
@@ -173,23 +173,6 @@ object WorkoutSetNotification {
     /** "Romanian deadlift · Set 3 of 3": the collapsed title and the rest view's next line. */
     fun titleLine(state: SetState): String = "${state.exerciseName} · ${setLine(state)}"
 
-    /** "Last 42.5 kg × 10", or null when the trainee has no previous value. */
-    fun lastLine(state: SetState): String? {
-        val kilograms = state.lastKilograms ?: return null
-        val reps = state.lastReps ?: return null
-        return "Last ${formatLoad(kilograms, reps)}"
-    }
-
-    /** "Target 40 kg × 10": the coach's prescription (iOS falls back to reps the same way). */
-    fun targetLine(state: SetState): String {
-        val reps = if (state.planReps > 0) state.planReps else state.reps
-        return "Target ${formatLoad(state.planKilograms, reps)}"
-    }
-
-    /** "Last 42.5 kg × 10 · Target 40 kg × 10": the collapsed text. */
-    fun lastAndTargetLine(state: SetState): String =
-        listOfNotNull(lastLine(state), targetLine(state)).joinToString(" · ")
-
     /** "22.5 kg × 10" or "12 reps": what Log will record. */
     fun valuesLine(state: SetState): String {
         val reps = if (state.reps > 0) state.reps else state.planReps
@@ -206,12 +189,6 @@ object WorkoutSetNotification {
     /** "Log 40 kg × 10" / "Log 12 reps" (TR-15d; the iOS button's words). */
     fun logSetLabel(state: SetState): String = "Log ${valuesLine(state)}"
 
-    /** Sets done through the exercise, for the progress line (iOS: setProgressFraction). */
-    fun progress(state: SetState): Pair<Int, Int> {
-        val max = state.setCount.coerceAtLeast(1)
-        return Pair(max, state.setIndex.coerceIn(0, max))
-    }
-
     /**
      * The ongoing notification. Not dismissible while the workout runs, no
      * sound (silent post on a silent channel), and it opens the workout when
@@ -220,80 +197,69 @@ object WorkoutSetNotification {
     fun build(context: Context, state: SetState): Notification {
         if (resting(state)) return buildResting(context, state)
         val expanded = RemoteViews(context.packageName, R.layout.fitbud_workout_set)
-        expanded.setTextViewText(R.id.fitbud_workout_exercise, state.exerciseName)
-        expanded.setTextViewText(R.id.fitbud_workout_set, setLine(state))
+        val collapsed = RemoteViews(context.packageName, R.layout.fitbud_workout_set_collapsed)
+        for (views in listOf(expanded, collapsed)) bindSet(context, views, state)
 
-        val last = lastLine(state)
-        if (last == null) {
-            expanded.setViewVisibility(R.id.fitbud_workout_last, android.view.View.GONE)
-        } else {
-            expanded.setViewVisibility(R.id.fitbud_workout_last, android.view.View.VISIBLE)
-            expanded.setTextViewText(R.id.fitbud_workout_last, last)
-        }
-        expanded.setTextViewText(R.id.fitbud_workout_target, targetLine(state))
-
-        val logged = state.loggedLine
-        if (logged.isNullOrBlank()) {
-            expanded.setViewVisibility(R.id.fitbud_workout_logged, android.view.View.GONE)
-        } else {
-            expanded.setViewVisibility(R.id.fitbud_workout_logged, android.view.View.VISIBLE)
-            expanded.setTextViewText(R.id.fitbud_workout_logged, logged)
-        }
-
-        val (max, done) = progress(state)
-        expanded.setProgressBar(R.id.fitbud_workout_progress, max, done, false)
-        expanded.setContentDescription(
-            R.id.fitbud_workout_progress,
-            "Set progress, ${setLine(state)}",
-        )
-
-        expanded.setTextViewText(R.id.fitbud_workout_log, "✓ ${logSetLabel(state)}")
-        expanded.setContentDescription(R.id.fitbud_workout_log, logSetLabel(state))
-        expanded.setContentDescription(R.id.fitbud_workout_open, "Open the workout")
-        expanded.setOnClickPendingIntent(
-            R.id.fitbud_workout_log,
-            action(context, ACTION_LOG_SET, REQUEST_LOG_SET),
-        )
         val open = openIntent(context, state.openUrl)
-        if (open != null) {
-            expanded.setOnClickPendingIntent(R.id.fitbud_workout_open, open)
-        } else {
-            expanded.setViewVisibility(R.id.fitbud_workout_open, android.view.View.GONE)
-        }
-
         val builder =
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(smallIcon(context))
-                // "FitBud · Lower body B" in the title row (TR-15d).
-                .setSubText(state.workoutName.ifBlank { SUB_TEXT })
+                // Text for surfaces that ignore the custom views (and accessibility).
                 .setContentTitle(titleLine(state))
-                .setContentText(lastAndTargetLine(state))
+                .setContentText(valuesLine(state))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
+                .setShowWhen(false)
                 .setCategory(NotificationCompat.CATEGORY_WORKOUT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                // No DecoratedCustomViewStyle: the dark card draws its own header.
+                .setCustomContentView(collapsed)
                 .setCustomBigContentView(expanded)
-                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
-        val startedAt = state.startedAt
-        if (startedAt != null) {
-            // TR-15d's "23:14": the elapsed workout time, counted by the device
-            // from one post (a chronometer counting up from `startedAt`).
-            builder.setShowWhen(true).setWhen(startedAt).setUsesChronometer(true)
-        } else {
-            builder.setShowWhen(false)
-        }
         if (open != null) builder.setContentIntent(open)
         return builder.build()
     }
 
+    /** One binding for the collapsed and the expanded set layout (same view ids). */
+    private fun bindSet(context: Context, views: RemoteViews, state: SetState) {
+        views.setTextViewText(R.id.fitbud_workout_name, state.workoutName.ifBlank { SUB_TEXT })
+        bindElapsed(views, state.startedAt)
+        views.setTextViewText(R.id.fitbud_workout_exercise, state.exerciseName)
+        views.setTextViewText(R.id.fitbud_workout_set, setLine(state))
+        views.setTextViewText(R.id.fitbud_workout_load, valuesLine(state))
+        if (state.finished) {
+            // Finished: the load only, no checkbox.
+            views.setViewVisibility(R.id.fitbud_workout_log, android.view.View.GONE)
+        } else {
+            views.setViewVisibility(R.id.fitbud_workout_log, android.view.View.VISIBLE)
+            views.setContentDescription(R.id.fitbud_workout_log, logSetLabel(state))
+            views.setOnClickPendingIntent(
+                R.id.fitbud_workout_log,
+                action(context, ACTION_LOG_SET, REQUEST_LOG_SET),
+            )
+        }
+    }
+
+    /** The header's elapsed workout time: the device counts up from `startedAt`. */
+    private fun bindElapsed(views: RemoteViews, startedAt: Long?) {
+        if (startedAt == null) {
+            views.setViewVisibility(R.id.fitbud_workout_timer, android.view.View.GONE)
+            return
+        }
+        views.setViewVisibility(R.id.fitbud_workout_timer, android.view.View.VISIBLE)
+        // The Chronometer counts on the elapsed-realtime clock, so the wall clock
+        // start is carried over to it once, here.
+        val base = android.os.SystemClock.elapsedRealtime() - (System.currentTimeMillis() - startedAt)
+        views.setChronometer(R.id.fitbud_workout_timer, base, null, true)
+        views.setChronometerCountDown(R.id.fitbud_workout_timer, false)
+    }
+
     /**
      * The same ongoing notification during rest (frame 27-android-rest.png):
-     * the countdown, what was just logged, what comes next, Skip rest and
-     * Open. No set controls — the trainee is resting, not entering a set.
+     * the countdown, what was just logged, what comes next and Skip rest
+     * (no Open button: the card opens the workout). No set controls — the trainee is resting, not entering a set.
      *
-     * The countdown is a Chronometer, in the big view and in the system header
-     * (setUsesChronometer + setChronometerCountDown, API 24+): the device
+     * The countdown is a Chronometer in both custom views: the device
      * counts down on its own, so one post covers the whole rest. Nothing here
      * reposts per second, and no JS timer drives it.
      *
@@ -309,11 +275,18 @@ object WorkoutSetNotification {
     private fun buildResting(context: Context, state: SetState): Notification {
         val endsAt = state.restEndsAt ?: return build(context, skipRest(state))
         val expanded = RemoteViews(context.packageName, R.layout.fitbud_workout_rest)
+        val collapsed = RemoteViews(context.packageName, R.layout.fitbud_workout_rest_collapsed)
         // The Chronometer counts on the elapsed-realtime clock, so the wall
         // clock end is carried over to it once, here.
         val base = android.os.SystemClock.elapsedRealtime() + (endsAt - System.currentTimeMillis())
-        expanded.setChronometer(R.id.fitbud_rest_timer, base, null, true)
-        expanded.setChronometerCountDown(R.id.fitbud_rest_timer, true)
+        val skip = action(context, ACTION_SKIP_REST, REQUEST_SKIP_REST)
+        for (views in listOf(expanded, collapsed)) {
+            views.setTextViewText(R.id.fitbud_rest_name, state.workoutName.ifBlank { SUB_TEXT })
+            views.setChronometer(R.id.fitbud_rest_timer, base, null, true)
+            views.setChronometerCountDown(R.id.fitbud_rest_timer, true)
+            views.setContentDescription(R.id.fitbud_rest_skip, skipRestDescription(state))
+            views.setOnClickPendingIntent(R.id.fitbud_rest_skip, skip)
+        }
 
         val logged = state.loggedLine
         if (logged == null) {
@@ -331,38 +304,21 @@ object WorkoutSetNotification {
             "${nextLine(state)}, ${valuesLine(state)}",
         )
 
-        expanded.setContentDescription(R.id.fitbud_rest_skip, skipRestDescription(state))
-        expanded.setContentDescription(R.id.fitbud_rest_open, "Open the workout")
-        expanded.setOnClickPendingIntent(
-            R.id.fitbud_rest_skip,
-            action(context, ACTION_SKIP_REST, REQUEST_SKIP_REST),
-        )
         val open = openIntent(context, state.openUrl)
-        if (open != null) {
-            expanded.setOnClickPendingIntent(R.id.fitbud_rest_open, open)
-        } else {
-            expanded.setViewVisibility(R.id.fitbud_rest_open, android.view.View.GONE)
-        }
-
         val builder =
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(smallIcon(context))
-                // "FitBud · Lower body B" in the rest frame's header.
-                .setSubText(state.workoutName.ifBlank { SUB_TEXT })
                 .setContentTitle(REST_TITLE)
                 .setContentText(logged ?: nextLine(state))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setSilent(true)
-                // The header's own countdown, next to the app name.
-                .setShowWhen(true)
-                .setWhen(endsAt)
-                .setUsesChronometer(true)
-                .setChronometerCountDown(true)
+                .setShowWhen(false)
                 .setCategory(NotificationCompat.CATEGORY_WORKOUT)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                // No DecoratedCustomViewStyle: the dark card draws its own header.
+                .setCustomContentView(collapsed)
                 .setCustomBigContentView(expanded)
-                .setStyle(NotificationCompat.DecoratedCustomViewStyle())
         if (open != null) builder.setContentIntent(open)
         return builder.build()
     }
