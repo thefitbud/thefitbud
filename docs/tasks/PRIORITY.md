@@ -123,7 +123,7 @@ Without Wave 0, each device pass would come back red, and each red row would cos
 ## Wave 8 · device-pass and phone fixes (FitBud UI, 10 Dec 2026; the "wave 7" Firoz asked for in chat; task files in [DPF](DPF/README.md)) → staging build + staging API deploy (DPF-1)
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 50 ∥ | [DPF-1](DPF/DPF-1.md) | No raw error text: Nudge sheet "Activity not found." and sign-in "code 500" | S | sonnet | Blocker | — | API `notifications.ts` (nudge message), `NudgeSheet`, `ClientStatusScreen` (`startNudge`), `verifyCodeError.ts` | Standing rule: no technical text on a screen. | todo |
+| 50 ∥ | [DPF-1](DPF/DPF-1.md) | No raw error text: Nudge sheet "Activity not found." and sign-in "code 500" | S | sonnet | Blocker | — | API `notifications.ts` (nudge message), `NudgeSheet`, `ClientStatusScreen` (`startNudge`), `verifyCodeError.ts` | Standing rule: no technical text on a screen. | done (#706) |
 | 51 | [DPF-2](DPF/DPF-2.md) | Meal plan: tab bar switches tabs and highlights the right one | S | sonnet | Blocker | — | `TraineeShell.tsx`; new flow `F34` | Firoz's phone finding: tabs dead on a page. | todo |
 | 52 | [DPF-3](DPF/DPF-3.md) | Diet: every meal stays editable; meal cards open and close | M | sonnet | Blocker | — | `DietTab.tsx` (+ `mealActions.ts` / `LoggedMealSheet` if the cause is there); new flow `F35` | Firoz's phone finding: earlier meals can't be edited. | todo |
 | 53 ∥ | [DPF-4](DPF/DPF-4.md) | Check-in weight starts at the last value | S | sonnet | Needed | — | `CheckinScreen.tsx`, `F11` step 1 | Firoz's phone finding; matches Progress's Log weight. | todo |
