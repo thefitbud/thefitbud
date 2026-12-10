@@ -64,16 +64,12 @@ env:
       visible: "Ate out"
     commands:
       - tapOn: ".*Ate out.*"
-- runFlow:
-    when:
-      notVisible: "Plan|Logged|WhatsApp"
-    commands:
-      - tapOn: "Breakfast.*|Lunch.*|Dinner.*|Snack.*|Early morning.*"
+# The client screen underneath still exposes a "WhatsApp" button, so no guard on it.
+- tapOn: "Breakfast.*"
 - extendedWaitUntil:
-    visible: "Plan|Logged|WhatsApp|Add note"
+    visible: "Dismiss"
     timeout: 20000
 - takeScreenshot: TM-12b
 - runFlow: ../../common/assert-no-crash.yaml
-- assertVisible: "WhatsApp"
-- tapOn: "Dismiss|Close"
+- tapOn: "Dismiss"
 - runFlow: ../../common/assert-no-crash.yaml

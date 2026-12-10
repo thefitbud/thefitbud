@@ -25,20 +25,16 @@ tags:
       id: "needs-you-action"
     direction: DOWN
     timeout: 60000
-# Prefer an Asked-you Reply label when present; else first needs-you-action.
-- runFlow:
-    when:
-      visible: "Reply .*"
-    commands:
-      - tapOn: "Reply .*"
-- runFlow:
-    when:
-      notVisible: "Asked you|Mark answered|Reply on WhatsApp"
-    commands:
-      - tapOn:
-          id: "needs-you-action"
+# "Reply .*" is below the fold (Z14-22 caps sections); the "Asked you" section header
+# is visible either way, so never wait on it.
+- scrollUntilVisible:
+    element: "Reply .*"
+    timeout: 30000
+- tapOn:
+    text: "Reply .*"
+    index: 0
 - extendedWaitUntil:
-    visible: "Asked you|Mark answered|Reply on WhatsApp"
+    visible: "Reply on WhatsApp"
     timeout: 30000
 - takeScreenshot: TM-10a
 - runFlow: ../../common/assert-no-crash.yaml
