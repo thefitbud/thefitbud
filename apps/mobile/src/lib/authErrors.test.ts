@@ -240,7 +240,7 @@ describe("incident regression: staging firebase_id_token against stale contracts
   it("the login-code screen keeps QT9's wording for everything else", () => {
     expect(verifyCodeError(apiError(401, "OTP_INVALID"))).toBe(OTP_INVALID_COPY);
     expect(verifyCodeError(new TypeError("Network request failed"))).toBe(OTP_NETWORK_COPY);
-    expect(verifyCodeError(apiError(500, "INTERNAL"))).toBe("Something went wrong (code 500). Try again.");
+    expect(verifyCodeError(apiError(500, "INTERNAL"))).toBe("Something went wrong on our side. Try again.");
   });
 
   it("a failure while finishing sign-in is logged, not swallowed", async () => {

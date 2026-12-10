@@ -66,6 +66,32 @@ import {
 import type { ActorContext, Env, Variables } from "../types";
 import { canAccessRelationship } from "./relationships";
 
+/**
+ * The static, user-safe line for a failed nudge (D-DPF-4). Codes the sheet has
+ * no line for (ACTIVITY_NOT_FOUND, RELATIONSHIP_NOT_FOUND) mean the item is no
+ * longer open; the code stays in the response body for logs.
+ */
+export function nudgeFailureMessage(
+  code: string,
+  retryMins: number | null,
+): string {
+  switch (code) {
+    case "RELATIONSHIP_ENDED":
+      return "Ended relationships do not send reminders.";
+    case "ACTIVITY_RESOLVED":
+      return "This activity is already resolved.";
+    case "NUDGE_LIMIT":
+      // D-W12-22: static; the sheet composes the TM-04n line.
+      return "You can remind this client again tomorrow.";
+    case "NUDGE_RATE_LIMITED":
+      return retryMins
+        ? `You can remind again in ${retryMins} min`
+        : "Reminder limit reached. Try again later.";
+    default:
+      return "That item is no longer open. Pick another or close this.";
+  }
+}
+
 export const notificationRoutes = new Hono<{
   Bindings: Env;
   Variables: Variables;
@@ -1004,19 +1030,7 @@ notificationRoutes.post(
         typeof retryAfter === "number"
           ? Math.max(1, Math.ceil(retryAfter / 60))
           : null;
-      const message =
-        result.code === "RELATIONSHIP_ENDED"
-          ? "Ended relationships do not send reminders."
-          : result.code === "ACTIVITY_RESOLVED"
-            ? "This activity is already resolved."
-            : result.code === "NUDGE_LIMIT"
-              ? // D-W12-22: static; the sheet composes the TM-04n line.
-                "You can remind this client again tomorrow."
-              : result.code === "NUDGE_RATE_LIMITED"
-                ? retryMins
-                  ? `You can remind again in ${retryMins} min`
-                  : "Reminder limit reached. Try again later."
-                : "Activity not found.";
+      const message = nudgeFailureMessage(result.code, retryMins);
       return fail(c, status, result.code, message, {
         retryAfter,
       });
