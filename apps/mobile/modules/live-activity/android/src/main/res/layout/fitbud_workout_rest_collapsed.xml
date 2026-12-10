@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Collapsed (lock screen and shade) view of the ongoing workout notification
+  during rest (DPF-8, D-DPF-10): header, Rest + countdown and Skip rest on the
+  same dark card. No Open button; tapping the card opens the workout. Same ids
+  as fitbud_workout_rest.xml where they overlap. Skip rest is 44 dp.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/fitbud_workout_card"
+    android:paddingStart="16dp"
+    android:paddingEnd="16dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_fitbud_notification" />
+
+        <TextView
+            android:id="@+id/fitbud_rest_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textColor="@color/fitbud_workout_ink"
+            android:text="" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@color/fitbud_workout_ink"
+            android:text="@string/fitbud_workout_rest" />
+
+        <Chronometer
+            android:id="@+id/fitbud_rest_timer"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="@color/fitbud_workout_ink" />
+
+        <Button
+            android:id="@+id/fitbud_rest_skip"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:minWidth="96dp"
+            android:background="@drawable/fitbud_workout_primary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:textAllCaps="false"
+            android:textColor="@color/fitbud_workout_on_fill"
+            android:text="@string/fitbud_workout_skip_rest" />
+    </LinearLayout>
+</LinearLayout>

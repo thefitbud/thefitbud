@@ -12,18 +12,16 @@ import WidgetKit
 // MARK: - Colours (v3 tokens; Live Activity cannot import packages/tokens)
 
 private enum FitBudLA {
-  /// light.coach / mock Target colour (~#5B43B9 sampled from TR-15d).
-  static let coach = Color(red: 84 / 255, green: 72 / 255, blue: 200 / 255)
-  /// light.coralStrong (#EE456E).
+  /// dark.card (#1A1A20): the opaque card, used in light and dark system appearance (D-DPF-6).
+  static let card = Color(red: 26 / 255, green: 26 / 255, blue: 32 / 255)
+  /// dark.ink (#F2F2F6).
+  static let ink = Color(red: 242 / 255, green: 242 / 255, blue: 246 / 255)
+  /// dark.ink3 (#92929F).
+  static let ink3 = Color(red: 146 / 255, green: 146 / 255, blue: 159 / 255)
+  /// dark.fill2 (#33333C): the checkbox.
+  static let fill2 = Color(red: 51 / 255, green: 51 / 255, blue: 60 / 255)
+  /// light.coralStrong (#EE456E): rest countdown bar.
   static let coral = Color(red: 238 / 255, green: 69 / 255, blue: 110 / 255)
-  static let secondary = Color.secondary
-}
-
-/// Fraction through the current exercise's sets (workout-wide progress needs a
-/// JS field; TR-15d's bar is still coral and readable from this).
-func setProgressFraction(_ state: FitBudWorkoutAttributes.ContentState) -> CGFloat {
-  guard state.setCount > 0 else { return 0 }
-  return min(1, CGFloat(state.setIndex) / CGFloat(state.setCount))
 }
 
 /// True while rest has time left. The app sends restEndsAt as the activity's
@@ -45,6 +43,7 @@ struct LiveActivityRestView: View {
     VStack(alignment: .leading, spacing: 6) {
       Text("FitBud · \(context.attributes.workoutName)")
         .font(.caption)
+        .foregroundStyle(FitBudLA.ink3)
         .lineLimit(2)
       HStack(spacing: 0) {
         Text("Rest · ")
@@ -52,9 +51,11 @@ struct LiveActivityRestView: View {
           .monospacedDigit()
       }
       .font(.headline)
+      .foregroundStyle(FitBudLA.ink)
       .lineLimit(2)
       Text(restLoggedLine(state))
         .font(.subheadline)
+        .foregroundStyle(FitBudLA.ink3)
         .lineLimit(2)
       ProgressView(timerInterval: min(startedAt, endsAt)...endsAt, countsDown: false) {
         EmptyView()
@@ -65,6 +66,7 @@ struct LiveActivityRestView: View {
       HStack {
         Text("Next \(formatLoad(kilograms: state.kilograms, reps: state.reps))")
           .font(.title2.bold())
+          .foregroundStyle(FitBudLA.ink)
           .lineLimit(2)
         Spacer()
         if #available(iOS 17.0, *) {
@@ -76,6 +78,7 @@ struct LiveActivityRestView: View {
           }
           .buttonStyle(.bordered)
           .buttonBorderShape(.circle)
+          .tint(FitBudLA.ink)
           .accessibilityLabel("Skip rest")
         }
       }
@@ -105,13 +108,22 @@ struct FitBudLiveActivityWidget: Widget {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .foregroundStyle(FitBudLA.ink)
+      .activityBackgroundTint(FitBudLA.card)
+      .activitySystemActionForegroundColor(FitBudLA.ink)
       .widgetURL(openLink(context.attributes.openUrl))
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          Text("FitBud · \(context.attributes.workoutName)")
-            .font(.caption2)
-            .lineLimit(2)
+          HStack(spacing: 6) {
+            Image("AppIcon")
+              .resizable()
+              .frame(width: 18, height: 18)
+              .clipShape(RoundedRectangle(cornerRadius: 4))
+            Text(context.attributes.workoutName)
+              .font(.caption2)
+              .lineLimit(2)
+          }
         }
         DynamicIslandExpandedRegion(.trailing) {
           if isResting(context), let endsAt = context.state.restEndsAt {
@@ -160,174 +172,100 @@ private func openLink(_ raw: String) -> URL {
   URL(string: raw) ?? URL(string: "fitbud://today/self")!
 }
 
-/// TR-15d lock-screen tile: fixed 160 pt, every text lineLimit(2).
+/// The set about to be logged: kilograms and reps (plan reps when none set yet).
+private func setToLog(_ state: FitBudWorkoutAttributes.ContentState) -> (load: String, reps: Int) {
+  let reps = state.reps > 0 ? state.reps : state.planReps
+  return (formatLoad(kilograms: state.kilograms, reps: reps), reps)
+}
+
+/// Exercise name with "Set X of Y" under it, then the load to log and the checkbox
+/// (D-DPF-7). Shared by the lock-screen card and the Dynamic Island expanded region.
+private struct SetRows: View {
+  let context: ActivityViewContext<FitBudWorkoutAttributes>
+
+  var body: some View {
+    let state = context.state
+    let toLog = setToLog(state)
+    let logLabel = "Log \(toLog.load)"
+
+    VStack(alignment: .leading, spacing: 2) {
+      Text(state.exerciseName)
+        .font(.headline)
+        .foregroundStyle(FitBudLA.ink)
+        .lineLimit(2)
+      Text("Set \(state.setIndex) of \(state.setCount)")
+        .font(.subheadline)
+        .foregroundStyle(FitBudLA.ink3)
+        .lineLimit(1)
+    }
+    .accessibilityElement(children: .combine)
+
+    HStack(spacing: 12) {
+      Text(toLog.load)
+        .font(.title3.weight(.semibold))
+        .foregroundStyle(FitBudLA.ink)
+        .lineLimit(2)
+      Spacer(minLength: 8)
+      if !state.finished {
+        if #available(iOS 17.0, *) {
+          Button(intent: LogSetIntent(
+            exerciseName: state.exerciseName,
+            setIndex: state.setIndex,
+            kilograms: state.kilograms,
+            reps: toLog.reps
+          )) {
+            Image(systemName: "checkmark")
+              .font(.headline.weight(.bold))
+              .foregroundStyle(Color.white)
+              .frame(width: 44, height: 44)
+              .background(FitBudLA.fill2, in: RoundedRectangle(cornerRadius: 10))
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(logLabel)
+        }
+      }
+    }
+  }
+}
+
+/// Lock-screen and banner card: header, exercise + set, load + checkbox.
 private struct LiveActivityLockView: View {
   let context: ActivityViewContext<FitBudWorkoutAttributes>
 
   var body: some View {
-    let state = context.state
-    let displayReps = state.reps > 0 ? state.reps : state.planReps
-    let targetLoad = formatLoad(kilograms: state.kilograms, reps: displayReps)
-    let logLabel = "Log \(targetLoad)"
-
-    VStack(alignment: .leading, spacing: 6) {
-      HStack(alignment: .firstTextBaseline) {
-        Text("FitBud · \(context.attributes.workoutName)")
-          .font(.caption)
-          .lineLimit(2)
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 8) {
+        Image("AppIcon")
+          .resizable()
+          .frame(width: 20, height: 20)
+          .clipShape(RoundedRectangle(cornerRadius: 5))
+        Text(context.attributes.workoutName)
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(FitBudLA.ink)
+          .lineLimit(1)
         Spacer(minLength: 8)
         Text(context.attributes.startedAt, style: .timer)
-          .font(.caption)
+          .font(.subheadline)
           .monospacedDigit()
+          .foregroundStyle(FitBudLA.ink3)
           .multilineTextAlignment(.trailing)
-          .lineLimit(2)
+          .lineLimit(1)
       }
-
-      HStack(alignment: .firstTextBaseline, spacing: 8) {
-        Text(state.exerciseName)
-          .font(.headline)
-          .lineLimit(2)
-        Spacer(minLength: 8)
-        Text("Set \(state.setIndex) of \(state.setCount)")
-          .font(.subheadline)
-          .foregroundStyle(FitBudLA.secondary)
-          .lineLimit(2)
-      }
-
-      HStack(alignment: .firstTextBaseline, spacing: 12) {
-        if let kg = state.lastKilograms, let reps = state.lastReps {
-          Text("Last \(formatLoad(kilograms: kg, reps: reps))")
-            .font(.subheadline)
-            .foregroundStyle(FitBudLA.secondary)
-            .lineLimit(2)
-        }
-        Text("Target \(formatLoad(kilograms: state.planKilograms, reps: state.planReps > 0 ? state.planReps : state.reps))")
-          .font(.subheadline)
-          .foregroundStyle(FitBudLA.coach)
-          .lineLimit(2)
-        Spacer(minLength: 0)
-      }
-
-      if let logged = state.loggedLine, !logged.isEmpty {
-        Text(logged)
-          .font(.caption)
-          .lineLimit(2)
-      }
-
-      HStack(spacing: 8) {
-        if !state.finished {
-          if #available(iOS 17.0, *) {
-            Button(intent: LogSetIntent(
-              exerciseName: state.exerciseName,
-              setIndex: state.setIndex,
-              kilograms: state.kilograms,
-              reps: displayReps
-            )) {
-              HStack(spacing: 6) {
-                Image(systemName: "checkmark")
-                Text(logLabel)
-                  .lineLimit(2)
-              }
-              .frame(maxWidth: .infinity, minHeight: 44)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Color(red: 26 / 255, green: 18 / 255, blue: 72 / 255))
-            .accessibilityLabel(logLabel)
-          }
-        } else {
-          Text(targetLoad)
-            .font(.title3.bold())
-            .lineLimit(2)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        }
-        Link(destination: openLink(context.attributes.openUrl)) {
-          Text("Open")
-            .font(.subheadline.weight(.semibold))
-            .frame(minWidth: 56, minHeight: 44)
-            .padding(.horizontal, 8)
-        }
-        .buttonStyle(.bordered)
-        .accessibilityLabel("Open workout")
-      }
-
-      GeometryReader { geo in
-        ZStack(alignment: .leading) {
-          Capsule()
-            .fill(FitBudLA.coral.opacity(0.25))
-          Capsule()
-            .fill(FitBudLA.coral)
-            .frame(width: max(4, geo.size.width * setProgressFraction(state)))
-        }
-      }
-      .frame(height: 3)
-      .accessibilityLabel("Set progress")
+      SetRows(context: context)
     }
     .padding(.horizontal, 16)
-    .padding(.vertical, 10)
-    .frame(height: 160, alignment: .topLeading)
+    .padding(.vertical, 12)
   }
 }
 
+/// Dynamic Island expanded bottom region. The weight steppers were removed: with the
+/// load and the checkbox on one row they would crowd it (D-DPF-7).
 private struct LiveActivityExpandedView: View {
   let context: ActivityViewContext<FitBudWorkoutAttributes>
 
   var body: some View {
-    let state = context.state
-    let logLabel = "Log \(formatLoad(kilograms: state.kilograms, reps: state.reps > 0 ? state.reps : state.planReps))"
-
-    VStack(alignment: .leading, spacing: 6) {
-      HStack(alignment: .firstTextBaseline) {
-        Text(state.exerciseName)
-          .font(.headline)
-          .lineLimit(2)
-        Spacer(minLength: 8)
-        Text("Set \(state.setIndex) of \(state.setCount)")
-          .font(.subheadline)
-          .lineLimit(2)
-      }
-      HStack(spacing: 12) {
-        if let kg = state.lastKilograms, let reps = state.lastReps {
-          Text("Last \(formatLoad(kilograms: kg, reps: reps))")
-            .font(.caption)
-            .foregroundStyle(FitBudLA.secondary)
-            .lineLimit(2)
-        }
-        Text("Target \(formatLoad(kilograms: state.planKilograms, reps: state.planReps > 0 ? state.planReps : state.reps))")
-          .font(.caption)
-          .foregroundStyle(FitBudLA.coach)
-          .lineLimit(2)
-      }
-      if let logged = state.loggedLine, !logged.isEmpty {
-        Text(logged)
-          .font(.caption2)
-          .lineLimit(2)
-      }
-      if !state.finished {
-        HStack(spacing: 8) {
-          if #available(iOS 17.0, *) {
-            Button(intent: AdjustWeightIntent(direction: -1)) { Text("−").frame(minWidth: 44, minHeight: 44) }
-              .accessibilityLabel("Less weight")
-            Text(formatLoad(kilograms: state.kilograms, reps: state.reps > 0 ? state.reps : state.planReps))
-              .lineLimit(2)
-            Button(intent: AdjustWeightIntent(direction: 1)) { Text("+").frame(minWidth: 44, minHeight: 44) }
-              .accessibilityLabel("More weight")
-            Spacer(minLength: 4)
-            Link("Open", destination: openLink(context.attributes.openUrl))
-              .frame(minWidth: 44, minHeight: 44)
-            Button(intent: LogSetIntent(
-              exerciseName: state.exerciseName,
-              setIndex: state.setIndex,
-              kilograms: state.kilograms,
-              reps: state.reps > 0 ? state.reps : state.planReps
-            )) {
-              Text(logLabel)
-                .lineLimit(2)
-                .frame(minHeight: 44)
-            }
-            .buttonStyle(.borderedProminent)
-          }
-        }
-      }
+    VStack(alignment: .leading, spacing: 8) {
+      SetRows(context: context)
     }
   }
 }

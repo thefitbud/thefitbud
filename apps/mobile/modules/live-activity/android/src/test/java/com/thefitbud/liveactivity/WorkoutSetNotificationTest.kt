@@ -2,7 +2,6 @@ package com.thefitbud.liveactivity
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -54,17 +53,13 @@ class WorkoutSetNotificationTest {
     fun linesReadLikeTheFrame() {
         val state = romanianDeadlift
         assertEquals("Set 3 of 3", WorkoutSetNotification.setLine(state))
-        assertEquals("Last 42.5 kg × 10", WorkoutSetNotification.lastLine(state))
-        assertEquals("Target 40 kg × 10", WorkoutSetNotification.targetLine(state))
+        assertEquals("Romanian deadlift · Set 3 of 3", WorkoutSetNotification.titleLine(state))
+        assertEquals("40 kg × 10", WorkoutSetNotification.valuesLine(state))
         assertEquals("Log 40 kg × 10", WorkoutSetNotification.logSetLabel(state))
-        assertEquals(
-            "Last 42.5 kg × 10 · Target 40 kg × 10",
-            WorkoutSetNotification.lastAndTargetLine(state),
-        )
     }
 
     @Test
-    fun noLastWithoutAPreviousSetAndBodyweightReadsAsReps() {
+    fun bodyweightReadsAsReps() {
         val state =
             romanianDeadlift.copy(
                 exerciseName = "Push-up",
@@ -75,8 +70,7 @@ class WorkoutSetNotificationTest {
                 lastKilograms = null,
                 lastReps = null,
             )
-        assertNull(WorkoutSetNotification.lastLine(state))
-        assertEquals("Target 12 reps", WorkoutSetNotification.lastAndTargetLine(state))
+        assertEquals("12 reps", WorkoutSetNotification.valuesLine(state))
         assertEquals("Log 12 reps", WorkoutSetNotification.logSetLabel(state))
     }
 
@@ -89,11 +83,5 @@ class WorkoutSetNotificationTest {
         val more = WorkoutSetNotification.logSet(romanianDeadlift.copy(moreExercisesRemain = true))
         assertFalse(more.finished)
         assertEquals(romanianDeadlift.startedAt, more.startedAt)
-    }
-
-    @Test
-    fun progressFollowsTheSets() {
-        assertEquals(Pair(3, 1), WorkoutSetNotification.progress(romanianDeadlift.copy(setIndex = 1)))
-        assertEquals(Pair(1, 0), WorkoutSetNotification.progress(romanianDeadlift.copy(setIndex = 0, setCount = 0)))
     }
 }

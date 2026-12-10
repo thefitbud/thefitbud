@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Workout notification colours, light shade, from TR-15d (Z14-5) and the v3
-  tokens the iOS tile uses (targets/FitBudLiveActivity/FitBudLiveActivity.swift):
-  the navy Log button, the coach colour for Target, the coral progress line.
-  values-night/ carries the dark shade. These apply to the notification shade
-  only.
+  Workout notification colours (DPF-8, D-DPF-6): an opaque dark card in light and
+  dark shade alike, copied from the dark v3 tokens named below (resources cannot
+  import packages/tokens). Neutral greys only, no brand purple (D-DPF-11).
+  values-night/ carries the same values.
 -->
 <resources>
-    <!-- "✓ Log 40 kg × 10" and Skip rest: TR-15d's navy button. -->
-    <color name="fitbud_workout_accent">#1A1248</color>
-    <color name="fitbud_workout_on_accent">#FFFFFF</color>
-    <!-- Open, and the rest view's grouped values. -->
-    <color name="fitbud_workout_group">#E4E0F5</color>
-    <!-- "Target 40 kg × 10" (light.coach). -->
-    <color name="fitbud_workout_coach">#5448C8</color>
-    <!-- Progress line (light.coralStrong) and its track. -->
-    <color name="fitbud_workout_coral">#EE456E</color>
-    <color name="fitbud_workout_coral_track">#40EE456E</color>
+    <!-- dark.card (#1A1A20): the opaque card. -->
+    <color name="fitbud_workout_card">#1A1A20</color>
+    <!-- dark.ink (#F2F2F6). -->
+    <color name="fitbud_workout_ink">#F2F2F6</color>
+    <!-- dark.ink3 (#92929F): "Set 3 of 3" and the header timer. -->
+    <color name="fitbud_workout_ink3">#92929F</color>
+    <!-- dark.fill2 (#33333C): the checkbox and Skip rest. -->
+    <color name="fitbud_workout_fill2">#33333C</color>
+    <!-- dark.fill (#26262E): the rest view's next-set row. -->
+    <color name="fitbud_workout_fill">#26262E</color>
+    <color name="fitbud_workout_on_fill">#FFFFFF</color>
 </resources>
