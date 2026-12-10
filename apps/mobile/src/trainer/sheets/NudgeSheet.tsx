@@ -63,7 +63,23 @@ type Props = {
   onDismiss: () => void;
   /** The nudge was sent (or held, or went to the inbox); `toast` is the TM-04m line. */
   onSent: (toast: string) => void;
+  /**
+   * The server no longer has this item (D-DPF-4). The owner refetches the open
+   * items and replaces the target, or closes the sheet when none is left. The
+   * sheet disables Send while this runs.
+   */
+  onStale?: () => Promise<void>;
 };
+
+/** Codes whose server message is curated static text the sheet may show as it is. */
+const CURATED_NUDGE_CODES = new Set([
+  "RELATIONSHIP_ENDED",
+  "ACTIVITY_RESOLVED",
+  "NUDGE_RATE_LIMITED",
+]);
+/** The item is gone on the server (the API maps both to one static line). */
+const STALE_NUDGE_CODES = new Set(["ACTIVITY_NOT_FOUND", "RELATIONSHIP_NOT_FOUND"]);
+const NUDGE_FAILED_COPY = "Couldn't send that reminder. Try again.";
 
 /**
  * TM-04b / TM-04c / TM-04n / TM-04o (Z12-50, D-W12-9, D-W12-10): the nudge is
@@ -89,6 +105,7 @@ function NudgeSheetBody({
   api,
   onDismiss,
   onSent,
+  onStale,
 }: Props) {
   const theme = useTheme();
   const styles = useStyles();
@@ -109,6 +126,7 @@ function NudgeSheetBody({
   const [editing, setEditing] = useState(false);
   const [pre, setPre] = useState<NudgePreState>({ kind: "ready" });
   const [sending, setSending] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [limit, setLimit] = useState<string | null>(null);
   // TM-04n: the body of the nudge already sent today, shown instead of the draft.
   const [storedBody, setStoredBody] = useState<string | null>(null);
@@ -126,6 +144,7 @@ function NudgeSheetBody({
     setEditing(false);
     setPre({ kind: "ready" });
     setSending(false);
+    setRefreshing(false);
     sendingRef.current = false;
     setLimit(null);
     setStoredBody(null);
@@ -163,7 +182,7 @@ function NudgeSheetBody({
   const tooLong = trimmed.length > NUDGE_BODY_MAX;
   const hasLink = bodyLooksLikeLink(trimmed);
   const invalid = trimmed.length === 0 || tooLong || hasLink;
-  const blocked = limit != null;
+  const blocked = limit != null || refreshing;
 
   function pickChip(next: NudgeChip) {
     if (!target) return;
@@ -196,15 +215,32 @@ function NudgeSheetBody({
       if (err instanceof ApiClientError) {
         if (err.code === "NUDGE_LIMIT") {
           setLimit(nudgeLimitLine(first, null));
-        } else {
+        } else if (STALE_NUDGE_CODES.has(err.code) && onStale) {
+          setRefreshing(true);
+          try {
+            await onStale();
+          } catch (refreshErr) {
+            reportError("trainer.nudge.refresh", refreshErr);
+            setError(NUDGE_FAILED_COPY);
+          } finally {
+            setRefreshing(false);
+          }
+        } else if (CURATED_NUDGE_CODES.has(err.code)) {
           // The API's own curated message (static text).
           setError(userFacingMessage(err));
+        } else {
+          reportError("trainer.nudge.send", err);
+          setError(
+            STALE_NUDGE_CODES.has(err.code)
+              ? "That item is no longer open. Pick another or close this."
+              : NUDGE_FAILED_COPY,
+          );
         }
       } else if (isNetworkFailure(err)) {
         setError("No connection. Try again when you're back online.");
       } else {
         reportError("trainer.nudge.send", err);
-        setError("Could not send the reminder. Try again.");
+        setError(NUDGE_FAILED_COPY);
       }
     } finally {
       sendingRef.current = false;

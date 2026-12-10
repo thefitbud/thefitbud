@@ -309,10 +309,10 @@ export function ClientStatusScreen({
 
   // TM-03j: the nudge is about one open item. One item goes straight to the
   // sheet; several ask first; none says so.
-  async function startNudge() {
-    try {
-      const page = await api.listExceptions(relationshipId);
-      const items: NudgePickItem[] = page.items
+  async function loadNudgeItems(): Promise<NudgePickItem[]> {
+    const page = await api.listExceptions(relationshipId);
+    return (
+      page.items
         // Only unlogged items can be nudged; logged or skipped ones are settled (ACTIVITY_RESOLVED).
         .filter(
           (item) => item.status !== "resolved" && isNudgeableExceptionType(item.type),
@@ -330,7 +330,13 @@ export function ClientStatusScreen({
               .filter(Boolean)
               .join(" · ") || "Open",
           target: nudgeTargetFromException(item),
-        }));
+        }))
+    );
+  }
+
+  async function startNudge() {
+    try {
+      const items = await loadNudgeItems();
       if (items.length === 0) {
         setToast("Nothing open to remind about");
       } else if (items.length === 1) {
@@ -341,6 +347,19 @@ export function ClientStatusScreen({
     } catch (err) {
       reportError("client-status.nudge.items", err);
       setToast("Could not load open items. Try again.");
+    }
+  }
+
+  // D-DPF-4: the server no longer has the item the sheet offered (the list was
+  // stale). Refetch the list that built it: replace it and select the first
+  // item, or close the sheet when nothing is open.
+  async function refreshNudgeItems() {
+    const items = await loadNudgeItems();
+    if (items.length === 0) {
+      setNudge(null);
+      setToast("Nothing open to remind about");
+    } else {
+      setNudge({ target: items[0]!.target, items });
     }
   }
 
@@ -1181,6 +1200,7 @@ export function ClientStatusScreen({
         trainerDisplayName={me?.trainerProfile?.displayName ?? null}
         api={clientStatusApi(api)}
         onDismiss={() => setNudge(null)}
+        onStale={refreshNudgeItems}
         onSent={(line) => {
           setNudge(null);
           setToast(line);

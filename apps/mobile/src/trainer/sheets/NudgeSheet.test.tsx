@@ -184,4 +184,58 @@ describe("NudgeSheet", () => {
       screen.getByText("Dinner wasn't logged on Fri. Can you add it, even roughly?"),
     ).toBeTruthy();
   });
+
+  function reject(code: string, message: string, status = 404) {
+    return vi.fn(async () => {
+      throw new ApiClientError({ status, code, message, requestId: "req-1" });
+    });
+  }
+
+  it("a stale item calls onStale, disables Send while it runs and shows no server text", async () => {
+    const api = makeApi({ nudgeActivity: reject("ACTIVITY_NOT_FOUND", "Activity not found.") });
+    let finish: () => void = () => {};
+    const onStale = vi.fn(
+      () => new Promise<void>((resolve) => { finish = resolve; }),
+    );
+    render(
+      <NudgeSheet
+        visible
+        target={target}
+        traineeDisplayName="Rohan Mehta"
+        clientTimeZone="Asia/Kolkata"
+        trainerDisplayName="Rahul Sharma"
+        api={api}
+        onDismiss={() => {}}
+        onSent={() => {}}
+        onStale={onStale}
+      />,
+    );
+    fireEvent.click(screen.getByText("Send reminder"));
+    await waitFor(() => expect(onStale).toHaveBeenCalledTimes(1));
+    const send = screen.getByTestId("nudge-send") as HTMLButtonElement;
+    expect(send.getAttribute("aria-disabled") === "true" || send.disabled).toBe(true);
+    finish();
+    await waitFor(() => {
+      const again = screen.getByTestId("nudge-send") as HTMLButtonElement;
+      expect(again.getAttribute("aria-disabled") === "true" || again.disabled).toBe(false);
+    });
+    expect(screen.queryByText("Activity not found.")).toBeNull();
+  });
+
+  it("an unknown server message is never shown", async () => {
+    const api = makeApi({ nudgeActivity: reject("INTERNAL_ERROR", "db exploded: row 42", 500) });
+    renderSheet(api);
+    fireEvent.click(screen.getByText("Send reminder"));
+    await screen.findByText("Couldn't send that reminder. Try again.");
+    expect(screen.queryByText(/db exploded/)).toBeNull();
+  });
+
+  it("a curated message (already resolved) is shown as it is", async () => {
+    const api = makeApi({
+      nudgeActivity: reject("ACTIVITY_RESOLVED", "This activity is already resolved.", 409),
+    });
+    renderSheet(api);
+    fireEvent.click(screen.getByText("Send reminder"));
+    await screen.findByText("This activity is already resolved.");
+  });
 });

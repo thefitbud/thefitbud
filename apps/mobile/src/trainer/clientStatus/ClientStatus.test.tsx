@@ -61,6 +61,7 @@ const responsiveness = responsivenessResponseSchema.parse({
 const api = {
   getClientWorkspace: vi.fn(),
   listExceptions: vi.fn(),
+  nudgeActivity: vi.fn(),
   listWorkoutAssignments: vi.fn(async () => ({ items: [], nextCursor: null })),
   listMealAssignments: vi.fn(async () => ({ items: [], nextCursor: null })),
   listTrainerNotes: vi.fn<
@@ -261,6 +262,70 @@ describe("ClientStatusScreen", () => {
     expect(
       await screen.findByText("Lower body A is waiting. Can you fit it in soon?"),
     ).toBeTruthy();
+  });
+
+  describe("stale nudge item (D-DPF-4)", () => {
+    const staleItem = (id: string, type: string, source: string) => ({
+      id,
+      coachingRelationshipId: RID,
+      type,
+      severity: "warning",
+      status: "active",
+      sourceEntityType: type === "missed_workout" ? "workout_assignment" : "meal_assignment",
+      sourceEntityId: UID,
+      summary: `${type} summary`,
+      details: { localDate: "2026-11-17", mealName: source, workoutDayName: source },
+      detectedAt: "2026-11-17T04:00:00.000Z",
+    });
+    const notFound = () =>
+      new ApiClientError({
+        status: 404,
+        code: "ACTIVITY_NOT_FOUND",
+        message: "That item is no longer open. Pick another or close this.",
+        requestId: "r",
+      });
+
+    it("refetches and selects the first item left", async () => {
+      api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
+      api.listExceptions.mockResolvedValue({
+        items: [staleItem("e3", "missed_workout", "Lower body A")],
+        nextCursor: null,
+      });
+      api.nudgeActivity.mockRejectedValueOnce(notFound());
+      renderScreen();
+      await screen.findByText("410 of 1,950");
+      fireEvent.click(screen.getByText("Remind…"));
+      await screen.findByText("Remind Kavya");
+      await screen.findByText("Lower body A is waiting. Can you fit it in soon?");
+      api.listExceptions.mockResolvedValueOnce({
+        items: [staleItem("e4", "overdue_meal", "Dinner")],
+        nextCursor: null,
+      });
+      fireEvent.click(screen.getByText("Send reminder"));
+      expect(
+        await screen.findByText("Dinner wasn't logged on Tue. Can you add it, even roughly?"),
+      ).toBeTruthy();
+      expect(screen.queryByText(/not found/i)).toBeNull();
+      expect(screen.queryByText("That item is no longer open. Pick another or close this.")).toBeNull();
+    });
+
+    it("closes the sheet with the existing toast when nothing is left", async () => {
+      api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
+      api.listExceptions.mockResolvedValue({
+        items: [staleItem("e3", "missed_workout", "Lower body A")],
+        nextCursor: null,
+      });
+      api.nudgeActivity.mockRejectedValueOnce(notFound());
+      renderScreen();
+      await screen.findByText("410 of 1,950");
+      fireEvent.click(screen.getByText("Remind…"));
+      await screen.findByText("Remind Kavya");
+      await screen.findByText("Lower body A is waiting. Can you fit it in soon?");
+      api.listExceptions.mockResolvedValueOnce({ items: [], nextCursor: null });
+      fireEvent.click(screen.getByText("Send reminder"));
+      await screen.findByText("Nothing open to remind about");
+      await waitFor(() => expect(screen.queryByText("Remind Kavya")).toBeNull());
+    });
   });
 
   it("ended client: read-only banner, Reactivate, no live week/responsiveness", async () => {
