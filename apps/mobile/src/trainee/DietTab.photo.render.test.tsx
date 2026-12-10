@@ -195,6 +195,17 @@ const relationship = coachingRelationshipSchema.parse({
   trainerDisplayName: "Rahul Verma",
 });
 
+/** D-DPF-1: logged cards start closed; open one the way a trainee does. */
+async function openCard(name: string) {
+  const toggle = await screen.findByRole("button", { name: `${name}, logged` });
+  if (toggle.getAttribute("aria-expanded") !== "true") fireEvent.click(toggle);
+}
+
+async function openSheet(name: string) {
+  await openCard(name);
+  fireEvent.click(await screen.findByRole("button", { name: `See what you logged for ${name}` }));
+}
+
 function renderDiet() {
   return render(
     <DietTab
@@ -249,6 +260,7 @@ describe("DietTab meal photo (D-W14-11, D-W14-19)", () => {
     expect(screen.getByRole("button", { name: "Choose from gallery" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Not now" }));
     await waitFor(() => expect(screen.queryByTestId("meal-photo-sheet")).toBeNull());
+    await openCard("Evening snack");
     expect(screen.getByRole("button", { name: "Add photo" })).toBeTruthy();
   });
 
@@ -259,6 +271,7 @@ describe("DietTab meal photo (D-W14-11, D-W14-19)", () => {
     });
     renderDiet();
     fireEvent.click(await screen.findByRole("button", { name: "Eaten as planned" }));
+    await openCard("Evening snack");
     expect(await screen.findByRole("button", { name: "Add photo" })).toBeTruthy();
     expect(screen.queryByTestId("meal-photo-sheet")).toBeNull();
     expect(screen.queryByText(/asks for a photo/)).toBeNull();
@@ -267,6 +280,7 @@ describe("DietTab meal photo (D-W14-11, D-W14-19)", () => {
   it("Add photo opens the same choice without the prompt text, then uploads and attaches", async () => {
     server.items = [meal({ logged: true })];
     renderDiet();
+    await openCard("Evening snack");
     fireEvent.click(await screen.findByRole("button", { name: "Add photo" }));
     expect(screen.getByTestId("meal-photo-sheet")).toBeTruthy();
     expect(screen.queryByText(/asks for a photo/)).toBeNull();
@@ -287,6 +301,7 @@ describe("DietTab meal photo (D-W14-11, D-W14-19)", () => {
       )
       .mockResolvedValueOnce({ mediaAssetId: "00000000-0000-4000-8000-0000000000d1" });
     renderDiet();
+    await openCard("Evening snack");
     fireEvent.click(await screen.findByRole("button", { name: "Add photo" }));
     fireEvent.click(screen.getByRole("button", { name: "Take photo" }));
     expect(await screen.findByText("Photo didn't upload. Your meal is still logged.")).toBeTruthy();
@@ -303,6 +318,7 @@ describe("DietTab meal photo (D-W14-11, D-W14-19)", () => {
     server.items = [meal({ logged: true })];
     photo.send.mockRejectedValueOnce(new MealPhotoError("upload", "Photo didn't upload. Your meal is still logged."));
     renderDiet();
+    await openCard("Evening snack");
     fireEvent.click(await screen.findByRole("button", { name: "Add photo" }));
     fireEvent.click(screen.getByRole("button", { name: "Choose from gallery" }));
     fireEvent.click(await screen.findByRole("button", { name: "Remove photo" }));
@@ -316,12 +332,13 @@ describe("DietTab meal photo (D-W14-11, D-W14-19)", () => {
       () => new Promise<{ mediaAssetId: string }>((resolve) => (finish = resolve)),
     );
     renderDiet();
+    await openCard("Evening snack");
     fireEvent.click(await screen.findByRole("button", { name: "Add photo" }));
     fireEvent.click(screen.getByRole("button", { name: "Choose from gallery" }));
     await waitFor(() => expect(photo.send).toHaveBeenCalledTimes(1));
     // Uploading: the attach will bump the entry's version, so no edit can be queued now.
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Evening snack, logged" }));
+    await openSheet("Evening snack");
     expect(await screen.findByTestId("logged-meal-editable")).toBeTruthy();
     expect(screen.queryByTestId("logged-meal-edit")).toBeNull();
     expect(screen.queryByTestId("logged-meal-remove")).toBeNull();
@@ -374,6 +391,7 @@ describe("DietTab meal photo offline (durable jobs)", () => {
     server.items = [meal({ logged: true })];
     photo.send.mockRejectedValueOnce(networkDown());
     renderDiet();
+    await openCard("Evening snack");
     fireEvent.click(await screen.findByRole("button", { name: "Add photo" }));
     fireEvent.click(screen.getByRole("button", { name: "Take photo" }));
     const copy = await screen.findByText(OFFLINE_PHOTO_COPY);
@@ -391,6 +409,7 @@ describe("DietTab meal photo offline (durable jobs)", () => {
     server.items = [meal({ logged: true })];
     photo.send.mockRejectedValue(networkDown());
     const first = renderDiet();
+    await openCard("Evening snack");
     fireEvent.click(await screen.findByRole("button", { name: "Add photo" }));
     fireEvent.click(screen.getByRole("button", { name: "Choose from gallery" }));
     expect(await screen.findByText(OFFLINE_PHOTO_COPY)).toBeTruthy();
