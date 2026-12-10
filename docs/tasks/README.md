@@ -10,6 +10,7 @@
 | [TWF-2/](TWF-2/README.md) | Trainer web UI fixes, part 2 | Waits for PR #640 (TWF-1); queued (TWF2-4 split) |
 | [TW-LAT/](TW-LAT/README.md) | Trainer web latency | TWL-0 (placement), cheap server and Templates tasks queued; the rest post-MVP |
 | [MVP-FIX/](MVP-FIX/README.md) | Two small W14 leftovers | Queued |
+| [DPF/](DPF/README.md) | Device-pass and phone fixes (Wave 8) | Queued (10 Dec 2026) |
 | [LIB-MICRO/](LIB-MICRO/LIB-MICRO-1.md) | Micronutrients on food detail | Parked (pending Firoz) |
 | W14-build6/ | Build 6 fix batch | Done (record only) |
 
