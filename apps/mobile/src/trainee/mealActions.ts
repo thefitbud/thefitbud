@@ -693,3 +693,33 @@ export function overlayMealEdits<T extends MealAssignment>(
     return next;
   });
 }
+
+/**
+ * Uploads a check-in photo (DPF-9) through the same files flow, linked to the
+ * check-in so the coach's review shows it. No slot on the asset (F-MFX1-3).
+ */
+export async function uploadCheckinPhotoFile(
+  api: FitBudApiClient,
+  relationshipId: string,
+  checkinId: string,
+  bytes: Uint8Array,
+  uploadKey: string = createIdempotencyKey(),
+): Promise<string> {
+  const target = await api.createUploadTarget(
+    {
+      coachingRelationshipId: relationshipId,
+      mediaType: "checkin_photo",
+      contentType: MEAL_PHOTO_CONTENT_TYPE,
+      originalFilename: `checkin-${checkinId}.jpg`,
+      domainEntityType: "checkin",
+      domainEntityId: checkinId,
+    },
+    uploadKey,
+  );
+  await api.uploadMediaContent(
+    target.mediaAsset.id,
+    bytes,
+    MEAL_PHOTO_CONTENT_TYPE,
+  );
+  return target.mediaAsset.id;
+}
