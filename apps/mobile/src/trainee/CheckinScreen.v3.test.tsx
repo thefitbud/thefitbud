@@ -396,3 +396,83 @@ describe("review actions and wizard steps (D-MFX1-10, D-MFX1-13)", () => {
     expect(screen.getAllByText("Reflection").length).toBe(1);
   });
 });
+
+describe("CheckinScreen weight starts at the last value (D-DPF-3)", () => {
+  const withWeights = [
+    { type: "body_weight_kg", value: 63, unit: "kg", observedAt: "2026-11-07T06:30:00.000Z" },
+    { type: "body_weight_kg", value: 62.4, unit: "kg", observedAt: "2026-11-14T06:30:00.000Z" },
+  ];
+  const baseSummary = api.getProgressSummary.getMockImplementation()!;
+
+  afterEach(() => {
+    api.getProgressSummary.mockImplementation(baseSummary);
+    vi.mocked(enqueueAndPush).mockClear();
+  });
+
+  function stubWeights(extra: typeof withWeights) {
+    api.getProgressSummary.mockImplementation((async () => ({
+      ...(await baseSummary()),
+      measurements: [...(await baseSummary()).measurements, ...extra],
+    })) as unknown as typeof baseSummary);
+  }
+
+  it("fills the field with the last weight, shows the reference line and steps by 0.1", async () => {
+    stubWeights(withWeights);
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    await screen.findByText("Last: 62.4 kg • Sat 14 Nov");
+    expect(screen.getByText(/^62\.4/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Use last weight/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Increase weight" }));
+    await waitFor(() => expect(screen.getByText(/^62\.5/)).toBeTruthy());
+  });
+
+  it("sends the prefilled weight", async () => {
+    stubWeights(withWeights);
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    await screen.findByText("Last: 62.4 kg • Sat 14 Nov");
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Energy 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Send to Rahul" }));
+    await waitFor(() =>
+      expect(
+        vi.mocked(enqueueAndPush).mock.calls.some(
+          ([, op]) => (op as { operation: string }).operation === "checkin.submit",
+        ),
+      ).toBe(true),
+    );
+    const submit = vi
+      .mocked(enqueueAndPush)
+      .mock.calls.map(([, op]) => op as unknown as { operation: string; payload: { body: { answers: { fieldAnswers: Record<string, number> } } } })
+      .find((op) => op.operation === "checkin.submit");
+    expect(submit?.payload.body.answers.fieldAnswers.weight).toBe(62.4);
+  });
+
+  it("keeps the dash and starts the steppers at 70 with no previous weight", async () => {
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    await screen.findByLabelText("Waist, cm");
+    expect(screen.getByText(/^—/)).toBeTruthy();
+    expect(screen.queryByText(/^Last: .* kg/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Increase weight" }));
+    await waitFor(() => expect(screen.getByText(/^70\.1/)).toBeTruthy());
+  });
+
+  it("lets a stored draft weight win over the last weight", async () => {
+    stubWeights(withWeights);
+    const drafted = checkinSchema.parse({ ...checkin, answers: { fieldAnswers: { weight: 61.8 } } });
+    render(<CheckinScreen relationship={relationship} checkin={drafted} onDone={() => {}} />);
+    await screen.findByLabelText("Waist, cm");
+    expect(screen.getByText(/^61\.8/)).toBeTruthy();
+    expect(screen.queryByText(/^62\.4/)).toBeNull();
+  });
+
+  it("does not move the value when the check-in is closed and reopened", async () => {
+    stubWeights(withWeights);
+    const first = render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    await screen.findByText("Last: 62.4 kg • Sat 14 Nov");
+    first.unmount();
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    await screen.findByText("Last: 62.4 kg • Sat 14 Nov");
+    expect(screen.getByText(/^62\.4/)).toBeTruthy();
+  });
+});

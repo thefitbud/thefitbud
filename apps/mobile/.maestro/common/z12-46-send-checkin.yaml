@@ -9,6 +9,10 @@ appId: com.thefitbud.mobile.staging
     visible: "Weekly check-in"
     timeout: 20000
 - assertVisible: ".*step 1 of 3.*"
+# DPF-4 (D-DPF-3): the weight starts at the last weigh-in (the seed has them), not a dash.
+- assertVisible: "[0-9]+(\\.[0-9])? kg"
+- assertNotVisible: "— kg"
+- tapOn: "Increase weight"
 - takeScreenshot: TR-14a-checkin-questions
 - runFlow: assert-no-crash.yaml
 - evalScript: ${output.filled = 'no'}
