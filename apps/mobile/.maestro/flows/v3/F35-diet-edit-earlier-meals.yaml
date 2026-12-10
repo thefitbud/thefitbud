@@ -1,0 +1,91 @@
+appId: com.thefitbud.mobile.staging
+name: F35 Diet every logged meal can be edited (DPF-3)
+tags:
+  - device
+  - trainee
+  - dpf-3
+---
+# F35 (DPF-3, D-DPF-1): Diet meal cards open and close, and every logged meal
+# inside its edit window offers Edit, not only the newest. Logs every meal whose
+# window is open ("Eaten as planned"), opens each logged card, asserts Edit on
+# each, opens Edit on the first logged meal and goes back without saving.
+#
+# Windows follow the clock, so each logging step is guarded with `when: visible`.
+# Account: the on-track trainee, aarav.ontrack (Asia/Kolkata). Env from the
+# device harness: QA_ONTRACK_EMAIL, QA_PASSWORD. Writes meal logs to the local
+# DB, which each run re-seeds.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- runFlow:
+    file: ../../common/sign-in-password.yaml
+    env:
+      SIGN_IN_EMAIL: ${QA_ONTRACK_EMAIL}
+- extendedWaitUntil:
+    notVisible: ".*Loading your day.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Today's workout.*|Rest day|Recovery is part of the plan|This week"
+    timeout: 60000
+- tapOn: "Diet"
+- extendedWaitUntil:
+    visible: ".*kcal eaten.*"
+    timeout: 30000
+
+# ---- Log each meal whose window is open (the open card is the next unlogged) ----
+# Logging closes that card and opens the next unlogged one (D-DPF-1).
+- repeat:
+    times: 4
+    commands:
+      - runFlow:
+          when:
+            visible: "Eaten as planned"
+          commands:
+            - tapOn: "Eaten as planned"
+            - extendedWaitUntil:
+                visible: ".*, logged"
+                timeout: 20000
+            # A photo prompt, if the plan asks for one, is dismissed.
+            - runFlow:
+                when:
+                  visible: "Not now"
+                commands:
+                  - tapOn: "Not now"
+- assertNotVisible: ".*Waiting to send.*"
+
+# ---- Open every logged card and assert its Edit --------------------------------
+# Fails with a clear message when fewer than two meals could be logged today.
+- assertVisible:
+    text: ".*, logged"
+    index: 1
+- tapOn:
+    text: ".*, logged"
+    index: 0
+- assertVisible: "Edit"
+- assertVisible: "Editable until .*"
+- tapOn:
+    text: ".*, logged"
+    index: 1
+- assertVisible:
+    text: "Edit"
+    index: 1
+- assertVisible:
+    text: "Editable until .*"
+    index: 1
+
+# Edit on the first logged meal opens the edit screen; leave without saving.
+- tapOn:
+    text: "Edit"
+    index: 0
+- extendedWaitUntil:
+    visible: "Change this log|Edit portion|Edit ate out"
+    timeout: 15000
+- takeScreenshot: f35-diet-edit-earlier
+- runFlow: ../../common/assert-no-crash.yaml
+- tapOn: "Close|Cancel"
+- extendedWaitUntil:
+    visible: ".*kcal eaten.*"
+    timeout: 10000
+- assertNotVisible: ".*Waiting to send.*"

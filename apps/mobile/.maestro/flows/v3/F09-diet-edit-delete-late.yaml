@@ -8,7 +8,7 @@ tags:
 # F09 (Z12-42): changing and late-logging a meal on Diet. A due meal opens the
 # "Something different" sheet and closing it logs nothing; a closed meal on a
 # past day offers no Change. Z14-13b (D-W14-22) adds the 24 hour edit: Edit on
-# the just-logged card opens "Change this log" or the prefilled screen, nothing
+# an opened logged card opens "Change this log" or the prefilled screen, nothing
 # is saved; a past entry opens its sheet with the lock note and "Ask {coach}
 # to fix it". Remove is walked only up to its confirm and kept, so the account
 # is left as it was.
@@ -55,6 +55,14 @@ tags:
 # ---- Z14-13b: edit a logged entry for 24 hours -----------------------------------
 # Only when the account has a just-logged meal inside its window (the server's
 # `editableUntil`); the screen shows "Editable until ..." under Edit then.
+# D-DPF-1: a logged card starts closed; open the first one to reach its Edit.
+- runFlow:
+    when:
+      visible: ".*, logged"
+    commands:
+      - tapOn:
+          text: ".*, logged"
+          index: 0
 - runFlow:
     when:
       visible: "Editable until .*"
