@@ -18,14 +18,14 @@ shows up there once `device.yml` is on `main`.) From a terminal:
 
 ```bash
 gh workflow run device.yml --repo thefitbud/thefitbud --ref <branch> \
-  -f platforms=both -f themes=both -f flows=launch -f roles= -f extras=all
+  -f platforms=both -f themes=light -f flows=launch -f roles= -f extras=all
 ```
 
 | Input | Values | Default | What it does |
 |---|---|---|---|
 | `ref` | a branch, tag or SHA | empty (the dispatched branch) | the app to build. `scripts/qa` comes from the workflow's commit; Maestro flows from `ref`, with harness flows added only where `ref` has none |
 | `platforms` | `both`, `ios`, `android` | `both` | which jobs run |
-| `themes` | `both`, `light`, `dark` | `both` | system themes the flows run in, one after the other |
+| `themes` | `both`, `light`, `dark` | `light` | system themes the flows run in, one after the other (dark is a separate dispatch of the changed flows) |
 | `flows` | comma-separated Maestro tags and/or path globs under `apps/mobile/.maestro` (union; an item matching nothing fails) | `launch` | `launch`, `full`, `device`, `trainee` …, or e.g. `flows/v3/F08*.yaml,flows/trainee/today.yaml` (`*` stays in a folder, `**` crosses folders) |
 | `roles` | comma-separated `trainee`, `trainer`, `dual`, `auth` | empty | keeps only the selected flows tagged with one of these |
 | `extras` | `all`, `none` | `all` | after the flows: push + lock-screen tap, Live Activity tap attempt, offline → online |
@@ -119,6 +119,19 @@ fail on the current app and are not part of this.
   screenshot check against the v3 mocks (393x852, light and dark; method in
   `docs/qa/QT9/README.md` and `docs/qa/BT3d/QA-BT3d.md`).
 - Z12-58 alone runs the full suite.
+
+## Running the full pass
+
+The full pass does not fit one job's time limit (Android 2 h, iOS 150 min), so run it in
+chunks (DPF-7):
+
+- Dispatch **one platform at a time** (`platforms=android`, then `platforms=ios`), light
+  theme (the default), in chunks of about 10 flows, each its own dispatch:
+  `F01-F10`, `F10b-F15`, `F16-F25`, `F26-F33`. Pass the flows as path globs under
+  `apps/mobile/.maestro`, listing one glob per flow, e.g. `flows/v3/F28*.yaml,flows/v3/F33*.yaml` (`*` stays in a folder).
+- Light first. Run dark (`themes=dark`) only for the flows a change touched. Both themes in
+  one job share one local database, so dark after light on the same job sees the state light
+  left (resolved items, finished sessions); F20, F21 and F25 accept that.
 
 ## What a run does
 

@@ -45,9 +45,30 @@ tags:
 # ---- W-27: How to ---------------------------------------------------------------
 # The exercise with logged sets, opened if it folded when its last set went in.
 - runFlow: ../../device/z12-45/show-logged-set.yaml
+# DPF-7: the row is hidden for an exercise with no instructions, muscles or
+# equipment (exerciseHasHowTo), and the demo library is thin for some exercises.
+# Open the menu of the first exercise that offers it, trying the first three.
 - tapOn:
     text: "More for .*"
     index: 0
+- runFlow:
+    when:
+      notVisible: "How to do it"
+    commands:
+      - tapOn:
+          point: "50%, 8%"
+      - tapOn:
+          text: "More for .*"
+          index: 1
+- runFlow:
+    when:
+      notVisible: "How to do it"
+    commands:
+      - tapOn:
+          point: "50%, 8%"
+      - tapOn:
+          text: "More for .*"
+          index: 2
 - tapOn: "How to do it"
 - extendedWaitUntil:
     visible: "Back to workout"
