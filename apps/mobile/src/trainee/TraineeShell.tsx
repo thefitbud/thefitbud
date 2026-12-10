@@ -168,6 +168,9 @@ export function useTraineeSnapshots(
   return ready;
 }
 
+/** Bottom offset of a tabbed overlay until the tab bar has been measured. */
+const TABBED_OVERLAY_FALLBACK_BOTTOM = 56;
+
 /** How an overlay sits over the tabs. */
 function overlayLayer(
   overlay: TraineeOverlay | null,
@@ -491,10 +494,23 @@ export function TraineeShell({
   // Adjusted while rendering, so a pane left by a notification or under a
   // cover is gone before anything paints (no frame with its sheet on top).
   if (panes !== storedPanes) setPanes(panes);
-  const selectTabFromBar = useCallback((next: TraineeTab) => {
-    setPanes((prev) => (prev.picked === next ? prev : { ...prev, picked: next }));
-    setTab(next);
-  }, []);
+  /** The tab bar's measured height; a tabbed overlay stops above it. */
+  const [tabBarHeight, setTabBarHeight] = useState(TABBED_OVERLAY_FALLBACK_BOTTOM);
+  // D-DPF-2: a press on the bar also closes tab-level overlays (Meal plan, the
+  // unavailable-link screen), the pressed tab included, and refreshes the day
+  // views as Back does. Sheets and fullscreen screens hide the bar.
+  const selectTabFromBar = useCallback(
+    (next: TraineeTab) => {
+      setPanes((prev) => (prev.picked === next ? prev : { ...prev, picked: next }));
+      setTab(next);
+      const stack = overlaysRef.current;
+      if (stack.some((o) => overlayLayer(o) === "tabbed")) {
+        invalidateRelationshipDayData(relationship.id);
+        setOverlays(resetOverlays());
+      }
+    },
+    [relationship.id],
+  );
   /** Today painted its content once: in-app banners may show from then on. */
   const [todayPainted, setTodayPainted] = useState(false);
   const handleTodayFirstPaint = useCallback(() => setTodayPainted(true), []);
@@ -1421,7 +1437,11 @@ export function TraineeShell({
         </View>
       ) : null}
 
-      {!hideTabBar ? <TraineeTabBar active={tab} onSelect={selectTabFromBar} /> : null}
+      {!hideTabBar ? <TraineeTabBar
+          active={tab}
+          onSelect={selectTabFromBar}
+          onHeight={setTabBarHeight}
+        /> : null}
       </View>
       {activeCheckin
         ? null
@@ -1442,6 +1462,7 @@ export function TraineeShell({
                 key={`${index}:${entry.screen}`}
                 testID={`trainee-overlay-${entry.screen}`}
                 tabbed={layer === "tabbed"}
+                tabBarHeight={tabBarHeight}
                 isTop={isTop}
               >
                 {inner}
@@ -1461,6 +1482,7 @@ export function TraineeShell({
 function OverlayFrame(props: {
   testID: string;
   tabbed: boolean;
+  tabBarHeight: number;
   isTop: boolean;
   children: ReactNode;
 }) {
@@ -1474,11 +1496,13 @@ function OverlayFrame(props: {
 function OverlayFrameBody({
   testID,
   tabbed,
+  tabBarHeight,
   isTop,
   children,
 }: {
   testID: string;
   tabbed: boolean;
+  tabBarHeight: number;
   isTop: boolean;
   children: ReactNode;
 }) {
@@ -1488,7 +1512,10 @@ function OverlayFrameBody({
       testID={testID}
       style={[
         tabbed
-          ? [styles.tabbedOverlay, { backgroundColor: theme.colors.bg }]
+          ? [
+              styles.tabbedOverlay,
+              { backgroundColor: theme.colors.bg, bottom: tabBarHeight },
+            ]
           : StyleSheet.absoluteFill,
         { pointerEvents: isTop ? "auto" : "none" },
       ]}
@@ -1507,13 +1534,15 @@ function OverlayFrameBody({
 function TraineeTabBar({
   active,
   onSelect,
+  onHeight,
 }: {
   active: TraineeTab;
   onSelect: (tab: TraineeTab) => void;
+  onHeight: (height: number) => void;
 }) {
   return (
     <ThemeScope scheme="system" drivesSystemBars={false}>
-      <TabBarRow active={active} onSelect={onSelect} />
+      <TabBarRow active={active} onSelect={onSelect} onHeight={onHeight} />
     </ThemeScope>
   );
 }
@@ -1521,14 +1550,23 @@ function TraineeTabBar({
 function TabBarRow({
   active,
   onSelect,
+  onHeight,
 }: {
   active: TraineeTab;
   onSelect: (tab: TraineeTab) => void;
+  onHeight: (height: number) => void;
 }) {
   const theme = useTheme();
   const barStyles = useTabBarStyles();
   return (
-    <View accessibilityRole="tablist" style={barStyles.tabBar}>
+    <View
+      accessibilityRole="tablist"
+      style={barStyles.tabBar}
+      onLayout={(e) => {
+        const h = Math.round(e.nativeEvent.layout.height);
+        if (h > 0) onHeight(h);
+      }}
+    >
       {TABS.map((item) => {
         const selected = item.id === active;
         const Icon = item.Icon;
@@ -1540,6 +1578,7 @@ function TabBarRow({
             accessibilityRole="tab"
             accessibilityLabel={item.label}
             accessibilityState={{ selected }}
+            aria-selected={selected}
             onPress={() => onSelect(item.id)}
             style={barStyles.tab}
           >
@@ -1622,7 +1661,7 @@ const styles = StyleSheet.create({
     paddingTop: 0,
   },
   tabbedOverlay: {
-    bottom: 56,
+    bottom: TABBED_OVERLAY_FALLBACK_BOTTOM,
     left: 0,
     position: "absolute",
     right: 0,

@@ -1,0 +1,59 @@
+appId: com.thefitbud.mobile.staging
+name: "F34 Meal plan: the tab bar switches tabs (DPF-2)"
+tags:
+  - device
+  - trainee
+  - dpf-2
+---
+# F34 (D-DPF-2): with Meal plan open, a press on a bottom tab closes it and
+# shows that tab. Tab testIDs are `tab-<id>`.
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: allow
+- runFlow:
+    file: ../../common/sign-in-password.yaml
+    env:
+      SIGN_IN_EMAIL: ${QA_ONTRACK_EMAIL}
+- runFlow: ../../common/wait-trainee-today-ready.yaml
+
+# Diet > Meal plan > Progress.
+- tapOn:
+    id: "tab-diet"
+- extendedWaitUntil:
+    visible:
+      id: "trainee-pane-diet"
+    timeout: 30000
+- tapOn: "Meal plan"
+- extendedWaitUntil:
+    visible:
+      id: "trainee-overlay-meal_plan"
+    timeout: 15000
+- tapOn:
+    id: "tab-progress"
+- extendedWaitUntil:
+    visible:
+      id: "trainee-pane-progress"
+    timeout: 15000
+- assertNotVisible: "Meal plan"
+
+# Diet > Meal plan > Today.
+- tapOn:
+    id: "tab-diet"
+- extendedWaitUntil:
+    visible:
+      id: "trainee-pane-diet"
+    timeout: 15000
+- tapOn: "Meal plan"
+- extendedWaitUntil:
+    visible:
+      id: "trainee-overlay-meal_plan"
+    timeout: 15000
+- tapOn:
+    id: "tab-today"
+- extendedWaitUntil:
+    visible:
+      id: "trainee-today"
+    timeout: 15000
+- runFlow: ../../common/assert-no-crash.yaml
