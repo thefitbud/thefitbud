@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The grey rounded-square checkbox that logs the set (D-DPF-7, D-DPF-11). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/fitbud_workout_fill2" />
+    <corners android:radius="12dp" />
+</shape>

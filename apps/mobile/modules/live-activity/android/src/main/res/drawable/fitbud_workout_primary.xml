@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The primary "✓ Log 40 kg × 10" button (TR-15d) and Skip rest. -->
+<!-- Skip rest button: neutral grey (D-DPF-11). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/fitbud_workout_accent" />
+    <solid android:color="@color/fitbud_workout_fill2" />
     <corners android:radius="14dp" />
 </shape>

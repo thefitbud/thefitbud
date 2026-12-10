@@ -394,6 +394,10 @@ describe("Z14-5 Live Activity intents in the app target", () => {
       expect(shared()).toContain(`@available(iOS 17.0, *)\nstruct ${intent}`);
     }
     expect(widget()).toContain("Button(intent: LogSetIntent(");
+    // DPF-8: opaque dark card, checkbox logs, no Open button or Link, no purple.
+    expect(widget()).toContain(".activityBackgroundTint(FitBudLA.card)");
+    expect(widget()).toContain("FitBudLA.fill2");
+    expect(widget()).not.toMatch(/\bLink\(|"Open"|"Target |"Last |FitBudLA\.coach/);
     expect(shared()).toContain("@available(iOS 16.1, *)\nstruct FitBudWorkoutAttributes");
     expect(widget()).not.toMatch(/struct FitBudWorkoutAttributes/);
     expect(shared()).toMatch(/enum LiveActivityOutbox/);
@@ -491,27 +495,43 @@ describe("Z14-5 Android live workout notification (TR-15d)", () => {
     expect(source).not.toMatch(/CHANNEL_ID = "workout"/);
   });
 
-  it("draws TR-15d: exercise · set, Last and Target, Log {target} and Open, no ± steppers", () => {
-    const xml = layout();
-    for (const id of [
-      "fitbud_workout_exercise",
-      "fitbud_workout_set",
-      "fitbud_workout_last",
-      "fitbud_workout_target",
-      "fitbud_workout_log",
-      "fitbud_workout_open",
-      "fitbud_workout_progress",
-    ]) {
-      expect(xml).toContain(`@+id/${id}"`);
+  it("draws the DPF-8 card: header, exercise and set, load and checkbox, no Open, no Last/Target", () => {
+    const res = (path: string) => read(`modules/live-activity/android/src/main/res/${path}`);
+    for (const xml of [layout(), res("layout/fitbud_workout_set_collapsed.xml")]) {
+      for (const id of [
+        "fitbud_workout_name",
+        "fitbud_workout_timer",
+        "fitbud_workout_exercise",
+        "fitbud_workout_set",
+        "fitbud_workout_load",
+        "fitbud_workout_log",
+      ]) {
+        expect(xml).toContain(`@+id/${id}"`);
+      }
+      expect(xml).toContain("@drawable/fitbud_workout_card");
+      expect(xml).not.toMatch(
+        /fitbud_workout_(open|last|target|progress|logged|coach|coral)|weight_down|weight_up|reps_down|reps_up/,
+      );
     }
-    expect(xml).not.toMatch(/weight_down|weight_up|reps_down|reps_up/);
+    for (const file of ["layout/fitbud_workout_rest.xml", "layout/fitbud_workout_rest_collapsed.xml"]) {
+      expect(res(file)).toContain("@drawable/fitbud_workout_card");
+      expect(res(file)).toContain("@+id/fitbud_rest_skip");
+      expect(res(file)).not.toContain("fitbud_rest_open");
+    }
+    // D-DPF-6 / D-DPF-11: the dark card token and neutral greys, no purple.
+    for (const file of ["values/colors.xml", "values-night/colors.xml"]) {
+      expect(res(file)).toContain('name="fitbud_workout_card">#1A1A20');
+      expect(res(file)).not.toMatch(/coach|coral|accent/);
+    }
     const source = kotlin();
     expect(source).toContain('"Log ${valuesLine(state)}"');
-    expect(source).toContain('"Target ${formatLoad(state.planKilograms, reps)}"');
-    expect(source).toContain('"Last ${formatLoad(kilograms, reps)}"');
-    // Title row: workout name and the elapsed timer from the workout's start.
-    expect(source).toContain(".setSubText(state.workoutName.ifBlank { SUB_TEXT })");
-    expect(source).toContain(".setWhen(startedAt).setUsesChronometer(true)");
+    expect(source).not.toMatch(/Target \$|"Last \$|DecoratedCustomViewStyle\(\)/);
+    expect(source).toContain(".setCustomContentView(collapsed)");
+    expect(source).toContain(".setCustomBigContentView(expanded)");
+    expect(source).toContain("if (open != null) builder.setContentIntent(open)");
+    // Header row: workout name and the elapsed timer from the workout's start.
+    expect(source).toContain("state.workoutName.ifBlank { SUB_TEXT }");
+    expect(source).toContain("views.setChronometer(R.id.fitbud_workout_timer, base, null, true)");
     // Only Log and Skip rest remain as actions.
     expect([...source.matchAll(/const val (ACTION_\w+)/g)].map((m) => m[1])).toEqual([
       "ACTION_LOG_SET",
