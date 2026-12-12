@@ -4,12 +4,7 @@ These folders hold LOCKED release artifacts produced by the library pipeline out
 Do not edit them. Nothing here is loaded by `library-seed.ts` yet: I2b/I2c copy or read them into
 `apps/api/seed/library/` and wire them in. The 2026.10.2 files in `apps/api/seed/library/` are unchanged.
 
-## `2026.10.9/` — foods library release 2026.10.9 (locked)
-- Source: pipeline output `fitbud/library/seed/` (manifest `seed_version` = `2026.10.9`).
-- `manifest.json`, `library-2026.10.9.json` (JSON export), `sql/01_lookups.sql` … `sql/06_seed_version.sql`.
-- Every file's sha256 and byte size match `manifest.json` (verified when committed).
-- `ATTRIBUTION.md`: data attribution from the library review (I2b target: `apps/api/seed/library/ATTRIBUTION.md`).
-- `02b_food_extras.sql` and `08_post_seed.sql` are not pipeline artifacts; I2b (and I2f) author them.
+The foods release 2026.10.9 is no longer kept here: its files are byte copies of `apps/api/seed/library/sql/01_lookups.sql` … `06_seed_version.sql` and `library-2026.10.9.json` (checked against `manifest.json`), so the second copy was removed (git history has it).
 
 ## `exercise-base-2026.10.21-v3/` — exercise base 2026.10.21-v3 (locked by Firoz, 22 Oct 2026)
 - Source: pipeline output `fitbud/exercise-base/` (top level = 2026.10.21-v3; supersedes 2026.10.20-v2).

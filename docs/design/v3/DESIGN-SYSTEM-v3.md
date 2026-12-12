@@ -8,7 +8,7 @@ v3 is a **colour and theme release**. Firoz reviewed three new visual directions
 
 - **Changed:** every colour token, the meaning of each colour, and a new dark theme.
 - **Not changed:** screen IDs, flows, features, layouts, component sizes, the type scale, Inter, spacing, radii, icons, copy and the logo files.
-- **Source of truth:** `docs/design/v2/src/kit.css` after the v3 update (the full file is delivered as `kit-v3.css`).
+- **Source of truth:** `docs/design/v3/src/kit.css` (the full file is delivered as `kit-v3.css`). The v2 design folder was removed in Dec 2026 except `docs/design/v2/assets/logo/`.
 
 The five anchor screens (TR-06a, W-03, TR-07a, TM-01a, TM-04b) were rendered from the real kit scripts in both themes and approved. The other 175 screens have not been rendered yet.
 
