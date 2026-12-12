@@ -24,7 +24,7 @@ Locked decisions in brief: Today = Option B (kcal ring + macro bars + Workout/Me
 - `mockups/html/` — 112 HTML sources, named exactly like their PNG, plus shared `tokens.css`, `m2.css`, `l3.css`, `and6.css`, `fonts/`, `assets/`. Frames without HTML (most of 31–199 and the notification set) were rendered by a retired generator; the PNG is the source.
 - `mockups/compare/` — **removed 28 Oct 2026** (P1–P15 old-vs-new contact sheets deleted for Firoz’s lock review; single-source frames remain in `png/` / `html/`).
 - `mockups/tools/` — v3 generators (`p1…p15_*.py` on `fb.py`; client workspace frames on `cw.py`), `compare.py` (before/after grids), `render.mjs` (re-renders `*-v3*` only), `sheet.py` (contact sheets), `check.mjs` (banned strings). Run from `docs/design/mockups/`: `node tools/check.mjs`.
-- [DESIGN-NOTES.md](DESIGN-NOTES.md) (tokens, components, per-set notes), [DECISIONS-21OCT.md](DECISIONS-21OCT.md) (locked v3 decisions), `reviews/` (audit and review rationale: AUDIT-21OCT, review-pre-v3, sessions-offline, PHASE0-ACTIVE-WORKOUT-THEME).
+- [DESIGN-NOTES.md](DESIGN-NOTES.md) (tokens, components, per-set notes), [DECISIONS-21OCT.md](DECISIONS-21OCT.md) (locked v3 decisions), (the `reviews/` rationale notes were removed in Dec 2026; see git history).
 
 **Changelog (28 Oct 2026):** Retired D4 trainer-mobile Activity feed frames 62–72 and D5 package screens IP-15 / IP-15b; deleted `mockups/compare/` P1–P15 contact sheets. Kept `149-…-ref` and all other current frames.
 

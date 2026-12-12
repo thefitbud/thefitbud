@@ -50,7 +50,7 @@ Rules:
 
 ## 3 · Backfill: tester-reported mobile bugs found in the repo
 
-Sources: Firoz's device findings on staging TestFlight build 5 and Play internal code 5 (23 Nov 2026; [`W14-diagnosis.md`](../specs/batches/W14-diagnosis.md), [`W14.md`](../specs/batches/W14.md)), his trainer-app list of 24 Nov (diagnosis #15–#28), and his findings on staging build 6 (`4db3f45`, 25 Nov; [`W14.md`](../specs/batches/W14.md) "Build-6 fixes"). The repo records no phone models, OS versions or per-bug Play version codes, and Firoz's screenshots are not in it, so those fields read `unknown`. Every row is **fixed in a merged PR, not yet verified on an installed build**: no re-test after build 6 is recorded (the W14 exit criteria still list "Firoz's device re-test of the 14 findings on the new builds").
+Sources: Firoz's device findings on staging TestFlight build 5 and Play internal code 5 (23 Nov 2026; `W14-diagnosis.md`, [`W14.md`](../specs/batches/W14.md)), his trainer-app list of 24 Nov (diagnosis #15–#28), and his findings on staging build 6 (`4db3f45`, 25 Nov; [`W14.md`](../specs/batches/W14.md) "Build-6 fixes"). The repo records no phone models, OS versions or per-bug Play version codes, and Firoz's screenshots are not in it, so those fields read `unknown`. Every row is **fixed in a merged PR, not yet verified on an installed build**: no re-test after build 6 is recorded (the W14 exit criteria still list "Firoz's device re-test of the 14 findings on the new builds").
 
 Ten bugs of about twenty-eight findings are listed. The others (time-zone list #5, DOB picker and Android selection colour #14, notification and chart colours #8, wording #11, latency #1, trainer list 2 #15–#27) are in the same two docs and can be backfilled the same way.
 

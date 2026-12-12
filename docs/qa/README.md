@@ -3,7 +3,8 @@
 Every QA report lives here, so cloud agents can read it. The old `/workspace/qa/` folder existed only on one machine.
 
 - **Name:** `QA-<ID or PR>.md`, e.g. `QA-PR37-round2.md`, `QA-AU1.md`.
-- **Screenshots** for a task go in `docs/qa/<ID>/`, e.g. `docs/qa/BT3/privacy-1440x900.png`.
+- **Screenshots** for a task go in `docs/qa/<ID>/` while its PR is open, e.g. `docs/qa/BT3/privacy-1440x900.png`.
+- **Cleanup (12 Dec 2026):** all captures and one-off capture scripts of merged tasks (about 250 MB) were removed; the `.md` reports stay. The PR for each task and `git log` still hold the images. Index rows below may link to screenshots that no longer exist.
 - **Specs** that cite a report must link the file here, never `/workspace/...`.
 
 ## Index

@@ -77,7 +77,7 @@ Story: trainee **Rohan Mehta** (coach Rahul Verma), the same numbers as his web 
 4. **TR-08.** "Log what I ate" is a tinted row button, so **Save** stays the sheet's only filled primary. Photo is one camera button (Camera or Gallery is chosen in the system sheet).
 5. **TR-26** is shown with the quantity sheet open, which covers the pinned total bar. The sheet repeats the total instead ("Lunch total becomes 610 kcal · plan 620").
 6. **Tab bar hidden** on modal or immersive flows: active workout, workout summary, check-in form, food search and TM-06 (its sticky review sheet takes the bottom). Notifications keeps the bar with Today active.
-7. **TR-11** is a light, immersive screen (tab bar hidden; one navy rest-timer banner on 11b). *Corrected 22 Oct: an earlier note said dark; every TR-11 mockup is light, see [reviews/PHASE0-ACTIVE-WORKOUT-THEME.md](reviews/PHASE0-ACTIVE-WORKOUT-THEME.md).* Elapsed time and rest are in words ("24 min", "58 seconds left") rather than m:ss, so no `24h-time` warnings. Session RPE appears on TR-12 as "7 of 10 · How hard it felt".
+7. **TR-11** is a light, immersive screen (tab bar hidden; one navy rest-timer banner on 11b). *Corrected 22 Oct: an earlier note said dark; every TR-11 mockup is light, see reviews/PHASE0-ACTIVE-WORKOUT-THEME.md.* Elapsed time and rest are in words ("24 min", "58 seconds left") rather than m:ss, so no `24h-time` warnings. Session RPE appears on TR-12 as "7 of 10 · How hard it felt".
 8. **TR-13** puts check-in history on Progress (asked for; not in TR-13's list). Measurements is one row with Log, and Photos and Compare are below the fold.
 9. **TR-14** groups the form into 3 steps (Body and photos · Your week · Reflection) before Review → Send to Rahul. A draft-saved line sits under Continue.
 10. **TR-15**: the relative time is in the row's subline, with only the unread dot on the right.
@@ -123,7 +123,7 @@ Decisions and rationale:
 - 27-android (360 × 800): an expanded DecoratedCustomViewStyle with − / + (PendingIntent buttons), "Log set 2" and "Open"; the logged set collapses to one line.
 
 ## In-person set (19 Oct 2026, for discussion only, not for building) · open product questions
-> **Answered and partly superseded 21 Oct:** see DECISIONS-21OCT Phases 3–4 and [reviews/sessions-offline.md](reviews/sessions-offline.md). IP-01, IP-02, IP-05 and IP-09 were replaced by v3 frames; IP-03, IP-04, IP-06, IP-07, IP-08 and IP-10 remain as references.
+> **Answered and partly superseded 21 Oct:** see DECISIONS-21OCT Phases 3–4 and reviews/sessions-offline.md. IP-01, IP-02, IP-05 and IP-09 were replaced by v3 frames; IP-03, IP-04, IP-06, IP-07, IP-08 and IP-10 remain as references.
 1. Package counting: does a late cancel use up a session? What is the cut-off (12 h is assumed)? Does a no-show count?
 2. Package expiry: on expiry, do unused sessions disappear or carry over? Can the coach extend a package? (No payments; a package is only a count.)
 3. Mixed packages: should 1:1 and group sessions draw from one count or separate packages?
@@ -350,7 +350,7 @@ Trainer web reuses the 01/03 shell (240 px sidebar), workspace header and tabs. 
 
 ---
 
-## Redesign · 21 Oct 2026 (user feedback, see [reviews/AUDIT-21OCT.md](reviews/AUDIT-21OCT.md))
+## Redesign · 21 Oct 2026 (user feedback, see reviews/AUDIT-21OCT.md)
 
 Canonical style stays frames 01–30. Every change below re-uses the existing tokens, cards, chips and the sidebar/workspace header.
 

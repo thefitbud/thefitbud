@@ -6,7 +6,7 @@
 
 **Status:** Draft, written 30 Nov 2026 (IST) by the planning agent against `main` at `8eb7de22`, from FitBud Tech's read-only audit of staging at `2268c774` ([AUDIT.md](AUDIT.md), copied without local paths or log dumps).
 **Goal:** trainer web screens open in one or two rounds instead of waiting on the slowest call, with no N+1 fetches in the browser or on the server.
-**Decisions:** [DECISIONS.md](DECISIONS.md) (`D-TWLAT-n`). **Open question (gap 10):** [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md). **Coordinator prompt:** [RUN-TW-LAT-prompt.md](RUN-TW-LAT-prompt.md).
+**Decisions:** [DECISIONS.md](DECISIONS.md) (`D-TWLAT-n`). **Open question (gap 10):** [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md). **Coordinator prompt:** RUN-TW-LAT-prompt.md.
 
 ## Headline (verified against the audit)
 

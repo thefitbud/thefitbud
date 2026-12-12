@@ -5,7 +5,7 @@ Branch: design/today-rings-redesign (from origin/design/mvp-mockups-all-screens)
 Brand (Confluence): Soft Coral #FFB0C3 and Pale Lavender #EDEAFF accents, Satoshi 400–700, 4 px spacing, light theme preferred, Today is not a dashboard. Product rules: Indian dates ("Wed 21 Oct"), counts not %, no streaks, no Refresh buttons, 44 pt targets, no ISO/enums, wa.me drafts only, never claim sent.
 
 ## Phase 0: Active workout theme
-Every TR-11 mockup (v1 and v2, 11 and 11b) is **light**. The rest variant has one navy rest banner. The "dark immersive" text in mockups/DESIGN-NOTES.md decision 7 is stale. See [reviews/PHASE0-ACTIVE-WORKOUT-THEME.md](reviews/PHASE0-ACTIVE-WORKOUT-THEME.md). DESIGN-NOTES decision 7 was corrected to light on 22 Oct.
+Every TR-11 mockup (v1 and v2, 11 and 11b) is **light**. The rest variant has one navy rest banner. The "dark immersive" text in mockups/DESIGN-NOTES.md decision 7 is stale. See reviews/PHASE0-ACTIVE-WORKOUT-THEME.md. DESIGN-NOTES decision 7 was corrected to light on 22 Oct.
 
 ## Phase 1: Trainee Today
 - The user picked **Option B**: one kcal ring (indigo, "460 / of 1,850 kcal" in the centre), plus Protein, Carbs and Fat bars, each with a label and "24 of 110 g".
