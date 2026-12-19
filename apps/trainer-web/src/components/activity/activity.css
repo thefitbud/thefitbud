@@ -540,3 +540,12 @@
   display: flex;
   gap: var(--s2);
 }
+
+.activity-page .activity-feed-quote {
+  margin: var(--s2) 0 0;
+  padding-left: var(--s2);
+  border-left: 3px solid var(--line, #eae9f3);
+  font: var(--t-meta);
+  color: var(--ink2, inherit);
+  overflow-wrap: anywhere;
+}

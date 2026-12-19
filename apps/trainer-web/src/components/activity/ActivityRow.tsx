@@ -1,5 +1,4 @@
-import { useContext, useId, useState, type FormEvent } from "react";
-import { userFacingMessage } from "@fitbud/api-client";
+import { useContext } from "react";
 import { Link } from "react-router-dom";
 import type { ActivitySetChange, MealAssignment } from "@fitbud/contracts";
 import type { WorkspaceActivityItem } from "@fitbud/contracts";
@@ -17,9 +16,13 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
-import { apiClient } from "../../lib/api";
-import { createIdempotencyKey } from "../../lib/idempotency";
 import { LinkedMedia } from "../LinkedMedia";
+import {
+  ChangeFeedbackForm,
+  FeedbackButton,
+  FeedbackSent,
+  useChangeFeedback,
+} from "./feedback";
 import { Button } from "../ui";
 import {
   activityChipTone,
@@ -135,43 +138,11 @@ export function SetChangeRow({
   onView: (assignmentId: string) => void;
 }) {
   const time = formatActivityTime(occurredAt, clientTimezone, trainerTimezone);
-  const fieldId = useId();
-  const [open, setOpen] = useState(false);
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function send(event: FormEvent) {
-    event.preventDefault();
-    const body = text.trim();
-    if (!body || sending) return;
-    setSending(true);
-    setError(null);
-    try {
-      // Optional feedback is a note shared with the client, anchored to this
-      // set. It reaches the client's updates; the entry itself is unchanged.
-      await apiClient.createTrainerNote(
-        relationshipId,
-        {
-          body,
-          visibility: "client",
-          subjectType: "workout_set",
-          subjectId: change.setExecutionId,
-        },
-        createIdempotencyKey(),
-      );
-      setSent(true);
-      setOpen(false);
-      setText("");
-    } catch (err) {
-      // The text stays so a failed send loses nothing.
-      setError(userFacingMessage(err, { fallback: "Could not send feedback." }));
-    } finally {
-      setSending(false);
-    }
-  }
-
+  const feedback = useChangeFeedback({
+    relationshipId,
+    subjectType: "workout_set",
+    subjectId: change.setExecutionId,
+  });
   return (
     <li className="activity-feed-row" data-testid="activity-set-change-row">
       <time className="activity-feed-time" dateTime={occurredAt} title={time.title}>
@@ -189,49 +160,14 @@ export function SetChangeRow({
           {" · "}
           <span>Logged {formatSetValue(change.logged)}</span>
         </p>
-        {sent ? (
-          <p className="activity-feed-detail" role="status">
-            Feedback sent to the client.
-          </p>
-        ) : null}
-        {open ? (
-          <form onSubmit={(event) => void send(event)} className="activity-set-feedback">
-            <label htmlFor={fieldId}>
-              Feedback for {change.exerciseName}, set {change.setOrder}
-            </label>
-            <textarea
-              id={fieldId}
-              value={text}
-              maxLength={4000}
-              rows={3}
-              onChange={(event) => setText(event.target.value)}
-            />
-            {error ? <p role="alert">{error}</p> : null}
-            <div className="activity-set-feedback-actions">
-              <Button type="submit" disabled={sending || text.trim() === ""}>
-                {sending ? "Sending…" : "Send feedback"}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={sending}
-                onClick={() => {
-                  setOpen(false);
-                  setError(null);
-                }}
-              >
-                Close
-              </Button>
-            </div>
-          </form>
-        ) : null}
+        <FeedbackSent feedback={feedback} />
+        <ChangeFeedbackForm
+          feedback={feedback}
+          label={`${change.exerciseName}, set ${change.setOrder}`}
+        />
       </div>
       <div className="activity-feed-trail">
-        {!readOnly && !open ? (
-          <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
-            {sent ? "Send more feedback" : "Feedback"}
-          </Button>
-        ) : null}
+        {!readOnly ? <FeedbackButton feedback={feedback} /> : null}
         {!readOnly ? (
           <Link
             className="button-secondary"

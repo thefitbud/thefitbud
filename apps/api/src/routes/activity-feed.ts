@@ -1,9 +1,11 @@
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lt, lte, ne, notExists, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import {
   NUTRIENT_SCALE,
   activityFeedResponseSchema,
+  type ActivityMealRef,
   type ActivitySetChange,
+  type ActivityWorkoutRef,
 } from "@fitbud/contracts";
 import { formatCivilDate, formatPersonName, labelFor } from "@fitbud/core";
 import { createDb } from "../db/client.js";
@@ -13,6 +15,7 @@ import {
   coachingRelationships,
   exerciseExecutions,
   logEditEvents,
+  mealAssignments,
   mealCompliance,
   notifications,
   setExecutions,
@@ -23,7 +26,8 @@ import {
 } from "../db/schema.js";
 import { resolveClientDisplayName } from "../domain/client-identity.js";
 import { describeCoachLogEvent } from "../domain/coach-log.js";
-import { buildPage } from "../lib/cursor.js";
+import { buildPage, decodeCursor } from "../lib/cursor.js";
+import { nowIso } from "../lib/crypto.js";
 import { fail, ok } from "../lib/envelope.js";
 import { operation } from "../openapi/document.js";
 import {
@@ -152,7 +156,8 @@ activityFeedRoutes.get(
   operation({
     tag: "Activity",
     summary: "Trainer activity feed",
-    description: "Recent coaching events across owned relationships.",
+    description:
+      "Recent coaching events across owned relationships, newest first. Pages with the opaque `cursor` from the previous response (an invalid one is 400 INVALID_CURSOR). `rid` limits it to one relationship, ended ones included. `changes=1` keeps only deviations: a set logged differently from its target (`workout_set_changed`), a skipped or missed session, a workout note (`workout_note`, the text in `workout.note`, never in the summary), a meal logged differently or skipped (`meal_changed`), and a client's meal edit or removal. Routine completions, ratings, check-ins and asks are left out. A session is missed only after its window has ended.",
     roles: ["trainer"],
     response: activityFeedResponseSchema,
   }),
@@ -166,6 +171,20 @@ activityFeedRoutes.get(
     }
     const limit = Math.min(Number(c.req.query("limit") ?? "30") || 30, 50);
     const rid = c.req.query("rid")?.trim();
+    // `changes=1`: only deviations (a changed set, a skipped or missed session, a
+    // workout note, a meal logged differently or skipped, a client's meal edit or
+    // removal). Routine completions stay in the full log. Check-ins and asks have
+    // their own states and are not activity.
+    const changesOnly = c.req.query("changes") === "1";
+    // Paging: events at or after the cursor were on earlier pages. Each source is
+    // read at or before the cursor's time; the (time, id) tie is settled below.
+    const cursorParam = c.req.query("cursor");
+    const cursor = cursorParam ? decodeCursor(cursorParam) : null;
+    if (cursorParam && !cursor) {
+      return fail(c, 400, "INVALID_CURSOR", "Invalid cursor.");
+    }
+    const upTo = (column: Parameters<typeof lte>[0]) =>
+      cursor ? lte(column, cursor.k) : undefined;
     const db = createDb(c.env.DB);
     // Z14-1: one batch. Ended relationships stay out of the active feed unless
     // explicitly selected; every read is scoped through the same subquery on
@@ -178,7 +197,13 @@ activityFeedRoutes.get(
     const coachChangesQuery = db
       .select()
       .from(logEditEvents)
-      .where(inArray(logEditEvents.coachingRelationshipId, relIdsQuery))
+      .where(
+        and(
+          inArray(logEditEvents.coachingRelationshipId, relIdsQuery),
+          changesOnly ? eq(logEditEvents.actorRole, "trainee") : undefined,
+          upTo(logEditEvents.createdAt),
+        ),
+      )
       .orderBy(desc(logEditEvents.createdAt))
       .limit(50);
     // Z14-33: the trainer's own "client changed a meal log" inbox rows,
@@ -228,11 +253,106 @@ activityFeedRoutes.get(
         and(
           eq(setExecutions.status, "modified"),
           inArray(workoutExecutions.coachingRelationshipId, relIdsQuery),
+          upTo(setExecutions.completedAt),
         ),
       )
       .orderBy(desc(setExecutions.completedAt))
       .limit(50);
-    const [rels, trainees, meals, workouts, checkinRows, asks, coachChanges, actorProfiles, logEditInbox, changedSets] =
+    // Changes mode only. A session the client skipped, or finished with a note,
+    // and a meal logged differently or skipped. Aliased where tables share a
+    // column name: raw D1 rows are read by name.
+    const NONE = sql`0`;
+    const markedWorkoutsQuery = db
+      .select({
+        executionId: sql<string>`${workoutExecutions.id}`.as("marked_execution_id"),
+        relationshipId: workoutExecutions.coachingRelationshipId,
+        assignmentId: workoutExecutions.assignmentId,
+        status: workoutExecutions.status,
+        completedAt: workoutExecutions.completedAt,
+        sessionNote: workoutExecutions.sessionNote,
+        workoutName: workoutAssignments.workoutDayName,
+        localDate: workoutAssignments.localDate,
+        workoutDayId: workoutAssignments.workoutDayId,
+      })
+      .from(workoutExecutions)
+      .innerJoin(workoutAssignments, eq(workoutExecutions.assignmentId, workoutAssignments.id))
+      .where(
+        and(
+          changesOnly ? undefined : NONE,
+          inArray(workoutExecutions.coachingRelationshipId, relIdsQuery),
+          or(eq(workoutExecutions.status, "skipped"), isNotNull(workoutExecutions.sessionNote)),
+          isNotNull(workoutExecutions.completedAt),
+          upTo(workoutExecutions.completedAt),
+        ),
+      )
+      .orderBy(desc(workoutExecutions.completedAt))
+      .limit(50);
+    // Missed = scheduled, past its window, nothing logged (`deriveWorkoutAssignmentStatus`).
+    const missedWorkoutsQuery = db
+      .select({
+        assignmentId: sql<string>`${workoutAssignments.id}`.as("missed_assignment_id"),
+        relationshipId: workoutAssignments.coachingRelationshipId,
+        workoutName: workoutAssignments.workoutDayName,
+        localDate: workoutAssignments.localDate,
+        workoutDayId: workoutAssignments.workoutDayId,
+        windowEndsAt: workoutAssignments.windowEndsAt,
+      })
+      .from(workoutAssignments)
+      .where(
+        and(
+          changesOnly ? undefined : NONE,
+          inArray(workoutAssignments.coachingRelationshipId, relIdsQuery),
+          eq(workoutAssignments.scheduleStatus, "scheduled"),
+          lt(workoutAssignments.windowEndsAt, nowIso()),
+          notExists(
+            db
+              .select({ one: sql`1` })
+              .from(workoutExecutions)
+              .where(eq(workoutExecutions.assignmentId, workoutAssignments.id)),
+          ),
+          upTo(workoutAssignments.windowEndsAt),
+        ),
+      )
+      .orderBy(desc(workoutAssignments.windowEndsAt))
+      .limit(50);
+    const changedMealsQuery = db
+      .select({
+        complianceId: sql<string>`${mealCompliance.id}`.as("changed_compliance_id"),
+        relationshipId: mealCompliance.coachingRelationshipId,
+        assignmentId: mealCompliance.assignmentId,
+        outcome: mealCompliance.outcome,
+        loggedAt: mealCompliance.loggedAt,
+        kcalScaled: mealCompliance.kcalScaled,
+        mealName: mealAssignments.mealName,
+        localDate: mealAssignments.localDate,
+      })
+      .from(mealCompliance)
+      .innerJoin(mealAssignments, eq(mealCompliance.assignmentId, mealAssignments.id))
+      .where(
+        and(
+          changesOnly ? undefined : NONE,
+          inArray(mealCompliance.coachingRelationshipId, relIdsQuery),
+          ne(mealCompliance.outcome, "confirmed"),
+          upTo(mealCompliance.loggedAt),
+        ),
+      )
+      .orderBy(desc(mealCompliance.loggedAt))
+      .limit(50);
+    const [
+      rels,
+      trainees,
+      meals,
+      workouts,
+      checkinRows,
+      asks,
+      coachChanges,
+      actorProfiles,
+      logEditInbox,
+      changedSets,
+      markedWorkouts,
+      missedWorkouts,
+      changedMeals,
+    ] =
       await db.batch([
         db.select().from(coachingRelationships).where(relScope),
         db
@@ -250,25 +370,49 @@ activityFeedRoutes.get(
         db
           .select()
           .from(mealCompliance)
-          .where(inArray(mealCompliance.coachingRelationshipId, relIdsQuery))
+          .where(
+            and(
+              changesOnly ? NONE : undefined,
+              inArray(mealCompliance.coachingRelationshipId, relIdsQuery),
+              upTo(mealCompliance.loggedAt),
+            ),
+          )
           .orderBy(desc(mealCompliance.loggedAt))
           .limit(50),
         db
           .select()
           .from(workoutExecutions)
-          .where(inArray(workoutExecutions.coachingRelationshipId, relIdsQuery))
+          .where(
+            and(
+              changesOnly ? NONE : undefined,
+              inArray(workoutExecutions.coachingRelationshipId, relIdsQuery),
+              upTo(workoutExecutions.completedAt),
+            ),
+          )
           .orderBy(desc(workoutExecutions.completedAt))
           .limit(50),
         db
           .select()
           .from(checkins)
-          .where(inArray(checkins.coachingRelationshipId, relIdsQuery))
+          .where(
+            and(
+              changesOnly ? NONE : undefined,
+              inArray(checkins.coachingRelationshipId, relIdsQuery),
+              upTo(checkins.submittedAt),
+            ),
+          )
           .orderBy(desc(checkins.submittedAt))
           .limit(50),
         db
           .select()
           .from(coachAsks)
-          .where(inArray(coachAsks.relationshipId, relIdsQuery))
+          .where(
+            and(
+              changesOnly ? NONE : undefined,
+              inArray(coachAsks.relationshipId, relIdsQuery),
+              upTo(coachAsks.lastAskedAt),
+            ),
+          )
           .orderBy(desc(coachAsks.lastAskedAt))
           .limit(50),
         coachChangesQuery,
@@ -288,6 +432,9 @@ activityFeedRoutes.get(
           ),
         logEditInboxQuery,
         changedSetsQuery,
+        markedWorkoutsQuery,
+        missedWorkoutsQuery,
+        changedMealsQuery,
       ]);
     if (rels.length === 0) {
       return ok(c, activityFeedResponseSchema.parse({ events: [], nextCursor: null }));
@@ -330,6 +477,8 @@ activityFeedRoutes.get(
       unread?: boolean;
       notificationId?: string;
       setChange?: ActivitySetChange;
+      workout?: ActivityWorkoutRef;
+      meal?: ActivityMealRef;
     }> = [];
     for (const row of meals) {
       events.push({
@@ -387,6 +536,82 @@ activityFeedRoutes.get(
         },
       });
     }
+    for (const row of markedWorkouts) {
+      if (!row.completedAt) continue;
+      const base = {
+        relationshipId: row.relationshipId,
+        traineeDisplayName: nameByRelationship.get(row.relationshipId) ?? null,
+        occurredAt: row.completedAt,
+        traineeLocalTime: null,
+        entryId: row.executionId,
+      };
+      const ref = {
+        assignmentId: row.assignmentId,
+        workoutDayId: row.workoutDayId,
+        localDate: row.localDate,
+        workoutName: row.workoutName,
+      };
+      if (row.status === "skipped") {
+        events.push({
+          ...base,
+          id: `skipped:${row.executionId}`,
+          type: "workout_skipped",
+          subtype: "Skipped",
+          summary: `Skipped ${row.workoutName}`,
+          workout: ref,
+        });
+      }
+      if (row.sessionNote) {
+        // The note text rides in `workout.note` for the trainer's Activity page;
+        // the summary (shown on Home) never carries it.
+        events.push({
+          ...base,
+          id: `note:${row.executionId}`,
+          type: "workout_note",
+          subtype: "Note",
+          summary: `Left a note on ${row.workoutName}`,
+          workout: { ...ref, note: row.sessionNote },
+        });
+      }
+    }
+    for (const row of missedWorkouts) {
+      events.push({
+        id: `missed:${row.assignmentId}`,
+        relationshipId: row.relationshipId,
+        traineeDisplayName: nameByRelationship.get(row.relationshipId) ?? null,
+        type: "workout_missed",
+        subtype: "Missed",
+        occurredAt: row.windowEndsAt,
+        traineeLocalTime: null,
+        summary: `Missed ${row.workoutName}`,
+        workout: {
+          assignmentId: row.assignmentId,
+          workoutDayId: row.workoutDayId,
+          localDate: row.localDate,
+          workoutName: row.workoutName,
+        },
+      });
+    }
+    for (const row of changedMeals) {
+      if (row.outcome !== "modified" && row.outcome !== "skipped") continue;
+      events.push({
+        id: `meal_changed:${row.complianceId}`,
+        relationshipId: row.relationshipId,
+        traineeDisplayName: nameByRelationship.get(row.relationshipId) ?? null,
+        type: "meal_changed",
+        subtype: labelFor("meal_compliance_outcome", row.outcome),
+        occurredAt: row.loggedAt,
+        traineeLocalTime: null,
+        summary: `${row.mealName} ${labelFor("meal_compliance_outcome", row.outcome).toLowerCase()}`,
+        kcal: row.kcalScaled == null ? null : Math.round(row.kcalScaled / NUTRIENT_SCALE),
+        meal: {
+          assignmentId: row.assignmentId,
+          mealName: row.mealName,
+          localDate: row.localDate,
+          outcome: row.outcome,
+        },
+      });
+    }
     for (const row of checkinRows) {
       if (!row.submittedAt) continue;
       events.push({
@@ -425,6 +650,8 @@ activityFeedRoutes.get(
         // meal log. A photo-only change is not an edit, so it has no item.
         const rating = describeTraineeWorkoutRating(row);
         if (rating) {
+          // A rating alone is routine; a note on the workout has its own item.
+          if (changesOnly) continue;
           events.push({
             id: `log_edit:${row.id}`,
             relationshipId: row.coachingRelationshipId,
@@ -471,8 +698,17 @@ activityFeedRoutes.get(
         summary: described.summary,
       });
     }
-    events.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
-    const page = buildPage(events, limit, (e) => e.occurredAt);
+    // Newest first; the id settles equal times so a page boundary is stable.
+    events.sort(
+      (a, b) => b.occurredAt.localeCompare(a.occurredAt) || b.id.localeCompare(a.id),
+    );
+    const afterCursor = cursor
+      ? events.filter(
+          (e) =>
+            e.occurredAt < cursor.k || (e.occurredAt === cursor.k && e.id < cursor.id),
+        )
+      : events;
+    const page = buildPage(afterCursor, limit, (e) => e.occurredAt);
     return ok(
       c,
       activityFeedResponseSchema.parse({

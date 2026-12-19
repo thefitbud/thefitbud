@@ -503,6 +503,36 @@ describe("trainee edits, removes and adds a photo to a logged meal (Z14-11)", ()
     expect(types[0]!.entryId).toBe(entry.id);
   });
 
+  it("the changes feed (?changes=1) leaves out a routine confirmation and lists a meal logged differently, then the client's edit of it", async () => {
+    const entry = await confirm();
+    const changes = async () =>
+      (
+        await call(`/activity/feed?rid=${f.relationshipId}&changes=1`, { headers: f.trainer })
+      ).body.data.events as Array<{
+        type: string;
+        subtype: string;
+        summary: string;
+        meal?: { assignmentId: string; mealName: string; outcome: string };
+      }>;
+    // Confirmed as planned: routine, so no change.
+    expect(await changes()).toEqual([]);
+
+    at(Date.parse(MONDAY) + 10 * 60_000);
+    const edited = await patchLog(entry.id, { ...ATE_OUT, notes: "Wedding lunch", recordVersion: 0 });
+    expect(edited.status).toBe(200);
+
+    const events = await changes();
+    expect(events.map((e) => e.type).sort()).toEqual(["client_edited", "meal_changed"]);
+    const meal = events.find((e) => e.type === "meal_changed")!;
+    expect(meal.subtype).toBe("Modified");
+    expect(meal.meal).toMatchObject({
+      assignmentId: f.mondayBreakfast.id,
+      mealName: f.mondayBreakfast.mealName,
+      outcome: "modified",
+    });
+    expect(meal.summary).toBe(`${f.mondayBreakfast.mealName} modified`);
+  });
+
   it("an edit re-runs exception evaluation through the normal write path and never resolves one", async () => {
     const entry = await confirm();
     const before = await db.select().from(schema.exceptions);

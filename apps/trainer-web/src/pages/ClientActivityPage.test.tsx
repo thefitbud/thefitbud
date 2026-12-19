@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 
 const REL_ID = "c422296e-ed7b-4196-a2b4-647096af3002";
@@ -10,9 +10,6 @@ const REL_ID = "c422296e-ed7b-4196-a2b4-647096af3002";
 const api = vi.hoisted(() => ({
   listWorkspaceActivity: vi.fn(),
   getMealAssignment: vi.fn(),
-  getWorkoutAssignment: vi.fn(),
-  getWorkoutExecution: vi.fn(),
-  createTrainerNote: vi.fn(),
   listNotifications: vi.fn(),
   getActivityFeed: vi.fn(),
   markNotificationRead: vi.fn(),
@@ -219,181 +216,23 @@ describe("ClientActivityPage (Z12-8)", () => {
     expect(screen.getByText(/Rohan removed their dinner log \(Thu 12 Nov\) · was 1,120 kcal/)).toBeTruthy();
   });
 
-  it("lists a changed set with planned and logged values and opens its workout", async () => {
-    const assignmentId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
-    const executionId = "ffffffff-ffff-4fff-8fff-ffffffffffff";
-    api.listWorkspaceActivity.mockResolvedValue({
-      items: [
-        {
-          id: assignmentId,
-          type: "workout",
-          title: "Upper body A",
-          state: "modified",
-          localDate: "2026-11-12",
-          occurredAt: "2026-11-12T11:00:00.000Z",
-          planVersionId: "99999999-9999-4999-8999-999999999999",
-        },
-      ],
-      nextCursor: null,
-    });
-    api.getActivityFeed.mockResolvedValue({
-      events: [
-        {
-          id: "set:1",
-          type: "workout_set_changed",
-          summary: "Dumbbell press, set 2: logged 8 × 12 kg (planned 10 × 12 kg)",
-          occurredAt: "2026-11-12T11:05:00.000Z",
-          traineeDisplayName: "Rohan Mehta",
-          setChange: {
-            workoutExecutionId: executionId,
-            setExecutionId: "12121212-1212-4212-8212-121212121212",
-            assignmentId,
-            workoutDayId: "11111111-1111-4111-8111-111111111111",
-            localDate: "2026-11-12",
-            exerciseName: "Dumbbell press",
-            setOrder: 2,
-            planned: { reps: 10, load: "12 kg" },
-            logged: { reps: 8, load: "12 kg" },
-          },
-        },
-        {
-          // A change outside the chosen day stays out of this range.
-          id: "set:2",
-          type: "workout_set_changed",
-          summary: "Squat, set 1",
-          occurredAt: "2026-10-01T11:05:00.000Z",
-          traineeDisplayName: "Rohan Mehta",
-          setChange: {
-            workoutExecutionId: executionId,
-            setExecutionId: "13131313-1313-4313-8313-131313131313",
-            assignmentId,
-            workoutDayId: "11111111-1111-4111-8111-111111111111",
-            localDate: "2026-10-01",
-            exerciseName: "Squat",
-            setOrder: 1,
-            planned: { reps: 5, load: "60 kg" },
-            logged: { reps: 4, load: "60 kg" },
-          },
-        },
-      ],
-    });
-    api.getWorkoutAssignment.mockResolvedValue({
-      id: assignmentId,
-      coachingRelationshipId: REL_ID,
-      workoutDayName: "Upper body A",
-      localDate: "2026-11-12",
-      windowEndsAt: "2026-11-12T18:00:00.000Z",
-      scheduleStatus: "scheduled",
-      workoutDay: { exercises: [] },
-      execution: null,
-    });
-    render(pageTree("type=workout&date=2026-11-12"));
-    const row = await screen.findByTestId("activity-set-change-row");
-    expect(row.textContent).toContain("Dumbbell press · set 2");
-    expect(row.textContent).toContain("Planned 10 × 12 kg");
-    expect(row.textContent).toContain("Logged 8 × 12 kg");
-    expect(screen.queryByText(/Squat/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /View workout: Dumbbell press, set 2/ }));
-    await waitFor(() => expect(api.getWorkoutAssignment).toHaveBeenCalledWith(assignmentId));
+  it("opens on Changes by default, and on the full log for a log type or a day or entry link", async () => {
+    api.getActivityFeed.mockResolvedValue({ events: [], nextCursor: null });
+    render(pageTree(""));
+    expect(await screen.findByText("No changes yet")).toBeTruthy();
+    expect(api.listWorkspaceActivity).not.toHaveBeenCalled();
+    cleanup();
+
+    render(pageTree("type=meal&date=2026-11-12"));
+    expect(await screen.findByText(/Breakfast · 520 kcal planned/)).toBeTruthy();
+    expect(api.listWorkspaceActivity).toHaveBeenCalled();
+    cleanup();
+    api.listWorkspaceActivity.mockClear();
+
+    // The bell's and "Review day"'s link names a day, not a type: it is the meal log.
+    render(pageTree("date=2026-11-12"));
+    expect(await screen.findByText(/Breakfast · 520 kcal planned/)).toBeTruthy();
+    expect(api.listWorkspaceActivity).toHaveBeenCalled();
   });
 
-  describe("feedback on a changed set", () => {
-    const assignmentId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
-    const setExecutionId = "12121212-1212-4212-8212-121212121212";
-
-    beforeEach(() => {
-      api.listWorkspaceActivity.mockResolvedValue({
-        items: [
-          {
-            id: assignmentId,
-            type: "workout",
-            title: "Upper body A",
-            state: "modified",
-            localDate: "2026-11-12",
-            occurredAt: "2026-11-12T11:00:00.000Z",
-            planVersionId: "99999999-9999-4999-8999-999999999999",
-          },
-        ],
-        nextCursor: null,
-      });
-      api.getActivityFeed.mockResolvedValue({
-        events: [
-          {
-            id: `set:${setExecutionId}`,
-            type: "workout_set_changed",
-            summary: "Dumbbell press, set 2",
-            occurredAt: "2026-11-12T11:05:00.000Z",
-            traineeDisplayName: "Rohan Mehta",
-            setChange: {
-              workoutExecutionId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
-              setExecutionId,
-              assignmentId,
-              workoutDayId: "11111111-1111-4111-8111-111111111111",
-              localDate: "2026-11-12",
-              exerciseName: "Dumbbell press",
-              setOrder: 2,
-              planned: { reps: 10, load: "12 kg" },
-              logged: { reps: 8, load: "12 kg" },
-            },
-          },
-        ],
-      });
-    });
-
-    async function openForm() {
-      render(pageTree("type=workout&date=2026-11-12"));
-      await screen.findByTestId("activity-set-change-row");
-      fireEvent.click(screen.getByRole("button", { name: "Feedback" }));
-      return screen.getByLabelText(/Feedback for Dumbbell press, set 2/);
-    }
-
-    it("sends a note shared with the client, anchored to the set, and keeps the row", async () => {
-      api.createTrainerNote.mockResolvedValue({});
-      const field = await openForm();
-      fireEvent.change(field, { target: { value: "  Good call to drop the reps  " } });
-      fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
-      await waitFor(() =>
-        expect(api.createTrainerNote).toHaveBeenCalledWith(
-          REL_ID,
-          {
-            body: "Good call to drop the reps",
-            visibility: "client",
-            subjectType: "workout_set",
-            subjectId: setExecutionId,
-          },
-          expect.any(String),
-        ),
-      );
-      expect(await screen.findByText("Feedback sent to the client.")).toBeTruthy();
-      expect(screen.getByTestId("activity-set-change-row")).toBeTruthy();
-    });
-
-    it("keeps what was typed when the send fails", async () => {
-      api.createTrainerNote.mockRejectedValue(new Error("boom"));
-      const field = (await openForm()) as HTMLTextAreaElement;
-      fireEvent.change(field, { target: { value: "Try 10 next week" } });
-      fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
-      expect(await screen.findByRole("alert")).toBeTruthy();
-      expect(screen.getByRole("alert").textContent).not.toContain("boom");
-      expect((screen.getByLabelText(/Feedback for Dumbbell press, set 2/) as HTMLTextAreaElement).value).toBe(
-        "Try 10 next week",
-      );
-    });
-
-    it("links Adjust plan to the matching session in the plan draft", async () => {
-      await openForm();
-      fireEvent.click(screen.getByRole("button", { name: "Close" }));
-      expect(screen.getByRole("link", { name: "Adjust plan" }).getAttribute("href")).toBe(
-        `/clients/${REL_ID}/plan?adjust=11111111-1111-4111-8111-111111111111`,
-      );
-    });
-
-    it("closes without sending anything", async () => {
-      await openForm();
-      fireEvent.click(screen.getByRole("button", { name: "Close" }));
-      expect(api.createTrainerNote).not.toHaveBeenCalled();
-      expect(screen.getByTestId("activity-set-change-row")).toBeTruthy();
-      expect(screen.queryByLabelText(/Feedback for Dumbbell press/)).toBeNull();
-    });
-  });
 });

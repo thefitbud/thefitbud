@@ -393,8 +393,9 @@ export function historySourceHref(
     case "onboarding_reviewed":
       return `/clients/${relationshipId}/overview`;
     case "workout_execution":
+      return `/clients/${relationshipId}/activity?type=workout`;
     case "meal_compliance":
-      return `/clients/${relationshipId}/activity`;
+      return `/clients/${relationshipId}/activity?type=meal`;
     case "measurement":
     case "progress_entry":
     case "progress_photo":

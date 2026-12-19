@@ -45,6 +45,7 @@ export type Stage1ApiClient = FitBudApiClient & {
     rid?: string;
     since?: string;
     types?: string;
+    changes?: boolean;
   }) => Promise<{
     events: Array<{
       id: string;

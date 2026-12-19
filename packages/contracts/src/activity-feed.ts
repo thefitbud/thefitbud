@@ -35,6 +35,29 @@ export const activitySetChangeSchema = z.object({
 });
 export type ActivitySetChange = z.infer<typeof activitySetChangeSchema>;
 
+/**
+ * On `workout_skipped`, `workout_missed` and `workout_note` events: the session
+ * they are about, so the trainer can open it. `note` is the client's own note
+ * (only on `workout_note`); the summary never carries it.
+ */
+export const activityWorkoutRefSchema = z.object({
+  assignmentId: uuidSchema,
+  workoutDayId: uuidSchema,
+  localDate: z.string(),
+  workoutName: z.string(),
+  note: z.string().nullable().optional(),
+});
+export type ActivityWorkoutRef = z.infer<typeof activityWorkoutRefSchema>;
+
+/** On `meal_changed` events: the meal the client logged differently or skipped. */
+export const activityMealRefSchema = z.object({
+  assignmentId: uuidSchema,
+  mealName: z.string(),
+  localDate: z.string(),
+  outcome: z.enum(["modified", "skipped"]),
+});
+export type ActivityMealRef = z.infer<typeof activityMealRefSchema>;
+
 export const activityFeedEventSchema = z.object({
   id: z.string(),
   relationshipId: uuidSchema,
@@ -66,6 +89,10 @@ export const activityFeedEventSchema = z.object({
   notificationId: uuidSchema.optional(),
   /** Only on `workout_set_changed` events. */
   setChange: activitySetChangeSchema.optional(),
+  /** Only on `workout_skipped`, `workout_missed` and `workout_note` events. */
+  workout: activityWorkoutRefSchema.optional(),
+  /** Only on `meal_changed` events. */
+  meal: activityMealRefSchema.optional(),
 });
 export type ActivityFeedEvent = z.infer<typeof activityFeedEventSchema>;
 export const activityFeedResponseSchema = z.object({

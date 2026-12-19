@@ -165,7 +165,7 @@ describe("Home all clear (Z7-4, frame 135)", () => {
     expect(within(cards).queryAllByRole("link")).toHaveLength(0);
     expect(within(cards).getAllByText("Nothing new")).toHaveLength(4);
     expect(screen.queryByText("Invite a client")).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Recent activity" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Recent changes" })).toBeNull();
     expect(screen.queryByText(/all caught up/i)).toBeNull();
   });
 

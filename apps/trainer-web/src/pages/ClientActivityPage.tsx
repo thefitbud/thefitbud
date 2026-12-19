@@ -6,19 +6,18 @@ import {
 } from "react-router-dom";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
-  ActivitySetChange,
   ClientWorkspace,
   MealAssignment,
   WorkspaceActivityItem,
   WorkspaceActivityType,
 } from "@fitbud/contracts";
 import { formatClockTime, formatHhMmTime, labelFor } from "@fitbud/core";
+import { ActivityTypeSegment } from "../components/activity/ActivityTypeSegment";
 import { ActivityDayGroup } from "../components/activity/ActivityDayGroup";
 import { ActivityDrawer } from "../components/activity/ActivityDrawer";
 import { ChipMenu } from "../components/activity/ChipMenu";
 import {
   ActivityRemovedRow,
-  SetChangeRow,
   type NudgeUiState,
 } from "../components/activity/ActivityRow";
 import { UnreadLogEditsContext } from "../components/activity/unreadLogEdits";
@@ -27,7 +26,6 @@ import {
   type MealStateFilter,
   type WorkoutStateFilter,
   feedCardTitle,
-  dayHeading,
   groupByDay,
   mealDayHeaderSummary,
   parseItemParam,
@@ -36,13 +34,14 @@ import {
   resolveDateRange,
   todayInTimezone,
 } from "../components/activity/activityUtils";
-import { ClipboardCheck, Dumbbell, UtensilsCrossed, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { Button } from "../components/ui";
 import { EmptyState, ErrorState, LoadingBlock } from "../components/StatePanels";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
 import { useAuth } from "../auth/AuthProvider";
+import { ClientActivityChanges } from "./ClientActivityChanges";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import "../components/activity/activity.css";
 
@@ -73,7 +72,6 @@ type FeedEvent = {
   traineeDisplayName: string | null;
   mealDate?: string | null;
   previousKcal?: number | null;
-  setChange?: ActivitySetChange;
 };
 
 const RANGE_OPTIONS: Array<{ value: string; label: string; chipLabel: string }> = [
@@ -130,7 +128,7 @@ export function remindLimitMessage(displayName: string | null | undefined): stri
   return `You've already reminded ${first} today. You can remind again tomorrow.`;
 }
 
-export function ClientActivityPage() {
+function ClientActivityLog() {
   const { relationshipId = "" } = useParams();
   const { me } = useAuth();
   const trainerTimezone =
@@ -308,8 +306,6 @@ export function ClientActivityPage() {
     () => new Map(),
   );
   const [removals, setRemovals] = useState<FeedEvent[]>([]);
-  // Sets the client logged differently from the assigned target (workout tab).
-  const [setChanges, setSetChanges] = useState<FeedEvent[]>([]);
   useEffect(() => {
     if (!relationshipId) return;
     let cancelled = false;
@@ -336,9 +332,8 @@ export function ClientActivityPage() {
     };
   }, [relationshipId, refreshEpoch]);
   useEffect(() => {
-    if (!relationshipId || activityType === "checkin") {
+    if (!relationshipId || activityType !== "meal") {
       setRemovals([]);
-      setSetChanges([]);
       return;
     }
     let cancelled = false;
@@ -347,33 +342,17 @@ export function ClientActivityPage() {
         if (cancelled) return;
         const events = (feed as unknown as { events: FeedEvent[] }).events;
         setRemovals(
-          activityType !== "meal"
-            ? []
-            : events.filter(
-                (event) =>
-                  event.type === "client_removed" &&
-                  event.mealDate != null &&
-                  event.mealDate >= range.from &&
-                  event.mealDate <= range.to,
-              ),
-        );
-        setSetChanges(
-          activityType !== "workout"
-            ? []
-            : events.filter(
-                (event) =>
-                  event.type === "workout_set_changed" &&
-                  event.setChange != null &&
-                  event.setChange.localDate >= range.from &&
-                  event.setChange.localDate <= range.to,
-              ),
+          events.filter(
+            (event) =>
+              event.type === "client_removed" &&
+              event.mealDate != null &&
+              event.mealDate >= range.from &&
+              event.mealDate <= range.to,
+          ),
         );
       },
       () => {
-        if (!cancelled) {
-          setRemovals([]);
-          setSetChanges([]);
-        }
+        if (!cancelled) setRemovals([]);
       },
     );
     return () => {
@@ -515,27 +494,6 @@ export function ClientActivityPage() {
     patchParams({ item: `${item.type}:${item.id}` });
   }
 
-  /** Open the session a changed set belongs to (the same panel as a workout row). */
-  function openSetChange(assignmentId: string) {
-    setDrawer({ type: "workout", id: assignmentId });
-    patchParams({ item: `workout:${assignmentId}` });
-  }
-
-  /** Changed sets, newest first, under their session's date (the only grouping). */
-  const setChangeDays = useMemo(() => {
-    const byDay = new Map<string, FeedEvent[]>();
-    for (const event of setChanges) {
-      const day = event.setChange!.localDate;
-      byDay.set(day, [...(byDay.get(day) ?? []), event]);
-    }
-    return [...byDay.entries()]
-      .sort(([a], [b]) => b.localeCompare(a))
-      .map(([day, events]) => ({
-        day,
-        events: [...events].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)),
-      }));
-  }, [setChanges]);
-
   function closePanel() {
     setDrawer(null);
     patchParams({ item: null });
@@ -600,30 +558,10 @@ export function ClientActivityPage() {
       <h1 className="sr-only">Activity</h1>
 
       <div className="activity-toolbar" role="group" aria-label="Activity filters">
-        <div
-          className="ui-seg activity-type-segment"
-          role="group"
-          aria-label="Activity type"
-        >
-          {(
-            [
-              ["workout", "Workouts", Dumbbell],
-              ["meal", "Meals", UtensilsCrossed],
-              ["checkin", "Check-ins", ClipboardCheck],
-            ] as const
-          ).map(([type, label, TypeIcon]) => (
-            <button
-              key={type}
-              type="button"
-              className={activityType === type ? "is-on" : undefined}
-              aria-pressed={activityType === type}
-              onClick={() => patchParams({ type, state: null, item: null })}
-            >
-              <TypeIcon className="ui-i" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </div>
+        <ActivityTypeSegment
+          value={activityType}
+          onChange={(type) => patchParams({ type, state: null, item: null })}
+        />
 
         <div className="activity-toolbar-end">
           <ChipMenu
@@ -697,7 +635,7 @@ export function ClientActivityPage() {
         </ul>
       ) : null}
 
-      {!loading && !emptyCopy && (groups.length > 0 || removals.length > 0 || setChanges.length > 0) ? (
+      {!loading && !emptyCopy && (groups.length > 0 || removals.length > 0) ? (
         <section className="activity-feed" aria-labelledby="activity-feed-title">
           <h2 id="activity-feed-title" className="sr-only">
             {cardTitle}
@@ -729,33 +667,6 @@ export function ClientActivityPage() {
             />
           ))}
           </UnreadLogEditsContext.Provider>
-          {setChangeDays.map(({ day, events }) => (
-            <section
-              key={`set-changes:${day}`}
-              className="activity-day-group"
-              data-testid="activity-set-changes"
-            >
-              <header className="activity-day-head">
-                <h2 className="activity-day-header">
-                  Changed sets · {dayHeading(day, today)}
-                </h2>
-              </header>
-              <ul className="activity-feed-list">
-                {events.map((event) => (
-                  <SetChangeRow
-                    key={event.id}
-                    relationshipId={relationshipId}
-                    readOnly={ended}
-                    change={event.setChange!}
-                    occurredAt={event.occurredAt}
-                    clientTimezone={clientTimezone}
-                    trainerTimezone={trainerTimezone}
-                    onView={openSetChange}
-                  />
-                ))}
-              </ul>
-            </section>
-          ))}
           {removals.length > 0 ? (
             <section className="activity-day-group" data-testid="activity-removals">
               <header className="activity-day-head">
@@ -806,5 +717,33 @@ export function ClientActivityPage() {
 
       {workspaceLoading ? null : null}
     </div>
+  );
+}
+
+/**
+ * Activity opens on Changes (what the client did differently). The full log of
+ * every workout, meal and check-in is the other three views. A deep link that
+ * names a log (`type`) or an entry or day in it (`entry`, `date`) opens the log. `item` alone
+ * is the open panel of the current view, so it does not choose one.
+ */
+export function ClientActivityPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const type = searchParams.get("type");
+  const inLog =
+    type === "workout" ||
+    type === "meal" ||
+    type === "checkin" ||
+    (type === null && (searchParams.has("entry") || searchParams.has("date")));
+  if (inLog) return <ClientActivityLog />;
+  return (
+    <ClientActivityChanges
+      onViewChange={(next) => {
+        const params = new URLSearchParams(searchParams);
+        params.delete("item");
+        if (next === "changes") params.delete("type");
+        else params.set("type", next);
+        setSearchParams(params);
+      }}
+    />
   );
 }

@@ -412,7 +412,7 @@ export function useHomeSections(options: { timeZone: string }) {
 
   const loadActivity = useCallback(async () => {
     try {
-      const res = (await stage1Api.getActivityFeed({ limit: 8 })) as {
+      const res = (await stage1Api.getActivityFeed({ limit: 8, changes: true })) as {
         events: HomeActivityEvent[];
       };
       setActivity(res.events.slice(0, 6));

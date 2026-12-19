@@ -1595,13 +1595,13 @@ export function HomePage() {
           ) : null}
 
           {activity.length === 0 && sectionLoading.activity ? (
-            <SectionStatus label="recent activity" loading error={undefined} />
+            <SectionStatus label="recent changes" loading error={undefined} />
           ) : null}
           {activity.length > 0 ? (
             <section className="home-card">
               <div className="home-card-h">
                 <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
-                  Recent activity
+                  Recent changes
                 </h2>
                 <span className="muted" style={{ fontSize: 12 }}>
                   Client time

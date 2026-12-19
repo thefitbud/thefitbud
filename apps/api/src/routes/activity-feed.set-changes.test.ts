@@ -218,6 +218,8 @@ type FeedEvent = {
   relationshipId: string;
   entryId?: string | null;
   summary: string;
+  occurredAt: string;
+  workout?: { assignmentId: string; workoutName: string; localDate: string; note?: string | null };
   setChange?: {
     workoutExecutionId: string;
     setExecutionId: string;
@@ -233,8 +235,14 @@ type FeedEvent = {
 
 async function feed(headers: Record<string, string>, query = "") {
   const response = await request(`/activity/feed${query}`, { headers });
-  const json = (await response.json()) as { data?: { events: FeedEvent[] } };
-  return { status: response.status, events: json.data?.events ?? [] };
+  const json = (await response.json()) as {
+    data?: { events: FeedEvent[]; nextCursor: string | null };
+  };
+  return {
+    status: response.status,
+    events: json.data?.events ?? [],
+    nextCursor: json.data?.nextCursor ?? null,
+  };
 }
 
 async function post(headers: Record<string, string>, path: string, body: unknown, key?: string) {
@@ -360,5 +368,112 @@ describe("a changed set reaches the trainer feed", () => {
     // Neither note removes the entry from the trainer's feed.
     const { events } = await feed(trainer, `?rid=${relationshipId}`);
     expect(events.filter((e) => e.type === "workout_set_changed")).toHaveLength(1);
+  });
+
+  describe("changes only (?changes=1)", () => {
+    const patch = async (headers: Record<string, string>, executionId: string, body: unknown, key: string) =>
+      request(`/workouts/executions/${executionId}/feedback`, {
+        method: "PATCH",
+        headers: { ...headers, "Idempotency-Key": key },
+        body,
+      });
+
+    it("lists a skipped session, and leaves it out of the routine feed's changes", async () => {
+      const { trainee, trainer, relationshipId, assignmentId } = await reachWorkoutToday("ch1");
+      const skipped = await post(trainee, `/workouts/assignments/${assignmentId}/skip`, {}, "skip-ch1");
+      expect(skipped.status).toBe(200);
+
+      const { events } = await feed(trainer, `?rid=${relationshipId}&changes=1`);
+      expect(events.map((e) => e.type)).toEqual(["workout_skipped"]);
+      expect(events[0]).toMatchObject({
+        summary: "Skipped Lower body B",
+        workout: { assignmentId, workoutName: "Lower body B" },
+      });
+    });
+
+    it("leaves a routine completion out, and shows a workout note without its text in the summary", async () => {
+      const { trainee, trainer, relationshipId, assignmentId } = await reachWorkoutToday("ch2");
+      const started = await post(trainee, `/workouts/assignments/${assignmentId}/start`, {}, "start-ch2");
+      const executionId = started.json.data!.id;
+      for (const set of started.json.data!.exercises[0]!.sets) {
+        await post(trainee, `/workouts/executions/${executionId}/sets/${set.id}/complete`, {});
+      }
+      const done = await post(trainee, `/workouts/executions/${executionId}/complete`, {}, "done-ch2");
+      const version = (done.json.data as unknown as { recordVersion: number }).recordVersion;
+
+      // As planned, finished, rated: routine. Nothing in the changes feed.
+      await patch(trainee, executionId, { rpe: 7, recordVersion: version }, "rpe-ch2");
+      expect((await feed(trainer, `?rid=${relationshipId}&changes=1`)).events).toEqual([]);
+      // The same workout is still in the full feed.
+      expect(
+        (await feed(trainer, `?rid=${relationshipId}`)).events.some((e) => e.type === "workout"),
+      ).toBe(true);
+
+      const noted = await patch(
+        trainee,
+        executionId,
+        { note: "Left knee felt tight on the last set", recordVersion: version + 1 },
+        "note-ch2",
+      );
+      expect(noted.status).toBe(200);
+      const { events } = await feed(trainer, `?rid=${relationshipId}&changes=1`);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({
+        type: "workout_note",
+        summary: "Left a note on Lower body B",
+        workout: { note: "Left knee felt tight on the last set" },
+      });
+      expect(events[0]!.summary).not.toContain("knee");
+    });
+
+    it("lists a session as missed only after its window has ended", async () => {
+      const { trainee, trainer, relationshipId, assignmentId } = await reachWorkoutToday("ch3");
+      // Inside its window: not missed.
+      expect((await feed(trainer, `?rid=${relationshipId}&changes=1`)).events).toEqual([]);
+
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() + 2 * 24 * 60 * 60 * 1000);
+      const { events } = await feed(trainer, `?rid=${relationshipId}&changes=1`);
+      expect(events).toHaveLength(1);
+      expect(events[0]).toMatchObject({
+        type: "workout_missed",
+        summary: "Missed Lower body B",
+        workout: { assignmentId },
+      });
+
+      // Logged late: the session is no longer missed.
+      vi.setSystemTime(Date.now() - 2 * 24 * 60 * 60 * 1000);
+      await post(trainee, `/workouts/assignments/${assignmentId}/skip`, {}, "skip-ch3");
+      vi.setSystemTime(Date.now() + 2 * 24 * 60 * 60 * 1000);
+      expect((await feed(trainer, `?rid=${relationshipId}&changes=1`)).events.map((e) => e.type)).toEqual([
+        "workout_skipped",
+      ]);
+    });
+
+    it("pages newest first with an opaque cursor and never repeats an event", async () => {
+      const { trainee, trainer, relationshipId, assignmentId } = await reachWorkoutToday("ch4");
+      const started = await post(trainee, `/workouts/assignments/${assignmentId}/start`, {}, "start-ch4");
+      const executionId = started.json.data!.id;
+      const [first, second] = started.json.data!.exercises[0]!.sets;
+      await post(trainee, `/workouts/executions/${executionId}/sets/${first!.id}/complete`, { actualReps: 4 });
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(Date.now() + 60_000);
+      await post(trainee, `/workouts/executions/${executionId}/sets/${second!.id}/complete`, { actualReps: 3 });
+
+      const page1 = await feed(trainer, `?rid=${relationshipId}&changes=1&limit=1`);
+      expect(page1.events).toHaveLength(1);
+      expect(page1.events[0]!.setChange!.setOrder).toBe(2);
+      expect(page1.nextCursor).toBeTruthy();
+      const page2 = await feed(
+        trainer,
+        `?rid=${relationshipId}&changes=1&limit=1&cursor=${encodeURIComponent(page1.nextCursor!)}`,
+      );
+      expect(page2.events).toHaveLength(1);
+      expect(page2.events[0]!.setChange!.setOrder).toBe(1);
+      expect(page2.nextCursor).toBeNull();
+
+      const bad = await request(`/activity/feed?cursor=not-a-cursor`, { headers: trainer });
+      expect(bad.status).toBe(400);
+    });
   });
 });

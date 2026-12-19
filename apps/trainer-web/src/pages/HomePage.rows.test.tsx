@@ -185,6 +185,25 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     vi.clearAllMocks();
   });
 
+  it("lists recent changes only: the feed is asked for changes, and the card is Recent changes", async () => {
+    api.getActivityFeed.mockResolvedValue({
+      events: [
+        {
+          id: "set:1",
+          type: "workout_set_changed",
+          relationshipId: ROHAN,
+          traineeDisplayName: "Rohan Mehta",
+          summary: "Squat, set 2: logged 4 × 55 kg (planned 5 × 60kg)",
+          occurredAt: "2026-10-21T03:42:00.000Z",
+        },
+      ],
+    });
+    await renderHome();
+    expect(api.getActivityFeed).toHaveBeenCalledWith({ limit: 8, changes: true });
+    const card = (await screen.findByRole("heading", { name: "Recent changes" })).closest("section")!;
+    expect(within(card).getByText(/Squat, set 2: logged 4 × 55 kg \(planned 5 × 60kg\)/)).toBeTruthy();
+  });
+
   it("opens the client panel from a Needs attention row click or Enter, and Review stays the drawer", async () => {
     await renderHome();
     const grid = screen.getByRole("grid", { name: "Needs attention" });

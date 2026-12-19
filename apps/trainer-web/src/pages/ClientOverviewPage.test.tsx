@@ -282,32 +282,45 @@ describe("ClientOverviewPage latest change", () => {
     logged: { reps: 8, load: "12 kg" },
   });
 
-  it("shows the newest changed set, planned next to logged, with a link to its session", async () => {
+  it("shows the newest change from the changes feed: a set, planned next to logged, with a link to its session", async () => {
     stage1.getActivityFeed.mockResolvedValue({
       events: [
-        { id: "meal:1", type: "meal", occurredAt: "2026-11-12T12:00:00.000Z" },
         {
           id: "set:new",
           type: "workout_set_changed",
+          summary: "Dumbbell press, set 2",
           occurredAt: "2026-11-12T11:05:00.000Z",
           setChange: setChange("Dumbbell press", 2),
-        },
-        {
-          id: "set:old",
-          type: "workout_set_changed",
-          occurredAt: "2026-11-10T11:05:00.000Z",
-          setChange: setChange("Squat", 1),
         },
       ],
     });
     renderPage("active", "current");
     const card = await screen.findByTestId("ov-latest-change");
+    expect(stage1.getActivityFeed).toHaveBeenCalledWith({ rid: REL_ID, limit: 1, changes: true });
     expect(card.textContent).toContain("Dumbbell press · set 2");
     expect(card.textContent).toContain("Planned 10 × 12 kg");
     expect(card.textContent).toContain("Logged 8 × 12 kg");
-    expect(card.textContent).not.toContain("Squat");
     expect(screen.getByRole("link", { name: "View in Activity" }).getAttribute("href")).toBe(
       `/clients/${REL_ID}/activity?type=workout&item=workout:${assignmentId}`,
+    );
+  });
+
+  it("shows any other change by its summary, and links to Activity", async () => {
+    stage1.getActivityFeed.mockResolvedValue({
+      events: [
+        {
+          id: "skipped:1",
+          type: "workout_skipped",
+          summary: "Skipped Lower body B",
+          occurredAt: "2026-11-12T08:00:00.000Z",
+        },
+      ],
+    });
+    renderPage("active", "current");
+    const card = await screen.findByTestId("ov-latest-change");
+    expect(card.textContent).toContain("Skipped Lower body B");
+    expect(screen.getByRole("link", { name: "View in Activity" }).getAttribute("href")).toBe(
+      `/clients/${REL_ID}/activity`,
     );
   });
 
