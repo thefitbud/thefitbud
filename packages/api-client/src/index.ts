@@ -1107,6 +1107,8 @@ export class FitBudApiClient {
     adherenceState?: AdherenceState[];
     goal?: string[];
     renewal?: Array<"upcoming" | "due" | "expired">;
+    updates?: boolean;
+    sort?: "name" | "checkin";
     cursor?: string;
     limit?: number;
   }): Promise<ClientDirectoryListResponse> {
@@ -1118,6 +1120,8 @@ export class FitBudApiClient {
     }
     for (const goal of query?.goal ?? []) params.append("goal", goal);
     for (const renewal of query?.renewal ?? []) params.append("renewal", renewal);
+    if (query?.updates) params.set("updates", "1");
+    if (query?.sort) params.set("sort", query.sort);
     if (query?.cursor) params.set("cursor", query.cursor);
     if (query?.limit !== undefined) params.set("limit", String(query.limit));
     const suffix = queryString(params);

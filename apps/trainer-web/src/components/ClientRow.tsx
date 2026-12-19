@@ -3,10 +3,7 @@ import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { formatCivilDate, formatPersonName } from "@fitbud/core";
 import { Button } from "./Button";
 import { StatusChip } from "./StatusChip";
-import {
-  directoryWorkspaceHref,
-  primaryActionForStatus,
-} from "../lib/clients";
+import { clientTaskAction, directoryWorkspaceHref } from "../lib/clients";
 
 function initials(name: string): string {
   const words = name
@@ -65,8 +62,10 @@ export function ClientRow({
 }: Props) {
   const navigate = useNavigate();
   const name = formatPersonName(item.traineeDisplayName);
-  const action = primaryActionForStatus(item.status, item.invitationId);
+  // Identity opens the workspace; the action opens the relevant task.
+  const action = clientTaskAction(item);
   const href = directoryWorkspaceHref(item);
+  const actionHref = action.href;
   const goal = item.goalShort?.trim() || null;
   const planTitle = item.effectivePlan?.title?.trim() || null;
   // Z10-21: trainer-zone civil dates from the API; the UTC slice is only a
@@ -98,13 +97,13 @@ export function ClientRow({
 
   // TWF-1 item 4 (D-TWF1-4): one next-step action per row, the shared primary
   // Button at one fixed width so every row's button shares x and width.
-  const primaryAction = href ? (
+  const primaryAction = actionHref ? (
     <Button
       variant="primary"
       className="btn-sm client-row-cta"
       onClick={(e) => {
         e.stopPropagation();
-        navigate(href);
+        navigate(actionHref);
       }}
       onKeyDown={(e) => e.stopPropagation()}
     >

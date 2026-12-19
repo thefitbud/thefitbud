@@ -189,4 +189,100 @@ describe("GET /clients startedAt (Z9-15)", () => {
     expect(item.endedOn).toBe("2026-10-21");
     expect(item.startedOn).toBe("2026-08-02");
   });
+  async function query(token: string, qs: string) {
+    const response = await app.request(
+      `/clients?${qs}`,
+      { headers: { Authorization: `Bearer ${token}`, "x-fitbud-role": "trainer" } },
+      testEnv(),
+    );
+    const text = await response.text();
+    return {
+      status: response.status,
+      body: JSON.parse(text) as {
+        data: { items: ClientDirectoryItem[]; nextCursor: string | null };
+      },
+    };
+  }
+
+  it("searches goal and current plan title as well as name", async () => {
+    const token = await login("rahul.coach@demo.fitbud.test");
+    const all = await listClients(token);
+    const withGoal = all.find((i) => i.goalShort && i.goalShort.length > 3)!;
+    const withPlan = all.find((i) => i.effectivePlan?.title)!;
+    expect(withGoal).toBeDefined();
+    expect(withPlan).toBeDefined();
+
+    const goalWord = withGoal.goalShort!.toLowerCase();
+    const byGoal = (await query(token, `q=${encodeURIComponent(goalWord)}&limit=50`))
+      .body.data.items;
+    expect(byGoal.some((i) => i.relationshipId === withGoal.relationshipId)).toBe(true);
+    for (const item of byGoal) {
+      const haystack = [
+        item.traineeDisplayName,
+        item.goalShort ?? "",
+        item.effectivePlan?.title ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      expect(haystack).toContain(goalWord);
+    }
+
+    const planWord = withPlan.effectivePlan!.title.toLowerCase();
+    const byPlan = (await query(token, `q=${encodeURIComponent(planWord)}&limit=50`))
+      .body.data.items;
+    expect(byPlan.some((i) => i.relationshipId === withPlan.relationshipId)).toBe(true);
+  });
+
+  it("sorts by name A to Z and pages without gaps or repeats", async () => {
+    const token = await login("rahul.coach@demo.fitbud.test");
+    const full = (await query(token, "sort=name&limit=50")).body.data.items;
+    const names = full.map((i) => i.traineeDisplayName.trim().toLowerCase());
+    expect(names).toEqual([...names].sort());
+    expect(full.length).toBeGreaterThan(3);
+
+    const seen: ClientDirectoryItem[] = [];
+    let cursor: string | null = null;
+    do {
+      const page = await query(
+        token,
+        `sort=name&limit=2${cursor ? `&cursor=${cursor}` : ""}`,
+      );
+      expect(page.status).toBe(200);
+      seen.push(...page.body.data.items);
+      cursor = page.body.data.nextCursor;
+    } while (cursor);
+    expect(seen.map((i) => i.traineeDisplayName)).toEqual(
+      full.map((i) => i.traineeDisplayName),
+    );
+  });
+
+  it("sorts by next check-in, soonest first, with no check-in last", async () => {
+    const token = await login("rahul.coach@demo.fitbud.test");
+    const items = (await query(token, "sort=checkin&limit=50")).body.data.items;
+    const keys = items.map((i) => i.nextCheckin?.localDate ?? "9999-99-99");
+    expect(keys).toEqual([...keys].sort());
+    expect(items.some((i) => i.nextCheckin)).toBe(true);
+  });
+
+  it("keeps only clients with updates when updates=1", async () => {
+    const token = await login("rahul.coach@demo.fitbud.test");
+    const all = await listClients(token);
+    const expected = all.filter(
+      (i) =>
+        (i.attention?.needsYouCount ?? 0) > 0 ||
+        i.nextCheckin?.status === "submitted",
+    );
+    const got = (await query(token, "updates=1&limit=50")).body.data.items;
+    expect(got.map((i) => i.relationshipId).sort()).toEqual(
+      expected.map((i) => i.relationshipId).sort(),
+    );
+    expect(expected.length).toBeGreaterThan(0);
+    expect(got.length).toBeLessThan(all.length);
+  });
+
+  it("rejects an unknown sort or updates value", async () => {
+    const token = await login("rahul.coach@demo.fitbud.test");
+    expect((await query(token, "sort=risk")).status).toBe(400);
+    expect((await query(token, "updates=0")).status).toBe(400);
+  });
 });

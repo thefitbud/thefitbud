@@ -17,7 +17,9 @@ import { apiClient } from "../lib/api";
 import {
   CLIENT_ADHERENCE_FILTERS,
   CLIENT_RENEWAL_FILTERS,
+  CLIENT_SORTS,
   CLIENT_STATUS_FILTERS,
+  clientSortLabel,
   clientDirectoryFilterKey,
   clientDirectoryFiltersFromKey,
   clientDirectoryListQuery,
@@ -30,6 +32,7 @@ import {
   toggleClientDirectoryValue,
   writeClientDirectoryFilters,
   type ClientDirectoryFilters,
+  type ClientDirectorySort,
   type RenewalFilter,
 } from "../lib/clients";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -50,6 +53,7 @@ function clearFiltersKeepingSegment(
 ): ClientDirectoryFilters {
   return {
     ...emptyClientDirectoryFilters(),
+    sort: f.sort,
     segment: f.segment,
     status: f.segment === "ended" ? ["ended"] : [],
   };
@@ -339,6 +343,23 @@ export function ClientsPage() {
           showClear={filtersActive}
           onClear={() => updateFilters(clearFiltersKeepingSegment)}
           trailing={segmentSwitch}
+          updates={{
+            active: filters.updates,
+            onToggle: () =>
+              updateFilters((f) => ({ ...f, updates: !f.updates })),
+          }}
+          sort={{
+            value: filters.sort,
+            options: CLIENT_SORTS.map((value) => ({
+              value,
+              label: clientSortLabel(value),
+            })),
+            onChange: (value) =>
+              updateFilters((f) => ({
+                ...f,
+                sort: value as ClientDirectorySort,
+              })),
+          }}
           status={{
             label: "Status",
             selected: filters.status.filter((s) => s !== "ended"),

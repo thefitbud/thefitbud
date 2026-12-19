@@ -64,8 +64,11 @@ const ENDED = [
 ];
 
 let lastSearch = "";
+let lastPath = "";
 function LocationProbe() {
-  lastSearch = useLocation().search;
+  const location = useLocation();
+  lastSearch = location.search;
+  lastPath = location.pathname;
   return null;
 }
 
@@ -230,6 +233,82 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
       expect(btn.className).toContain("button-primary");
       expect(btn.className).toContain("client-row-cta");
     }
+  });
+});
+
+describe("ClientsPage updates, sort and row targets", () => {
+  it("sends Updates and Sort to the list query and keeps them in the URL", async () => {
+    renderAt("/clients");
+    await screen.findByText("Rohan Mehta");
+    const updates = screen.getByRole("button", { name: "Updates" });
+    expect(updates.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(updates);
+    await waitFor(() => expect(lastSearch).toContain("updates=1"));
+    expect(
+      screen.getByRole("button", { name: "Updates" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    await waitFor(() =>
+      expect(api.listClients).toHaveBeenLastCalledWith(
+        expect.objectContaining({ updates: true }),
+      ),
+    );
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort" }), {
+      target: { value: "name" },
+    });
+    await waitFor(() => expect(lastSearch).toContain("sort=name"));
+    await waitFor(() =>
+      expect(api.listClients).toHaveBeenLastCalledWith(
+        expect.objectContaining({ updates: true, sort: "name" }),
+      ),
+    );
+
+    // Clear resets the filter and keeps the chosen order.
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(lastSearch).not.toContain("updates="));
+    expect(lastSearch).toContain("sort=name");
+  });
+
+  it("restores search, filter and order from the URL on return", async () => {
+    renderAt("/clients?q=rohan&updates=1&sort=checkin");
+    await screen.findByText("Rohan Mehta");
+    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("rohan");
+    expect(
+      screen.getByRole("button", { name: "Updates" }).getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect((screen.getByRole("combobox", { name: "Sort" }) as HTMLSelectElement).value).toBe(
+      "checkin",
+    );
+  });
+
+  it("opens the workspace from the client's identity and the task from the action", async () => {
+    api.listClients.mockImplementation(async () => ({
+      items: [
+        row("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "Rohan Mehta", "active", {
+          nextCheckin: {
+            id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+            localDate: "2026-10-21",
+            status: "submitted",
+          },
+        }),
+      ],
+      nextCursor: null,
+      facets: FACETS,
+    }));
+    renderAt("/clients");
+    await screen.findByText("Rohan Mehta");
+
+    fireEvent.click(screen.getByRole("button", { name: "Review check-in" }));
+    expect(lastPath).toBe(
+      "/clients/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/check-ins/dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    );
+  });
+
+  it("opens the workspace overview when the identity is clicked", async () => {
+    renderAt("/clients");
+    fireEvent.click(await screen.findByText("Rohan Mehta"));
+    expect(lastPath).toBe("/clients/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/overview");
   });
 });
 

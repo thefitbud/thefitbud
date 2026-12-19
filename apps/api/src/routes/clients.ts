@@ -39,7 +39,8 @@ clientRoutes.get(
         name: "q",
         in: "query",
         required: false,
-        description: "Case-insensitive display name or email search.",
+        description:
+          "Case-insensitive search on display name, email, short goal or current plan title.",
         schema: { type: "string" },
       },
       {
@@ -95,6 +96,22 @@ clientRoutes.get(
           enum: ["upcoming", "due", "expired", "overdue", "none"],
         },
       },
+      {
+        name: "updates",
+        in: "query",
+        required: false,
+        description:
+          "Set to 1 to keep only clients with an open item for the trainer or a submitted check-in waiting for review.",
+        schema: { type: "string", enum: ["1"] },
+      },
+      {
+        name: "sort",
+        in: "query",
+        required: false,
+        description:
+          "name (A to Z) or checkin (next check-in date, soonest first, none last). Without it the most recently changed come first.",
+        schema: { type: "string", enum: ["name", "checkin"] },
+      },
       limitParameter({ defaultValue: 30, maximum: 50 }),
       cursorParameter(),
     ],
@@ -136,6 +153,20 @@ clientRoutes.get(
       );
     }
 
+    const sortParam = c.req.query("sort");
+    if (sortParam !== undefined && sortParam !== "name" && sortParam !== "checkin") {
+      return fail(c, 400, "INVALID_REQUEST", "Invalid client directory sort.");
+    }
+    const updatesParam = c.req.query("updates");
+    if (updatesParam !== undefined && updatesParam !== "1") {
+      return fail(
+        c,
+        400,
+        "INVALID_REQUEST",
+        "Invalid client directory filter.",
+      );
+    }
+
     const q = c.req.query("q")?.trim();
     const limitParam = c.req.query("limit");
     const limit = Math.min(
@@ -164,6 +195,8 @@ clientRoutes.get(
       adherenceState: adherenceParsed.data,
       goal: goalParsed.data,
       renewal,
+      ...(updatesParam === "1" ? { updates: true } : {}),
+      ...(sortParam ? { sort: sortParam } : {}),
       cursor,
       limit,
     });

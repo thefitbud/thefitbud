@@ -736,8 +736,61 @@
   white-space: nowrap;
 }
 
-.filter-dropdown-trigger:hover {
+.filter-dropdown-trigger:hover,
+.filter-toggle:hover {
   border-color: #cfd3e3;
+}
+
+/* Updates quick filter: same pill as the dropdown triggers; the pressed state
+   is also spelled by aria-pressed, never colour alone. */
+.filter-toggle {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border, var(--line));
+  background: var(--white);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--deep-navy, var(--ink));
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.filter-toggle.is-on {
+  border-color: var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.filter-toggle:focus-visible,
+.filter-sort select:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.filter-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  font-size: 14px;
+  color: var(--muted, inherit);
+}
+
+.filter-sort select {
+  box-sizing: border-box;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border, var(--line));
+  background: var(--white);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--deep-navy, var(--ink));
 }
 
 .filter-dropdown-trigger:focus-visible,
@@ -898,6 +951,8 @@
 @media (max-width: 1024px), (pointer: coarse) {
   .filter-search,
   .filter-dropdown-trigger,
+  .filter-toggle,
+  .filter-sort select,
   .filter-dropdown-option,
   .filter-dropdown-clear {
     height: 44px;

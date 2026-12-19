@@ -6,6 +6,7 @@ import {
   clientDirectoryFilterKey,
   clientDirectoryFiltersFromKey,
   clientDirectoryListQuery,
+  clientTaskAction,
   directoryWorkspaceHref,
   distinctGoalShorts,
   emptyClientDirectoryFilters,
@@ -66,6 +67,8 @@ describe("client directory filters", () => {
       adherenceState: ["needs_attention"],
       goal: ["Build strength"],
       renewal: [],
+      updates: false,
+      sort: "recent",
       segment: "current",
     });
     expect(hasClientDirectoryFilters(filters)).toBe(true);
@@ -107,6 +110,8 @@ describe("client directory filters", () => {
       adherenceState: ["no_recent_data"],
       goal: ["Fat loss"],
       renewal: ["due"],
+      updates: true,
+      sort: "name",
       segment: "current",
     };
     const key = clientDirectoryFilterKey(filters);
@@ -123,8 +128,73 @@ describe("client directory filters", () => {
       adherenceState: ["no_recent_data"],
       goal: ["Fat loss"],
       renewal: ["due"],
+      updates: true,
+      sort: "name",
       limit: 30,
     });
+  });
+
+  it("keeps sort and updates in the URL so search, filter and order survive a return", () => {
+    const filters: ClientDirectoryFilters = {
+      ...emptyClientDirectoryFilters(),
+      q: "fat",
+      updates: true,
+      sort: "checkin",
+    };
+    const params = writeClientDirectoryFilters(new URLSearchParams(), filters);
+    expect(params.toString()).toBe("q=fat&updates=1&sort=checkin");
+    expect(parseClientDirectoryFilters(params)).toEqual(filters);
+    // The default order stays out of the URL, and a bad value falls back to it.
+    expect(
+      writeClientDirectoryFilters(
+        new URLSearchParams(),
+        emptyClientDirectoryFilters(),
+      ).toString(),
+    ).toBe("");
+    expect(
+      parseClientDirectoryFilters(new URLSearchParams("sort=risk")).sort,
+    ).toBe("recent");
+    // Sorting alone is an order, not a filter.
+    expect(
+      hasClientDirectoryFilters({ ...emptyClientDirectoryFilters(), sort: "name" }),
+    ).toBe(false);
+    expect(
+      hasClientDirectoryFilters({ ...emptyClientDirectoryFilters(), updates: true }),
+    ).toBe(true);
+  });
+
+  it("opens the relevant task for an active client, the workspace for identity", () => {
+    const base = {
+      relationshipId: "rel-1",
+      invitationId: null,
+      status: "active" as const,
+    };
+    expect(clientTaskAction(base)).toEqual({
+      label: "Open",
+      href: "/clients/rel-1/overview",
+    });
+    expect(
+      clientTaskAction({
+        ...base,
+        nextCheckin: { id: "chk-1", status: "submitted" },
+      }),
+    ).toEqual({
+      label: "Review check-in",
+      href: "/clients/rel-1/check-ins/chk-1",
+    });
+    expect(clientTaskAction({ ...base, attention: { needsYouCount: 2 } })).toEqual({
+      label: "Review updates",
+      href: "/clients/rel-1/activity",
+    });
+    // Not-yet-active clients keep their status action.
+    expect(
+      clientTaskAction({
+        relationshipId: "rel-1",
+        invitationId: null,
+        status: "onboarding_submitted",
+        attention: { needsYouCount: 3 },
+      }).label,
+    ).toBe("Review intake");
   });
 
   it("labels and primary actions match TW-06", () => {
