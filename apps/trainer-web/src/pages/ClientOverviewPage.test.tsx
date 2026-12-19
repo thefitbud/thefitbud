@@ -22,6 +22,7 @@ const stage1 = vi.hoisted(() => ({
   getWorkspaceWeek: vi.fn(),
   patchTrainerNote: vi.fn(),
   getResponsiveness: vi.fn(),
+  getActivityFeed: vi.fn(),
 }));
 
 vi.mock("../lib/api", () => ({ apiClient: api }));
@@ -149,6 +150,7 @@ beforeEach(() => {
   api.listExceptions.mockResolvedValue({ items: [], nextCursor: null });
   stage1.getWorkspaceWeek.mockRejectedValue(new Error("no week in unit test"));
   stage1.getResponsiveness.mockResolvedValue(RESPONDS);
+  stage1.getActivityFeed.mockResolvedValue({ events: [] });
 });
 
 afterEach(() => {
@@ -263,6 +265,56 @@ describe("ClientOverviewPage Reminders card and drawer (03c, 181)", () => {
     expect(screen.queryByRole("heading", { name: "Reminders" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Details" })).toBeNull();
     expect(stage1.getResponsiveness).not.toHaveBeenCalled();
+  });
+});
+
+describe("ClientOverviewPage latest change", () => {
+  const assignmentId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const setChange = (exerciseName: string, setOrder: number) => ({
+    workoutExecutionId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    setExecutionId: "12121212-1212-4212-8212-121212121212",
+    assignmentId,
+    workoutDayId: "11111111-1111-4111-8111-111111111111",
+    localDate: "2026-11-12",
+    exerciseName,
+    setOrder,
+    planned: { reps: 10, load: "12 kg" },
+    logged: { reps: 8, load: "12 kg" },
+  });
+
+  it("shows the newest changed set, planned next to logged, with a link to its session", async () => {
+    stage1.getActivityFeed.mockResolvedValue({
+      events: [
+        { id: "meal:1", type: "meal", occurredAt: "2026-11-12T12:00:00.000Z" },
+        {
+          id: "set:new",
+          type: "workout_set_changed",
+          occurredAt: "2026-11-12T11:05:00.000Z",
+          setChange: setChange("Dumbbell press", 2),
+        },
+        {
+          id: "set:old",
+          type: "workout_set_changed",
+          occurredAt: "2026-11-10T11:05:00.000Z",
+          setChange: setChange("Squat", 1),
+        },
+      ],
+    });
+    renderPage("active", "current");
+    const card = await screen.findByTestId("ov-latest-change");
+    expect(card.textContent).toContain("Dumbbell press · set 2");
+    expect(card.textContent).toContain("Planned 10 × 12 kg");
+    expect(card.textContent).toContain("Logged 8 × 12 kg");
+    expect(card.textContent).not.toContain("Squat");
+    expect(screen.getByRole("link", { name: "View in Activity" }).getAttribute("href")).toBe(
+      `/clients/${REL_ID}/activity?type=workout&item=workout:${assignmentId}`,
+    );
+  });
+
+  it("has no card when the client has changed nothing", async () => {
+    renderPage("active", "current");
+    await screen.findByRole("heading", { name: "Recent activity" });
+    expect(screen.queryByTestId("ov-latest-change")).toBeNull();
   });
 });
 

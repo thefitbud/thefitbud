@@ -6,6 +6,7 @@ import {
 } from "react-router-dom";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
+  ActivitySetChange,
   ClientWorkspace,
   MealAssignment,
   WorkspaceActivityItem,
@@ -17,6 +18,7 @@ import { ActivityDrawer } from "../components/activity/ActivityDrawer";
 import { ChipMenu } from "../components/activity/ChipMenu";
 import {
   ActivityRemovedRow,
+  SetChangeRow,
   type NudgeUiState,
 } from "../components/activity/ActivityRow";
 import { UnreadLogEditsContext } from "../components/activity/unreadLogEdits";
@@ -25,6 +27,7 @@ import {
   type MealStateFilter,
   type WorkoutStateFilter,
   feedCardTitle,
+  dayHeading,
   groupByDay,
   mealDayHeaderSummary,
   parseItemParam,
@@ -70,6 +73,7 @@ type FeedEvent = {
   traineeDisplayName: string | null;
   mealDate?: string | null;
   previousKcal?: number | null;
+  setChange?: ActivitySetChange;
 };
 
 const RANGE_OPTIONS: Array<{ value: string; label: string; chipLabel: string }> = [
@@ -304,6 +308,8 @@ export function ClientActivityPage() {
     () => new Map(),
   );
   const [removals, setRemovals] = useState<FeedEvent[]>([]);
+  // Sets the client logged differently from the assigned target (workout tab).
+  const [setChanges, setSetChanges] = useState<FeedEvent[]>([]);
   useEffect(() => {
     if (!relationshipId) return;
     let cancelled = false;
@@ -330,8 +336,9 @@ export function ClientActivityPage() {
     };
   }, [relationshipId, refreshEpoch]);
   useEffect(() => {
-    if (!relationshipId || activityType !== "meal") {
+    if (!relationshipId || activityType === "checkin") {
       setRemovals([]);
+      setSetChanges([]);
       return;
     }
     let cancelled = false;
@@ -340,17 +347,33 @@ export function ClientActivityPage() {
         if (cancelled) return;
         const events = (feed as unknown as { events: FeedEvent[] }).events;
         setRemovals(
-          events.filter(
-            (event) =>
-              event.type === "client_removed" &&
-              event.mealDate != null &&
-              event.mealDate >= range.from &&
-              event.mealDate <= range.to,
-          ),
+          activityType !== "meal"
+            ? []
+            : events.filter(
+                (event) =>
+                  event.type === "client_removed" &&
+                  event.mealDate != null &&
+                  event.mealDate >= range.from &&
+                  event.mealDate <= range.to,
+              ),
+        );
+        setSetChanges(
+          activityType !== "workout"
+            ? []
+            : events.filter(
+                (event) =>
+                  event.type === "workout_set_changed" &&
+                  event.setChange != null &&
+                  event.setChange.localDate >= range.from &&
+                  event.setChange.localDate <= range.to,
+              ),
         );
       },
       () => {
-        if (!cancelled) setRemovals([]);
+        if (!cancelled) {
+          setRemovals([]);
+          setSetChanges([]);
+        }
       },
     );
     return () => {
@@ -491,6 +514,27 @@ export function ClientActivityPage() {
     setDrawer(target);
     patchParams({ item: `${item.type}:${item.id}` });
   }
+
+  /** Open the session a changed set belongs to (the same panel as a workout row). */
+  function openSetChange(assignmentId: string) {
+    setDrawer({ type: "workout", id: assignmentId });
+    patchParams({ item: `workout:${assignmentId}` });
+  }
+
+  /** Changed sets, newest first, under their session's date (the only grouping). */
+  const setChangeDays = useMemo(() => {
+    const byDay = new Map<string, FeedEvent[]>();
+    for (const event of setChanges) {
+      const day = event.setChange!.localDate;
+      byDay.set(day, [...(byDay.get(day) ?? []), event]);
+    }
+    return [...byDay.entries()]
+      .sort(([a], [b]) => b.localeCompare(a))
+      .map(([day, events]) => ({
+        day,
+        events: [...events].sort((a, b) => b.occurredAt.localeCompare(a.occurredAt)),
+      }));
+  }, [setChanges]);
 
   function closePanel() {
     setDrawer(null);
@@ -653,7 +697,7 @@ export function ClientActivityPage() {
         </ul>
       ) : null}
 
-      {!loading && !emptyCopy && (groups.length > 0 || removals.length > 0) ? (
+      {!loading && !emptyCopy && (groups.length > 0 || removals.length > 0 || setChanges.length > 0) ? (
         <section className="activity-feed" aria-labelledby="activity-feed-title">
           <h2 id="activity-feed-title" className="sr-only">
             {cardTitle}
@@ -685,6 +729,33 @@ export function ClientActivityPage() {
             />
           ))}
           </UnreadLogEditsContext.Provider>
+          {setChangeDays.map(({ day, events }) => (
+            <section
+              key={`set-changes:${day}`}
+              className="activity-day-group"
+              data-testid="activity-set-changes"
+            >
+              <header className="activity-day-head">
+                <h2 className="activity-day-header">
+                  Changed sets · {dayHeading(day, today)}
+                </h2>
+              </header>
+              <ul className="activity-feed-list">
+                {events.map((event) => (
+                  <SetChangeRow
+                    key={event.id}
+                    relationshipId={relationshipId}
+                    readOnly={ended}
+                    change={event.setChange!}
+                    occurredAt={event.occurredAt}
+                    clientTimezone={clientTimezone}
+                    trainerTimezone={trainerTimezone}
+                    onView={openSetChange}
+                  />
+                ))}
+              </ul>
+            </section>
+          ))}
           {removals.length > 0 ? (
             <section className="activity-day-group" data-testid="activity-removals">
               <header className="activity-day-head">

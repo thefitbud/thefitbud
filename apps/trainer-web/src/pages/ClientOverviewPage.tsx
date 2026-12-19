@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import type {
+  ActivitySetChange,
   Checkin,
   ClientWorkspace,
   Exception as ClientException,
@@ -53,6 +54,7 @@ import {
   RemindersDrawer,
   ResponsivenessPanel,
 } from "../components/workspace/ResponsivenessPanel";
+import { formatSetValue } from "../components/activity/ActivityRow";
 import { WorkspaceDialog } from "../components/workspace/WorkspaceModals";
 import { WeekCircle } from "../components/WeekCircle";
 import { apiClient } from "../lib/api";
@@ -254,6 +256,34 @@ export function ClientOverviewPage() {
       cancelled = true;
     };
   }, [relationshipId, refreshEpoch, drawerId]);
+  // The client's latest changed set (planned next to logged), from the same
+  // feed as Home and Activity. An extra: if it cannot be read, the card is hidden.
+  const [latestChange, setLatestChange] = useState<{
+    change: ActivitySetChange;
+    occurredAt: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!relationshipId) return;
+    let cancelled = false;
+    void Promise.resolve()
+      .then(() => stage1Api.getActivityFeed({ rid: relationshipId, limit: 50 }))
+      .then((feed) => {
+        if (cancelled) return;
+        const events = (feed as unknown as {
+          events: Array<{ type: string; occurredAt: string; setChange?: ActivitySetChange }>;
+        }).events;
+        const latest = events.find((e) => e.type === "workout_set_changed" && e.setChange);
+        setLatestChange(
+          latest ? { change: latest.setChange!, occurredAt: latest.occurredAt } : null,
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setLatestChange(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [relationshipId, refreshEpoch]);
   const { me } = useAuth();
   const viewerTz = me?.timezone ?? "Asia/Kolkata";
   const thisWeekMonday = mondayOfWeek(todayCivilUtc());
@@ -838,6 +868,30 @@ export function ClientOverviewPage() {
                   : "Nutrition logged"}
               </p>
             )}
+          </section>
+        ) : null}
+
+        {latestChange ? (
+          <section className="ov-card" data-testid="ov-latest-change">
+            <div className="ov-card-h">
+              <h2 className="t-h3">Latest change</h2>
+              <Link
+                className="text-link"
+                to={`/clients/${relationshipId}/activity?type=workout&item=workout:${latestChange.change.assignmentId}`}
+              >
+                View in Activity
+              </Link>
+            </div>
+            <p className="ov-pad">
+              <b>
+                {latestChange.change.exerciseName} · set {latestChange.change.setOrder}
+              </b>
+              <span className="muted s">
+                Planned {formatSetValue(latestChange.change.planned)} · Logged{" "}
+                {formatSetValue(latestChange.change.logged)} ·{" "}
+                {formatInstant(latestChange.occurredAt, viewerTz)}
+              </span>
+            </p>
           </section>
         ) : null}
 

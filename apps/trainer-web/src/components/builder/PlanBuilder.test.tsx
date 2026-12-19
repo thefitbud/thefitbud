@@ -238,6 +238,31 @@ describe("PlanBuilder W13-3 fix round", () => {
     expect(screen.getByTestId("exercise-properties").textContent).toMatch(/Back squat/);
   });
 
+  it("opens on the session named by initialDayId, and on the first day when it is unknown", () => {
+    const base = workoutContent.workoutDays[0]!;
+    const second = {
+      ...base,
+      id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      order: 2,
+      name: "Upper B",
+      weekday: 4,
+    };
+    const twoDays: PlanContent = { ...workoutContent, workoutDays: [base, second] };
+    renderBuilder({ initialContent: twoDays, initialDayId: second.id });
+    const selected = () =>
+      screen
+        .getAllByRole("tab")
+        .filter((tab) => tab.getAttribute("aria-selected") === "true")
+        .map((tab) => tab.textContent ?? "");
+    expect(selected().join(" ")).toContain("Upper B");
+    cleanup();
+    renderBuilder({
+      initialContent: twoDays,
+      initialDayId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    });
+    expect(selected().join(" ")).toContain("Lower A");
+  });
+
   it("Duplicate day is hidden when read-only or every weekday has a day", () => {
     renderBuilder({ readOnly: true });
     expect(screen.queryByRole("button", { name: "Duplicate day" })).toBeNull();

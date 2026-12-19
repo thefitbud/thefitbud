@@ -775,6 +775,11 @@ export {
 export {
   activityFeedResponseSchema,
   activityFeedEventSchema,
+  activitySetChangeSchema,
+  activitySetValueSchema,
+  type ActivityFeedEvent,
+  type ActivitySetChange,
+  type ActivitySetValue,
 } from "./activity-feed.js";
 
 export {

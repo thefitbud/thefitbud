@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { NUTRIENT_SCALE, type PlanContent } from "@fitbud/contracts";
 
 const REL = "11111111-1111-4111-8111-111111111111";
@@ -160,7 +160,12 @@ function listPlansFor(query: { versionStatus?: string }) {
   };
 }
 
-function renderPage(opts: { plan: boolean; ended?: boolean; gender?: string }) {
+function BuilderProbe() {
+  const location = useLocation();
+  return <p data-testid="builder-probe">{location.pathname + location.search}</p>;
+}
+
+function renderPage(opts: { plan: boolean; ended?: boolean; gender?: string; search?: string }) {
   const workspace = {
     header: {
       relationshipId: REL,
@@ -188,10 +193,11 @@ function renderPage(opts: { plan: boolean; ended?: boolean; gender?: string }) {
     ended: opts.ended ?? false,
   };
   return render(
-    <MemoryRouter initialEntries={[`/clients/${REL}/plan`]}>
+    <MemoryRouter initialEntries={[`/clients/${REL}/plan${opts.search ?? ""}`]}>
       <Routes>
         <Route path="/clients/:relationshipId" element={<Outlet context={context} />}>
           <Route path="plan" element={<ClientPlanPage />} />
+          <Route path="plan/:planId/versions/:versionId/edit" element={<BuilderProbe />} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -387,5 +393,49 @@ describe("ClientPlanPage empty state (frame 151)", () => {
     renderPage({ plan: false, ended: true });
     expect(screen.getByText("Coaching has ended, and there was no plan.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start from a template" })).toBeNull();
+  });
+
+  describe("Adjust plan deep link from a changed set (?adjust=<workoutDayId>)", () => {
+    const DAY = "66666666-6666-4666-8666-666666666661";
+    const DRAFT = "77777777-7777-4777-8777-777777777771";
+
+    it("creates the adjustment draft once and opens the builder on that session", async () => {
+      api.createPlanDraftFromVersion.mockResolvedValue({ id: DRAFT });
+      renderPage({ plan: true, search: `?adjust=${DAY}` });
+      const probe = await screen.findByTestId("builder-probe");
+      expect(probe.textContent).toBe(`/clients/${REL}/plan/${PLAN}/versions/${DRAFT}/edit?day=${DAY}`);
+      expect(api.createPlanDraftFromVersion).toHaveBeenCalledTimes(1);
+      expect(api.createPlanDraftFromVersion.mock.calls[0]![1]).toEqual({
+        sourceVersionId: V2,
+        asAdjustment: true,
+      });
+    });
+
+    it("reuses the existing draft and creates nothing", async () => {
+      api.listPlans.mockImplementation(async (_rel: string, query: { versionStatus?: string }) =>
+        query.versionStatus === "draft"
+          ? {
+              nextCursor: null,
+              items: [
+                {
+                  plan: { id: PLAN, coachingRelationshipId: REL, title: "Fat loss · phase 2" },
+                  versions: [version({ id: DRAFT, versionNumber: 3, status: "draft" })],
+                },
+              ],
+            }
+          : listPlansFor(query),
+      );
+      renderPage({ plan: true, search: `?adjust=${DAY}` });
+      const probe = await screen.findByTestId("builder-probe");
+      expect(probe.textContent).toBe(`/clients/${REL}/plan/${PLAN}/versions/${DRAFT}/edit?day=${DAY}`);
+      expect(api.createPlanDraftFromVersion).not.toHaveBeenCalled();
+    });
+
+    it("does nothing for an ended client", async () => {
+      renderPage({ plan: true, ended: true, search: `?adjust=${DAY}` });
+      await screen.findByRole("region", { name: "Fat loss · phase 2" });
+      expect(screen.queryByTestId("builder-probe")).toBeNull();
+      expect(api.createPlanDraftFromVersion).not.toHaveBeenCalled();
+    });
   });
 });

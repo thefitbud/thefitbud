@@ -214,6 +214,7 @@ export function PlanBuilder({
   screenId,
   conflictHandlers,
   versionPill = { state: "draft" },
+  initialDayId = null,
 }: {
   backTo: string;
   backLabel: string;
@@ -236,6 +237,8 @@ export function PlanBuilder({
   conflictHandlers?: ConflictHandlers;
   /** Version state next to the title; null hides it (FitBud templates). */
   versionPill?: BuilderVersionPill | null;
+  /** Open on this session (a workout day id); ignored when the plan has no such day. */
+  initialDayId?: string | null;
 }) {
   const mode = useBuilderMode();
   // Portrait / <1024: same as readOnly for edits (frame 195) — no title or draft writes.
@@ -253,7 +256,12 @@ export function PlanBuilder({
   const titleRef = useRef(title);
   titleRef.current = title;
 
-  const [selectedDayId, setSelectedDayId] = useState<string | null>(null);
+  const [selectedDayId, setSelectedDayId] = useState<string | null>(
+    () =>
+      initialDayId && initialContent.workoutDays.some((day) => day.id === initialDayId)
+        ? initialDayId
+        : null,
+  );
   const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
   const [selectedMealId, setSelectedMealId] = useState<string | null>(null);
   const [mealDay, setMealDay] = useState<MealDay>("all");

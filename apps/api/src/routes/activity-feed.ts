@@ -1,17 +1,24 @@
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { Hono } from "hono";
-import { NUTRIENT_SCALE, activityFeedResponseSchema } from "@fitbud/contracts";
+import {
+  NUTRIENT_SCALE,
+  activityFeedResponseSchema,
+  type ActivitySetChange,
+} from "@fitbud/contracts";
 import { formatCivilDate, formatPersonName, labelFor } from "@fitbud/core";
 import { createDb } from "../db/client.js";
 import {
   checkins,
   coachAsks,
   coachingRelationships,
+  exerciseExecutions,
   logEditEvents,
   mealCompliance,
   notifications,
+  setExecutions,
   trainerProfiles,
   traineeProfiles,
+  workoutAssignments,
   workoutExecutions,
 } from "../db/schema.js";
 import { resolveClientDisplayName } from "../domain/client-identity.js";
@@ -131,6 +138,13 @@ function describeTraineeMealChange(row: {
       };
 }
 
+/** "10 × 12 kg", "10 reps" or "12 kg"; "no target" when the side has neither. */
+function formatSetValue(value: { reps: number | null; load: string | null }): string {
+  if (value.reps != null && value.load) return `${value.reps} × ${value.load}`;
+  if (value.reps != null) return `${value.reps} reps`;
+  return value.load ?? "no target";
+}
+
 export const activityFeedRoutes = new Hono<{ Bindings: Env; Variables: Variables }>();
 
 activityFeedRoutes.get(
@@ -185,7 +199,40 @@ activityFeedRoutes.get(
       )
       .orderBy(desc(notifications.createdAt))
       .limit(100);
-    const [rels, trainees, meals, workouts, checkinRows, asks, coachChanges, actorProfiles, logEditInbox] =
+    // Handoff 19 Dec 2026: a set logged differently from its assigned target is
+    // a feed item of its own. The server already marks such a set `modified`
+    // (`setCompletionIsModified`); the planned values stay on the set row, so
+    // the item is derived on read and nothing new is stored.
+    const changedSetsQuery = db
+      .select({
+        id: setExecutions.id,
+        order: setExecutions.order,
+        prescribedReps: setExecutions.prescribedReps,
+        prescribedLoadLabel: setExecutions.prescribedLoadLabel,
+        actualReps: setExecutions.actualReps,
+        actualLoadLabel: setExecutions.actualLoadLabel,
+        completedAt: setExecutions.completedAt,
+        exerciseName: exerciseExecutions.name,
+        relationshipId: workoutExecutions.coachingRelationshipId,
+        assignmentId: workoutExecutions.assignmentId,
+        localDate: workoutAssignments.localDate,
+        workoutDayId: workoutAssignments.workoutDayId,
+        // Aliased: both tables have an `id` column, and raw D1 rows are read by name.
+        workoutExecutionId: sql<string>`${workoutExecutions.id}`.as("workout_execution_id"),
+      })
+      .from(setExecutions)
+      .innerJoin(exerciseExecutions, eq(setExecutions.exerciseExecutionId, exerciseExecutions.id))
+      .innerJoin(workoutExecutions, eq(exerciseExecutions.workoutExecutionId, workoutExecutions.id))
+      .innerJoin(workoutAssignments, eq(workoutExecutions.assignmentId, workoutAssignments.id))
+      .where(
+        and(
+          eq(setExecutions.status, "modified"),
+          inArray(workoutExecutions.coachingRelationshipId, relIdsQuery),
+        ),
+      )
+      .orderBy(desc(setExecutions.completedAt))
+      .limit(50);
+    const [rels, trainees, meals, workouts, checkinRows, asks, coachChanges, actorProfiles, logEditInbox, changedSets] =
       await db.batch([
         db.select().from(coachingRelationships).where(relScope),
         db
@@ -240,6 +287,7 @@ activityFeedRoutes.get(
             ),
           ),
         logEditInboxQuery,
+        changedSetsQuery,
       ]);
     if (rels.length === 0) {
       return ok(c, activityFeedResponseSchema.parse({ events: [], nextCursor: null }));
@@ -281,6 +329,7 @@ activityFeedRoutes.get(
       previousAteOut?: boolean;
       unread?: boolean;
       notificationId?: string;
+      setChange?: ActivitySetChange;
     }> = [];
     for (const row of meals) {
       events.push({
@@ -309,6 +358,33 @@ activityFeedRoutes.get(
         occurredAt: row.completedAt,
         traineeLocalTime: null,
         summary: `Workout ${labelFor("workout_execution_status", row.status).toLowerCase()}`,
+      });
+    }
+    for (const row of changedSets) {
+      if (!row.completedAt) continue;
+      const planned = { reps: row.prescribedReps, load: row.prescribedLoadLabel };
+      const logged = { reps: row.actualReps, load: row.actualLoadLabel };
+      events.push({
+        id: `set:${row.id}`,
+        relationshipId: row.relationshipId,
+        traineeDisplayName: nameByRelationship.get(row.relationshipId) ?? null,
+        type: "workout_set_changed",
+        subtype: "Set changed",
+        occurredAt: row.completedAt,
+        traineeLocalTime: null,
+        summary: `${row.exerciseName}, set ${row.order}: logged ${formatSetValue(logged)} (planned ${formatSetValue(planned)})`,
+        entryId: row.workoutExecutionId,
+        setChange: {
+          workoutExecutionId: row.workoutExecutionId,
+          setExecutionId: row.id,
+          assignmentId: row.assignmentId,
+          workoutDayId: row.workoutDayId,
+          localDate: row.localDate,
+          exerciseName: row.exerciseName,
+          setOrder: row.order,
+          planned,
+          logged,
+        },
       });
     }
     for (const row of checkinRows) {

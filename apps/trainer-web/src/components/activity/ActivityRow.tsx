@@ -1,5 +1,7 @@
-import { useContext } from "react";
-import type { MealAssignment } from "@fitbud/contracts";
+import { useContext, useId, useState, type FormEvent } from "react";
+import { userFacingMessage } from "@fitbud/api-client";
+import { Link } from "react-router-dom";
+import type { ActivitySetChange, MealAssignment } from "@fitbud/contracts";
 import type { WorkspaceActivityItem } from "@fitbud/contracts";
 import { formatKcal, labelFor, mealRemovedActivityLine } from "@fitbud/core";
 import {
@@ -15,6 +17,8 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react";
+import { apiClient } from "../../lib/api";
+import { createIdempotencyKey } from "../../lib/idempotency";
 import { LinkedMedia } from "../LinkedMedia";
 import { Button } from "../ui";
 import {
@@ -100,6 +104,155 @@ const TYPE_ICON: Record<WorkspaceActivityItem["type"], LucideIcon> = {
 };
 
 /** TM-09e: a client removed a meal log. A quiet row with a neutral "Removed" tag. */
+/** "10 × 12 kg", "10 reps" or "12 kg"; "No target" when the side has neither. */
+export function formatSetValue(value: { reps: number | null; load: string | null }): string {
+  if (value.reps != null && value.load) return `${value.reps} × ${value.load}`;
+  if (value.reps != null) return `${value.reps} reps`;
+  return value.load ?? "No target";
+}
+
+/**
+ * One set the client logged differently from its assigned target: planned
+ * next to logged, and a direct path to the session. Reading it changes nothing;
+ * the entry stays in the list.
+ */
+export function SetChangeRow({
+  relationshipId,
+  change,
+  occurredAt,
+  clientTimezone,
+  trainerTimezone,
+  readOnly = false,
+  onView,
+}: {
+  relationshipId: string;
+  change: ActivitySetChange;
+  occurredAt: string;
+  clientTimezone: string;
+  trainerTimezone: string;
+  /** Ended clients are read-only: no feedback. */
+  readOnly?: boolean;
+  onView: (assignmentId: string) => void;
+}) {
+  const time = formatActivityTime(occurredAt, clientTimezone, trainerTimezone);
+  const fieldId = useId();
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send(event: FormEvent) {
+    event.preventDefault();
+    const body = text.trim();
+    if (!body || sending) return;
+    setSending(true);
+    setError(null);
+    try {
+      // Optional feedback is a note shared with the client, anchored to this
+      // set. It reaches the client's updates; the entry itself is unchanged.
+      await apiClient.createTrainerNote(
+        relationshipId,
+        {
+          body,
+          visibility: "client",
+          subjectType: "workout_set",
+          subjectId: change.setExecutionId,
+        },
+        createIdempotencyKey(),
+      );
+      setSent(true);
+      setOpen(false);
+      setText("");
+    } catch (err) {
+      // The text stays so a failed send loses nothing.
+      setError(userFacingMessage(err, { fallback: "Could not send feedback." }));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <li className="activity-feed-row" data-testid="activity-set-change-row">
+      <time className="activity-feed-time" dateTime={occurredAt} title={time.title}>
+        {time.label}
+      </time>
+      <span className="activity-tile is-neutral" aria-hidden="true">
+        <Dumbbell size={20} strokeWidth={1.75} />
+      </span>
+      <div className="activity-feed-main">
+        <p className="activity-feed-title">
+          {change.exerciseName} · set {change.setOrder}
+        </p>
+        <p className="activity-feed-detail">
+          <span>Planned {formatSetValue(change.planned)}</span>
+          {" · "}
+          <span>Logged {formatSetValue(change.logged)}</span>
+        </p>
+        {sent ? (
+          <p className="activity-feed-detail" role="status">
+            Feedback sent to the client.
+          </p>
+        ) : null}
+        {open ? (
+          <form onSubmit={(event) => void send(event)} className="activity-set-feedback">
+            <label htmlFor={fieldId}>
+              Feedback for {change.exerciseName}, set {change.setOrder}
+            </label>
+            <textarea
+              id={fieldId}
+              value={text}
+              maxLength={4000}
+              rows={3}
+              onChange={(event) => setText(event.target.value)}
+            />
+            {error ? <p role="alert">{error}</p> : null}
+            <div className="activity-set-feedback-actions">
+              <Button type="submit" disabled={sending || text.trim() === ""}>
+                {sending ? "Sending…" : "Send feedback"}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={sending}
+                onClick={() => {
+                  setOpen(false);
+                  setError(null);
+                }}
+              >
+                Close
+              </Button>
+            </div>
+          </form>
+        ) : null}
+      </div>
+      <div className="activity-feed-trail">
+        {!readOnly && !open ? (
+          <Button type="button" variant="secondary" onClick={() => setOpen(true)}>
+            {sent ? "Send more feedback" : "Feedback"}
+          </Button>
+        ) : null}
+        {!readOnly ? (
+          <Link
+            className="button-secondary"
+            to={`/clients/${relationshipId}/plan?adjust=${encodeURIComponent(change.workoutDayId)}`}
+          >
+            Adjust plan
+          </Link>
+        ) : null}
+        <Button
+          type="button"
+          variant="secondary"
+          aria-label={`View workout: ${change.exerciseName}, set ${change.setOrder}`}
+          onClick={() => onView(change.assignmentId)}
+        >
+          View workout
+        </Button>
+      </div>
+    </li>
+  );
+}
+
 export function ActivityRemovedRow({
   clientName,
   summary,
