@@ -271,6 +271,30 @@ describe("check-in inbox and coach notes: cursor pages (Z14-20)", () => {
     }
   });
 
+  it("the upcoming segment holds only scheduled check-ins, soonest first, and stays out of the inbox", async () => {
+    const [rel] = await trainerRelationships();
+    const before = await page<InboxItem>("/checkins/inbox?segment=upcoming");
+    expect(before.items.length).toBeGreaterThan(0);
+    // Scheduled = not submitted, window not open yet.
+    const later = await insertCheckin(rel!, dayBefore(-401), 1);
+    const sooner = await insertCheckin(rel!, dayBefore(-400), 1);
+    const upcoming = await page<InboxItem>("/checkins/inbox?segment=upcoming");
+    expect(upcoming.nextCursor).toBeNull();
+    expect(upcoming.items).toHaveLength(before.items.length + 2);
+    for (const item of upcoming.items) expect(item.checkin.status).toBe("scheduled");
+    const keys = upcoming.items.map((i) => `${i.checkin.localDate}|${i.checkin.id}`);
+    expect(keys).toEqual([...keys].sort());
+    const order = ids(upcoming.items);
+    expect(order.indexOf(sooner)).toBeLessThan(order.indexOf(later));
+
+    const whole = await page<InboxItem>("/checkins/inbox");
+    expect(ids(whole.items)).not.toContain(sooner);
+    expect(ids(whole.items)).not.toContain(later);
+
+    const pages = await walk<InboxItem>("/checkins/inbox?segment=upcoming&limit=4");
+    expect(ids(flat(pages))).toEqual(order);
+  });
+
   it("a check-in added between pages causes no duplicate and no gap", async () => {
     await addCheckins(60);
     const original = ids((await page<InboxItem>("/checkins/inbox")).items);

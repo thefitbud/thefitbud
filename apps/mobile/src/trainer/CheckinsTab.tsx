@@ -98,7 +98,7 @@ export function CheckinsTab({
   }>({});
 
   const fetchSegment = useCallback(
-    (which: TrainerCheckinInboxSegment) =>
+    (which: Exclude<TrainerCheckinInboxSegment, "upcoming">) =>
       async (cursor: string | null) => {
         const cacheEpoch = trainerCacheEpoch();
         const page = await api.listTrainerCheckinInbox({

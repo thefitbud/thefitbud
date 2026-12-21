@@ -8,6 +8,7 @@ import {
   asc,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNotNull,
@@ -212,6 +213,9 @@ function inboxOrder(segment: TrainerCheckinInboxSegment | null): KeysetColumn[] 
     case "overdue":
       // Oldest due date first (TM-05b).
       return [{ column: checkins.localDate, direction: "asc" }];
+    case "upcoming":
+      // Soonest first.
+      return [{ column: checkins.localDate, direction: "asc" }];
     case "reviewed":
       // Newest review first (TM-05e).
       return [{ column: checkinReviews.createdAt, direction: "desc" }];
@@ -239,6 +243,8 @@ function inboxStatusFilter(
       return and(isNull(checkinReviews.id), eq(checkins.recordStatus, "submitted"))!;
     case "overdue":
       return and(isNull(checkinReviews.id), notSubmitted, lt(checkins.windowEndsAt, now))!;
+    case "upcoming":
+      return and(isNull(checkinReviews.id), notSubmitted, gt(checkins.windowStartsAt, now))!;
     case "reviewed":
       return isNotNull(checkinReviews.id);
     default:
@@ -264,6 +270,7 @@ function inboxSortValues(
     case "to_review":
       return [row.checkin.submittedAt ?? row.checkin.localDate];
     case "overdue":
+    case "upcoming":
       return [row.checkin.localDate];
     case "reviewed":
       return [row.review?.createdAt ?? ""];
@@ -1693,7 +1700,7 @@ checkinRoutes.get(
     tag: "Checkins",
     summary: "Checkins operation for GET /checkins/inbox.",
     description:
-      "The trainer's due, overdue and submitted check-ins. Without `limit`, `cursor` or `segment` every row is returned with `nextCursor: null`. With `segment` (to_review, overdue, reviewed) or a page size, rows come one page at a time (Z14-20).",
+      "The trainer's due, overdue and submitted check-ins. Without `limit`, `cursor` or `segment` every row is returned with `nextCursor: null`. With `segment` (to_review, overdue, upcoming, reviewed) or a page size, rows come one page at a time (Z14-20).",
     roles: ["trainer"],
     parameters: [
       {
@@ -1701,8 +1708,8 @@ checkinRoutes.get(
         in: "query",
         required: false,
         description:
-          "One trainer Check-ins segment: to_review (submitted, oldest first), overdue (oldest due date first) or reviewed (newest review first). Omit for the whole inbox.",
-        schema: { type: "string", enum: ["to_review", "overdue", "reviewed"] },
+          "One trainer Check-ins segment: to_review (submitted, oldest first), overdue (oldest due date first), upcoming (scheduled, window not open yet, soonest first) or reviewed (newest review first). Omit for the whole inbox.",
+        schema: { type: "string", enum: ["to_review", "overdue", "upcoming", "reviewed"] },
       },
       ...optionalPageParameters(),
     ],

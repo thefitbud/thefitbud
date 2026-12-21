@@ -144,6 +144,53 @@ describe("CheckinsPage (Z7-3)", () => {
     });
   });
 
+  it("the Upcoming tab reads the upcoming segment, lists scheduled check-ins and skips ended clients", async () => {
+    api.listTrainerCheckinInbox.mockReset();
+    api.listTrainerCheckinInbox.mockResolvedValue({
+      items: [
+        item(ACTIVE, "Rohan Mehta", "u1", "scheduled"),
+        item(ENDED, "Tara Shah", "u2", "scheduled"),
+      ],
+      nextCursor: null,
+    });
+    renderAt("/checkins?tab=upcoming");
+    await waitFor(() =>
+      expect(screen.getAllByText("Rohan Mehta").length).toBeGreaterThan(0),
+    );
+    expect(screen.queryByText("Tara Shah")).toBeNull();
+    expect(api.listTrainerCheckinInbox).toHaveBeenCalledTimes(1);
+    expect(api.listTrainerCheckinInbox).toHaveBeenCalledWith(
+      expect.objectContaining({ segment: "upcoming" }),
+    );
+    const tab = screen.getByRole("tab", { name: /Upcoming/ });
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    const open = screen.getAllByRole("link", { name: "Open" })[0] as HTMLAnchorElement;
+    expect(open.getAttribute("href")).toBe(`/clients/${ACTIVE}/check-ins`);
+  });
+
+  it("a reviewed row links to its review so earlier feedback stays readable", async () => {
+    api.listTrainerCheckinInbox.mockReset();
+    const base = item(ACTIVE, "Rohan Mehta", "r1", "reviewed");
+    api.listTrainerCheckinInbox.mockResolvedValue({
+      items: [
+        {
+          ...base,
+          checkin: {
+            ...base.checkin,
+            review: { createdAt: new Date().toISOString() },
+            localDate: new Date().toISOString().slice(0, 10),
+          },
+        },
+      ],
+      nextCursor: null,
+    });
+    renderAt("/checkins?tab=reviewed");
+    const view = (await screen.findAllByRole("link", { name: "View" }))[0] as HTMLAnchorElement;
+    expect(view.getAttribute("href")).toBe(
+      `/clients/${ACTIVE}/check-ins/r1?from=inbox`,
+    );
+  });
+
   it("opens on To review for ?tab=to-review and for no param", async () => {
     for (const url of ["/checkins?tab=to-review", "/checkins"]) {
       renderAt(url);
