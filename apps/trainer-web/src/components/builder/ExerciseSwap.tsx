@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { ExerciseLibraryItem, WorkoutExercise } from "@fitbud/contracts";
+import { labelFor } from "@fitbud/core";
 import { apiClient } from "../../lib/api";
 import { Button } from "../ui";
 import { firstSet } from "./formatters";
@@ -11,7 +12,9 @@ type State =
   | { status: "error"; message: string };
 
 function equipmentLabel(equipment: readonly string[]): string {
-  return equipment.length > 0 ? equipment.join(", ") : "No equipment";
+  return equipment.length > 0
+    ? equipment.map((value) => labelFor("equipment", value)).join(", ")
+    : "No equipment";
 }
 
 /**
@@ -115,7 +118,9 @@ export function ExerciseSwap({
             {reps !== null ? ` × ${reps} reps (${sets * reps} reps in total)` : " with no rep target"}.
           </p>
           <p>
-            Equipment: {equipmentLabel(exercise.equipment)} → {equipmentLabel(chosen.equipment)}.
+            {exercise.equipment.length > 0
+              ? `Equipment: ${equipmentLabel(exercise.equipment)} → ${equipmentLabel(chosen.equipment)}.`
+              : `Equipment: ${equipmentLabel(chosen.equipment)}.`}
           </p>
           {hadLoad ? (
             <p>The weight is cleared. Set it for {chosen.name} after you use it.</p>

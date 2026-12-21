@@ -418,7 +418,7 @@ export function mapPlanTemplateSummary(
   };
 }
 
-function parseLabelList(value: string | null | undefined): string[] {
+export function parseLabelList(value: string | null | undefined): string[] {
   if (!value) return [];
   try {
     const parsed = JSON.parse(value) as unknown;

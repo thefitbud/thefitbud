@@ -96,7 +96,7 @@ export function CheckinsPage() {
         apiClient.listClients({ limit: 100 }),
         // The Reviewed tab shows only reviewed rows, so it skips the
         // unsegmented read and takes one segment read below instead.
-        tab === "reviewed" || tab === "upcoming"
+        tab === "reviewed"
           ? Promise.resolve(null)
           : apiClient.listTrainerCheckinInbox(),
       ]);
@@ -146,8 +146,9 @@ export function CheckinsPage() {
       }
 
       if (tab === "upcoming") {
-        // One segment read, soonest first, until the last page.
-        inboxItems = [];
+        // One segment read, soonest first, until the last page. The other tabs
+        // keep their counts, so the unsegmented read stays and these rows join it.
+        const upcoming: TrainerCheckinInboxItem[] = [];
         let cursor: string | undefined;
         for (let pages = 0; pages < 10; pages += 1) {
           const page = await apiClient.listTrainerCheckinInbox({
@@ -155,13 +156,18 @@ export function CheckinsPage() {
             limit: 50,
             cursor,
           });
-          inboxItems.push(...page.items);
+          upcoming.push(...page.items);
           if (!page.nextCursor) break;
           cursor = page.nextCursor;
         }
-        inboxItems = inboxItems.filter(
-          (item) => item.checkin.status === "scheduled",
-        );
+        const seen = new Set(inboxItems.map((item) => item.checkin.id));
+        inboxItems = [
+          ...inboxItems,
+          ...upcoming.filter(
+            (item) =>
+              item.checkin.status === "scheduled" && !seen.has(item.checkin.id),
+          ),
+        ];
       }
 
       let rows: Row[] = inboxItems.map((item) => ({

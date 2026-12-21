@@ -37,6 +37,7 @@ import { resolveLibraryId } from "../domain/library-redirects.js";
 import {
   mapExerciseLibraryItem,
   mapFoodLibraryItem,
+  parseLabelList,
 } from "../domain/mappers";
 import { buildFtsPrefixQuery, foodFtsMatchClause } from "../domain/library-search.js";
 import {
@@ -543,7 +544,7 @@ libraryRoutes.get(
     tag: "Libraries",
     summary: "Libraries operation for GET /libraries/exercises/:itemId/alternatives.",
     description:
-      "Active global and own exercises that train the same movement pattern as this one, by name, each with its equipment. Empty when the exercise has no movement pattern.",
+      "Active global and own exercises that train the same movement pattern as this one, with the same equipment first, then by name, each with its equipment. Empty when the exercise has no movement pattern.",
     roles: ["trainer"],
     response: exerciseLibraryAlternativesResponseSchema,
   }),
@@ -594,16 +595,27 @@ libraryRoutes.get(
         ),
       )
       .orderBy(exerciseLibraryItems.name, exerciseLibraryItems.id)
-      .limit(30);
+      .limit(200);
+    // Same equipment first (a swap that needs no new kit), then by name.
+    const own = new Set(parseLabelList(row.equipmentJson));
+    const sameKit = (r: (typeof rows)[number]): number => {
+      const kit = parseLabelList(r.equipmentJson);
+      return kit.length === own.size && kit.every((k) => own.has(k)) ? 0 : 1;
+    };
+    const chosen = rows
+      .map((r, index) => ({ r, index, rank: sameKit(r) }))
+      .sort((a, b) => a.rank - b.rank || a.index - b.index)
+      .slice(0, 30)
+      .map(({ r }) => r);
     const media = await mediaByExerciseId(
       db,
       c.env,
-      rows.map((r) => r.id),
+      chosen.map((r) => r.id),
     );
     return ok(
       c,
       exerciseLibraryAlternativesResponseSchema.parse({
-        items: rows.map((r) => exerciseWithMedia(r, media.get(r.id))),
+        items: chosen.map((r) => exerciseWithMedia(r, media.get(r.id))),
       }),
     );
   },

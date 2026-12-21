@@ -144,24 +144,34 @@ describe("CheckinsPage (Z7-3)", () => {
     });
   });
 
-  it("the Upcoming tab reads the upcoming segment, lists scheduled check-ins and skips ended clients", async () => {
+  it("the Upcoming tab lists scheduled check-ins, skips ended clients and keeps the other counts", async () => {
     api.listTrainerCheckinInbox.mockReset();
-    api.listTrainerCheckinInbox.mockResolvedValue({
-      items: [
-        item(ACTIVE, "Rohan Mehta", "u1", "scheduled"),
-        item(ENDED, "Tara Shah", "u2", "scheduled"),
-      ],
-      nextCursor: null,
-    });
+    api.listTrainerCheckinInbox.mockImplementation(
+      async (params?: { segment?: string }) =>
+        params?.segment === "upcoming"
+          ? {
+              items: [
+                item(ACTIVE, "Rohan Mehta", "u1", "scheduled"),
+                item(ENDED, "Tara Shah", "u2", "scheduled"),
+              ],
+              nextCursor: null,
+            }
+          : {
+              items: [item(ACTIVE, "Meera Iyer", "s1", "submitted")],
+              nextCursor: null,
+            },
+    );
     renderAt("/checkins?tab=upcoming");
     await waitFor(() =>
       expect(screen.getAllByText("Rohan Mehta").length).toBeGreaterThan(0),
     );
     expect(screen.queryByText("Tara Shah")).toBeNull();
-    expect(api.listTrainerCheckinInbox).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Meera Iyer")).toBeNull();
     expect(api.listTrainerCheckinInbox).toHaveBeenCalledWith(
       expect.objectContaining({ segment: "upcoming" }),
     );
+    expect(screen.getByRole("tab", { name: /To review/ }).textContent).toContain("1");
+    expect(screen.getByText("1 to review")).toBeTruthy();
     const tab = screen.getByRole("tab", { name: /Upcoming/ });
     expect(tab.getAttribute("aria-selected")).toBe("true");
     const open = screen.getAllByRole("link", { name: "Open" })[0] as HTMLAnchorElement;

@@ -302,8 +302,19 @@ describe("exercise detail API (Z14-51)", () => {
       expect(samePattern.has(item.id), item.name).toBe(true);
       expect(Array.isArray(item.equipment)).toBe(true);
     }
-    const names = body.items.map((i) => i.name);
-    expect(names).toEqual([...names].sort());
+    // Same equipment as the exercise first, then by name within each group.
+    const own = (
+      handle.sqlite.exec(`SELECT equipment_json FROM exercise_library_items WHERE id = '${id}'`)[0]!
+        .values[0]![0] as string
+    ).toString();
+    const ownKit = [...(JSON.parse(own) as string[])].sort().join("|");
+    const kit = (i: Alt) => [...i.equipment].sort().join("|") === ownKit;
+    const flags = body.items.map(kit);
+    expect(flags).toEqual([...flags].sort((a, b) => Number(b) - Number(a)));
+    for (const same of [true, false]) {
+      const names = body.items.filter((i) => kit(i) === same).map((i) => i.name);
+      expect(names).toEqual([...names].sort());
+    }
   });
 
   it("is empty for an exercise with no movement pattern, and 404s someone else's or an unknown exercise", async () => {

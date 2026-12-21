@@ -69,7 +69,7 @@ describe("ExerciseSwap", () => {
     expect(api.getExerciseAlternatives).toHaveBeenCalledWith(SQUAT_ID);
 
     const option = await screen.findByRole("radio", { name: /Leg press/ });
-    expect(screen.getByText("machine")).toBeTruthy();
+    expect(screen.getByText("Machine")).toBeTruthy();
     const use = screen.getByRole("button", { name: "Use in editor" }) as HTMLButtonElement;
     expect(use.disabled).toBe(true);
 
@@ -77,7 +77,7 @@ describe("ExerciseSwap", () => {
     expect(onUse).not.toHaveBeenCalled();
     const preview = screen.getByRole("status");
     expect(preview.textContent).toContain("Keeps 3 sets × 8 reps (24 reps in total)");
-    expect(preview.textContent).toContain("barbell → machine");
+    expect(preview.textContent).toContain("Equipment: Barbell → Machine.");
     expect(preview.textContent).toContain("The weight is cleared. Set it for Leg press");
 
     fireEvent.click(screen.getByRole("button", { name: "Use in editor" }));
