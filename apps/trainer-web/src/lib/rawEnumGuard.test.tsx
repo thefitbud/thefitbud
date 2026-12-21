@@ -83,6 +83,7 @@ vi.mock("./config", () => ({
 vi.mock("./stage1-api", () => ({ stage1Api: stage1 }));
 vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({ me: { timezone: "Asia/Kolkata" } }),
+  useOptionalAuth: () => ({ me: { timezone: "Asia/Kolkata" } }),
 }));
 
 import { ExceptionDrawer } from "../components/ExceptionDrawer";

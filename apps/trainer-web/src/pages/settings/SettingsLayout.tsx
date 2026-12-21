@@ -4,6 +4,7 @@ import {
   Briefcase,
   Globe,
   Shield,
+  SlidersHorizontal,
   User,
   UserX,
   type LucideIcon,
@@ -24,6 +25,12 @@ const NAV: Array<{ to: string; label: string; icon: LucideIcon; testId: string }
     label: "Business and packages",
     icon: Briefcase,
     testId: "settings-nav-business",
+  },
+  {
+    to: "/settings/defaults",
+    label: "Coaching defaults",
+    icon: SlidersHorizontal,
+    testId: "settings-nav-defaults",
   },
   {
     to: "/settings/units",

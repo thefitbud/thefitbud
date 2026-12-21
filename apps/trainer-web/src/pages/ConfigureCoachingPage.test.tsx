@@ -261,6 +261,30 @@ beforeEach(() => {
 
 afterEach(() => cleanup());
 
+describe("ConfigureCoachingPage with trainer defaults", () => {
+  afterEach(() => localStorage.clear());
+
+  it("pre-fills a client who has no configuration yet", async () => {
+    localStorage.setItem(
+      "fitbud.trainer.coaching-defaults.anonymous",
+      JSON.stringify({ goalShort: "Build strength", cadence: "monthly" }),
+    );
+    renderPage("coaching_ready", "draft", null as never);
+    const goal = (await screen.findByDisplayValue("Build strength")) as HTMLInputElement;
+    expect(goal.name).toBe("goalShort");
+  });
+
+  it("leaves an already configured client alone", async () => {
+    localStorage.setItem(
+      "fitbud.trainer.coaching-defaults.anonymous",
+      JSON.stringify({ goalShort: "Build strength" }),
+    );
+    renderPage("coaching_ready", "draft");
+    await screen.findByDisplayValue("Postpartum strength return");
+    expect(screen.queryByDisplayValue("Build strength")).toBeNull();
+  });
+});
+
 describe("ConfigureCoachingPage on an ended relationship (CE1)", () => {
   it("shows plain read-only values, not greyed inputs (Z7-13, frame 179 / DS7)", async () => {
     const { container } = renderPage("ended", "active");

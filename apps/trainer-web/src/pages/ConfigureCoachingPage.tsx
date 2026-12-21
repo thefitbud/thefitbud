@@ -37,6 +37,8 @@ import {
   ReadOnlyFieldList,
 } from "../components/ReadOnlyField";
 import { quietHoursText } from "../components/workspace/ResponsivenessPanel";
+import { useOptionalAuth } from "../auth/AuthProvider";
+import { readCoachingDefaults } from "../lib/coachingDefaults";
 import { apiClient } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { coachingPrefillFromIntake } from "../lib/intakePrefill";
@@ -157,6 +159,7 @@ export function ConfigureCoachingPage() {
   const { workspace, reloadWorkspace, online = true } =
     useOutletContext<WorkspaceOutletContext>();
 
+  const trainerUserId = useOptionalAuth()?.me?.userId ?? "anonymous";
   const header = workspace?.header ?? null;
   const displayName = header?.traineeDisplayName ?? "Client";
   const firstName = firstNameOf(displayName);
@@ -299,6 +302,7 @@ export function ConfigureCoachingPage() {
           : { goalDescription: "", notes: "" };
         setForm({
           ...DEFAULT_FORM,
+          ...(readCoachingDefaults(trainerUserId) ?? {}),
           goalDescription: prefill.goalDescription,
           notes: prefill.notes,
         });
@@ -352,7 +356,7 @@ export function ConfigureCoachingPage() {
     } finally {
       if (isLatest()) setLoading(false);
     }
-  }, [applyConfiguration, applySubscription, relationshipId]);
+  }, [applyConfiguration, applySubscription, relationshipId, trainerUserId]);
 
   useEffect(() => {
     void load();
