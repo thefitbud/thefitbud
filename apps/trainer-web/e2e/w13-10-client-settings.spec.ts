@@ -257,7 +257,7 @@ test.describe("W13-10 client header, tabs and Settings tab", () => {
     await expect(header.getByTestId("wsh-note")).toBeVisible();
     await expect(header).not.toContainText(/nudg/i);
     await header.getByRole("button", { name: /More actions|Open menu/i }).click();
-    await expect(page.getByRole("menuitem")).toHaveText([/End coaching/]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Pause coaching", /End coaching/]);
     await page.keyboard.press("Escape");
 
     await header.getByRole("link", { name: "Settings" }).click();

@@ -400,6 +400,13 @@ a.home-tile:focus-visible {
   white-space: nowrap;
 }
 
+.home-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 8px;
+}
+
 .home-foot {
   display: flex;
   align-items: center;

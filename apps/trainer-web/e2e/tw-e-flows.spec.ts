@@ -16,7 +16,7 @@ test.describe("TW-E activity, progress, check-ins", () => {
   });
 
   test("TW-17 activity: segments, no generate button", async ({ page }) => {
-    await page.goto(`/clients/${ROHAN}/activity`);
+    await page.goto(`/clients/${ROHAN}/activity?type=meal`);
     await expect(page.getByTestId("screen-TW-17")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Activity", level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Workouts$/ })).toBeVisible();
