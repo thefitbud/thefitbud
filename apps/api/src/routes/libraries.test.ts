@@ -272,6 +272,74 @@ describe("exercise detail API (Z14-51)", () => {
     expect(JSON.stringify(body)).not.toContain("storage");
   });
 
+  async function alternatives(email: string, id: string) {
+    const headers = await loginHeaders(email, "trainer", env);
+    return app.request(`/libraries/exercises/${id}/alternatives`, { headers }, env);
+  }
+
+  type Alt = { id: string; name: string; equipment: string[]; ownership: string };
+
+  it("lists other exercises with the same movement pattern, with equipment, never itself", async () => {
+    const id = globalId("Back squat (barbell)");
+    const code = String(
+      handle.sqlite.exec(`SELECT movement_pattern_code FROM exercise_library_items WHERE id = '${id}'`)[0]!
+        .values[0]![0],
+    );
+    expect(code).not.toBe("null");
+    const res = await alternatives(DEMO_TRAINER, id);
+    expect(res.status).toBe(200);
+    const body = ((await res.json()) as { data: { items: Alt[] } }).data;
+    expect(body.items.length).toBeGreaterThan(0);
+    expect(body.items.map((i) => i.id)).not.toContain(id);
+    const samePattern = new Set(
+      (
+        handle.sqlite.exec(
+          `SELECT id FROM exercise_library_items WHERE movement_pattern_code = '${code}'`,
+        )[0]?.values ?? []
+      ).map((row) => String(row[0])),
+    );
+    for (const item of body.items) {
+      expect(samePattern.has(item.id), item.name).toBe(true);
+      expect(Array.isArray(item.equipment)).toBe(true);
+    }
+    const names = body.items.map((i) => i.name);
+    expect(names).toEqual([...names].sort());
+  });
+
+  it("is empty for an exercise with no movement pattern, and 404s someone else's or an unknown exercise", async () => {
+    const own = await createOwn(DEMO_TRAINER, "Sled drag (own)");
+    const none = await alternatives(DEMO_TRAINER, own);
+    expect(none.status).toBe(200);
+    expect(((await none.json()) as { data: { items: Alt[] } }).data.items).toEqual([]);
+
+    const theirs = await createOwn(OTHER_TRAINER, "Priya private press");
+    const other = await alternatives(DEMO_TRAINER, theirs);
+    expect(other.status).toBe(404);
+    const text = await other.text();
+    expect(text).not.toContain("Priya");
+    expect((await alternatives(DEMO_TRAINER, "00000000-0000-4000-8000-0000000000ff")).status).toBe(404);
+  });
+
+  it("leaves out archived exercises and other trainers' own exercises", async () => {
+    const id = globalId("Back squat (barbell)");
+    const code = String(
+      handle.sqlite.exec(`SELECT movement_pattern_code FROM exercise_library_items WHERE id = '${id}'`)[0]!
+        .values[0]![0],
+    );
+    const theirs = await createOwn(OTHER_TRAINER, "Priya private squat");
+    handle.sqlite.exec(
+      `UPDATE exercise_library_items SET movement_pattern_code = '${code}' WHERE id = '${theirs}'`,
+    );
+    const archived = globalId("Box squat");
+    handle.sqlite.exec(
+      `UPDATE exercise_library_items SET status = 'archived' WHERE id = '${archived}'`,
+    );
+    const res = await alternatives(DEMO_TRAINER, id);
+    const ids = ((await res.json()) as { data: { items: Alt[] } }).data.items.map((i) => i.id);
+    expect(ids).not.toContain(theirs);
+    expect(ids).not.toContain(archived);
+  });
+
   it("returns empty arrays for an own exercise with no instructions or relations", async () => {
     const id = await createOwn(DEMO_TRAINER, "Sled drag (own)");
     const res = await detail(DEMO_TRAINER, id);

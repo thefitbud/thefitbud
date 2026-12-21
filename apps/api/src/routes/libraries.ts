@@ -3,13 +3,14 @@ import {
   cursorParameter,
   limitParameter,
 } from "../openapi/document";
-import { and, asc, eq, gt, inArray, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
   createExerciseLibraryItemRequestSchema,
   createFoodLibraryItemRequestSchema,
   exerciseDifficultySchema,
+  exerciseLibraryAlternativesResponseSchema,
   exerciseLibraryDetailResponseSchema,
   type ExerciseLibraryRelated,
   exerciseLibraryItemSchema,
@@ -531,6 +532,78 @@ libraryRoutes.get(
           harder: group(["progression"]),
           swapFor: group(["alternative", "home_alternative", "gym_alternative"]),
         },
+      }),
+    );
+  },
+);
+
+libraryRoutes.get(
+  "/exercises/:itemId/alternatives",
+  operation({
+    tag: "Libraries",
+    summary: "Libraries operation for GET /libraries/exercises/:itemId/alternatives.",
+    description:
+      "Active global and own exercises that train the same movement pattern as this one, by name, each with its equipment. Empty when the exercise has no movement pattern.",
+    roles: ["trainer"],
+    response: exerciseLibraryAlternativesResponseSchema,
+  }),
+  optionalAuthMiddleware,
+  requireAuthMiddleware,
+  requireRole("trainer"),
+  async (c) => {
+    const actor = c.get("actor");
+    if (!actor) {
+      return fail(c, 401, "UNAUTHENTICATED", "Authentication required.");
+    }
+    const itemId = c.req.param("itemId");
+    const db = createDb(c.env.DB);
+    const visible = and(
+      eq(exerciseLibraryItems.status, "active"),
+      or(
+        eq(exerciseLibraryItems.ownership, "global"),
+        and(
+          eq(exerciseLibraryItems.ownership, "trainer"),
+          eq(exerciseLibraryItems.trainerUserId, actor.userId),
+        ),
+      ),
+    );
+    const [row] = await db
+      .select()
+      .from(exerciseLibraryItems)
+      .where(and(eq(exerciseLibraryItems.id, itemId), visible))
+      .limit(1);
+    if (!row) {
+      return fail(
+        c,
+        404,
+        "EXERCISE_LIBRARY_ITEM_NOT_FOUND",
+        "Exercise library item not found.",
+      );
+    }
+    if (!row.movementPatternCode) {
+      return ok(c, exerciseLibraryAlternativesResponseSchema.parse({ items: [] }));
+    }
+    const rows = await db
+      .select()
+      .from(exerciseLibraryItems)
+      .where(
+        and(
+          eq(exerciseLibraryItems.movementPatternCode, row.movementPatternCode),
+          ne(exerciseLibraryItems.id, row.id),
+          visible,
+        ),
+      )
+      .orderBy(exerciseLibraryItems.name, exerciseLibraryItems.id)
+      .limit(30);
+    const media = await mediaByExerciseId(
+      db,
+      c.env,
+      rows.map((r) => r.id),
+    );
+    return ok(
+      c,
+      exerciseLibraryAlternativesResponseSchema.parse({
+        items: rows.map((r) => exerciseWithMedia(r, media.get(r.id))),
       }),
     );
   },

@@ -587,6 +587,27 @@ export function addExerciseFromLibrary(
   });
 }
 
+/**
+ * Swap one exercise for another library exercise in place. The exercise keeps its id,
+ * place and its sets, reps, rest and notes; the load is cleared because it belonged to
+ * the old movement, and the trainer sets it for the new one. Name, cue, muscles,
+ * equipment and the library link come from the new exercise.
+ */
+export function swapExerciseFromLibrary(
+  content: PlanContent,
+  dayId: string,
+  exerciseId: string,
+  source: ExerciseLibraryItem,
+): PlanContent {
+  return mapExercise(content, dayId, exerciseId, (exercise) => {
+    const fresh = exercisePrescriptionFromLibrary(source, exercise.order, () => exercise.id);
+    return {
+      ...fresh,
+      setTargets: exercise.setTargets.map((target) => ({ ...target, loadLabel: null })),
+    };
+  });
+}
+
 /** Copy a calculated food snapshot into the selected meal. */
 export function addFoodItemFromLibrary(
   content: PlanContent,

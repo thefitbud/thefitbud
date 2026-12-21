@@ -1,4 +1,5 @@
 import type { PlanContent, WorkoutDay, WorkoutExercise } from "@fitbud/contracts";
+import { useState } from "react";
 import { OverflowMenu } from "../OverflowMenu";
 import { Button, Field, LibraryThumb, Stepper } from "../ui";
 import {
@@ -6,7 +7,9 @@ import {
   moveExercise,
   removeExercise,
   sortedByOrder,
+  swapExerciseFromLibrary,
 } from "../plan-composition";
+import { ExerciseSwap } from "./ExerciseSwap";
 import {
   exerciseMetaLine,
   firstSet,
@@ -31,6 +34,7 @@ export function ExerciseProperties({
   onChange: (update: (current: PlanContent) => PlanContent) => void;
   readOnly?: boolean;
 }) {
+  const [swapFor, setSwapFor] = useState<string | null>(null);
   if (!exercise) {
     return (
       <aside className="builder-props" aria-label="Exercise properties">
@@ -100,6 +104,11 @@ export function ExerciseProperties({
                   onChange((current) => moveExercise(current, day.id, selected.id, 1)),
               },
               {
+                id: "swap",
+                label: "Swap exercise",
+                onSelect: () => setSwapFor(selected.id),
+              },
+              {
                 id: "duplicate",
                 label: "Duplicate",
                 onSelect: () =>
@@ -116,6 +125,17 @@ export function ExerciseProperties({
           />
         )}
       </header>
+
+      {swapFor === selected.id ? (
+        <ExerciseSwap
+          exercise={selected}
+          onCancel={() => setSwapFor(null)}
+          onUse={(item) => {
+            onChange((current) => swapExerciseFromLibrary(current, day.id, selected.id, item));
+            setSwapFor(null);
+          }}
+        />
+      ) : null}
 
       <Field label="Sets">
         {readOnly ? (

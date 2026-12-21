@@ -60,6 +60,7 @@ import {
   exceptionSchema,
   clientDirectoryListResponseSchema,
   exerciseLibraryItemSchema,
+  exerciseLibraryAlternativesResponseSchema,
   exerciseLibraryDetailResponseSchema,
   exerciseLibraryListResponseSchema,
   foodLibraryItemSchema,
@@ -231,6 +232,7 @@ import {
   type ClientDirectoryListResponse,
   type ExerciseDifficulty,
   type ExerciseLibraryItem,
+  type ExerciseLibraryAlternativesResponse,
   type ExerciseLibraryDetailResponse,
   type ExerciseLibraryListResponse,
   type FoodLibraryItem,
@@ -1182,6 +1184,17 @@ export class FitBudApiClient {
       "GET",
       `/libraries/exercises/${encodeURIComponent(itemId)}`,
       exerciseLibraryDetailResponseSchema,
+      { auth: true },
+    );
+  }
+
+  async getExerciseAlternatives(
+    itemId: string,
+  ): Promise<ExerciseLibraryAlternativesResponse> {
+    return this.request(
+      "GET",
+      `/libraries/exercises/${encodeURIComponent(itemId)}/alternatives`,
+      exerciseLibraryAlternativesResponseSchema,
       { auth: true },
     );
   }
