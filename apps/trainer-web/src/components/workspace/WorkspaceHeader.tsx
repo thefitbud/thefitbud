@@ -1,6 +1,13 @@
 import { userFacingMessage } from "@fitbud/api-client";
 import { useState, type ReactNode } from "react";
-import { Ban, ChevronRight, CircleOff, NotebookPen } from "lucide-react";
+import {
+  Ban,
+  ChevronRight,
+  CircleOff,
+  NotebookPen,
+  Pause,
+  Play,
+} from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { Checkin, ClientWorkspace } from "@fitbud/contracts";
 import {
@@ -19,6 +26,7 @@ import { WhatsAppGlyph } from "../WhatsAppGlyph";
 import { clientWhatsappHref, whatsappHref } from "../../lib/whatsapp";
 import { cancelReactivation } from "../../lib/http-api";
 import { createIdempotencyKey } from "../../lib/idempotency";
+import { stage1Api } from "../../lib/stage1-api";
 import { resolveTraineeTimezone } from "../../lib/trainee-timezone";
 import { TimezoneBadge } from "./TimezoneBadge";
 import { primaryActionFor } from "./primaryAction";
@@ -88,6 +96,8 @@ export function WorkspaceHeader({
   const pendingReactivation = header.pendingReactivation ?? null;
   const [cancelBusy, setCancelBusy] = useState(false);
   const [cancelError, setCancelError] = useState<string | null>(null);
+  const [pauseError, setPauseError] = useState<string | null>(null);
+  const paused = Boolean(header.pausedAt);
   const configurationActive =
     workspace.configuration.configuration?.status === "active";
   // Only a real submitted-awaiting-review check-in drives the CTA. Do not
@@ -135,6 +145,24 @@ export function WorkspaceHeader({
       );
     } finally {
       setCancelBusy(false);
+    }
+  }
+
+  async function setPaused(next: boolean) {
+    setPauseError(null);
+    try {
+      await (next
+        ? stage1Api.pauseRelationship(relationshipId)
+        : stage1Api.resumeRelationship(relationshipId));
+      onWorkspaceChanged?.();
+    } catch (err) {
+      setPauseError(
+        userFacingMessage(err, {
+          fallback: next
+            ? "Could not pause this client."
+            : "Could not resume this client.",
+        }),
+      );
     }
   }
 
@@ -254,6 +282,17 @@ export function WorkspaceHeader({
     ? []
     : [
         {
+          id: paused ? "resume" : "pause",
+          label: paused ? "Resume coaching" : "Pause coaching",
+          icon: paused ? (
+            <Play size={16} strokeWidth={1.75} />
+          ) : (
+            <Pause size={16} strokeWidth={1.75} />
+          ),
+          onSelect: () => void setPaused(!paused),
+          disabled: !online,
+        },
+        {
           id: "end",
           label: "End coaching…",
           icon: <Ban size={16} strokeWidth={1.75} />,
@@ -304,6 +343,11 @@ export function WorkspaceHeader({
           ) : null}
         </div>
       ) : null}
+      {pauseError ? (
+        <p className="form-error" role="alert">
+          {pauseError}
+        </p>
+      ) : null}
       <div
         className="wsh-in"
         data-testid={ended ? "screen-TW-30" : undefined}
@@ -335,6 +379,16 @@ export function WorkspaceHeader({
               ) : (
                 <>
                   <StatusChip kind="lifecycle" value={header.onboardingStatus} />
+                  {paused ? (
+                    <span
+                      className="status-chip status-chip-neutral"
+                      data-kind="lifecycle"
+                      data-value="paused"
+                    >
+                      <Pause size={14} strokeWidth={1.75} aria-hidden="true" />
+                      <span>Paused</span>
+                    </span>
+                  ) : null}
                   <StatusChip kind="adherence" value={header.adherenceState} />
                   {renewalPill}
                 </>

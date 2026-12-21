@@ -14,6 +14,8 @@ type Props = {
   renewal: FilterDropdownProps;
   /** Quick filter: clients with something waiting for the trainer. */
   updates?: { active: boolean; onToggle: () => void };
+  /** Quick filter: clients the trainer has paused. */
+  paused?: { active: boolean; onToggle: () => void };
   /** Order of the list. A choice, not a filter. */
   sort?: {
     value: string;
@@ -39,6 +41,7 @@ export function FilterBar({
   goal,
   renewal,
   updates,
+  paused,
   sort,
   showClear,
   onClear,
@@ -70,6 +73,16 @@ export function FilterBar({
               onClick={updates.onToggle}
             >
               Updates
+            </button>
+          ) : null}
+          {paused ? (
+            <button
+              type="button"
+              className={`filter-toggle${paused.active ? " is-on" : ""}`}
+              aria-pressed={paused.active}
+              onClick={paused.onToggle}
+            >
+              Paused
             </button>
           ) : null}
           {showClear ? (

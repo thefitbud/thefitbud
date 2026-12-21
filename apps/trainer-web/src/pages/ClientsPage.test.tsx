@@ -305,6 +305,33 @@ describe("ClientsPage updates, sort and row targets", () => {
     );
   });
 
+  it("marks a paused client in words and filters to paused clients", async () => {
+    api.listClients.mockImplementation(async (query: { paused?: boolean }) => ({
+      items: [
+        row("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "Rohan Mehta", "active", {
+          pausedAt: "2026-10-20T04:00:00.000Z",
+        }),
+        ...(query.paused
+          ? []
+          : [row("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", "Vikram Singh", "active")]),
+      ],
+      nextCursor: null,
+      facets: FACETS,
+    }));
+    renderAt("/clients");
+    const rohan = (await screen.findByText("Rohan Mehta")).closest("tr") as HTMLElement;
+    expect(within(rohan).getByText("Paused")).toBeTruthy();
+    const vikram = (await screen.findByText("Vikram Singh")).closest("tr") as HTMLElement;
+    expect(within(vikram).queryByText("Paused")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Paused" }));
+    await waitFor(() => expect(lastSearch).toContain("paused=1"));
+    await waitFor(() => expect(screen.queryByText("Vikram Singh")).toBeNull());
+    expect(api.listClients).toHaveBeenLastCalledWith(
+      expect.objectContaining({ paused: true }),
+    );
+  });
+
   it("opens the workspace overview when the identity is clicked", async () => {
     renderAt("/clients");
     fireEvent.click(await screen.findByText("Rohan Mehta"));

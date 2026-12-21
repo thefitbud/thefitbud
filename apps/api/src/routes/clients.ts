@@ -105,6 +105,13 @@ clientRoutes.get(
         schema: { type: "string", enum: ["1"] },
       },
       {
+        name: "paused",
+        in: "query",
+        required: false,
+        description: "Set to 1 to keep only paused clients.",
+        schema: { type: "string", enum: ["1"] },
+      },
+      {
         name: "sort",
         in: "query",
         required: false,
@@ -167,6 +174,16 @@ clientRoutes.get(
       );
     }
 
+    const pausedParam = c.req.query("paused");
+    if (pausedParam !== undefined && pausedParam !== "1") {
+      return fail(
+        c,
+        400,
+        "INVALID_REQUEST",
+        "Invalid client directory filter.",
+      );
+    }
+
     const q = c.req.query("q")?.trim();
     const limitParam = c.req.query("limit");
     const limit = Math.min(
@@ -196,6 +213,7 @@ clientRoutes.get(
       goal: goalParsed.data,
       renewal,
       ...(updatesParam === "1" ? { updates: true } : {}),
+      ...(pausedParam === "1" ? { paused: true } : {}),
       ...(sortParam ? { sort: sortParam } : {}),
       cursor,
       limit,

@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNull, sql } from "drizzle-orm";
 import { createDb, type Db } from "../db/client.js";
 import { coachingRelationships, scheduledJobs } from "../db/schema.js";
 import {
@@ -58,6 +58,7 @@ async function loadPage(db: Db, afterId: string | null) {
     .where(
       and(
         eq(coachingRelationships.status, "active"),
+        isNull(coachingRelationships.pausedAt),
         afterId ? gt(coachingRelationships.id, afterId) : undefined,
       ),
     )

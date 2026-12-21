@@ -4,7 +4,7 @@ import {
   limitParameter,
 } from "../openapi/document";
 import { and, desc, eq, gt, inArray, lt, or } from "drizzle-orm";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import {
   coachingRelationshipSchema,
   endRelationshipRequestSchema,
@@ -32,6 +32,7 @@ import {
 } from "../domain/relationship-lifecycle";
 import { storeInboxNotification } from "../domain/inbox-notify.js";
 import { reactivationRequests } from "../db/schema";
+import { nowIso } from "../lib/crypto";
 import { buildPage, decodeCursor } from "../lib/cursor";
 import { fail, ok } from "../lib/envelope";
 import {
@@ -353,6 +354,82 @@ relationshipRoutes.post(
       ),
     );
   },
+);
+
+async function setRelationshipPaused(
+  c: Context<{ Bindings: Env; Variables: Variables }>,
+  paused: boolean,
+) {
+  const actor = c.get("actor");
+  if (!actor) {
+    return fail(c, 401, "UNAUTHENTICATED", "Authentication required.");
+  }
+  const relationshipId = c.req.param("relationshipId") ?? "";
+  const db = createDb(c.env.DB);
+  const [row] = await db
+    .select()
+    .from(coachingRelationships)
+    .where(eq(coachingRelationships.id, relationshipId))
+    .limit(1);
+  if (!row || row.trainerUserId !== actor.userId) {
+    return fail(c, 404, "RELATIONSHIP_NOT_FOUND", "Coaching relationship not found.");
+  }
+  if (row.status === "ended") {
+    return fail(c, 409, "RELATIONSHIP_ALREADY_ENDED", "Relationship is already ended.");
+  }
+  // Repeating the same call changes nothing, so a retry keeps the first
+  // pause time.
+  if ((row.pausedAt !== null) !== paused) {
+    const timestamp = nowIso();
+    await db
+      .update(coachingRelationships)
+      .set({ pausedAt: paused ? timestamp : null, updatedAt: timestamp })
+      .where(eq(coachingRelationships.id, relationshipId));
+  }
+  const [updated] = await db
+    .select()
+    .from(coachingRelationships)
+    .where(eq(coachingRelationships.id, relationshipId))
+    .limit(1);
+  const statuses = await deriveOnboardingStatusForRelationships(db, [updated!]);
+  return ok(
+    c,
+    coachingRelationshipSchema.parse(
+      mapRelationship(updated!, statuses.get(updated!.id) ?? "active"),
+    ),
+  );
+}
+
+relationshipRoutes.post(
+  "/:relationshipId/pause",
+  operation({
+    tag: "Relationships",
+    summary: "Pause coaching relationship",
+    description:
+      "Trainer pauses a client. The relationship stays active with all history and plans; reminders and automatic exception checks stop until it is resumed. Repeating the call changes nothing.",
+    roles: ["trainer"],
+    response: coachingRelationshipSchema,
+  }),
+  optionalAuthMiddleware,
+  requireAuthMiddleware,
+  requireRole("trainer"),
+  (c) => setRelationshipPaused(c, true),
+);
+
+relationshipRoutes.post(
+  "/:relationshipId/resume",
+  operation({
+    tag: "Relationships",
+    summary: "Resume a paused coaching relationship",
+    description:
+      "Trainer resumes a paused client. Repeating the call changes nothing.",
+    roles: ["trainer"],
+    response: coachingRelationshipSchema,
+  }),
+  optionalAuthMiddleware,
+  requireAuthMiddleware,
+  requireRole("trainer"),
+  (c) => setRelationshipPaused(c, false),
 );
 
 relationshipRoutes.post(

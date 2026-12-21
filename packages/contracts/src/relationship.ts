@@ -116,6 +116,8 @@ export const coachingRelationshipSchema = z.object({
   invitationId: uuidSchema.nullable(),
   startedAt: isoDateTimeSchema,
   endedAt: isoDateTimeSchema.nullable(),
+  /** When the trainer paused this client; null or absent when not paused. */
+  pausedAt: isoDateTimeSchema.nullable().optional(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
   /** Trainer's display name when available (trainee-facing reads). */

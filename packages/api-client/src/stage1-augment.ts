@@ -173,6 +173,28 @@ proto.endRelationship = async function endRelationship(
   );
 };
 
+proto.pauseRelationship = async function pauseRelationship(
+  relationshipId: string,
+) {
+  return this.request(
+    "POST",
+    `/relationships/${relationshipId}/pause`,
+    coachingRelationshipSchema,
+    { auth: true, body: {} },
+  );
+};
+
+proto.resumeRelationship = async function resumeRelationship(
+  relationshipId: string,
+) {
+  return this.request(
+    "POST",
+    `/relationships/${relationshipId}/resume`,
+    coachingRelationshipSchema,
+    { auth: true, body: {} },
+  );
+};
+
 proto.requestReactivation = async function requestReactivation(
   relationshipId: string,
   body: { intakeUpdateRequested?: boolean },

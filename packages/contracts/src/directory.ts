@@ -45,6 +45,8 @@ export const clientDirectoryItemSchema = z.object({
   startedAt: isoDateTimeSchema.nullable().optional(),
   /** When coaching ended (ISO instant), for ended roster chips. */
   endedAt: isoDateTimeSchema.nullable().optional(),
+  /** When the trainer paused this client; null or absent when not paused. */
+  pausedAt: isoDateTimeSchema.nullable().optional(),
   /** `startedAt` as a civil date in the trainer's timezone (Z10-21). */
   startedOn: localDateSchema.nullable().optional(),
   /** `endedAt` as a civil date in the trainer's timezone (Z10-21). */

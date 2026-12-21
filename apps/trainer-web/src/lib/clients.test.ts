@@ -68,6 +68,7 @@ describe("client directory filters", () => {
       goal: ["Build strength"],
       renewal: [],
       updates: false,
+      paused: false,
       sort: "recent",
       segment: "current",
     });
@@ -111,6 +112,7 @@ describe("client directory filters", () => {
       goal: ["Fat loss"],
       renewal: ["due"],
       updates: true,
+      paused: true,
       sort: "name",
       segment: "current",
     };
@@ -129,6 +131,7 @@ describe("client directory filters", () => {
       goal: ["Fat loss"],
       renewal: ["due"],
       updates: true,
+      paused: true,
       sort: "name",
       limit: 30,
     });
@@ -139,10 +142,11 @@ describe("client directory filters", () => {
       ...emptyClientDirectoryFilters(),
       q: "fat",
       updates: true,
+      paused: true,
       sort: "checkin",
     };
     const params = writeClientDirectoryFilters(new URLSearchParams(), filters);
-    expect(params.toString()).toBe("q=fat&updates=1&sort=checkin");
+    expect(params.toString()).toBe("q=fat&updates=1&paused=1&sort=checkin");
     expect(parseClientDirectoryFilters(params)).toEqual(filters);
     // The default order stays out of the URL, and a bad value falls back to it.
     expect(

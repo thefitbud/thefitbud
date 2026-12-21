@@ -348,6 +348,11 @@ export function ClientsPage() {
             onToggle: () =>
               updateFilters((f) => ({ ...f, updates: !f.updates })),
           }}
+          paused={{
+            active: filters.paused,
+            onToggle: () =>
+              updateFilters((f) => ({ ...f, paused: !f.paused })),
+          }}
           sort={{
             value: filters.sort,
             options: CLIENT_SORTS.map((value) => ({

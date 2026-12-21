@@ -285,4 +285,63 @@ describe("GET /clients startedAt (Z9-15)", () => {
     expect((await query(token, "sort=risk")).status).toBe(400);
     expect((await query(token, "updates=0")).status).toBe(400);
   });
+  async function post(token: string, path: string) {
+    const response = await app.request(
+      path,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "x-fitbud-role": "trainer",
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+      },
+      testEnv(),
+    );
+    const text = await response.text();
+    return {
+      status: response.status,
+      body: JSON.parse(text) as { data?: { pausedAt?: string | null; status: string } },
+    };
+  }
+
+  it("pauses and resumes a client, keeping the relationship active", async () => {
+    const token = await login("rahul.coach@demo.fitbud.test");
+    const row = await persistedRelationship("rahul.coach", "aarav.ontrack");
+
+    const paused = await post(token, `/relationships/${row.id}/pause`);
+    expect(paused.status).toBe(200);
+    expect(paused.body.data?.status).toBe("active");
+    const pausedAt = paused.body.data?.pausedAt;
+    expect(pausedAt).toBeTruthy();
+
+    // Repeating the call keeps the first pause time.
+    const again = await post(token, `/relationships/${row.id}/pause`);
+    expect(again.body.data?.pausedAt).toBe(pausedAt);
+
+    const onlyPaused = (await query(token, "paused=1&limit=50")).body.data.items;
+    expect(onlyPaused.map((i) => i.relationshipId)).toEqual([row.id]);
+    expect(onlyPaused[0]!.pausedAt).toBe(pausedAt);
+    expect(onlyPaused[0]!.status).toBe("active");
+    // Still listed with everyone else, so history and the workspace stay reachable.
+    expect((await listClients(token)).some((i) => i.relationshipId === row.id)).toBe(true);
+
+    const resumed = await post(token, `/relationships/${row.id}/resume`);
+    expect(resumed.status).toBe(200);
+    expect(resumed.body.data?.pausedAt ?? null).toBeNull();
+    expect((await query(token, "paused=1&limit=50")).body.data.items).toEqual([]);
+  });
+
+  it("does not let another trainer pause a client, or pause an ended one", async () => {
+    const row = await persistedRelationship("rahul.coach", "aarav.ontrack");
+    const priya = await login("priya.coach@demo.fitbud.test");
+    expect((await post(priya, `/relationships/${row.id}/pause`)).status).toBe(404);
+    expect((await post(priya, `/relationships/${row.id}/resume`)).status).toBe(404);
+
+    const rahul = await login("rahul.coach@demo.fitbud.test");
+    const ended = await persistedRelationship("rahul.coach", "kavya.ended");
+    expect((await post(rahul, `/relationships/${ended.id}/pause`)).status).toBe(409);
+    expect((await query(rahul, "paused=0")).status).toBe(400);
+  });
 });

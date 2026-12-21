@@ -43,6 +43,8 @@ export type ClientDirectoryFilters = {
   renewal: RenewalFilter[];
   /** Only clients with an open item or a check-in waiting for review. */
   updates: boolean;
+  /** Only clients the trainer has paused. */
+  paused: boolean;
   /** An order, not a filter: Clear leaves it alone. */
   sort: ClientDirectorySort;
   segment: ClientDirectorySegment;
@@ -55,6 +57,7 @@ export type ClientDirectoryListQuery = {
   goal?: string[];
   renewal?: RenewalFilter[];
   updates?: boolean;
+  paused?: boolean;
   sort?: "name" | "checkin";
   cursor?: string;
   limit?: number;
@@ -68,6 +71,7 @@ export function emptyClientDirectoryFilters(): ClientDirectoryFilters {
     goal: [],
     renewal: [],
     updates: false,
+    paused: false,
     sort: "recent",
     segment: "current",
   };
@@ -182,7 +186,8 @@ export function hasClientDirectoryFilters(
     filters.adherenceState.length > 0 ||
     filters.goal.length > 0 ||
     filters.renewal.length > 0 ||
-    filters.updates
+    filters.updates ||
+    filters.paused
   );
 }
 
@@ -211,6 +216,7 @@ export function parseClientDirectoryFilters(
     goal: uniqueGoals(params.getAll("goal")),
     renewal: uniqueInOrder(CLIENT_RENEWAL_FILTERS, params.getAll("renewal")),
     updates: params.get("updates") === "1",
+    paused: params.get("paused") === "1",
     sort: CLIENT_SORTS.find((value) => value === params.get("sort")) ?? "recent",
     segment,
   };
@@ -227,6 +233,7 @@ export function writeClientDirectoryFilters(
   params.delete("goal");
   params.delete("renewal");
   params.delete("updates");
+  params.delete("paused");
   params.delete("sort");
   params.delete("segment");
   params.delete("cursor");
@@ -245,6 +252,7 @@ export function writeClientDirectoryFilters(
   for (const goal of filters.goal) params.append("goal", goal);
   for (const renewal of filters.renewal) params.append("renewal", renewal);
   if (filters.updates) params.set("updates", "1");
+  if (filters.paused) params.set("paused", "1");
   if (filters.sort !== "recent") params.set("sort", filters.sort);
   return params;
 }
@@ -259,6 +267,7 @@ export function clientDirectoryFilterKey(
     goal: filters.goal,
     renewal: filters.renewal,
     updates: filters.updates,
+    paused: filters.paused,
     sort: filters.sort,
     segment: filters.segment,
   });
@@ -283,6 +292,7 @@ export function clientDirectoryFiltersFromKey(
     goal?: unknown;
     renewal?: unknown;
     updates?: unknown;
+    paused?: unknown;
     sort?: unknown;
     segment?: unknown;
   };
@@ -294,6 +304,7 @@ export function clientDirectoryFiltersFromKey(
   appendStrings(params, "goal", record.goal);
   appendStrings(params, "renewal", record.renewal);
   if (record.updates === true) params.set("updates", "1");
+  if (record.paused === true) params.set("paused", "1");
   if (typeof record.sort === "string") params.set("sort", record.sort);
   return parseClientDirectoryFilters(params);
 }
@@ -325,6 +336,7 @@ export function clientDirectoryListQuery(
     ...(filters.goal.length > 0 ? { goal: filters.goal } : {}),
     ...(filters.renewal.length > 0 ? { renewal: filters.renewal } : {}),
     ...(filters.updates ? { updates: true } : {}),
+    ...(filters.paused ? { paused: true } : {}),
     ...(filters.sort !== "recent" ? { sort: filters.sort } : {}),
     ...(options?.cursor ? { cursor: options.cursor } : {}),
     ...(options?.limit !== undefined ? { limit: options.limit } : {}),

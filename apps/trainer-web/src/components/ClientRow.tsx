@@ -91,6 +91,16 @@ export function ClientRow({
       {...(endedLabel ? { label: endedLabel } : {})}
     />
   );
+  // A paused client keeps the lifecycle chip and gets a second, worded one.
+  const pausedChip = item.pausedAt ? (
+    <span
+      className="status-chip status-chip-neutral"
+      data-kind="lifecycle"
+      data-value="paused"
+    >
+      <span>Paused</span>
+    </span>
+  ) : null;
   const checkinLabel = item.nextCheckin
     ? nextCheckinLabel(item.nextCheckin.localDate)
     : null;
@@ -139,6 +149,7 @@ export function ClientRow({
         </div>
         <div className="client-card-chips">
           {lifecycleChip}
+          {pausedChip}
           {variant === "ended" ? null : (
             <StatusChip kind="adherence" value={item.adherenceState} />
           )}
@@ -196,7 +207,10 @@ export function ClientRow({
         </div>
       </td>
       <td className="col-status">
-        <div className="roster-status-cell">{lifecycleChip}</div>
+        <div className="roster-status-cell">
+          {lifecycleChip}
+          {pausedChip}
+        </div>
       </td>
       {variant === "ended" ? (
         <>

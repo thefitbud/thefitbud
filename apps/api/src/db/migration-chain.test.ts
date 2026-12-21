@@ -295,7 +295,8 @@ describe("migration chain and seeds", () => {
     expect(tags[previous + 12]).toBe("0041_checkin_form_v2");
     expect(tags[previous + 13]).toBe("0042_index_hygiene");
     expect(tags[previous + 14]).toBe("0043_workout_session_note");
-    expect(tags.at(-1)).toBe("0043_workout_session_note");
+    expect(tags[previous + 15]).toBe("0044_relationship_paused");
+    expect(tags.at(-1)).toBe("0044_relationship_paused");
     expect(journal[previous + 1]?.idx).toBe(journal[previous]!.idx + 1);
     expect(journal[previous + 1]?.idx).toBe(30);
     expect(journal[previous + 2]?.idx).toBe(31);
@@ -311,6 +312,7 @@ describe("migration chain and seeds", () => {
     expect(journal[previous + 12]?.idx).toBe(41);
     expect(journal[previous + 13]?.idx).toBe(42);
     expect(journal[previous + 14]?.idx).toBe(43);
+    expect(journal[previous + 15]?.idx).toBe(44);
 
     const files = migrationSqlFiles();
     const previousFile = files.indexOf("0029_checkin_form_global_fields.sql");
@@ -328,7 +330,8 @@ describe("migration chain and seeds", () => {
     expect(files[previousFile + 12]).toBe("0041_checkin_form_v2.sql");
     expect(files[previousFile + 13]).toBe("0042_index_hygiene.sql");
     expect(files[previousFile + 14]).toBe("0043_workout_session_note.sql");
-    expect(files.at(-1)).toBe("0043_workout_session_note.sql");
+    expect(files[previousFile + 15]).toBe("0044_relationship_paused.sql");
+    expect(files.at(-1)).toBe("0044_relationship_paused.sql");
     expect(readFileSync(join(drizzleDir, "0030_perf_indexes.sql"), "utf8")).toBe(
       PERF_INDEXES_SQL,
     );
@@ -1723,9 +1726,11 @@ describe("migration chain and seeds", () => {
           .columns.map((column) => ({ name: column.name, notNull: column.notNull }))
           .sort((a, b) => a.name.localeCompare(b.name)),
       );
-      expect(tableColumns(handle.sqlite, "coaching_relationships").slice(-2)).toEqual([
+      // 0044 appended paused_at after the two client-basics columns.
+      expect(tableColumns(handle.sqlite, "coaching_relationships").slice(-3)).toEqual([
         "client_display_name",
         "contact_phone_e164",
+        "paused_at",
       ]);
       for (const column of ["client_display_name", "contact_phone_e164"]) {
         expect(described.find((c) => c.name === column)).toEqual({ name: column, notNull: false, dflt: null });
@@ -2249,6 +2254,57 @@ describe("migration chain and seeds", () => {
     },
     120_000,
   );
+  describe("0044 relationship paused", () => {
+    it("is one additive statement: a nullable text column, no default, index or backfill", () => {
+      const statements = readFileSync(join(drizzleDir, "0044_relationship_paused.sql"), "utf8")
+        .split("--> statement-breakpoint")
+        .map((part) => part.replace(/^--.*$/gm, "").trim())
+        .filter(Boolean);
+      expect(statements).toEqual(["ALTER TABLE `coaching_relationships` ADD `paused_at` text;"]);
+    });
+
+    it("adds paused_at as nullable text matching schema.ts, and keeps every relationship as it was", async () => {
+      const handle = await createMemoryDb({
+        foreignKeys: true,
+        librarySeed: true,
+        through: "0043_workout_session_note.sql",
+      });
+      try {
+        await yieldToEventLoop();
+        const passwordHash = await hashPassword("FitBud-demo-2026");
+        const demoSql = buildDemoSeedSql({
+          referenceInstant: "2026-11-24T06:00:00.000Z",
+          passwordHash,
+          libraryIndex: loadDemoLibraryIndex(handle.sqlite),
+        });
+        handle.sqlite.exec(withoutDeletesFromMissingTables(handle.sqlite, demoSql));
+        await yieldToEventLoop();
+        const snapshot = () =>
+          handle.sqlite.exec("SELECT id, status, started_at, ended_at FROM coaching_relationships ORDER BY id")[0]
+            ?.values ?? [];
+        const before = snapshot();
+        expect(before.length).toBeGreaterThan(0);
+        handle.applyMigrationsFrom("0044_relationship_paused.sql");
+        expect(snapshot()).toEqual(before);
+        const column = (
+          handle.sqlite.exec(
+            "SELECT type, \"notnull\", dflt_value FROM pragma_table_info('coaching_relationships') WHERE name = 'paused_at'",
+          )[0]?.values ?? []
+        )[0];
+        expect(column).toEqual(["TEXT", 0, null]);
+        const paused = handle.sqlite.exec("SELECT count(*) FROM coaching_relationships WHERE paused_at IS NOT NULL")[0]!.values[0]![0];
+        expect(paused).toBe(0);
+        expect(getTableConfig(coachingRelationships).columns.find((c) => c.name === "paused_at")).toMatchObject({
+          notNull: false,
+          hasDefault: false,
+        });
+        assertNoForeignKeyViolations(handle.sqlite);
+      } finally {
+        handle.close();
+      }
+    }, 120_000);
+  });
+
   describe("0043 workout session note (Z14-31, D-W14-34)", () => {
     it("is one additive statement: a nullable text column, no default, index or backfill", () => {
       const statements = readFileSync(join(drizzleDir, "0043_workout_session_note.sql"), "utf8")

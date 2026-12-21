@@ -76,6 +76,8 @@ export async function loadClientDirectory(
     renewal?: RenewalFilter[];
     /** Only clients with something to look at (see `hasUpdates`). */
     updates?: boolean;
+    /** Only paused clients. Without it paused clients are listed with the rest. */
+    paused?: boolean;
     /** Default is most recently changed first. */
     sort?: DirectorySort;
     cursor: { k: string; id: string } | null;
@@ -449,6 +451,7 @@ export async function loadClientDirectory(
       renewsOn: renewal?.renewsOn ?? null,
       startedAt: relationship.startedAt,
       endedAt: relationship.endedAt ?? null,
+      pausedAt: relationship.pausedAt ?? null,
       // Z10-21 (D-W10-8): civil dates in the trainer's zone.
       startedOn: formatLocalDate(new Date(relationship.startedAt), trainerZone),
       endedOn: relationship.endedAt
@@ -507,6 +510,7 @@ export async function loadClientDirectory(
         }
       }
       if (input.updates && !hasUpdates(row)) return false;
+      if (input.paused && !row.pausedAt) return false;
       if (input.status && input.status.length > 0 && !input.status.includes(row.status)) {
         return false;
       }
@@ -589,6 +593,7 @@ export async function loadClientDirectory(
       renewsOn: item.renewsOn,
       startedAt: item.startedAt ?? null,
       endedAt: item.endedAt ?? undefined,
+      pausedAt: item.pausedAt ?? null,
       startedOn: item.startedOn ?? null,
       endedOn: item.endedOn ?? null,
       week: item.week ?? null,

@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { ClientWorkspace } from "@fitbud/contracts";
 
@@ -18,6 +18,11 @@ vi.mock("../../auth/AuthProvider", () => ({
 vi.mock("../../lib/http-api", () => ({
   cancelReactivation: vi.fn(),
 }));
+const stage1 = vi.hoisted(() => ({
+  pauseRelationship: vi.fn(),
+  resumeRelationship: vi.fn(),
+}));
+vi.mock("../../lib/stage1-api", () => ({ stage1Api: stage1 }));
 vi.mock("@fitbud/core", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@fitbud/core")>();
   return {
@@ -114,10 +119,10 @@ afterEach(() => {
 
 describe("WorkspaceHeader ⋯ menu (W13-10: places became the Settings tab)", () => {
   it.each(["active", "coaching_ready", "onboarding_submitted"] as const)(
-    "%s client: the ⋯ menu keeps only End coaching…",
+    "%s client: the ⋯ menu holds Pause coaching and End coaching…",
     (status) => {
       const { onOpenModal } = renderHeader(workspace(status));
-      expect(openMenu()).toEqual(["End coaching…"]);
+      expect(openMenu()).toEqual(["Pause coaching", "End coaching…"]);
       for (const moved of [
         "Client settings",
         "Coaching setup",
@@ -133,6 +138,46 @@ describe("WorkspaceHeader ⋯ menu (W13-10: places became the Settings tab)", ()
       expect(onOpenModal).toHaveBeenCalledWith({ type: "end" });
     },
   );
+
+  it("pauses an active client from the ⋯ menu and offers Resume while paused", async () => {
+    stage1.pauseRelationship.mockResolvedValue({});
+    const onWorkspaceChanged = vi.fn();
+    const ws = workspace("active");
+    const view = render(
+      <MemoryRouter>
+        <WorkspaceHeader
+          workspace={ws}
+          relationshipId={REL_ID}
+          submittedCheckinCount={0}
+          onOpenModal={vi.fn()}
+          onWorkspaceChanged={onWorkspaceChanged}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText("Paused")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Pause coaching" }));
+    await waitFor(() => expect(stage1.pauseRelationship).toHaveBeenCalledWith(REL_ID));
+    await waitFor(() => expect(onWorkspaceChanged).toHaveBeenCalled());
+    view.unmount();
+
+    stage1.resumeRelationship.mockResolvedValue({});
+    renderHeader(workspace("active", null, { pausedAt: "2026-10-20T04:00:00.000Z" }));
+    expect(screen.getByText("Paused")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Resume coaching" }));
+    await waitFor(() => expect(stage1.resumeRelationship).toHaveBeenCalledWith(REL_ID));
+  });
+
+  it("shows a safe message when pausing fails", async () => {
+    stage1.pauseRelationship.mockRejectedValue(new Error("boom 500 secret"));
+    renderHeader(workspace("active"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Pause coaching" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).not.toContain("secret");
+    expect(alert.textContent).not.toContain("500");
+  });
 
   it.each([
     ["ended", null],

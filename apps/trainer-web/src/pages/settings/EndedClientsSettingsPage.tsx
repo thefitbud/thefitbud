@@ -30,6 +30,7 @@ export function EndedClientsSettingsPage() {
         goal: [],
         renewal: [],
         updates: false,
+        paused: false,
         sort: "recent",
         segment: "ended",
       });

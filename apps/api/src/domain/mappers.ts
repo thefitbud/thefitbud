@@ -187,6 +187,7 @@ export function mapRelationship(
     invitationId: row.invitationId,
     startedAt: row.startedAt,
     endedAt: row.endedAt,
+    pausedAt: row.pausedAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     trainerDisplayName: extras?.trainerDisplayName ?? null,

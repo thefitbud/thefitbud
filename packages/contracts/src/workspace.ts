@@ -152,6 +152,8 @@ export const workspaceHeaderSchema = z.object({
   clientWhatsappE164: z.string().nullable(),
   /** When coaching ended (ISO instant). */
   endedAt: isoDateTimeSchema.nullable().optional(),
+  /** When the trainer paused this client; null or absent when not paused. */
+  pausedAt: isoDateTimeSchema.nullable().optional(),
   /** Pending trainee confirmation for reactivation (ended relationships only). */
   pendingReactivation: pendingReactivationSchema.nullable().optional(),
 });
