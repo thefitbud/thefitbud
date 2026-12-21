@@ -313,5 +313,12 @@
     "when": 1731168000000,
     "tag": "0044_relationship_paused",
     "breakpoints": true
+  },
+  {
+    "idx": 45,
+    "version": "7",
+    "when": 1731254400000,
+    "tag": "0045_relationship_pause_reason",
+    "breakpoints": true
   }
 ]

@@ -5,6 +5,7 @@ import { COACHING_CONFIGURATION_DEFAULTS } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/ui/Button";
 import { Checkbox } from "../../components/ui/Field";
+import { readHomeUpdates, writeHomeUpdates } from "../../lib/homePrefs";
 import {
   GOAL_SHORT_MAX,
   readCoachingDefaults,
@@ -39,9 +40,12 @@ export function CoachingDefaultsPage() {
   const userId = me?.userId ?? "anonymous";
   const [values, setValues] = useState<CoachingDefaults>(BASE);
   const [toast, setToast] = useState<string | null>(null);
+  const [homeUpdates, setHomeUpdates] = useState(true);
+  const [homeToast, setHomeToast] = useState<string | null>(null);
 
   useEffect(() => {
     setValues({ ...BASE, ...readCoachingDefaults(userId) });
+    setHomeUpdates(readHomeUpdates(userId));
   }, [userId]);
 
   function save(event: FormEvent) {
@@ -51,8 +55,15 @@ export function CoachingDefaultsPage() {
     window.setTimeout(() => setToast(null), 4000);
   }
 
+  function saveHomeUpdates(on: boolean) {
+    setHomeUpdates(on);
+    writeHomeUpdates(userId, on);
+    setHomeToast(on ? "Recent changes shown on Home." : "Recent changes hidden on Home.");
+  }
+
   return (
-    <form onSubmit={save} data-testid="screen-settings-defaults">
+    <div data-testid="screen-settings-defaults">
+    <form onSubmit={save}>
       <SettingsCard
         title="Coaching defaults"
         aside="For new clients only"
@@ -134,5 +145,18 @@ export function CoachingDefaultsPage() {
         </SettingsRow>
       </SettingsCard>
     </form>
+    <SettingsCard title="Home updates" aside="Only on this browser">
+      <SettingsRow label="Recent changes" help="Changed sets, skipped sessions and meal changes">
+        <Checkbox checked={homeUpdates} onChange={saveHomeUpdates}>
+          Show recent changes on Home
+        </Checkbox>
+        {homeToast ? (
+          <span className="settings-saved" role="status">
+            {homeToast}
+          </span>
+        ) : null}
+      </SettingsRow>
+    </SettingsCard>
+    </div>
   );
 }

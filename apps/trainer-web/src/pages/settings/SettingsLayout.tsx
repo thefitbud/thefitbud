@@ -28,7 +28,7 @@ const NAV: Array<{ to: string; label: string; icon: LucideIcon; testId: string }
   },
   {
     to: "/settings/defaults",
-    label: "Coaching defaults",
+    label: "Preferences",
     icon: SlidersHorizontal,
     testId: "settings-nav-defaults",
   },

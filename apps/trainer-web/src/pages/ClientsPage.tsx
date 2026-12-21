@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, SearchX, UserPlus } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useScrollRestore } from "../lib/useScrollRestore";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { ClientDirectoryItem, OnboardingStatus } from "@fitbud/contracts";
 import { labelFor } from "@fitbud/core";
@@ -251,6 +252,7 @@ export function ClientsPage() {
   const activeCount = statusFacets ? (statusFacets.active ?? 0) : null;
 
   const listSettled = !loading && !error;
+  useScrollRestore(listSettled);
   const listEmpty = listSettled && items.length === 0;
   // True empty: no current clients and no ended clients either (frame 138 hides
   // the filter bar and segment). A Current-only zero with ended clients still

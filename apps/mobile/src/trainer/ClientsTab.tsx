@@ -15,6 +15,7 @@ import {
 } from "react-native";
 import {
   Ban,
+  PauseCircle,
   CalendarClock,
   CircleAlert,
   CircleCheck,
@@ -169,6 +170,16 @@ function rowChips(item: ClientDirectoryItem, c: ColorTokens): RosterChip[] {
   }
 
   const chips: RosterChip[] = [];
+  // Paused by the trainer: reminders and automatic checks are off for this client.
+  if (item.pausedAt) {
+    chips.push({
+      key: "paused",
+      label: "Paused",
+      Icon: PauseCircle,
+      bg: c.fill,
+      fg: c.ink2,
+    });
+  }
   // Noted (acknowledged) items only, none open: the "Reviewed" chip.
   const reviewed =
     summary != null && summary.needsYouCount === 0 && summary.notedCount > 0;

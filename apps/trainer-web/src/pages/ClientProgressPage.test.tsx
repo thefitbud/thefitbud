@@ -1225,6 +1225,14 @@ describe("ClientProgressPage v3 rail, KPI row and chart (W13-9, frame W-160)", (
   });
 });
 
+describe("twoWeeksBefore", () => {
+  it("starts 13 days earlier so the window is 14 days with today included", async () => {
+    const { twoWeeksBefore } = await import("./progress/RangeControl");
+    expect(twoWeeksBefore("2026-12-21")).toBe("2026-12-08");
+    expect(twoWeeksBefore("2026-01-05")).toBe("2025-12-23");
+  });
+});
+
 describe("sixMonthsBefore", () => {
   it("keeps the day, and clamps to the end of a shorter month", async () => {
     const { sixMonthsBefore } = await import("./progress/RangeControl");
@@ -1288,6 +1296,13 @@ describe("ClientProgressPage rail and KPI agree (W13-18)", () => {
     fireEvent.click(screen.getByRole("radio", { name: "4 wk" }));
     await waitFor(async () =>
       expect((await railAndKpi()).railScopeText).toBe("last 4 weeks"),
+    );
+    r = await railAndKpi();
+    expect(r.kpiWorkouts).toBe(r.railWorkouts);
+
+    fireEvent.click(screen.getByRole("radio", { name: "2 wk" }));
+    await waitFor(async () =>
+      expect((await railAndKpi()).railScopeText).toBe("last 2 weeks"),
     );
     r = await railAndKpi();
     expect(r.kpiWorkouts).toBe(r.railWorkouts);

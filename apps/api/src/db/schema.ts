@@ -196,6 +196,8 @@ export const coachingRelationships = sqliteTable(
      * access, and is left out of reminder and exception sweeps.
      */
     pausedAt: text("paused_at"),
+    /** Optional private note on why the trainer paused. Trainer-only; cleared on resume. */
+    pauseReason: text("pause_reason"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
     /**

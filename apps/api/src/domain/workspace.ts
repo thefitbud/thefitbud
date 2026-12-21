@@ -1085,6 +1085,7 @@ export async function loadClientWorkspace(
       ),
       endedAt: relationship.endedAt ?? null,
       pausedAt: relationship.pausedAt ?? null,
+      pausedReason: relationship.pausedAt ? (relationship.pauseReason ?? null) : null,
       pendingReactivation: pendingReactivationRow[0]
         ? {
             requestId: pendingReactivationRow[0].id,

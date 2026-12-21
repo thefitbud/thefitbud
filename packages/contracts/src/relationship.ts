@@ -156,6 +156,12 @@ export const endRelationshipRequestSchema = z.object({
 });
 export type EndRelationshipRequest = z.infer<typeof endRelationshipRequestSchema>;
 
+export const pauseRelationshipRequestSchema = z.object({
+  /** Optional private note for the trainer; never shown to the trainee. */
+  reason: z.string().trim().max(500).optional(),
+});
+export type PauseRelationshipRequest = z.infer<typeof pauseRelationshipRequestSchema>;
+
 export const reactivateRelationshipRequestSchema = z.object({
   intakeUpdateRequested: z.boolean().optional(),
 });

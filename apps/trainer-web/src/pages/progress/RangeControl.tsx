@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from "react";
+import { addDaysToLocalDate } from "@fitbud/core";
 import { Seg } from "../../components/ui";
 import { formatPointDate } from "./metricKeys";
 import type { MetricRange } from "./useProgressMetrics";
 
-type Preset = "4w" | "12w" | "6m" | "all";
+type Preset = "2w" | "4w" | "12w" | "6m" | "all";
 type Selected = Preset | "custom";
 
 const PRESETS: Array<{ value: Selected; label: string }> = [
+  { value: "2w", label: "2 wk" },
   { value: "4w", label: "4 wk" },
   { value: "12w", label: "12 wk" },
   { value: "6m", label: "6 mo" },
@@ -18,6 +20,11 @@ type Props = {
   today: string;
   onChange: (next: MetricRange) => void;
 };
+
+/** First day of a two-week window that ends on `localDate` (14 days, both ends included). */
+export function twoWeeksBefore(localDate: string): string {
+  return addDaysToLocalDate(localDate, -13);
+}
 
 /** The civil date six calendar months before `localDate` (YYYY-MM-DD), clamped to the month's end. */
 export function sixMonthsBefore(localDate: string): string {
@@ -31,8 +38,9 @@ export function sixMonthsBefore(localDate: string): string {
 }
 
 /**
- * 4 wk / 12 wk / 6 mo / All (frame W-160) and a Custom range. The metrics and strength
- * endpoints have no six-month preset, so "6 mo" asks for the custom window that ends today.
+ * 2 wk / 4 wk / 12 wk / 6 mo / All (frame W-160 plus the handoff's 2-week view) and a
+ * Custom range. The metrics and strength endpoints have no two-week or six-month preset,
+ * so those ask for the custom window that ends today.
  */
 export function RangeControl({ value, today, onChange }: Props) {
   const [open, setOpen] = useState(false);
@@ -41,11 +49,16 @@ export function RangeControl({ value, today, onChange }: Props) {
   const [problem, setProblem] = useState<string | null>(null);
 
   const sixMonths = sixMonthsBefore(today);
+  const twoWeeks = twoWeeksBefore(today);
+  const isTwoWeeks =
+    value.range === "custom" && value.to === today && value.from === twoWeeks;
   const isSixMonths =
     value.range === "custom" && value.to === today && value.from === sixMonths;
   const selected: Selected = isSixMonths
     ? "6m"
-    : value.range === "custom"
+    : isTwoWeeks
+      ? "2w"
+      : value.range === "custom"
       ? "custom"
       : value.range;
 
@@ -56,7 +69,8 @@ export function RangeControl({ value, today, onChange }: Props) {
 
   function choose(next: Selected) {
     setOpen(false);
-    if (next === "6m") onChange({ range: "custom", from: sixMonths, to: today });
+    if (next === "2w") onChange({ range: "custom", from: twoWeeks, to: today });
+    else if (next === "6m") onChange({ range: "custom", from: sixMonths, to: today });
     else if (next === "4w" || next === "12w" || next === "all") {
       onChange({ range: next });
     }

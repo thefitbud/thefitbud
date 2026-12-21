@@ -150,6 +150,7 @@ export function ClientSettingsPage() {
   const [endedElsewhere, setEndedElsewhere] = useState(false);
   const [pauseBusy, setPauseBusy] = useState(false);
   const [pauseError, setPauseError] = useState<string | null>(null);
+  const [pauseReason, setPauseReason] = useState("");
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const subscriptionButtonRef = useRef<HTMLButtonElement>(null);
   const panel = panelForSection(active);
@@ -322,9 +323,13 @@ export function ClientSettingsPage() {
     setPauseError(null);
     try {
       await (next
-        ? stage1Api.pauseRelationship(relationshipId)
+        ? stage1Api.pauseRelationship(
+            relationshipId,
+            pauseReason.trim() ? { reason: pauseReason.trim() } : {},
+          )
         : stage1Api.resumeRelationship(relationshipId));
       setToast(next ? "Coaching paused." : "Coaching resumed.");
+      setPauseReason("");
       reloadWorkspace?.();
     } catch (err) {
       setPauseError(
@@ -624,6 +629,23 @@ export function ClientSettingsPage() {
                     ? `Paused since ${formatCivilDate(civilDateOf(header.pausedAt) ?? "")}. Reminders and automatic checks are off. The plan and history stay.`
                     : `Reminders and automatic checks stop until you resume. ${firstName} keeps the plan, history and access.`}
                 </p>
+                {header?.pausedAt && header.pausedReason ? (
+                  <p data-testid="cs-pause-reason">
+                    Private reason: {header.pausedReason}
+                  </p>
+                ) : null}
+                {header?.pausedAt ? null : (
+                  <label className="cs-field">
+                    <span className="cs-field-label">Private reason (optional)</span>
+                    <input
+                      type="text"
+                      maxLength={500}
+                      value={pauseReason}
+                      onChange={(event) => setPauseReason(event.target.value)}
+                      disabled={!online || pauseBusy}
+                    />
+                  </label>
+                )}
                 {pauseError ? (
                   <p className="form-error" role="alert">
                     {pauseError}

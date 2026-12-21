@@ -175,12 +175,13 @@ proto.endRelationship = async function endRelationship(
 
 proto.pauseRelationship = async function pauseRelationship(
   relationshipId: string,
+  body: { reason?: string } = {},
 ) {
   return this.request(
     "POST",
     `/relationships/${relationshipId}/pause`,
     coachingRelationshipSchema,
-    { auth: true, body: {} },
+    { auth: true, body },
   );
 };
 

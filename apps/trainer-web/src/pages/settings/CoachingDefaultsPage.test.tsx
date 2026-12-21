@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { CoachingDefaultsPage } from "./CoachingDefaultsPage";
 import { readCoachingDefaults } from "../../lib/coachingDefaults";
+import { readHomeUpdates } from "../../lib/homePrefs";
 import { vi } from "vitest";
 
 vi.mock("../../auth/AuthProvider", () => ({
@@ -43,6 +44,17 @@ describe("CoachingDefaultsPage", () => {
       cadence: "biweekly",
       photoRequirement: "all_meals",
     });
+  });
+
+  it("hides and shows Recent changes on Home for this trainer", () => {
+    render(<CoachingDefaultsPage />);
+    const box = screen.getByRole("checkbox", { name: "Show recent changes on Home" });
+    expect(box.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(box);
+    expect(screen.getByText("Recent changes hidden on Home.")).toBeTruthy();
+    expect(readHomeUpdates("trainer-1")).toBe(false);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show recent changes on Home" }));
+    expect(readHomeUpdates("trainer-1")).toBe(true);
   });
 
   it("ignores a stored value it no longer understands", () => {

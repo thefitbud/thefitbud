@@ -154,6 +154,8 @@ export const workspaceHeaderSchema = z.object({
   endedAt: isoDateTimeSchema.nullable().optional(),
   /** When the trainer paused this client; null or absent when not paused. */
   pausedAt: isoDateTimeSchema.nullable().optional(),
+  /** Trainer-only note given when pausing; null when none or not paused. */
+  pausedReason: z.string().nullable().optional(),
   /** Pending trainee confirmation for reactivation (ended relationships only). */
   pendingReactivation: pendingReactivationSchema.nullable().optional(),
 });

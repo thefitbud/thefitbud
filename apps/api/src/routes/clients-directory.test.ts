@@ -285,7 +285,7 @@ describe("GET /clients startedAt (Z9-15)", () => {
     expect((await query(token, "sort=risk")).status).toBe(400);
     expect((await query(token, "updates=0")).status).toBe(400);
   });
-  async function post(token: string, path: string) {
+  async function post(token: string, path: string, payload: unknown = {}) {
     const response = await app.request(
       path,
       {
@@ -295,7 +295,7 @@ describe("GET /clients startedAt (Z9-15)", () => {
           "x-fitbud-role": "trainer",
           "Content-Type": "application/json",
         },
-        body: "{}",
+        body: JSON.stringify(payload),
       },
       testEnv(),
     );
@@ -305,6 +305,43 @@ describe("GET /clients startedAt (Z9-15)", () => {
       body: JSON.parse(text) as { data?: { pausedAt?: string | null; status: string } },
     };
   }
+
+  async function headerOf(token: string, relationshipId: string) {
+    const response = await app.request(
+      `/workspaces/relationships/${relationshipId}`,
+      { headers: { Authorization: `Bearer ${token}`, "x-fitbud-role": "trainer" } },
+      testEnv(),
+    );
+    const json = (await response.json()) as {
+      data: { header: { pausedAt?: string | null; pausedReason?: string | null } };
+    };
+    return json.data.header;
+  }
+
+  it("keeps an optional private reason with the pause, trainer-only, and clears it on resume", async () => {
+    const token = await login("rahul.coach@demo.fitbud.test");
+    const row = await persistedRelationship("rahul.coach", "aarav.ontrack");
+    const tooLong = await post(token, `/relationships/${row.id}/pause`, { reason: "x".repeat(501) });
+    expect(tooLong.status).toBe(400);
+    expect((await headerOf(token, row.id)).pausedAt ?? null).toBeNull();
+
+    const paused = await post(token, `/relationships/${row.id}/pause`, { reason: "  Travelling  " });
+    expect(paused.status).toBe(200);
+    // The relationship payload carries no reason.
+    expect(JSON.stringify(paused.body)).not.toContain("Travelling");
+    expect(await headerOf(token, row.id)).toMatchObject({ pausedReason: "Travelling" });
+
+    // A repeated pause keeps the first reason.
+    await post(token, `/relationships/${row.id}/pause`, { reason: "Other" });
+    expect((await headerOf(token, row.id)).pausedReason).toBe("Travelling");
+
+    await post(token, `/relationships/${row.id}/resume`);
+    const after = await headerOf(token, row.id);
+    expect(after.pausedAt ?? null).toBeNull();
+    expect(after.pausedReason ?? null).toBeNull();
+    const stored = await persistedRelationship("rahul.coach", "aarav.ontrack");
+    expect(stored.id).toBe(row.id);
+  });
 
   it("pauses and resumes a client, keeping the relationship active", async () => {
     const token = await login("rahul.coach@demo.fitbud.test");

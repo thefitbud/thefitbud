@@ -8,6 +8,7 @@ import { Hono, type Context } from "hono";
 import {
   coachingRelationshipSchema,
   endRelationshipRequestSchema,
+  pauseRelationshipRequestSchema,
   reactivateRelationshipRequestSchema,
   relationshipListResponseSchema,
 } from "@fitbud/contracts";
@@ -377,13 +378,26 @@ async function setRelationshipPaused(
   if (row.status === "ended") {
     return fail(c, 409, "RELATIONSHIP_ALREADY_ENDED", "Relationship is already ended.");
   }
+  let reason: string | null = null;
+  if (paused) {
+    const body = await c.req.json().catch(() => null);
+    const parsed = pauseRelationshipRequestSchema.safeParse(body ?? {});
+    if (!parsed.success) {
+      return fail(c, 400, "INVALID_REQUEST", "Invalid pause request.");
+    }
+    reason = parsed.data.reason ? parsed.data.reason : null;
+  }
   // Repeating the same call changes nothing, so a retry keeps the first
-  // pause time.
+  // pause time and reason.
   if ((row.pausedAt !== null) !== paused) {
     const timestamp = nowIso();
     await db
       .update(coachingRelationships)
-      .set({ pausedAt: paused ? timestamp : null, updatedAt: timestamp })
+      .set({
+        pausedAt: paused ? timestamp : null,
+        pauseReason: paused ? reason : null,
+        updatedAt: timestamp,
+      })
       .where(eq(coachingRelationships.id, relationshipId));
   }
   const [updated] = await db
@@ -406,8 +420,9 @@ relationshipRoutes.post(
     tag: "Relationships",
     summary: "Pause coaching relationship",
     description:
-      "Trainer pauses a client. The relationship stays active with all history and plans; reminders and automatic exception checks stop until it is resumed. Repeating the call changes nothing.",
+      "Trainer pauses a client, with an optional private reason. The relationship stays active with all history and plans; reminders and automatic exception checks stop until it is resumed. Repeating the call changes nothing.",
     roles: ["trainer"],
+    body: pauseRelationshipRequestSchema,
     response: coachingRelationshipSchema,
   }),
   optionalAuthMiddleware,

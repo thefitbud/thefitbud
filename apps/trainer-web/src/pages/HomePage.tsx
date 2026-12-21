@@ -31,6 +31,7 @@ import {
 } from "@fitbud/core";
 import type { ClientDirectoryItem, CoachAsk } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
+import { readHomeUpdates } from "../lib/homePrefs";
 import { Button } from "../components/Button";
 import { ExceptionDrawer } from "../components/ExceptionDrawer";
 import { CoachAskDrawer } from "../components/CoachAskDrawer";
@@ -318,6 +319,7 @@ function SectionStatus({
 
 export function HomePage() {
   const { me } = useAuth();
+  const showRecentChanges = readHomeUpdates(me?.userId ?? "anonymous");
   const online = useOnlineStatus();
   const timeZone =
     me?.timezone ??
@@ -1594,10 +1596,10 @@ export function HomePage() {
             </section>
           ) : null}
 
-          {activity.length === 0 && sectionLoading.activity ? (
+          {showRecentChanges && activity.length === 0 && sectionLoading.activity ? (
             <SectionStatus label="recent changes" loading error={undefined} />
           ) : null}
-          {activity.length > 0 ? (
+          {showRecentChanges && activity.length > 0 ? (
             <section className="home-card">
               <div className="home-card-h">
                 <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
@@ -1619,6 +1621,11 @@ export function HomePage() {
                     </span>
                   </div>
                 ))}
+              </div>
+              <div className="home-foot" style={{ padding: "10px 16px" }}>
+                <Link to="/activity" data-testid="home-view-all-changes">
+                  View all
+                </Link>
               </div>
             </section>
           ) : null}

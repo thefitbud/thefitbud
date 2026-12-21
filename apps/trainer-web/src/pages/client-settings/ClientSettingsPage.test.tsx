@@ -93,6 +93,7 @@ function renderPage({
   hash = "",
   gender = "male" as string | undefined,
   pausedAt = null as string | null,
+  pausedReason = null as string | null,
 } = {}) {
   const context = {
     workspace: {
@@ -103,6 +104,7 @@ function renderPage({
         traineeProfile: { displayName: "Rohan Mehta", age: 29, gender },
         traineeTimezone: "Asia/Kolkata",
         pausedAt,
+        pausedReason,
       },
     },
     openWorkspaceModal,
@@ -141,8 +143,31 @@ describe("ClientSettingsPage pause and resume", () => {
     const section = await screen.findByTestId("cs-section-pause");
     expect(within(section).getByRole("heading", { name: "Pause coaching" })).toBeTruthy();
     fireEvent.click(within(section).getByRole("button", { name: "Pause coaching" }));
-    await waitFor(() => expect(stage1.pauseRelationship).toHaveBeenCalledWith(REL_ID));
+    await waitFor(() => expect(stage1.pauseRelationship).toHaveBeenCalledWith(REL_ID, {}));
     await waitFor(() => expect(reloadWorkspace).toHaveBeenCalled());
+  });
+
+  it("sends the private reason with the pause, and shows it while paused", async () => {
+    stage1.pauseRelationship.mockResolvedValue({});
+    const view = renderPage();
+    const section = await screen.findByTestId("cs-section-pause");
+    fireEvent.change(within(section).getByLabelText("Private reason (optional)"), {
+      target: { value: "  Travelling for two weeks  " },
+    });
+    fireEvent.click(within(section).getByRole("button", { name: "Pause coaching" }));
+    await waitFor(() =>
+      expect(stage1.pauseRelationship).toHaveBeenCalledWith(REL_ID, {
+        reason: "Travelling for two weeks",
+      }),
+    );
+    view.unmount();
+
+    renderPage({ pausedAt: "2026-10-20T04:00:00.000Z", pausedReason: "Travelling for two weeks" });
+    const paused = await screen.findByTestId("cs-section-pause");
+    expect(within(paused).getByTestId("cs-pause-reason").textContent).toContain(
+      "Travelling for two weeks",
+    );
+    expect(within(paused).queryByLabelText("Private reason (optional)")).toBeNull();
   });
 
   it("offers Resume while paused, with the paused date", async () => {

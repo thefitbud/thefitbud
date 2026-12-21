@@ -80,7 +80,10 @@ export type Stage1ApiClient = FitBudApiClient & {
     body: EndRelationshipRequest,
     idempotencyKey: string,
   ) => Promise<unknown>;
-  pauseRelationship: (relationshipId: string) => Promise<unknown>;
+  pauseRelationship: (
+    relationshipId: string,
+    body?: { reason?: string },
+  ) => Promise<unknown>;
   resumeRelationship: (relationshipId: string) => Promise<unknown>;
   requestReactivation: (
     relationshipId: string,
