@@ -766,7 +766,7 @@ describe("ClientProgressPage workouts from logs (frame 160e, D-W8-7)", () => {
     ]);
 
     // Workouts per week: totals for the range and this week, one bar group per week.
-    expect(within(panel).getByText("4 of 11 in 12 weeks · 1 of 3 this week")).toBeTruthy();
+    expect(within(panel).getByText("4 of 11 in 12 weeks · 1 of 3 in the full week")).toBeTruthy();
     const bars = within(panel).getByRole("img", { name: /Workouts completed per week/ });
     expect(
       [...bars.querySelectorAll("title")].map((node) => node.textContent),
@@ -785,7 +785,7 @@ describe("ClientProgressPage workouts from logs (frame 160e, D-W8-7)", () => {
     // Range All reuses the all-time model.
     fireEvent.click(screen.getByRole("radio", { name: "All" }));
     await within(panel).findByText("First logged · Wed 2 Sep");
-    expect(within(panel).getByText("4 of 11 since start · 1 of 3 this week")).toBeTruthy();
+    expect(within(panel).getByText("4 of 11 since start · 1 of 3 in the full week")).toBeTruthy();
   });
 });
 

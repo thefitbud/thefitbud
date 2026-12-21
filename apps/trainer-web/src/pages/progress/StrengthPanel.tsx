@@ -229,6 +229,47 @@ export function WeeklyBars({
   );
 }
 
+const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/**
+ * The current week so far, set beside recent weeks over the same Monday-to-today days, so
+ * a part-done week is not read against whole ones. The full current week is labelled
+ * separately in the header above.
+ */
+export function SameDays({
+  weeks,
+  elapsedDays,
+  today,
+}: {
+  weeks: StrengthWeekCount[];
+  elapsedDays: number;
+  today: string;
+}) {
+  const thisWeek = weekStartOf(today);
+  const recent = weeks.filter((week) => week.sameDays).slice(-4).reverse();
+  if (recent.length < 2) return null;
+  const span = elapsedDays === 1 ? WEEKDAYS[0]! : `${WEEKDAYS[0]}–${WEEKDAYS[elapsedDays - 1]}`;
+  return (
+    <div className="pg-same-days">
+      <p className="pg-same-days-title">Same days of each week · {span}</p>
+      <ul>
+        {recent.map((week) => (
+          <li key={week.weekStart}>
+            <span>
+              {week.weekStart === thisWeek
+                ? "This week so far"
+                : `Week of ${formatCivilDate(week.weekStart, { includeWeekday: false })}`}
+            </span>
+            <span>
+              {week.sameDays!.count} of {week.sameDays!.planned}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** Frame 160e: exercise progress from logged sets, and workouts completed per week. */
 export function StrengthPanel({ model, range, today, exerciseId, onExercise }: Props) {
   const [mode, setMode] = useState<Mode>("top");
@@ -385,9 +426,12 @@ export function StrengthPanel({ model, range, today, exerciseId, onExercise }: P
         <h3>Workouts completed per week</h3>
         <p className="pg-weeks-total">
           {done} of {planned} {rangeWords(range)}
-          {current ? ` · ${current.count} of ${current.planned} this week` : ""}
+          {current ? ` · ${current.count} of ${current.planned} in the full week` : ""}
         </p>
       </div>
+      {current && model.elapsedDays ? (
+        <SameDays weeks={weeks} elapsedDays={model.elapsedDays} today={today} />
+      ) : null}
       {weeks.length ? (
         <WeeklyBars weeks={weeks} today={today} />
       ) : (

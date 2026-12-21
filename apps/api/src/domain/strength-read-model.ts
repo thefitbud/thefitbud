@@ -350,6 +350,15 @@ export function buildStrengthReadModel(
     exerciseEnd === localToday ? addDaysToLocalDate(weekStartOf(localToday), 6) : exerciseEnd;
   const finishedPerWeek = new Map<string, number>();
   const plannedPerWeek = new Map<string, number>();
+  // The first `elapsedDays` days of every week, for the same-point comparison.
+  const thisWeekStart = weekStartOf(localToday);
+  let elapsedDays = 1;
+  while (addDaysToLocalDate(thisWeekStart, elapsedDays) <= localToday) elapsedDays += 1;
+  const withinElapsed = (localDate: string) =>
+    localDate <=
+    addDaysToLocalDate(weekStartOf(localDate), elapsedDays - 1);
+  const finishedSame = new Map<string, number>();
+  const plannedSame = new Map<string, number>();
   const plannedToDate: StrengthAssignmentRow[] = [];
   for (const row of raw.assignments) {
     if (window.from && row.localDate < window.from) continue;
@@ -357,10 +366,16 @@ export function buildStrengthReadModel(
     const week = weekStartOf(row.localDate);
     if (finished && inWindow(row.localDate)) {
       finishedPerWeek.set(week, (finishedPerWeek.get(week) ?? 0) + 1);
+      if (withinElapsed(row.localDate)) {
+        finishedSame.set(week, (finishedSame.get(week) ?? 0) + 1);
+      }
     }
     if (!finished && row.scheduleStatus !== "scheduled") continue;
     if (row.localDate <= plannedEnd) {
       plannedPerWeek.set(week, (plannedPerWeek.get(week) ?? 0) + 1);
+      if (withinElapsed(row.localDate)) {
+        plannedSame.set(week, (plannedSame.get(week) ?? 0) + 1);
+      }
     }
     if (row.localDate <= exerciseEnd) plannedToDate.push(row);
   }
@@ -434,6 +449,10 @@ export function buildStrengthReadModel(
         weekStart: week,
         count: finishedPerWeek.get(week) ?? 0,
         planned: plannedPerWeek.get(week) ?? 0,
+        sameDays: {
+          count: finishedSame.get(week) ?? 0,
+          planned: plannedSame.get(week) ?? 0,
+        },
       });
     }
   }
@@ -442,6 +461,7 @@ export function buildStrengthReadModel(
   return {
     exercises,
     workoutsPerWeek,
+    elapsedDays,
     notCharted: {
       sets: uncharted.length,
       items: uncharted.slice(0, STRENGTH_UNCHARTED_LIST_MAX),
