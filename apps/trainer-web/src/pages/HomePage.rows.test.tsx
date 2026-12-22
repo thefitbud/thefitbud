@@ -204,7 +204,7 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     expect(within(card).getByText(/Squat, set 2: logged 4 × 55 kg \(planned 5 × 60kg\)/)).toBeTruthy();
   });
 
-  it("links Recent changes to the full Activity list, and hides the card when Home updates is off", async () => {
+  it("links Recent changes to the clients with updates, and hides the card when Home updates is off", async () => {
     const events = {
       events: [
         {
@@ -220,7 +220,8 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     api.getActivityFeed.mockResolvedValue(events);
     await renderHome();
     const link = (await screen.findByTestId("home-view-all-changes")) as HTMLAnchorElement;
-    expect(link.getAttribute("href")).toBe("/activity");
+    // Home has no cross-client Activity page; View all opens the roster's Updates filter.
+    expect(link.getAttribute("href")).toBe("/clients?updates=1");
     cleanup();
 
     localStorage.setItem("fitbud.trainer.home-updates.anonymous", "off");

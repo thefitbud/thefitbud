@@ -32,3 +32,8 @@ Decisions taken during the work (not yet confirmed by Firoz): "changed duration"
 planned duration in the plan model); mobile gets a Paused chip only (no Upcoming tab, no
 pause control); pause keeps the client active, with only reminders and automatic exception
 checks off.
+
+Review follow-ups (not blocking): while a client is paused, their already-open exceptions are
+also hidden from Home attention (nothing is resolved; they return on resume). Home "View all"
+opens the Clients list on the Updates filter, because there is no cross-client Activity page.
+The default mobile Activity feed now also lists changed-set events.

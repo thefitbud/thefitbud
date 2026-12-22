@@ -1623,7 +1623,11 @@ export function HomePage() {
                 ))}
               </div>
               <div className="home-foot" style={{ padding: "10px 16px" }}>
-                <Link to="/activity" data-testid="home-view-all-changes">
+                <Link
+                  to="/clients?updates=1"
+                  data-testid="home-view-all-changes"
+                  aria-label="View all clients with updates"
+                >
                   View all
                 </Link>
               </div>
