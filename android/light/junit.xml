@@ -1,0 +1,100 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="18" failures="5" time="2165.996" timestamp="2026-12-22T14:01:03">
+    <testcase id="F13 Notifications inbox and its taps (Z12-47)" name="F13 Notifications inbox and its taps (Z12-47)" classname="F13 Notifications inbox and its taps (Z12-47)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F13-notifications-deep-links.yaml" time="185.317" timestamp="2026-12-22T14:01:03" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-47"/>
+      </properties>
+    </testcase>
+    <testcase id="F15 More, reminders, account, help, profile, password, sign out (Z12-49)" name="F15 More, reminders, account, help, profile, password, sign out (Z12-49)" classname="F15 More, reminders, account, help, profile, password, sign out (Z12-49)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F15-settings-account.yaml" time="157.396" timestamp="2026-12-22T14:04:09" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-49"/>
+      </properties>
+    </testcase>
+    <testcase id="F16 Ended coaching and the coach's restart request (Z12-49)" name="F16 Ended coaching and the coach's restart request (Z12-49)" classname="F16 Ended coaching and the coach's restart request (Z12-49)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F16-expiry-errors-ended.yaml" time="117.894" timestamp="2026-12-22T14:06:46" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-49"/>
+      </properties>
+    </testcase>
+    <testcase id="F17 Role select, switch to coach view and Back (Z12-49)" name="F17 Role select, switch to coach view and Back (Z12-49)" classname="F17 Role select, switch to coach view and Back (Z12-49)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F17-role-switch.yaml" time="97.642" timestamp="2026-12-22T14:08:44" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, dual, z12-49"/>
+      </properties>
+    </testcase>
+    <testcase id="F20 Trainer nudges a client as a FitBud push (Z12-50)" name="F20 Trainer nudges a client as a FitBud push (Z12-50)" classname="F20 Trainer nudges a client as a FitBud push (Z12-50)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F20-triage-nudge.yaml" time="192.69" timestamp="2026-12-22T14:10:21" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z12-50"/>
+      </properties>
+    </testcase>
+    <testcase id="F21 Trainer marks reviewed, resolves and adds a note (Z12-51)" name="F21 Trainer marks reviewed, resolves and adds a note (Z12-51)" classname="F21 Trainer marks reviewed, resolves and adds a note (Z12-51)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F21-review-resolve-notes.yaml" time="179.547" timestamp="2026-12-22T14:13:34" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z12-51"/>
+      </properties>
+    </testcase>
+    <testcase id="F22 Coach replies to a question (Z12-53)" name="F22 Coach replies to a question (Z12-53)" classname="F22 Coach replies to a question (Z12-53)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F22-reply-question.yaml" time="85.4" timestamp="2026-12-22T14:16:34" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainer, z12-53"/>
+      </properties>
+      <failure>Assertion is false: "Answered|Undo|Needs you" is visible</failure>
+    </testcase>
+    <testcase id="F23 Coach reviews a check-in (Z12-53)" name="F23 Coach reviews a check-in (Z12-53)" classname="F23 Coach reviews a check-in (Z12-53)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F23-review-checkin.yaml" time="116.252" timestamp="2026-12-22T14:17:59" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z12-53"/>
+      </properties>
+    </testcase>
+    <testcase id="F24 Coach reviews a session and a diet day (Z12-53)" name="F24 Coach reviews a session and a diet day (Z12-53)" classname="F24 Coach reviews a session and a diet day (Z12-53)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F24-session-diet-review.yaml" time="91.688" timestamp="2026-12-22T14:19:55" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z12-53"/>
+      </properties>
+    </testcase>
+    <testcase id="F25 Clients, activity and client detail (Z12-53)" name="F25 Clients, activity and client detail (Z12-53)" classname="F25 Clients, activity and client detail (Z12-53)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F25-clients-activity.yaml" time="140.208" timestamp="2026-12-22T14:21:27" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainer, z12-53"/>
+      </properties>
+      <failure>Assertion is false: id: attention-screen is visible</failure>
+    </testcase>
+    <testcase id="F26 Ended client and reactivation (Z12-53)" name="F26 Ended client and reactivation (Z12-53)" classname="F26 Ended client and reactivation (Z12-53)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F26-ended-reactivation.yaml" time="101.578" timestamp="2026-12-22T14:23:47" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z12-53"/>
+      </properties>
+    </testcase>
+    <testcase id="F27 Offline, loading, errors (Z12-53)" name="F27 Offline, loading, errors (Z12-53)" classname="F27 Offline, loading, errors (Z12-53)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F27-offline-loading-errors.yaml" time="92.24" timestamp="2026-12-22T14:25:29" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z12-53"/>
+      </properties>
+    </testcase>
+    <testcase id="F28 Settings, in-person meal log, sign out (Z12-52 meal steps)" name="F28 Settings, in-person meal log, sign out (Z12-52 meal steps)" classname="F28 Settings, in-person meal log, sign out (Z12-52 meal steps)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F28-settings-inperson-signout.yaml" time="90.869" timestamp="2026-12-22T14:27:01" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainer, z12-52"/>
+      </properties>
+      <failure>Assertion is false: "Log meal|Outcome|Modified|Something different" is visible</failure>
+    </testcase>
+    <testcase id="F29 Future days are view only (Z12-39)" name="F29 Future days are view only (Z12-39)" classname="F29 Future days are view only (Z12-39)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F29-future-days.yaml" time="142.948" timestamp="2026-12-22T14:28:32" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-39"/>
+      </properties>
+    </testcase>
+    <testcase id="F30 Trainer back on both platforms (Z14-18)" name="F30 Trainer back on both platforms (Z14-18)" classname="F30 Trainer back on both platforms (Z14-18)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F30-trainer-back.yaml" time="87.717" timestamp="2026-12-22T14:30:55" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainer, z14-18"/>
+      </properties>
+      <failure>Assertion is false: id: client-add-note is visible</failure>
+    </testcase>
+    <testcase id="F31 Trainee back on both platforms (Z14-25)" name="F31 Trainee back on both platforms (Z14-25)" classname="F31 Trainee back on both platforms (Z14-25)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F31-trainee-back.yaml" time="48.159" timestamp="2026-12-22T14:32:23" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z14-25"/>
+      </properties>
+      <failure>Assertion is false: "Email field holds [you@example.com or 9876543210], expected aarav.ontrack@demo.fitbud.test" is visible</failure>
+    </testcase>
+    <testcase id="F32 A client's name opens their profile (Z14-33)" name="F32 A client's name opens their profile (Z14-33)" classname="F32 A client's name opens their profile (Z14-33)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F32-client-profile-from-name.yaml" time="86.107" timestamp="2026-12-22T14:33:11" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainer, z14-33"/>
+      </properties>
+    </testcase>
+    <testcase id="F33 Workout note (type a note on the summary, save it, see it)" name="F33 Workout note (type a note on the summary, save it, see it)" classname="F33 Workout note (type a note on the summary, save it, see it)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F33-workout-note.yaml" time="152.224" timestamp="2026-12-22T14:34:37" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z14-42"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>
