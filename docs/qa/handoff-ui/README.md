@@ -19,3 +19,16 @@ Known, not from this work: the Templates page scrolls sideways at 390 px; the
 "Clear reps" button in the plan editor sits oddly under the Reps field.
 Not captured: a client who already has a draft in the template dialog (covered by a unit
 test), and the real phone apps (iOS 393×852, Android 412×915).
+
+## Decisions (Firoz, 22 Dec 2026)
+
+- **Exceptions model:** keep as is. Severity, acknowledgement and the Open/Later/Reviewed
+  queues stay; "only the trainer resolves an exception" still holds. Revisit after the beta.
+- **Meal alternatives in the plan editor:** not built. Trainers swap meals by editing them.
+- **Coaching defaults:** stay browser-only (per trainer, like Units). Moving them to the
+  server is a later change that needs a migration and mobile support.
+
+Decisions taken during the work (not yet confirmed by Firoz): "changed duration" skipped (no
+planned duration in the plan model); mobile gets a Paused chip only (no Upcoming tab, no
+pause control); pause keeps the client active, with only reminders and automatic exception
+checks off.
