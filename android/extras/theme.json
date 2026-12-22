@@ -1,0 +1,282 @@
+{
+  "result": "mean screenshot luminance: light 0.904 (54), dark — (0)",
+  "light": 0.904,
+  "dark": null,
+  "count": {
+    "light": 54,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-01a-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "TM-04b-light-android.png",
+      "theme": "light",
+      "luma": 0.665
+    },
+    {
+      "file": "TR-06a-light-android.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "TR-06h-light-android.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "TR-07a-light-android.png",
+      "theme": "light",
+      "luma": 0.935
+    },
+    {
+      "file": "TR-10b-light-android.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "TR-10c-light-android.png",
+      "theme": "light",
+      "luma": 0.917
+    },
+    {
+      "file": "W-01a-light-android.png",
+      "theme": "light",
+      "luma": 0.917
+    },
+    {
+      "file": "W-01b-light-android.png",
+      "theme": "light",
+      "luma": 0.917
+    },
+    {
+      "file": "W-01c-light-android.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "W-17a-light-android.png",
+      "theme": "light",
+      "luma": 0.902
+    },
+    {
+      "file": "W-17b-light-android.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "BP1-delete-account-light-android.png",
+      "theme": "light",
+      "luma": 0.916
+    },
+    {
+      "file": "BP1-reactivate-account-light-android.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "launch-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "launch-trainer-attention-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "primitives-1-type-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    },
+    {
+      "file": "primitives-2-buttons-light-android.png",
+      "theme": "light",
+      "luma": 0.854
+    },
+    {
+      "file": "primitives-3-chips-light-android.png",
+      "theme": "light",
+      "luma": 0.938
+    },
+    {
+      "file": "primitives-4-cards-light-android.png",
+      "theme": "light",
+      "luma": 0.938
+    },
+    {
+      "file": "primitives-5-inputs-toast-tabbar-light-android.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "primitives-6-sheet-light-android.png",
+      "theme": "light",
+      "luma": 0.717
+    },
+    {
+      "file": "primitives-before-flip-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    },
+    {
+      "file": "rahul-attention-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "rahul-clients-light-android.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "step-007-assertCondition-_A-Z_2___PRIYA_CLIENT-light-android.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-007-scrollUntilVisible-Sign_out-light-android.png",
+      "theme": "light",
+      "luma": 0.947
+    },
+    {
+      "file": "step-011-assertCondition-_You_re_offlineCouldn_t-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-039-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-040-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-040-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-041-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.801
+    },
+    {
+      "file": "step-041-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-042-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "step-043-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.806
+    },
+    {
+      "file": "step-061-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-064-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-069-assertCondition-__Clients-light-android.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-072-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "step-075-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-076-assertCondition-Workout_done-light-android.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "step-076-scrollUntilVisible-workout-day-cta-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-081-tapOnElement-Open-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    },
+    {
+      "file": "step-093-tapOnElement-Open-light-android.png",
+      "theme": "light",
+      "luma": 0.857
+    },
+    {
+      "file": "z12-29-archived-notice-light-android.png",
+      "theme": "light",
+      "luma": 0.912
+    },
+    {
+      "file": "z12-29-delete-proof-light-android.png",
+      "theme": "light",
+      "luma": 0.922
+    },
+    {
+      "file": "z12-29-privacy-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "z12-29-reactivated-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "z12-38-after-swipe-light-android.png",
+      "theme": "light",
+      "luma": 0.805
+    },
+    {
+      "file": "z12-40-diet-tomorrow-light-android.png",
+      "theme": "light",
+      "luma": 0.939
+    },
+    {
+      "file": "z12-40-today-plus-7-light-android.png",
+      "theme": "light",
+      "luma": 0.944
+    },
+    {
+      "file": "z12-40-today-yesterday-light-android.png",
+      "theme": "light",
+      "luma": 0.796
+    },
+    {
+      "file": "z12-40-workout-day-light-android.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "z12-44-finished-day-light-android.png",
+      "theme": "light",
+      "luma": 0.948
+    }
+  ],
+  "w03DarkTooBright": []
+}

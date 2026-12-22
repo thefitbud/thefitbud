@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="101.972" timestamp="2026-12-22T14:27:45">
+    <testcase id="Z12-44 Workout tab v3 (done day, summary, future, rest, relaunch)" name="Z12-44 Workout tab v3 (done day, summary, future, rest, relaunch)" classname="Z12-44 Workout tab v3 (done day, summary, future, rest, relaunch)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-44/1-workout-tab.yaml" time="101.91" timestamp="2026-12-22T14:27:45" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-44"/>
+      </properties>
+      <failure>Assertion is false: "Workout done" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

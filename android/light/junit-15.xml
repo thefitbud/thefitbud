@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="155.056" timestamp="2026-12-22T14:24:58">
+    <testcase id="Z12-40 Moving between days (swipe, cached days, header)" name="Z12-40 Moving between days (swipe, cached days, header)" classname="Z12-40 Moving between days (swipe, cached days, header)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-40/1-day-moves.yaml" time="154.956" timestamp="2026-12-22T14:24:58" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-40"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>
