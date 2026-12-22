@@ -1,0 +1,182 @@
+{
+  "result": "mean screenshot luminance: light 0.895 (34), dark — (0)",
+  "light": 0.895,
+  "dark": null,
+  "count": {
+    "light": 34,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-01a-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "TM-04b-light-ios.png",
+      "theme": "light",
+      "luma": 0.696
+    },
+    {
+      "file": "BP1-delete-account-light-ios.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "BP1-reactivate-account-light-ios.png",
+      "theme": "light",
+      "luma": 0.896
+    },
+    {
+      "file": "launch-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "launch-trainer-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "primitives-1-type-light-ios.png",
+      "theme": "light",
+      "luma": 0.853
+    },
+    {
+      "file": "primitives-2-buttons-light-ios.png",
+      "theme": "light",
+      "luma": 0.893
+    },
+    {
+      "file": "primitives-3-chips-light-ios.png",
+      "theme": "light",
+      "luma": 0.894
+    },
+    {
+      "file": "primitives-4-cards-light-ios.png",
+      "theme": "light",
+      "luma": 0.945
+    },
+    {
+      "file": "primitives-5-inputs-toast-tabbar-light-ios.png",
+      "theme": "light",
+      "luma": 0.895
+    },
+    {
+      "file": "primitives-6-sheet-light-ios.png",
+      "theme": "light",
+      "luma": 0.701
+    },
+    {
+      "file": "rahul-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "rahul-clients-light-ios.png",
+      "theme": "light",
+      "luma": 0.945
+    },
+    {
+      "file": "step-004-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-006-tapOnElement-Clients-light-ios.png",
+      "theme": "light",
+      "luma": 0.941
+    },
+    {
+      "file": "step-007-scrollUntilVisible-Sign_out-light-ios.png",
+      "theme": "light",
+      "luma": 0.939
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-033-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.792
+    },
+    {
+      "file": "step-034-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-035-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.936
+    },
+    {
+      "file": "step-036-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-037-assertCondition-reviewed_your_check-in-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-055-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "step-058-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "step-062-assertCondition-__Clients-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "step-069-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "step-070-scrollUntilVisible-workout-day-cta-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "z12-29-archived-notice-light-ios.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "z12-29-delete-proof-light-ios.png",
+      "theme": "light",
+      "luma": 0.918
+    },
+    {
+      "file": "z12-29-privacy-light-ios.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "z12-29-reactivated-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    }
+  ],
+  "w03DarkTooBright": []
+}
