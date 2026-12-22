@@ -131,6 +131,7 @@ export function PlanBuilderPage() {
           versionNumber: version.versionNumber,
         }}
         tab={tab}
+        initialDayId={params.get("day")}
         onTabChange={(next) => setParams({ tab: next }, { replace: true })}
         save={save}
         readOnly={!editable || ended}

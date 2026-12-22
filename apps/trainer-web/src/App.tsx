@@ -99,6 +99,7 @@ const ProfileSettingsPage = page(() => import("./pages/settings/ProfileSettingsP
 const PrivacyDataPage = page(() => import("./pages/settings/PrivacyDataPage"), "PrivacyDataPage");
 const SettingsHelpPage = page(() => import("./pages/settings/SettingsHelpPage"), "SettingsHelpPage");
 const SettingsLayout = page(() => import("./pages/settings/SettingsLayout"), "SettingsLayout");
+const CoachingDefaultsPage = page(() => import("./pages/settings/CoachingDefaultsPage"), "CoachingDefaultsPage");
 const UnitsLanguagePage = page(() => import("./pages/settings/UnitsLanguagePage"), "UnitsLanguagePage");
 const SpecimensPage = page(() => import("./pages/SpecimensPage"), "SpecimensPage");
 const DesignSystemPage = page(() => import("./pages/DesignSystemPage"), "DesignSystemPage");
@@ -162,6 +163,7 @@ export function App() {
             <Route path="notifications" element={<NotificationSettingsPage />} />
             <Route path="business" element={<BusinessPackagesPage />} />
             <Route path="ended" element={<EndedClientsSettingsPage />} />
+            <Route path="defaults" element={<CoachingDefaultsPage />} />
             <Route path="units" element={<UnitsLanguagePage />} />
             <Route path="help" element={<SettingsHelpPage />} />
             <Route path="privacy" element={<PrivacyDataPage />} />

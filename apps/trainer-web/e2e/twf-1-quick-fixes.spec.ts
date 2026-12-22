@@ -69,7 +69,7 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await expect(page.getByText("Loading")).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     await shot(page, "client-header");
-    await page.goto(`/clients/${ROHAN}/activity`);
+    await page.goto(`/clients/${ROHAN}/activity?type=meal`);
     await expect(page.getByTestId("activity-row").first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Remind" }).first()).toBeVisible();
   });
@@ -128,7 +128,7 @@ test.describe("TWF-1 trainer web quick fixes", () => {
   });
 
   test("item 8: three rapid Remind taps never show an error page; limit shows inline copy", async ({ page }) => {
-    await page.goto(`/clients/${ROHAN}/activity`);
+    await page.goto(`/clients/${ROHAN}/activity?type=meal`);
     const rows = page.getByTestId("activity-row");
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });
     const remindable = () =>

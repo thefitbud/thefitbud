@@ -31,6 +31,7 @@ export {
   removeWorkoutDay,
   sortedByOrder,
   sortedMealsByTime,
+  swapExerciseFromLibrary,
   updateExercise,
   updateFoodItem,
   updateMeal,

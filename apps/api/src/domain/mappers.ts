@@ -187,6 +187,7 @@ export function mapRelationship(
     invitationId: row.invitationId,
     startedAt: row.startedAt,
     endedAt: row.endedAt,
+    pausedAt: row.pausedAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     trainerDisplayName: extras?.trainerDisplayName ?? null,
@@ -417,7 +418,7 @@ export function mapPlanTemplateSummary(
   };
 }
 
-function parseLabelList(value: string | null | undefined): string[] {
+export function parseLabelList(value: string | null | undefined): string[] {
   if (!value) return [];
   try {
     const parsed = JSON.parse(value) as unknown;

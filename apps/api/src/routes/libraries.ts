@@ -3,13 +3,14 @@ import {
   cursorParameter,
   limitParameter,
 } from "../openapi/document";
-import { and, asc, eq, gt, inArray, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
   createExerciseLibraryItemRequestSchema,
   createFoodLibraryItemRequestSchema,
   exerciseDifficultySchema,
+  exerciseLibraryAlternativesResponseSchema,
   exerciseLibraryDetailResponseSchema,
   type ExerciseLibraryRelated,
   exerciseLibraryItemSchema,
@@ -36,6 +37,7 @@ import { resolveLibraryId } from "../domain/library-redirects.js";
 import {
   mapExerciseLibraryItem,
   mapFoodLibraryItem,
+  parseLabelList,
 } from "../domain/mappers";
 import { buildFtsPrefixQuery, foodFtsMatchClause } from "../domain/library-search.js";
 import {
@@ -531,6 +533,89 @@ libraryRoutes.get(
           harder: group(["progression"]),
           swapFor: group(["alternative", "home_alternative", "gym_alternative"]),
         },
+      }),
+    );
+  },
+);
+
+libraryRoutes.get(
+  "/exercises/:itemId/alternatives",
+  operation({
+    tag: "Libraries",
+    summary: "Libraries operation for GET /libraries/exercises/:itemId/alternatives.",
+    description:
+      "Active global and own exercises that train the same movement pattern as this one, with the same equipment first, then by name, each with its equipment. Empty when the exercise has no movement pattern.",
+    roles: ["trainer"],
+    response: exerciseLibraryAlternativesResponseSchema,
+  }),
+  optionalAuthMiddleware,
+  requireAuthMiddleware,
+  requireRole("trainer"),
+  async (c) => {
+    const actor = c.get("actor");
+    if (!actor) {
+      return fail(c, 401, "UNAUTHENTICATED", "Authentication required.");
+    }
+    const itemId = c.req.param("itemId");
+    const db = createDb(c.env.DB);
+    const visible = and(
+      eq(exerciseLibraryItems.status, "active"),
+      or(
+        eq(exerciseLibraryItems.ownership, "global"),
+        and(
+          eq(exerciseLibraryItems.ownership, "trainer"),
+          eq(exerciseLibraryItems.trainerUserId, actor.userId),
+        ),
+      ),
+    );
+    const [row] = await db
+      .select()
+      .from(exerciseLibraryItems)
+      .where(and(eq(exerciseLibraryItems.id, itemId), visible))
+      .limit(1);
+    if (!row) {
+      return fail(
+        c,
+        404,
+        "EXERCISE_LIBRARY_ITEM_NOT_FOUND",
+        "Exercise library item not found.",
+      );
+    }
+    if (!row.movementPatternCode) {
+      return ok(c, exerciseLibraryAlternativesResponseSchema.parse({ items: [] }));
+    }
+    const rows = await db
+      .select()
+      .from(exerciseLibraryItems)
+      .where(
+        and(
+          eq(exerciseLibraryItems.movementPatternCode, row.movementPatternCode),
+          ne(exerciseLibraryItems.id, row.id),
+          visible,
+        ),
+      )
+      .orderBy(exerciseLibraryItems.name, exerciseLibraryItems.id)
+      .limit(200);
+    // Same equipment first (a swap that needs no new kit), then by name.
+    const own = new Set(parseLabelList(row.equipmentJson));
+    const sameKit = (r: (typeof rows)[number]): number => {
+      const kit = parseLabelList(r.equipmentJson);
+      return kit.length === own.size && kit.every((k) => own.has(k)) ? 0 : 1;
+    };
+    const chosen = rows
+      .map((r, index) => ({ r, index, rank: sameKit(r) }))
+      .sort((a, b) => a.rank - b.rank || a.index - b.index)
+      .slice(0, 30)
+      .map(({ r }) => r);
+    const media = await mediaByExerciseId(
+      db,
+      c.env,
+      chosen.map((r) => r.id),
+    );
+    return ok(
+      c,
+      exerciseLibraryAlternativesResponseSchema.parse({
+        items: chosen.map((r) => exerciseWithMedia(r, media.get(r.id))),
       }),
     );
   },

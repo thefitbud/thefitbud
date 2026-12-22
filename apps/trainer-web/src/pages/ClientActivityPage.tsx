@@ -12,6 +12,7 @@ import type {
   WorkspaceActivityType,
 } from "@fitbud/contracts";
 import { formatClockTime, formatHhMmTime, labelFor } from "@fitbud/core";
+import { ActivityTypeSegment } from "../components/activity/ActivityTypeSegment";
 import { ActivityDayGroup } from "../components/activity/ActivityDayGroup";
 import { ActivityDrawer } from "../components/activity/ActivityDrawer";
 import { ChipMenu } from "../components/activity/ChipMenu";
@@ -33,13 +34,14 @@ import {
   resolveDateRange,
   todayInTimezone,
 } from "../components/activity/activityUtils";
-import { ClipboardCheck, Dumbbell, UtensilsCrossed, CalendarDays } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import { Button } from "../components/ui";
 import { EmptyState, ErrorState, LoadingBlock } from "../components/StatePanels";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
 import { useAuth } from "../auth/AuthProvider";
+import { ClientActivityChanges } from "./ClientActivityChanges";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import "../components/activity/activity.css";
 
@@ -126,7 +128,7 @@ export function remindLimitMessage(displayName: string | null | undefined): stri
   return `You've already reminded ${first} today. You can remind again tomorrow.`;
 }
 
-export function ClientActivityPage() {
+function ClientActivityLog() {
   const { relationshipId = "" } = useParams();
   const { me } = useAuth();
   const trainerTimezone =
@@ -556,30 +558,10 @@ export function ClientActivityPage() {
       <h1 className="sr-only">Activity</h1>
 
       <div className="activity-toolbar" role="group" aria-label="Activity filters">
-        <div
-          className="ui-seg activity-type-segment"
-          role="group"
-          aria-label="Activity type"
-        >
-          {(
-            [
-              ["workout", "Workouts", Dumbbell],
-              ["meal", "Meals", UtensilsCrossed],
-              ["checkin", "Check-ins", ClipboardCheck],
-            ] as const
-          ).map(([type, label, TypeIcon]) => (
-            <button
-              key={type}
-              type="button"
-              className={activityType === type ? "is-on" : undefined}
-              aria-pressed={activityType === type}
-              onClick={() => patchParams({ type, state: null, item: null })}
-            >
-              <TypeIcon className="ui-i" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </div>
+        <ActivityTypeSegment
+          value={activityType}
+          onChange={(type) => patchParams({ type, state: null, item: null })}
+        />
 
         <div className="activity-toolbar-end">
           <ChipMenu
@@ -735,5 +717,33 @@ export function ClientActivityPage() {
 
       {workspaceLoading ? null : null}
     </div>
+  );
+}
+
+/**
+ * Activity opens on Changes (what the client did differently). The full log of
+ * every workout, meal and check-in is the other three views. A deep link that
+ * names a log (`type`) or an entry or day in it (`entry`, `date`) opens the log. `item` alone
+ * is the open panel of the current view, so it does not choose one.
+ */
+export function ClientActivityPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const type = searchParams.get("type");
+  const inLog =
+    type === "workout" ||
+    type === "meal" ||
+    type === "checkin" ||
+    (type === null && (searchParams.has("entry") || searchParams.has("date")));
+  if (inLog) return <ClientActivityLog />;
+  return (
+    <ClientActivityChanges
+      onViewChange={(next) => {
+        const params = new URLSearchParams(searchParams);
+        params.delete("item");
+        if (next === "changes") params.delete("type");
+        else params.set("type", next);
+        setSearchParams(params);
+      }}
+    />
   );
 }

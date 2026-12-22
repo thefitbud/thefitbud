@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 const ROHAN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -183,6 +183,56 @@ describe("HomePage rows and count cards (Z7-2)", () => {
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+  });
+
+  it("lists recent changes only: the feed is asked for changes, and the card is Recent changes", async () => {
+    api.getActivityFeed.mockResolvedValue({
+      events: [
+        {
+          id: "set:1",
+          type: "workout_set_changed",
+          relationshipId: ROHAN,
+          traineeDisplayName: "Rohan Mehta",
+          summary: "Squat, set 2: logged 4 × 55 kg (planned 5 × 60kg)",
+          occurredAt: "2026-10-21T03:42:00.000Z",
+        },
+      ],
+    });
+    await renderHome();
+    expect(api.getActivityFeed).toHaveBeenCalledWith({ limit: 8, changes: true });
+    const card = (await screen.findByRole("heading", { name: "Recent changes" })).closest("section")!;
+    expect(within(card).getByText(/Squat, set 2: logged 4 × 55 kg \(planned 5 × 60kg\)/)).toBeTruthy();
+  });
+
+  it("links Recent changes to the clients with updates, and hides the card when Home updates is off", async () => {
+    const events = {
+      events: [
+        {
+          id: "set:1",
+          type: "workout_set_changed",
+          relationshipId: ROHAN,
+          traineeDisplayName: "Rohan Mehta",
+          summary: "Squat, set 2: logged 4 × 55 kg (planned 5 × 60kg)",
+          occurredAt: "2026-10-21T03:42:00.000Z",
+        },
+      ],
+    };
+    api.getActivityFeed.mockResolvedValue(events);
+    await renderHome();
+    const link = (await screen.findByTestId("home-view-all-changes")) as HTMLAnchorElement;
+    // Home has no cross-client Activity page; View all opens the roster's Updates filter.
+    expect(link.getAttribute("href")).toBe("/clients?updates=1");
+    cleanup();
+
+    localStorage.setItem("fitbud.trainer.home-updates.anonymous", "off");
+    try {
+      await renderHome();
+      await waitFor(() => expect(api.getActivityFeed).toHaveBeenCalled());
+      expect(screen.queryByRole("heading", { name: "Recent changes" })).toBeNull();
+      expect(screen.queryByTestId("home-view-all-changes")).toBeNull();
+    } finally {
+      localStorage.removeItem("fitbud.trainer.home-updates.anonymous");
+    }
   });
 
   it("opens the client panel from a Needs attention row click or Enter, and Review stays the drawer", async () => {

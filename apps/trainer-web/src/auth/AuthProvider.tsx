@@ -396,4 +396,9 @@ export function useAuth(): AuthContextValue {
   return context;
 }
 
+/** For pages that can run without a signed-in trainer (tests, previews). */
+export function useOptionalAuth(): AuthContextValue | null {
+  return useContext(AuthContext);
+}
+
 export { AuthFlowError, ArchivedAccountError };

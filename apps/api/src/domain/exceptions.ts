@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import {
   ADHERENCE_WINDOW_DAYS,
@@ -857,6 +857,8 @@ export async function listAttentionExceptionsForTrainer(
       and(
         eq(coachingRelationships.trainerUserId, trainerUserId),
         eq(coachingRelationships.status, "active"),
+        // A paused client is not checked for new exceptions.
+        isNull(coachingRelationships.pausedAt),
       ),
     );
   const relationships = relationshipRows.map((row) => row.relationship);

@@ -19,12 +19,19 @@ import {
 } from "../components/StatePanels";
 import { apiClient } from "../lib/api";
 
-type InboxTab = "to-review" | "due" | "overdue" | "reviewed";
+type InboxTab = "to-review" | "due" | "overdue" | "upcoming" | "reviewed";
 
 const PAGE_SIZE = 12;
 
 function tabFromParam(raw: string | null): InboxTab {
-  if (raw === "due" || raw === "overdue" || raw === "reviewed") return raw;
+  if (
+    raw === "due" ||
+    raw === "overdue" ||
+    raw === "upcoming" ||
+    raw === "reviewed"
+  ) {
+    return raw;
+  }
   if (raw === "submitted" || raw === "to-review") return "to-review";
   return "to-review";
 }
@@ -138,6 +145,31 @@ export function CheckinsPage() {
         );
       }
 
+      if (tab === "upcoming") {
+        // One segment read, soonest first, until the last page. The other tabs
+        // keep their counts, so the unsegmented read stays and these rows join it.
+        const upcoming: TrainerCheckinInboxItem[] = [];
+        let cursor: string | undefined;
+        for (let pages = 0; pages < 10; pages += 1) {
+          const page = await apiClient.listTrainerCheckinInbox({
+            segment: "upcoming",
+            limit: 50,
+            cursor,
+          });
+          upcoming.push(...page.items);
+          if (!page.nextCursor) break;
+          cursor = page.nextCursor;
+        }
+        const seen = new Set(inboxItems.map((item) => item.checkin.id));
+        inboxItems = [
+          ...inboxItems,
+          ...upcoming.filter(
+            (item) =>
+              item.checkin.status === "scheduled" && !seen.has(item.checkin.id),
+          ),
+        ];
+      }
+
       let rows: Row[] = inboxItems.map((item) => ({
         ...item,
         traineeDisplayName:
@@ -177,6 +209,9 @@ export function CheckinsPage() {
     if (tab === "reviewed") {
       return items.filter((row) => row.checkin.status === "reviewed");
     }
+    if (tab === "upcoming") {
+      return items.filter((row) => row.checkin.status === "scheduled");
+    }
     const status = apiTabParam(tab);
     return items.filter((row) => row.checkin.status === status);
   }, [items, tab]);
@@ -191,6 +226,7 @@ export function CheckinsPage() {
       due: items.filter((row) => row.checkin.status === "due").length,
       overdue: items.filter((row) => row.checkin.status === "overdue").length,
       reviewed: items.filter((row) => row.checkin.status === "reviewed").length,
+      upcoming: items.filter((row) => row.checkin.status === "scheduled").length,
     };
   }, [items]);
 
@@ -288,6 +324,27 @@ export function CheckinsPage() {
         </>
       );
     }
+    if (row.checkin.status === "reviewed") {
+      // Earlier feedback stays readable.
+      return (
+        <Link
+          className="button-tinted"
+          to={`/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}?from=inbox`}
+        >
+          View
+        </Link>
+      );
+    }
+    if (row.checkin.status === "scheduled") {
+      return (
+        <Link
+          className="button-tinted"
+          to={`/clients/${row.coachingRelationshipId}/check-ins`}
+        >
+          Open
+        </Link>
+      );
+    }
     return <span className="muted">—</span>;
   }
 
@@ -310,6 +367,11 @@ export function CheckinsPage() {
           { id: "to-review", label: "To review", count: counts["to-review"] },
           { id: "due", label: "Due", count: counts.due },
           { id: "overdue", label: "Overdue", count: counts.overdue },
+          {
+            id: "upcoming",
+            label: "Upcoming",
+            ...(tab === "upcoming" ? { count: counts.upcoming } : {}),
+          },
           { id: "reviewed", label: "Reviewed", count: counts.reviewed },
         ]}
       />

@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   listClients: vi.fn(),
   getPlanTemplate: vi.fn(),
   listExerciseLibrary: vi.fn(),
+  listPlans: vi.fn(async () => ({ items: [], nextCursor: null })),
   me: vi.fn(),
 }));
 
@@ -33,6 +34,7 @@ vi.mock("../lib/api", () => ({
     listClients: api.listClients,
     getPlanTemplate: api.getPlanTemplate,
     listExerciseLibrary: api.listExerciseLibrary,
+    listPlans: api.listPlans,
     me: api.me,
   },
 }));

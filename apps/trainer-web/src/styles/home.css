@@ -400,6 +400,13 @@ a.home-tile:focus-visible {
   white-space: nowrap;
 }
 
+.home-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 8px;
+}
+
 .home-foot {
   display: flex;
   align-items: center;
@@ -1133,6 +1140,14 @@ a.home-tile:focus-visible {
    because clients.css is shared with the Clients roster. */
 .checkins-page > .ui-tabs {
   margin-bottom: 16px;
+  /* Five tabs are wider than a phone: the strip scrolls, the page does not. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.checkins-page > .ui-tabs button {
+  flex: none;
+  white-space: nowrap;
 }
 
 .checkins-page .inbox-notice {

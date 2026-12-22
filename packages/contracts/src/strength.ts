@@ -84,6 +84,17 @@ export const strengthWeekCountSchema = z.object({
    * in). The current week counts all its days; other weeks stop at the range end.
    */
   planned: z.number().int().nonnegative(),
+  /**
+   * The same two counts for only the first `StrengthReadModel.elapsedDays` days of this
+   * week (Monday on), so a part-done current week can be set beside earlier weeks at the
+   * same point. Absent when the read has no current week.
+   */
+  sameDays: z
+    .object({
+      count: z.number().int().nonnegative(),
+      planned: z.number().int().nonnegative(),
+    })
+    .optional(),
 });
 export type StrengthWeekCount = z.infer<typeof strengthWeekCountSchema>;
 
@@ -103,6 +114,11 @@ export const STRENGTH_UNCHARTED_LIST_MAX = 50;
 export const strengthReadModelSchema = z.object({
   exercises: z.array(strengthExerciseSchema),
   workoutsPerWeek: z.array(strengthWeekCountSchema),
+  /**
+   * Days of the current week that have started, Monday to today (1 to 7), trainee-local.
+   * `sameDays` on each week covers that many days.
+   */
+  elapsedDays: z.number().int().min(1).max(7).optional(),
   /** Logged sets with a load that could not be turned into kg (kind `text`). */
   notCharted: z.object({
     sets: z.number().int().nonnegative(),

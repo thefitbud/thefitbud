@@ -60,6 +60,7 @@ import {
   exceptionSchema,
   clientDirectoryListResponseSchema,
   exerciseLibraryItemSchema,
+  exerciseLibraryAlternativesResponseSchema,
   exerciseLibraryDetailResponseSchema,
   exerciseLibraryListResponseSchema,
   foodLibraryItemSchema,
@@ -231,6 +232,7 @@ import {
   type ClientDirectoryListResponse,
   type ExerciseDifficulty,
   type ExerciseLibraryItem,
+  type ExerciseLibraryAlternativesResponse,
   type ExerciseLibraryDetailResponse,
   type ExerciseLibraryListResponse,
   type FoodLibraryItem,
@@ -1107,6 +1109,9 @@ export class FitBudApiClient {
     adherenceState?: AdherenceState[];
     goal?: string[];
     renewal?: Array<"upcoming" | "due" | "expired">;
+    updates?: boolean;
+    paused?: boolean;
+    sort?: "name" | "checkin";
     cursor?: string;
     limit?: number;
   }): Promise<ClientDirectoryListResponse> {
@@ -1118,6 +1123,9 @@ export class FitBudApiClient {
     }
     for (const goal of query?.goal ?? []) params.append("goal", goal);
     for (const renewal of query?.renewal ?? []) params.append("renewal", renewal);
+    if (query?.updates) params.set("updates", "1");
+    if (query?.paused) params.set("paused", "1");
+    if (query?.sort) params.set("sort", query.sort);
     if (query?.cursor) params.set("cursor", query.cursor);
     if (query?.limit !== undefined) params.set("limit", String(query.limit));
     const suffix = queryString(params);
@@ -1176,6 +1184,17 @@ export class FitBudApiClient {
       "GET",
       `/libraries/exercises/${encodeURIComponent(itemId)}`,
       exerciseLibraryDetailResponseSchema,
+      { auth: true },
+    );
+  }
+
+  async getExerciseAlternatives(
+    itemId: string,
+  ): Promise<ExerciseLibraryAlternativesResponse> {
+    return this.request(
+      "GET",
+      `/libraries/exercises/${encodeURIComponent(itemId)}/alternatives`,
+      exerciseLibraryAlternativesResponseSchema,
       { auth: true },
     );
   }

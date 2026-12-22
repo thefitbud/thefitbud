@@ -863,7 +863,13 @@ async function collectCandidates(
   const relationships = await db
     .select()
     .from(coachingRelationships)
-    .where(eq(coachingRelationships.status, "active"));
+    .where(
+      and(
+        eq(coachingRelationships.status, "active"),
+        // A paused client gets no reminders until the trainer resumes.
+        isNull(coachingRelationships.pausedAt),
+      ),
+    );
 
   const context = await loadReminderRunContext(db, relationships, now);
   const candidates: ReminderCandidate[] = [];

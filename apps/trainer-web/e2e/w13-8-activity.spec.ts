@@ -87,7 +87,8 @@ async function smallTargets(page: Page, selector: string) {
 }
 
 async function openActivity(page: Page) {
-  await page.goto(`/clients/${ROHAN}/activity`);
+  // The log (day cards) is one click from Changes; ?type opens it directly.
+  await page.goto(`/clients/${ROHAN}/activity?type=meal`);
   await expect(page.getByTestId("screen-TW-17")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("activity-row").first()).toBeVisible({ timeout: 20_000 });
   // Meal details load after the list; wait for them so no row is half-drawn.

@@ -1,0 +1,330 @@
+/**
+ * @vitest-environment happy-dom
+ *
+ * Handoff 19 Dec 2026: Activity opens on Changes. What the client did differently,
+ * newest first under date headings; reading or replying never removes an entry.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
+
+const REL_ID = "c422296e-ed7b-4196-a2b4-647096af3002";
+const ASSIGNMENT = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+const MEAL_ASSIGNMENT = "abababab-abab-4bab-8bab-abababababab";
+const DAY_ID = "11111111-1111-4111-8111-111111111111";
+const SET_ID = "12121212-1212-4212-8212-121212121212";
+
+const api = vi.hoisted(() => ({
+  listWorkspaceActivity: vi.fn(),
+  getMealAssignment: vi.fn(),
+  getWorkoutAssignment: vi.fn(),
+  getWorkoutExecution: vi.fn(),
+  listNotifications: vi.fn(),
+  getActivityFeed: vi.fn(),
+  createTrainerNote: vi.fn(),
+}));
+
+vi.mock("../lib/api", () => ({ apiClient: api }));
+vi.mock("../auth/AuthProvider", () => ({
+  useAuth: () => ({ me: { timezone: "Asia/Kolkata" } }),
+}));
+
+import { ClientActivityPage } from "./ClientActivityPage";
+
+function pageTree(opts: { query?: string; ended?: boolean } = {}) {
+  const context = {
+    workspace: {
+      header: {
+        relationshipId: REL_ID,
+        traineeDisplayName: "Rohan Mehta",
+        onboardingStatus: opts.ended ? "ended" : "coaching_ready",
+        effectivePlan: null,
+        goalShort: null,
+        renewalState: null,
+        adherenceState: "on_track",
+        traineeProfile: { displayName: "Rohan Mehta", age: 29, gender: "male" },
+        traineeTimezone: "Asia/Kolkata",
+        hasCustomMealTimes: false,
+        trainerWhatsappE164: null,
+        clientWhatsappE164: null,
+        mealTimeOverrides: [],
+      },
+    },
+    workspaceLoading: false,
+    refreshEpoch: 0,
+    online: true,
+    ended: opts.ended ?? false,
+  };
+  return (
+    <MemoryRouter initialEntries={[`/clients/${REL_ID}/activity${opts.query ?? ""}`]}>
+      <Routes>
+        <Route path="/clients/:relationshipId" element={<Outlet context={context} />}>
+          <Route path="activity" element={<ClientActivityPage />} />
+        </Route>
+      </Routes>
+    </MemoryRouter>
+  );
+}
+
+const setEvent = {
+  id: `set:${SET_ID}`,
+  type: "workout_set_changed",
+  summary: "Dumbbell press, set 2",
+  occurredAt: "2026-11-12T11:05:00.000Z",
+  traineeDisplayName: "Rohan Mehta",
+  setChange: {
+    workoutExecutionId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+    setExecutionId: SET_ID,
+    assignmentId: ASSIGNMENT,
+    workoutDayId: DAY_ID,
+    localDate: "2026-11-12",
+    exerciseName: "Dumbbell press",
+    setOrder: 2,
+    planned: { reps: 10, load: "12 kg" },
+    logged: { reps: 8, load: "12 kg" },
+  },
+};
+const skippedEvent = {
+  id: "skipped:1",
+  type: "workout_skipped",
+  summary: "Skipped Lower body B",
+  occurredAt: "2026-11-12T08:00:00.000Z",
+  traineeDisplayName: "Rohan Mehta",
+  workout: { assignmentId: ASSIGNMENT, workoutDayId: DAY_ID, localDate: "2026-11-12", workoutName: "Lower body B" },
+};
+const noteEvent = {
+  id: "note:1",
+  type: "workout_note",
+  summary: "Left a note on Upper body A",
+  occurredAt: "2026-11-11T12:00:00.000Z",
+  traineeDisplayName: "Rohan Mehta",
+  workout: {
+    assignmentId: ASSIGNMENT,
+    workoutDayId: DAY_ID,
+    localDate: "2026-11-11",
+    workoutName: "Upper body A",
+    note: "Left knee felt tight on the last set",
+  },
+};
+const missedEvent = {
+  id: "missed:1",
+  type: "workout_missed",
+  summary: "Missed Upper body B",
+  occurredAt: "2026-11-11T09:00:00.000Z",
+  traineeDisplayName: "Rohan Mehta",
+  workout: { assignmentId: ASSIGNMENT, workoutDayId: DAY_ID, localDate: "2026-11-10", workoutName: "Upper body B" },
+};
+const mealEvent = {
+  id: "meal_changed:1",
+  type: "meal_changed",
+  summary: "Lunch modified",
+  occurredAt: "2026-11-11T07:00:00.000Z",
+  traineeDisplayName: "Rohan Mehta",
+  kcal: 900,
+  meal: { assignmentId: MEAL_ASSIGNMENT, mealName: "Lunch", localDate: "2026-11-11", outcome: "modified" },
+};
+const editedEvent = {
+  id: "log_edit:1",
+  type: "client_edited",
+  summary: "Edited breakfast",
+  occurredAt: "2026-11-10T07:00:00.000Z",
+  traineeDisplayName: "Rohan Mehta",
+  entryId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  mealDate: "2026-11-10",
+  previousKcal: 520,
+};
+const removedEvent = {
+  id: "log_edit:2",
+  type: "client_removed",
+  summary: "Removed the dinner log",
+  occurredAt: "2026-11-10T06:00:00.000Z",
+  traineeDisplayName: "Rohan Mehta",
+  mealDate: "2026-11-09",
+  previousKcal: 1120,
+};
+
+beforeEach(() => {
+  api.getActivityFeed.mockResolvedValue({
+    events: [setEvent, skippedEvent, noteEvent, missedEvent, mealEvent, editedEvent, removedEvent],
+    nextCursor: null,
+  });
+  api.getWorkoutAssignment.mockResolvedValue({
+    id: ASSIGNMENT,
+    coachingRelationshipId: REL_ID,
+    workoutDayName: "Upper body A",
+    localDate: "2026-11-12",
+    windowEndsAt: "2026-11-12T18:00:00.000Z",
+    scheduleStatus: "scheduled",
+    workoutDay: { exercises: [] },
+    execution: null,
+  });
+  api.getMealAssignment.mockResolvedValue({
+    id: MEAL_ASSIGNMENT,
+    coachingRelationshipId: REL_ID,
+    mealName: "Lunch",
+    localDate: "2026-11-11",
+    windowEndsAt: "2026-11-11T10:00:00.000Z",
+    status: "modified",
+    scheduleStatus: "scheduled",
+    prescription: { items: [] },
+    compliance: null,
+  });
+  api.createTrainerNote.mockResolvedValue({});
+  api.listNotifications.mockResolvedValue({ items: [] });
+  api.listWorkspaceActivity.mockResolvedValue({ items: [], nextCursor: null });
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+const rowFor = (text: RegExp | string) =>
+  screen.getAllByTestId(/activity-(change|set-change)-row/).find((row) =>
+    typeof text === "string" ? row.textContent?.includes(text) : text.test(row.textContent ?? ""),
+  )!;
+
+describe("Activity · Changes", () => {
+  it("asks the server for changes only, newest first under date headings", async () => {
+    render(pageTree());
+    await screen.findAllByTestId("activity-day-group");
+    expect(api.getActivityFeed).toHaveBeenCalledWith({
+      rid: REL_ID,
+      limit: 30,
+      changes: true,
+    });
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Thu 12 Nov", "Wed 11 Nov", "Tue 10 Nov"]);
+    const rows = screen.getAllByTestId(/activity-(change|set-change)-row/);
+    expect(rows).toHaveLength(7);
+    expect(within(rows[0]!).getByText(/Dumbbell press · set 2/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /acknowledge|resolve|later|reviewed/i })).toBeNull();
+  });
+
+  it("reads each kind of change", async () => {
+    render(pageTree());
+    await screen.findAllByTestId("activity-day-group");
+    const set = rowFor("Dumbbell press");
+    expect(set.textContent).toContain("Planned 10 × 12 kg");
+    expect(set.textContent).toContain("Logged 8 × 12 kg");
+    expect(rowFor("Skipped Lower body B").textContent).toContain("Planned Thu 12 Nov");
+    expect(rowFor("Missed Upper body B").textContent).toContain("Planned Tue 10 Nov · nothing logged");
+    const note = rowFor("Note on Upper body A");
+    expect(note.querySelector("blockquote")?.textContent).toBe("Left knee felt tight on the last set");
+    expect(rowFor("Lunch modified").textContent).toContain("900 kcal logged");
+    expect(rowFor("Edited breakfast").textContent).toContain("was 520 kcal");
+    expect(rowFor(/removed their dinner log/).textContent).toContain("was 1,120 kcal");
+  });
+
+  it("opens the session or the meal an entry is about, and the meal-log edit in the full log", async () => {
+    render(pageTree());
+    await screen.findAllByTestId("activity-day-group");
+    fireEvent.click(within(rowFor("Skipped Lower body B")).getByRole("button", { name: /View workout/ }));
+    await waitFor(() => expect(api.getWorkoutAssignment).toHaveBeenCalledWith(ASSIGNMENT));
+    cleanup();
+
+    render(pageTree());
+    await screen.findAllByTestId("activity-day-group");
+    fireEvent.click(within(rowFor("Lunch modified")).getByRole("button", { name: /View meal: Lunch/ }));
+    await waitFor(() => expect(api.getMealAssignment).toHaveBeenCalledWith(MEAL_ASSIGNMENT));
+
+    const link = within(rowFor("Edited breakfast")).getByRole("link", { name: "View log" });
+    expect(link.getAttribute("href")).toBe(
+      `/clients/${REL_ID}/activity?type=meal&date=2026-11-10&entry=cccccccc-cccc-4ccc-8ccc-cccccccccccc`,
+    );
+  });
+
+  it("links Adjust plan to the matching session for a changed set, a skip and a miss", async () => {
+    render(pageTree());
+    await screen.findAllByTestId("activity-day-group");
+    for (const text of ["Dumbbell press", "Skipped Lower body B", "Missed Upper body B"]) {
+      expect(within(rowFor(text)).getByRole("link", { name: "Adjust plan" }).getAttribute("href")).toBe(
+        `/clients/${REL_ID}/plan?adjust=${DAY_ID}`,
+      );
+    }
+    expect(within(rowFor("Lunch modified")).queryByRole("link", { name: "Adjust plan" })).toBeNull();
+  });
+
+  describe("optional feedback", () => {
+    it.each([
+      ["Dumbbell press", "workout_set", SET_ID, /Dumbbell press, set 2/],
+      ["Skipped Lower body B", "workout_session", ASSIGNMENT, /Lower body B/],
+      ["Note on Upper body A", "workout_session", ASSIGNMENT, /Upper body A/],
+      ["Lunch modified", "meal", MEAL_ASSIGNMENT, /Lunch/],
+    ])("%s: sends a client-shared note anchored to what it is about, and keeps the row", async (text, subjectType, subjectId, label) => {
+      render(pageTree());
+      await screen.findAllByTestId("activity-day-group");
+      fireEvent.click(within(rowFor(text)).getByRole("button", { name: "Feedback" }));
+      fireEvent.change(screen.getByLabelText(new RegExp(`Feedback for ${label.source}`)), {
+        target: { value: "  Good call  " },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
+      await waitFor(() =>
+        expect(api.createTrainerNote).toHaveBeenCalledWith(
+          REL_ID,
+          { body: "Good call", visibility: "client", subjectType, subjectId },
+          expect.any(String),
+        ),
+      );
+      expect(await screen.findByText("Feedback sent to the client.")).toBeTruthy();
+      expect(screen.getAllByTestId(/activity-(change|set-change)-row/)).toHaveLength(7);
+    });
+
+    it("keeps what was typed when the send fails, and closing sends nothing", async () => {
+      api.createTrainerNote.mockRejectedValue(new Error("boom"));
+      render(pageTree());
+      await screen.findAllByTestId("activity-day-group");
+      fireEvent.click(within(rowFor("Lunch modified")).getByRole("button", { name: "Feedback" }));
+      fireEvent.change(screen.getByLabelText(/Feedback for Lunch/), { target: { value: "Try the dal" } });
+      fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
+      const alert = await screen.findByRole("alert");
+      expect(alert.textContent).not.toContain("boom");
+      expect((screen.getByLabelText(/Feedback for Lunch/) as HTMLTextAreaElement).value).toBe("Try the dal");
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(screen.queryByLabelText(/Feedback for Lunch/)).toBeNull();
+      expect(api.createTrainerNote).toHaveBeenCalledTimes(1);
+    });
+
+    it("has no feedback or Adjust plan for an ended client, but the entries stay readable", async () => {
+      render(pageTree({ ended: true }));
+      await screen.findAllByTestId("activity-day-group");
+      expect(screen.queryByRole("button", { name: "Feedback" })).toBeNull();
+      expect(screen.queryByRole("link", { name: "Adjust plan" })).toBeNull();
+      expect(screen.getAllByTestId(/activity-(change|set-change)-row/)).toHaveLength(7);
+    });
+  });
+
+  it("loads the next page with the cursor and appends it", async () => {
+    api.getActivityFeed.mockResolvedValueOnce({ events: [setEvent], nextCursor: "cur-1" });
+    api.getActivityFeed.mockResolvedValueOnce({ events: [missedEvent], nextCursor: null });
+    render(pageTree());
+    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
+    await screen.findByText("Missed Upper body B");
+    expect(api.getActivityFeed).toHaveBeenLastCalledWith({
+      rid: REL_ID,
+      limit: 30,
+      changes: true,
+      cursor: "cur-1",
+    });
+    expect(screen.getAllByTestId(/activity-(change|set-change)-row/)).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  });
+
+  it("says so when there are no changes, and offers the full log", async () => {
+    api.getActivityFeed.mockResolvedValue({ events: [], nextCursor: null });
+    render(pageTree());
+    expect(await screen.findByText("No changes yet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "View log" }));
+    expect(await screen.findByRole("button", { name: /^Workouts$/ })).toBeTruthy();
+    await waitFor(() => expect(api.listWorkspaceActivity).toHaveBeenCalled());
+  });
+
+  it("shows a friendly error with Try again, never the raw message", async () => {
+    api.getActivityFeed.mockRejectedValueOnce(new Error("D1_ERROR: no such table"));
+    render(pageTree());
+    expect(await screen.findByRole("button", { name: /try again|retry/i })).toBeTruthy();
+    expect(document.body.textContent).not.toContain("D1_ERROR");
+    fireEvent.click(screen.getByRole("button", { name: /try again|retry/i }));
+    expect(await screen.findAllByTestId("activity-day-group")).toBeTruthy();
+  });
+});

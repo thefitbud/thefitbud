@@ -45,6 +45,7 @@ export type Stage1ApiClient = FitBudApiClient & {
     rid?: string;
     since?: string;
     types?: string;
+    changes?: boolean;
   }) => Promise<{
     events: Array<{
       id: string;
@@ -79,6 +80,11 @@ export type Stage1ApiClient = FitBudApiClient & {
     body: EndRelationshipRequest,
     idempotencyKey: string,
   ) => Promise<unknown>;
+  pauseRelationship: (
+    relationshipId: string,
+    body?: { reason?: string },
+  ) => Promise<unknown>;
+  resumeRelationship: (relationshipId: string) => Promise<unknown>;
   requestReactivation: (
     relationshipId: string,
     body: { intakeUpdateRequested?: boolean },

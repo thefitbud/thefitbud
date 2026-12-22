@@ -213,6 +213,18 @@ export const exerciseLibraryRelatedSchema = z.object({
 export type ExerciseLibraryRelated = z.infer<typeof exerciseLibraryRelatedSchema>;
 
 /**
+ * Exercises that train the same movement pattern as one exercise, with their
+ * equipment, for swapping it inside a plan editor. Empty when the exercise has no
+ * movement pattern or nothing else shares it.
+ */
+export const exerciseLibraryAlternativesResponseSchema = z.object({
+  items: z.array(exerciseLibraryItemSchema).max(30),
+});
+export type ExerciseLibraryAlternativesResponse = z.infer<
+  typeof exerciseLibraryAlternativesResponseSchema
+>;
+
+/**
  * Everything the exercise detail page shows, in one response (Z14-51). Empty arrays
  * mean the exercise has no such content; clients hide the section.
  */

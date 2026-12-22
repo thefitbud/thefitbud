@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import {
   Archive,
@@ -696,6 +696,9 @@ export function ClientPlanPage() {
   } = useOutletContext<WorkspaceOutletContext>();
 
   const [draft, setDraft] = useState<DraftRef | null>(null);
+  // True once the draft lookup has answered, so a deep link never creates a
+  // second draft while the first is still being looked up.
+  const [draftLoaded, setDraftLoaded] = useState(false);
   const [draftEpoch, setDraftEpoch] = useState(0);
   const [acknowledged, setAcknowledged] = useState<string | null>(null);
   const [dietScope, setDietScope] = useState<DietAdjustmentScope | null>(null);
@@ -745,9 +748,13 @@ export function ClientPlanPage() {
           )
           .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
         setDraft(found ?? null);
+        setDraftLoaded(true);
       })
       .catch(() => {
-        if (!cancelled) setDraft(null);
+        if (!cancelled) {
+          setDraft(null);
+          setDraftLoaded(true);
+        }
       });
     return () => {
       cancelled = true;
@@ -850,9 +857,15 @@ export function ClientPlanPage() {
     setError(userFacingMessage(err, { fallback }));
   }
 
-  async function adjustPlan() {
+  /**
+   * Open the adjustment draft (creating it from the active version when there
+   * is none). `dayId` opens the builder on that session: day ids are copied
+   * unchanged into the draft, so the id of a logged session still matches.
+   */
+  async function adjustPlan(dayId?: string) {
+    const daySuffix = dayId ? `?day=${encodeURIComponent(dayId)}` : "";
     if (draft) {
-      navigate(`${planPath}/${draft.planId}/versions/${draft.versionId}/edit`);
+      navigate(`${planPath}/${draft.planId}/versions/${draft.versionId}/edit${daySuffix}`);
       return;
     }
     if (!effectivePlan || !effectiveVersion) return;
@@ -864,13 +877,24 @@ export function ClientPlanPage() {
         { sourceVersionId: effectiveVersion.id, asAdjustment: true },
         createIdempotencyKey(),
       );
-      navigate(`${planPath}/${effectivePlan.id}/versions/${created.id}/edit`);
+      navigate(`${planPath}/${effectivePlan.id}/versions/${created.id}/edit${daySuffix}`);
     } catch (err) {
       fail(err, "Couldn't start an adjustment.");
     } finally {
       setActing(false);
     }
   }
+
+  // Deep link from a changed set: `?adjust=<workoutDayId>` goes straight to that
+  // session in the adjustment draft. Runs once, after the draft lookup answers.
+  const adjustDayId = searchParams.get("adjust");
+  const adjustStarted = useRef(false);
+  useEffect(() => {
+    if (!adjustDayId || adjustStarted.current || !draftLoaded || !workspace) return;
+    if (!canEdit || !(draft || (effectivePlan && effectiveVersion))) return;
+    adjustStarted.current = true;
+    void adjustPlan(adjustDayId);
+  }, [adjustDayId, draftLoaded, workspace, canEdit, draft, effectivePlan, effectiveVersion]);
 
   async function startBlank() {
     setActing(true);

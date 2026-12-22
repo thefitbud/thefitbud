@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, SearchX, UserPlus } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useScrollRestore } from "../lib/useScrollRestore";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { ClientDirectoryItem, OnboardingStatus } from "@fitbud/contracts";
 import { labelFor } from "@fitbud/core";
@@ -17,7 +18,9 @@ import { apiClient } from "../lib/api";
 import {
   CLIENT_ADHERENCE_FILTERS,
   CLIENT_RENEWAL_FILTERS,
+  CLIENT_SORTS,
   CLIENT_STATUS_FILTERS,
+  clientSortLabel,
   clientDirectoryFilterKey,
   clientDirectoryFiltersFromKey,
   clientDirectoryListQuery,
@@ -30,6 +33,7 @@ import {
   toggleClientDirectoryValue,
   writeClientDirectoryFilters,
   type ClientDirectoryFilters,
+  type ClientDirectorySort,
   type RenewalFilter,
 } from "../lib/clients";
 import { useMediaQuery } from "../hooks/useMediaQuery";
@@ -50,6 +54,7 @@ function clearFiltersKeepingSegment(
 ): ClientDirectoryFilters {
   return {
     ...emptyClientDirectoryFilters(),
+    sort: f.sort,
     segment: f.segment,
     status: f.segment === "ended" ? ["ended"] : [],
   };
@@ -247,6 +252,7 @@ export function ClientsPage() {
   const activeCount = statusFacets ? (statusFacets.active ?? 0) : null;
 
   const listSettled = !loading && !error;
+  useScrollRestore(listSettled);
   const listEmpty = listSettled && items.length === 0;
   // True empty: no current clients and no ended clients either (frame 138 hides
   // the filter bar and segment). A Current-only zero with ended clients still
@@ -339,6 +345,28 @@ export function ClientsPage() {
           showClear={filtersActive}
           onClear={() => updateFilters(clearFiltersKeepingSegment)}
           trailing={segmentSwitch}
+          updates={{
+            active: filters.updates,
+            onToggle: () =>
+              updateFilters((f) => ({ ...f, updates: !f.updates })),
+          }}
+          paused={{
+            active: filters.paused,
+            onToggle: () =>
+              updateFilters((f) => ({ ...f, paused: !f.paused })),
+          }}
+          sort={{
+            value: filters.sort,
+            options: CLIENT_SORTS.map((value) => ({
+              value,
+              label: clientSortLabel(value),
+            })),
+            onChange: (value) =>
+              updateFilters((f) => ({
+                ...f,
+                sort: value as ClientDirectorySort,
+              })),
+          }}
           status={{
             label: "Status",
             selected: filters.status.filter((s) => s !== "ended"),

@@ -468,12 +468,14 @@ export type TrainerCheckinInboxItem = z.infer<
 /**
  * Z14-20: optional `segment` on `GET /checkins/inbox` so each trainer
  * Check-ins segment pages on its own. `to_review` = submitted, not reviewed;
- * `overdue` = not submitted, window closed; `reviewed` = has a review. Without
+ * `overdue` = not submitted, window closed; `upcoming` = not submitted, window
+ * not open yet (soonest first); `reviewed` = has a review. Without
  * `segment` the inbox is unchanged (due, overdue and submitted).
  */
 export const trainerCheckinInboxSegmentSchema = z.enum([
   "to_review",
   "overdue",
+  "upcoming",
   "reviewed",
 ]);
 export type TrainerCheckinInboxSegment = z.infer<

@@ -190,6 +190,14 @@ export const coachingRelationships = sqliteTable(
     endedByUserId: text("ended_by_user_id").references(() => users.id),
     endReason: text("end_reason"),
     reactivatedAt: text("reactivated_at"),
+    /**
+     * Clients tab: when the trainer paused this client. NULL means not paused.
+     * Status stays `active`; a paused client keeps history, plans and trainee
+     * access, and is left out of reminder and exception sweeps.
+     */
+    pausedAt: text("paused_at"),
+    /** Optional private note on why the trainer paused. Trainer-only; cleared on resume. */
+    pauseReason: text("pause_reason"),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
     /**

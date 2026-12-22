@@ -26,12 +26,27 @@ const DIRECTORY_SCAN_PAGES = 40;
 
 export type ClientDirectorySegment = "current" | "ended";
 
+export const CLIENT_SORTS = ["recent", "name", "checkin"] as const;
+export type ClientDirectorySort = (typeof CLIENT_SORTS)[number];
+
+export function clientSortLabel(sort: ClientDirectorySort): string {
+  if (sort === "name") return "Name";
+  if (sort === "checkin") return "Check-in date";
+  return "Recently updated";
+}
+
 export type ClientDirectoryFilters = {
   q: string;
   status: OnboardingStatus[];
   adherenceState: AdherenceState[];
   goal: string[];
   renewal: RenewalFilter[];
+  /** Only clients with an open item or a check-in waiting for review. */
+  updates: boolean;
+  /** Only clients the trainer has paused. */
+  paused: boolean;
+  /** An order, not a filter: Clear leaves it alone. */
+  sort: ClientDirectorySort;
   segment: ClientDirectorySegment;
 };
 
@@ -41,6 +56,9 @@ export type ClientDirectoryListQuery = {
   adherenceState?: AdherenceState[];
   goal?: string[];
   renewal?: RenewalFilter[];
+  updates?: boolean;
+  paused?: boolean;
+  sort?: "name" | "checkin";
   cursor?: string;
   limit?: number;
 };
@@ -52,12 +70,48 @@ export function emptyClientDirectoryFilters(): ClientDirectoryFilters {
     adherenceState: [],
     goal: [],
     renewal: [],
+    updates: false,
+    paused: false,
+    sort: "recent",
     segment: "current",
   };
 }
 
 export function onboardingStatusLabel(status: OnboardingStatus): string {
   return labelFor("onboarding_status", status);
+}
+
+/**
+ * The relevant task for a row (Clients tab). Identity opens the workspace;
+ * this opens the thing that needs the trainer. Only active clients with a
+ * submitted check-in or an open item get a task distinct from the workspace,
+ * both read from the directory row; everyone else keeps the status action.
+ */
+export function clientTaskAction(item: {
+  relationshipId: string | null;
+  invitationId: string | null;
+  status: OnboardingStatus;
+  nextCheckin?: { id: string; status: CheckinStatus } | null;
+  attention?: { needsYouCount: number };
+}): { label: string; href: string | null } {
+  const base = primaryActionForStatus(item.status, item.invitationId);
+  const relationshipHref = (path: string) =>
+    item.relationshipId ? `/clients/${item.relationshipId}/${path}` : null;
+  if (item.status === "active") {
+    if (item.nextCheckin?.status === "submitted") {
+      return {
+        label: "Review check-in",
+        href: relationshipHref(`check-ins/${item.nextCheckin.id}`),
+      };
+    }
+    if ((item.attention?.needsYouCount ?? 0) > 0) {
+      return { label: "Review updates", href: relationshipHref("activity") };
+    }
+  }
+  return {
+    label: base.label,
+    href: directoryWorkspaceHref(item),
+  };
 }
 
 /** One contextual action per roster row (TW-06). */
@@ -131,7 +185,9 @@ export function hasClientDirectoryFilters(
     filters.status.length > 0 ||
     filters.adherenceState.length > 0 ||
     filters.goal.length > 0 ||
-    filters.renewal.length > 0
+    filters.renewal.length > 0 ||
+    filters.updates ||
+    filters.paused
   );
 }
 
@@ -159,6 +215,9 @@ export function parseClientDirectoryFilters(
     ),
     goal: uniqueGoals(params.getAll("goal")),
     renewal: uniqueInOrder(CLIENT_RENEWAL_FILTERS, params.getAll("renewal")),
+    updates: params.get("updates") === "1",
+    paused: params.get("paused") === "1",
+    sort: CLIENT_SORTS.find((value) => value === params.get("sort")) ?? "recent",
     segment,
   };
 }
@@ -173,6 +232,9 @@ export function writeClientDirectoryFilters(
   params.delete("adherenceState");
   params.delete("goal");
   params.delete("renewal");
+  params.delete("updates");
+  params.delete("paused");
+  params.delete("sort");
   params.delete("segment");
   params.delete("cursor");
   if (filters.q) params.set("q", filters.q);
@@ -189,6 +251,9 @@ export function writeClientDirectoryFilters(
   }
   for (const goal of filters.goal) params.append("goal", goal);
   for (const renewal of filters.renewal) params.append("renewal", renewal);
+  if (filters.updates) params.set("updates", "1");
+  if (filters.paused) params.set("paused", "1");
+  if (filters.sort !== "recent") params.set("sort", filters.sort);
   return params;
 }
 
@@ -201,6 +266,9 @@ export function clientDirectoryFilterKey(
     adherenceState: filters.adherenceState,
     goal: filters.goal,
     renewal: filters.renewal,
+    updates: filters.updates,
+    paused: filters.paused,
+    sort: filters.sort,
     segment: filters.segment,
   });
 }
@@ -223,6 +291,9 @@ export function clientDirectoryFiltersFromKey(
     adherenceState?: unknown;
     goal?: unknown;
     renewal?: unknown;
+    updates?: unknown;
+    paused?: unknown;
+    sort?: unknown;
     segment?: unknown;
   };
   const params = new URLSearchParams();
@@ -232,6 +303,9 @@ export function clientDirectoryFiltersFromKey(
   appendStrings(params, "adherenceState", record.adherenceState);
   appendStrings(params, "goal", record.goal);
   appendStrings(params, "renewal", record.renewal);
+  if (record.updates === true) params.set("updates", "1");
+  if (record.paused === true) params.set("paused", "1");
+  if (typeof record.sort === "string") params.set("sort", record.sort);
   return parseClientDirectoryFilters(params);
 }
 
@@ -261,6 +335,9 @@ export function clientDirectoryListQuery(
       : {}),
     ...(filters.goal.length > 0 ? { goal: filters.goal } : {}),
     ...(filters.renewal.length > 0 ? { renewal: filters.renewal } : {}),
+    ...(filters.updates ? { updates: true } : {}),
+    ...(filters.paused ? { paused: true } : {}),
+    ...(filters.sort !== "recent" ? { sort: filters.sort } : {}),
     ...(options?.cursor ? { cursor: options.cursor } : {}),
     ...(options?.limit !== undefined ? { limit: options.limit } : {}),
   };

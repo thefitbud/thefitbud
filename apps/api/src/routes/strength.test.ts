@@ -434,13 +434,13 @@ describe("GET /strength/relationships/:relationshipId", () => {
       workoutsPerWeek.map((w) => [w.weekStart, [w.count, w.planned]]),
     );
     // Trainee-local today is Sun 18 Oct, so the 84-day window starts Mon 27 Jul.
-    expect(workoutsPerWeek[0]).toEqual({ weekStart: "2026-07-27", count: 0, planned: 0 });
+    expect(workoutsPerWeek[0]).toMatchObject({ weekStart: "2026-07-27", count: 0, planned: 0 });
     expect(workoutsPerWeek).toHaveLength(12);
     expect(byWeek["2026-08-31"]).toEqual([1, 1]);
     expect(byWeek["2026-09-14"]).toEqual([1, 1]); // Sun 20 Sep belongs to the week of Mon 14 Sep
     expect(byWeek["2026-09-21"]).toEqual([1, 1]);
     // 12 Oct completed + 14 Oct modified; the skipped 15 Oct and started 16 Oct are planned only.
-    expect(workoutsPerWeek.at(-1)).toEqual({ weekStart: "2026-10-12", count: 2, planned: 4 });
+    expect(workoutsPerWeek.at(-1)).toMatchObject({ weekStart: "2026-10-12", count: 2, planned: 4 });
   });
 
   it("4w uses the trainee's local date: 20 Sep is out, 21 Sep is in", async () => {
@@ -451,7 +451,7 @@ describe("GET /strength/relationships/:relationshipId", () => {
       [BENCH, ["2026-09-21"]],
       [PULL, ["2026-10-12"]],
     ]);
-    expect(body.workoutsPerWeek).toEqual([
+    expect(body.workoutsPerWeek).toMatchObject([
       { weekStart: "2026-09-21", count: 1, planned: 1 },
       { weekStart: "2026-09-28", count: 0, planned: 0 },
       { weekStart: "2026-10-05", count: 0, planned: 0 },
@@ -466,8 +466,8 @@ describe("GET /strength/relationships/:relationshipId", () => {
     expect(body.exercises.find((e) => e.exerciseId === SQUAT)?.points[0]).toEqual(
       pt("2026-05-04", 50, 5),
     );
-    expect(body.workoutsPerWeek[0]).toEqual({ weekStart: "2026-05-04", count: 1, planned: 1 });
-    expect(body.workoutsPerWeek.at(-1)).toEqual({ weekStart: "2026-10-12", count: 2, planned: 4 });
+    expect(body.workoutsPerWeek[0]).toMatchObject({ weekStart: "2026-05-04", count: 1, planned: 1 });
+    expect(body.workoutsPerWeek.at(-1)).toMatchObject({ weekStart: "2026-10-12", count: 2, planned: 4 });
     expect(body.workoutsPerWeek).toHaveLength(24);
   });
 
@@ -479,7 +479,7 @@ describe("GET /strength/relationships/:relationshipId", () => {
       [PULL, [pt("2026-10-12", 10, 8, 20, 80)]],
     ]);
     // An explicit end before today stops the planned count there, even in the current week.
-    expect(body.workoutsPerWeek).toEqual([{ weekStart: "2026-10-12", count: 1, planned: 1 }]);
+    expect(body.workoutsPerWeek).toMatchObject([{ weekStart: "2026-10-12", count: 1, planned: 1 }]);
     expect(body.notCharted).toEqual({ sets: 1, items: [HEAVY] });
   });
 
@@ -598,11 +598,18 @@ describe("GET /strength/relationships/:relationshipId", () => {
     await seedSession(db, plan, client, { localDate: "2026-10-19", status: "planned", plannedExercises: ["Back Squat"] });
 
     const body = await model(client, "?range=4w");
-    expect(body.workoutsPerWeek.slice(-2)).toEqual([
+    expect(body.workoutsPerWeek.slice(-2)).toMatchObject([
       { weekStart: "2026-10-05", count: 1, planned: 2 },
       { weekStart: "2026-10-12", count: 1, planned: 2 },
     ]);
     expect(body.exercises[0]).toMatchObject({ sessions: 2, plannedSessions: 3 });
+    // Wed 14 Oct: Monday to Wednesday have started. Each week is counted over its own
+    // Monday to Wednesday, so Fri 16 Oct (planned, not yet) is not in this week's share.
+    expect(body.elapsedDays).toBe(3);
+    expect(body.workoutsPerWeek.slice(-2)).toEqual([
+      { weekStart: "2026-10-05", count: 1, planned: 2, sameDays: { count: 1, planned: 2 } },
+      { weekStart: "2026-10-12", count: 1, planned: 2, sameDays: { count: 1, planned: 1 } },
+    ]);
   });
 
   it("one lift keeps one line across plan versions (new exercise ids, same name)", async () => {

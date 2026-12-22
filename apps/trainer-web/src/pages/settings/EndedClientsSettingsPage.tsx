@@ -29,6 +29,9 @@ export function EndedClientsSettingsPage() {
         adherenceState: [],
         goal: [],
         renewal: [],
+        updates: false,
+        paused: false,
+        sort: "recent",
         segment: "ended",
       });
       const ended = all.filter(

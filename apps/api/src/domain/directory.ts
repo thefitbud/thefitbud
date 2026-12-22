@@ -42,6 +42,26 @@ import { mapCheckin } from "./mappers";
 import { buildPage } from "../lib/cursor";
 
 type DirectoryRow = ClientDirectoryItem & { id: string };
+export type DirectorySort = "name" | "checkin";
+
+/**
+ * "Updates" (Clients tab filter): a client has an update when the trainer has
+ * an open item to look at (needs-you) or a submitted check-in waiting for
+ * review. Both come from data the directory already reads.
+ */
+function hasUpdates(row: ClientDirectoryItem): boolean {
+  return (
+    (row.attention?.needsYouCount ?? 0) > 0 ||
+    row.nextCheckin?.status === "submitted"
+  );
+}
+
+/** Ascending sort key for the name and check-in orders. */
+function sortKeyFor(row: DirectoryRow, sort: DirectorySort): string {
+  if (sort === "name") return row.traineeDisplayName.trim().toLowerCase();
+  // Clients with no check-in scheduled sort last.
+  return row.nextCheckin?.localDate ?? "9999-99-99";
+}
 type RenewalFilter = RenewalState | "none";
 
 export async function loadClientDirectory(
@@ -54,6 +74,12 @@ export async function loadClientDirectory(
     adherenceState?: AdherenceState[];
     goal?: string[];
     renewal?: RenewalFilter[];
+    /** Only clients with something to look at (see `hasUpdates`). */
+    updates?: boolean;
+    /** Only paused clients. Without it paused clients are listed with the rest. */
+    paused?: boolean;
+    /** Default is most recently changed first. */
+    sort?: DirectorySort;
     cursor: { k: string; id: string } | null;
     limit: number;
   },
@@ -425,6 +451,7 @@ export async function loadClientDirectory(
       renewsOn: renewal?.renewsOn ?? null,
       startedAt: relationship.startedAt,
       endedAt: relationship.endedAt ?? null,
+      pausedAt: relationship.pausedAt ?? null,
       // Z10-21 (D-W10-8): civil dates in the trainer's zone.
       startedOn: formatLocalDate(new Date(relationship.startedAt), trainerZone),
       endedOn: relationship.endedAt
@@ -464,14 +491,26 @@ export async function loadClientDirectory(
     } as DirectoryRow & { email: string | null });
   }
 
+  const sort = input.sort;
   const needle = input.q?.trim().toLowerCase() ?? "";
   const filtered = (rows as Array<DirectoryRow & { email: string | null }>).filter(
     (row) => {
       if (needle) {
         const name = row.traineeDisplayName.toLowerCase();
         const email = row.email?.toLowerCase() ?? "";
-        if (!name.includes(needle) && !email.includes(needle)) return false;
+        const goal = row.goalShort?.toLowerCase() ?? "";
+        const plan = row.effectivePlan?.title.toLowerCase() ?? "";
+        if (
+          !name.includes(needle) &&
+          !email.includes(needle) &&
+          !goal.includes(needle) &&
+          !plan.includes(needle)
+        ) {
+          return false;
+        }
       }
+      if (input.updates && !hasUpdates(row)) return false;
+      if (input.paused && !row.pausedAt) return false;
       if (input.status && input.status.length > 0 && !input.status.includes(row.status)) {
         return false;
       }
@@ -494,9 +533,16 @@ export async function loadClientDirectory(
         if (!input.renewal.includes(stateKey)) return false;
       }
       if (input.cursor) {
-        if (row.updatedAt > input.cursor.k) return false;
-        if (row.updatedAt === input.cursor.k && row.id >= input.cursor.id) {
-          return false;
+        if (sort) {
+          // Name and check-in orders run ascending, then by id.
+          const key = sortKeyFor(row, sort);
+          if (key < input.cursor.k) return false;
+          if (key === input.cursor.k && row.id <= input.cursor.id) return false;
+        } else {
+          if (row.updatedAt > input.cursor.k) return false;
+          if (row.updatedAt === input.cursor.k && row.id >= input.cursor.id) {
+            return false;
+          }
         }
       }
       return true;
@@ -504,6 +550,12 @@ export async function loadClientDirectory(
   );
 
   filtered.sort((left, right) => {
+    if (sort) {
+      const l = sortKeyFor(left, sort);
+      const r = sortKeyFor(right, sort);
+      if (l !== r) return l < r ? -1 : 1;
+      return left.id === right.id ? 0 : left.id < right.id ? -1 : 1;
+    }
     if (left.updatedAt !== right.updatedAt) {
       return left.updatedAt < right.updatedAt ? 1 : -1;
     }
@@ -524,7 +576,9 @@ export async function loadClientDirectory(
     facets.renewal[renewalKey] = (facets.renewal[renewalKey] ?? 0) + 1;
   }
 
-  const page = buildPage(filtered, input.limit, (item) => item.updatedAt);
+  const page = buildPage(filtered, input.limit, (item) =>
+    sort ? sortKeyFor(item, sort) : item.updatedAt,
+  );
   return clientDirectoryListResponseSchema.parse({
     items: page.items.map((item) => ({
       relationshipId: item.relationshipId,
@@ -539,6 +593,7 @@ export async function loadClientDirectory(
       renewsOn: item.renewsOn,
       startedAt: item.startedAt ?? null,
       endedAt: item.endedAt ?? undefined,
+      pausedAt: item.pausedAt ?? null,
       startedOn: item.startedOn ?? null,
       endedOn: item.endedOn ?? null,
       week: item.week ?? null,

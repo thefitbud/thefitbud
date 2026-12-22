@@ -17,6 +17,7 @@ import { userFacingMessage } from "@fitbud/api-client";
 import type { ClientSettingsResponse, PaymentRecord } from "@fitbud/contracts";
 import { formatCivilDate, labelFor } from "@fitbud/core";
 import { apiClient } from "../../lib/api";
+import { stage1Api } from "../../lib/stage1-api";
 import { useAuth } from "../../auth/AuthProvider";
 import { StatusChip } from "../../components/StatusChip";
 import type { WorkspaceOutletContext } from "../workspaceContext";
@@ -147,6 +148,9 @@ export function ClientSettingsPage() {
   );
   const [toast, setToast] = useState<string | null>(null);
   const [endedElsewhere, setEndedElsewhere] = useState(false);
+  const [pauseBusy, setPauseBusy] = useState(false);
+  const [pauseError, setPauseError] = useState<string | null>(null);
+  const [pauseReason, setPauseReason] = useState("");
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const subscriptionButtonRef = useRef<HTMLButtonElement>(null);
   const panel = panelForSection(active);
@@ -311,6 +315,30 @@ export function ClientSettingsPage() {
       );
     } else if (settings) {
       details = renderDetails(settings);
+    }
+  }
+
+  async function setPaused(next: boolean) {
+    setPauseBusy(true);
+    setPauseError(null);
+    try {
+      await (next
+        ? stage1Api.pauseRelationship(
+            relationshipId,
+            pauseReason.trim() ? { reason: pauseReason.trim() } : {},
+          )
+        : stage1Api.resumeRelationship(relationshipId));
+      setToast(next ? "Coaching paused." : "Coaching resumed.");
+      setPauseReason("");
+      reloadWorkspace?.();
+    } catch (err) {
+      setPauseError(
+        userFacingMessage(err, {
+          fallback: next ? "Could not pause coaching." : "Could not resume coaching.",
+        }),
+      );
+    } finally {
+      setPauseBusy(false);
     }
   }
 
@@ -584,6 +612,57 @@ export function ClientSettingsPage() {
             ) : null}
           </div>
         </section>
+
+        {readOnly ? null : (
+          <section
+            className="cs-card"
+            aria-labelledby="cs-pause-title"
+            data-testid="cs-section-pause"
+          >
+            <div className="cs-danger-row">
+              <div className="cs-danger-copy">
+                <h2 id="cs-pause-title">
+                  {header?.pausedAt ? "Coaching paused" : "Pause coaching"}
+                </h2>
+                <p>
+                  {header?.pausedAt
+                    ? `Paused since ${formatCivilDate(civilDateOf(header.pausedAt) ?? "")}. Reminders and automatic checks are off. The plan and history stay.`
+                    : `Reminders and automatic checks stop until you resume. ${firstName} keeps the plan, history and access.`}
+                </p>
+                {header?.pausedAt && header.pausedReason ? (
+                  <p data-testid="cs-pause-reason">
+                    Private reason: {header.pausedReason}
+                  </p>
+                ) : null}
+                {header?.pausedAt ? null : (
+                  <label className="cs-field">
+                    <span className="cs-field-label">Private reason (optional)</span>
+                    <input
+                      type="text"
+                      maxLength={500}
+                      value={pauseReason}
+                      onChange={(event) => setPauseReason(event.target.value)}
+                      disabled={!online || pauseBusy}
+                    />
+                  </label>
+                )}
+                {pauseError ? (
+                  <p className="form-error" role="alert">
+                    {pauseError}
+                  </p>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                className="ui-btn ui-btn-secondary"
+                onClick={() => void setPaused(!header?.pausedAt)}
+                disabled={!online || pauseBusy}
+              >
+                {header?.pausedAt ? "Resume coaching" : "Pause coaching"}
+              </button>
+            </div>
+          </section>
+        )}
 
         <section
           id={sectionElementId("danger")}

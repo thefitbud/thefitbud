@@ -173,6 +173,29 @@ proto.endRelationship = async function endRelationship(
   );
 };
 
+proto.pauseRelationship = async function pauseRelationship(
+  relationshipId: string,
+  body: { reason?: string } = {},
+) {
+  return this.request(
+    "POST",
+    `/relationships/${relationshipId}/pause`,
+    coachingRelationshipSchema,
+    { auth: true, body },
+  );
+};
+
+proto.resumeRelationship = async function resumeRelationship(
+  relationshipId: string,
+) {
+  return this.request(
+    "POST",
+    `/relationships/${relationshipId}/resume`,
+    coachingRelationshipSchema,
+    { auth: true, body: {} },
+  );
+};
+
 proto.requestReactivation = async function requestReactivation(
   relationshipId: string,
   body: { intakeUpdateRequested?: boolean },
@@ -202,6 +225,8 @@ proto.getActivityFeed = async function getActivityFeed(query?: {
   rid?: string;
   since?: string;
   types?: string;
+  /** Only deviations (no routine completions, check-ins or asks). */
+  changes?: boolean;
 }) {
   const params = new URLSearchParams();
   if (query?.cursor) params.set("cursor", query.cursor);
@@ -209,6 +234,7 @@ proto.getActivityFeed = async function getActivityFeed(query?: {
   if (query?.rid) params.set("rid", query.rid);
   if (query?.since) params.set("since", query.since);
   if (query?.types) params.set("types", query.types);
+  if (query?.changes) params.set("changes", "1");
   const suffix = queryString(params);
   return this.request("GET", `/activity/feed${suffix}`, activityFeedResponseSchema, {
     auth: true,

@@ -1,4 +1,4 @@
-import { sixMonthsBefore } from "./RangeControl";
+import { sixMonthsBefore, twoWeeksBefore } from "./RangeControl";
 import type { MetricRange } from "./useProgressMetrics";
 
 /**
@@ -15,6 +15,13 @@ export function rangeScopeLabel(range: MetricRange, today: string): string {
     range.from === sixMonthsBefore(today)
   ) {
     return "last 6 months";
+  }
+  if (
+    range.range === "custom" &&
+    range.to === today &&
+    range.from === twoWeeksBefore(today)
+  ) {
+    return "last 2 weeks";
   }
   return "selected dates";
 }

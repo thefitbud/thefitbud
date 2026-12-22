@@ -14,6 +14,11 @@ const api = vi.hoisted(() => ({
   updateClientBasics: vi.fn(),
 }));
 vi.mock("../../lib/api", () => ({ apiClient: api }));
+const stage1 = vi.hoisted(() => ({
+  pauseRelationship: vi.fn(),
+  resumeRelationship: vi.fn(),
+}));
+vi.mock("../../lib/stage1-api", () => ({ stage1Api: stage1 }));
 const authMe = vi.hoisted(() => ({ timezone: "Asia/Kolkata" as string | null }));
 vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ me: authMe }) }));
 
@@ -80,8 +85,16 @@ function settings(overrides: Partial<ClientSettingsResponse> = {}): ClientSettin
 }
 
 const openWorkspaceModal = vi.fn();
+const reloadWorkspace = vi.fn();
 
-function renderPage({ ended = false, online = true, hash = "", gender = "male" as string | undefined } = {}) {
+function renderPage({
+  ended = false,
+  online = true,
+  hash = "",
+  gender = "male" as string | undefined,
+  pausedAt = null as string | null,
+  pausedReason = null as string | null,
+} = {}) {
   const context = {
     workspace: {
       header: {
@@ -90,9 +103,12 @@ function renderPage({ ended = false, online = true, hash = "", gender = "male" a
         onboardingStatus: ended ? "ended" : "active",
         traineeProfile: { displayName: "Rohan Mehta", age: 29, gender },
         traineeTimezone: "Asia/Kolkata",
+        pausedAt,
+        pausedReason,
       },
     },
     openWorkspaceModal,
+    reloadWorkspace,
     relationshipId: REL_ID,
     online,
     ended,
@@ -118,6 +134,66 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+});
+
+describe("ClientSettingsPage pause and resume", () => {
+  it("pauses an active client and reloads the workspace", async () => {
+    stage1.pauseRelationship.mockResolvedValue({});
+    renderPage();
+    const section = await screen.findByTestId("cs-section-pause");
+    expect(within(section).getByRole("heading", { name: "Pause coaching" })).toBeTruthy();
+    fireEvent.click(within(section).getByRole("button", { name: "Pause coaching" }));
+    await waitFor(() => expect(stage1.pauseRelationship).toHaveBeenCalledWith(REL_ID, {}));
+    await waitFor(() => expect(reloadWorkspace).toHaveBeenCalled());
+  });
+
+  it("sends the private reason with the pause, and shows it while paused", async () => {
+    stage1.pauseRelationship.mockResolvedValue({});
+    const view = renderPage();
+    const section = await screen.findByTestId("cs-section-pause");
+    fireEvent.change(within(section).getByLabelText("Private reason (optional)"), {
+      target: { value: "  Travelling for two weeks  " },
+    });
+    fireEvent.click(within(section).getByRole("button", { name: "Pause coaching" }));
+    await waitFor(() =>
+      expect(stage1.pauseRelationship).toHaveBeenCalledWith(REL_ID, {
+        reason: "Travelling for two weeks",
+      }),
+    );
+    view.unmount();
+
+    renderPage({ pausedAt: "2026-10-20T04:00:00.000Z", pausedReason: "Travelling for two weeks" });
+    const paused = await screen.findByTestId("cs-section-pause");
+    expect(within(paused).getByTestId("cs-pause-reason").textContent).toContain(
+      "Travelling for two weeks",
+    );
+    expect(within(paused).queryByLabelText("Private reason (optional)")).toBeNull();
+  });
+
+  it("offers Resume while paused, with the paused date", async () => {
+    stage1.resumeRelationship.mockResolvedValue({});
+    renderPage({ pausedAt: "2026-10-20T04:00:00.000Z" });
+    const section = await screen.findByTestId("cs-section-pause");
+    expect(within(section).getByRole("heading", { name: "Coaching paused" })).toBeTruthy();
+    expect(section.textContent).toContain("Paused since Tue 20 Oct");
+    fireEvent.click(within(section).getByRole("button", { name: "Resume coaching" }));
+    await waitFor(() => expect(stage1.resumeRelationship).toHaveBeenCalledWith(REL_ID));
+  });
+
+  it("shows a safe message when it fails, and nothing for an ended client", async () => {
+    stage1.pauseRelationship.mockRejectedValue(new Error("HTTP 500 secret"));
+    const view = renderPage();
+    const section = await screen.findByTestId("cs-section-pause");
+    fireEvent.click(within(section).getByRole("button", { name: "Pause coaching" }));
+    const alert = await within(section).findByRole("alert");
+    expect(alert.textContent).not.toContain("secret");
+    expect(alert.textContent).not.toContain("500");
+    view.unmount();
+
+    renderPage({ ended: true });
+    await screen.findByTestId("cs-section-danger");
+    expect(screen.queryByTestId("cs-section-pause")).toBeNull();
+  });
 });
 
 describe("ClientSettingsPage overview (frame 209)", () => {

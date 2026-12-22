@@ -12,6 +12,16 @@ type Props = {
   adherence: FilterDropdownProps;
   goal: FilterDropdownProps;
   renewal: FilterDropdownProps;
+  /** Quick filter: clients with something waiting for the trainer. */
+  updates?: { active: boolean; onToggle: () => void };
+  /** Quick filter: clients the trainer has paused. */
+  paused?: { active: boolean; onToggle: () => void };
+  /** Order of the list. A choice, not a filter. */
+  sort?: {
+    value: string;
+    options: Array<{ value: string; label: string }>;
+    onChange: (value: string) => void;
+  };
   showClear: boolean;
   onClear: () => void;
   /** Right end of the same row (the Current/Ended switch, D-W8-13). */
@@ -30,6 +40,9 @@ export function FilterBar({
   adherence,
   goal,
   renewal,
+  updates,
+  paused,
+  sort,
   showClear,
   onClear,
   trailing,
@@ -52,12 +65,47 @@ export function FilterBar({
           <FilterDropdown {...adherence} />
           <FilterDropdown {...goal} />
           <FilterDropdown {...renewal} />
+          {updates ? (
+            <button
+              type="button"
+              className={`filter-toggle${updates.active ? " is-on" : ""}`}
+              aria-pressed={updates.active}
+              onClick={updates.onToggle}
+            >
+              Updates
+            </button>
+          ) : null}
+          {paused ? (
+            <button
+              type="button"
+              className={`filter-toggle${paused.active ? " is-on" : ""}`}
+              aria-pressed={paused.active}
+              onClick={paused.onToggle}
+            >
+              Paused
+            </button>
+          ) : null}
           {showClear ? (
             <button type="button" className="filter-clear link" onClick={onClear}>
               Clear
             </button>
           ) : null}
         </div>
+        {sort ? (
+          <label className="filter-sort">
+            <span>Sort</span>
+            <select
+              value={sort.value}
+              onChange={(e) => sort.onChange(e.target.value)}
+            >
+              {sort.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         {trailing ? <div className="filter-bar-trailing">{trailing}</div> : null}
       </div>
     </div>

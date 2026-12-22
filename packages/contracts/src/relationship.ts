@@ -116,6 +116,8 @@ export const coachingRelationshipSchema = z.object({
   invitationId: uuidSchema.nullable(),
   startedAt: isoDateTimeSchema,
   endedAt: isoDateTimeSchema.nullable(),
+  /** When the trainer paused this client; null or absent when not paused. */
+  pausedAt: isoDateTimeSchema.nullable().optional(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
   /** Trainer's display name when available (trainee-facing reads). */
@@ -153,6 +155,12 @@ export const endRelationshipRequestSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 export type EndRelationshipRequest = z.infer<typeof endRelationshipRequestSchema>;
+
+export const pauseRelationshipRequestSchema = z.object({
+  /** Optional private note for the trainer; never shown to the trainee. */
+  reason: z.string().trim().max(500).optional(),
+});
+export type PauseRelationshipRequest = z.infer<typeof pauseRelationshipRequestSchema>;
 
 export const reactivateRelationshipRequestSchema = z.object({
   intakeUpdateRequested: z.boolean().optional(),

@@ -1563,3 +1563,64 @@
 .builder .meals-pane:has(> .builder-meal-day-tabs) {
   padding-top: 0;
 }
+
+/* Swap exercise (plan editor): options share the movement pattern. */
+.builder-swap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border, var(--line));
+  border-radius: 12px;
+  background: var(--lavender, #edeaff);
+}
+
+.builder-swap-title {
+  margin: 0;
+  font-size: 15px;
+}
+
+.builder-swap-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.builder-swap-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--white, #fff);
+  cursor: pointer;
+}
+
+.builder-swap-name {
+  font-weight: 600;
+}
+
+.builder-swap-equipment {
+  grid-column: 2;
+  font-size: 13px;
+  color: var(--muted, inherit);
+}
+
+.builder-swap-preview p {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.builder-swap-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
