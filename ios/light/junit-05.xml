@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 52ADA68D-44CE-4BF4-B74E-A13882AB92E9" tests="1" failures="1" time="121.625" timestamp="2026-12-22T20:02:58">
+    <testcase id="F07 Diet day (Z12-42)" name="F07 Diet day (Z12-42)" classname="F07 Diet day (Z12-42)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F07-diet-day.yaml" time="121.46" timestamp="2026-12-22T20:02:59" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-42"/>
+      </properties>
+      <failure>Assertion is false: "Something different" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

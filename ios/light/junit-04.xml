@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 52ADA68D-44CE-4BF4-B74E-A13882AB92E9" tests="1" failures="0" time="83.51" timestamp="2026-12-22T20:00:38">
+    <testcase id="F06 Interruptions, part 3 (back online; light finishes early, dark discards)" name="F06 Interruptions, part 3 (back online; light finishes early, dark discards)" classname="F06 Interruptions, part 3 (back online; light finishes early, dark discards)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F06c-interruptions-end.yaml" time="83.333" timestamp="2026-12-22T20:00:38" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-45"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>
