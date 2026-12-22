@@ -1,0 +1,192 @@
+{
+  "result": "mean screenshot luminance: light 0.889 (36), dark — (0)",
+  "light": 0.889,
+  "dark": null,
+  "count": {
+    "light": 36,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TR-01a-light-ios.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "TR-01b-light-ios.png",
+      "theme": "light",
+      "luma": 0.904
+    },
+    {
+      "file": "TR-01c-light-ios.png",
+      "theme": "light",
+      "luma": 0.924
+    },
+    {
+      "file": "TR-01e-light-ios.png",
+      "theme": "light",
+      "luma": 0.894
+    },
+    {
+      "file": "TR-03-light-ios.png",
+      "theme": "light",
+      "luma": 0.936
+    },
+    {
+      "file": "TR-04-light-ios.png",
+      "theme": "light",
+      "luma": 0.95
+    },
+    {
+      "file": "TR-07c-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "TR-10b-light-ios.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "TR-10c-light-ios.png",
+      "theme": "light",
+      "luma": 0.912
+    },
+    {
+      "file": "TR-13b-light-ios.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "W-01a-light-ios.png",
+      "theme": "light",
+      "luma": 0.908
+    },
+    {
+      "file": "W-01b-light-ios.png",
+      "theme": "light",
+      "luma": 0.911
+    },
+    {
+      "file": "W-17a-light-ios.png",
+      "theme": "light",
+      "luma": 0.897
+    },
+    {
+      "file": "W-17b-light-ios.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "primitives-before-flip-light-ios.png",
+      "theme": "light",
+      "luma": 0.853
+    },
+    {
+      "file": "step-004-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-006-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-009-assertCondition-Large_title_30-light-ios.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "step-012-tapOnElement-Open-light-ios.png",
+      "theme": "light",
+      "luma": 0.853
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.95
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.792
+    },
+    {
+      "file": "step-034-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-036-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-036-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-037-assertCondition-reviewed_your_check-in-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-038-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-039-assertCondition-reviewed_your_check-in-light-ios.png",
+      "theme": "light",
+      "luma": 0.8
+    },
+    {
+      "file": "step-039-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "step-069-assertCondition-_In_progressPaused_____0-light-ios.png",
+      "theme": "light",
+      "luma": 0.945
+    },
+    {
+      "file": "step-071-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.941
+    },
+    {
+      "file": "step-072-scrollUntilVisible-Log_workoutStart_work-light-ios.png",
+      "theme": "light",
+      "luma": 0.941
+    },
+    {
+      "file": "Today-no-plan-checkin-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "Today-no-plan-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "z12-44-finished-day-light-ios.png",
+      "theme": "light",
+      "luma": 0.945
+    },
+    {
+      "file": "z12-49-reset-request-light-ios.png",
+      "theme": "light",
+      "luma": 0.903
+    },
+    {
+      "file": "z12-49-wrong-code-light-ios.png",
+      "theme": "light",
+      "luma": 0.875
+    }
+  ],
+  "w03DarkTooBright": []
+}
