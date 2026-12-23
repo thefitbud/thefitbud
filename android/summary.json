@@ -1,0 +1,320 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 5 of 14 flows failed"
+  ],
+  "flows": [
+    "flows/v3/F22-reply-question.yaml",
+    "flows/v3/F23-review-checkin.yaml",
+    "flows/v3/F24-session-diet-review.yaml",
+    "flows/v3/F25-clients-activity.yaml",
+    "flows/v3/F26-ended-reactivation.yaml",
+    "flows/v3/F27-offline-loading-errors.yaml",
+    "flows/v3/F28-settings-inperson-signout.yaml",
+    "flows/v3/F29-future-days.yaml",
+    "flows/v3/F30-trainer-back.yaml",
+    "flows/v3/F31-trainee-back.yaml",
+    "flows/v3/F32-client-profile-from-name.yaml",
+    "flows/v3/F33-workout-note.yaml",
+    "flows/v3/F34-meal-plan-tabs.yaml",
+    "flows/v3/F35-diet-edit-earlier-meals.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 14,
+      "passed": 9,
+      "failed": 5,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F22 Coach replies to a question (Z12-53)",
+          "message": "Assertion is false: \"Answered|Undo|Needs you\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F25 Clients, activity and client detail (Z12-53)",
+          "message": "Assertion is false: \"about|Send reminder|Close|Cancel|Nothing open to remind about\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F26 Ended client and reactivation (Z12-53)",
+          "message": "Assertion is false: id: clients-filter-ended is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F28 Settings, in-person meal log, sign out (Z12-52 meal steps)",
+          "message": "Assertion is false: \"Log meal|Outcome|Modified|Something different\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F33 Workout note (type a note on the summary, save it, see it)",
+          "message": "Assertion is false: \"View summary\" is visible",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "F22 Coach replies to a question (Z12-53)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F25 Clients, activity and client detail (Z12-53)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F26 Ended client and reactivation (Z12-53)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F28 Settings, in-person meal log, sign out (Z12-52 meal steps)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F33 Workout note (type a note on the summary, save it, see it)",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "steady",
+      "logcatReconnects": 0,
+      "waits": [
+        "boot: steady for 8 checks after 10s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 0 time(s); boot: steady for 8 checks after 10s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "cache-hit in 64 s",
+      "mode": "cache-hit",
+      "seconds": 64,
+      "cacheKey": "device-native-android-9f2f262326f6168b1c0273f6bae1309ba2506aeb"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.901 (38), dark — (0)",
+      "light": 0.901,
+      "dark": null,
+      "count": {
+        "light": 38,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TM-01a-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "TM-01a2-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "TM-02a-light-android.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "TM-03a-light-android.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "TM-05a-light-android.png",
+          "theme": "light",
+          "luma": 0.962
+        },
+        {
+          "file": "TM-05b-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "TM-05e-light-android.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "TM-06a-light-android.png",
+          "theme": "light",
+          "luma": 0.937
+        },
+        {
+          "file": "TM-06b-light-android.png",
+          "theme": "light",
+          "luma": 0.965
+        },
+        {
+          "file": "TM-06c-light-android.png",
+          "theme": "light",
+          "luma": 0.949
+        },
+        {
+          "file": "TM-10a-light-android.png",
+          "theme": "light",
+          "luma": 0.94
+        },
+        {
+          "file": "TM-12a-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "TM-12b-light-android.png",
+          "theme": "light",
+          "luma": 0.698
+        },
+        {
+          "file": "TR-06c-light-android.png",
+          "theme": "light",
+          "luma": 0.796
+        },
+        {
+          "file": "TR-06d-light-android.png",
+          "theme": "light",
+          "luma": 0.799
+        },
+        {
+          "file": "TR-07f-light-android.png",
+          "theme": "light",
+          "luma": 0.929
+        },
+        {
+          "file": "TR-07k-light-android.png",
+          "theme": "light",
+          "luma": 0.939
+        },
+        {
+          "file": "W-01e-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "BK-client-page-light-android.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "BK-review-light-android.png",
+          "theme": "light",
+          "luma": 0.75
+        },
+        {
+          "file": "BK-trainee-password-light-android.png",
+          "theme": "light",
+          "luma": 0.988
+        },
+        {
+          "file": "TM-09e-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "f29-planned-meal-readonly-light-android.png",
+          "theme": "light",
+          "luma": 0.658
+        },
+        {
+          "file": "f29-today-future-meals-light-android.png",
+          "theme": "light",
+          "luma": 0.799
+        },
+        {
+          "file": "f35-diet-edit-earlier-light-android.png",
+          "theme": "light",
+          "luma": 0.925
+        },
+        {
+          "file": "step-039-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-040-assertCondition-today-summary-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-040-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-041-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.939
+        },
+        {
+          "file": "step-041-assertCondition-trainee-today-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-045-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "step-053-assertCondition-clients-filter-ended-light-android.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-057-assertCondition-Log_mealOutcomeModifiedS-light-android.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-074-assertCondition-View_summary-light-android.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "step-083-assertCondition-exception-resolve-light-android.png",
+          "theme": "light",
+          "luma": 0.75
+        },
+        {
+          "file": "step-085-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.697
+        },
+        {
+          "file": "step-086-assertCondition-AnsweredUndoNeeds_you-light-android.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "step-087-assertCondition-aboutSend_reminderCloseC-light-android.png",
+          "theme": "light",
+          "luma": 0.697
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
