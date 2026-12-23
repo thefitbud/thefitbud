@@ -1,0 +1,217 @@
+{
+  "result": "mean screenshot luminance: light 0.928 (41), dark — (0)",
+  "light": 0.928,
+  "dark": null,
+  "count": {
+    "light": 41,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-01a-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "TM-04b-light-ios.png",
+      "theme": "light",
+      "luma": 0.696
+    },
+    {
+      "file": "TR-06a-light-ios.png",
+      "theme": "light",
+      "luma": 0.937
+    },
+    {
+      "file": "TR-07a-light-ios.png",
+      "theme": "light",
+      "luma": 0.931
+    },
+    {
+      "file": "TR-10c-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "W-01b-light-ios.png",
+      "theme": "light",
+      "luma": 0.914
+    },
+    {
+      "file": "W-03-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "W-17a-light-ios.png",
+      "theme": "light",
+      "luma": 0.897
+    },
+    {
+      "file": "W-17b-light-ios.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "BP1-delete-account-light-ios.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "BP1-reactivate-account-light-ios.png",
+      "theme": "light",
+      "luma": 0.896
+    },
+    {
+      "file": "launch-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.937
+    },
+    {
+      "file": "launch-trainer-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "priya-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "priya-client-light-ios.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "priya-clients-light-ios.png",
+      "theme": "light",
+      "luma": 0.948
+    },
+    {
+      "file": "priya-offline-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.948
+    },
+    {
+      "file": "priya-offline-clients-light-ios.png",
+      "theme": "light",
+      "luma": 0.947
+    },
+    {
+      "file": "rahul-again-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "rahul-again-clients-light-ios.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "rahul-attention-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "rahul-client-light-ios.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "rahul-clients-light-ios.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "step-007-scrollUntilVisible-_A-Z_2___RAHUL_CLI-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-033-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.935
+    },
+    {
+      "file": "step-034-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-035-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.799
+    },
+    {
+      "file": "step-040-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-041-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-086-tapOnElement-Open-light-ios.png",
+      "theme": "light",
+      "luma": 0.853
+    },
+    {
+      "file": "step-095-tapOnElement-Open-light-ios.png",
+      "theme": "light",
+      "luma": 0.853
+    },
+    {
+      "file": "step-117-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-118-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "z12-29-archived-notice-light-ios.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "z12-29-delete-proof-light-ios.png",
+      "theme": "light",
+      "luma": 0.917
+    },
+    {
+      "file": "z12-29-privacy-light-ios.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "z12-29-reactivated-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "z12-44-finished-day-light-ios.png",
+      "theme": "light",
+      "luma": 0.945
+    }
+  ],
+  "w03DarkTooBright": []
+}
