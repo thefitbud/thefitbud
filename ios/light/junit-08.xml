@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - F42BF02A-F389-4F4F-91F2-48A38935609D" tests="1" failures="0" time="124.637" timestamp="2026-12-23T17:43:20">
+    <testcase id="F10 offline sync, part 1 (online; sign in and load what will be used offline)" name="F10 offline sync, part 1 (online; sign in and load what will be used offline)" classname="F10 offline sync, part 1 (online; sign in and load what will be used offline)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F10-offline-sync.yaml" time="124.35" timestamp="2026-12-23T17:43:20" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-41"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>
