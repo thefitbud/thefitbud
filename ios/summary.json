@@ -1,0 +1,191 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 3 of 11 flows failed"
+  ],
+  "flows": [
+    "flows/v3/F05-exercise-detail-rest.yaml",
+    "flows/v3/F06-interruptions.yaml",
+    "flows/v3/F06b-interruptions-offline.yaml",
+    "flows/v3/F06c-interruptions-end.yaml",
+    "flows/v3/F07-diet-day.yaml",
+    "flows/v3/F08-log-it-myself.yaml",
+    "flows/v3/F09-diet-edit-delete-late.yaml",
+    "flows/v3/F10-offline-sync.yaml",
+    "flows/v3/F10b-offline-sync-offline.yaml",
+    "flows/v3/F10c-offline-sync-reconnect.yaml",
+    "flows/v3/F11-weekly-checkin.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 11,
+      "passed": 8,
+      "failed": 3,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F05 Exercise detail and rest (How to, History, rest +15 / −15 / Skip, rest ended)",
+          "message": "Element not found: Text matching regex: How to do it"
+        },
+        {
+          "flow": "F10 offline sync, part 2 (offline; log, sync status TR-19a, kill and relaunch)",
+          "message": "Assertion is false: \"Meals\" is visible"
+        },
+        {
+          "flow": "F11 Weekly check-in, sent, and a reviewed one (Z12-46)",
+          "message": "No visible element found: \"Acknowledged|Reviewed.*|.* · reviewed\""
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 76 s",
+      "mode": "cache-hit",
+      "seconds": 76,
+      "cacheKey": "device-native-ios-3f87fb00dec3d6e509980d12d4dd793369b5ec28"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.905 (22), dark — (0)",
+      "light": 0.905,
+      "dark": null,
+      "count": {
+        "light": 22,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TR-07a-light-ios.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "TR-07f-light-ios.png",
+          "theme": "light",
+          "luma": 0.925
+        },
+        {
+          "file": "TR-14a-light-ios.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "TR-14c-light-ios.png",
+          "theme": "light",
+          "luma": 0.913
+        },
+        {
+          "file": "TR-14d-light-ios.png",
+          "theme": "light",
+          "luma": 0.911
+        },
+        {
+          "file": "TR-19a-light-ios.png",
+          "theme": "light",
+          "luma": 0.937
+        },
+        {
+          "file": "W-05a-light-ios.png",
+          "theme": "light",
+          "luma": 0.908
+        },
+        {
+          "file": "W-14-light-ios.png",
+          "theme": "light",
+          "luma": 0.914
+        },
+        {
+          "file": "W-15-light-ios.png",
+          "theme": "light",
+          "luma": 0.66
+        },
+        {
+          "file": "W-18-light-ios.png",
+          "theme": "light",
+          "luma": 0.645
+        },
+        {
+          "file": "W-19-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "W-20-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "f09-diet-edit-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "f09-diet-locked-light-ios.png",
+          "theme": "light",
+          "luma": 0.925
+        },
+        {
+          "file": "f09-diet-yesterday-light-ios.png",
+          "theme": "light",
+          "luma": 0.925
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.941
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "step-068-assertCondition-___in_progress_paused_at-light-ios.png",
+          "theme": "light",
+          "luma": 0.914
+        },
+        {
+          "file": "step-081-tapOnElement-How_to_do_it-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "step-096-assertCondition-Meals-light-ios.png",
+          "theme": "light",
+          "luma": 0.94
+        },
+        {
+          "file": "step-104-scrollUntilVisible-AcknowledgedReviewed-light-ios.png",
+          "theme": "light",
+          "luma": 0.944
+        },
+        {
+          "file": "z12-45-finished-early-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.897
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}

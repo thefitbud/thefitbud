@@ -1,0 +1,122 @@
+{
+  "result": "mean screenshot luminance: light 0.905 (22), dark — (0)",
+  "light": 0.905,
+  "dark": null,
+  "count": {
+    "light": 22,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TR-07a-light-ios.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "TR-07f-light-ios.png",
+      "theme": "light",
+      "luma": 0.925
+    },
+    {
+      "file": "TR-14a-light-ios.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "TR-14c-light-ios.png",
+      "theme": "light",
+      "luma": 0.913
+    },
+    {
+      "file": "TR-14d-light-ios.png",
+      "theme": "light",
+      "luma": 0.911
+    },
+    {
+      "file": "TR-19a-light-ios.png",
+      "theme": "light",
+      "luma": 0.937
+    },
+    {
+      "file": "W-05a-light-ios.png",
+      "theme": "light",
+      "luma": 0.908
+    },
+    {
+      "file": "W-14-light-ios.png",
+      "theme": "light",
+      "luma": 0.914
+    },
+    {
+      "file": "W-15-light-ios.png",
+      "theme": "light",
+      "luma": 0.66
+    },
+    {
+      "file": "W-18-light-ios.png",
+      "theme": "light",
+      "luma": 0.645
+    },
+    {
+      "file": "W-19-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "W-20-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "f09-diet-edit-light-ios.png",
+      "theme": "light",
+      "luma": 0.948
+    },
+    {
+      "file": "f09-diet-locked-light-ios.png",
+      "theme": "light",
+      "luma": 0.925
+    },
+    {
+      "file": "f09-diet-yesterday-light-ios.png",
+      "theme": "light",
+      "luma": 0.925
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.941
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "step-068-assertCondition-___in_progress_paused_at-light-ios.png",
+      "theme": "light",
+      "luma": 0.914
+    },
+    {
+      "file": "step-081-tapOnElement-How_to_do_it-light-ios.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "step-096-assertCondition-Meals-light-ios.png",
+      "theme": "light",
+      "luma": 0.94
+    },
+    {
+      "file": "step-104-scrollUntilVisible-AcknowledgedReviewed-light-ios.png",
+      "theme": "light",
+      "luma": 0.944
+    },
+    {
+      "file": "z12-45-finished-early-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.897
+    }
+  ],
+  "w03DarkTooBright": []
+}

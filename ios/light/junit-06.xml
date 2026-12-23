@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="device-gate-iphone - iOS 18.6 - 84554C0D-2335-4AF3-B99E-C1F28D5B7544" tests="1" failures="0" time="66.359" timestamp="2026-12-23T12:31:24">
+    <testcase id="F08 Log it myself (Z12-43)" name="F08 Log it myself (Z12-43)" classname="F08 Log it myself (Z12-43)" file="/Users/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F08-log-it-myself.yaml" time="66.248" timestamp="2026-12-23T12:31:25" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-43"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>
