@@ -1,0 +1,132 @@
+{
+  "result": "mean screenshot luminance: light 0.923 (24), dark — (0)",
+  "light": 0.923,
+  "dark": null,
+  "count": {
+    "light": 24,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-01a-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "TM-02a-light-ios.png",
+      "theme": "light",
+      "luma": 0.962
+    },
+    {
+      "file": "TR-06d-light-ios.png",
+      "theme": "light",
+      "luma": 0.797
+    },
+    {
+      "file": "TR-07k-light-ios.png",
+      "theme": "light",
+      "luma": 0.939
+    },
+    {
+      "file": "W-01e-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "BK-client-page-light-ios.png",
+      "theme": "light",
+      "luma": 0.948
+    },
+    {
+      "file": "BK-review-light-ios.png",
+      "theme": "light",
+      "luma": 0.768
+    },
+    {
+      "file": "BK-trainee-password-light-ios.png",
+      "theme": "light",
+      "luma": 0.986
+    },
+    {
+      "file": "f29-planned-meal-readonly-light-ios.png",
+      "theme": "light",
+      "luma": 0.745
+    },
+    {
+      "file": "f29-today-future-meals-light-ios.png",
+      "theme": "light",
+      "luma": 0.945
+    },
+    {
+      "file": "f35-diet-edit-earlier-light-ios.png",
+      "theme": "light",
+      "luma": 0.948
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.95
+    },
+    {
+      "file": "step-033-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-033-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.937
+    },
+    {
+      "file": "step-034-assertCondition-trainee-today-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "step-039-runFlow-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-045-scrollUntilVisible-Meera-light-ios.png",
+      "theme": "light",
+      "luma": 0.958
+    },
+    {
+      "file": "step-046-assertCondition-clients-filter-ended-light-ios.png",
+      "theme": "light",
+      "luma": 0.945
+    },
+    {
+      "file": "step-054-tapOnElement-tab-progress-light-ios.png",
+      "theme": "light",
+      "luma": 0.986
+    },
+    {
+      "file": "step-063-assertCondition-exception-resolve-light-ios.png",
+      "theme": "light",
+      "luma": 0.768
+    },
+    {
+      "file": "step-068-assertCondition-View_summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "step-148-assertCondition-Logging_opens_on_the_day-light-ios.png",
+      "theme": "light",
+      "luma": 0.947
+    },
+    {
+      "file": "TM-09e-light-ios.png",
+      "theme": "light",
+      "luma": 0.95
+    }
+  ],
+  "w03DarkTooBright": []
+}

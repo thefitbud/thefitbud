@@ -1,0 +1,208 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 5 of 10 flows failed"
+  ],
+  "flows": [
+    "flows/v3/F26-ended-reactivation.yaml",
+    "flows/v3/F27-offline-loading-errors.yaml",
+    "flows/v3/F28-settings-inperson-signout.yaml",
+    "flows/v3/F29-future-days.yaml",
+    "flows/v3/F30-trainer-back.yaml",
+    "flows/v3/F31-trainee-back.yaml",
+    "flows/v3/F32-client-profile-from-name.yaml",
+    "flows/v3/F33-workout-note.yaml",
+    "flows/v3/F34-meal-plan-tabs.yaml",
+    "flows/v3/F35-diet-edit-earlier-meals.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 10,
+      "passed": 5,
+      "failed": 5,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F26 Ended client and reactivation (Z12-53)",
+          "message": "Assertion is false: id: clients-filter-ended is visible"
+        },
+        {
+          "flow": "F28 Settings, in-person meal log, sign out (Z12-52 meal steps)",
+          "message": "No visible element found: \"Meera.*\""
+        },
+        {
+          "flow": "F29 Future days are view only (Z12-39)",
+          "message": "Assertion is false: \".*Logging opens on the day\\..*\" is not visible"
+        },
+        {
+          "flow": "F31 Trainee back on both platforms (Z14-25)",
+          "message": "Element not found: Id matching regex: tab-progress"
+        },
+        {
+          "flow": "F33 Workout note (type a note on the summary, save it, see it)",
+          "message": "Assertion is false: \"View summary\" is visible"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 148 s",
+      "mode": "cache-hit",
+      "seconds": 148,
+      "cacheKey": "device-native-ios-3f87fb00dec3d6e509980d12d4dd793369b5ec28"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.923 (24), dark — (0)",
+      "light": 0.923,
+      "dark": null,
+      "count": {
+        "light": 24,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TM-01a-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "TM-02a-light-ios.png",
+          "theme": "light",
+          "luma": 0.962
+        },
+        {
+          "file": "TR-06d-light-ios.png",
+          "theme": "light",
+          "luma": 0.797
+        },
+        {
+          "file": "TR-07k-light-ios.png",
+          "theme": "light",
+          "luma": 0.939
+        },
+        {
+          "file": "W-01e-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "BK-client-page-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "BK-review-light-ios.png",
+          "theme": "light",
+          "luma": 0.768
+        },
+        {
+          "file": "BK-trainee-password-light-ios.png",
+          "theme": "light",
+          "luma": 0.986
+        },
+        {
+          "file": "f29-planned-meal-readonly-light-ios.png",
+          "theme": "light",
+          "luma": 0.745
+        },
+        {
+          "file": "f29-today-future-meals-light-ios.png",
+          "theme": "light",
+          "luma": 0.945
+        },
+        {
+          "file": "f35-diet-edit-earlier-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "step-033-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.937
+        },
+        {
+          "file": "step-034-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-039-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-045-scrollUntilVisible-Meera-light-ios.png",
+          "theme": "light",
+          "luma": 0.958
+        },
+        {
+          "file": "step-046-assertCondition-clients-filter-ended-light-ios.png",
+          "theme": "light",
+          "luma": 0.945
+        },
+        {
+          "file": "step-054-tapOnElement-tab-progress-light-ios.png",
+          "theme": "light",
+          "luma": 0.986
+        },
+        {
+          "file": "step-063-assertCondition-exception-resolve-light-ios.png",
+          "theme": "light",
+          "luma": 0.768
+        },
+        {
+          "file": "step-068-assertCondition-View_summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-148-assertCondition-Logging_opens_on_the_day-light-ios.png",
+          "theme": "light",
+          "luma": 0.947
+        },
+        {
+          "file": "TM-09e-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
