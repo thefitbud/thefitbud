@@ -1,0 +1,207 @@
+{
+  "result": "mean screenshot luminance: light 0.903 (39), dark — (0)",
+  "light": 0.903,
+  "dark": null,
+  "count": {
+    "light": 39,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TR-01a-light-android.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "TR-01b-light-android.png",
+      "theme": "light",
+      "luma": 0.909
+    },
+    {
+      "file": "TR-01c-light-android.png",
+      "theme": "light",
+      "luma": 0.946
+    },
+    {
+      "file": "TR-01e-light-android.png",
+      "theme": "light",
+      "luma": 0.902
+    },
+    {
+      "file": "TR-03-light-android.png",
+      "theme": "light",
+      "luma": 0.945
+    },
+    {
+      "file": "TR-04-light-android.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "TR-07c-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "TR-10a-light-android.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "TR-10b-light-android.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "TR-13b-light-android.png",
+      "theme": "light",
+      "luma": 0.916
+    },
+    {
+      "file": "W-01e-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "W-02-light-android.png",
+      "theme": "light",
+      "luma": 0.961
+    },
+    {
+      "file": "W-03-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "W-03b-light-android.png",
+      "theme": "light",
+      "luma": 0.961
+    },
+    {
+      "file": "W-04-light-android.png",
+      "theme": "light",
+      "luma": 0.938
+    },
+    {
+      "file": "W-05a-light-android.png",
+      "theme": "light",
+      "luma": 0.915
+    },
+    {
+      "file": "W-05b-light-android.png",
+      "theme": "light",
+      "luma": 0.929
+    },
+    {
+      "file": "W-08-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "W-13-light-android.png",
+      "theme": "light",
+      "luma": 0.919
+    },
+    {
+      "file": "W-14-light-android.png",
+      "theme": "light",
+      "luma": 0.917
+    },
+    {
+      "file": "W-15-light-android.png",
+      "theme": "light",
+      "luma": 0.665
+    },
+    {
+      "file": "W-16-light-android.png",
+      "theme": "light",
+      "luma": 0.751
+    },
+    {
+      "file": "W-18-light-android.png",
+      "theme": "light",
+      "luma": 0.672
+    },
+    {
+      "file": "W-19-light-android.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "W-20-light-android.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "Today-no-plan-checkin-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "Today-no-plan-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "step-004-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.897
+    },
+    {
+      "file": "step-008-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.897
+    },
+    {
+      "file": "step-017-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.897
+    },
+    {
+      "file": "step-020-runFlow-light-android.png",
+      "theme": "light",
+      "luma": 0.897
+    },
+    {
+      "file": "step-021-assertCondition-Email_field_holds__mae-light-android.png",
+      "theme": "light",
+      "luma": 0.897
+    },
+    {
+      "file": "step-041-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "step-074-assertCondition-___in_progress_paused_at-light-android.png",
+      "theme": "light",
+      "luma": 0.917
+    },
+    {
+      "file": "step-092-tapOnElement-How_to_do_it-light-android.png",
+      "theme": "light",
+      "luma": 0.747
+    },
+    {
+      "file": "step-145-assertCondition-How_to_do_it-light-android.png",
+      "theme": "light",
+      "luma": 0.747
+    },
+    {
+      "file": "z12-45-finished-early-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.902
+    },
+    {
+      "file": "z12-49-reset-request-light-android.png",
+      "theme": "light",
+      "luma": 0.912
+    },
+    {
+      "file": "z12-49-wrong-code-light-android.png",
+      "theme": "light",
+      "luma": 0.899
+    }
+  ],
+  "w03DarkTooBright": []
+}

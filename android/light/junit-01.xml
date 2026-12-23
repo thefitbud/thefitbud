@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="63.301" timestamp="2026-12-23T11:37:59">
+    <testcase id="Z12-40 Moving between days (swipe, cached days, header)" name="Z12-40 Moving between days (swipe, cached days, header)" classname="Z12-40 Moving between days (swipe, cached days, header)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-40/1-day-moves.yaml" time="63.258" timestamp="2026-12-23T11:37:59" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainee, z12-40"/>
+      </properties>
+      <failure>Assertion is false: "Email field holds [o], expected aarav.ontrack@demo.fitbud.test" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
