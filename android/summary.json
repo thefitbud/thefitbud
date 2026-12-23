@@ -1,0 +1,304 @@
+{
+  "platform": "android",
+  "status": "fail",
+  "reasons": [
+    "light: 8 of 14 flows failed"
+  ],
+  "flows": [
+    "device/z12-40/1-day-moves.yaml",
+    "device/z12-44/1-workout-tab.yaml",
+    "device/z12-44/2-finish-workout.yaml",
+    "device/z12-44/3-no-plan.yaml",
+    "device/z12-46/1-no-plan.yaml",
+    "flows/v3/F01-first-install.yaml",
+    "flows/v3/F02-sign-in.yaml",
+    "flows/v3/F02b-auth-errors.yaml",
+    "flows/v3/F03-first-workout.yaml",
+    "flows/v3/F04-plan-deviation.yaml",
+    "flows/v3/F05-exercise-detail-rest.yaml",
+    "flows/v3/F06-interruptions.yaml",
+    "flows/v3/F06b-interruptions-offline.yaml",
+    "flows/v3/F06c-interruptions-end.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 14,
+      "passed": 6,
+      "failed": 8,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "Z12-40 Moving between days (swipe, cached days, header)",
+          "message": "Unknown error",
+          "notRetried": "no Maestro command log for the flow, so app steps cannot be ruled out"
+        },
+        {
+          "flow": "F01 Onboarding states, intake and waiting for the coach (Z12-49)",
+          "message": "Assertion is false: \"Email field holds [you@example.com or 9876543210], expected vikram.onboarding@demo.fitbud.test\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F03 First workout (start, keypad, log, record, rest, rest ended, finish early sheet)",
+          "message": "No visible element found: \"Log workout|Start workout\"",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)",
+          "message": "No visible element found: \"Log workout|Start workout\"",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F05 Exercise detail and rest (How to, History, rest +15 / −15 / Skip, rest ended)",
+          "message": "No visible element found: \"Log workout|Start workout\"",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)",
+          "message": "No visible element found: \"Log workout|Start workout\"",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 2 (offline mid-workout, W-20)",
+          "message": "Assertion is false: \"Minimise workout\" is visible",
+          "notRetried": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 3 (back online; light finishes early, dark discards)",
+          "message": "Assertion is false: \"Minimise workout\" is visible",
+          "notRetried": "not an infrastructure failure"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": [
+        {
+          "flow": "Z12-40 Moving between days (swipe, cached days, header)",
+          "reason": "no Maestro command log for the flow, so app steps cannot be ruled out"
+        },
+        {
+          "flow": "F01 Onboarding states, intake and waiting for the coach (Z12-49)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F03 First workout (start, keypad, log, record, rest, rest ended, finish early sheet)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F05 Exercise detail and rest (How to, History, rest +15 / −15 / Skip, rest ended)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 1 (minimise, kill and resume, pause, discard confirm)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 2 (offline mid-workout, W-20)",
+          "reason": "not an infrastructure failure"
+        },
+        {
+          "flow": "F06 Interruptions, part 3 (back online; light finishes early, dark discards)",
+          "reason": "not an infrastructure failure"
+        }
+      ],
+      "recoveredByRetry": false
+    }
+  ],
+  "scan": {
+    "platform": "android",
+    "files": [
+      "android-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "adb.json",
+      "outcome": "unsteady",
+      "logcatReconnects": 1,
+      "waits": [
+        "boot: steady for 8 checks after 11s (0 drop(s) seen)",
+        "theme light: steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 8s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)",
+        "retry (light): steady for 8 checks after 7s (0 drop(s) seen)"
+      ],
+      "note": "logcat stream restarted 1 time(s); boot: steady for 8 checks after 11s (0 drop(s) seen); theme light: steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 8s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen); retry (light): steady for 8 checks after 7s (0 drop(s) seen)"
+    },
+    {
+      "file": "build.json",
+      "result": "cache-hit in 76 s",
+      "mode": "cache-hit",
+      "seconds": 76,
+      "cacheKey": "device-native-android-9f2f262326f6168b1c0273f6bae1309ba2506aeb"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.931 (28), dark — (0)",
+      "light": 0.931,
+      "dark": null,
+      "count": {
+        "light": 28,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TR-01a-light-android.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "TR-01b-light-android.png",
+          "theme": "light",
+          "luma": 0.909
+        },
+        {
+          "file": "TR-01c-light-android.png",
+          "theme": "light",
+          "luma": 0.946
+        },
+        {
+          "file": "TR-01e-light-android.png",
+          "theme": "light",
+          "luma": 0.902
+        },
+        {
+          "file": "TR-07c-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "TR-10a-light-android.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "TR-10b-light-android.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "TR-10c-light-android.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "TR-13b-light-android.png",
+          "theme": "light",
+          "luma": 0.916
+        },
+        {
+          "file": "W-01b-light-android.png",
+          "theme": "light",
+          "luma": 0.917
+        },
+        {
+          "file": "W-01e-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "W-17a-light-android.png",
+          "theme": "light",
+          "luma": 0.902
+        },
+        {
+          "file": "W-17b-light-android.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "Today-no-plan-checkin-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "Today-no-plan-light-android.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "step-004-assertCondition-Minimise_workout-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-006-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.895
+        },
+        {
+          "file": "step-015-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.895
+        },
+        {
+          "file": "step-025-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.895
+        },
+        {
+          "file": "step-026-assertCondition-Email_field_holds__mae-light-android.png",
+          "theme": "light",
+          "luma": 0.895
+        },
+        {
+          "file": "step-041-assertCondition-attention-screen-light-android.png",
+          "theme": "light",
+          "luma": 0.949
+        },
+        {
+          "file": "step-045-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-075-assertCondition-_In_progressPaused_____0-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-077-runFlow-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "step-078-scrollUntilVisible-Log_workoutStart_work-light-android.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "z12-44-finished-day-light-android.png",
+          "theme": "light",
+          "luma": 0.949
+        },
+        {
+          "file": "z12-49-reset-request-light-android.png",
+          "theme": "light",
+          "luma": 0.912
+        },
+        {
+          "file": "z12-49-wrong-code-light-android.png",
+          "theme": "light",
+          "luma": 0.899
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
