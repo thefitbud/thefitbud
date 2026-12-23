@@ -16,9 +16,11 @@ env:
 # If the previous flow stopped on a client screen, go back to the tabs first.
 - runFlow:
     when:
-      visible: "‹ Clients"
+      visible:
+        id: "header-back"
     commands:
-      - tapOn: "‹ Clients"
+      - tapOn:
+          id: "header-back"
 - tapOn: "More"
 - scrollUntilVisible:
     element: "Sign out"

@@ -49,15 +49,18 @@ env:
 - takeScreenshot: rahul-clients
 - tapOn: "[A-Z]{2},? ${RAHUL_CLIENT}.*|${RAHUL_CLIENT}"
 - extendedWaitUntil:
-    visible: "‹ Clients"
+    visible:
+      id: "header-back"
     timeout: 30000
 - takeScreenshot: rahul-client
 - runFlow: ../../common/assert-no-crash.yaml
 - scrollUntilVisible:
-    element: "‹ Clients"
+    element:
+      id: "header-back"
     direction: UP
     timeout: 20000
-- tapOn: "‹ Clients"
+- tapOn:
+    id: "header-back"
 # Step 4: pull to refresh on Attention and sign out while it may still be loading (the
 # late-write path; if the refresh is too fast to catch, the rest still holds).
 # Reach the Attention tab through More: on Android a client row's status chip is its
@@ -108,7 +111,8 @@ env:
 - takeScreenshot: priya-clients
 - tapOn: "[A-Z]{2},? ${PRIYA_CLIENT}.*|${PRIYA_CLIENT}"
 - extendedWaitUntil:
-    visible: "‹ Clients"
+    visible:
+      id: "header-back"
     timeout: 30000
 - assertVisible: ".*${PRIYA_CLIENT}.*"
 - assertNotVisible: ".*${RAHUL_CLIENT}.*"
@@ -116,7 +120,9 @@ env:
 - takeScreenshot: priya-client
 - runFlow: ../../common/assert-no-crash.yaml
 - scrollUntilVisible:
-    element: "‹ Clients"
+    element:
+      id: "header-back"
     direction: UP
     timeout: 20000
-- tapOn: "‹ Clients"
+- tapOn:
+    id: "header-back"
