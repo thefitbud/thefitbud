@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="67.082" timestamp="2026-12-23T06:48:44">
+    <testcase id="F08 Log it myself (Z12-43)" name="F08 Log it myself (Z12-43)" classname="F08 Log it myself (Z12-43)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/flows/v3/F08-log-it-myself.yaml" time="67.001" timestamp="2026-12-23T06:48:44" status="SUCCESS">
+      <properties>
+        <property name="tags" value="device, trainee, z12-43"/>
+      </properties>
+    </testcase>
+  </testsuite>
+</testsuites>

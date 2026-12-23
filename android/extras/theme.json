@@ -1,0 +1,272 @@
+{
+  "result": "mean screenshot luminance: light 0.902 (52), dark — (0)",
+  "light": 0.902,
+  "dark": null,
+  "count": {
+    "light": 52,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TM-03j-light-android.png",
+      "theme": "light",
+      "luma": 0.697
+    },
+    {
+      "file": "TM-04a-light-android.png",
+      "theme": "light",
+      "luma": 0.908
+    },
+    {
+      "file": "TM-04b-light-android.png",
+      "theme": "light",
+      "luma": 0.691
+    },
+    {
+      "file": "TM-04d-light-android.png",
+      "theme": "light",
+      "luma": 0.772
+    },
+    {
+      "file": "TM-04e-light-android.png",
+      "theme": "light",
+      "luma": 0.93
+    },
+    {
+      "file": "TM-04f-light-android.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "TM-04j-light-android.png",
+      "theme": "light",
+      "luma": 0.908
+    },
+    {
+      "file": "TM-04k-light-android.png",
+      "theme": "light",
+      "luma": 0.862
+    },
+    {
+      "file": "TM-04n-light-android.png",
+      "theme": "light",
+      "luma": 0.754
+    },
+    {
+      "file": "TM-04o-light-android.png",
+      "theme": "light",
+      "luma": 0.723
+    },
+    {
+      "file": "TM-08a-light-android.png",
+      "theme": "light",
+      "luma": 0.903
+    },
+    {
+      "file": "TM-08c-light-android.png",
+      "theme": "light",
+      "luma": 0.723
+    },
+    {
+      "file": "TM-08d-light-android.png",
+      "theme": "light",
+      "luma": 0.96
+    },
+    {
+      "file": "TR-06a-light-android.png",
+      "theme": "light",
+      "luma": 0.944
+    },
+    {
+      "file": "TR-06e-light-android.png",
+      "theme": "light",
+      "luma": 0.946
+    },
+    {
+      "file": "TR-07a-light-android.png",
+      "theme": "light",
+      "luma": 0.944
+    },
+    {
+      "file": "TR-07f-light-android.png",
+      "theme": "light",
+      "luma": 0.929
+    },
+    {
+      "file": "TR-13a-light-android.png",
+      "theme": "light",
+      "luma": 0.946
+    },
+    {
+      "file": "TR-13c-light-android.png",
+      "theme": "light",
+      "luma": 0.717
+    },
+    {
+      "file": "TR-14a-light-android.png",
+      "theme": "light",
+      "luma": 0.915
+    },
+    {
+      "file": "TR-14c-light-android.png",
+      "theme": "light",
+      "luma": 0.919
+    },
+    {
+      "file": "TR-14d-light-android.png",
+      "theme": "light",
+      "luma": 0.918
+    },
+    {
+      "file": "TR-14g-light-android.png",
+      "theme": "light",
+      "luma": 0.915
+    },
+    {
+      "file": "TR-15a-light-android.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "TR-15b-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "TR-16a-light-android.png",
+      "theme": "light",
+      "luma": 0.956
+    },
+    {
+      "file": "TR-19a-light-android.png",
+      "theme": "light",
+      "luma": 0.942
+    },
+    {
+      "file": "TR-20a-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "TR-20b-light-android.png",
+      "theme": "light",
+      "luma": 0.987
+    },
+    {
+      "file": "TR-20c-light-android.png",
+      "theme": "light",
+      "luma": 0.962
+    },
+    {
+      "file": "TR-20e-light-android.png",
+      "theme": "light",
+      "luma": 0.962
+    },
+    {
+      "file": "TR-20g-light-android.png",
+      "theme": "light",
+      "luma": 0.988
+    },
+    {
+      "file": "TR-22a-light-android.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "TR-22b-light-android.png",
+      "theme": "light",
+      "luma": 0.702
+    },
+    {
+      "file": "TR-20h-light-android.png",
+      "theme": "light",
+      "luma": 0.963
+    },
+    {
+      "file": "f09-diet-edit-light-android.png",
+      "theme": "light",
+      "luma": 0.925
+    },
+    {
+      "file": "f09-diet-locked-light-android.png",
+      "theme": "light",
+      "luma": 0.929
+    },
+    {
+      "file": "f09-diet-yesterday-light-android.png",
+      "theme": "light",
+      "luma": 0.929
+    },
+    {
+      "file": "needs-you-nothing-left-for-client-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-040-assertCondition-today-summary-light-android.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "step-041-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.944
+    },
+    {
+      "file": "step-041-assertCondition-trainee-today-light-android.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "step-042-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.944
+    },
+    {
+      "file": "step-095-assertCondition-Reminder_sent-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-097-assertCondition-You_reminded_._again_tom-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "step-132-assertCondition-attention-screen-light-android.png",
+      "theme": "light",
+      "luma": 0.944
+    },
+    {
+      "file": "z12-47-read-all-light-android.png",
+      "theme": "light",
+      "luma": 0.957
+    },
+    {
+      "file": "z12-49-ended-code-light-android.png",
+      "theme": "light",
+      "luma": 0.713
+    },
+    {
+      "file": "z12-49-meal-times-light-android.png",
+      "theme": "light",
+      "luma": 0.909
+    },
+    {
+      "file": "z12-49-past-coaching-light-android.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "z12-49-quiet-hours-light-android.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "z12-49-role-select-from-more-light-android.png",
+      "theme": "light",
+      "luma": 0.901
+    }
+  ],
+  "w03DarkTooBright": []
+}
