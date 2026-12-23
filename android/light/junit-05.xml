@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="20.532" timestamp="2026-12-23T11:48:38">
+    <testcase id="Z12-33 Priya offline (step 7)" name="Z12-33 Priya offline (step 7)" classname="Z12-33 Priya offline (step 7)" file="/home/runner/work/thefitbud/thefitbud/apps/mobile/.maestro/device/z12-33/2-offline-priya.yaml" time="20.493" timestamp="2026-12-23T11:48:38" status="ERROR">
+      <properties>
+        <property name="tags" value="device, trainer, z12-33, device-offline"/>
+      </properties>
+      <failure>Element not found: Text matching regex: Clients</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
