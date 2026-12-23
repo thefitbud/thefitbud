@@ -1,0 +1,365 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 4 of 11 flows failed"
+  ],
+  "flows": [
+    "flows/v3/F12-progress-weight.yaml",
+    "flows/v3/F13-notifications-deep-links.yaml",
+    "flows/v3/F15-settings-account.yaml",
+    "flows/v3/F16-expiry-errors-ended.yaml",
+    "flows/v3/F17-role-switch.yaml",
+    "flows/v3/F20-triage-nudge.yaml",
+    "flows/v3/F21-review-resolve-notes.yaml",
+    "flows/v3/F22-reply-question.yaml",
+    "flows/v3/F23-review-checkin.yaml",
+    "flows/v3/F24-session-diet-review.yaml",
+    "flows/v3/F25-clients-activity.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 11,
+      "passed": 7,
+      "failed": 4,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F15 More, reminders, account, help, profile, password, sign out (Z12-49)",
+          "message": "Assertion is false: \"Use phone's time zone\" is visible"
+        },
+        {
+          "flow": "F22 Coach replies to a question (Z12-53)",
+          "message": "Assertion is false: \"Answered|Undo|Needs you\" is visible"
+        },
+        {
+          "flow": "F23 Coach reviews a check-in (Z12-53)",
+          "message": "Assertion is false: \"Undo|Check-ins|Reviewed|Reply sent\" is visible"
+        },
+        {
+          "flow": "F25 Clients, activity and client detail (Z12-53)",
+          "message": "Assertion is false: \"about|Send reminder|Close|Cancel|Nothing open to remind about\" is visible"
+        }
+      ],
+      "error": null,
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 75 s",
+      "mode": "cache-hit",
+      "seconds": 75,
+      "cacheKey": "device-native-ios-3f87fb00dec3d6e509980d12d4dd793369b5ec28"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.892 (56), dark — (0)",
+      "light": 0.892,
+      "dark": null,
+      "count": {
+        "light": 56,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TM-01a-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "TM-01a2-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "TM-02a-light-ios.png",
+          "theme": "light",
+          "luma": 0.945
+        },
+        {
+          "file": "TM-03a-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "TM-03j-light-ios.png",
+          "theme": "light",
+          "luma": 0.698
+        },
+        {
+          "file": "TM-04a-light-ios.png",
+          "theme": "light",
+          "luma": 0.904
+        },
+        {
+          "file": "TM-04b-light-ios.png",
+          "theme": "light",
+          "luma": 0.694
+        },
+        {
+          "file": "TM-04d-light-ios.png",
+          "theme": "light",
+          "luma": 0.784
+        },
+        {
+          "file": "TM-04e-light-ios.png",
+          "theme": "light",
+          "luma": 0.944
+        },
+        {
+          "file": "TM-04f-light-ios.png",
+          "theme": "light",
+          "luma": 0.948
+        },
+        {
+          "file": "TM-04j-light-ios.png",
+          "theme": "light",
+          "luma": 0.904
+        },
+        {
+          "file": "TM-04k-light-ios.png",
+          "theme": "light",
+          "luma": 0.878
+        },
+        {
+          "file": "TM-04n-light-ios.png",
+          "theme": "light",
+          "luma": 0.763
+        },
+        {
+          "file": "TM-04o-light-ios.png",
+          "theme": "light",
+          "luma": 0.734
+        },
+        {
+          "file": "TM-05a-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "TM-05b-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "TM-06a-light-ios.png",
+          "theme": "light",
+          "luma": 0.932
+        },
+        {
+          "file": "TM-06b-light-ios.png",
+          "theme": "light",
+          "luma": 0.856
+        },
+        {
+          "file": "TM-08a-light-ios.png",
+          "theme": "light",
+          "luma": 0.893
+        },
+        {
+          "file": "TM-08c-light-ios.png",
+          "theme": "light",
+          "luma": 0.71
+        },
+        {
+          "file": "TM-08d-light-ios.png",
+          "theme": "light",
+          "luma": 0.956
+        },
+        {
+          "file": "TM-10a-light-ios.png",
+          "theme": "light",
+          "luma": 0.936
+        },
+        {
+          "file": "TM-12a-light-ios.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "TM-12b-light-ios.png",
+          "theme": "light",
+          "luma": 0.679
+        },
+        {
+          "file": "TR-06a-light-ios.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "TR-13a-light-ios.png",
+          "theme": "light",
+          "luma": 0.913
+        },
+        {
+          "file": "TR-13c-light-ios.png",
+          "theme": "light",
+          "luma": 0.824
+        },
+        {
+          "file": "TR-15a-light-ios.png",
+          "theme": "light",
+          "luma": 0.954
+        },
+        {
+          "file": "TR-15b-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "TR-16a-light-ios.png",
+          "theme": "light",
+          "luma": 0.949
+        },
+        {
+          "file": "TR-20a-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "TR-20c-light-ios.png",
+          "theme": "light",
+          "luma": 0.96
+        },
+        {
+          "file": "TR-22a-light-ios.png",
+          "theme": "light",
+          "luma": 0.949
+        },
+        {
+          "file": "TR-22b-light-ios.png",
+          "theme": "light",
+          "luma": 0.699
+        },
+        {
+          "file": "needs-you-nothing-left-for-client-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-033-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-033-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "step-034-assertCondition-trainee-today-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "step-035-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "step-078-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.693
+        },
+        {
+          "file": "step-079-assertCondition-AnsweredUndoNeeds_you-light-ios.png",
+          "theme": "light",
+          "luma": 0.947
+        },
+        {
+          "file": "step-080-assertCondition-aboutSend_reminderCloseC-light-ios.png",
+          "theme": "light",
+          "luma": 0.693
+        },
+        {
+          "file": "step-088-assertCondition-Reminder_sent-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "step-090-assertCondition-You_reminded_._again_tom-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "step-107-assertCondition-UndoCheck-insReviewedRep-light-ios.png",
+          "theme": "light",
+          "luma": 0.945
+        },
+        {
+          "file": "step-116-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "step-118-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.95
+        },
+        {
+          "file": "step-121-assertCondition-Use_phone_s_time_zone-light-ios.png",
+          "theme": "light",
+          "luma": 0.957
+        },
+        {
+          "file": "z12-47-read-all-light-ios.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "z12-49-ended-code-light-ios.png",
+          "theme": "light",
+          "luma": 0.707
+        },
+        {
+          "file": "z12-49-meal-times-light-ios.png",
+          "theme": "light",
+          "luma": 0.906
+        },
+        {
+          "file": "z12-49-past-coaching-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "z12-49-quiet-hours-light-ios.png",
+          "theme": "light",
+          "luma": 0.897
+        },
+        {
+          "file": "z12-49-role-select-from-more-light-ios.png",
+          "theme": "light",
+          "luma": 0.891
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
