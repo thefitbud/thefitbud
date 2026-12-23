@@ -21,9 +21,11 @@ env:
 # If the previous flow stopped on a client screen, go back to the tabs first.
 - runFlow:
     when:
-      visible: "‹ Clients"
+      visible:
+        id: "header-back"
     commands:
-      - tapOn: "‹ Clients"
+      - tapOn:
+          id: "header-back"
 # Precondition: Priya is the one signed in (her own cached roster shows). If
 # 1-two-trainers.yaml failed before the switch, this fails here, as a broken
 # precondition, rather than reporting Rahul's rows as a leak (run 43625661111).
