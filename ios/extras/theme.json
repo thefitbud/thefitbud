@@ -1,0 +1,247 @@
+{
+  "result": "mean screenshot luminance: light 0.905 (47), dark — (0)",
+  "light": 0.905,
+  "dark": null,
+  "count": {
+    "light": 47,
+    "dark": 0
+  },
+  "shots": [
+    {
+      "file": "TR-01a-light-ios.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "TR-01b-light-ios.png",
+      "theme": "light",
+      "luma": 0.904
+    },
+    {
+      "file": "TR-01c-light-ios.png",
+      "theme": "light",
+      "luma": 0.924
+    },
+    {
+      "file": "TR-01e-light-ios.png",
+      "theme": "light",
+      "luma": 0.894
+    },
+    {
+      "file": "TR-03-light-ios.png",
+      "theme": "light",
+      "luma": 0.936
+    },
+    {
+      "file": "TR-04-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "TR-06a-light-ios.png",
+      "theme": "light",
+      "luma": 0.938
+    },
+    {
+      "file": "TR-06h-light-ios.png",
+      "theme": "light",
+      "luma": 0.934
+    },
+    {
+      "file": "TR-07a-light-ios.png",
+      "theme": "light",
+      "luma": 0.932
+    },
+    {
+      "file": "TR-07c-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "TR-10a-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "TR-10b-light-ios.png",
+      "theme": "light",
+      "luma": 0.955
+    },
+    {
+      "file": "TR-13b-light-ios.png",
+      "theme": "light",
+      "luma": 0.907
+    },
+    {
+      "file": "W-01e-light-ios.png",
+      "theme": "light",
+      "luma": 0.952
+    },
+    {
+      "file": "W-02-light-ios.png",
+      "theme": "light",
+      "luma": 0.96
+    },
+    {
+      "file": "W-03-light-ios.png",
+      "theme": "light",
+      "luma": 0.954
+    },
+    {
+      "file": "W-03b-light-ios.png",
+      "theme": "light",
+      "luma": 0.958
+    },
+    {
+      "file": "W-04-light-ios.png",
+      "theme": "light",
+      "luma": 0.934
+    },
+    {
+      "file": "W-05a-light-ios.png",
+      "theme": "light",
+      "luma": 0.9
+    },
+    {
+      "file": "W-05b-light-ios.png",
+      "theme": "light",
+      "luma": 0.922
+    },
+    {
+      "file": "W-08-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "W-12-light-ios.png",
+      "theme": "light",
+      "luma": 0.9
+    },
+    {
+      "file": "W-13-light-ios.png",
+      "theme": "light",
+      "luma": 0.703
+    },
+    {
+      "file": "W-16-light-ios.png",
+      "theme": "light",
+      "luma": 0.759
+    },
+    {
+      "file": "primitives-1-type-light-ios.png",
+      "theme": "light",
+      "luma": 0.853
+    },
+    {
+      "file": "primitives-2-buttons-light-ios.png",
+      "theme": "light",
+      "luma": 0.893
+    },
+    {
+      "file": "primitives-3-chips-light-ios.png",
+      "theme": "light",
+      "luma": 0.894
+    },
+    {
+      "file": "primitives-4-cards-light-ios.png",
+      "theme": "light",
+      "luma": 0.949
+    },
+    {
+      "file": "primitives-5-inputs-toast-tabbar-light-ios.png",
+      "theme": "light",
+      "luma": 0.895
+    },
+    {
+      "file": "primitives-6-sheet-light-ios.png",
+      "theme": "light",
+      "luma": 0.701
+    },
+    {
+      "file": "primitives-before-flip-light-ios.png",
+      "theme": "light",
+      "luma": 0.853
+    },
+    {
+      "file": "step-008-assertCondition-Large_title_30-light-ios.png",
+      "theme": "light",
+      "luma": 0.901
+    },
+    {
+      "file": "step-011-tapOnElement-Open-light-ios.png",
+      "theme": "light",
+      "luma": 0.853
+    },
+    {
+      "file": "step-032-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.95
+    },
+    {
+      "file": "step-034-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.95
+    },
+    {
+      "file": "step-034-assertCondition-today-summary-light-ios.png",
+      "theme": "light",
+      "luma": 0.95
+    },
+    {
+      "file": "step-036-assertCondition-attention-screen-light-ios.png",
+      "theme": "light",
+      "luma": 0.95
+    },
+    {
+      "file": "step-138-assertCondition-How_to_do_it-light-ios.png",
+      "theme": "light",
+      "luma": 0.744
+    },
+    {
+      "file": "Today-no-plan-checkin-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "Today-no-plan-light-ios.png",
+      "theme": "light",
+      "luma": 0.951
+    },
+    {
+      "file": "z12-38-after-swipe-light-ios.png",
+      "theme": "light",
+      "luma": 0.938
+    },
+    {
+      "file": "z12-40-diet-tomorrow-light-ios.png",
+      "theme": "light",
+      "luma": 0.94
+    },
+    {
+      "file": "z12-40-today-plus-7-light-ios.png",
+      "theme": "light",
+      "luma": 0.943
+    },
+    {
+      "file": "z12-40-today-yesterday-light-ios.png",
+      "theme": "light",
+      "luma": 0.796
+    },
+    {
+      "file": "z12-40-workout-day-light-ios.png",
+      "theme": "light",
+      "luma": 0.953
+    },
+    {
+      "file": "z12-49-reset-request-light-ios.png",
+      "theme": "light",
+      "luma": 0.903
+    },
+    {
+      "file": "z12-49-wrong-code-light-ios.png",
+      "theme": "light",
+      "luma": 0.875
+    }
+  ],
+  "w03DarkTooBright": []
+}
