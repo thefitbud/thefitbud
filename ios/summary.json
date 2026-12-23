@@ -1,0 +1,254 @@
+{
+  "platform": "ios",
+  "status": "fail",
+  "reasons": [
+    "light: 1 of 12 flows wrote no JUnit report",
+    "light: 2 of 11 flows failed"
+  ],
+  "flows": [
+    "device/z12-36/9-gallery-hold.yaml",
+    "device/z12-38/1-trainee-note-banner.yaml",
+    "device/z12-40/1-day-moves.yaml",
+    "device/z12-44/1-workout-tab.yaml",
+    "device/z12-44/2-finish-workout.yaml",
+    "device/z12-44/3-no-plan.yaml",
+    "device/z12-46/1-no-plan.yaml",
+    "flows/v3/F01-first-install.yaml",
+    "flows/v3/F02-sign-in.yaml",
+    "flows/v3/F02b-auth-errors.yaml",
+    "flows/v3/F03-first-workout.yaml",
+    "flows/v3/F04-plan-deviation.yaml"
+  ],
+  "themes": [
+    {
+      "theme": "light",
+      "maestroExit": 1,
+      "total": 11,
+      "passed": 9,
+      "failed": 2,
+      "skipped": 0,
+      "failures": [
+        {
+          "flow": "F03 First workout (start, keypad, log, record, rest, rest ended, finish early sheet)",
+          "message": "No visible element found: \"Log workout|Start workout\""
+        },
+        {
+          "flow": "F04 Plan deviation (swipe to skip, Undo, edit a logged set, mark not done, exercise menu, skip exercise)",
+          "message": "No visible element found: \"Log workout|Start workout\""
+        }
+      ],
+      "error": "1 of 12 flows wrote no JUnit report",
+      "retries": [],
+      "notRetried": []
+    }
+  ],
+  "scan": {
+    "platform": "ios",
+    "files": [
+      "ios-device.log"
+    ],
+    "sentinel": true,
+    "status": "pass",
+    "counts": {},
+    "findings": [],
+    "truncated": 0,
+    "allowed": []
+  },
+  "extras": [
+    {
+      "file": "build.json",
+      "result": "cache-hit in 163 s",
+      "mode": "cache-hit",
+      "seconds": 163,
+      "cacheKey": "device-native-ios-3f87fb00dec3d6e509980d12d4dd793369b5ec28"
+    },
+    {
+      "file": "theme.json",
+      "result": "mean screenshot luminance: light 0.927 (35), dark — (0)",
+      "light": 0.927,
+      "dark": null,
+      "count": {
+        "light": 35,
+        "dark": 0
+      },
+      "shots": [
+        {
+          "file": "TR-01a-light-ios.png",
+          "theme": "light",
+          "luma": 0.901
+        },
+        {
+          "file": "TR-01b-light-ios.png",
+          "theme": "light",
+          "luma": 0.904
+        },
+        {
+          "file": "TR-01c-light-ios.png",
+          "theme": "light",
+          "luma": 0.924
+        },
+        {
+          "file": "TR-01e-light-ios.png",
+          "theme": "light",
+          "luma": 0.894
+        },
+        {
+          "file": "TR-06a-light-ios.png",
+          "theme": "light",
+          "luma": 0.943
+        },
+        {
+          "file": "TR-06h-light-ios.png",
+          "theme": "light",
+          "luma": 0.939
+        },
+        {
+          "file": "TR-07a-light-ios.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "TR-07c-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "TR-10a-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "TR-10b-light-ios.png",
+          "theme": "light",
+          "luma": 0.955
+        },
+        {
+          "file": "TR-10c-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "TR-13b-light-ios.png",
+          "theme": "light",
+          "luma": 0.907
+        },
+        {
+          "file": "W-01b-light-ios.png",
+          "theme": "light",
+          "luma": 0.915
+        },
+        {
+          "file": "W-01e-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "W-17a-light-ios.png",
+          "theme": "light",
+          "luma": 0.897
+        },
+        {
+          "file": "W-17b-light-ios.png",
+          "theme": "light",
+          "luma": 0.901
+        },
+        {
+          "file": "primitives-before-flip-light-ios.png",
+          "theme": "light",
+          "luma": 0.853
+        },
+        {
+          "file": "step-032-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "step-034-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "step-034-assertCondition-today-summary-light-ios.png",
+          "theme": "light",
+          "luma": 0.941
+        },
+        {
+          "file": "step-036-assertCondition-attention-screen-light-ios.png",
+          "theme": "light",
+          "luma": 0.942
+        },
+        {
+          "file": "step-039-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-069-assertCondition-_In_progressPaused_____0-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-071-runFlow-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "step-072-scrollUntilVisible-Log_workoutStart_work-light-ios.png",
+          "theme": "light",
+          "luma": 0.952
+        },
+        {
+          "file": "Today-no-plan-checkin-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "Today-no-plan-light-ios.png",
+          "theme": "light",
+          "luma": 0.951
+        },
+        {
+          "file": "z12-38-after-swipe-light-ios.png",
+          "theme": "light",
+          "luma": 0.943
+        },
+        {
+          "file": "z12-40-diet-tomorrow-light-ios.png",
+          "theme": "light",
+          "luma": 0.94
+        },
+        {
+          "file": "z12-40-today-plus-7-light-ios.png",
+          "theme": "light",
+          "luma": 0.943
+        },
+        {
+          "file": "z12-40-today-yesterday-light-ios.png",
+          "theme": "light",
+          "luma": 0.796
+        },
+        {
+          "file": "z12-40-workout-day-light-ios.png",
+          "theme": "light",
+          "luma": 0.953
+        },
+        {
+          "file": "z12-44-finished-day-light-ios.png",
+          "theme": "light",
+          "luma": 0.945
+        },
+        {
+          "file": "z12-49-reset-request-light-ios.png",
+          "theme": "light",
+          "luma": 0.903
+        },
+        {
+          "file": "z12-49-wrong-code-light-ios.png",
+          "theme": "light",
+          "luma": 0.875
+        }
+      ],
+      "w03DarkTooBright": []
+    }
+  ]
+}
