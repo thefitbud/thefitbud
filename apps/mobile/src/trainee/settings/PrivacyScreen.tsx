@@ -33,12 +33,12 @@ function PrivacyContent({ onDeleteAccount }: { onDeleteAccount: () => void }) {
       <View style={styles.stack}>
         <Text style={styles.body}>
           FitBud stores your logs, check-ins and photos to share them with your
-          coach. WhatsApp messages you send stay in WhatsApp — FitBud only records
+          coach. WhatsApp messages you send stay in WhatsApp. FitBud only records
           that you asked, not the message text.
         </Text>
         <Text style={styles.body}>
-          Step counts, when enabled, never leave your phone and are not visible to
-          your trainer.
+          If you connect steps, FitBud reads only your daily step count and shares
+          it with your coach.
         </Text>
       </View>
       <M2Section label="Legal" />

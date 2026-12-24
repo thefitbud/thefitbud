@@ -1,9 +1,12 @@
 import { ThemeScope, createThemedStyles } from "../../providers/ThemeProvider";
-import { Linking, Platform, ScrollView, View } from "react-native";
+import { Linking, Platform } from "react-native";
 import { Text } from "../../components/Text";
 import Constants from "expo-constants";
 import { spacing } from "@fitbud/ui-mobile";
-import { PrimaryButton } from "../../components/PrimaryButton";
+import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
+import { HeaderBack } from "../../components/HeaderBack";
+import { Mast } from "../../components/Mast";
 import { Screen } from "../../components/Screen";
 
 const OEM_GUIDES: Record<string, { label: string; steps: string[]; helpUrl: string }> = {
@@ -86,61 +89,53 @@ function OemBatterySheetBody({ onDone }: Props) {
 
   return (
     <Screen
+      v3
+      chrome="app"
       title="Keep reminders working"
-      subtitle="Some Android makers pause apps in the background. These steps help FitBud reminders reach you."
+      mast={
+        <Mast
+          title="Keep reminders working"
+          subtitle="Some Android makers pause apps in the background. These steps help FitBud reminders reach you."
+          leading={<HeaderBack onPress={onDone} />}
+        />
+      }
+      footer={<Button label="Done" onPress={onDone} />}
     >
-      <ScrollView style={styles.scroll}>
         {guide ? (
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{guide.label}</Text>
+          <Card style={styles.card}>
+            <Text variant="headline">{guide.label}</Text>
             {guide.steps.map((step) => (
               <Text key={step} style={styles.step}>
                 • {step}
               </Text>
             ))}
-            <PrimaryButton
+            <Button
               label="Open app settings"
-              variant="secondary"
+              variant="tint"
               onPress={() => {
                 void Linking.openSettings();
               }}
             />
-            <PrimaryButton
+            <Button
               label="Why? (dontkillmyapp.com)"
-              variant="ghost"
+              variant="text"
               onPress={() => {
                 void Linking.openURL(guide.helpUrl);
               }}
             />
-          </View>
+          </Card>
         ) : (
           <Text style={styles.body}>
             On this device, open system Settings › Apps › FitBud and allow
             notifications and unrestricted battery use.
           </Text>
         )}
-      </ScrollView>
-      <PrimaryButton label="Done" onPress={onDone} />
     </Screen>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  scroll: {
-    maxHeight: 360,
-    marginBottom: spacing.lg,
-  },
-  card: {
-    backgroundColor: t.colors.card,
-    borderRadius: 12,
-    gap: spacing.sm,
-    padding: spacing.lg,
-  },
-  cardTitle: {
-    color: t.colors.ink,
-    fontSize: 14,
-    fontWeight: "700",
-  },
+  card: { gap: spacing.sm },
   step: {
     color: t.colors.ink2,
     fontSize: 13,

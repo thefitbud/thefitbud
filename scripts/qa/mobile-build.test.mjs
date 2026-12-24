@@ -356,10 +356,10 @@ test("the password button's anchor matches the Forgot password label on iOS and 
     "utf8",
   );
   const link = screen.match(
-    /accessibilityLabel="([^"]+)"\s+onPress=\{onForgotPassword\}[\s\S]*?<Text[^>]*>([^<]+)<\/Text>/,
+    /label="([^"]+)"\s+accessibilityLabel="([^"]+)"\s+onPress=\{onForgotPassword\}/,
   );
   assert.ok(link, "SignInScreen has the Forgot password link");
-  const [, label, text] = link;
+  const [, text, label] = link;
   assert.match(label, anchor, `iOS exposes the accessibilityLabel "${label}"`);
   assert.match(text, anchor, `Android also exposes the text "${text}"`);
   assert.doesNotMatch("Sign in with a code instead", anchor);

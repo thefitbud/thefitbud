@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { Linking, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Linking, Platform, RefreshControl, ScrollView, View } from "react-native";
+import { Card } from "../components/Card";
+import { Glyph } from "../components/Glyph";
+import { IconButton } from "../components/IconTile";
+import { ListRow } from "../components/ListRow";
+import { Mast, SectionTitle } from "../components/Mast";
+import { PAGE_PADDING } from "../components/Screen";
+import { StatusChip } from "../components/StatusChip";
 import { SafeArea } from "../components/SafeArea";
 import {
-  Bell,
-  ChevronRight,
-  CircleUserRound,
-  ClipboardCheck,
-  Footprints,
   Hourglass,
   MessageCircle,
 } from "lucide-react-native";
@@ -170,6 +172,7 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
   return (
     <SafeArea style={styles.safe}>
       <ScrollView
+        style={styles.scroll}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
@@ -182,30 +185,24 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
         }
         testID="waiting-review"
       >
-        <View style={styles.head}>
-          <View style={styles.flex}>
-            <Text tone="ink2" style={styles.date}>
-              {formatCivilDate(localDateInTimezone(zone))}
-            </Text>
-            <Text variant="largeTitle" accessibilityRole="header">
-              Hi {greetingName}
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Account"
-            onPress={() => setAccountOpen(true)}
-            style={styles.round}
-          >
-            <CircleUserRound color={theme.colors.ink} size={26} strokeWidth={1.9} />
-          </Pressable>
-        </View>
+        <Mast
+          title={`Hi, ${greetingName}`}
+          subtitle={formatCivilDate(localDateInTimezone(zone))}
+          actions={
+            <IconButton
+              icon="user"
+              accessibilityLabel="Account"
+              onPress={() => setAccountOpen(true)}
+            />
+          }
+          style={styles.mast}
+        />
 
         {error ? <ErrorBanner message={error} /> : null}
 
         <View style={[styles.card, styles.hero]}>
           <View style={styles.tileLg}>
-            <Hourglass color={theme.colors.brandInk} size={30} strokeWidth={1.9} />
+            <Hourglass color={theme.colors.brandInk} size={28} strokeWidth={1.8} />
           </View>
           <Text variant="title" style={styles.heroTitle} accessibilityRole="header">
             {coach} is building your plan
@@ -215,66 +212,37 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
           </Text>
         </View>
 
-        <Text style={styles.section} accessibilityRole="header">
-          WHILE YOU WAIT
-        </Text>
-        <View style={styles.card}>
-          <View style={styles.row}>
-            <View style={[styles.tile, styles.tileDone]}>
-              <ClipboardCheck color={theme.colors.done} size={20} strokeWidth={1.9} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.rowTitle}>Intake form</Text>
-              <Text tone="ink2" style={styles.rowSub}>
-                {sent ? `Sent ${sent}` : "Sent to " + coach}
-              </Text>
-            </View>
-            <View style={styles.chip}>
-              <Text tone="done" style={styles.chipText}>
-                Sent
-              </Text>
-            </View>
-          </View>
-          <View style={styles.sep} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Reminders"
-            onPress={() => setDetail("reminders")}
-            style={styles.row}
-          >
-            <View style={styles.tile}>
-              <Bell color={theme.colors.ink2} size={20} strokeWidth={1.9} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.rowTitle}>Reminders</Text>
-              <Text tone="ink2" style={styles.rowSub}>
-                Meals, workouts and check-ins
-              </Text>
-            </View>
-            <ChevronRight color={theme.colors.ink4} size={20} strokeWidth={2} />
-          </Pressable>
-          {stepsOn ? (
-            <>
-              <View style={styles.sep} />
-              <Pressable
-                accessibilityRole="button"
+        <View>
+          <SectionTitle title="While you wait" first />
+          <Card style={styles.list}>
+            <ListRow
+              flush
+              icon={(color) => <Glyph name="note" color={color} size={18} />}
+              title="Intake form"
+              subtitle={sent ? `Sent ${sent}` : "Sent to " + coach}
+              trailing={<StatusChip label="Sent" tone="positive" />}
+            />
+            <ListRow
+              divider
+              flush
+              icon={(color) => <Glyph name="bell" color={color} size={18} />}
+              title="Reminders"
+              subtitle="Meals, workouts and check-ins"
+              accessibilityLabel="Reminders"
+              onPress={() => setDetail("reminders")}
+            />
+            {stepsOn ? (
+              <ListRow
+                divider
+                flush
+                icon={(color) => <Glyph name="run" color={color} size={18} />}
+                title="Steps"
+                subtitle={Platform.OS === "android" ? "Connect Health Connect" : "Connect Apple Health"}
                 accessibilityLabel="Steps"
                 onPress={() => setDetail("steps")}
-                style={styles.row}
-              >
-                <View style={styles.tile}>
-                  <Footprints color={theme.colors.ink2} size={20} strokeWidth={1.9} />
-                </View>
-                <View style={styles.flex}>
-                  <Text style={styles.rowTitle}>Steps</Text>
-                  <Text tone="ink2" style={styles.rowSub}>
-                    {Platform.OS === "android" ? "Connect Health Connect" : "Connect Apple Health"}
-                  </Text>
-                </View>
-                <ChevronRight color={theme.colors.ink4} size={20} strokeWidth={2} />
-              </Pressable>
-            </>
-          ) : null}
+              />
+            ) : null}
+          </Card>
         </View>
 
         {hasNumber ? (
@@ -313,76 +281,30 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
 }
 
 const useStyles = createThemedStyles((t) => ({
-  safe: { flex: 1, backgroundColor: t.colors.bg, },
-  content: { gap: 16, paddingBottom: 40, paddingHorizontal: 15, paddingTop: 8 },
-  head: { alignItems: "flex-end", flexDirection: "row", gap: 12 },
-  flex: { flex: 1, minWidth: 0 },
-  date: { fontSize: 14, marginBottom: 2 },
-  round: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderRadius: 24,
-    borderWidth: t.scheme === "dark" ? 1 : 0.5,
-    height: 48,
-    justifyContent: "center",
-    width: 48,
-  },
+  safe: { backgroundColor: t.colors.mast, flex: 1 },
+  scroll: { backgroundColor: t.colors.bg },
+  content: { gap: 14, paddingBottom: 40, paddingHorizontal: PAGE_PADDING },
+  mast: { marginHorizontal: -PAGE_PADDING },
+  list: { paddingVertical: 3 },
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
-    borderWidth: t.scheme === "dark" ? 1 : 0.5,
+    borderWidth: 1,
     overflow: "hidden",
   },
-  hero: { alignItems: "center", padding: 16 },
+  hero: { alignItems: "center", paddingHorizontal: 18, paddingVertical: 22 },
   tileLg: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: t.radii.card,
-    height: 76,
+    borderRadius: 20,
+    height: 64,
     justifyContent: "center",
-    marginBottom: 16,
-    width: 76,
+    marginBottom: 14,
+    width: 64,
   },
   heroTitle: { fontSize: 20, marginBottom: 6, textAlign: "center" },
   heroBody: { fontSize: 14, lineHeight: 20, textAlign: "center" },
-  section: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    fontWeight: "600",
-    letterSpacing: 0.8,
-    marginBottom: -6,
-    marginLeft: 8,
-    marginTop: 4,
-  },
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 14,
-    minHeight: 68,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  sep: { backgroundColor: t.colors.line, height: 1, marginLeft: 66 },
-  tile: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 10,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  tileDone: { backgroundColor: t.colors.doneTint },
-  rowTitle: { color: t.colors.ink, fontSize: 14 },
-  rowSub: { fontSize: 14, lineHeight: 20 },
-  chip: {
-    backgroundColor: t.colors.doneTint,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  chipText: { fontSize: 13, fontWeight: "700" },
 }));
 
 /** WaitingReviewScreen in the system theme (Z12-49). */

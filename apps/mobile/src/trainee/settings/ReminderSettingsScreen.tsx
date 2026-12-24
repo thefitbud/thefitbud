@@ -205,7 +205,7 @@ function ReminderSettingsScreenBody({
 
       {permissionOff ? (
         <View style={styles.warn} accessibilityRole="alert" testID="reminders-permission-off">
-          <BellOff color={theme.colors.warnInk} size={22} strokeWidth={1.9} />
+          <BellOff color={theme.colors.warnInk} size={19} strokeWidth={1.8} />
           <Text style={styles.warnText}>
             Notifications are off for FitBud, so reminders can&apos;t reach you.
           </Text>
@@ -224,7 +224,7 @@ function ReminderSettingsScreenBody({
         </View>
       ) : appOff ? (
         <View style={styles.warn} accessibilityRole="alert">
-          <BellOff color={theme.colors.warnInk} size={22} strokeWidth={1.9} />
+          <BellOff color={theme.colors.warnInk} size={19} strokeWidth={1.8} />
           <Text style={styles.warnText}>Reminders are off in FitBud.</Text>
           <Pressable
             accessibilityRole="button"
@@ -421,7 +421,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   warnText: { color: t.colors.warnInk, flex: 1, fontSize: 14, lineHeight: 20 },
   warnAction: { justifyContent: "center", minHeight: 44 },
-  warnActionText: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
+  warnActionText: { color: t.colors.brandInk, fontSize: 13, fontWeight: "600" },
   quiet: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

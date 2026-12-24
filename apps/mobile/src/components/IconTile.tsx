@@ -39,6 +39,7 @@ export function IconButton({
   dotTestID,
   tone = "neutral",
   round = false,
+  disabled = false,
   testID,
   style,
 }: {
@@ -52,6 +53,7 @@ export function IconButton({
   tone?: "neutral" | "brand";
   /** A circle: the status buttons beside a tab title. */
   round?: boolean;
+  disabled?: boolean;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -62,8 +64,15 @@ export function IconButton({
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={disabled ? { disabled } : undefined}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.hit, pressed ? styles.pressed : null, style]}
+      style={({ pressed }) => [
+        styles.hit,
+        pressed ? styles.pressed : null,
+        disabled ? styles.disabled : null,
+        style,
+      ]}
     >
       <View
         style={[
@@ -95,6 +104,7 @@ const useStyles = createThemedStyles((t) => ({
     width: t.touchTarget,
   },
   pressed: { opacity: 0.7 },
+  disabled: { opacity: 0.45 },
   dot: {
     backgroundColor: t.colors.coral,
     borderColor: t.colors.mast,

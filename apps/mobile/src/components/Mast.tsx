@@ -32,19 +32,21 @@ export function Mast({
   return (
     <View style={[styles.mast, style]} testID={testID}>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
-      <View style={styles.row}>
-        <View style={styles.titles}>
-          <Text variant="largeTitle" accessibilityRole="header">
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text variant="caption" testID={subtitleTestID}>
-              {subtitle}
+      {title ? (
+        <View style={styles.row}>
+          <View style={styles.titles}>
+            <Text variant="largeTitle" accessibilityRole="header">
+              {title}
             </Text>
-          ) : null}
+            {subtitle ? (
+              <Text variant="caption" testID={subtitleTestID}>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+          {actions ? <View style={styles.actions}>{actions}</View> : null}
         </View>
-        {actions ? <View style={styles.actions}>{actions}</View> : null}
-      </View>
+      ) : null}
       {children}
     </View>
   );

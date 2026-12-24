@@ -1,10 +1,13 @@
-import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
-import { Pressable, View } from "react-native";
-import { CalendarOff, ChevronRight, Moon } from "lucide-react-native";
-import { Text } from "../components/Text";
-import { spacing } from "@fitbud/ui-mobile";
+import { ThemeScope, createThemedStyles } from "../providers/ThemeProvider";
 import { Button } from "../components/Button";
-import { Card2, M2ScrollBody, M2TopNav } from "../components/m2";
+import { Card } from "../components/Card";
+import { Glyph } from "../components/Glyph";
+import { HeaderBack } from "../components/HeaderBack";
+import { ListRow } from "../components/ListRow";
+import { Mast, SectionTitle } from "../components/Mast";
+import { SafeArea } from "../components/SafeArea";
+import { StateHero } from "../components/StateHero";
+import { M2ScrollBody } from "../components/m2";
 
 export type UnavailableReplacement = {
   title: string;
@@ -29,7 +32,6 @@ function DeepLinkUnavailableScreenBody({
   onBack,
   insetTabBar = false,
 }: Props) {
-  const theme = useTheme();
   const styles = useStyles();
   const goToday = onGoToday ?? onBack ?? (() => undefined);
   const body =
@@ -41,122 +43,46 @@ function DeepLinkUnavailableScreenBody({
   );
 
   return (
-    <View style={styles.root}>
+    <SafeArea style={styles.root}>
+      <Mast title="" leading={<HeaderBack onPress={onBack ?? goToday} />} />
       <M2ScrollBody footer={footer} insetTabBar={insetTabBar}>
-        <M2TopNav onBack={onBack ?? goToday} />
-        <View style={styles.hero}>
-          <View style={styles.iconTile}>
-            <CalendarOff size={34} color={theme.colors.brand} strokeWidth={1.75} />
-          </View>
-          <Text style={styles.h1} accessibilityRole="header">
-            This item isn&apos;t available anymore
-          </Text>
-          <Text style={styles.lead}>
-            {updatedOnLabel
+        <StateHero
+          icon="calendar"
+          title="This item isn't available anymore"
+          body={
+            updatedOnLabel
               ? `${body.replace(/\.$/, "")} on ${updatedOnLabel}.`
-              : body}
-          </Text>
-        </View>
+              : body
+          }
+          style={styles.hero}
+        />
 
         {replacement ? (
           <>
-            <Text style={styles.section}>Tonight instead</Text>
-            <Card2 style={styles.listCard}>
-              <Pressable
-                accessibilityRole="button"
+            <SectionTitle title="Tonight instead" />
+            <Card style={styles.listCard}>
+              <ListRow
+                flush
+                icon={(color) => <Glyph name="moon" color={color} size={18} />}
+                title={replacement.title}
+                subtitle={replacement.subtitle}
                 onPress={replacement.onPress}
-                style={styles.lrow}
-              >
-                <View style={styles.tile}>
-                  <Moon size={19} color={theme.colors.brand} strokeWidth={1.75} />
-                </View>
-                <View style={styles.lrowText}>
-                  <Text style={styles.lrowTitle}>{replacement.title}</Text>
-                  <Text style={styles.lrowSub}>{replacement.subtitle}</Text>
-                </View>
-                <ChevronRight size={18} color={theme.colors.ink3} />
-              </Pressable>
-            </Card2>
+              />
+            </Card>
           </>
         ) : null}
       </M2ScrollBody>
-    </View>
+    </SafeArea>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
   root: {
-    backgroundColor: t.colors.card,
+    backgroundColor: t.colors.mast,
     flex: 1,
   },
-  hero: {
-    alignItems: "center",
-    marginTop: 70,
-    paddingHorizontal: 12,
-  },
-  iconTile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: t.radii.card,
-    height: 72,
-    justifyContent: "center",
-    width: 72,
-  },
-  h1: {
-    color: t.colors.ink,
-    fontSize: 24,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    lineHeight: 29,
-    marginTop: 20,
-    textAlign: "center",
-  },
-  lead: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: spacing.sm,
-    textAlign: "center",
-  },
-  section: {
-    color: t.colors.ink,
-    fontSize: 17,
-    fontWeight: "700",
-    marginBottom: spacing.sm,
-    marginTop: 32,
-    paddingHorizontal: 4,
-  },
-  listCard: {
-    padding: 0,
-  },
-  lrow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md,
-    minHeight: 56,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  tile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 11,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  lrowText: {
-    flex: 1,
-  },
-  lrowTitle: {
-    color: t.colors.ink,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  lrowSub: {
-    color: t.colors.ink3,
-    fontSize: 13,
-  },
+  hero: { marginBottom: 32, marginTop: 64 },
+  listCard: { paddingVertical: 3 },
 }));
 
 /** DeepLinkUnavailableScreen in the system theme (Z12-49): its own styles read the scope. */

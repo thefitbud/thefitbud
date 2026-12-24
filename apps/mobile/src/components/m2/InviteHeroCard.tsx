@@ -7,7 +7,6 @@ import {
 import { fontFamilyBold, spacing } from "@fitbud/ui-mobile";
 import {
   createThemedStyles,
-  shadowColor,
   useTheme,
   withAlpha,
 } from "../../providers/ThemeProvider";
@@ -68,16 +67,12 @@ const useStyles = createThemedStyles((t) => ({
   card: {
     // v3 hero surface: navy in light, a raised charcoal card in dark (DESIGN-SYSTEM-v3 §9).
     backgroundColor: t.colors.heroB,
-    borderRadius: 22,
+    borderRadius: t.radii.card,
     borderWidth: t.scheme === "dark" ? 1 : 0,
     borderColor: t.colors.edge,
     marginTop: spacing.lg,
     overflow: "hidden",
     padding: 18,
-    shadowColor: shadowColor(t),
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: t.scheme === "dark" ? 0 : 0.3,
-    shadowRadius: 24,
   },
   row: {
     alignItems: "center",
@@ -87,7 +82,7 @@ const useStyles = createThemedStyles((t) => ({
   avatar: {
     alignItems: "center",
     backgroundColor: withAlpha(t.colors.heroFg, 0.14),
-    borderRadius: 24,
+    borderRadius: 14,
     height: 48,
     justifyContent: "center",
     width: 48,
@@ -101,10 +96,10 @@ const useStyles = createThemedStyles((t) => ({
     color: t.colors.heroFg,
     flex: 1,
     fontFamily: fontFamilyBold,
-    fontSize: 21,
+    fontSize: 20,
     fontWeight: "700",
     letterSpacing: -0.3,
-    lineHeight: 27,
+    lineHeight: 26,
   },
   list: {
     gap: spacing.sm,
@@ -118,7 +113,7 @@ const useStyles = createThemedStyles((t) => ({
   bulletText: {
     color: withAlpha(t.colors.heroFg, 0.88),
     flex: 1,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 14,
+    lineHeight: 20,
   },
 }));

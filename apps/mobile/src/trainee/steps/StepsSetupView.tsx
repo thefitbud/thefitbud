@@ -1,8 +1,11 @@
 import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
+import { Card } from "../../components/Card";
+import { HeaderBack } from "../../components/HeaderBack";
+import { Mast } from "../../components/Mast";
+import { StateHero } from "../../components/StateHero";
 import { SafeArea } from "../../components/SafeArea";
-import { ChevronLeft, CircleCheck, CircleDashed, Footprints } from "lucide-react-native";
-import { fontFamilyBold, fontFamilySemiBold } from "@fitbud/ui-mobile";
+import { CircleCheck, CircleDashed } from "lucide-react-native";
 import { Button } from "../../components/Button";
 import { Text } from "../../components/Text";
 import type { StepsSetupPlatform, StepsSetupState } from "./useStepsSetup";
@@ -83,55 +86,49 @@ function StepsSetupViewBody({
 
   return (
     <SafeArea style={styles.page}>
-      <View style={styles.header}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Back to ${backLabel}`}
-          onPress={onBack}
-          style={styles.back}
-        >
-          <ChevronLeft color={theme.colors.brand} size={22} strokeWidth={2} />
-          <Text style={styles.backText}>{backLabel}</Text>
-        </Pressable>
-        <Text style={styles.headerTitle} accessibilityRole="header">
-          Steps
-        </Text>
-        <View style={styles.back} />
-      </View>
+      <Mast
+        title="Steps"
+        leading={
+          <HeaderBack
+            label={backLabel}
+            accessibilityLabel={`Back to ${backLabel}`}
+            onPress={onBack}
+          />
+        }
+      />
 
-      <View style={styles.content}>
-        <View style={styles.tile}>
-          <Footprints color={theme.colors.brand} size={36} strokeWidth={1.75} />
-        </View>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         {checking ? (
           <View style={styles.checking} accessibilityLabel="Checking steps setup" accessibilityRole="progressbar">
             <ActivityIndicator color={theme.colors.brand} />
           </View>
         ) : (
-          <>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.body}>{body}</Text>
-          </>
+          <StateHero
+            icon="run"
+            tone={connected ? "good" : "brand"}
+            title={title}
+            body={body}
+          />
         )}
 
         {showStatusCard ? (
-          <View style={styles.card}>
+          <Card style={styles.card}>
             <View style={styles.cardText}>
-              <Text style={styles.cardTitle}>{store}</Text>
-              <Text style={styles.cardSub}>{statusText}</Text>
+              <Text variant="bodyStrong">{store}</Text>
+              <Text variant="caption">Daily step count only</Text>
             </View>
             <View
               style={[styles.pill, connected ? styles.pillOn : null]}
               accessibilityLabel={statusText}
             >
               {connected ? (
-                <CircleCheck color={theme.colors.done} size={16} strokeWidth={2} />
+                <CircleCheck color={theme.colors.done} size={15} strokeWidth={2} />
               ) : (
-                <CircleDashed color={theme.colors.ink2} size={16} strokeWidth={2} />
+                <CircleDashed color={theme.colors.ink2} size={15} strokeWidth={2} />
               )}
               <Text style={[styles.pillText, connected ? styles.pillTextOn : null]}>{statusText}</Text>
             </View>
-          </View>
+          </Card>
         ) : null}
 
         {state.kind === "connect" && state.denied ? (
@@ -144,7 +141,7 @@ function StepsSetupViewBody({
             {notice}
           </Text>
         ) : null}
-      </View>
+      </ScrollView>
 
       {footer ? (
         <View style={styles.footer}>
@@ -157,85 +154,34 @@ function StepsSetupViewBody({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  page: { backgroundColor: t.colors.bg, flex: 1 },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingHorizontal: 12,
-    paddingTop: 8,
-  },
-  back: { alignItems: "center", flexDirection: "row", minHeight: 44, minWidth: 80 },
-  backText: { color: t.colors.brand, fontFamily: fontFamilySemiBold, fontSize: 14 },
-  headerTitle: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 14 },
-  content: { flex: 1, paddingHorizontal: 15, paddingTop: 48 },
-  tile: {
-    alignItems: "center",
-    alignSelf: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 28,
-    height: 88,
-    justifyContent: "center",
-    width: 88,
-  },
-  title: {
-    color: t.colors.ink,
-    fontFamily: fontFamilyBold,
-    fontSize: 27,
-    letterSpacing: -0.5,
-    lineHeight: 33,
-    marginTop: 28,
-    textAlign: "center",
-  },
-  body: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 12,
-    paddingHorizontal: 8,
-    textAlign: "center",
-  },
-  card: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 32,
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  cardText: { flex: 1 },
-  cardTitle: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 17 },
-  cardSub: { color: t.colors.ink3, fontSize: 14, marginTop: 2 },
+  page: { backgroundColor: t.colors.mast, flex: 1 },
+  scroll: { backgroundColor: t.colors.bg, flex: 1 },
+  content: { paddingBottom: 26, paddingHorizontal: 15, paddingTop: 40 },
+  card: { alignItems: "center", flexDirection: "row", gap: 12, marginTop: 28 },
+  cardText: { flex: 1, gap: 2 },
   pill: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
-    borderColor: t.colors.line2,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: t.radii.tag,
     flexDirection: "row",
     gap: 6,
-    minHeight: 32,
-    paddingHorizontal: 12,
+    minHeight: 30,
+    paddingHorizontal: 10,
   },
-  pillOn: { backgroundColor: t.colors.doneTint, borderColor: t.colors.doneTint },
-  pillText: { color: t.colors.ink, fontSize: 13 },
+  pillOn: { backgroundColor: t.colors.doneTint },
+  pillText: { color: t.colors.ink2, fontSize: 12, fontWeight: "600" },
   pillTextOn: { color: t.colors.done },
   checking: { alignItems: "center", marginTop: 40 },
   notice: { color: t.colors.ink2, fontSize: 13, lineHeight: 18, marginTop: 16, textAlign: "center" },
   footer: {
-    backgroundColor: t.colors.card,
+    backgroundColor: t.colors.mast,
     borderTopColor: t.colors.line,
     borderTopWidth: 1,
-    paddingBottom: 12,
+    paddingBottom: 16,
     paddingHorizontal: 15,
-    paddingTop: 16,
+    paddingTop: 10,
   },
-  footnote: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginTop: 12, textAlign: "center" },
+  footnote: { color: t.colors.ink3, fontSize: 12, lineHeight: 17, marginTop: 8, textAlign: "center" },
 }));
 
 /** StepsSetupView in the system theme (Z12-49): its own styles read the scope. */

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  TextInput,
-  View,
-} from "react-native";
+import { FlatList, Pressable, TextInput, View } from "react-native";
+import { defaultTextStyle } from "@fitbud/ui-mobile";
+import { Glyph } from "../../components/Glyph";
+import { HeaderBack } from "../../components/HeaderBack";
+import { IconTile } from "../../components/IconTile";
+import { Mast, SectionTitle } from "../../components/Mast";
+import { StateHero } from "../../components/StateHero";
 import { SafeArea } from "../../components/SafeArea";
-import { Check, ChevronLeft, Search, Smartphone, X } from "lucide-react-native";
+
 import { Snackbar } from "../../components/Snackbar";
 import { Text } from "../../components/Text";
 import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
@@ -135,9 +135,7 @@ function TimeZoneBody({ current, onPick, onBack, returnDelayMs = 1200 }: Props) 
   function renderItem({ item }: { item: ListItem }) {
     if (item.kind === "header") {
       return (
-        <Text style={styles.section} accessibilityRole="header">
-          {item.label.toUpperCase()}
-        </Text>
+        <SectionTitle title={item.label} style={styles.section} />
       );
     }
     const { zone } = item;
@@ -159,13 +157,13 @@ function TimeZoneBody({ current, onPick, onBack, returnDelayMs = 1200 }: Props) 
           style={styles.row}
         >
           <View style={styles.tx}>
-            <Text style={styles.label}>{zone.city}</Text>
-            <Text style={styles.hint}>
+            <Text variant="bodyStrong">{zone.city}</Text>
+            <Text variant="caption">
               {zone.name}
               {offsetSuffix(zone.id)}
             </Text>
           </View>
-          {ticked ? <Check size={22} color={theme.colors.ink} strokeWidth={2.5} /> : null}
+          {ticked ? <Glyph name="check" size={20} color={theme.colors.brandInk} /> : null}
         </Pressable>
       </View>
     );
@@ -182,17 +180,15 @@ function TimeZoneBody({ current, onPick, onBack, returnDelayMs = 1200 }: Props) 
             onPress={() => void pick(phoneZone, phoneLabel.city)}
             style={styles.row}
           >
-            <View style={styles.tile}>
-              <Smartphone size={20} color={theme.colors.ink2} strokeWidth={1.75} />
-            </View>
+            <IconTile icon="phone" />
             <View style={styles.tx}>
-              <Text style={styles.label}>Use phone&apos;s time zone</Text>
-              <Text style={styles.hint}>
+              <Text variant="bodyStrong">Use phone&apos;s time zone</Text>
+              <Text variant="caption">
                 {phoneLabel.city} · {phoneLabel.name}
               </Text>
             </View>
             {phoneTicked ? (
-              <Check size={22} color={theme.colors.ink} strokeWidth={2.5} />
+              <Glyph name="check" size={20} color={theme.colors.brandInk} />
             ) : null}
           </Pressable>
         </M2Group>
@@ -203,60 +199,46 @@ function TimeZoneBody({ current, onPick, onBack, returnDelayMs = 1200 }: Props) 
     ) : null;
 
   const empty = (
-    <View style={styles.empty} accessibilityRole="summary">
-      <View style={styles.emptyTile}>
-        <Search size={30} color={theme.colors.ink} strokeWidth={1.75} />
-      </View>
-      <Text style={styles.emptyTitle}>{`No time zone matches “${query.trim()}”`}</Text>
-      <Text style={styles.emptyBody}>
-        {"Try the nearest big city or the country, like “India” or “Dubai”."}
-      </Text>
-    </View>
+    <StateHero
+      icon="search"
+      title={`No time zone matches “${query.trim()}”`}
+      body="Try the nearest big city or the country, like “India” or “Dubai”."
+      style={styles.empty}
+    />
   );
 
   return (
     <>
       <SafeArea style={styles.page} testID="time-zone">
-        <View style={styles.nav}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={onBack}
-            style={styles.back}
-          >
-            <ChevronLeft color={theme.colors.ink} size={26} strokeWidth={2.25} />
-          </Pressable>
-          <Text style={styles.navTitle} accessibilityRole="header" numberOfLines={1}>
-            Time zone
-          </Text>
-          <View style={styles.back} />
-        </View>
-        <View style={styles.search}>
-          <Search size={20} color={theme.colors.ink3} strokeWidth={2} />
-          <TextInput
-            accessibilityLabel="Search city or time zone"
-            autoCapitalize="none"
-            autoCorrect={false}
-            placeholder="Search city or time zone"
-            placeholderTextColor={theme.colors.ink3}
-            selectionColor={theme.colors.brand}
-            returnKeyType="search"
-            value={query}
-            onChangeText={setQuery}
-            style={styles.input}
-          />
-          {searching ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Clear search"
-              onPress={() => setQuery("")}
-              style={styles.clear}
-            >
-              <X size={18} color={theme.colors.ink3} strokeWidth={2.25} />
-            </Pressable>
-          ) : null}
-        </View>
+        <Mast title="Time zone" leading={<HeaderBack onPress={onBack} />}>
+          <View style={styles.search}>
+            <Glyph name="search" size={18} color={theme.colors.ink3} />
+            <TextInput
+              accessibilityLabel="Search city or time zone"
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="Search city or time zone"
+              placeholderTextColor={theme.colors.ink3}
+              selectionColor={theme.colors.brand}
+              returnKeyType="search"
+              value={query}
+              onChangeText={setQuery}
+              style={styles.input}
+            />
+            {searching ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
+                onPress={() => setQuery("")}
+                style={styles.clear}
+              >
+                <Glyph name="close" size={16} color={theme.colors.ink3} />
+              </Pressable>
+            ) : null}
+          </View>
+        </Mast>
         <FlatList
+          style={styles.list}
           data={items}
           renderItem={renderItem}
           keyExtractor={(item) => item.key}
@@ -280,61 +262,48 @@ function TimeZoneBody({ current, onPick, onBack, returnDelayMs = 1200 }: Props) 
 }
 
 const useStyles = createThemedStyles((t) => ({
-  page: { backgroundColor: t.colors.bg, flex: 1, },
-  nav: { alignItems: "center", flexDirection: "row", minHeight: 52, paddingHorizontal: 8 },
-  navTitle: {
-    color: t.colors.ink,
-    flex: 1,
-    fontSize: 17,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  back: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
-  listContent: { paddingBottom: 32, paddingHorizontal: 15, paddingTop: 4 },
-  section: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    fontWeight: "600",
-    letterSpacing: 0.8,
-    marginBottom: 8,
-    marginLeft: 8,
-    marginTop: 20,
-  },
+  page: { backgroundColor: t.colors.mast, flex: 1 },
+  list: { backgroundColor: t.colors.bg, flex: 1 },
+  listContent: { paddingBottom: 32, paddingHorizontal: 15, paddingTop: 16 },
+  section: { marginTop: 22 },
   cell: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
-    borderLeftWidth: StyleSheet.hairlineWidth,
-    borderRightWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
     overflow: "hidden",
   },
   cellFirst: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopLeftRadius: t.radii.card,
+    borderTopRightRadius: t.radii.card,
+    borderTopWidth: 1,
   },
   cellLast: {
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomLeftRadius: t.radii.card,
+    borderBottomRightRadius: t.radii.card,
+    borderBottomWidth: 1,
   },
-  sep: { backgroundColor: t.colors.line, height: StyleSheet.hairlineWidth, marginLeft: 16 },
+  sep: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 15 },
   search: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
+    borderRadius: t.radii.input,
+    borderWidth: 1,
     flexDirection: "row",
-    gap: 10,
-    marginBottom: 12,
-    marginHorizontal: 20,
-    marginTop: 8,
-    minHeight: 48,
-    paddingHorizontal: 14,
+    gap: 9,
+    marginTop: 12,
+    minHeight: 46,
+    paddingHorizontal: 12,
   },
   input: {
+    ...defaultTextStyle,
     color: t.colors.ink,
     flex: 1,
-    fontSize: 17,
+    fontSize: 16,
     minHeight: 44,
+    // The box draws the edge; no second browser outline on web.
+    outlineWidth: 0,
   },
   clear: {
     alignItems: "center",
@@ -345,65 +314,20 @@ const useStyles = createThemedStyles((t) => ({
   row: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 12,
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    gap: 11,
+    minHeight: 60,
+    paddingHorizontal: 15,
+    paddingVertical: 11,
   },
-  tile: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 12,
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
-  tx: {
-    flex: 1,
-  },
-  label: {
-    color: t.colors.ink,
-    fontSize: 14,
-  },
-  hint: {
-    color: t.colors.ink2,
-    fontSize: 13,
-    marginTop: 2,
-  },
+  tx: { flex: 1, gap: 3 },
   footnote: {
-    color: t.colors.ink2,
-    fontSize: 13,
-    lineHeight: 18,
+    color: t.colors.ink3,
+    fontSize: 12,
+    lineHeight: 17,
     marginTop: 8,
     paddingHorizontal: 4,
   },
-  empty: {
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingTop: 48,
-  },
-  emptyTile: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: t.radii.card,
-    height: 80,
-    justifyContent: "center",
-    width: 80,
-  },
-  emptyTitle: {
-    color: t.colors.ink,
-    fontSize: 20,
-    fontWeight: "700",
-    marginTop: 20,
-    textAlign: "center",
-  },
-  emptyBody: {
-    color: t.colors.ink2,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 8,
-    textAlign: "center",
-  },
+  empty: { paddingHorizontal: 16, paddingTop: 48 },
   toast: {
     marginTop: 16,
     paddingHorizontal: 16,

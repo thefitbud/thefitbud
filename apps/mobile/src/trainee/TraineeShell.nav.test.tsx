@@ -421,11 +421,11 @@ describe("TraineeShell Android back: sheets, check-in, links, live workout (Z14-
     fireEvent.click(screen.getByTestId("tab-diet"));
     await waitFor(() => expect(paneShown("diet")).toBe(true));
     fireEvent.click(await screen.findByText(/^Ask Rahul on WhatsApp$/));
-    await screen.findByLabelText("Dismiss");
+    await screen.findByText("Message preview");
     h.invalidate.mockClear();
 
     expect(pressBack()).toBe(true);
-    await waitFor(() => expect(screen.queryByLabelText("Dismiss")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Message preview")).toBeNull());
     // Still on Diet (not Today); the sheet branch of popTop refreshed the day views.
     expect(paneShown("diet")).toBe(true);
     expect(h.invalidate).toHaveBeenCalledWith(shellRelationship.id);
@@ -441,12 +441,12 @@ describe("TraineeShell Android back: sheets, check-in, links, live workout (Z14-
     // The overview's overflow menu holds Ask coach.
     fireEvent.click(await screen.findByLabelText("Workout day options"));
     fireEvent.click(await screen.findByText("Ask coach"));
-    await screen.findByLabelText("Dismiss");
+    await screen.findByText("Message preview");
     // The pushed overview stays mounted under the sheet.
     expect(screen.getByTestId("trainee-overlay-workout_overview")).toBeTruthy();
 
     expect(pressBack()).toBe(true);
-    await waitFor(() => expect(screen.queryByLabelText("Dismiss")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Message preview")).toBeNull());
     expect(screen.getByTestId("trainee-overlay-workout_overview")).toBeTruthy();
   });
 });

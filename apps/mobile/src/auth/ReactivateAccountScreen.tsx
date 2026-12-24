@@ -65,7 +65,7 @@ function ReactivateBody({
     <SafeArea style={styles.page} testID="reactivate-account">
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.avatar}>
-          <UserRound color={theme.colors.brand} size={34} strokeWidth={2} />
+          <UserRound color={theme.colors.brandInk} size={30} strokeWidth={1.8} />
         </View>
         <Text variant="largeTitle" style={styles.title} accessibilityRole="header">
           {copy.title}
@@ -89,7 +89,7 @@ function ReactivateBody({
         />
         <Button
           label={copy.signOut}
-          variant="outline"
+          variant="tint"
           disabled={busy}
           onPress={onSignOut}
           testID="reactivate-account-sign-out"
@@ -138,7 +138,7 @@ function ArchivedNoticeBody({
     <SafeArea style={styles.page} testID="account-archived">
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.avatar, styles.avatarCrit]}>
-          <CircleAlert color={theme.colors.crit} size={34} strokeWidth={2} />
+          <CircleAlert color={theme.colors.crit} size={30} strokeWidth={1.8} />
         </View>
         <Text style={styles.body} accessibilityRole="alert">
           {accountDeletionCopy.archived(date)}
@@ -189,23 +189,23 @@ const useStyles = createThemedStyles((t) => ({
   content: {
     alignItems: "stretch",
     flexGrow: 1,
-    paddingHorizontal: 22,
-    paddingTop: 96,
+    paddingHorizontal: 15,
+    paddingTop: 72,
   },
   avatar: {
     alignItems: "center",
     alignSelf: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 44,
-    height: 88,
+    borderRadius: 22,
+    height: 72,
     justifyContent: "center",
-    marginBottom: 22,
-    width: 88,
+    marginBottom: 20,
+    width: 72,
   },
   avatarCrit: { backgroundColor: t.colors.critTint },
   title: { marginBottom: 12, textAlign: "center" },
   body: {
-    color: t.colors.ink,
+    color: t.colors.ink2,
     fontSize: 14,
     lineHeight: 20,
     marginBottom: 20,
@@ -213,8 +213,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   note: {
     alignItems: "flex-start",
-    backgroundColor: t.colors.fill,
-    borderColor: t.colors.line,
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
@@ -222,6 +222,14 @@ const useStyles = createThemedStyles((t) => ({
     padding: 16,
   },
   noteText: { color: t.colors.ink2, flex: 1, fontSize: 14, lineHeight: 20 },
-  footer: { gap: 10, paddingBottom: 18, paddingHorizontal: 18, paddingTop: 12 },
-  footnote: { fontSize: 13, textAlign: "center" },
+  footer: {
+    backgroundColor: t.colors.mast,
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
+    gap: 10,
+    paddingBottom: 16,
+    paddingHorizontal: 15,
+    paddingTop: 10,
+  },
+  footnote: { fontSize: 12, textAlign: "center" },
 }));

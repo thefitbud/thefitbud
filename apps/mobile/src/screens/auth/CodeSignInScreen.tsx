@@ -86,7 +86,7 @@ function CodeSignInScreenBody({
       onBack={onChangeAddress}
       title="Enter your code"
       subtitle={
-        <Text variant="body" tone="ink2" style={styles.sent}>
+        <Text variant="caption">
           Sent to <Text style={styles.strong}>{identifier.trim()}</Text>
           {expired ? "." : ". Check spam if it isn't there."}
         </Text>
@@ -147,7 +147,6 @@ function CodeSignInScreenBody({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  sent: { lineHeight: 22 },
   strong: { color: t.colors.ink, fontWeight: "600" },
   actions: { gap: t.spacing.sm, marginTop: t.spacing.md },
   resendRow: {
@@ -156,7 +155,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "space-between",
     marginBottom: t.spacing.md,
   },
-  resendText: { fontSize: 14 },
+  resendText: { fontSize: 13 },
 }));
 
 /** CodeSignInScreen in the system theme (Z12-49): its own styles read the scope. */

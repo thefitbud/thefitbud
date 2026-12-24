@@ -6,6 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { Pressable, View } from "react-native";
+import { StateHero } from "../components/StateHero";
 import { HeaderBack } from "../components/HeaderBack";
 import { LinkButton } from "../components/LinkButton";
 import { Mast, SectionTitle } from "../components/Mast";
@@ -424,25 +425,12 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
               <ListSkeleton label="Loading notifications" />
             ) : retained.length === 0 ? (
               error ? null : (
-                <View style={styles.empty}>
-                  <View style={styles.emptyTile}>
-                    <Bell
-                      size={28}
-                      color={theme.colors.brand}
-                      strokeWidth={2}
-                    />
-                  </View>
-                  <Text
-                    variant="title"
-                    style={styles.emptyTitle}
-                    accessibilityRole="header"
-                  >
-                    You’re all caught up
-                  </Text>
-                  <Text variant="subhead" style={styles.emptyBody}>
-                    {`Messages from ${coachFirst}, plan changes and reminders show up here.`}
-                  </Text>
-                </View>
+                <StateHero
+                  icon="bell"
+                  title="You’re all caught up"
+                  body={`Messages from ${coachFirst}, plan changes and reminders show up here.`}
+                  style={styles.empty}
+                />
               )
             ) : (
               <View>
@@ -528,27 +516,5 @@ const useStyles = createThemedStyles((t) => ({
     marginHorizontal: 2,
     marginTop: 10,
   },
-  empty: {
-    alignItems: "center",
-    marginTop: 96,
-    paddingHorizontal: 16,
-  },
-  emptyTile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 20,
-    height: 64,
-    justifyContent: "center",
-    marginBottom: 16,
-    width: 64,
-  },
-  emptyTitle: {
-    fontSize: 17,
-    textAlign: "center",
-  },
-  emptyBody: {
-    marginTop: 6,
-    maxWidth: 290,
-    textAlign: "center",
-  },
+  empty: { marginTop: 72, paddingHorizontal: 16 },
 }));

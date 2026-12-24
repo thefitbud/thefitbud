@@ -70,7 +70,7 @@ env:
 - extendedWaitUntil:
     visible: ".* is building your plan"
     timeout: 60000
-- assertVisible: "WHILE YOU WAIT"
+- assertVisible: "While you wait"
 - assertVisible: "Intake form"
 - assertNotVisible: "Pull to refresh for updates"
 - takeScreenshot: TR-04

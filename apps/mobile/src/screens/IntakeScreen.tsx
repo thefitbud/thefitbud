@@ -1,8 +1,11 @@
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, View } from "react-native";
+import { IconButton } from "../components/IconTile";
+import { Mast } from "../components/Mast";
+import { Ticks } from "../components/Ticks";
 import { SafeArea } from "../components/SafeArea";
-import { Minus, Plus, X } from "lucide-react-native";
+import { Minus, Plus } from "lucide-react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { onboardingAnswerErrors } from "@fitbud/core";
@@ -689,7 +692,7 @@ function IntakeScreenBody({ relationshipId }: Props) {
               <View style={styles.footerBack}>
                 <Button
                   label="Back"
-                  variant="secondary"
+                  variant="tint"
                   disabled={saving || submitting}
                   onPress={() => setStepIndex((s) => Math.max(0, s - 1))}
                 />
@@ -725,35 +728,25 @@ function IntakeHeader({
   step?: number;
   total?: number;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   const showStep = step !== undefined && total !== undefined;
   return (
-    <View style={styles.header}>
-      <View style={styles.headerRow}>
-        <Pressable
-          accessibilityRole="button"
+    <Mast
+      title="Getting to know you"
+      subtitle={showStep ? `Step ${step} of ${total}` : undefined}
+      actions={
+        <IconButton
+          icon="close"
           accessibilityLabel="Close"
-          accessibilityState={{ disabled }}
           disabled={disabled}
           onPress={onClose}
-          hitSlop={4}
-          style={[styles.closeBtn, disabled ? styles.closeBtnDisabled : undefined]}
-        >
-          <X size={20} color={theme.colors.ink2} strokeWidth={2.4} />
-        </Pressable>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Getting to know you</Text>
-          {showStep ? (
-            <Text style={styles.headerSub}>{`Step ${step} of ${total}`}</Text>
-          ) : null}
-        </View>
-        <View style={styles.closeSpacer} />
-      </View>
-      <View style={styles.track} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={[styles.fill, { width: showStep ? `${(step / total) * 100}%` : "0%" }]} />
-      </View>
-    </View>
+        />
+      }
+    >
+      {showStep ? (
+        <Ticks done={step} total={total} style={styles.steps} />
+      ) : null}
+    </Mast>
   );
 }
 
@@ -771,7 +764,7 @@ const useStyles = createThemedStyles((t) => ({
   sleepEmptyCard: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
@@ -782,59 +775,39 @@ const useStyles = createThemedStyles((t) => ({
   },
   sleepEmptyValue: { color: t.colors.ink3, fontSize: 20, fontWeight: "700" },
   sleepEmptyStepper: {
-    borderColor: t.colors.line,
+    backgroundColor: t.colors.stepper,
     borderRadius: 14,
-    borderWidth: 1,
     flexDirection: "row",
-    overflow: "hidden",
+    gap: 6,
+    padding: 4,
   },
-  sleepEmptyBtn: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
+  sleepEmptyBtn: {
+    alignItems: "center",
+    backgroundColor: t.colors.stepperBtn,
+    borderRadius: 10,
+    height: 44,
+    justifyContent: "center",
+    width: 44,
+  },
   hint: {
     color: t.colors.ink3,
     fontSize: 12,
     lineHeight: 17,
     marginBottom: spacing.sm,
   },
-  flex: { flex: 1 },
-  safe: { flex: 1, backgroundColor: t.colors.bgPlain },
-  body: { paddingHorizontal: 15, paddingTop: spacing.md },
-  loading: { alignItems: "center", flex: 1, justifyContent: "center" },
+  flex: { backgroundColor: t.colors.bg, flex: 1 },
+  safe: { flex: 1, backgroundColor: t.colors.mast },
+  steps: { marginTop: 11 },
+  body: { backgroundColor: t.colors.bg, flex: 1, paddingHorizontal: 15, paddingTop: spacing.md },
+  loading: { alignItems: "center", backgroundColor: t.colors.bg, flex: 1, justifyContent: "center" },
   scrollContent: { paddingHorizontal: 15, paddingTop: spacing.sm, paddingBottom: spacing.xl },
-  header: { paddingHorizontal: 15, paddingTop: spacing.sm },
-  headerRow: { alignItems: "center", flexDirection: "row", minHeight: 48 },
-  closeBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 22,
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
-  closeBtnDisabled: { opacity: 0.45 },
-  closeSpacer: { height: 44, width: 44 },
-  headerCenter: { alignItems: "center", flex: 1, paddingHorizontal: spacing.sm },
-  headerTitle: {
-    color: t.colors.ink,
-    fontSize: 17,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  headerSub: { color: t.colors.ink3, fontSize: 12, marginTop: 2 },
-  track: {
-    backgroundColor: t.colors.fill2,
-    borderRadius: 2,
-    height: 4,
-    marginTop: spacing.sm,
-    overflow: "hidden",
-  },
-  fill: { backgroundColor: t.colors.brand, borderRadius: 2, height: 4 },
   footer: {
-    backgroundColor: t.colors.glass,
+    backgroundColor: t.colors.mast,
     borderTopColor: t.colors.line,
     borderTopWidth: 1,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.lg,
     paddingHorizontal: 15,
-    paddingTop: spacing.md,
+    paddingTop: 10,
   },
   footerRow: { flexDirection: "row", gap: spacing.md },
   footerBack: { flex: 1 },

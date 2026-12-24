@@ -1,14 +1,9 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Modal, ScrollView, View } from "react-native";
+import { HeaderBack } from "../../components/HeaderBack";
+import { Mast } from "../../components/Mast";
 import { SafeArea } from "../../components/SafeArea";
 import {
-  ChevronLeft,
   CircleCheck,
   CloudAlert,
   CloudOff,
@@ -99,22 +94,11 @@ export function SyncStatusScreen({ onBack, coachName, onSeeChange }: Props) {
 }
 
 function ScreenBody({ onBack, coachName, onSeeChange }: Props) {
-  const theme = useTheme();
   const styles = useStyles();
   return (
     <SafeArea style={styles.page}>
-      <ScrollView contentContainerStyle={styles.pageContent}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={onBack}
-          style={styles.back}
-        >
-          <ChevronLeft color={theme.colors.ink2} size={20} strokeWidth={1.75} />
-          <Text variant="body" tone="ink2">
-            Back
-          </Text>
-        </Pressable>
+      <Mast title="Sync" leading={<HeaderBack onPress={onBack} />} />
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.pageContent}>
         <SyncStatusContent coachName={coachName} onSeeChange={onSeeChange} />
       </ScrollView>
     </SafeArea>
@@ -513,21 +497,12 @@ function ConflictDialog({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  page: {
-    backgroundColor: t.colors.bg,
-    flex: 1,
-  },
+  page: { backgroundColor: t.colors.mast, flex: 1 },
+  scroll: { backgroundColor: t.colors.bg },
   pageContent: {
-    gap: t.spacing.md,
-    padding: t.spacing.lg,
-    paddingBottom: t.spacing.xxl,
-  },
-  back: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    gap: 2,
-    minHeight: t.touchTarget,
+    paddingBottom: 26,
+    paddingHorizontal: 15,
+    paddingTop: 16,
   },
   content: {
     gap: t.spacing.md,
@@ -554,9 +529,11 @@ const useStyles = createThemedStyles((t) => ({
     flex: 1,
   },
   group: {
-    backgroundColor: t.scheme === "dark" ? t.colors.card : t.colors.fill,
-    borderRadius: t.radii.group,
-    paddingHorizontal: t.spacing.lg,
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
+    paddingHorizontal: 15,
   },
   row: {
     gap: t.spacing.sm,
@@ -564,7 +541,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   rowDivider: {
     borderTopColor: t.colors.line,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
   },
   rowTop: {
     alignItems: "center",
@@ -577,11 +554,11 @@ const useStyles = createThemedStyles((t) => ({
   },
   chip: {
     alignItems: "center",
-    borderRadius: t.radii.pill,
+    borderRadius: t.radii.tag,
     flexDirection: "row",
     gap: 5,
-    height: 30,
-    paddingHorizontal: 10,
+    height: 28,
+    paddingHorizontal: 9,
   },
   chipLabel: {
     fontWeight: "600",
@@ -622,7 +599,7 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     alignSelf: "center",
     backgroundColor: t.colors.infoTint,
-    borderRadius: 28,
+    borderRadius: 18,
     height: 56,
     justifyContent: "center",
     width: 56,
