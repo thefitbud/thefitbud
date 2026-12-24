@@ -68,7 +68,10 @@ export function coachingRows(input: {
   return [
     { label: "Goal", value: goal },
     { label: "Started", value: started },
-    { label: "Height · start weight", value: heightWeight },
+    {
+      label: height && !weight ? "Height" : weight && !height ? "Start weight" : "Height · start weight",
+      value: heightWeight,
+    },
   ];
 }
 
