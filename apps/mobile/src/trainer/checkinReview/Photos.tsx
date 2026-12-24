@@ -1,15 +1,14 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Image, Pressable, View } from "react-native";
 import type { CheckinReviewPhoto } from "@fitbud/contracts";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
+import { deviceTimeZone, formatCivilDate, formatLocalDate } from "@fitbud/core";
+import { Card } from "../../components/Card";
+import { SectionTitle } from "../../components/Mast";
 import { Text } from "../../components/Text";
-import { useAuth } from "../../auth/AuthProvider";
-import { resolveApiBaseUrl } from "../../lib/api";
-import { reportError } from "../../lib/reportError";
-import { PhotoCompare } from "./PhotoCompare";
 import { createThemedStyles } from "../../providers/ThemeProvider";
+import { usePhotoUris } from "../usePhotoUris";
+import { PhotoCompare } from "./PhotoCompare";
 
-/** Frame 19 shows three thumbnails. */
 const MAX_THUMBNAILS = 3;
 
 /** This check-in's own uploaded photos; the payload also carries other recent photos. */
@@ -25,77 +24,69 @@ export function checkinPhotos(
   );
 }
 
-/** Photos section (frames 19 and 75): real thumbnails from the signed download target. */
+/** "Fri 16 Oct" in the trainer's zone; "" when the upload time is missing. */
+export function photoDate(photo: CheckinReviewPhoto): string {
+  const at = new Date(photo.createdAt ?? "");
+  if (Number.isNaN(at.getTime())) return "";
+  return formatCivilDate(formatLocalDate(at, deviceTimeZone()));
+}
+
 export function Photos({
   photos,
   checkinId,
-  firstName,
 }: {
   photos: readonly CheckinReviewPhoto[];
   checkinId: string;
-  firstName: string;
 }) {
-
   const styles = useStyles();
-  const { api } = useAuth();
-  const own = checkinPhotos(photos, checkinId);
-  const shown = own.slice(0, MAX_THUMBNAILS);
-  const key = shown.map((photo) => photo.id).join(",");
-  const [uris, setUris] = useState<Record<string, string>>({});
   const [compareOpen, setCompareOpen] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    for (const photo of shown) {
-      api
-        .getDownloadTarget(photo.id)
-        .then((target) => {
-          if (!live) return;
-          const url = /^https?:/i.test(target.downloadUrl)
-            ? target.downloadUrl
-            : `${resolveApiBaseUrl()}${target.downloadUrl}`;
-          setUris((current) => ({ ...current, [photo.id]: url }));
-        })
-        .catch((err: unknown) => reportError("checkinReview.photo", err));
-    }
-    return () => {
-      live = false;
-    };
-  }, [api, key]);
+  const own = checkinPhotos(photos, checkinId)
+    .slice()
+    .sort((a, b) => (a.createdAt ?? "").localeCompare(b.createdAt ?? ""));
+  const shown = own.slice(0, MAX_THUMBNAILS);
+  // Only the thumbnails until the comparison needs the rest.
+  const uris = usePhotoUris(
+    (compareOpen ? own : shown).map((photo) => photo.id),
+    "checkinReview.photo",
+  );
 
   if (own.length === 0) return null;
   return (
-    <View style={styles.wrap}>
-      <View style={styles.headRow}>
-        <Text style={styles.head} accessibilityRole="header">
-          Photos <Text style={styles.count}>{own.length}</Text>
-        </Text>
+    <View>
+      <SectionTitle title="Photos" right={String(own.length)} />
+      <Card>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Compare photos"
+          onPress={() => setCompareOpen(true)}
+          style={styles.row}
+        >
+          {shown.map((photo) => (
+            <View key={photo.id} style={styles.item}>
+              <View style={styles.tile}>
+                {uris[photo.id] ? (
+                  <Image
+                    accessibilityLabel="Check-in photo"
+                    source={{ uri: uris[photo.id] }}
+                    style={styles.image}
+                    resizeMode="cover"
+                  />
+                ) : null}
+              </View>
+              <Text variant="caption" style={styles.caption}>
+                {photoDate(photo)}
+              </Text>
+            </View>
+          ))}
+        </Pressable>
         {own.length >= 2 ? (
-          <Text style={styles.compareHint}>Tap to compare</Text>
+          <Text variant="caption" style={styles.hint}>
+            Tap to compare
+          </Text>
         ) : null}
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Compare photos"
-        onPress={() => setCompareOpen(true)}
-        style={styles.row}
-      >
-        {shown.map((photo) => (
-          <View key={photo.id} style={styles.tile}>
-            {uris[photo.id] ? (
-              <Image
-                accessibilityLabel="Check-in photo"
-                source={{ uri: uris[photo.id] }}
-                style={styles.image}
-                resizeMode="cover"
-              />
-            ) : null}
-          </View>
-        ))}
-      </Pressable>
+      </Card>
       <PhotoCompare
         visible={compareOpen}
-        firstName={firstName}
         photos={own}
         uris={uris}
         onClose={() => setCompareOpen(false)}
@@ -105,30 +96,15 @@ export function Photos({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  wrap: { marginTop: 16 },
-  headRow: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  head: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  count: {
-    color: t.colors.ink3,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  compareHint: { color: t.colors.ink3, fontSize: 12 },
-  row: { flexDirection: "row", gap: 8, marginTop: 8 },
+  row: { flexDirection: "row", gap: 8 },
+  item: { flex: 1, gap: 4, maxWidth: "33%" },
   tile: {
     aspectRatio: 3 / 4,
     backgroundColor: t.colors.fill2,
-    borderRadius: 14,
-    flex: 1,
+    borderRadius: t.radii.tile,
     overflow: "hidden",
   },
   image: { height: "100%", width: "100%" },
+  caption: { textAlign: "center" },
+  hint: { marginTop: 8, textAlign: "center" },
 }));

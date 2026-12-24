@@ -173,7 +173,7 @@ describe("CheckinReviewScreen", () => {
     render(<CheckinReviewScreen checkinId={CHECKIN} relationshipId={REL} onBack={vi.fn()} onOpenClient={vi.fn()} />);
     expect(await screen.findByText("3 of 5")).toBeTruthy();
     expect(screen.getAllByText("4 of 5")).toHaveLength(2);
-    expect(screen.getByText("Hit my protein most days.")).toBeTruthy();
+    expect(screen.getByText("“Hit my protein most days.”")).toBeTruthy();
     expect(screen.getByText("86.4 kg")).toBeTruthy();
     expect(screen.getByText(/−0\.5 since Fri 9 Oct/)).toBeTruthy();
     expect(screen.getByText("Mark reviewed")).toBeTruthy();
@@ -238,6 +238,34 @@ describe("CheckinReviewScreen", () => {
     expect(screen.getByText("Send")).toBeTruthy();
     expect(screen.getByText("Cancel")).toBeTruthy();
     expect(screen.getByLabelText("Add a note for Rohan")).toBeTruthy();
+  });
+
+  it("Send after a half save retries only the note, with the same key", async () => {
+    let saved = false;
+    api.recordCheckinReview.mockClear();
+    api.createTrainerNote.mockClear();
+    api.recordCheckinReview.mockImplementationOnce(async () => {
+      saved = true;
+      return {};
+    });
+    api.createTrainerNote.mockRejectedValueOnce(new Error("boom"));
+    api.getCheckinReviewContext.mockImplementation(async () => context(saved, false));
+    render(<CheckinReviewScreen checkinId={CHECKIN} relationshipId={REL} onBack={vi.fn()} onOpenClient={vi.fn()} />);
+    fireEvent.click(await screen.findByText("Reply"));
+    fireEvent.change(await screen.findByLabelText("Add a note for Rohan"), {
+      target: { value: "Weekend leg day works." },
+    });
+    fireEvent.click(screen.getByText("Send"));
+    await waitFor(() => expect(screen.queryByText("Also mark reviewed")).toBeNull());
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).getAttribute("aria-disabled")).not.toBe("true"),
+    );
+    fireEvent.click(screen.getByText("Send"));
+    await waitFor(() => expect(screen.getByText("Reply sent · shared with Rohan")).toBeTruthy());
+    expect(api.recordCheckinReview).toHaveBeenCalledTimes(1);
+    expect(api.createTrainerNote).toHaveBeenCalledTimes(2);
+    const [first, second] = api.createTrainerNote.mock.calls as unknown as unknown[][];
+    expect(second![2]).toBe(first![2]);
   });
 
   it("partial save reports a non-API note failure", async () => {
@@ -375,8 +403,8 @@ describe("CheckinReviewScreen on the demo seed's form", () => {
     expect(await screen.findByText("How did training feel?")).toBeTruthy();
     expect(screen.getByText("4 of 5")).toBeTruthy();
     expect(screen.getByText("2 of 5")).toBeTruthy();
-    expect(screen.getByText("Positive week, felt in control of food")).toBeTruthy();
-    expect(screen.getByText("Weight is stuck for 2 weeks, what to do?")).toBeTruthy();
+    expect(screen.getByText("“Positive week, felt in control of food”")).toBeTruthy();
+    expect(screen.getByText("“Weight is stuck for 2 weeks, what to do?”")).toBeTruthy();
     expect(screen.getAllByText("55.7 kg").length).toBeGreaterThan(0);
     expect(screen.getByText("Mark reviewed")).toBeTruthy();
     expect(screen.getByText("Reply")).toBeTruthy();

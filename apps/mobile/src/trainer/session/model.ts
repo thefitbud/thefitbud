@@ -10,10 +10,6 @@ import type {
 import { formatClockTime, formatCivilDate, formatNumber } from "@fitbud/core";
 import { durationMinutesFromExecution } from "../../trainee/workoutDuration";
 import {
-  planChangeRows,
-  type PlanChangeRow,
-} from "../../trainee/workoutDisplay";
-import {
   sessionSetCounts,
   sessionVolumeKg,
 } from "../../trainee/workoutSession";
@@ -26,12 +22,20 @@ export type SessionMetric = {
 
 export type SessionStatusKind = "finished" | "finished_early" | "modified";
 
+export type SessionSetKind =
+  | "as_planned"
+  | "changed"
+  | "added"
+  | "skipped"
+  | "not_logged";
+
 export type SessionSetRow = {
   order: number;
-  kg: string;
-  reps: string;
-  added?: boolean;
-  skipped?: boolean;
+  /** "10 × 8 kg" from the plan snapshot; null for an added set. */
+  planned: string | null;
+  /** What was done, or "Skipped" / "Not logged". */
+  logged: string;
+  kind: SessionSetKind;
 };
 
 export type SessionExerciseCard = {
@@ -42,6 +46,8 @@ export type SessionExerciseCard = {
   skippedAll?: boolean;
   skippedAllLabel?: string;
   sets: SessionSetRow[];
+  done: number;
+  total: number;
 };
 
 export function finishedEarly(execution: WorkoutExecution): boolean {
@@ -121,19 +127,45 @@ export function sessionSubtitle(input: {
   return `${input.dayName} · ${day}`;
 }
 
-function loadCell(set: SetExecution): string {
-  if (set.status === "skipped" || set.status === "pending") return "—";
-  const raw = (set.actualLoadLabel ?? set.prescribedLoadLabel ?? "").trim();
-  if (!raw) return "—";
-  const match = raw.match(/([\d.]+)/);
-  return match ? match[1]! : raw;
+/** "10 × 8 kg": reps first, then the load as it was written. */
+function setText(reps: number | null, load: string | null): string {
+  const weight = load?.trim() ?? "";
+  // A bare number is kilograms.
+  const shown = /^\d+(\.\d+)?$/.test(weight) ? `${weight} kg` : weight;
+  if (reps != null && shown) return `${reps} × ${shown}`;
+  if (reps != null) return `${reps} reps`;
+  return shown || "—";
 }
 
-function repsCell(set: SetExecution): { text: string; skipped?: boolean } {
-  if (set.status === "skipped") return { text: "Skipped", skipped: true };
-  if (set.status === "pending") return { text: "—", skipped: true };
-  if (set.actualReps != null) return { text: String(set.actualReps) };
-  return { text: "—" };
+function sameLoad(a: string, b: string): boolean {
+  return a.replace(/\s*kg$/i, "").trim() === b.replace(/\s*kg$/i, "").trim();
+}
+
+function setRow(set: SetExecution, plannedCount: number): SessionSetRow {
+  const planned = setText(set.prescribedReps, set.prescribedLoadLabel);
+  if (set.status === "skipped") {
+    return { order: set.order, planned, logged: "Skipped", kind: "skipped" };
+  }
+  if (set.status === "pending") {
+    return { order: set.order, planned, logged: "Not logged", kind: "not_logged" };
+  }
+  const reps = set.actualReps ?? set.prescribedReps;
+  const load = set.actualLoadLabel ?? set.prescribedLoadLabel;
+  const logged = setText(reps, load);
+  if (plannedCount > 0 && set.order > plannedCount) {
+    return { order: set.order, planned: null, logged, kind: "added" };
+  }
+  const changed =
+    (set.prescribedReps != null && reps !== set.prescribedReps) ||
+    (set.prescribedLoadLabel != null &&
+      load != null &&
+      !sameLoad(load, set.prescribedLoadLabel));
+  return {
+    order: set.order,
+    planned,
+    logged,
+    kind: changed ? "changed" : "as_planned",
+  };
 }
 
 function planForExercise(
@@ -192,22 +224,9 @@ export function sessionExerciseCards(
       const sets = [...exercise.sets].sort((a, b) => a.order - b.order);
       const allSkipped =
         sets.length > 0 && sets.every((s) => s.status === "skipped");
-      const rows: SessionSetRow[] = allSkipped
+      const rows = allSkipped
         ? []
-        : sets.map((set) => {
-            const reps = repsCell(set);
-            const added =
-              plannedCount > 0 &&
-              set.order > plannedCount &&
-              (set.status === "completed" || set.status === "modified");
-            return {
-              order: set.order,
-              kg: loadCell(set),
-              reps: reps.text,
-              added: added || undefined,
-              skipped: reps.skipped || undefined,
-            };
-          });
+        : sets.map((set) => setRow(set, plannedCount));
       return {
         id: exercise.id,
         name: exercise.name,
@@ -218,9 +237,13 @@ export function sessionExerciseCards(
           undefined,
         skippedAll: allSkipped || undefined,
         skippedAllLabel: allSkipped
-          ? `— Skipped all ${sets.length} ${sets.length === 1 ? "set" : "sets"}`
+          ? `Skipped all ${sets.length} ${sets.length === 1 ? "set" : "sets"}`
           : undefined,
         sets: rows,
+        done: sets.filter(
+          (set) => set.status === "completed" || set.status === "modified",
+        ).length,
+        total: sets.length,
       };
     });
 }
@@ -248,19 +271,4 @@ export function earlyFinishBanner(
     return `${missing} sets weren’t logged. ${firstName} finished early and skipped ${skippedNames[0]}.`;
   }
   return `${missing} sets weren’t logged. ${firstName} finished early.`;
-}
-
-export function changeChips(execution: WorkoutExecution): PlanChangeRow[] {
-  return planChangeRows(execution);
-}
-
-export function changeChipLabel(row: PlanChangeRow): string {
-  if (row.skipped) {
-    return `− ${row.exerciseName}`;
-  }
-  if (/→/.test(row.value)) {
-    return `${row.exerciseName}: ${row.value}`;
-  }
-  if (row.value === "Skipped") return `− ${row.exerciseName}`;
-  return `+ ${row.exerciseName}`;
 }

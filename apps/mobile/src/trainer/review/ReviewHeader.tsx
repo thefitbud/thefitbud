@@ -37,9 +37,11 @@ export function ReviewIdentity({
       />
       <View style={styles.identityText}>
         <View style={styles.nameRow}>
-          <ClientNameLink name={name} variant="headline" onPress={onOpenProfile}>
-            {name}
-          </ClientNameLink>
+          <View style={styles.name}>
+            <ClientNameLink name={name} variant="headline" onPress={onOpenProfile}>
+              {name}
+            </ClientNameLink>
+          </View>
           {onOpenProfile ? (
             <Glyph name="next" size={16} color={colors.ink3} />
           ) : null}
@@ -106,6 +108,7 @@ export function ItemStepper({
 const useStyles = createThemedStyles(() => ({
   identity: { alignItems: "center", flexDirection: "row", gap: 12 },
   identityText: { flex: 1, gap: 1, minWidth: 0 },
+  name: { flexShrink: 1 },
   nameRow: { alignItems: "center", flexDirection: "row", gap: 3 },
   stepper: { alignItems: "center", flexDirection: "row", gap: 2 },
   stepLabel: {

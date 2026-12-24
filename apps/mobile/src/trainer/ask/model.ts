@@ -61,8 +61,10 @@ export function coachingWeekNumber(
 }
 
 function setPair(load: string | null | undefined, reps: number | null | undefined): string {
-  const kg = (load ?? "").replace(/\s*kg$/i, "").trim();
-  if (kg && reps != null) return `${kg} × ${reps}`;
+  // Reps first with the unit on the load, the same way the plan line reads.
+  const raw = (load ?? "").trim();
+  const kg = /^\d+(\.\d+)?$/.test(raw) ? `${raw} kg` : raw;
+  if (kg && reps != null) return `${reps} × ${kg}`;
   if (kg) return kg;
   if (reps != null) return `${reps} reps`;
   return "—";

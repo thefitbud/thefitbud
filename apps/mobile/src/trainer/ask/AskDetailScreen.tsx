@@ -1,14 +1,9 @@
 /**
  * TM-10a/b: Asked you detail — open ask with context, pain caution, WhatsApp.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import {
-  Check,
-  HeartPulse,
-  MessageCircleQuestionMark,
-} from "lucide-react-native";
-import { ApiClientError } from "@fitbud/api-client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { View } from "react-native";
+import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
   CoachAsk,
   MealAssignment,
@@ -16,16 +11,25 @@ import type {
   WorkoutExecution,
 } from "@fitbud/contracts";
 import { formatPersonName } from "@fitbud/core";
-import type { ColorTokens } from "@fitbud/ui-mobile";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
+import { Button } from "../../components/Button";
+import { Card } from "../../components/Card";
+import { CompareBand } from "../../components/CompareBand";
+import { DarkCard } from "../../components/DarkCard";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { HeaderBack } from "../../components/HeaderBack";
+import { IconTile } from "../../components/IconTile";
+import { ListSkeleton } from "../../components/ListSkeleton";
+import { Mast } from "../../components/Mast";
+import { Notice } from "../../components/Notice";
 import { Screen } from "../../components/Screen";
+import { StatusChip } from "../../components/StatusChip";
 import { Text } from "../../components/Text";
-import { ClientAvatar, ClientNameLink } from "../ClientAvatar";
+import { WhatsAppGlyph } from "../../components/m2";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { reportError } from "../../lib/reportError";
 import { stage1Api } from "../../lib/stage1Api";
+import { ReviewIdentity } from "../review/ReviewHeader";
 import {
   clientMetaFromWorkspaceHeader,
   readClientMeta,
@@ -41,7 +45,7 @@ import {
   buildAskContext,
   coachingWeekNumber,
 } from "./model";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 
 type Props = {
   askId: string;
@@ -55,23 +59,6 @@ type Props = {
   onOpenClient?: (relationshipId: string) => void;
 };
 
-function avatars(c: ColorTokens) {
-  return [
-    { backgroundColor: c.av1Bg, color: c.av1Fg },
-    { backgroundColor: c.av2Bg, color: c.av2Fg },
-    { backgroundColor: c.av3Bg, color: c.av3Fg },
-    { backgroundColor: c.av4Bg, color: c.av4Fg },
-    { backgroundColor: c.av5Bg, color: c.av5Fg },
-    { backgroundColor: c.av6Bg, color: c.av6Fg },
-  ] as const;
-}
-
-function avatarTone(name: string, c: ColorTokens) {
-  const list = avatars(c);
-  const code = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return list[code % list.length] ?? list[0]!;
-}
-
 export function AskDetailScreen({
   askId,
   initialAsk = null,
@@ -82,7 +69,6 @@ export function AskDetailScreen({
   onOpenClient,
 }: Props) {
 
-  const theme = useTheme();
   const styles = useStyles();
   const { api } = useAuth();
   const s1 = stage1Api(api);
@@ -109,6 +95,9 @@ export function AskDetailScreen({
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
+
+  // A retry after a lost answer never records it twice.
+  const answerKey = useRef(createIdempotencyKey());
 
   const load = useCallback(async () => {
     setError(null);
@@ -230,11 +219,9 @@ export function AskDetailScreen({
         setOffline(true);
         setError(null);
       } else {
-        setError(
-          err instanceof ApiClientError
-            ? err.message
-            : "Couldn't load this ask.",
-        );
+        if (!(err instanceof ApiClientError))
+          reportError("askDetail.load", err);
+        setError(userFacingMessage(err, { fallback: "Couldn't load this ask." }));
       }
     } finally {
       setLoading(false);
@@ -249,7 +236,6 @@ export function AskDetailScreen({
   const answered = ask?.status === "answered";
   const pain = ask ? askMentionsPain(ask) : false;
   const first = name.split(" ")[0] || name;
-  const tone = avatarTone(name, theme.colors);
   const profileId = ridProp || ask?.relationshipId || "";
   const openProfile =
     onOpenClient && profileId ? () => onOpenClient(profileId) : undefined;
@@ -279,15 +265,13 @@ export function AskDetailScreen({
           body: { note?: string | null },
           idempotencyKey: string,
         ) => Promise<CoachAsk>
-      )(ask.id, { note: null }, createIdempotencyKey());
+      )(ask.id, { note: null }, answerKey.current);
       setAsk(updated);
       onAnswered?.();
     } catch (err) {
       reportError("askDetail.markAnswered", err);
       setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Couldn't mark answered. Try again.",
+        userFacingMessage(err, { fallback: "Couldn't mark answered. Try again." }),
       );
     } finally {
       setActing(false);
@@ -297,28 +281,27 @@ export function AskDetailScreen({
   const footer =
     ask && !answered ? (
       <View style={styles.footer}>
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          label="Mark answered"
+          variant="tint"
           disabled={acting || offline}
           onPress={() => void markAnswered()}
-          style={[styles.secondaryBtn, offline || acting ? styles.disabled : null]}
-        >
-          <Text style={styles.secondaryText}>Mark answered</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
+        />
+        <Button
+          label="Reply on WhatsApp"
+          icon={<WhatsAppGlyph size={17} />}
           onPress={() =>
             void openContextualWhatsApp({
               phoneE164: whatsapp,
               draftText: `Hi ${first}, about your question on FitBud…`,
             })
           }
-          style={styles.primaryBtn}
-        >
-          <Text style={styles.primaryText}>Reply on WhatsApp</Text>
-        </Pressable>
+          style={styles.reply}
+        />
       </View>
     ) : null;
+
+  const food = ask?.itemType === "meal_assignment";
 
   return (
     <Screen
@@ -333,341 +316,94 @@ export function AskDetailScreen({
         void load().finally(() => setRefreshing(false));
       }}
     >
-      <View style={styles.nav}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={onBack}
-          style={styles.navBtn}
-        >
-          <Text style={styles.navChevron}>‹</Text>
-        </Pressable>
-        <Text style={styles.navTitle} accessibilityRole="header">
-          Asked you
-        </Text>
-        <View style={styles.navBtn} />
-      </View>
+      <Mast plain title="Asked you" leading={<HeaderBack onPage onPress={onBack} />} />
+      <View style={styles.body}>
+        {offline ? (
+          <ErrorBanner message="You're offline. Reconnect to load this ask." />
+        ) : null}
+        {error ? <ErrorBanner message={error} /> : null}
+        {answered ? (
+          <Notice icon="check" tone="good" text="Answered." />
+        ) : null}
 
-      {offline ? (
-        <ErrorBanner message="You're offline. Reconnect to load this ask." />
-      ) : null}
-      {error ? <ErrorBanner message={error} /> : null}
-
-      {answered ? (
-        <View style={styles.answeredBanner} accessibilityRole="summary">
-          <Check color={theme.colors.done} size={16} strokeWidth={2.4} />
-          <Text style={styles.answeredText}>Answered on WhatsApp.</Text>
-        </View>
-      ) : null}
-
-      {loading && !ask ? (
-        <View style={styles.skelCard}>
-          <View style={styles.skel} />
-          <View style={styles.skel} />
-        </View>
-      ) : ask ? (
-        <>
-          <View style={styles.who}>
-            <ClientAvatar
-              name={name}
-              size={48}
-              fontSize={15}
-              fontWeight="700"
-              tone={tone}
-              onPress={openProfile}
-            />
-            <View style={styles.whoBody}>
-              <ClientNameLink
-                name={name}
-                style={styles.name}
-                onPress={openProfile}
-              >
-                {name}
-              </ClientNameLink>
-              {subtitle ? <Text style={styles.meta}>{subtitle}</Text> : null}
-              <View style={styles.chips}>
-                {pain ? (
-                  <View style={[styles.chip, styles.chipPain]}>
-                    <HeartPulse
-                      color={theme.colors.crit}
-                      size={12}
-                      strokeWidth={2.2}
-                    />
-                    <Text style={styles.chipPainText}>Mentions pain</Text>
-                  </View>
-                ) : null}
-                {answered ? (
-                  <View style={[styles.chip, styles.chipDone]}>
-                    <Check
-                      color={theme.colors.done}
-                      size={12}
-                      strokeWidth={2.4}
-                    />
-                    <Text style={styles.chipDoneText}>Answered</Text>
-                  </View>
-                ) : (
-                  <View style={[styles.chip, styles.chipAsk]}>
-                    <MessageCircleQuestionMark
-                      color={theme.colors.brand}
-                      size={12}
-                      strokeWidth={2.2}
-                    />
-                    <Text style={styles.chipAskText}>Asked you</Text>
-                  </View>
-                )}
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.card}>
-            <Text style={styles.askedLabel}>{`${first.toUpperCase()} ASKED`}</Text>
-            <Text style={styles.quote}>{askQuestionQuote(ask)}</Text>
-            <View style={styles.divider} />
-            <ContextRow label="About" value={context.about} />
-            {context.loggedSoFar ? (
-              <ContextRow label="Logged so far" value={context.loggedSoFar} />
-            ) : null}
-            {context.plan ? (
-              <ContextRow label="Plan" value={context.plan} />
-            ) : null}
-          </View>
-
-          {pain ? (
-            <View style={styles.painBanner} accessibilityRole="summary">
-              <HeartPulse
-                color={theme.colors.crit}
-                size={16}
-                strokeWidth={2.2}
+        {loading && !ask ? (
+          <ListSkeleton label="Loading question" rows={3} />
+        ) : ask ? (
+          <>
+            <ReviewIdentity name={name} subtitle={subtitle} onOpenProfile={openProfile} />
+            <View style={styles.chips}>
+              {pain ? <StatusChip label="Mentions pain" tone="critical" /> : null}
+              <StatusChip
+                label={answered ? "Answered" : "Asked you"}
+                tone={answered ? "positive" : "info"}
               />
-              <Text style={styles.painText}>{askPainBanner()}</Text>
             </View>
-          ) : null}
-        </>
-      ) : null}
+
+            <DarkCard>
+              <Text variant="label" tone="heroSub">{`${first} asked`}</Text>
+              <Text variant="title" tone="heroFg" style={styles.quote}>
+                {askQuestionQuote(ask)}
+              </Text>
+            </DarkCard>
+
+            {pain ? <ErrorBanner message={askPainBanner()} /> : null}
+
+            <Card>
+              <View style={styles.about}>
+                <IconTile icon={food ? "meal" : "lift"} />
+                <View style={styles.aboutText}>
+                  <Text variant="caption">About</Text>
+                  <Text variant="bodyStrong">{context.about}</Text>
+                </View>
+              </View>
+              {context.plan && context.loggedSoFar ? (
+                <CompareBand
+                  planned={context.plan}
+                  logged={context.loggedSoFar}
+                  loggedLabel="Logged so far"
+                  style={styles.band}
+                />
+              ) : context.plan ? (
+                <ContextRow label="Plan" value={context.plan} />
+              ) : context.loggedSoFar ? (
+                <ContextRow label="Logged so far" value={context.loggedSoFar} />
+              ) : null}
+            </Card>
+          </>
+        ) : null}
+      </View>
     </Screen>
   );
 }
 
 function ContextRow({ label, value }: { label: string; value: string }) {
-
   const styles = useStyles();
   return (
     <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
+      <Text variant="caption">{label}</Text>
+      <Text variant="bodyStrong" style={styles.rowValue}>
+        {value}
+      </Text>
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  nav: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  navBtn: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
-  navChevron: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 27,
-    lineHeight: 33,
-    marginTop: -2,
-  },
-  navTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  answeredBanner: {
-    alignItems: "center",
-    backgroundColor: t.colors.doneTint,
-    borderRadius: 12,
-    flexDirection: "row",
-    gap: 8,
-    marginBottom: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  answeredText: {
-    color: t.colors.doneInk,
-    flex: 1,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  who: {
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 16,
-    marginTop: 4,
-  },
-  avatar: {
-    alignItems: "center",
-    borderRadius: 24,
-    height: 48,
-    justifyContent: "center",
-    width: 48,
-  },
-  avatarText: {
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  whoBody: { flex: 1, minWidth: 0 },
-  name: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  meta: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    marginTop: 2,
-  },
-  chips: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 8,
-  },
-  chip: {
-    alignItems: "center",
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  chipPain: { backgroundColor: t.colors.critTint },
-  chipPainText: {
-    color: t.colors.crit,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  chipAsk: { backgroundColor: t.colors.brandTint },
-  chipAskText: {
-    color: t.colors.brand,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  chipDone: { backgroundColor: t.colors.doneTint },
-  chipDoneText: {
-    color: t.colors.done,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  card: {
-    backgroundColor: t.colors.card,
-    borderRadius: 16,
-    padding: 16,
-  },
-  askedLabel: {
-    color: t.colors.ink3,
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    marginBottom: 8,
-  },
-  quote: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 17,
-    fontWeight: "700",
-    lineHeight: 24,
-  },
-  divider: {
-    backgroundColor: t.colors.line,
-    height: StyleSheet.hairlineWidth,
-    marginVertical: 14,
-  },
+  body: { gap: 12 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  quote: { marginTop: 8 },
+  about: { alignItems: "center", flexDirection: "row", gap: 11 },
+  aboutText: { flex: 1, gap: 1, minWidth: 0 },
+  band: { marginTop: 12 },
   row: {
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
     flexDirection: "row",
     gap: 12,
-    justifyContent: "space-between",
-    marginBottom: 10,
-  },
-  rowLabel: {
-    color: t.colors.ink3,
-    flexShrink: 0,
-    fontSize: 13,
-  },
-  rowValue: {
-    color: t.colors.ink,
-    flex: 1,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 13,
-    fontWeight: "600",
-    textAlign: "right",
-  },
-  painBanner: {
-    alignItems: "flex-start",
-    backgroundColor: t.colors.critTint,
-    borderRadius: 12,
-    flexDirection: "row",
-    gap: 10,
     marginTop: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingTop: 12,
   },
-  painText: {
-    color: t.colors.critInk,
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  footer: {
-    flexDirection: "row",
-    gap: 10,
-    paddingHorizontal: 15,
-    paddingVertical: 12,
-  },
-  secondaryBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    flex: 1,
-    justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: 12,
-  },
-  secondaryText: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  primaryBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.solid,
-    borderRadius: 14,
-    flex: 1.2,
-    justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: 12,
-  },
-  primaryText: {
-    color: t.colors.card,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  disabled: { opacity: 0.45 },
-  skelCard: {
-    backgroundColor: t.colors.card,
-    borderRadius: 16,
-    gap: 10,
-    padding: 16,
-  },
-  skel: {
-    backgroundColor: t.colors.skel1,
-    borderRadius: 8,
-    height: 16,
-  },
+  rowValue: { flex: 1, textAlign: "right" },
+  footer: { flexDirection: "row", gap: 9 },
+  reply: { flex: 1.5 },
 }));
