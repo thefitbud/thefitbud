@@ -9,3 +9,5 @@ Asked for by Firoz, 24 Dec 2026: every mobile screen, sheet and in-between state
 - **D-MPX1-5** · Progress · One measurement at a time (Weight or Waist) with 2W / 1M / 3M. The weight and waist cards and the month labels under the chart are gone; every entry is in View entries.
 - **D-MPX1-6** · Section headings · Sentence case, never caps. Small caps stay only for eyebrows inside a card.
 - **D-MPX1-7** · Trainer plan editing on mobile · The earlier hold on templates, and on creating, assigning and editing plans from the phone, is lifted (Firoz, 24 Dec 2026). It uses the existing API.
+- **D-MPX1-8** · Status bar · Every full page's root is `components/SafeArea`, which clears the Android status bar once however pages nest; pages in a full-screen `Modal` go in `ModalPages`. The old 24 pt top padding hid the missing inset, and the header block (`Mast`) has less. No screen adds its own inset.
+- **D-MPX1-9** · Sheets · A white sheet with its title and a Close tile, no grab handle. A Cancel row repeated under the title's Close is dropped.

@@ -3,21 +3,23 @@ import { mealTimeLabel } from "../today/mealTime";
 import {
   KeyboardAvoidingView,
   Platform,
-  Pressable,
-  SafeAreaView,
   ScrollView,
   TextInput,
   View,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { ActivityIndicator } from "react-native";
+import { SafeArea } from "../../components/SafeArea";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { LoggedFoodItem, MealAssignment } from "@fitbud/contracts";
 import { formatNumber } from "@fitbud/core";
+import { defaultTextStyle } from "@fitbud/ui-mobile";
+import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { HeaderBack } from "../../components/HeaderBack";
+import { LinkButton } from "../../components/LinkButton";
 import { OfflineBanner } from "../../components/OfflineBanner";
+import { PAGE_PADDING } from "../../components/Screen";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
@@ -67,17 +69,13 @@ export type MealEditMode = {
 export function RemoveLogButton({ onPress }: { onPress: () => void }) {
   const styles = useStyles();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="Remove this log"
+    <LinkButton
+      label="Remove this log"
+      danger
       onPress={onPress}
       style={styles.removeBtn}
       testID="meal-remove-log"
-    >
-      <Text variant="bodyStrong" tone="crit">
-        Remove this log
-      </Text>
-    </Pressable>
+    />
   );
 }
 
@@ -171,9 +169,8 @@ export function MealSubScreen({
   children,
 }: SubScreenProps) {
   const styles = useStyles();
-  const theme = useTheme();
   return (
-    <SafeAreaView style={styles.frame} testID={testID}>
+    <SafeArea style={styles.frame} testID={testID}>
       <KeyboardAvoidingView
         style={styles.frameFill}
         behavior={
@@ -181,31 +178,20 @@ export function MealSubScreen({
         }
       >
         <View style={styles.bar}>
-          <View style={styles.barSide}>
-            <HeaderBack onPress={onBack} label="Back" />
+          <HeaderBack onPress={onBack} label="Back" />
+          <View style={styles.barRow}>
+            <View style={styles.barTitles}>
+              <Text variant="largeTitle" accessibilityRole="header">
+                {title}
+              </Text>
+              <Text variant="caption">{subtitle}</Text>
+            </View>
+            <LinkButton
+              label={saveLabel}
+              disabled={saving}
+              onPress={onSave}
+            />
           </View>
-          <View style={styles.barCenter}>
-            <Text variant="headline" numberOfLines={1} style={styles.centerText}>
-              {title}
-            </Text>
-            <Text variant="caption" tone="ink2" numberOfLines={1} style={styles.centerText}>
-              {subtitle}
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={saveLabel}
-            accessibilityState={{ disabled: saving, busy: saving }}
-            disabled={saving}
-            onPress={onSave}
-            style={[styles.barSide, styles.barRight]}
-          >
-            {saving ? (
-              <ActivityIndicator color={theme.colors.ink} />
-            ) : (
-              <Text variant="bodyStrong">{saveLabel}</Text>
-            )}
-          </Pressable>
         </View>
         {banner ? <View style={styles.banner}>{banner}</View> : null}
         <ScrollView
@@ -217,7 +203,7 @@ export function MealSubScreen({
         </ScrollView>
         {footer ? <View style={styles.footer}>{footer}</View> : null}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -233,26 +219,8 @@ export function SubScreenSaveButton({
   saving: boolean;
   testID?: string;
 }) {
-  const styles = useStyles();
-  const theme = useTheme();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: saving, busy: saving }}
-      disabled={saving}
-      onPress={onPress}
-      style={[styles.primary, saving ? styles.busy : null]}
-      testID={testID}
-    >
-      {saving ? (
-        <ActivityIndicator color={theme.colors.onBrand} />
-      ) : (
-        <Text variant="bodyStrong" tone="onBrand">
-          {label}
-        </Text>
-      )}
-    </Pressable>
+    <Button label={label} loading={saving} onPress={onPress} testID={testID} />
   );
 }
 
@@ -477,42 +445,29 @@ export function AteOutForm({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  root: { backgroundColor: t.colors.bgPlain, flex: 1 },
-  frame: { backgroundColor: t.colors.bgPlain, flex: 1 },
-  frameFill: { flex: 1 },
+  root: { backgroundColor: t.colors.bg, flex: 1 },
+  frame: { backgroundColor: t.colors.mast, flex: 1 },
+  frameFill: { backgroundColor: t.colors.bg, flex: 1 },
   bar: {
-    alignItems: "center",
-    flexDirection: "row",
-    minHeight: 56,
-    paddingHorizontal: 8,
+    backgroundColor: t.colors.mast,
+    paddingBottom: 13,
+    paddingHorizontal: PAGE_PADDING,
+    paddingTop: 4,
   },
-  barSide: { alignItems: "flex-start", justifyContent: "center", minHeight: t.touchTarget, minWidth: 72 },
-  barRight: { alignItems: "flex-end", paddingRight: 8 },
-  barCenter: { alignItems: "center", flex: 1, minWidth: 0 },
-  centerText: { textAlign: "center" },
-  banner: { paddingBottom: 8, paddingHorizontal: 16 },
-  scrollBody: { gap: 12, paddingBottom: 24, paddingHorizontal: 15, paddingTop: 4 },
+  barRow: { alignItems: "center", flexDirection: "row", gap: 12, marginTop: 4 },
+  barTitles: { flex: 1, gap: 3, minWidth: 0 },
+  banner: { paddingHorizontal: PAGE_PADDING, paddingTop: 12 },
+  scrollBody: { gap: 12, paddingBottom: 24, paddingHorizontal: 15, paddingTop: 16 },
   footer: {
-    backgroundColor: t.colors.bgPlain,
+    backgroundColor: t.colors.mast,
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
     gap: 10,
     paddingBottom: 12,
     paddingHorizontal: 15,
-    paddingTop: 8,
+    paddingTop: 10,
   },
-  primary: {
-    alignItems: "center",
-    backgroundColor: t.colors.brand,
-    borderRadius: t.radii.button,
-    justifyContent: "center",
-    minHeight: 52,
-  },
-  busy: { opacity: 0.6 },
-  removeBtn: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
-    minHeight: t.touchTarget,
-  },
+  removeBtn: { alignSelf: "center", marginTop: 8 },
   body: { gap: 12, paddingBottom: 24, paddingHorizontal: 15, paddingTop: 4 },
   kcalRow: {
     alignItems: "baseline",
@@ -533,15 +488,16 @@ const useStyles = createThemedStyles((t) => ({
     textAlign: "right",
   },
   center: { textAlign: "center" },
-  noteLabel: { marginTop: 12 },
+  noteLabel: { fontSize: 13, marginBottom: -6, marginHorizontal: 2, marginTop: 12 },
   noteInput: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: t.radii.input + 2,
+    ...defaultTextStyle,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
+    borderRadius: t.radii.input,
     borderWidth: 1,
     color: t.colors.ink,
-    fontSize: 17,
-    minHeight: 56,
-    paddingHorizontal: 16,
+    fontSize: 16,
+    minHeight: 46,
+    paddingHorizontal: 12,
   },
 }));

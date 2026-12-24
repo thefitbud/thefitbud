@@ -29,9 +29,11 @@ import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { Chip } from "../components/Chip";
 import { Glyph, type GlyphName } from "../components/Glyph";
+import { CoachNoteCard } from "../components/CoachNoteCard";
 import { IconTile } from "../components/IconTile";
 import { LinkButton } from "../components/LinkButton";
 import { Mast, SectionTitle } from "../components/Mast";
+import { StatRow } from "../components/StatRow";
 import { Ticks } from "../components/Ticks";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { OverflowMenu, type OverflowMenuItem } from "../components/OverflowMenu";
@@ -1793,17 +1795,7 @@ function SessionCard({
   );
 
   const coachNote = instructions ? (
-    <View
-      style={styles.exCard}
-      accessible
-      accessibilityLabel={`${coachName}: ${instructions}`}
-    >
-      <IconTile icon="note" />
-      <View style={styles.exCopy}>
-        <Text variant="bodyStrong">{`From ${coachName}`}</Text>
-        <Text variant="caption">{instructions}</Text>
-      </View>
-    </View>
+    <CoachNoteCard coachName={coachName} note={instructions} />
   ) : null;
 
   if (hero.kind === "in_progress") {
@@ -1880,7 +1872,8 @@ function SessionCard({
             </Text>
           </View>
           {title}
-          <Stats
+          <StatRow
+            style={styles.stats}
             items={[
               {
                 label: "Duration",
@@ -1938,7 +1931,8 @@ function SessionCard({
       <Card>
         <Text variant="label">{`${dateCaps} · ${time.toUpperCase()}`}</Text>
         {title}
-        <Stats
+        <StatRow
+            style={styles.stats}
           items={[
             {
               label: "Time",
@@ -1976,38 +1970,6 @@ function SessionCard({
   );
 }
 
-/** Three figures side by side with a rule between them. */
-function Stats({
-  items,
-}: {
-  items: ReadonlyArray<{ label: string; value: string; unit: string }>;
-}) {
-  const styles = useStyles();
-  return (
-    <View style={styles.stats}>
-      {items.map(({ label, value, unit }, index) => (
-        <View
-          key={label}
-          style={[styles.stat, index > 0 ? styles.statRule : null]}
-          accessible
-          accessibilityLabel={`${label} ${value}${unit}`}
-        >
-          <Text
-            style={styles.statValue}
-            numberOfLines={1}
-            adjustsFontSizeToFit
-            minimumFontScale={0.75}
-          >
-            {value}
-            {unit}
-          </Text>
-          <Text variant="caption">{label}</Text>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 const useStyles = createThemedStyles((t) => ({
   swipeBody: { flexGrow: 1, gap: 12 },
   stack: { gap: 12 },
@@ -2028,20 +1990,7 @@ const useStyles = createThemedStyles((t) => ({
     lineHeight: 33,
   },
   doneRow: { alignItems: "center", flexDirection: "row", gap: 6 },
-  stats: { flexDirection: "row", marginTop: 8 },
-  stat: { flex: 1, gap: 3, minWidth: 0, paddingRight: 8 },
-  statRule: {
-    borderLeftColor: t.colors.line,
-    borderLeftWidth: 1,
-    paddingLeft: 10,
-  },
-  statValue: {
-    color: t.colors.ink,
-    fontSize: 18,
-    fontVariant: ["tabular-nums" as const],
-    fontWeight: "700",
-    lineHeight: 24,
-  },
+  stats: { marginTop: 8 },
   shared: {
     borderTopColor: t.colors.line,
     borderTopWidth: 1,

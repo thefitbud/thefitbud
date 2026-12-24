@@ -10,10 +10,8 @@
  * - Discard, behind the same confirm as the log (W-15).
  */
 import { useEffect, useRef, useState } from "react";
-import { Timer } from "lucide-react-native";
 import type { WorkoutAssignment, WorkoutExecution } from "@fitbud/contracts";
 import { reportError } from "../../lib/reportError";
-import { useTheme } from "../../providers/ThemeProvider";
 import { enqueueAndPush } from "../../sync/actions";
 import { useSyncEngine } from "../../sync/SyncProvider";
 import { DiscardDialog } from "../ActiveWorkoutScreen";
@@ -70,7 +68,6 @@ export function OpenSessionPrompts({
   onFinished: (execution: WorkoutExecution, assignment: WorkoutAssignment) => void;
   onDiscarded: (execution: WorkoutExecution, assignment: WorkoutAssignment) => void;
 }) {
-  const theme = useTheme();
   const sync = useSyncEngine();
   const sheetGate = useModalCloseGate();
   const [resumeOpen, setResumeOpen] = useState(false);
@@ -202,7 +199,6 @@ export function OpenSessionPrompts({
     <>
       <ConfirmDialog
         visible={resumeOpen}
-        icon={<Timer color={theme.colors.brand} size={22} strokeWidth={2.2} />}
         title="Pick up where you left off?"
         body={resumeBody(title, execution, timeZone)}
         actions={[

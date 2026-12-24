@@ -3,10 +3,10 @@ import {
   Modal,
   Pressable,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   View,
 } from "react-native";
+import { SafeArea } from "../components/SafeArea";
 import { Clock, Info, Mail } from "lucide-react-native";
 import type {
   CoachingRelationship,
@@ -29,7 +29,6 @@ import {
   createThemedStyles,
   useTheme,
 } from "../providers/ThemeProvider";
-import { androidTopInset } from "../screens/auth/authParts";
 import { initials } from "./MoreScreen";
 import { TodayHeader } from "./today/TodayHeader";
 import { dayEyebrow } from "./useDayState";
@@ -318,7 +317,7 @@ function EndedBody({
   if (embedded) {
     if (!showEmbeddedChrome) return body;
     return (
-      <SafeAreaView style={styles.safe} testID="ended-coaching-embedded">
+      <SafeArea style={styles.safe} testID="ended-coaching-embedded">
         <View style={styles.embeddedHead}>
           <TodayHeader
             title="Today"
@@ -329,10 +328,10 @@ function EndedBody({
           />
         </View>
         {body}
-      </SafeAreaView>
+      </SafeArea>
     );
   }
-  return <SafeAreaView style={styles.safe}>{body}</SafeAreaView>;
+  return <SafeArea style={styles.safe}>{body}</SafeArea>;
 }
 
 /** TR-22b: the coach wants to restart. */
@@ -407,7 +406,7 @@ function RestartSheet({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  safe: { flex: 1, backgroundColor: t.colors.mast, paddingTop: androidTopInset },
+  safe: { flex: 1, backgroundColor: t.colors.mast, },
   embeddedHead: { backgroundColor: t.colors.mast },
   scroll: { flex: 1, backgroundColor: t.colors.bg },
   content: { gap: 16, paddingBottom: 32, paddingHorizontal: 15, paddingTop: 8 },

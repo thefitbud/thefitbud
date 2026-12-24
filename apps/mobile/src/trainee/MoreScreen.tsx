@@ -5,10 +5,10 @@ import {
   Platform,
   Pressable,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   View,
 } from "react-native";
+import { SafeArea } from "../components/SafeArea";
 import Constants from "expo-constants";
 import type { CoachingRelationship } from "@fitbud/contracts";
 import {
@@ -37,7 +37,6 @@ import {
 } from "../providers/ThemeProvider";
 import { useLegalDocument } from "../screens/LegalDocumentScreen";
 import { SwitchRoleSheet } from "../screens/RoleSelectScreen";
-import { androidTopInset } from "../screens/auth/authParts";
 import { useSyncEngine } from "../sync/SyncProvider";
 import type { OutboxEntry } from "../sync/engine";
 import { M2Group, M2Row, M2Section, m2Gutter } from "./settings/m2";
@@ -208,7 +207,7 @@ function MoreBody({ relationship, onOpenOverlay }: Props) {
     Boolean(relationship.trainerWhatsappE164) && !endedCoaching;
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeArea style={styles.safe}>
       <Mast title="More" subtitle="Your profile and preferences" />
       <ScrollView
         style={styles.scroll}
@@ -402,7 +401,7 @@ function MoreBody({ relationship, onOpenOverlay }: Props) {
           />
         ) : null}
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -499,7 +498,7 @@ function SignOutSheet({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  safe: { backgroundColor: t.colors.mast, flex: 1, paddingTop: androidTopInset },
+  safe: { backgroundColor: t.colors.mast, flex: 1, },
   scroll: { backgroundColor: t.colors.bg, flex: 1 },
   content: {
     gap: 12,

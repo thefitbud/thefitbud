@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
+import { Text } from "../../components/Text";
 
 import { spacing } from "@fitbud/ui-mobile";
 import { createThemedStyles } from "../../providers/ThemeProvider";
@@ -97,9 +98,9 @@ export function MeasureRow({
   return (
     <View style={[styles.row, first ? styles.rowFirst : null]}>
       <View style={styles.text}>
-        <Text style={styles.title}>{label}</Text>
-        {helpText ? <Text style={styles.help}>{helpText}</Text> : null}
-        {lastLabel ? <Text style={styles.help}>Last: {lastLabel}</Text> : null}
+        <Text variant="bodyStrong">{label}</Text>
+        {helpText ? <Text variant="caption">{helpText}</Text> : null}
+        {lastLabel ? <Text variant="caption">Last: {lastLabel}</Text> : null}
         {problem ? (
           <Text style={styles.problem} accessibilityRole="alert">
             {problem}
@@ -127,7 +128,7 @@ export function MeasureRow({
           maxLength={6}
           style={styles.input}
         />
-        <Text style={styles.unit}>{unit}</Text>
+        <Text variant="caption">{unit}</Text>
       </View>
     </View>
   );
@@ -144,24 +145,22 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: spacing.md,
   },
   rowFirst: { marginTop: spacing.sm },
-  text: { flex: 1 },
-  title: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
-  help: { color: t.colors.ink3, fontSize: 12, marginTop: 2 },
-  problem: { color: "#B42318", fontSize: 13, fontWeight: "600", marginTop: 2 },
+  text: { flex: 1, gap: 2 },
+  problem: { color: t.colors.crit, fontSize: 13, fontWeight: "600", marginTop: 2 },
   box: {
     alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: "#D9DCE8",
-    borderRadius: 14,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
+    borderRadius: t.radii.input,
     borderWidth: 1,
     flexDirection: "row",
-    minHeight: 48,
+    minHeight: 46,
     overflow: "hidden",
     paddingHorizontal: 12,
     width: 112,
   },
-  boxOn: { borderColor: t.colors.coachInk, borderWidth: 2 },
-  boxBad: { borderColor: "#B42318" },
+  boxOn: { borderColor: t.colors.currentEdge, borderWidth: 2 },
+  boxBad: { borderColor: t.colors.crit },
   input: {
     color: t.colors.ink,
     flex: 1,
@@ -175,5 +174,4 @@ const useStyles = createThemedStyles((t) => ({
     // Web only: the box draws the focus ring, not the bare input.
     ...({ outlineStyle: "none", outlineWidth: 0 } as object),
   },
-  unit: { color: t.colors.ink3, fontSize: 13, fontWeight: "600", marginLeft: 4 },
 }));

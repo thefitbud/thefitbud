@@ -1,8 +1,11 @@
-import { Pressable, View } from "react-native";
-import { Camera, Clock, Lock, MessageCircle, Pencil, X } from "lucide-react-native";
+import { View } from "react-native";
 import type { MealAssignment, MealComplianceLoggedItem } from "@fitbud/contracts";
 import { formatCivilDate, formatClockTime, formatLocalDate, formatNumber } from "@fitbud/core";
 import { BottomSheet } from "../../components/BottomSheet";
+import { Button } from "../../components/Button";
+import { FactList } from "../../components/FactList";
+import { Glyph } from "../../components/Glyph";
+import { LinkButton } from "../../components/LinkButton";
 import { Text } from "../../components/Text";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { mealEditUntilLabel, type MealEditState } from "../mealActions";
@@ -88,223 +91,113 @@ export function LoggedMealSheet({
   const coachFirst = coachName.trim().split(/\s+/)[0] || "Your coach";
 
   return (
-    <BottomSheet visible headerless onDismiss={onClose} onClosed={onClosed}>
-      <View style={styles.head} testID="logged-meal-sheet">
-        <View style={styles.headText}>
-          <Text variant="title" accessibilityRole="header">
-            {cleanFoodLabel(meal.mealName)}
-          </Text>
-          {subtitle ? <Text variant="subhead">{subtitle}</Text> : null}
-        </View>
-        {kcal != null ? (
-          <View style={styles.kcal}>
-            <Text variant="numberLg">{formatNumber(kcal)}</Text>
-            <Text variant="caption">kcal</Text>
-          </View>
-        ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          onPress={onClose}
-          style={styles.close}
-        >
-          <X size={20} strokeWidth={2.2} color={theme.colors.ink} />
-        </Pressable>
-      </View>
-
+    <BottomSheet
+      visible
+      title={cleanFoodLabel(meal.mealName)}
+      subtitle={subtitle ?? undefined}
+      onDismiss={onClose}
+      onClosed={onClosed}
+    >
+      <View testID="logged-meal-sheet">
       {items.length > 0 ? (
-        <View style={styles.group}>
-          {items.map((item, index) => {
-            const amount = itemAmount(item);
-            return (
-              <View
-                key={`${item.name}-${index}`}
-                style={[styles.row, index > 0 ? styles.rowRule : null]}
-              >
-                <View style={styles.rowText}>
-                  <Text variant="body">{cleanFoodLabel(item.name)}</Text>
-                  {amount ? <Text variant="subhead">{amount}</Text> : null}
-                </View>
-                {item.energyKcal != null ? (
-                  <Text variant="numberSm">
-                    {formatNumber(Math.round(item.energyKcal))}
-                    <Text variant="caption"> kcal</Text>
-                  </Text>
-                ) : null}
-              </View>
-            );
-          })}
-        </View>
+        <FactList
+          items={items.map((item) => ({
+            title: cleanFoodLabel(item.name),
+            caption: itemAmount(item),
+            value:
+              item.energyKcal != null
+                ? `${formatNumber(Math.round(item.energyKcal))} kcal`
+                : undefined,
+          }))}
+        />
       ) : compliance?.notes ? (
-        <View style={styles.group}>
-          <View style={styles.row}>
-            <Text variant="body" style={styles.rowText}>
-              {compliance.notes}
-            </Text>
-          </View>
-        </View>
+        <Text variant="body" tone="ink2">
+          {compliance.notes}
+        </Text>
       ) : null}
 
-      <View style={styles.foot}>
-        {macrosKnown ? (
-          <Text variant="subhead">
-            P {formatNumber(Math.round(totals?.proteinG ?? 0))} g · C{" "}
-            {formatNumber(Math.round(totals?.carbsG ?? 0))} g · F{" "}
-            {formatNumber(Math.round(totals?.fatG ?? 0))} g
-          </Text>
-        ) : (
-          <View />
-        )}
-        {edit?.canEdit || edit?.locked ? null : (
-          <Text variant="caption">{coachName} sees the changes</Text>
-        )}
-      </View>
+      {kcal != null ? (
+        <View style={styles.total}>
+          <View style={styles.flex}>
+            <Text variant="bodyStrong">Total</Text>
+            {macrosKnown ? (
+              <Text variant="caption">
+                P {formatNumber(Math.round(totals?.proteinG ?? 0))} g · C{" "}
+                {formatNumber(Math.round(totals?.carbsG ?? 0))} g · F{" "}
+                {formatNumber(Math.round(totals?.fatG ?? 0))} g
+              </Text>
+            ) : null}
+          </View>
+          <Text variant="numberMd">{`${formatNumber(kcal)} kcal`}</Text>
+        </View>
+      ) : null}
+      {edit?.canEdit || edit?.locked ? null : (
+        <Text variant="caption" style={styles.hint}>{`${coachName} sees the changes`}</Text>
+      )}
 
       {edit?.canEdit && edit.until ? (
-        <View style={styles.hint} testID="logged-meal-editable">
-          <Clock size={16} strokeWidth={2} color={theme.colors.ink3} />
-          <Text variant="subhead" style={styles.hintText}>
-            Editable until {mealEditUntilLabel(edit.until, timeZone)} · {coachFirst} sees any
-            change
-          </Text>
-        </View>
+        <Text variant="caption" style={styles.hint} testID="logged-meal-editable">
+          {`Editable until ${mealEditUntilLabel(edit.until, timeZone)} · ${coachFirst} sees any change`}
+        </Text>
       ) : null}
-      {edit?.canEdit && onEdit ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Edit"
-          onPress={onEdit}
-          style={styles.editBtn}
-          testID="logged-meal-edit"
-        >
-          <Pencil size={18} strokeWidth={2} color={theme.colors.ink} />
-          <Text variant="bodyStrong">Edit</Text>
-        </Pressable>
-      ) : null}
-      {edit?.canEdit && (onAddPhoto || (edit.canRemove && onRemove)) ? (
-        <View style={styles.pair}>
+      {edit?.canEdit ? (
+        <View style={styles.actions}>
+          {onEdit ? (
+            <Button label="Edit" onPress={onEdit} testID="logged-meal-edit" />
+          ) : null}
           {onAddPhoto ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add photo"
+            <Button
+              label="Add photo"
+              variant="tint"
               onPress={onAddPhoto}
-              style={[styles.editBtn, styles.pairBtn]}
               testID="logged-meal-add-photo"
-            >
-              <Camera size={18} strokeWidth={2} color={theme.colors.ink} />
-              <Text variant="bodyStrong">Add photo</Text>
-            </Pressable>
+            />
           ) : null}
           {edit.canRemove && onRemove ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Remove this log"
+            <LinkButton
+              label="Remove this log"
+              danger
               onPress={onRemove}
-              style={[styles.removeBtn, styles.pairBtn]}
+              style={styles.center}
               testID="logged-meal-remove"
-            >
-              <Text variant="bodyStrong" tone="crit">
-                Remove this log
-              </Text>
-            </Pressable>
+            />
           ) : null}
         </View>
       ) : null}
       {edit?.locked ? (
-        <>
-          <View style={styles.lockNote} testID="logged-meal-locked">
-            <Lock size={18} strokeWidth={1.9} color={theme.colors.ink3} />
-            <Text variant="body" style={styles.hintText}>
+        <View style={styles.actions}>
+          <View style={styles.lock} testID="logged-meal-locked">
+            <Glyph name="lock" size={16} color={theme.colors.ink3} />
+            <Text variant="caption" style={styles.flex}>
               Logged entries can be changed for 24 hours.
             </Text>
           </View>
           {onAskCoach ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Ask ${coachFirst} to fix it`}
+            <Button
+              label={`Ask ${coachFirst} to fix it`}
+              variant="tint"
               onPress={onAskCoach}
-              style={styles.askBtn}
               testID="logged-meal-ask-coach"
-            >
-              <MessageCircle size={18} strokeWidth={2} color={theme.colors.ink} />
-              <Text variant="bodyStrong">Ask {coachFirst} to fix it</Text>
-            </Pressable>
+            />
           ) : null}
-        </>
+        </View>
       ) : null}
+      </View>
     </BottomSheet>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  head: { alignItems: "flex-start", flexDirection: "row", gap: 12, marginBottom: 14 },
-  headText: { flex: 1, gap: 2 },
-  kcal: { alignItems: "flex-end" },
-  close: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 22,
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
-  group: { backgroundColor: t.colors.bg, borderRadius: t.radii.group, overflow: "hidden" },
-  row: {
+  flex: { flex: 1, minWidth: 0 },
+  total: {
     alignItems: "center",
     flexDirection: "row",
     gap: 12,
-    minHeight: 56,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  rowRule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
-  rowText: { flex: 1, gap: 2 },
-  hint: { alignItems: "center", flexDirection: "row", gap: 8, marginHorizontal: 4, marginTop: 14 },
-  hintText: { flex: 1 },
-  editBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: t.radii.button,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 12,
-    minHeight: 52,
-  },
-  removeBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.critTint,
-    borderRadius: t.radii.button,
-    justifyContent: "center",
-    marginTop: 12,
-    minHeight: 52,
-  },
-  pair: { flexDirection: "row", gap: 10 },
-  pairBtn: { flex: 1 },
-  lockNote: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: t.radii.card,
-    flexDirection: "row",
-    gap: 10,
     marginTop: 14,
-    minHeight: 52,
     paddingHorizontal: 14,
   },
-  askBtn: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 8,
-    minHeight: 52,
-  },
-  foot: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    justifyContent: "space-between",
-    marginHorizontal: 4,
-    marginTop: 10,
-  },
+  hint: { marginTop: 14 },
+  actions: { gap: 9, marginTop: 16 },
+  center: { alignSelf: "center" },
+  lock: { alignItems: "center", flexDirection: "row", gap: t.spacing.sm },
 }));

@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   Modal,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   View,
 } from "react-native";
+import { SafeArea } from "../../components/SafeArea";
 import {
   ChevronLeft,
   CircleCheck,
@@ -102,7 +102,7 @@ function ScreenBody({ onBack, coachName, onSeeChange }: Props) {
   const theme = useTheme();
   const styles = useStyles();
   return (
-    <SafeAreaView style={styles.page}>
+    <SafeArea style={styles.page}>
       <ScrollView contentContainerStyle={styles.pageContent}>
         <Pressable
           accessibilityRole="button"
@@ -117,7 +117,7 @@ function ScreenBody({ onBack, coachName, onSeeChange }: Props) {
         </Pressable>
         <SyncStatusContent coachName={coachName} onSeeChange={onSeeChange} />
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

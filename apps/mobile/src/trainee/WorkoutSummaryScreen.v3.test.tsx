@@ -116,12 +116,12 @@ function renderSummary(onDone = vi.fn()) {
 describe("WorkoutSummaryScreen v3", () => {
   it("shows the session figures and what changed (W-17a)", () => {
     renderSummary();
-    expect(screen.getByText("LOWER BODY B · SAT 14 NOV")).toBeTruthy();
+    expect(screen.getByText("Lower body B · Sat 14 Nov")).toBeTruthy();
     expect(screen.getByText("Workout done")).toBeTruthy();
     expect(screen.getByLabelText("Duration 52 min")).toBeTruthy();
     expect(screen.getByLabelText("Volume 825 kg")).toBeTruthy();
     expect(screen.getByLabelText("Sets 2 / 2")).toBeTruthy();
-    expect(screen.getByText("CHANGED FROM THE PLAN · RAHUL SEES THIS")).toBeTruthy();
+    expect(screen.getByText("Rahul sees this")).toBeTruthy();
     expect(screen.getByText("40 kg → 42.5 kg")).toBeTruthy();
     // No field that would be thrown away: there is no endpoint for a note.
     expect(screen.queryByLabelText("Note for coach")).toBeNull();
@@ -174,7 +174,7 @@ describe("WorkoutSummaryScreen v3", () => {
         onDone={() => undefined}
       />,
     );
-    expect(screen.getByText("HOW HARD WAS IT?")).toBeTruthy();
+    expect(screen.getByText("How hard was it?")).toBeTruthy();
     expect(screen.getByText("Optional")).toBeTruthy();
     expect(screen.getByText("1 Very easy · 5 Hard · 10 Max effort")).toBeTruthy();
     expect(screen.getByText("Note for Rahul")).toBeTruthy();
@@ -417,9 +417,9 @@ describe("WorkoutSummaryScreen v3", () => {
       const { onDone } = renderView();
       expect(screen.queryByRole("button", { name: /Save and share/ })).toBeNull();
       expect(screen.queryByRole("radio")).toBeNull();
-      expect(screen.getByText("YOUR RATING AND NOTE")).toBeTruthy();
+      expect(screen.getByText("Your rating and note")).toBeTruthy();
       expect(screen.getByText("7 of 10")).toBeTruthy();
-      expect(screen.getByText("Sent to Rahul")).toBeTruthy();
+      expect(screen.getByText("✓ Sent to Rahul")).toBeTruthy();
       expect(screen.getByText("Shared Sat 14 Nov, 7:22 pm")).toBeTruthy();
       // No note written: nothing for it.
       expect(screen.queryByText("Note for Rahul")).toBeNull();
@@ -433,7 +433,7 @@ describe("WorkoutSummaryScreen v3", () => {
         screen.getByText("You can change this until Mon 16 Nov, 7:22 pm."),
       ).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Change your rating and note" }));
-      expect(screen.getByText("Your rating and note")).toBeTruthy();
+      expect(screen.getAllByText("Your rating and note")).toHaveLength(2);
       fireEvent.click(screen.getByRole("radio", { name: "9 of 10" }));
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
       expect(onSaveFeedback).toHaveBeenCalledTimes(1);

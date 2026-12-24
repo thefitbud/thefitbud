@@ -3,7 +3,8 @@
  * swipe and actions as on Attention. Back returns to Attention where it was
  * (Attention stays mounted underneath).
  */
-import { FlatList, SafeAreaView, View } from "react-native";
+import { FlatList, View } from "react-native";
+import { SafeArea } from "../../components/SafeArea";
 import { CircleCheck } from "lucide-react-native";
 import { fontFamilySemiBold, spacing } from "@fitbud/ui-mobile";
 import { HeaderBack } from "../../components/HeaderBack";
@@ -116,7 +117,7 @@ function Body({
   const empty = EMPTY_COPY[sectionId];
   const swipeable = sectionId === "missed" || sectionId === "off";
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeArea style={styles.safe}>
       <View style={styles.head}>
         <View style={styles.backSlot}>
           <HeaderBack onPress={onBack} label="Attention" />
@@ -170,7 +171,7 @@ function Body({
           </Text>
         </View>
       )}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

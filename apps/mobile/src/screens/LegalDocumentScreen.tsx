@@ -1,5 +1,6 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { Linking, Modal, Pressable, View } from "react-native";
+import { ModalPages } from "../components/SafeArea";
 import { ExternalLink, TriangleAlert } from "lucide-react-native";
 import { spacing } from "@fitbud/ui-mobile";
 import {
@@ -287,6 +288,7 @@ export function useLegalDocument(): {
         else close();
       }}
     >
+      <ModalPages>
       {view.kind === "index" ? (
         <LegalIndexScreen
           onOpen={(path) => setView({ kind: "doc", path, fromIndex: true })}
@@ -298,6 +300,7 @@ export function useLegalDocument(): {
           onBack={() => (view.fromIndex ? setView({ kind: "index" }) : close())}
         />
       ) : null}
+      </ModalPages>
     </Modal>
   );
   return { open, openIndex, modal };

@@ -1,8 +1,14 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Check, ChevronDown, ChevronLeft, Lock } from "lucide-react-native";
 import type { WorkoutAssignment, WorkoutExecution } from "@fitbud/contracts";
+import { formatCivilDate } from "@fitbud/core";
+import { Card } from "../../../components/Card";
+import { Glyph } from "../../../components/Glyph";
+import { HeaderBack } from "../../../components/HeaderBack";
+import { IconTile } from "../../../components/IconTile";
+import { Mast } from "../../../components/Mast";
 import { Screen } from "../../../components/Screen";
+import { StatusChip } from "../../../components/StatusChip";
 import { Text } from "../../../components/Text";
 import { ThemeScope, createThemedStyles, useTheme } from "../../../providers/ThemeProvider";
 import { CoachLogBanner } from "./CoachLogBanner";
@@ -45,22 +51,18 @@ function CoachLoggedWorkoutBody({
   const [openId, setOpenId] = useState<string | null>(exercises[0]?.id ?? null);
 
   return (
-    <Screen v3 chrome="app" title="Workout" showHeader={false}>
-      <View style={styles.bar}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={onBack}
-          style={styles.back}
-        >
-          <ChevronLeft color={theme.colors.ink} size={24} />
-        </Pressable>
-        <Text style={styles.barTitle} accessibilityRole="header">
-          {assignment?.workoutDayName ?? "Workout"}
-        </Text>
-        <View style={styles.back} />
-      </View>
-
+    <Screen
+      v3
+      chrome="app"
+      title="Workout"
+      mast={
+        <Mast
+          title={assignment?.workoutDayName ?? "Workout"}
+          subtitle={assignment ? formatCivilDate(assignment.localDate) : null}
+          leading={<HeaderBack label="Workout" onPress={onBack} />}
+        />
+      }
+    >
       <CoachLogBanner
         state="logged"
         execution={execution}
@@ -73,7 +75,7 @@ function CoachLoggedWorkoutBody({
         const sets = [...exercise.sets].sort((a, b) => a.order - b.order);
         const first = sets.find((s) => s.actualLoadLabel)?.actualLoadLabel;
         return (
-          <View key={exercise.id} style={styles.card}>
+          <Card key={exercise.id} style={styles.card}>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
@@ -81,129 +83,74 @@ function CoachLoggedWorkoutBody({
               onPress={() => setOpenId(open ? null : exercise.id)}
               style={styles.exHead}
             >
-              {open ? (
-                <Text style={styles.exName}>{exercise.name}</Text>
-              ) : (
-                <>
-                  <View style={styles.tick}>
-                    <Check color={theme.colors.onBrand} size={18} />
-                  </View>
-                  <View style={styles.tx}>
-                    <Text style={styles.exName}>{exercise.name}</Text>
-                    <Text style={styles.sub}>
-                      {sets.length} {sets.length === 1 ? "set" : "sets"}
-                      {first ? ` · ${first}` : ""}
-                    </Text>
-                  </View>
-                </>
-              )}
-              {open ? (
-                <Text style={styles.sub}>
+              <IconTile icon="check" tone="good" />
+              <View style={styles.tx}>
+                <Text variant="bodyStrong">{exercise.name}</Text>
+                <Text variant="caption">
                   {sets.length} {sets.length === 1 ? "set" : "sets"}
+                  {!open && first ? ` · ${first}` : ""}
                 </Text>
-              ) : (
-                <ChevronDown color={theme.colors.ink} size={20} />
-              )}
+              </View>
+              <Glyph name={open ? "up" : "down"} size={20} color={theme.colors.ink} />
             </Pressable>
             {open
               ? sets.map((set) => (
                   <View key={set.id} style={styles.setRow}>
-                    <Text style={styles.setNo}>{set.order}</Text>
-                    <Text style={styles.setVal}>
+                    <Text variant="caption" style={styles.setNo}>
+                      {`Set ${set.order}`}
+                    </Text>
+                    <Text variant="numberSm" style={styles.setVal}>
                       {loadText(set.actualLoadLabel)}
                     </Text>
-                    <Text style={styles.setVal}>{set.actualReps ?? "—"}</Text>
+                    <Text variant="numberSm" style={styles.setVal}>
+                      {set.actualReps ?? "—"}
+                    </Text>
                     {set.status === "skipped" ? (
-                      <Text style={styles.skipped}>Skipped</Text>
+                      <StatusChip label="Skipped" tone="neutral" />
                     ) : (
-                      <View style={styles.tick}>
-                        <Check color={theme.colors.onBrand} size={18} />
-                      </View>
+                      <Glyph name="check" size={18} color={theme.colors.done} />
                     )}
                   </View>
                 ))
               : null}
-          </View>
+          </Card>
         );
       })}
 
       <View style={styles.lock}>
-        <Lock color={theme.colors.ink2} size={18} />
-        <Text style={styles.lockText}>
-          Read-only · only your coach can change it
-        </Text>
+        <Glyph name="lock" color={theme.colors.ink3} size={16} />
+        <Text variant="caption">Read-only · only your coach can change it</Text>
       </View>
     </Screen>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  bar: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  back: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
-  barTitle: { color: t.colors.ink, fontSize: 20, fontWeight: "600" },
-  card: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    marginTop: 12,
-    padding: 12,
-  },
+  card: { marginTop: 9, paddingVertical: 11 },
   exHead: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 12,
-    justifyContent: "space-between",
+    gap: 10,
     minHeight: 44,
   },
-  tx: { flex: 1 },
-  exName: { color: t.colors.ink, fontSize: 17, fontWeight: "600" },
-  sub: { color: t.colors.ink2, fontSize: 14, marginTop: 2 },
-  tick: {
-    alignItems: "center",
-    backgroundColor: t.colors.brand,
-    borderRadius: 12,
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
+  tx: { flex: 1, gap: 2, minWidth: 0 },
   setRow: {
     alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 14,
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
     flexDirection: "row",
     gap: 12,
     marginTop: 6,
-    minHeight: 56,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    minHeight: 46,
+    paddingTop: 6,
   },
-  setNo: {
-    color: t.colors.ink,
-    fontSize: 17,
-    fontVariant: ["tabular-nums"],
-    width: 28,
-  },
-  setVal: {
-    color: t.colors.ink,
-    flex: 1,
-    fontSize: 20,
-    fontVariant: ["tabular-nums"],
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  skipped: { color: t.colors.ink2, fontSize: 13, width: 56, textAlign: "center" },
+  setNo: { width: 44 },
+  setVal: { flex: 1, textAlign: "center" },
   lock: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 8,
+    gap: 7,
     justifyContent: "center",
-    marginTop: 20,
+    marginTop: 18,
   },
-  lockText: { color: t.colors.ink2, fontSize: 14 },
 }));

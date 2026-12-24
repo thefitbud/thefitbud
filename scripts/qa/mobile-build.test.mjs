@@ -409,7 +409,8 @@ test("no flow dismisses the keyboard with hideKeyboard; the full-tag flows tap i
       after: '- inputText: "Solid week, one session missed."',
       tap: "Weekly check-in",
       screen: "apps/mobile/src/trainee/CheckinScreen.tsx",
-      text: /<Text style=\{styles\.topTitle\}>Weekly check-in<\/Text>/,
+      // The header block draws its title as a plain Text (components/Mast.tsx).
+      text: /<Mast\s+title="Weekly check-in"/,
     },
     {
       flow: "flows/trainee/meal-log.yaml",
@@ -436,7 +437,11 @@ test("no flow dismisses the keyboard with hideKeyboard; the full-tag flows tap i
     assert.equal(next?.trim(), `- tapOn: "${c.tap}"`, `${c.flow} dismisses the keyboard with a tap on "${c.tap}"`);
     const screen = src(c.screen);
     assert.match(screen, c.text, `"${c.tap}" is a plain Text on ${c.screen}`);
-    assert.match(screen, /<Screen\b/, `${c.screen} renders inside Screen's handled ScrollView`);
+    assert.match(
+      screen,
+      /<(Screen|ScrollView)\b/,
+      `${c.screen} renders inside a ScrollView that keeps taps (Screen's, or its own checked above)`,
+    );
   }
 });
 

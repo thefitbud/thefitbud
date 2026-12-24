@@ -2,11 +2,11 @@ import { Children, type ReactNode } from "react";
 import {
   Pressable,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   Switch,
   View,
 } from "react-native";
+import { SafeArea } from "../../components/SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
 import { Button } from "../../components/Button";
 import { Glyph } from "../../components/Glyph";
@@ -14,7 +14,6 @@ import { HeaderBack } from "../../components/HeaderBack";
 import { LinkButton } from "../../components/LinkButton";
 import { Mast } from "../../components/Mast";
 import { Text } from "../../components/Text";
-import { androidTopInset } from "../../screens/auth/authParts";
 import {
   ThemeScope,
   createThemedStyles,
@@ -460,7 +459,7 @@ function M2PageBody({
   const theme = useTheme();
   const styles = useStyles();
   return (
-    <SafeAreaView style={styles.page} testID={testID}>
+    <SafeArea style={styles.page} testID={testID}>
       <Mast
         title={title}
         subtitle={subtitle}
@@ -500,7 +499,7 @@ function M2PageBody({
         {children}
       </ScrollView>
       {footer ? <View style={styles.footer}>{footer}</View> : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -634,7 +633,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 12,
   },
   noteText: { color: t.colors.ink2, fontSize: 13, lineHeight: 18 },
-  page: { backgroundColor: t.colors.mast, flex: 1, paddingTop: androidTopInset },
+  page: { backgroundColor: t.colors.mast, flex: 1, },
   navAction: { alignSelf: "flex-start", minHeight: 44 },
   scroll: { backgroundColor: t.colors.bg, flex: 1 },
   pageContent: { gap: 12, paddingBottom: 32, paddingHorizontal: 15, paddingTop: 12 },

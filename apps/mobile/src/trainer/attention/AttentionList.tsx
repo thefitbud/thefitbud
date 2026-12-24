@@ -18,7 +18,6 @@ import {
 } from "react";
 import {
   RefreshControl,
-  SafeAreaView,
   SectionList,
   StyleSheet,
   View,
@@ -26,6 +25,7 @@ import {
   type NativeSyntheticEvent,
   type ViewToken,
 } from "react-native";
+import { SafeArea } from "../../components/SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
 import {
   ThemeScope,
@@ -212,7 +212,7 @@ function AttentionListBody({
   const showBar = showTiles && !tilesLoading && model.sections.length > 0;
 
   return (
-    <SafeAreaView style={styles.safe} accessibilityRole="summary">
+    <SafeArea style={styles.safe} accessibilityRole="summary">
       <View role="main" aria-label="Attention" style={styles.main}>
         <SectionList<AttentionListItem, ListSection>
           ref={list}
@@ -337,7 +337,7 @@ function AttentionListBody({
           {footer}
         </View>
       ) : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

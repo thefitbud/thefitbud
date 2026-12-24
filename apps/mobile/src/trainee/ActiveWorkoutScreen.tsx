@@ -19,7 +19,6 @@ import {
   StatusBar,
   View,
 } from "react-native";
-import { Trash2 } from "lucide-react-native";
 import { userFacingMessage } from "@fitbud/api-client";
 import type {
   ExerciseExecution,
@@ -47,7 +46,6 @@ import {
 import {
   ThemeScope,
   createThemedStyles,
-  useTheme,
 } from "../providers/ThemeProvider";
 import { enqueueAndPush } from "../sync/actions";
 import { recordFinishedWorkoutNotes } from "../sync/outboxCopy";
@@ -84,7 +82,6 @@ import {
   CollapsedExercise,
   ExerciseHead,
   ExercisePad,
-  ExerciseSeparator,
   LogNav,
   LogSetRow,
   LogStats,
@@ -897,7 +894,7 @@ export function ActiveWorkoutScreen({
           onTabChange={(tab) => setDetail({ ...detail, tab })}
           onBack={() => setDetail(null)}
           exercise={planExercise(exercise)}
-          coachInitials={coachInitials(coachName)}
+          coachName={coachFirst}
           best={bests[key] ?? null}
           sessions={sessions}
           historyLoading={historyLoading}
@@ -1095,7 +1092,7 @@ export function ActiveWorkoutScreen({
         ) : null}
         {recordNotice ? <RecordBanner detail={recordNotice} /> : null}
 
-        {exercises.map((exercise, index) => {
+        {exercises.map((exercise) => {
           const sets = sortedSets(exercise);
           const pendingCount = sets.filter((set) => set.status === "pending").length;
           const loggedCount = sets.filter(
@@ -1148,9 +1145,6 @@ export function ActiveWorkoutScreen({
               key={exercise.id}
               onLayout={(event) => rememberY(event.nativeEvent.layout.y)}
             >
-              {index > 0 && !(folded[exercises[index - 1]!.id] ?? exercises[index - 1]!.sets.every((set) => set.status !== "pending")) ? (
-                <ExerciseSeparator />
-              ) : null}
               <ExercisePad>
                 <ExerciseHead
                   name={exercise.name}
@@ -1342,7 +1336,6 @@ export function DiscardDialog({
   onDismiss: () => void;
   onClosed?: () => void;
 }) {
-  const theme = useTheme();
   const coach = coachFirst === "your coach" ? "Your coach" : coachFirst;
   const sets =
     logged === 0
@@ -1351,8 +1344,6 @@ export function DiscardDialog({
   return (
     <ConfirmDialog
       visible={visible}
-      tone="crit"
-      icon={<Trash2 color={theme.colors.crit} size={22} strokeWidth={2.2} />}
       title="Discard this workout?"
       body={`${sets} ${coach} will see this workout as skipped.`}
       actions={[
@@ -1437,11 +1428,11 @@ const dockStyles = {
 } as const;
 
 const useFrameStyles = createThemedStyles((t) => ({
-  safe: { backgroundColor: t.colors.card, flex: 1 },
-  header: { backgroundColor: t.colors.card, paddingTop: 8 },
-  scroll: { flex: 1 },
+  safe: { backgroundColor: t.colors.mast, flex: 1 },
+  header: { backgroundColor: t.colors.mast, paddingTop: 8 },
+  scroll: { backgroundColor: t.colors.bg, flex: 1 },
   content: { paddingBottom: 40 },
-  dock: { gap: 8, paddingBottom: 8 },
+  dock: { backgroundColor: t.colors.bg, gap: 8, paddingBottom: 8 },
   guard: {
     backgroundColor: t.colors.card,
     borderRadius: t.radii.card,

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import {
   Pressable,
-  SafeAreaView,
   ScrollView,
   View,
   type ViewStyle,
 } from "react-native";
+import { SafeArea } from "../SafeArea";
 
 import { fontFamilyBold, fontFamilySemiBold, spacing } from "@fitbud/ui-mobile";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
@@ -50,11 +50,11 @@ export function M2Screen({
 }: ScrollProps) {
   const styles = useStyles();
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeArea style={styles.safe}>
       <M2ScrollBody footer={footer} insetTabBar={insetTabBar}>
         {children}
       </M2ScrollBody>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

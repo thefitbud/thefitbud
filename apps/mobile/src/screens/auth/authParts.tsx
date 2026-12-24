@@ -3,13 +3,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
-  StatusBar,
   TextInput,
   View,
   type TextInputProps,
 } from "react-native";
+import { SafeArea } from "../../components/SafeArea";
 import { ChevronLeft, CircleAlert, Clock, Eye, EyeOff } from "lucide-react-native";
 import { defaultTextStyle } from "@fitbud/ui-mobile";
 import { BrandMark } from "../../components/BrandMark";
@@ -21,13 +20,6 @@ import {
   createThemedStyles,
   useTheme,
 } from "../../providers/ThemeProvider";
-
-/**
- * Top inset for Android, which draws the app edge to edge (under the status
- * bar); iOS gets its inset from SafeAreaView. Same rule as the notice host.
- */
-export const androidTopInset =
-  Platform.OS === "android" ? (StatusBar.currentHeight ?? 24) : 0;
 
 /**
  * Shared v3 pieces for the sign-in, onboarding and system screens (TR-01*,
@@ -91,7 +83,7 @@ function AuthPageBody({
   const styles = usePageStyles();
   const theme = useTheme();
   return (
-    <SafeAreaView style={styles.safe} testID={testID}>
+    <SafeArea style={styles.safe} testID={testID}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -137,12 +129,12 @@ function AuthPageBody({
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
 const usePageStyles = createThemedStyles((t) => ({
-  safe: { flex: 1, backgroundColor: t.colors.bg, paddingTop: androidTopInset },
+  safe: { flex: 1, backgroundColor: t.colors.bg, },
   flex: { flex: 1 },
   content: {
     flexGrow: 1,
@@ -503,7 +495,7 @@ function CenteredStateBody({
   const styles = useStateStyles();
   const actionColor = actionTint ? theme.colors.brandInk : theme.colors.onBrand;
   return (
-    <SafeAreaView
+    <SafeArea
       style={[styles.safe, surface === "canvas" ? styles.canvas : null]}
       testID={testID}
     >
@@ -554,12 +546,12 @@ function CenteredStateBody({
           {link ? <TextLink label={link.label} onPress={link.onPress} /> : null}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
 const useStateStyles = createThemedStyles((t) => ({
-  safe: { flex: 1, backgroundColor: t.colors.bgPlain, paddingTop: androidTopInset },
+  safe: { flex: 1, backgroundColor: t.colors.bgPlain, },
   canvas: { backgroundColor: t.colors.bg },
   flex: { flex: 1 },
   nav: {

@@ -1,5 +1,6 @@
 import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
-import { ActivityIndicator, Pressable, SafeAreaView, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { SafeArea } from "../../components/SafeArea";
 import { ChevronLeft, CircleCheck, CircleDashed, Footprints } from "lucide-react-native";
 import { fontFamilyBold, fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { Button } from "../../components/Button";
@@ -81,7 +82,7 @@ function StepsSetupViewBody({
       : "Not connected";
 
   return (
-    <SafeAreaView style={styles.page}>
+    <SafeArea style={styles.page}>
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -151,7 +152,7 @@ function StepsSetupViewBody({
           {footnote ? <Text style={styles.footnote}>{footnote}</Text> : null}
         </View>
       ) : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

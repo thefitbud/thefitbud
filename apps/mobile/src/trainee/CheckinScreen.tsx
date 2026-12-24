@@ -7,13 +7,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from "react";
-import { Pressable, StyleSheet, TextInput, View } from "react-native";
-import {
-  Check,
-  Minus,
-  Plus,
-  RefreshCw,
-} from "lucide-react-native";
+import { Pressable, TextInput, View } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
@@ -28,7 +22,7 @@ import {
   formatCivilDate,
   zonedDateTimeFormat,
 } from "@fitbud/core";
-import { spacing, touchTargetMin } from "@fitbud/ui-mobile";
+import { defaultTextStyle, spacing } from "@fitbud/ui-mobile";
 import {
   ThemeScope,
   createThemedStyles,
@@ -38,8 +32,13 @@ import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { reportError } from "../lib/reportError";
 import { Button } from "../components/Button";
-import { IconTile } from "../components/IconTile";
-import { PrimaryButton } from "../components/PrimaryButton";
+import { Card } from "../components/Card";
+import { Glyph } from "../components/Glyph";
+import { HeaderBack } from "../components/HeaderBack";
+import { IconButton, IconTile } from "../components/IconTile";
+import { LinkButton } from "../components/LinkButton";
+import { Mast, SectionTitle } from "../components/Mast";
+import { Ticks } from "../components/Ticks";
 import { Screen } from "../components/Screen";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { addDays, localDateInTimezone } from "../lib/dates";
@@ -221,14 +220,15 @@ function SentList({
   if (entries.length === 0) return null;
   return (
     <View>
-      <Text style={styles.sentHeading} accessibilityRole="header">
-        Your answers
-      </Text>
-      <View style={styles.banner}>
-        {entries.map((entry) => (
-          <View key={entry.fieldId} style={styles.reviewRow}>
-            <Text style={styles.reviewLabel}>{entry.label}</Text>
-            <Text style={styles.reviewValue}>
+      <SectionTitle title="Your answers" />
+      <Card style={styles.listCard}>
+        {entries.map((entry, index) => (
+          <View
+            key={entry.fieldId}
+            style={[styles.reviewRow, index > 0 ? styles.rule : null]}
+          >
+            <Text variant="caption">{entry.label}</Text>
+            <Text variant="bodyStrong">
               {sentEntryText(
                 entry,
                 fields.find((f) => f.id === entry.fieldId),
@@ -236,7 +236,7 @@ function SentList({
             </Text>
           </View>
         ))}
-      </View>
+      </Card>
     </View>
   );
 }
@@ -302,7 +302,7 @@ function FieldControl({
   if (field.type === "scale_1_5") {
     return (
       <View style={styles.field}>
-        <Text style={styles.qLabel}>{field.label}</Text>
+        <Text variant="bodyStrong">{field.label}</Text>
         <View style={styles.scaleRow}>
           {[1, 2, 3, 4, 5].map((n) => (
             <Pressable
@@ -315,6 +315,7 @@ function FieldControl({
               }}
               style={[
                 styles.scaleChip,
+                styles.scaleFill,
                 value === String(n) ? styles.scaleChipOn : null,
               ]}
             >
@@ -330,8 +331,8 @@ function FieldControl({
           ))}
         </View>
         <View style={styles.scaleAnch}>
-          <Text style={styles.help}>{field.lowLabel ?? "Very low"}</Text>
-          <Text style={styles.help}>{field.highLabel ?? "Very high"}</Text>
+          <Text variant="caption">{field.lowLabel ?? "Very low"}</Text>
+          <Text variant="caption">{field.highLabel ?? "Very high"}</Text>
         </View>
       </View>
     );
@@ -340,7 +341,7 @@ function FieldControl({
   if (field.type === "yes_no") {
     return (
       <View style={styles.field}>
-        <Text style={styles.label}>{label}</Text>
+        <Text variant="bodyStrong">{label}</Text>
         <View style={styles.scaleRow}>
           {(["yes", "no"] as const).map((option) => (
             <Pressable
@@ -356,7 +357,11 @@ function FieldControl({
                 value === option ? styles.scaleChipOn : null,
               ]}
             >
-              <Text>{option === "yes" ? "Yes" : "No"}</Text>
+              <Text
+                style={value === option ? styles.scaleChipTextOn : styles.scaleChipText}
+              >
+                {option === "yes" ? "Yes" : "No"}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -369,7 +374,7 @@ function FieldControl({
     const picked = multiple ? decodeChoiceList(value) : [value];
     return (
       <View style={styles.field}>
-        <Text style={styles.label}>{label}</Text>
+        <Text variant="bodyStrong">{label}</Text>
         <View style={styles.scaleRow}>
           {field.options.map((option) => {
             const on = picked.includes(option.id);
@@ -447,14 +452,14 @@ function FieldControl({
       return (
         <View style={styles.wbig}>
           <View>
-            <Text style={styles.ov}>Weight</Text>
+            <Text variant="bodyStrong">Weight</Text>
             <Text style={styles.wbigVal}>
               {shown}
               {" "}
               <Text style={styles.wbigUnit}>kg</Text>
             </Text>
             {lastWeight ? (
-              <Text style={styles.lastWeight}>Last: {lastWeight.label}</Text>
+              <Text variant="caption">Last: {lastWeight.label}</Text>
             ) : null}
           </View>
           <View style={styles.rstp}>
@@ -468,7 +473,7 @@ function FieldControl({
                 onBlur();
               }}
             >
-              <Minus size={22} color={theme.colors.coachInk} strokeWidth={2} />
+              <Glyph name="minus" size={20} color={theme.colors.onStepper} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -480,7 +485,7 @@ function FieldControl({
                 onBlur();
               }}
             >
-              <Plus size={22} color={theme.colors.coachInk} strokeWidth={2} />
+              <Glyph name="plus" size={20} color={theme.colors.onStepper} />
             </Pressable>
           </View>
         </View>
@@ -503,7 +508,7 @@ function FieldControl({
 
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <Text variant="bodyStrong">{label}</Text>
       <TextInput
         accessibilityLabel={field.label}
         value={value}
@@ -1029,17 +1034,17 @@ function CheckinScreenInner({
 
   if (checkin.status === "scheduled") {
     return (
-      <Screen v3 chrome="app" title="Check-in">
-        <View style={styles.banner}>
-          <Text style={styles.bannerTitle} accessibilityRole="header">
-            Next check-in{" "}
-            {formatCivilDate(checkin.localDate, { includeWeekday: true })}
-          </Text>
-          <Text style={styles.bannerBody}>
-            You can fill this in when it opens. Nothing to do until then.
-          </Text>
-        </View>
-        <PrimaryButton label="Back to Today" onPress={onDone} />
+      <Screen
+        v3
+        chrome="app"
+        title="Check-in"
+        mast={<Mast title="Check-in" leading={<HeaderBack onPress={onDone} />} />}
+        footer={<Button label="Back to Today" variant="tint" onPress={onDone} />}
+      >
+        <CheckinCardBody
+          title={`Next check-in ${formatCivilDate(checkin.localDate, { includeWeekday: true })}`}
+          lines={["You can fill this in when it opens. Nothing to do until then."]}
+        />
       </Screen>
     );
   }
@@ -1064,11 +1069,17 @@ function CheckinScreenInner({
         v3
         chrome="app"
         title="Check-in"
-        subtitle={`Due ${formatCivilDate(checkin.localDate, { includeWeekday: true })}`}
-        footer={<PrimaryButton label="Back to Today" onPress={onDone} />}
+        mast={
+          <Mast
+            title="Check-in"
+            subtitle={`Due ${formatCivilDate(checkin.localDate, { includeWeekday: true })}`}
+            leading={<HeaderBack onPress={onDone} />}
+          />
+        }
+        footer={<Button label="Back to Today" onPress={onDone} />}
       >
         {error ? <ErrorBanner message={error} /> : null}
-        <View style={styles.replyCard}>
+        <Card style={styles.replyCard}>
           <View style={styles.replyHead}>
             <View style={styles.replyAvatar}>
               <Text style={styles.replyInitials}>
@@ -1091,7 +1102,7 @@ function CheckinScreenInner({
               {review.notes}
             </Text>
           ) : null}
-        </View>
+        </Card>
         <SentList entries={sentEntries} fields={fields} />
       </Screen>
     );
@@ -1104,7 +1115,7 @@ function CheckinScreenInner({
         chrome="app"
         title="Check-in"
         showHeader={false}
-        footer={<PrimaryButton label="Done" onPress={onDone} />}
+        footer={<Button label="Done" onPress={onDone} />}
       >
         {error ? <ErrorBanner message={error} /> : null}
         {offline && !queued ? (
@@ -1112,9 +1123,9 @@ function CheckinScreenInner({
         ) : null}
         <View style={styles.sentCenter}>
           <View style={styles.sentCircle}>
-            <Check size={44} color={theme.colors.done} strokeWidth={2.5} />
+            <Glyph name="check" size={40} color={theme.colors.done} strokeWidth={2.4} />
           </View>
-          <Text variant="title" style={styles.sentTitle} accessibilityRole="header">
+          <Text variant="largeTitle" style={styles.sentTitle} accessibilityRole="header">
             {offline || queued ? `Saved for ${coach}` : `Sent to ${coach}`}
           </Text>
           <Text variant="body" tone="ink2" style={styles.sentTitle}>
@@ -1132,19 +1143,40 @@ function CheckinScreenInner({
 
   if (step === "review") {
     return (
-      <Screen v3 chrome="app" title="Review" subtitle={`Send to ${coach}`}>
+      <Screen
+        v3
+        chrome="app"
+        title="Review"
+        mast={
+          <Mast
+            title="Review"
+            subtitle={`Send to ${coach}`}
+            leading={<HeaderBack onPress={() => setStep("form")} />}
+            actions={<LinkButton label="Cancel" onPress={onDone} />}
+          />
+        }
+        footer={
+          <Button
+            label={acting ? "Sending…" : `Send to ${coach}`}
+            disabled={acting}
+            onPress={() => {
+              void submit();
+            }}
+          />
+        }
+      >
         {error ? <ErrorBanner message={error} /> : null}
         {offline ? (
           <Text style={styles.offline}>You're offline · submit will queue</Text>
         ) : null}
-        <View style={styles.banner}>
+        <Card style={styles.listCard}>
           {fields.map((field) => {
             const raw = values[field.id];
             if (!raw) return null;
             return (
-              <View key={field.id} style={styles.reviewRow}>
-                <Text style={styles.reviewLabel}>{field.label}</Text>
-                <Text style={styles.reviewValue}>
+              <View key={field.id} style={[styles.reviewRow, styles.reviewRule]}>
+                <Text variant="caption">{field.label}</Text>
+                <Text variant="bodyStrong">
                   {field.type === "yes_no"
                     ? raw === "yes"
                       ? "Yes"
@@ -1171,32 +1203,7 @@ function CheckinScreenInner({
               </View>
             );
           })}
-        </View>
-        <PrimaryButton
-          label={acting ? "Sending…" : `Send to ${coach}`}
-          disabled={acting}
-          onPress={() => {
-            void submit();
-          }}
-        />
-        <View style={styles.reviewQuiet}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={() => setStep("form")}
-            style={styles.quietBtn}
-          >
-            <Text style={styles.quietLabel}>Back</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cancel"
-            onPress={onDone}
-            style={styles.quietBtn}
-          >
-            <Text style={styles.quietLabel}>Cancel</Text>
-          </Pressable>
-        </View>
+        </Card>
       </Screen>
     );
   }
@@ -1219,7 +1226,8 @@ function CheckinScreenInner({
 
   const formFooter = (
     <View style={styles.abar}>
-      <PrimaryButton
+      <Button
+        arrow
         label="Continue"
         disabled={
           !form ||
@@ -1237,8 +1245,8 @@ function CheckinScreenInner({
       />
       {draftTimeLabel ? (
         <View style={styles.savedRow}>
-          <RefreshCw size={16} color={theme.colors.ink3} strokeWidth={1.75} />
-          <Text style={styles.savedText}>
+          <Glyph name="cloudCheck" size={16} color={theme.colors.ink3} />
+          <Text variant="caption">
             Draft saved on your phone · {draftTimeLabel}
           </Text>
         </View>
@@ -1247,40 +1255,41 @@ function CheckinScreenInner({
   );
 
   return (
-    <Screen v3 chrome="app" title="Check-in" showHeader={false} footer={formFooter}>
-      <View style={styles.topnav}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          onPress={onDone}
-          style={styles.closeBtn}
+    <Screen
+      v3
+      chrome="app"
+      title="Check-in"
+      footer={formFooter}
+      mast={
+        <Mast
+          title="Weekly check-in"
+          subtitle={dueLabel}
+          leading={
+            wizardStep > 0 ? (
+              <HeaderBack
+                label="Back"
+                accessibilityLabel="Back to the last step"
+                onPress={() => setWizardStep((index) => index - 1)}
+              />
+            ) : null
+          }
+          actions={
+            <IconButton icon="close" accessibilityLabel="Close" onPress={onDone} />
+          }
         >
-          <Text style={styles.closeLabel}>Close</Text>
-        </Pressable>
-        <Text style={styles.topTitle}>Weekly check-in</Text>
-        <View style={styles.topRight} />
-      </View>
-
-      <View style={styles.steps3}>
-        {activeSteps.map((_, index) => (
-          <View
-            key={`wizard-seg-${index}`}
-            style={[
-              styles.stepSeg,
-              index <= wizardStep ? styles.stepSegOn : null,
-            ]}
-          />
-        ))}
-      </View>
-      <View style={styles.stepl}>
-        <Text style={styles.steplMain}>
-          <Text style={styles.steplBold}>{currentStep.label}</Text>
-          {" · step "}
-          {wizardStep + 1} of {activeSteps.length}
-        </Text>
-        <Text style={styles.steplDue}>{dueLabel}</Text>
-      </View>
-      <Text style={styles.intro}>
+          <View style={styles.steps}>
+            <Ticks done={wizardStep + 1} total={activeSteps.length} />
+            <Text variant="caption">
+              <Text variant="caption" tone="ink" style={styles.stepName}>
+                {currentStep.label}
+              </Text>
+              {` · step ${wizardStep + 1} of ${activeSteps.length}`}
+            </Text>
+          </View>
+        </Mast>
+      }
+    >
+      <Text variant="caption" style={styles.intro}>
         Takes about 3 min. Only {coach} sees your answers and photos.
       </Text>
 
@@ -1298,11 +1307,11 @@ function CheckinScreenInner({
 
       {!loading && !form ? (
         <View style={styles.banner}>
-          <Text style={styles.bannerTitle}>Form unavailable</Text>
-          <Text style={styles.bannerBody}>
+          <Text variant="headline">Form unavailable</Text>
+          <Text variant="body" tone="ink2">
             {formError ?? "Couldn't open the check-in. Try again."}
           </Text>
-          <PrimaryButton
+          <Button
             label="Try again"
             onPress={() => setFormNonce((n) => n + 1)}
           />
@@ -1324,7 +1333,7 @@ function CheckinScreenInner({
           return (
             <View key={section.title} style={styles.section}>
               {weightFields.map((field) => (
-                <View key={field.id} style={[styles.cardPad, styles.cardGap]}>
+                <View key={field.id} style={styles.cardPad}>
                   <FieldControl
                     field={field}
                     value={values[field.id] ?? ""}
@@ -1338,10 +1347,10 @@ function CheckinScreenInner({
               ))}
               {bodyFields.length > 0 ? (
                 <View style={styles.cardPad}>
-                  <Text style={styles.sectionTitle} accessibilityRole="header">
+                  <Text variant="headline" accessibilityRole="header">
                     Body measurements
                   </Text>
-                  <Text style={styles.help}>
+                  <Text variant="caption" style={styles.measureHelp}>
                     {bodyFields.length === 1
                       ? `${coach} asks for this measurement.`
                       : `${coach} asks for these ${bodyFields.length}.`}{" "}
@@ -1368,16 +1377,12 @@ function CheckinScreenInner({
         return (
           <View key={section.title} style={styles.section}>
             {section.title === currentStep.label ? null : (
-              <View style={styles.sh}>
-                <Text style={styles.sectionTitle} accessibilityRole="header">
-                  {section.title}
-                  {isPhotos ? (
-                    <Text style={styles.sectionCnt}> optional</Text>
-                  ) : null}
-                </Text>
-              </View>
+              <SectionTitle
+                title={section.title}
+                right={isPhotos ? "Optional" : undefined}
+              />
             )}
-            <View style={isPhotos ? styles.cardPad : null}>
+            <View style={styles.cardPad}>
               {isPhotos ? (
                 <>
                 <View style={styles.ph3}>
@@ -1404,16 +1409,17 @@ function CheckinScreenInner({
                 {photoProblem ? <CheckinPhotoProblem problem={photoProblem} /> : null}
                 </>
               ) : (
-                section.fields.map((field) => (
-                  <FieldControl
-                    key={field.id}
-                    field={field}
-                    value={values[field.id] ?? ""}
-                    onChange={setField(field.id)}
-                    onBlur={() => {
-                      flushDraftSave();
-                    }}
-                  />
+                section.fields.map((field, index) => (
+                  <View key={field.id} style={index > 0 ? styles.question : null}>
+                    <FieldControl
+                      field={field}
+                      value={values[field.id] ?? ""}
+                      onChange={setField(field.id)}
+                      onBlur={() => {
+                        flushDraftSave();
+                      }}
+                    />
+                  </View>
                 ))
               )}
             </View>
@@ -1542,9 +1548,9 @@ export function useTodayCheckinCard({
           Weekly check-in
         </Text>
         <ErrorBanner message={error} />
-        <PrimaryButton
+        <Button
           label="Try again"
-          variant="secondary"
+          variant="tint"
           onPress={() => setRefreshNonce((value) => value + 1)}
         />
       </View>,
@@ -1681,140 +1687,47 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 11,
   },
   checkinCopy: { flex: 1, gap: 2, minWidth: 0 },
-  bannerTitle: {
-    color: t.colors.ink,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  bannerBody: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  coachNote: {
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-  },
-  coachNoteLabel: {
-    color: t.colors.ink,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  section: {
-    marginBottom: spacing.lg,
-  },
-  sectionTitle: {
-    color: t.colors.ink,
-    fontSize: 14,
-    fontWeight: "700",
-    marginBottom: spacing.sm,
-  },
-  field: {
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  label: {
-    color: t.colors.ink,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  help: {
-    color: t.colors.ink3,
-    fontSize: 12,
-  },
+  section: { gap: 12, marginBottom: 12 },
+  field: { gap: 10 },
   input: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
+    ...defaultTextStyle,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
+    borderRadius: t.radii.input,
     borderWidth: 1,
     color: t.colors.ink,
+    fontSize: 16,
     minHeight: 96,
-    padding: spacing.md,
+    padding: 12,
     textAlignVertical: "top",
   },
   inputSingle: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
+    ...defaultTextStyle,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
+    borderRadius: t.radii.input,
     borderWidth: 1,
     color: t.colors.ink,
-    minHeight: touchTargetMin,
-    paddingHorizontal: spacing.md,
+    fontSize: 16,
+    minHeight: 46,
+    paddingHorizontal: 12,
   },
-  scaleRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
-  },
+  scaleRow: { flexDirection: "row", flexWrap: "wrap", gap: 7 },
   scaleChip: {
     alignItems: "center",
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    minHeight: touchTargetMin,
-    minWidth: touchTargetMin,
-    justifyContent: "center",
-    paddingHorizontal: spacing.sm,
-  },
-  scaleChipOn: {
     backgroundColor: t.colors.brandTint,
-    borderColor: t.colors.coachInk,
-  },
-  photoSlot: {
-    alignItems: "center",
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    minHeight: touchTargetMin,
+    borderRadius: t.radii.button,
     justifyContent: "center",
-    paddingHorizontal: spacing.md,
+    minHeight: 46,
+    minWidth: 46,
+    paddingHorizontal: 13,
   },
-  photoSlotText: {
-    color: t.colors.ink,
-    fontSize: 13,
-    fontWeight: "500",
-  },
-  stepperRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.lg,
-  },
-  stepperBtn: {
-    alignItems: "center",
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    height: touchTargetMin,
-    justifyContent: "center",
-    minWidth: touchTargetMin,
-  },
-  stepperGlyph: {
-    color: t.colors.ink,
-    fontSize: 20,
-    fontWeight: "600",
-  },
-  stepperValue: {
-    color: t.colors.ink,
-    fontSize: 20,
-    fontWeight: "700",
-    minWidth: 96,
-    textAlign: "center",
-  },
-  reviewRow: {
-    borderBottomColor: t.colors.line,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 2,
-    paddingVertical: spacing.sm,
-  },
-  reviewLabel: {
-    color: t.colors.ink3,
-    fontSize: 12,
-  },
-  reviewValue: {
-    color: t.colors.ink,
-    fontSize: 14,
-    fontWeight: "500",
-  },
+  scaleFill: { flex: 1 },
+  scaleChipOn: { backgroundColor: t.colors.brand },
+  reviewRow: { gap: 3, paddingVertical: 11 },
+  reviewRule: { borderTopColor: t.colors.line, borderTopWidth: 1, marginTop: -1 },
+  rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
+  listCard: { overflow: "hidden", paddingVertical: 4 },
   overdue: {
     color: t.colors.ink2,
     fontSize: 13,
@@ -1829,126 +1742,22 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 12,
     marginBottom: spacing.sm,
   },
-  topnav: {
-    alignItems: "center",
-    flexDirection: "row",
-    height: 48,
-    marginBottom: spacing.xs,
-  },
-  closeBtn: {
-    justifyContent: "center",
-    minHeight: 44,
-    paddingLeft: 2,
-  },
-  closeLabel: {
-    color: t.colors.coachInk,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  reviewQuiet: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: spacing.xs,
-  },
-  quietBtn: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: spacing.sm,
-  },
-  quietLabel: {
-    color: t.colors.coachInk,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  topTitle: {
-    color: t.colors.ink,
-    flex: 1,
-    fontSize: 17,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  topRight: {
-    width: 52,
-  },
-  steps3: {
-    flexDirection: "row",
-    gap: 6,
-    marginBottom: spacing.xs,
-    paddingHorizontal: 4,
-  },
-  stepSeg: {
-    backgroundColor: t.colors.line,
-    borderRadius: 2,
-    flex: 1,
-    height: 4,
-  },
-  stepSegOn: {
-    backgroundColor: t.colors.coachInk,
-  },
-  stepl: {
-    columnGap: spacing.md,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    rowGap: 2,
-    marginBottom: spacing.sm,
-    paddingHorizontal: 4,
-  },
-  steplMain: {
-    color: t.colors.ink2,
-    fontSize: 13,
-  },
-  steplBold: {
-    color: t.colors.ink,
-    fontWeight: "700",
-  },
-  steplDue: {
-    color: t.colors.ink3,
-    fontSize: 13,
-  },
-  intro: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: spacing.md,
-    paddingHorizontal: 4,
-  },
-  sh: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 10,
-    paddingHorizontal: 4,
-  },
-  shLink: {
-    color: t.colors.coachInk,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  sectionCnt: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  cardGap: {
-    marginBottom: spacing.md,
+  intro: { marginBottom: 12, paddingHorizontal: 2 },
+  steps: { gap: 7, marginTop: 11 },
+  stepName: { fontWeight: "700" },
+  measureHelp: { marginTop: 3 },
+  question: {
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
+    marginTop: 16,
+    paddingTop: 16,
   },
   cardPad: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    padding: spacing.lg,
-  },
-  ov: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
+    padding: 15,
   },
   wbig: {
     alignItems: "center",
@@ -1967,37 +1776,31 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 17,
     fontWeight: "600",
   },
-  sentCenter: { alignItems: "center", gap: spacing.md, paddingTop: 96 },
+  sentCenter: { alignItems: "center", gap: spacing.md, marginBottom: 28, paddingTop: 72 },
   sentCircle: {
     alignItems: "center",
     backgroundColor: t.colors.doneTint,
-    borderRadius: 48,
-    height: 96,
+    borderRadius: 30,
+    height: 88,
     justifyContent: "center",
-    width: 96,
+    width: 88,
   },
   sentTitle: { textAlign: "center" },
-  replyCard: {
-    backgroundColor: t.colors.brandTint,
-    borderRadius: t.radii.card,
-    gap: spacing.md,
-    marginBottom: spacing.lg,
-    padding: spacing.lg,
-  },
+  replyCard: { gap: 12 },
   replyHead: { alignItems: "center", flexDirection: "row", gap: spacing.md },
   replyAvatar: {
     alignItems: "center",
-    backgroundColor: t.colors.coach,
+    backgroundColor: t.colors.brandTint,
     borderRadius: 20,
     height: 40,
     justifyContent: "center",
     width: 40,
   },
-  replyInitials: { color: t.colors.onCoach, fontSize: 14, fontWeight: "700" },
+  replyInitials: { color: t.colors.brandInk, fontSize: 14, fontWeight: "700" },
   replyWho: { flex: 1 },
   sentTiles: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
@@ -2012,94 +1815,25 @@ const useStyles = createThemedStyles((t) => ({
   },
   sentTileValue: { color: t.colors.ink, fontSize: 17 },
   sentTileLabel: { color: t.colors.ink3, fontSize: 13, marginTop: 4 },
-  sentHeading: {
-    color: t.colors.ink,
-    fontSize: 14,
-    marginBottom: spacing.sm,
-    marginTop: spacing.md,
-  },
-  lastWeight: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    marginTop: 4,
-  },
   rstp: {
     flexDirection: "row",
     gap: spacing.sm,
   },
   rstpBtn: {
     alignItems: "center",
-    backgroundColor: t.colors.bg,
-    borderColor: t.colors.line,
-    borderRadius: 22,
-    borderWidth: 1,
+    backgroundColor: t.colors.stepperBtn,
+    borderRadius: t.radii.tile,
     height: 44,
     justifyContent: "center",
     width: 44,
-  },
-  mrow2: {
-    alignItems: "center",
-    borderTopColor: t.colors.line,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-  },
-  mrowTitle: {
-    color: t.colors.ink,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  stp: {
-    alignItems: "center",
-    backgroundColor: t.colors.bg,
-    borderColor: t.colors.line,
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: "row",
-  },
-  stpBtn: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
-  stpVal: {
-    color: t.colors.ink,
-    fontSize: 17,
-    fontWeight: "700",
-    minWidth: 52,
-    textAlign: "center",
-  },
-  stpUnit: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    fontWeight: "500",
   },
   ph3: {
     flexDirection: "row",
     gap: 10,
   },
-  qLabel: {
-    color: t.colors.ink,
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: spacing.sm,
-  },
-  scaleChipText: {
-    color: t.colors.ink2,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  scaleChipTextOn: {
-    color: t.colors.coachInk,
-  },
-  scaleAnch: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: spacing.xs,
-  },
+  scaleChipText: { color: t.colors.brandInk, fontSize: 14, fontWeight: "600" },
+  scaleChipTextOn: { color: t.colors.onBrand, fontSize: 14, fontWeight: "600" },
+  scaleAnch: { flexDirection: "row", justifyContent: "space-between", marginTop: -3 },
   abar: {
     gap: spacing.sm,
   },
@@ -2108,9 +1842,5 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 6,
     justifyContent: "center",
-  },
-  savedText: {
-    color: t.colors.ink3,
-    fontSize: 12,
   },
 }));

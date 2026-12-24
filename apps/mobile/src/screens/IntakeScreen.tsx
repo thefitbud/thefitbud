@@ -1,6 +1,7 @@
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, Platform, Pressable, SafeAreaView, ScrollView, View } from "react-native";
+import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, View } from "react-native";
+import { SafeArea } from "../components/SafeArea";
 import { Minus, Plus, X } from "lucide-react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
@@ -626,26 +627,26 @@ function IntakeScreenBody({ relationshipId }: Props) {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeArea style={styles.safe}>
         <IntakeHeader onClose={() => void openCloseSheet()} disabled={saving || submitting} />
         <View style={styles.loading} accessibilityLabel="Loading">
           <ActivityIndicator size="large" color={theme.colors.brand} />
         </View>
         {closeSheet}
-      </SafeAreaView>
+      </SafeArea>
     );
   }
 
   if (!definition) {
     return (
-      <SafeAreaView style={styles.safe}>
+      <SafeArea style={styles.safe}>
         <IntakeHeader onClose={() => void openCloseSheet()} disabled={saving || submitting} />
         <View style={styles.body}>
           {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
           <Button label="Try again" onPress={() => void load()} />
         </View>
         {closeSheet}
-      </SafeAreaView>
+      </SafeArea>
     );
   }
 
@@ -654,7 +655,7 @@ function IntakeScreenBody({ relationshipId }: Props) {
   const stepFields = fieldGroups[stepIndex] ?? [];
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeArea style={styles.safe}>
       <IntakeHeader
         onClose={() => void openCloseSheet()}
         disabled={saving || submitting}
@@ -708,7 +709,7 @@ function IntakeScreenBody({ relationshipId }: Props) {
         </View>
       ) : null}
       {closeSheet}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

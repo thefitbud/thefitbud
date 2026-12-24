@@ -1,4 +1,5 @@
-import { SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { SafeArea } from "../components/SafeArea";
 import { CircleAlert, Info, UserRound } from "lucide-react-native";
 import {
   accountDeletionCopy,
@@ -61,7 +62,7 @@ function ReactivateBody({
   const styles = useStyles();
   const date = formatPurgeDate(purgeAfter, timeZone);
   return (
-    <SafeAreaView style={styles.page} testID="reactivate-account">
+    <SafeArea style={styles.page} testID="reactivate-account">
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.avatar}>
           <UserRound color={theme.colors.brand} size={34} strokeWidth={2} />
@@ -97,7 +98,7 @@ function ReactivateBody({
           {copy.signOutNote}
         </Text>
       </View>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -134,7 +135,7 @@ function ArchivedNoticeBody({
   const styles = useStyles();
   const date = formatPurgeDate(purgeAfter, timeZone);
   return (
-    <SafeAreaView style={styles.page} testID="account-archived">
+    <SafeArea style={styles.page} testID="account-archived">
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.avatar, styles.avatarCrit]}>
           <CircleAlert color={theme.colors.crit} size={34} strokeWidth={2} />
@@ -146,7 +147,7 @@ function ArchivedNoticeBody({
       <View style={styles.footer}>
         <Button label={accountDeletionCopy.archivedOk} onPress={onDone} testID="account-archived-ok" />
       </View>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

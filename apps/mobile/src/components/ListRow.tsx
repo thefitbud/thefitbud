@@ -19,6 +19,8 @@ type Props = {
   danger?: boolean;
   /** Hairline above the row, inset past the icon (kit `.li + .li`). Set on every row but the first. */
   divider?: boolean;
+  /** No side padding: the row sits straight on a sheet or a padded card. */
+  flush?: boolean;
   onPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -39,6 +41,7 @@ export function ListRow({
   chevron,
   danger = false,
   divider = false,
+  flush = false,
   onPress,
   disabled = false,
   accessibilityLabel,
@@ -50,7 +53,7 @@ export function ListRow({
   const content = (
     <>
       {divider ? (
-        <View style={styles.divider} />
+        <View style={[styles.divider, flush ? styles.dividerFlush : null]} />
       ) : null}
       {icon ? (
         <View style={[styles.iconTile, danger ? styles.iconTileDanger : null]}>{icon(danger ? theme.colors.crit : theme.colors.brandInk)}</View>
@@ -87,7 +90,7 @@ export function ListRow({
 
   if (!onPress) {
     return (
-      <View testID={testID} style={styles.row}>
+      <View testID={testID} style={[styles.row, flush ? styles.flush : null]}>
         {content}
       </View>
     );
@@ -104,6 +107,7 @@ export function ListRow({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        flush ? styles.flush : null,
         pressed && !disabled ? styles.pressed : null,
       ]}
     >
@@ -133,6 +137,8 @@ const useStyles = createThemedStyles((t) => ({
     right: 15,
     top: 0,
   },
+  flush: { paddingHorizontal: 0 },
+  dividerFlush: { left: 0, right: 0 },
   iconTile: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,

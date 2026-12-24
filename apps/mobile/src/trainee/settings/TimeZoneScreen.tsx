@@ -2,15 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   TextInput,
   View,
 } from "react-native";
+import { SafeArea } from "../../components/SafeArea";
 import { Check, ChevronLeft, Search, Smartphone, X } from "lucide-react-native";
 import { Snackbar } from "../../components/Snackbar";
 import { Text } from "../../components/Text";
-import { androidTopInset } from "../../screens/auth/authParts";
 import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import {
   canonicalZoneId,
@@ -217,7 +216,7 @@ function TimeZoneBody({ current, onPick, onBack, returnDelayMs = 1200 }: Props) 
 
   return (
     <>
-      <SafeAreaView style={styles.page} testID="time-zone">
+      <SafeArea style={styles.page} testID="time-zone">
         <View style={styles.nav}>
           <Pressable
             accessibilityRole="button"
@@ -275,13 +274,13 @@ function TimeZoneBody({ current, onPick, onBack, returnDelayMs = 1200 }: Props) 
             <Snackbar message={toast} leadingCheck />
           </View>
         ) : null}
-      </SafeAreaView>
+      </SafeArea>
     </>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  page: { backgroundColor: t.colors.bg, flex: 1, paddingTop: androidTopInset },
+  page: { backgroundColor: t.colors.bg, flex: 1, },
   nav: { alignItems: "center", flexDirection: "row", minHeight: 52, paddingHorizontal: 8 },
   navTitle: {
     color: t.colors.ink,

@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Pressable, ScrollView, Switch, TextInput, View } from "react-native";
+import { ScrollView, Switch, TextInput, View } from "react-native";
 import { formatNumber } from "@fitbud/core";
+import { defaultTextStyle } from "@fitbud/ui-mobile";
+import { Button } from "../components/Button";
 import { Text } from "../components/Text";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { FoodNavHeader } from "./food/FoodNavHeader";
@@ -136,7 +138,7 @@ export function CustomFoodScreen({
       (key === "kcal" && errors.kcal);
     return (
       <View style={styles.fieldWrap}>
-        <Text variant="label" style={styles.fieldLabel} nativeID={`custom-${key}-label`}>
+        <Text variant="bodyStrong" style={styles.fieldLabel} nativeID={`custom-${key}-label`}>
           {opts.label}
         </Text>
         <View
@@ -180,7 +182,7 @@ export function CustomFoodScreen({
         onRight={add}
         busy={saving}
       />
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView style={styles.page} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {field("name", { label: "Food name", placeholder: "Ragi dosa" })}
         <View style={styles.pair}>
           <View style={styles.flex}>
@@ -190,7 +192,7 @@ export function CustomFoodScreen({
             {field("kcal", { label: "Calories", suffix: "kcal", numeric: true })}
           </View>
         </View>
-        <Text variant="label" style={styles.section}>
+        <Text variant="headline" style={styles.section}>
           Macros · optional
         </Text>
         <View style={styles.pair}>
@@ -208,8 +210,8 @@ export function CustomFoodScreen({
         </View>
         <View style={styles.toggleRow}>
           <View style={styles.flex}>
-            <Text variant="body">Save to my foods</Text>
-            <Text variant="subhead">Find it in search next time</Text>
+            <Text variant="bodyStrong">Save to my foods</Text>
+            <Text variant="caption">Find it in search next time</Text>
           </View>
           <Switch
             value={saveToMyFoods}
@@ -232,47 +234,39 @@ export function CustomFoodScreen({
             ))}
           </View>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={addLabel}
-          disabled={saving}
-          onPress={add}
-          style={[styles.primary, saving ? styles.primaryBusy : null]}
-        >
-          <Text variant="bodyStrong" tone="onBrand">
-            {addLabel}
-          </Text>
-        </Pressable>
+        <Button label={addLabel} loading={saving} onPress={add} style={styles.add} />
       </ScrollView>
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  root: { backgroundColor: t.colors.bgPlain, flex: 1 },
-  body: { gap: 12, paddingBottom: 32, paddingHorizontal: 15, paddingTop: 4 },
-  fieldWrap: { gap: 6 },
-  fieldLabel: { textTransform: "none" },
-  section: { marginTop: 4 },
+  root: { backgroundColor: t.colors.mast, flex: 1 },
+  page: { backgroundColor: t.colors.bg },
+  body: { gap: 13, paddingBottom: 32, paddingHorizontal: 15, paddingTop: 18 },
+  fieldWrap: { gap: 5 },
+  fieldLabel: { fontSize: 13, marginHorizontal: 2 },
+  section: { marginTop: 6 },
   pair: { flexDirection: "row", gap: 10 },
   flex: { flex: 1, minWidth: 0 },
   input: {
     alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: t.radii.input + 2,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
+    borderRadius: t.radii.input,
     borderWidth: 1,
     flexDirection: "row",
     gap: 6,
-    minHeight: 56,
-    paddingHorizontal: 16,
+    minHeight: 46,
+    paddingHorizontal: 12,
   },
-  inputFocus: { borderColor: t.colors.ink, borderWidth: 2 },
+  inputFocus: { borderColor: t.colors.currentEdge, borderWidth: 2 },
   inputInvalid: { borderColor: t.colors.crit, borderWidth: 2 },
   inputText: {
+    ...defaultTextStyle,
     color: t.colors.ink,
     flex: 1,
-    fontSize: 17,
+    fontSize: 16,
     minHeight: t.touchTarget,
     minWidth: 0,
     paddingVertical: 0,
@@ -280,8 +274,8 @@ const useStyles = createThemedStyles((t) => ({
   toggleRow: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.group,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
     gap: 12,
@@ -291,14 +285,5 @@ const useStyles = createThemedStyles((t) => ({
   },
   coachNote: { marginHorizontal: 2 },
   errors: { gap: 4 },
-  primary: {
-    alignItems: "center",
-    backgroundColor: t.colors.brand,
-    borderRadius: t.radii.button,
-    justifyContent: "center",
-    marginTop: 4,
-    minHeight: 56,
-    paddingHorizontal: 16,
-  },
-  primaryBusy: { opacity: 0.6 },
+  add: { marginTop: 4 },
 }));

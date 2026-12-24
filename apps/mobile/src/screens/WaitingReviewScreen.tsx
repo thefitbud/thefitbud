@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Linking, Platform, Pressable, RefreshControl, SafeAreaView, ScrollView, View } from "react-native";
+import { Linking, Platform, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { SafeArea } from "../components/SafeArea";
 import {
   Bell,
   ChevronRight,
@@ -21,7 +22,6 @@ import { isStepsEnabled } from "../lib/config";
 import { localDateInTimezone } from "../lib/dates";
 import { reportError } from "../lib/reportError";
 import { useConfig } from "../providers/ConfigProvider";
-import { androidTopInset } from "./auth/authParts";
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { ReminderSettingsScreen } from "../trainee/settings/ReminderSettingsScreen";
 import { QuietHoursScreen } from "../trainee/settings/QuietHoursScreen";
@@ -168,7 +168,7 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
   const stepsOn = isStepsEnabled(config);
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeArea style={styles.safe}>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={
@@ -308,12 +308,12 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
           }}
         />
       </BottomSheet>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  safe: { flex: 1, backgroundColor: t.colors.bg, paddingTop: androidTopInset },
+  safe: { flex: 1, backgroundColor: t.colors.bg, },
   content: { gap: 16, paddingBottom: 40, paddingHorizontal: 15, paddingTop: 8 },
   head: { alignItems: "flex-end", flexDirection: "row", gap: 12 },
   flex: { flex: 1, minWidth: 0 },

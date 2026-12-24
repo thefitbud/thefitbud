@@ -10,7 +10,6 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  SafeAreaView,
   SectionList,
   View,
   type ListRenderItemInfo,
@@ -19,6 +18,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { SafeArea } from "./SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
 import type { PagedFailure } from "../trainer/usePagedList";
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
@@ -163,7 +163,7 @@ function ListScreenBody<T, S>({
   };
 
   return (
-    <SafeAreaView
+    <SafeArea
       style={[styles.safe, mast ? styles.safeMast : null]}
       accessibilityRole="summary"
     >
@@ -201,7 +201,7 @@ function ListScreenBody<T, S>({
           {footer}
         </View>
       ) : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

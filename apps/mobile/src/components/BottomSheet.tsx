@@ -18,7 +18,7 @@ type Props = {
   visible: boolean;
   title?: string;
   subtitle?: string;
-  /** When true, only the grab handle and children are shown (child owns the title). */
+  /** The child draws its own title and close button. */
   headerless?: boolean;
   onDismiss: () => void;
   /**
@@ -89,12 +89,13 @@ export function BottomSheet({
           onPress={onDismiss}
         />
         <View style={[styles.sheet, !isWeb ? styles.sheetNative : null]}>
-          <View style={styles.handle} accessibilityElementsHidden />
           {!headerless && (title || subtitle) ? (
             <View style={styles.headBlock}>
               {title ? (
                 <View style={styles.head}>
-                  <Text variant="title" style={styles.title}>{title}</Text>
+                  <Text variant="title" accessibilityRole="header" style={styles.title}>
+                    {title}
+                  </Text>
                   <IconButton
                     icon="close"
                     tone="brand"
@@ -122,7 +123,7 @@ export function BottomSheet({
   );
 }
 
-/** Kit `.sheet`: card over the scrim, 22 pt top corners, a fill2 grab handle. */
+/** The prototype's `.sheet`: title and close on one line, as tall as its content. */
 const useStyles = createThemedStyles((t) => ({
   root: {
     flex: 1,
@@ -145,25 +146,17 @@ const useStyles = createThemedStyles((t) => ({
     maxHeight: "92%",
     paddingBottom: spacing.xl,
     paddingHorizontal: 21,
-    paddingTop: 10,
+    paddingTop: 18,
   },
   sheetNative: {
     maxHeight: "88%",
-    minHeight: "42%",
-  },
-  handle: {
-    alignSelf: "center",
-    backgroundColor: t.colors.fill2,
-    borderRadius: 3,
-    height: 5,
-    marginBottom: 12,
-    width: 38,
   },
   title: { flex: 1 },
   head: {
     alignItems: "center",
     flexDirection: "row",
     gap: 10,
+    marginRight: -3,
   },
   headBlock: { marginBottom: 14 },
   subtitle: {

@@ -1,9 +1,9 @@
 import {
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   View,
 } from "react-native";
+import { SafeArea } from "./SafeArea";
 import type { ReactNode } from "react";
 import { spacing } from "@fitbud/ui-mobile";
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
@@ -72,7 +72,7 @@ function ScreenBody({
   const theme = useTheme();
   const styles = useStyles();
   return (
-    <SafeAreaView
+    <SafeArea
       style={[styles.safe, mast ? styles.safeMast : null]}
       accessibilityRole="summary"
     >
@@ -148,7 +148,7 @@ function ScreenBody({
           {footer}
         </View>
       ) : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 

@@ -6,12 +6,15 @@ import {
   type ReactNode,
 } from "react";
 import { Pressable, View } from "react-native";
+import { HeaderBack } from "../components/HeaderBack";
+import { LinkButton } from "../components/LinkButton";
+import { Mast, SectionTitle } from "../components/Mast";
+import { ListSkeleton } from "../components/ListSkeleton";
 import {
   Bell,
   BellRing,
   CalendarCheck,
   Check,
-  ChevronLeft,
   ClipboardCheck,
   Dumbbell,
   MessageCircle,
@@ -48,25 +51,11 @@ import {
   deepLinkFromNotification,
   type NotificationDeepLink,
 } from "../notifications/routing";
-import { androidTopInset } from "../screens/auth/authParts";
 import { getCached, setCached, subscribe } from "./dataCache";
 
 const CACHE_KEY = "notifications:inbox";
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const DEFAULT_TZ = "Asia/Kolkata";
-
-/** Screen content top pad cancelled so the custom nav sits at the safe top. */
-export const NOTIFICATIONS_CONTENT_TOP_PAD = 24;
-
-/**
- * Page `marginTop` for the inbox: cancel Screen's pad, then add Android's
- * status-bar inset so Back is tappable under the clock (F13 device FAIL).
- */
-export function notificationsPageMarginTop(
-  inset: number = androidTopInset,
-): number {
-  return -NOTIFICATIONS_CONTENT_TOP_PAD + inset;
-}
 
 type Props = {
   onBack: () => void;
@@ -360,7 +349,7 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
         style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
       >
         <View style={[styles.tile, { backgroundColor: theme.colors[bg] }]}>
-          <Icon size={18} color={theme.colors[fg]} strokeWidth={2} />
+          <Icon size={19} color={theme.colors[fg]} strokeWidth={1.8} />
         </View>
         <View style={[styles.rowMain, index > 0 && styles.rowDivider]}>
           <View style={styles.rowText}>
@@ -368,9 +357,7 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
               <Text variant="bodyStrong" style={styles.rowTitle}>
                 {title}
               </Text>
-              <Text variant="caption" style={styles.when}>
-                {when}
-              </Text>
+              {unread ? <View style={styles.dot} /> : null}
             </View>
             {alreadyLogged ? (
               <View style={styles.okRow}>
@@ -384,12 +371,10 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
                 {body}
               </Text>
             ) : null}
+            <Text variant="caption" style={styles.when}>
+              {when}
+            </Text>
           </View>
-          {unread ? (
-            <View style={styles.dotSlot}>
-              <View style={styles.dot} />
-            </View>
-          ) : null}
         </View>
       </Pressable>
     );
@@ -400,7 +385,24 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
       v3
       chrome="app"
       title="Notifications"
-      showHeader={false}
+      mast={
+        <Mast
+          title="Notifications"
+          leading={
+            <HeaderBack label="Back" accessibilityLabel="Back" onPress={onBack} />
+          }
+          actions={
+            anyUnread ? (
+              <LinkButton
+                label="Read all"
+                onPress={() => {
+                  void markAllRead();
+                }}
+              />
+            ) : undefined
+          }
+        />
+      }
       refreshing={refreshing}
       onRefresh={() => {
         setRefreshing(true);
@@ -410,50 +412,7 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
     >
       <WithTheme
         render={(theme, styles) => (
-          <View style={styles.page}>
-            <View style={styles.nav}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Back"
-                onPress={onBack}
-                hitSlop={8}
-                style={styles.navSide}
-              >
-                <ChevronLeft
-                  size={24}
-                  color={theme.colors.brand}
-                  strokeWidth={2.2}
-                />
-              </Pressable>
-              <Text
-                variant="headline"
-                accessibilityRole="header"
-                style={styles.navTitle}
-              >
-                Notifications
-              </Text>
-              <View style={[styles.navSide, styles.navRight]}>
-                {anyUnread ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Read all"
-                    onPress={() => {
-                      void markAllRead();
-                    }}
-                    style={styles.navBtn}
-                  >
-                    <Text
-                      variant="body"
-                      tone="brand"
-                      style={styles.navBtnLabel}
-                    >
-                      Read all
-                    </Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            </View>
-
+          <View>
             {error ? <ErrorBanner message={error} /> : null}
             {offline && retained.length > 0 ? (
               <Text variant="caption" style={styles.offline}>
@@ -462,13 +421,7 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
             ) : null}
 
             {loading && retained.length === 0 ? (
-              <Text
-                variant="subhead"
-                style={styles.loading}
-                accessibilityLabel="Loading notifications"
-              >
-                Loading…
-              </Text>
+              <ListSkeleton label="Loading notifications" />
             ) : retained.length === 0 ? (
               error ? null : (
                 <View style={styles.empty}>
@@ -494,14 +447,8 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
             ) : (
               <View>
                 {sections.map((section) => (
-                  <View key={section.key}>
-                    <Text
-                      variant="label"
-                      style={styles.groupLabel}
-                      accessibilityRole="header"
-                    >
-                      {section.title}
-                    </Text>
+                  <View key={section.key} style={styles.section}>
+                    <SectionTitle title={section.title} />
                     <View style={styles.group}>
                       {section.items.map((item, index) =>
                         renderRow(item, index, theme, styles),
@@ -538,114 +485,39 @@ function WithTheme({
 type InboxStyles = ReturnType<typeof useStyles>;
 
 const useStyles = createThemedStyles((t) => ({
-  page: {
-    // Screen pads 24 and 32; TR-15a's content sits 16 from the edges.
-    marginHorizontal: -8,
-    marginTop: notificationsPageMarginTop(),
-  },
-  nav: {
-    alignItems: "center",
-    flexDirection: "row",
-    height: 48,
-  },
-  navSide: {
-    justifyContent: "center",
-    minHeight: t.touchTarget,
-    minWidth: 80,
-  },
-  navRight: {
-    alignItems: "flex-end",
-  },
-  navTitle: {
-    flex: 1,
-    textAlign: "center",
-  },
-  navBtn: {
-    justifyContent: "center",
-    minHeight: t.touchTarget,
-    paddingHorizontal: 8,
-  },
-  navBtnLabel: {
-    fontWeight: "500",
-  },
-  offline: {
-    marginTop: 8,
-  },
-  loading: {
-    marginTop: 24,
-  },
-  groupLabel: {
-    marginBottom: 8,
-    marginHorizontal: 4,
-    marginTop: 20,
-  },
+  offline: { marginBottom: 10, paddingHorizontal: 2 },
+  section: { marginBottom: 18 },
   group: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
-    borderRadius: t.radii.group,
-    borderWidth: t.scheme === "dark" ? 1 : 0.5,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
     overflow: "hidden",
   },
   row: {
     alignItems: "flex-start",
     flexDirection: "row",
+    gap: 11,
     minHeight: t.touchTarget,
-    paddingLeft: 14,
+    paddingHorizontal: 15,
   },
-  rowPressed: {
-    backgroundColor: t.colors.fill,
-  },
+  rowPressed: { backgroundColor: t.colors.fill },
   tile: {
     alignItems: "center",
-    borderRadius: 9,
-    height: 32,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    marginTop: 12,
-    width: 32,
+    marginTop: 13,
+    width: 38,
   },
-  rowMain: {
-    flex: 1,
-    flexDirection: "row",
-    marginLeft: 12,
-    paddingBottom: 12,
-    paddingRight: 14,
-    paddingTop: 12,
-  },
-  rowDivider: {
-    borderTopColor: t.colors.line,
-    borderTopWidth: 0.5,
-  },
-  rowText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  rowTop: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 8,
-  },
-  rowTitle: {
-    flex: 1,
-  },
-  when: {
-    marginTop: 2,
-  },
-  rowBody: {
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 1,
-  },
-  okRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 4,
-    marginTop: 1,
-  },
-  dotSlot: {
-    marginLeft: 8,
-    paddingTop: 6,
-    width: 8,
-  },
+  rowMain: { flex: 1, minWidth: 0, paddingVertical: 13 },
+  rowDivider: { borderTopColor: t.colors.line, borderTopWidth: 1 },
+  rowText: { flex: 1, gap: 3, minWidth: 0 },
+  rowTop: { alignItems: "center", flexDirection: "row", gap: 8 },
+  rowTitle: { flex: 1 },
+  when: { marginTop: 1 },
+  rowBody: { color: t.colors.ink2 },
+  okRow: { alignItems: "center", flexDirection: "row", gap: 4 },
   dot: {
     backgroundColor: t.colors.coralStrong,
     borderRadius: 4,
@@ -658,13 +530,13 @@ const useStyles = createThemedStyles((t) => ({
   },
   empty: {
     alignItems: "center",
-    marginTop: 140,
+    marginTop: 96,
     paddingHorizontal: 16,
   },
   emptyTile: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: t.radii.card,
+    borderRadius: 20,
     height: 64,
     justifyContent: "center",
     marginBottom: 16,

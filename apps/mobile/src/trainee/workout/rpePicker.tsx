@@ -24,15 +24,15 @@ export function RpePicker({
   return (
     <View>
       <View style={styles.head}>
-        <Text variant="label" tone="ink2">
-          HOW HARD WAS IT?
+        <Text variant="headline" accessibilityRole="header">
+          How hard was it?
         </Text>
         {required ? (
-          <Text variant="subhead" tone="crit" style={styles.strong}>
+          <Text variant="caption" tone="crit" style={styles.strong}>
             {`${coachFirst === "your coach" ? "Your coach" : coachFirst} asks for this`}
           </Text>
         ) : (
-          <Text variant="subhead" tone="ink3">
+          <Text variant="caption">
             Optional
           </Text>
         )}
@@ -49,7 +49,7 @@ export function RpePicker({
               onPress={() => onChange(on && !required ? null : n)}
               style={[styles.chip, on ? styles.chipOn : null]}
             >
-              <Text variant="headline" style={on ? styles.chipTextOn : styles.chipText}>
+              <Text variant="bodyStrong" style={on ? styles.chipTextOn : styles.chipText}>
                 {String(n)}
               </Text>
             </Pressable>
@@ -57,16 +57,16 @@ export function RpePicker({
         })}
       </View>
       <View style={styles.foot}>
-        <Text variant="caption" tone="ink2" style={styles.anchors}>
+        <Text variant="caption" style={styles.anchors}>
           1 Very easy · 5 Hard · 10 Max effort
         </Text>
         {value != null ? (
-          <Text variant="subhead" tone="ink2">
+          <Text variant="caption">
             <Text variant="bodyStrong">{String(value)}</Text>
             {" of 10"}
           </Text>
         ) : required ? (
-          <Text variant="subhead" tone="ink2">
+          <Text variant="caption">
             Tap a number
           </Text>
         ) : null}
@@ -91,15 +91,15 @@ const useStyles = createThemedStyles((t) => ({
   },
   chip: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.button,
     flexGrow: 1,
     justifyContent: "center",
-    minHeight: 52,
+    minHeight: 46,
     width: "17%",
   },
   chipOn: { backgroundColor: t.colors.brand },
-  chipText: { color: t.colors.ink },
+  chipText: { color: t.colors.brandInk },
   chipTextOn: { color: t.colors.onBrand },
   foot: {
     alignItems: "center",

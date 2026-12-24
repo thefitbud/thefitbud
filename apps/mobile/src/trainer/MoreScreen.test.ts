@@ -31,6 +31,9 @@ vi.mock("react-native", () => ({
   View: "View",
   Pressable: "Pressable",
   Modal: "Modal",
+  Platform: { OS: "ios" },
+  SafeAreaView: "SafeAreaView",
+  StatusBar: {},
 }));
 const kept = vi.hoisted(() => ({ reload: undefined as undefined | (() => void) }));
 vi.mock("./keptTab", () => ({

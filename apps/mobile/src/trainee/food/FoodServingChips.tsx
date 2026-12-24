@@ -42,7 +42,7 @@ export function FoodServingChips({
           >
             <Text
               variant="bodyStrong"
-              tone={selected ? "onBrand" : "ink"}
+              tone={selected ? "onBrand" : "brandInk"}
               style={styles.label}
             >
               {option.label}
@@ -58,16 +58,14 @@ const useStyles = createThemedStyles((t) => ({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.button,
     justifyContent: "center",
     minHeight: t.touchTarget,
     minWidth: t.touchTarget,
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
-  chipOn: { backgroundColor: t.colors.brand, borderColor: t.colors.brand },
+  chipOn: { backgroundColor: t.colors.brand },
   label: { textAlign: "center" },
 }));

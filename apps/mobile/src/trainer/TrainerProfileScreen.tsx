@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, SafeAreaView, ScrollView, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { SafeArea } from "../components/SafeArea";
 import { KeyRound } from "lucide-react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { spacing } from "@fitbud/ui-mobile";
@@ -16,7 +17,6 @@ import { Screen } from "../components/Screen";
 import { Field } from "../components/Field";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { M2Group, M2Row } from "../trainee/settings/m2";
-import { androidTopInset } from "../screens/auth/authParts";
 import {
   ThemeScope,
   createThemedStyles,
@@ -198,7 +198,7 @@ function ProfileEditor({ onBack, onChangePassword }: Props) {
 
   const saveOff = !canSave || saving;
   return (
-    <SafeAreaView style={styles.page} testID="trainer-profile">
+    <SafeArea style={styles.page} testID="trainer-profile">
       {/* Header actions stay in the brand colour (D-MFX1-17), so this is local, not M2Page. */}
       <View style={styles.nav}>
         <Pressable
@@ -273,7 +273,7 @@ function ProfileEditor({ onBack, onChangePassword }: Props) {
         />
       </M2Group>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -282,7 +282,6 @@ const useStyles = createThemedStyles((t) => ({
   page: {
     backgroundColor: t.colors.bgPlain,
     flex: 1,
-    paddingTop: androidTopInset,
   },
   nav: {
     alignItems: "center",

@@ -21,14 +21,14 @@ vi.mock("../auth/AuthProvider", async () => {
 
 afterEach(() => vi.restoreAllMocks());
 
-function backLabelColor(system: "light" | "dark"): string {
+function titleColor(system: "light" | "dark"): string {
   vi.spyOn(Appearance, "getColorScheme").mockReturnValue(system);
   render(
     <ThemeProvider>
       <WorkoutOverviewScreen assignmentId="a1" onBack={() => undefined} />
     </ThemeProvider>,
   );
-  const label = screen.getByText("Workout");
+  const label = screen.getByRole("heading", { name: "Workout" });
   return getComputedStyle(label).color;
 }
 
@@ -39,10 +39,10 @@ function toRgb(hex: string): string {
 
 describe("WorkoutOverviewScreen theme", () => {
   it("uses dark tokens under system dark", () => {
-    expect(backLabelColor("dark")).toBe(toRgb(themes.dark.colors.coach));
+    expect(titleColor("dark")).toBe(toRgb(themes.dark.colors.ink));
   });
 
   it("uses light tokens under system light", () => {
-    expect(backLabelColor("light")).toBe(toRgb(themes.light.colors.coach));
+    expect(titleColor("light")).toBe(toRgb(themes.light.colors.ink));
   });
 });
