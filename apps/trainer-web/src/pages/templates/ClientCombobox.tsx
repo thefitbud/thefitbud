@@ -1,12 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronUp, Search } from "lucide-react";
 import {
-  avatarTone,
   clientInitials,
   clientStatusLabel,
   type ApplyClient,
 } from "./shared";
 import "./TemplatesModals.css";
+import { clientToneClass } from "../../lib/avatar";
 
 /** Searchable client picker for the Use-for-client dialogs (W-174). */
 export function ClientCombobox({
@@ -56,7 +56,7 @@ export function ClientCombobox({
     return (
       <>
         <span
-          className={`ui-av is-sm ui-av${avatarTone(client.relationshipId)}`}
+          className={`ui-av is-sm ${clientToneClass(name)}`}
           aria-hidden="true"
         >
           {clientInitials(name)}

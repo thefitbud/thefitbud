@@ -14,8 +14,8 @@
 }
 
 .client-checkins-summary > div {
-  background: var(--surface, #ffffff);
-  border: 1px solid var(--border, #e7e9f2);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 14px 16px;
   min-width: 0;
@@ -23,14 +23,14 @@
 
 .client-checkins-summary dt {
   font-size: 0.75rem;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 .client-checkins-summary dd {
   margin: 2px 0 0;
   font-size: 1.0625rem;
   font-weight: 600;
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
 }
 
 /* Ended notice (162c) */
@@ -41,9 +41,9 @@
   margin: 0;
   padding: 10px 14px;
   border-radius: 14px;
-  border: 1px solid #e5e7eb;
-  background: var(--semantic-neutral-fill, #f3f4f6);
-  color: var(--semantic-neutral-text, #374151);
+  border: 1px solid var(--line);
+  background: var(--semantic-neutral-fill);
+  color: var(--semantic-neutral-text);
   font-size: 0.8125rem;
 }
 
@@ -73,9 +73,9 @@
   min-height: 44px;
   padding: 0 14px;
   border-radius: 22px;
-  border: 1px solid var(--border-strong, #d9dce8);
-  background: var(--surface, #ffffff);
-  color: var(--ink-700, #25262b);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-700);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -83,9 +83,9 @@
 }
 
 .client-checkins-chip[aria-pressed="true"] {
-  background: var(--deep-navy, #1a1248);
-  border-color: var(--deep-navy, #1a1248);
-  color: #ffffff;
+  background: var(--brand-tint);
+  border-color: var(--brand-line);
+  color: var(--brand);
 }
 
 .client-checkins-chip:focus-visible {
@@ -122,7 +122,7 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 .client-checkins-list {
@@ -133,8 +133,8 @@
   border-collapse: separate;
   margin: 0;
   padding: 0;
-  background: var(--surface, #ffffff);
-  border: 1px solid var(--border, #e7e9f2);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   overflow: hidden;
 }
@@ -157,7 +157,7 @@
   align-items: center;
   min-height: 76px;
   padding: 12px 18px;
-  border-top: 1px solid var(--border, #e7e9f2);
+  border-top: 1px solid var(--border);
 }
 
 .client-checkins-row:first-child {
@@ -165,7 +165,7 @@
 }
 
 .client-checkins-row:hover {
-  background: var(--hover, #f7f8fc);
+  background: var(--hover);
 }
 
 .client-checkins-date {
@@ -179,13 +179,13 @@
 .client-checkins-date span {
   white-space: nowrap;
   font-size: 0.75rem;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 .client-checkins-open {
   font-size: 0.9375rem;
   font-weight: 500;
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
   text-decoration: none;
 }
 
@@ -209,16 +209,16 @@
   grid-area: detail;
   min-width: 0;
   font-size: 0.8125rem;
-  color: var(--ink-700, #25262b);
+  color: var(--ink-700);
 }
 
 .client-checkins-measure {
-  color: var(--ink-700, #25262b);
+  color: var(--ink-700);
 }
 
 .client-checkins-note {
   margin-top: 4px;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
   /* Wraps rather than cutting the note off with an ellipsis (W13-7). */
   overflow-wrap: anywhere;
 }
@@ -237,7 +237,7 @@
   grid-area: aside;
   min-width: 0;
   font-size: 0.75rem;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 .client-checkins-remind {
@@ -250,7 +250,7 @@
 
 .client-checkins-chevron {
   grid-area: chevron;
-  color: var(--ink-400, #9aa0aa);
+  color: var(--ink-400);
 }
 
 .client-checkins-none {
@@ -265,8 +265,8 @@
   gap: 10px;
   padding: 60px 24px;
   text-align: center;
-  background: var(--surface, #ffffff);
-  border: 1px solid var(--border, #e7e9f2);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
 }
 
@@ -277,7 +277,7 @@
   width: 64px;
   height: 64px;
   border-radius: 32px;
-  background: var(--pale-lavender, #edeaff);
+  background: var(--pale-lavender);
   color: var(--brand);
 }
 
@@ -285,13 +285,13 @@
   margin: 8px 0 0;
   font-size: 1.1875rem;
   font-weight: 600;
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
 }
 
 .client-checkins-empty p {
   margin: 0 0 6px;
   font-size: 0.875rem;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 /* Narrower web and iPad landscape (192b) */

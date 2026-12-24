@@ -1,4 +1,4 @@
-/* TW-03 App shell — light sidebar (D-WEB-1). The window never scrolls. */
+/* TW-03 App shell — navy sidebar (D-WEB-6, replaces D-WEB-1). The window never scrolls. */
 
 html:has(.app-shell),
 html:has(.app-shell) body {
@@ -21,27 +21,39 @@ html:has(.app-shell) body {
   min-height: 0;
   height: 100%;
   overflow: visible;
-  background: var(--bg-plain);
-  color: var(--ink);
+  background: var(--navy);
+  color: #fff;
   display: flex;
   flex-direction: column;
   padding: 16px 12px;
-  border-right: 1px solid var(--line);
   z-index: 20;
 }
 
 .shell-brand {
   display: flex;
   align-items: center;
-  height: 40px;
-  padding: 0 8px;
-  margin-bottom: 16px;
+  height: 44px;
+  padding: 0 10px;
+  margin-bottom: 14px;
 }
 
 .shell-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+}
+
+.shell-nav-group {
+  margin: 0;
+  padding: 0 12px 6px;
+  font: 600 12px/16px var(--font-family);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--navy-muted);
+}
+
+.shell-nav-group:not(:first-child) {
+  padding-top: 18px;
 }
 
 .shell-nav-link {
@@ -49,44 +61,48 @@ html:has(.app-shell) body {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 40px;
-  padding: 0 10px;
+  height: 44px;
+  padding: 0 12px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
-  color: var(--ink2);
+  letter-spacing: -0.01em;
+  color: var(--navy-text);
   text-decoration: none;
   border: 0;
   background: transparent;
   cursor: pointer;
   width: 100%;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 
 .shell-nav-link svg {
-  color: var(--ink3);
+  color: var(--navy-muted);
   flex: none;
 }
 
 .shell-nav-link:hover {
-  background: var(--fill);
-  color: var(--ink);
+  background: var(--navy-hover);
+  color: #fff;
+}
+
+.shell-side :focus-visible {
+  outline: 2px solid var(--navy-badge);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .shell-nav-link.is-active,
 .shell-nav-link[aria-current="page"] {
-  background: var(--brand-tint);
-  color: var(--brand);
+  background: var(--navy-active);
+  box-shadow: inset 3px 0 0 var(--navy-edge);
+  color: #fff;
   font-weight: 600;
 }
 
 .shell-nav-link.is-active svg,
 .shell-nav-link[aria-current="page"] svg {
-  color: var(--brand);
-}
-
-.shell-nav-link.is-active .shell-nav-badge,
-.shell-nav-link[aria-current="page"] .shell-nav-badge {
-  background: var(--bg-plain);
+  color: #fff;
 }
 
 .shell-nav-badge {
@@ -95,8 +111,8 @@ html:has(.app-shell) body {
   height: 20px;
   padding: 0 7px;
   border-radius: 999px;
-  background: var(--fill2);
-  color: var(--ink);
+  background: var(--navy-badge);
+  color: var(--navy-badge-ink);
   border: 0;
   font-size: 12px;
   font-weight: 700;
@@ -116,7 +132,7 @@ html:has(.app-shell) body {
   gap: 2px;
   padding-top: 8px;
   margin-top: 8px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--navy-line);
 }
 
 .shell-acct-wrap {
@@ -133,7 +149,7 @@ html:has(.app-shell) body {
   border: 0;
   border-radius: var(--r-ctl);
   background: transparent;
-  color: var(--ink);
+  color: #fff;
   text-align: left;
   cursor: pointer;
   font: inherit;
@@ -141,15 +157,15 @@ html:has(.app-shell) body {
 
 .shell-acct:hover,
 .shell-acct[aria-expanded="true"] {
-  background: var(--fill);
+  background: var(--navy-hover);
 }
 
 .shell-av {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: var(--coach);
-  color: var(--on-brand);
+  background: var(--brand-tint);
+  color: var(--brand);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -174,14 +190,14 @@ html:has(.app-shell) body {
 
 .shell-acct-who span {
   font: var(--t-meta);
-  color: var(--ink3);
+  color: var(--navy-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .shell-acct-chev {
-  color: var(--ink3);
+  color: var(--navy-muted);
   flex: none;
 }
 
@@ -192,8 +208,9 @@ html:has(.app-shell) body {
   width: 300px;
   z-index: 40;
   background: var(--card);
+  color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: var(--e2);
   padding: 6px;
 }
@@ -287,7 +304,7 @@ html:has(.app-shell) body {
   align-items: center;
   gap: 6px;
   min-width: 4rem;
-  font: var(--t-meta);
+  font: 400 15px/20px var(--font-family);
   color: var(--ink3);
 }
 
@@ -303,7 +320,7 @@ html:has(.app-shell) body {
 }
 
 .shell-search {
-  margin-left: auto;
+  margin-left: 8px;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -313,10 +330,30 @@ html:has(.app-shell) body {
   min-width: 0;
   border-radius: var(--r-ctl);
   border: 1px solid var(--line2);
-  background: var(--card);
+  background: var(--row-hover);
   color: var(--ink3);
   font: var(--t-body);
   cursor: pointer;
+  transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+
+.shell-search:hover {
+  border-color: var(--brand-line);
+  background: var(--card);
+}
+
+.shell-today {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--ink2);
+  white-space: nowrap;
+}
+
+.shell-today svg {
+  color: var(--ink3);
 }
 
 .shell-search span {
@@ -382,7 +419,7 @@ html:has(.app-shell) body {
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgb(26 18 72 / 10%);
+  box-shadow: var(--e2);
   padding: 8px;
   z-index: 40;
 }
@@ -427,7 +464,8 @@ html:has(.app-shell) body {
 .shell-palette-backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(26 18 72 / 40%);
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
   z-index: 80;
   display: grid;
   place-items: start center;
@@ -440,7 +478,7 @@ html:has(.app-shell) body {
   background: var(--white);
   border-radius: 16px;
   border: 1px solid var(--line);
-  box-shadow: 0 8px 24px rgb(26 18 72 / 10%);
+  box-shadow: var(--e2);
   overflow: hidden;
 }
 
@@ -529,6 +567,7 @@ html:has(.app-shell) body {
   }
 
   .shell-brand .ui-lockup-words,
+  .shell-nav-group,
   .shell-nav-label,
   .shell-acct-who,
   .shell-acct-chev {
@@ -650,6 +689,13 @@ html:has(.app-shell) body {
   .shell-bottom-nav .shell-nav-link[aria-current="page"] {
     color: var(--brand);
     background: transparent;
+    box-shadow: inset 0 3px 0 var(--navy-edge);
+    border-radius: 0;
+  }
+
+  .shell-bottom-nav .shell-nav-group,
+  .shell-today {
+    display: none;
   }
 
   .shell-bottom-nav .shell-nav-badge {

@@ -217,7 +217,7 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
   });
 
-  it("renders every row action as the shared primary Button", async () => {
+  it("renders each row action as one shared Button: tinted for a task, outlined for Open (D-WEB-7)", async () => {
     api.listClients.mockImplementation(async () => ({
       items: [
         ...CURRENT,
@@ -228,9 +228,13 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
     }));
     renderAt("/clients");
     await screen.findByText("Rohan Mehta");
-    for (const label of ["Open", "Set up plan"]) {
+    for (const [label, variant] of [
+      ["Open", "button-secondary"],
+      ["Set up plan", "button-tinted"],
+    ] as const) {
       const btn = screen.getByRole("button", { name: label });
-      expect(btn.className).toContain("button-primary");
+      expect(btn.className).toContain(variant);
+      expect(btn.className).not.toContain("button-primary");
       expect(btn.className).toContain("client-row-cta");
     }
   });

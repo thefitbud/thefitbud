@@ -359,7 +359,7 @@ export function AddClientForm({
       </div>
       <div className="field">
         <label htmlFor="add-client-form-select">
-          <span>Onboarding form</span>
+          <span>Intake form</span>
         </label>
         <span className="input-shell">
           <select
@@ -448,11 +448,11 @@ export function AddClientForm({
           className="modal-scrim"
           role="dialog"
           aria-modal="true"
-          aria-label="Onboarding form preview"
+          aria-label="Intake form preview"
         >
           <div className="modal-card">
             <header className="card-h">
-              <h3>Trainee preview</h3>
+              <h3>What your client will see</h3>
               <button
                 type="button"
                 className="button-ghost"

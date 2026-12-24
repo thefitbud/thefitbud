@@ -12,7 +12,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px 20px;
-  border-bottom: 1px solid var(--line, #e7e9f2);
+  border-bottom: 1px solid var(--line);
 }
 
 .home-av.cad-avatar {
@@ -35,7 +35,7 @@
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -54,13 +54,13 @@
 }
 
 .cad-chip-ask {
-  background: var(--info-tint, #eff6ff);
-  color: var(--info-ink, #1d4ed8);
+  background: var(--info-tint);
+  color: var(--info-ink);
 }
 
 .cad-chip-pain {
-  background: var(--coral-tint, #fde8e4);
-  color: var(--coral-ink, #9f2d20);
+  background: var(--coral-tint);
+  color: var(--coral-ink);
 }
 
 .cad-chip-pain svg {
@@ -74,15 +74,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--line, #e7e9f2);
+  border: 1px solid var(--line);
   border-radius: 10px;
   background: #fff;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   cursor: pointer;
 }
 
 .cad-close:hover {
-  background: #f7f8fc;
+  background: var(--bg);
 }
 
 .cad-close:focus-visible {
@@ -99,7 +99,7 @@
   font-size: 22px;
   font-weight: 650;
   line-height: 1.25;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .cad-sub {
@@ -115,8 +115,8 @@
   margin: 0;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--coral-tint, #fde8e4);
-  color: var(--coral-ink, #9f2d20);
+  background: var(--coral-tint);
+  color: var(--coral-ink);
   font-size: 13px;
   line-height: 1.45;
 }
@@ -138,8 +138,8 @@
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  background: #f4f5f8;
-  border-bottom: 1px solid var(--line, #e7e9f2);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
   color: var(--ink-700, var(--ink2));
   font-size: 13px;
   font-weight: 500;

@@ -6,7 +6,7 @@ import {
   ClipboardList,
   Dumbbell,
   FilePlus2,
-  Pencil,
+  Layers,
   Plus,
   UtensilsCrossed,
   User,
@@ -841,7 +841,7 @@ function HubTableRow({
       <td>
         <div className="templates-hub-row-main">
           <span
-            className="templates-hub-type-icon"
+            className={`ui-tile ${KIND_TILE[row.kind]}`}
             data-kind={row.kind}
             aria-hidden="true"
           >
@@ -919,6 +919,15 @@ function HubTableRow({
   );
 }
 
+/** Tile tint per type; the icon and the Type column carry the meaning. */
+const KIND_TILE: Record<HubKind, string> = {
+  workout: "",
+  combined: "is-rose",
+  nutrition: "is-meal",
+  checkin: "is-info",
+  onboarding: "is-info",
+};
+
 function TypeIcon({ kind }: { kind: HubKind }) {
   if (kind === "nutrition") {
     return <UtensilsCrossed size={16} strokeWidth={1.75} />;
@@ -930,7 +939,7 @@ function TypeIcon({ kind }: { kind: HubKind }) {
     return <ClipboardList size={16} strokeWidth={1.75} />;
   }
   if (kind === "combined") {
-    return <Pencil size={16} strokeWidth={1.75} />;
+    return <Layers size={16} strokeWidth={1.75} />;
   }
   return <Dumbbell size={16} strokeWidth={1.75} />;
 }

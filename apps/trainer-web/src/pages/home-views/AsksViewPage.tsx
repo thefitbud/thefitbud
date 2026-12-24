@@ -18,12 +18,12 @@ import {
   daysUntil,
   useHomeBack,
   useVisiblePoll,
-  viewAvatarTone,
   viewInitials,
   viewLoadError,
   type ViewLoadError,
 } from "./RenewalsViewPage";
 import "./home-views.css";
+import { clientToneClass } from "../../lib/avatar";
 
 function askItemLabel(ask: CoachAsk): string {
   return (
@@ -300,7 +300,7 @@ export function AsksViewPage() {
                     >
                       <span className="hv-who">
                         <span
-                          className={`hv-av c${viewAvatarTone(name)}`}
+                          className={`hv-av ${clientToneClass(name)}`}
                           aria-hidden
                         >
                           {viewInitials(name)}

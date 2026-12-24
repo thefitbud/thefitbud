@@ -111,7 +111,7 @@ describe("OnboardingTemplateBuilderPage", () => {
     expect(within(panel).getByDisplayValue("Your goal")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Publish v4/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Preview$/ })).toBeTruthy();
-    expect(screen.getByText(/Onboarding form · 3 questions/)).toBeTruthy();
+    expect(screen.getByText(/Intake form · 3 questions/)).toBeTruthy();
   });
 
   it("edits the selected question in the panel", async () => {

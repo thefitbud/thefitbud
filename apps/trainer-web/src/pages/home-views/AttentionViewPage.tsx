@@ -21,6 +21,7 @@ import {
 import { stage1Api } from "../../lib/stage1-api";
 import { useRealtimeHints } from "../../realtime/useRealtimeHints";
 import "./home-views.css";
+import { clientToneClass } from "../../lib/avatar";
 
 type Severity = AttentionItem["severity"];
 type Filter = "all" | Severity;
@@ -82,11 +83,6 @@ function initials(name: string): string {
     .slice(0, 2)
     .map((p) => p.charAt(0).toUpperCase())
     .join("");
-}
-
-function avatarTone(name: string): number {
-  const n = name.charCodeAt(0) + (name.charCodeAt(1) || 0);
-  return (n % 8) + 1;
 }
 
 function loadErrorFrom(err: unknown): LoadError {
@@ -436,7 +432,7 @@ export function AttentionViewPage() {
                         >
                           <span className="hv-who">
                             <span
-                              className={`hv-av c${avatarTone(group.traineeDisplayName)}`}
+                              className={`hv-av ${clientToneClass(group.traineeDisplayName)}`}
                               aria-hidden
                             >
                               {initials(group.traineeDisplayName)}

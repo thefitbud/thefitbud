@@ -17,6 +17,7 @@ import { StatusChip } from "../../components/StatusChip";
 import { apiClient } from "../../lib/api";
 import { pageClientDirectory } from "../../lib/clients";
 import "./home-views.css";
+import { clientToneClass } from "../../lib/avatar";
 
 /* ------------------------------------------------------------------ */
 /* Shared by the renewals and asks views (Z7-10).                      */
@@ -53,11 +54,6 @@ export function viewInitials(name: string): string {
     .slice(0, 2)
     .map((p) => p.charAt(0).toUpperCase())
     .join("");
-}
-
-export function viewAvatarTone(name: string): number {
-  const n = name.charCodeAt(0) + (name.charCodeAt(1) || 0);
-  return (n % 8) + 1;
 }
 
 /**
@@ -434,7 +430,7 @@ export function RenewalsViewPage() {
                         >
                           <span className="hv-who">
                             <span
-                              className={`hv-av c${viewAvatarTone(name)}`}
+                              className={`hv-av ${clientToneClass(name)}`}
                               aria-hidden
                             >
                               {viewInitials(name)}

@@ -225,6 +225,16 @@
   color: var(--ink2);
 }
 
+.activity-page .activity-tile.is-meal {
+  background: var(--meal-tint);
+  color: var(--meal);
+}
+
+.activity-page .activity-tile.is-workout {
+  background: var(--brand-tint);
+  color: var(--brand);
+}
+
 .activity-page .activity-tile.is-positive {
   background: var(--done-tint);
   color: var(--done-ink);
@@ -532,7 +542,7 @@
   width: 100%;
   font: inherit;
   padding: var(--s2);
-  border: 1px solid var(--line, #eae9f3);
+  border: 1px solid var(--line);
   border-radius: 8px;
 }
 
@@ -544,7 +554,7 @@
 .activity-page .activity-feed-quote {
   margin: var(--s2) 0 0;
   padding-left: var(--s2);
-  border-left: 3px solid var(--line, #eae9f3);
+  border-left: 3px solid var(--line);
   font: var(--t-meta);
   color: var(--ink2, inherit);
   overflow-wrap: anywhere;

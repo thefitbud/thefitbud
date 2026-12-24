@@ -222,7 +222,7 @@
 
 .builder .builder-tabs.ui-seg .builder-tab.is-on {
   background: var(--card);
-  color: var(--ink);
+  color: var(--brand);
   box-shadow: 0 1px 2px rgba(var(--sh), 0.1), 0 0 0 0.5px rgba(var(--sh), 0.08);
 }
 
@@ -1573,7 +1573,7 @@
   margin-bottom: 12px;
   border: 1px solid var(--border, var(--line));
   border-radius: 12px;
-  background: var(--lavender, #edeaff);
+  background: var(--lavender);
 }
 
 .builder-swap-title {
@@ -1600,7 +1600,7 @@
   min-height: 44px;
   padding: 6px 10px;
   border-radius: 10px;
-  background: var(--white, #fff);
+  background: var(--white);
   cursor: pointer;
 }
 

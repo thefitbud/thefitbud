@@ -15,13 +15,12 @@ import {
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Wallet,
-  ChevronRight,
+  ArrowUpRight,
   CircleCheck,
   ClipboardCheck,
   Info,
   MessageCircle,
   OctagonAlert,
-  Sun,
 } from "lucide-react";
 import {
   formatCivilDate,
@@ -52,6 +51,7 @@ import {
   useRowShortcutGuard,
 } from "../hooks/useRowShortcutGuard";
 import { useHomeSections } from "./home/useHomeSections";
+import { clientToneClass } from "../lib/avatar";
 
 const ATTENTION_CAP = 8;
 const SECTION_CAP = 5;
@@ -130,8 +130,7 @@ function initials(name: string): string {
 }
 
 function avatarClass(name: string): string {
-  const n = name.charCodeAt(0) + (name.charCodeAt(1) || 0);
-  return `home-av c${(n % 8) + 1}`;
+  return `home-av ${clientToneClass(name)}`;
 }
 
 function askItemLabel(ask: CoachAsk): string {
@@ -185,16 +184,14 @@ function CountCard({
   count,
   href,
   pending,
-  iconBg,
-  iconColor,
+  tone,
   icon,
 }: {
   label: string;
   count: number;
   href: string;
   pending: boolean;
-  iconBg: string;
-  iconColor: string;
+  tone: "crit" | "brand" | "warn" | "done";
   icon: ReactNode;
 }) {
   const zero = !pending && count <= 0;
@@ -202,22 +199,18 @@ function CountCard({
   const body = (
     <>
       <span
-        className="home-tile-icon"
-        style={{
-          background: quiet ? "#F3F4F6" : iconBg,
-          color: quiet ? "#858B96" : iconColor,
-        }}
+        className={`ui-tile ${quiet ? "is-neutral" : `is-${tone}`}`}
       >
         {icon}
       </span>
       <span className="home-tile-copy">
-        <span className="home-tile-lbl">{label}</span>
         <span className="home-tile-num">{pending ? "—" : String(count)}</span>
+        <span className="home-tile-lbl">{label}</span>
       </span>
       {zero ? (
         <span className="home-tile-zero">Nothing new</span>
       ) : pending ? null : (
-        <ChevronRight
+        <ArrowUpRight
           className="home-tile-arrow"
           size={18}
           strokeWidth={1.75}
@@ -326,7 +319,6 @@ export function HomePage() {
     Intl.DateTimeFormat().resolvedOptions().timeZone ??
     "UTC";
   const todayLocal = formatLocalDate(new Date(), timeZone);
-  const todayLabel = formatCivilDate(todayLocal);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const drawerExceptionId = params.get("exception");
@@ -1006,10 +998,6 @@ export function HomePage() {
     >
       <header className="home-hdr">
         <div>
-          <div className="home-eyebrow">
-            <Sun size={14} strokeWidth={1.75} aria-hidden />
-            {todayLabel}
-          </div>
           <h1 className="home-title" ref={homeTitleRef} tabIndex={-1}>
             Today
           </h1>
@@ -1021,8 +1009,7 @@ export function HomePage() {
             count={attentionCount}
             href="/home/attention"
             pending={sectionLoading.attention || Boolean(error) || Boolean(sectionErrors.attention)}
-            iconBg="#FEF2F2"
-            iconColor="#B91C1C"
+            tone="crit"
             icon={<OctagonAlert size={20} strokeWidth={1.75} aria-hidden />}
           />
           <CountCard
@@ -1030,8 +1017,7 @@ export function HomePage() {
             count={checkinCount}
             href="/checkins?tab=to-review"
             pending={sectionLoading.checkins || Boolean(error) || Boolean(sectionErrors.checkins)}
-            iconBg="#EDEAFF"
-            iconColor="#4527C6"
+            tone="brand"
             icon={<ClipboardCheck size={20} strokeWidth={1.75} aria-hidden />}
           />
           <CountCard
@@ -1039,8 +1025,7 @@ export function HomePage() {
             count={renewalCount}
             href="/home/renewals"
             pending={sectionLoading.renewals || Boolean(error) || Boolean(sectionErrors.renewals)}
-            iconBg="#FFFBEB"
-            iconColor="#B45309"
+            tone="warn"
             icon={<Wallet size={20} strokeWidth={1.75} aria-hidden />}
           />
           <CountCard
@@ -1048,8 +1033,7 @@ export function HomePage() {
             count={coachAsks.length}
             href="/home/asks"
             pending={sectionLoading.asks || Boolean(error) || Boolean(sectionErrors.asks)}
-            iconBg="#F3F4F6"
-            iconColor="#3F4654"
+            tone="done"
             icon={<MessageCircle size={20} strokeWidth={1.75} aria-hidden />}
           />
         </div>

@@ -44,7 +44,7 @@
   align-items: center;
   justify-content: center;
   color: var(--ink-700, var(--ink));
-  background: var(--card, #fff);
+  background: var(--card);
   cursor: pointer;
 }
 
@@ -68,7 +68,7 @@
   padding: 0 0.75rem;
   border-radius: 8px;
   border: 0;
-  background: var(--sel-bg, var(--lavender-50, #f7f5ff));
+  background: var(--sel-bg, var(--lavender-50));
   color: var(--brand);
   font-size: 0.8125rem;
   font-weight: 600;
@@ -146,7 +146,7 @@
   align-items: center;
   justify-content: center;
   color: var(--ink-700, var(--ink));
-  background: var(--card, #fff);
+  background: var(--card);
   cursor: pointer;
 }
 
@@ -230,15 +230,15 @@
 }
 
 .ov-bar i.is-protein {
-  background: var(--ink);
+  background: var(--protein);
 }
 
 .ov-bar i.is-carbs {
-  background: var(--brand-indigo);
+  background: var(--carbs);
 }
 
 .ov-bar i.is-fat {
-  background: var(--info);
+  background: var(--fat);
 }
 
 .ov-macros {
@@ -280,8 +280,8 @@
 .overview-side .ov-weight-h h3 {
   margin: 0;
   font: var(--t-h2);
-  color: var(--ink);
-  letter-spacing: 0;
+  color: var(--head);
+  letter-spacing: var(--track-h2);
 }
 
 .ov-range {
@@ -305,7 +305,7 @@
 
 .ov-range-btn[aria-pressed="true"] {
   background: var(--white);
-  color: var(--ink);
+  color: var(--brand);
   box-shadow: var(--e1);
 }
 
@@ -378,13 +378,13 @@
 }
 
 .ov-chart-area {
-  fill: var(--fill);
-  opacity: 0.7;
+  fill: var(--brand-tint);
+  opacity: 0.6;
 }
 
 .ov-chart-line {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--brand);
   stroke-width: 2;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -397,7 +397,7 @@
   margin: -5px 0 0 -5px;
   border-radius: var(--r-full);
   background: var(--white);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--brand);
 }
 
 .ov-chart-x {
@@ -532,7 +532,7 @@
   margin: 0.25rem 0 0.375rem;
   font-size: 0.875rem;
   line-height: 1.5;
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
   white-space: pre-line;
 }
 

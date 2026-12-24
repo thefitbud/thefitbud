@@ -500,10 +500,9 @@ a.checkin-review-step:focus-visible {
 
 /* Outcome segment: equal columns that wrap instead of touching the border. */
 .checkin-review-card .ui-seg button {
-  white-space: normal;
-  text-align: center;
-  line-height: 16px;
-  padding: 4px 8px;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding: 4px 6px;
   height: auto;
   min-height: 36px;
   font-size: 13px;

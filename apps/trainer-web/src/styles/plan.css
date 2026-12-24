@@ -28,7 +28,7 @@
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.15;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .plan-config-page .lede {
@@ -72,7 +72,7 @@
 
 .plan-card h2,
 .plan-config-page h1 {
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .plan-card h2 {
@@ -92,7 +92,7 @@
   font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .plan-meta {
@@ -165,7 +165,7 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  background: #fbfbfe;
+  background: var(--row-hover);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
@@ -201,7 +201,7 @@
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .plan-day-copy p {
@@ -227,7 +227,7 @@
 
 .plan-note {
   padding: 0.75rem 1rem;
-  background: #fbfbfe;
+  background: var(--row-hover);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
@@ -259,7 +259,7 @@
   padding: 0.75rem 0.875rem;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fbfbfe;
+  background: var(--row-hover);
   text-align: left;
   cursor: pointer;
   font: inherit;
@@ -267,12 +267,12 @@
 
 .plan-split-day.is-selected {
   background: var(--pale-lavender);
-  border-color: #c9c0f5;
+  border-color: var(--brand-line);
   box-shadow: inset 3px 0 0 var(--brand);
 }
 
 .plan-split-label {
-  color: var(--deep-navy);
+  color: var(--ink);
   font-size: 0.875rem;
   font-weight: 700;
 }
@@ -331,7 +331,7 @@
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
-  color: var(--deep-navy);
+  color: var(--ink);
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.035em;
@@ -353,7 +353,7 @@
   flex-direction: column;
   gap: 0.75rem;
   padding: 1rem;
-  background: #fbfbfe;
+  background: var(--row-hover);
   border: 1px solid var(--line);
   border-radius: 16px;
 }
@@ -374,7 +374,7 @@
   min-height: 2.5rem;
   border: 0;
   background: transparent;
-  color: var(--deep-navy);
+  color: var(--ink);
   font-size: 1.0625rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -397,17 +397,16 @@
 
 .plan-sets-table th {
   padding: 0.5rem 0.5rem 0.375rem;
-  color: var(--ink3);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
   text-align: left;
+  font: var(--t-cap);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  color: var(--ink3);
 }
 
 .plan-sets-table td {
   padding: 0.375rem 0.5rem;
-  color: var(--deep-navy);
+  color: var(--ink);
   font-weight: 600;
   vertical-align: middle;
 }
@@ -446,7 +445,7 @@
   margin: 0;
   padding: 0.75rem 0.875rem;
   border-radius: 10px;
-  background: #fff8ee;
+  background: var(--warn-tint);
   color: var(--dark-grey);
   font-size: 0.875rem;
 }
@@ -468,7 +467,7 @@
 .plan-card .empty-state h3 {
   margin: 0;
   font-size: 1rem;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .plan-config-form {
@@ -495,7 +494,7 @@
   font-size: 1.0625rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .plan-config-page .checkbox-field {
@@ -598,7 +597,7 @@
 
 .plan-comp-name {
   margin: 0;
-  color: var(--deep-navy);
+  color: var(--ink);
   font-weight: 700;
 }
 
@@ -609,7 +608,7 @@
 
 .plan-comp-readonly h4 {
   margin: 0 0 0.35rem;
-  color: var(--deep-navy);
+  color: var(--ink);
   font-size: 0.9375rem;
 }
 
@@ -644,8 +643,8 @@
 .plan-consistency {
   margin: 1rem 0;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border, #c9c3b8);
-  background: var(--color-surface-muted, #f6f3ee);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
 }
 
 .plan-consistency ul {
@@ -713,7 +712,7 @@
   font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.35;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .intake-empty {
@@ -737,7 +736,7 @@
 .intake-worth-noting {
   padding: 1.25rem;
   background: var(--warn-tint);
-  border: 1px solid #f6e7c3;
+  border: 1px solid var(--warn-line);
   border-radius: 16px;
 }
 
@@ -760,7 +759,7 @@
   margin: 0 0 0.75rem;
   font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .intake-answer-list {
@@ -805,7 +804,7 @@
   color: var(--coach-ink);
   font-size: 0.8125rem;
   font-weight: 500;
-  border: 1px solid #ddd6ff;
+  border: 1px solid var(--brand-tint2);
 }
 
 .intake-answer-body .intake-answer-text {
@@ -876,7 +875,7 @@
 }
 
 .configure-accordion.has-error {
-  border-color: #f3b4b4;
+  border-color: var(--crit-line);
 }
 
 .configure-accordion > summary {
@@ -895,7 +894,7 @@
 .configure-accordion-title {
   font-size: 0.9375rem;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .configure-accordion-summary {
@@ -974,7 +973,7 @@
   padding: 0.75rem 1rem;
   border-radius: 12px;
   background: var(--warn-tint);
-  border: 1px solid #f6e7c3;
+  border: 1px solid var(--warn-line);
   color: var(--warn-ink);
   font-size: 0.875rem;
 }
@@ -1068,7 +1067,7 @@
 
 .radio-card-title {
   font-weight: 700;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .radio-card-detail {
@@ -1083,7 +1082,7 @@
   justify-content: space-between;
   gap: 0.75rem 1rem;
   padding: 0.875rem 1rem;
-  border: 1px solid #fcd34d;
+  border: 1px solid var(--warn-line);
   border-radius: 12px;
   background: var(--semantic-attention-fill, var(--warn-tint));
   color: var(--semantic-attention-text, var(--warn-ink));
@@ -1142,7 +1141,7 @@
   gap: 2px;
   padding: 3px;
   border-radius: 12px;
-  background: #eceef5;
+  background: var(--fill);
 }
 
 .pp-segment-item {
@@ -1159,13 +1158,13 @@
 }
 
 .pp-segment-item:hover {
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .pp-segment-item.is-on {
   background: var(--white);
-  color: var(--deep-navy);
-  box-shadow: 0 1px 2px rgb(26 18 72 / 8%);
+  color: var(--ink);
+  box-shadow: var(--e1);
 }
 
 .pp-segment-item:focus-visible {
@@ -1208,7 +1207,7 @@
   padding: 1.125rem 1.25rem 1rem;
   border-bottom: 1px solid var(--border, var(--line));
   border-radius: 16px 16px 0 0;
-  background: #fbfbfe;
+  background: var(--row-hover);
 }
 
 .pp-head-copy {
@@ -1239,7 +1238,7 @@
   gap: 0.25rem;
   min-height: 1.5rem;
   padding: 0.125rem 0.625rem;
-  border: 1px solid #bfe8d4;
+  border: 1px solid var(--done-line);
   border-radius: 999px;
   background: var(--done-tint);
   color: var(--done);
@@ -1265,7 +1264,7 @@
   gap: 0.375rem;
   min-height: 1.75rem;
   padding: 0.25rem 0.75rem;
-  border: 1px solid #d9d3fb;
+  border: 1px solid var(--brand-tint2);
   border-radius: 999px;
   background: var(--pale-lavender, var(--coach-tint));
   color: var(--brand);
@@ -1313,9 +1312,14 @@
   justify-content: center;
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 10px;
-  background: var(--pale-lavender, var(--coach-tint));
+  border-radius: 12px;
+  background: var(--brand-tint);
   color: var(--brand);
+}
+
+.pp-part-nutrition .pp-part-icon {
+  background: var(--meal-tint);
+  color: var(--meal);
 }
 
 .pp-part-copy {
@@ -1333,7 +1337,7 @@
 
 .pp-part-title {
   margin: 0;
-  color: var(--deep-navy);
+  color: var(--ink);
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.35;
@@ -1398,11 +1402,12 @@
 }
 
 .pp-cell.is-rest {
-  background: #f3f4f8;
+  background: var(--fill);
 }
 
 .pp-cell.is-today {
-  border: 2px solid var(--coral-strong);
+  border: 2px solid var(--brand);
+  background: var(--brand-tint);
   padding: calc(0.5rem - 1px) calc(0.625rem - 1px);
 }
 
@@ -1422,9 +1427,14 @@
   text-transform: none;
 }
 
+.pp-cell.is-today .week-strip-name {
+  color: var(--coral-ink);
+  font-weight: 600;
+}
+
 .pp-cell .week-strip-session,
 .pp-cell-value {
-  color: var(--deep-navy);
+  color: var(--ink);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.3;
@@ -1432,7 +1442,7 @@
 }
 
 .pp-cell .week-strip-session.is-rest {
-  color: var(--deep-navy);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -1591,7 +1601,7 @@
 .plan-versions-toggle h2 {
   margin: 0;
   font-size: 1rem;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 /* Versions card. */
@@ -1638,7 +1648,7 @@
   border: 1px solid var(--border, var(--line));
   border-radius: 12px;
   background-color: var(--white);
-  color: var(--deep-navy);
+  color: var(--ink);
   font: inherit;
   font-size: 0.875rem;
 }
@@ -1679,10 +1689,11 @@
 .versions-table thead th {
   padding-block: 0.625rem;
   border-top: 1px solid var(--border, var(--line));
-  background: #f7f8fb;
-  color: var(--ink-500, var(--ink3));
-  font-size: 0.75rem;
-  font-weight: 500;
+  font: var(--t-cap);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  background: var(--row-hover);
 }
 
 .versions-table tbody tr:last-child > * {
@@ -1690,12 +1701,12 @@
 }
 
 .versions-table tbody th.pp-version-plan {
-  color: var(--deep-navy);
+  color: var(--ink);
   font-weight: 600;
 }
 
 .versions-table td {
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .versions-table .tabular {
@@ -1709,14 +1720,14 @@
 }
 
 .versions-table .status-pill.status-scheduled {
-  border-color: #d9d3fb;
+  border-color: var(--brand-tint2);
   background: var(--pale-lavender, var(--coach-tint));
   color: var(--brand);
 }
 
 .versions-table .status-pill.status-effective,
 .versions-table .status-pill.status-published {
-  border-color: #bfe8d4;
+  border-color: var(--done-line);
   background: var(--done-tint);
   color: var(--done);
 }
@@ -1724,7 +1735,7 @@
 .versions-table .status-pill.status-draft,
 .versions-table .status-pill.status-superseded {
   border-color: var(--border, var(--line));
-  background: #f3f4f8;
+  background: var(--fill);
   color: var(--ink-500, var(--ink3));
 }
 
@@ -1780,7 +1791,7 @@
 .assign-head h2 {
   margin: 0;
   font-size: 1.25rem;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .assign-tz {
@@ -1820,7 +1831,7 @@
   padding: 0;
   margin-bottom: 0.375rem;
   font-weight: 700;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .window-custom {
@@ -1871,7 +1882,7 @@
 
 .assign-grid-date {
   font-weight: 600;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .assign-chip {
@@ -1906,7 +1917,7 @@
 
 .diet-preview {
   background: var(--pale-lavender, var(--coach-tint));
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .publish-issues {
@@ -2108,7 +2119,7 @@
 }
 
 .builder-banner.is-attention {
-  border-color: #fcd34d;
+  border-color: var(--warn-line);
   background: var(--semantic-attention-fill, var(--warn-tint));
   color: var(--semantic-attention-text, var(--warn-ink));
 }
@@ -2153,7 +2164,7 @@
 .builder-pane-title {
   margin: 0 0 0.5rem;
   font-size: 0.9375rem;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .builder-pane-subtitle {
@@ -2267,7 +2278,7 @@
 
 .day-session-name {
   font-weight: 700;
-  color: var(--deep-navy);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
@@ -2352,7 +2363,7 @@
 
 .session-empty h3 {
   margin: 0 0 0.25rem;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .exercise-list,
@@ -2371,7 +2382,7 @@
   padding: 0.875rem;
   border: 1px solid var(--border, var(--line));
   border-radius: 12px;
-  background: var(--surface, #fafbff);
+  background: var(--surface);
 }
 
 .exercise-head {
@@ -2428,10 +2439,10 @@
 .set-table th {
   padding: 0.25rem 0.25rem;
   text-align: left;
-  font-size: 0.625rem;
+  font: var(--t-cap);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--dark-grey, var(--ink3));
+  color: var(--ink3);
 }
 
 .set-table td {
@@ -2523,7 +2534,7 @@
   padding: 0.875rem;
   border: 1px solid var(--border, var(--line));
   border-radius: 12px;
-  background: var(--surface, #fafbff);
+  background: var(--surface);
 }
 
 .meal-card.is-selected {
@@ -2645,7 +2656,7 @@
 
 .meal-totals-label {
   font-weight: 700;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .meal-totals-main {
@@ -2800,7 +2811,7 @@
 .phone-title {
   margin: 0;
   font-weight: 700;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .phone-card {
@@ -2917,7 +2928,7 @@
 
 .library-drawer .lib-row-copy .templates-name {
   font-weight: 700;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .library-drawer .lib-row select {

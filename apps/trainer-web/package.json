@@ -24,6 +24,8 @@
     "@fitbud/contracts": "workspace:*",
     "@fitbud/core": "workspace:*",
     "@fitbud/tokens": "workspace:*",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/noto-sans-devanagari": "^5.3.2",
     "lucide-react": "^1.59.0",
     "qrcode": "^1.5.4",
     "react": "^19.1.0",

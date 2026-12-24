@@ -17,7 +17,7 @@
 }
 
 .templates-hub-header .page-header { display: block; margin: 0; flex: 1 1 16rem; }
-.templates-hub-header h1 { margin: 0; font: var(--t-title); color: var(--ink); letter-spacing: normal; }
+.templates-hub-header h1 { margin: 0; font: var(--t-title); color: var(--head); letter-spacing: var(--track-title); }
 .templates-hub-header .lede { margin: 4px 0 0; max-width: 36rem; color: var(--ink3); font: var(--t-body); }
 
 .templates-hub-new { position: relative; flex: none; }
@@ -169,18 +169,6 @@
 .templates-hub-table .col-edited { width: 1%; white-space: nowrap; }
 
 .templates-hub-row-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
-
-.templates-hub-type-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-ctl);
-  background: var(--fill);
-  color: var(--ink2);
-  border: 1px solid var(--line);
-}
 
 .templates-hub-row-copy { min-width: 0; }
 .templates-hub-row-title {

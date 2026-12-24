@@ -37,6 +37,7 @@ import {
   isClientWorkspaceTabActive,
 } from "./workspaceTabs";
 import "./workspace-header.css";
+import { clientToneClass } from "../../lib/avatar";
 
 const WEEK_MS = 7 * 86_400_000;
 
@@ -358,7 +359,10 @@ export function WorkspaceHeader({
           <span aria-current="page">{header.traineeDisplayName}</span>
         </nav>
         <div className="wsh-r1">
-          <span className="avatar workspace-avatar lg wsh-avatar" aria-hidden="true">
+          <span
+            className={`avatar workspace-avatar lg wsh-avatar ${clientToneClass(header.traineeDisplayName)}`}
+            aria-hidden="true"
+          >
             {initials}
           </span>
           <div className="wsh-id">

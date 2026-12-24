@@ -4,6 +4,7 @@ import { formatCivilDate, formatPersonName } from "@fitbud/core";
 import { Button } from "./Button";
 import { StatusChip } from "./StatusChip";
 import { clientTaskAction, directoryWorkspaceHref } from "../lib/clients";
+import { clientToneClass } from "../lib/avatar";
 
 function initials(name: string): string {
   const words = name
@@ -17,14 +18,6 @@ function initials(name: string): string {
     return `${first.charAt(0)}${second.charAt(0)}`.toUpperCase() || "CL";
   }
   return ((words[0] ?? "").slice(0, 2) || "CL").toUpperCase();
-}
-
-function avatarTone(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i += 1) {
-    hash = (hash + name.charCodeAt(i) * (i + 1)) % 8;
-  }
-  return `av-c${(hash % 8) + 1}`;
 }
 
 /** Relative-ish next check-in from a civil date (en-IN). */
@@ -105,11 +98,13 @@ export function ClientRow({
     ? nextCheckinLabel(item.nextCheckin.localDate)
     : null;
 
-  // TWF-1 item 4 (D-TWF1-4): one next-step action per row, the shared primary
-  // Button at one fixed width so every row's button shares x and width.
+  // One next-step action per row at one fixed width (D-TWF1-4). A task that waits
+  // for the trainer is tinted; plain "Open" is outlined, so a page of rows no
+  // longer shows a wall of primary buttons (D-WEB-7).
+  const isTask = action.label !== "Open";
   const primaryAction = actionHref ? (
     <Button
-      variant="primary"
+      variant={isTask ? "tinted" : "secondary"}
       className="btn-sm client-row-cta"
       onClick={(e) => {
         e.stopPropagation();
@@ -139,7 +134,7 @@ export function ClientRow({
         }}
       >
         <div className="roster-person">
-          <span className={`av ${avatarTone(name)}`} aria-hidden="true">
+          <span className={`av ${clientToneClass(name)}`} aria-hidden="true">
             {initials(name)}
           </span>
           <div>
@@ -193,7 +188,7 @@ export function ClientRow({
     >
       <td className="col-client">
         <div className="roster-person">
-          <span className={`av ${avatarTone(name)}`} aria-hidden="true">
+          <span className={`av ${clientToneClass(name)}`} aria-hidden="true">
             {initials(name)}
           </span>
           <div className="roster-person-copy">

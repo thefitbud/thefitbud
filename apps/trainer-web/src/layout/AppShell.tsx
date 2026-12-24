@@ -17,6 +17,7 @@ import {
 } from "react";
 import {
   Bell,
+  CalendarDays,
   ChevronRight,
   ChevronsUpDown,
   ClipboardCheck,
@@ -34,6 +35,7 @@ import {
   Users,
 } from "lucide-react";
 import {
+  formatCivilDate,
   formatLocalDate,
   formatPersonName,
   labelFor,
@@ -41,6 +43,7 @@ import {
 import { bellRowCopy, logEditBellItems } from "./bellItems";
 import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
+import { clientToneClass } from "../lib/avatar";
 import { useConfig } from "../lib/config";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
@@ -166,16 +169,8 @@ function ownershipLabel(ownership: "global" | "trainer"): string {
   return ownership === "global" ? "FitBud base" : "Mine";
 }
 
-function avatarTone(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i += 1) {
-    hash = (hash + name.charCodeAt(i) * (i + 1)) % 8;
-  }
-  return `shell-palette-av-c${(hash % 8) + 1}`;
-}
-
 const PAGE_TITLES: Array<{ match: (path: string) => boolean; title: string }> = [
-  { match: (p) => p === "/", title: "Home" },
+  { match: (p) => p === "/" || p.startsWith("/home/"), title: "Home" },
   { match: (p) => p.startsWith("/clients/add"), title: "Add client" },
   { match: (p) => p.startsWith("/clients/"), title: "Clients" },
   { match: (p) => p.startsWith("/clients"), title: "Clients" },
@@ -186,10 +181,7 @@ const PAGE_TITLES: Array<{ match: (path: string) => boolean; title: string }> = 
   { match: (p) => p.startsWith("/invitations"), title: "Invitation" },
 ];
 
-function pageTitleFor(pathname: string, clientTitle: string | null): string {
-  if (pathname.startsWith("/clients/") && !pathname.startsWith("/clients/add")) {
-    return clientTitle?.trim() || "Clients";
-  }
+function pageTitleFor(pathname: string): string {
   return PAGE_TITLES.find((row) => row.match(pathname))?.title ?? "FitBud";
 }
 
@@ -224,7 +216,20 @@ export function AppShell({ children }: { children: ReactNode }) {
     getShellClientTitle,
     getShellClientTitle,
   );
-  const pageTitle = pageTitleFor(location.pathname, clientTitle);
+  const pageTitle = pageTitleFor(location.pathname);
+
+  // Browser tab: the client's name first, so several open clients can be told apart.
+  // An exercise's own page names its tab itself (Z14-52).
+  const onExercisePage = /^\/library\/exercises\/[^/]+$/.test(location.pathname);
+  useEffect(() => {
+    if (onExercisePage) return;
+    document.title =
+      clientTitle && location.pathname.startsWith("/clients/")
+        ? `${clientTitle} · FitBud`
+        : pageTitle === "FitBud"
+          ? pageTitle
+          : `${pageTitle} · FitBud`;
+  }, [clientTitle, location.pathname, onExercisePage, pageTitle]);
 
   const [attentionCount, setAttentionCount] = useState<number | null>(null);
   const [checkinBadge, setCheckinBadge] = useState<number | null>(null);
@@ -624,14 +629,23 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
     return (
       <>
-        {item("/", "Home", <Home size={20} strokeWidth={1.75} aria-hidden />, location.pathname === "/", "nav-home", attentionCount)}
+        {withTestId ? <p className="shell-nav-group">Workspace</p> : null}
+        {item("/", "Home", <Home size={20} strokeWidth={1.75} aria-hidden />, location.pathname === "/" || location.pathname.startsWith("/home/"), "nav-home", attentionCount)}
         {item("/clients", "Clients", <Users size={20} strokeWidth={1.75} aria-hidden />, location.pathname.startsWith("/clients"), "nav-clients")}
         {item("/checkins", "Check-ins", <ClipboardCheck size={20} strokeWidth={1.75} aria-hidden />, location.pathname.startsWith("/checkins"), "nav-checkins", checkinBadge)}
+        {withTestId ? <p className="shell-nav-group">Planning</p> : null}
         {item("/templates", "Templates", <LayoutGrid size={20} strokeWidth={1.75} aria-hidden />, onTemplates, "nav-templates")}
         {item("/templates/libraries/exercises", "Library", <Library size={20} strokeWidth={1.75} aria-hidden />, onLibrary, "nav-library")}
       </>
     );
   }
+
+  const today = formatCivilDate(
+    formatLocalDate(
+      new Date(),
+      me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC",
+    ),
+  );
 
   const crumb = location.pathname.startsWith("/clients/add") ? (
       <>
@@ -677,7 +691,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <aside className="shell-side" aria-label="Primary" id="shell-side-nav">
         <div className="shell-brand">
-          <LogoLockup />
+          <LogoLockup onNavy />
         </div>
         <nav className="shell-nav" aria-label="Primary">
           {primaryLinks(true)}
@@ -809,6 +823,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span>Search clients</span>
             </button>
           )}
+          <span className="shell-today" data-testid="shell-today">
+            <CalendarDays size={16} strokeWidth={1.75} aria-hidden />
+            {today}
+          </span>
           <div className="shell-bell-wrap">
             <button
               type="button"
@@ -906,7 +924,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                             onClick={() => openPaletteHit(hit)}
                           >
                             <span
-                              className={`shell-palette-av ${avatarTone(hit.name)}`}
+                              className={`shell-palette-av ${clientToneClass(hit.name)}`}
                               aria-hidden
                             >
                               {initials(hit.name)}

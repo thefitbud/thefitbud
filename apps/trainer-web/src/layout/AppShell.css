@@ -52,7 +52,7 @@
   display: none;
   position: fixed;
   inset: 0;
-  background: rgb(26 18 72 / 36%);
+  background: var(--scrim);
   z-index: 35;
   border: 0;
   padding: 0;
@@ -270,7 +270,7 @@
   cursor: pointer;
   font: inherit;
   text-align: left;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .shell-palette-row:hover,
@@ -296,38 +296,6 @@
   color: var(--ink-700, var(--ink2));
 }
 
-.shell-palette-av-c1 {
-  background: var(--coach-tint, #ebe7ff);
-  color: var(--coach-ink, #4527c6);
-}
-.shell-palette-av-c2 {
-  background: var(--av6-bg, #e0f2f1);
-  color: var(--av6-fg, #0f5f5a);
-}
-.shell-palette-av-c3 {
-  background: var(--coral-tint, #ffe8e2);
-  color: var(--coral-ink, #b42318);
-}
-.shell-palette-av-c4 {
-  background: var(--av3-bg, #fff3d6);
-  color: var(--av3-fg, #8a4b06);
-}
-.shell-palette-av-c5 {
-  background: var(--av4-bg, #e3eefd);
-  color: var(--av4-fg, #1e4b9e);
-}
-.shell-palette-av-c6 {
-  background: var(--av2-bg, #eaf5e4);
-  color: var(--av2-fg, #2f6b1e);
-}
-.shell-palette-av-c7 {
-  background: var(--av5-bg, #f1e8fa);
-  color: var(--av5-fg, #6b2a93);
-}
-.shell-palette-av-c8 {
-  background: var(--fill, #f3f4f6);
-  color: var(--ink2, #4b5563);
-}
 
 .shell-palette-row-text {
   flex: 1 1 auto;

@@ -5,8 +5,8 @@
 
 .welcome-shell {
   min-height: 100vh;
-  background: var(--bg, #f4f3f8);
-  color: var(--ink, var(--deep-navy));
+  background: var(--bg);
+  color: var(--ink, var(--ink));
   display: flex;
   flex-direction: column;
 }
@@ -42,14 +42,14 @@
   gap: 10px;
   font-weight: 700;
   font-size: 1.125rem;
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink, var(--ink));
   letter-spacing: -0.01em;
 }
 
 .welcome-draft-note {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink-500, var(--ink3));
   text-align: right;
 }
 
@@ -95,8 +95,8 @@
   flex: none;
   font-size: 0.8125rem;
   font-weight: 700;
-  background: var(--line, var(--border, #e4e2ec));
-  color: var(--ink-500, var(--ink3, #6b6880));
+  background: var(--line, var(--border));
+  color: var(--ink-500, var(--ink3));
 }
 
 .welcome-stepper-item.is-active .welcome-stepper-num,
@@ -108,20 +108,20 @@
 .welcome-stepper-title {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink-500, var(--ink3));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .welcome-stepper-item.is-active .welcome-stepper-title {
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink, var(--ink));
 }
 
 .welcome-stepper-rail {
   height: 4px;
   border-radius: 999px;
-  background: var(--line, var(--border, #e4e2ec));
+  background: var(--line, var(--border));
 }
 
 .welcome-stepper-item.is-active .welcome-stepper-rail,
@@ -130,18 +130,18 @@
 }
 
 .welcome-card {
-  background: var(--white, #fff);
-  border: 1px solid var(--line, var(--border, #e4e2ec));
+  background: var(--white);
+  border: 1px solid var(--line, var(--border));
   border-radius: 16px;
   padding: 28px 32px 32px;
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
 }
 
 .welcome-kicker {
   margin: 0 0 8px;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink-500, var(--ink3));
 }
 
 .welcome-card h1 {
@@ -149,13 +149,13 @@
   font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink, var(--ink));
 }
 
 .welcome-lede {
   margin: 0 0 24px;
   font-size: 0.9375rem;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink-500, var(--ink3));
 }
 
 .welcome-stack {
@@ -166,14 +166,14 @@
 
 .welcome-shell .field > span:first-child {
   font-weight: 600;
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink, var(--ink));
 }
 
 .welcome-field-hint {
   display: block;
   margin-top: 6px;
   font-size: 0.8125rem;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink-500, var(--ink3));
   line-height: 1.35;
 }
 
@@ -220,14 +220,14 @@
 }
 
 .welcome-template-card {
-  border: 1px solid var(--line, var(--border, #e4e2ec));
+  border: 1px solid var(--line, var(--border));
   border-radius: 14px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-height: 148px;
-  background: var(--white, #fff);
+  background: var(--white);
 }
 
 .welcome-template-icon {
@@ -245,13 +245,13 @@
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 700;
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink, var(--ink));
 }
 
 .welcome-template-meta {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink-500, var(--ink3));
   line-height: 1.4;
   flex: 1;
 }
@@ -264,8 +264,8 @@
   margin-top: auto;
   padding: 4px 10px;
   border-radius: 999px;
-  background: var(--bg, #f4f3f8);
-  color: var(--ink-500, var(--ink3, #6b6880));
+  background: var(--bg);
+  color: var(--ink-500, var(--ink3));
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -308,13 +308,13 @@
   font-size: 2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink, var(--ink));
 }
 
 .welcome-done p {
   margin: 0;
   font-size: 1rem;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink-500, var(--ink3));
   max-width: 28rem;
 }
 

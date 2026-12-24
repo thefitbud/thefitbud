@@ -1,5 +1,6 @@
 import type { TemplateUsedBy } from "@fitbud/contracts";
-import { avatarTone, clientInitials, type ApplyClient } from "./shared";
+import { clientInitials, type ApplyClient } from "./shared";
+import { clientToneClass } from "../../lib/avatar";
 
 /**
  * "Used by" cell (W-168). Up to three avatars plus a count, from the list
@@ -43,7 +44,7 @@ export function UsedByCell({
           return (
             <span
               key={id}
-              className={`ui-av is-sm ui-av${avatarTone(id)}`}
+              className={`ui-av is-sm ${clientToneClass(name)}`}
               data-testid="used-by-avatar"
             >
               {name ? clientInitials(name) : "·"}

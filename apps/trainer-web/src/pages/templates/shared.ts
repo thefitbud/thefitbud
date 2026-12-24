@@ -225,15 +225,6 @@ export function clientStatusLabel(status: string): string {
   return labelFor("onboarding_status", status);
 }
 
-/** Stable avatar tone 1..6 (the kit's `ui-av1`..`ui-av6`) from any string. */
-export function avatarTone(key: string): number {
-  let hash = 0;
-  for (let i = 0; i < key.length; i += 1) {
-    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-  }
-  return (hash % 6) + 1;
-}
-
 /** "Wed 21 Oct" in the trainer's timezone; the year only when not the current one. */
 export function formatEditedDate(iso: string, timeZone = "UTC"): string {
   const date = new Date(iso);

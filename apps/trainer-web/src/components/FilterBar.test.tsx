@@ -144,7 +144,7 @@ describe("Clients toolbar and table styles", () => {
     expect(row).not.toMatch(/overflow-x:\s*(auto|hidden|scroll)/);
     expect(ruleBody(css, ".filter-bar-trailing {")).toMatch(/margin-left:\s*auto/);
     expect(ruleBody(css, ".filter-bar-row > .filter-search {")).toMatch(
-      /flex:\s*0 1 280px/,
+      /flex:\s*1 1 180px;[^}]*max-width:\s*280px/,
     );
   });
 

@@ -157,12 +157,14 @@ export function ChangeRow({
   if (!shape) return null;
   const time = formatActivityTime(event.occurredAt, clientTimezone, trainerTimezone);
   const Icon = shape.icon;
+  const meal = event.meal != null || event.type === "client_edited" || event.type === "client_removed";
+  const workout = event.workout != null;
   return (
     <li className="activity-feed-row" data-testid="activity-change-row" data-change-type={event.type}>
       <time className="activity-feed-time" dateTime={event.occurredAt} title={time.title}>
         {time.label}
       </time>
-      <span className="activity-tile is-neutral" aria-hidden="true">
+      <span className={`activity-tile ${meal ? "is-meal" : workout ? "is-workout" : "is-neutral"}`} aria-hidden="true">
         <Icon size={20} strokeWidth={1.75} />
       </span>
       <div className="activity-feed-main">

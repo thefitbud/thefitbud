@@ -119,7 +119,7 @@
   border-radius: 50%;
   background: var(--brand-tint);
   color: var(--ink);
-  font: 600 13px/28px Inter, system-ui, sans-serif;
+  font: 600 13px/28px var(--font-family);
   text-align: center;
 }
 
@@ -267,8 +267,8 @@
 .exd-head h1 {
   margin: 0 0 var(--s2);
   font: var(--t-title);
-  letter-spacing: -0.015em;
-  color: var(--ink);
+  letter-spacing: var(--track-title);
+  color: var(--head);
   overflow-wrap: anywhere;
 }
 .exd-actions {

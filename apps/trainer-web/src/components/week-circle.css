@@ -10,25 +10,25 @@
   justify-content: center;
   flex-shrink: 0;
   background: #fff;
-  color: var(--ink-400, #858b96);
+  color: var(--ink-400);
 }
 
 .week-circle--done {
-  background: var(--deep-navy, #1a1248);
+  background: var(--brand);
   color: #fff;
 }
 
 .week-circle--missed {
-  border: 1.5px solid var(--semantic-critical-text, #b91c1c);
-  color: var(--semantic-critical-text, #b91c1c);
+  border: 1.5px solid var(--semantic-critical-text);
+  color: var(--semantic-critical-text);
   background: #fff;
 }
 
 /* Started, not finished — including a past day with real progress. */
 .week-circle--partial {
-  border: 1.5px solid var(--semantic-attention-text, #b45309);
+  border: 1.5px solid var(--semantic-attention-text);
   background: #fff;
-  color: var(--semantic-attention-text, #b45309);
+  color: var(--semantic-attention-text);
 }
 
 /* A true half: a centred disc with only its left half filled. */
@@ -38,20 +38,20 @@
   border-radius: 50%;
   background: linear-gradient(
     90deg,
-    var(--semantic-attention-text, #b45309) 50%,
+    var(--semantic-attention-text) 50%,
     transparent 50%
   );
 }
 
 /* Unlogged today: open ring. "To do", not the half circle. */
 .week-circle--due {
-  border: 1.5px solid var(--ink-400, #858b96);
+  border: 1.5px solid var(--ink-400);
   background: #fff;
 }
 
 /* Later day: dashed ring, empty. */
 .week-circle--future {
-  border: 1.5px dashed #cfd3e0;
+  border: 1.5px dashed var(--line2);
   background: #fff;
 }
 
@@ -65,5 +65,5 @@
   width: 0.75rem;
   height: 2px;
   border-radius: 2px;
-  background: var(--ink-200, #e6e8eb);
+  background: var(--ink-200);
 }

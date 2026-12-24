@@ -30,8 +30,8 @@
 }
 
 .assign-close:hover {
-  background: var(--hover, #f3f4f8);
-  color: var(--deep-navy, var(--ink));
+  background: var(--hover);
+  color: var(--ink);
 }
 
 .assign-close:focus-visible {
@@ -48,7 +48,7 @@
 .assign-ends-label {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .assign-ends-value {
@@ -58,7 +58,7 @@
   border: 1px solid var(--border, var(--line));
   border-radius: 12px;
   background: var(--white);
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   font-size: 0.9375rem;
   line-height: 1.4;
   display: flex;
@@ -74,7 +74,7 @@
 .plan-civil-date-label {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .plan-civil-date-control {
@@ -100,7 +100,7 @@
 
 .plan-civil-date-text {
   flex: 1;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   font-size: 0.9375rem;
 }
 
@@ -139,10 +139,10 @@
   align-items: flex-start;
   margin: 0;
   padding: 0.75rem 0.875rem;
-  border: 1px solid #f0d9a8;
+  border: 1px solid var(--warn-line);
   border-radius: 12px;
-  background: #fff8e8;
-  color: var(--deep-navy, var(--ink));
+  background: var(--warn-tint);
+  color: var(--ink);
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -194,8 +194,8 @@
 }
 
 .pp-part-segment button.is-on {
-  background: var(--hover, #f3f4f8);
-  color: var(--deep-navy, var(--ink));
+  background: var(--hover);
+  color: var(--ink);
 }
 
 .pp-part-segment button:focus-visible {
