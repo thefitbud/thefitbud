@@ -195,15 +195,17 @@ function MacroBar({
 }
 
 /**
- * The Nutrition card on Today and Diet: calories eaten in the ring, the three
+ * The Nutrition card on Today, Diet and the coach's client page: calories eaten in the ring, the three
  * macros, and what is left of the goal underneath.
  */
 export function NutritionPanel({
   rings,
+  title = "Nutrition",
   right,
   testID,
 }: {
   rings: readonly RingDatum[];
+  title?: string;
   /** Link beside the heading. */
   right?: ReactNode;
   testID?: string;
@@ -217,7 +219,7 @@ export function NutritionPanel({
   );
   return (
     <Card testID={testID} style={styles.nutrition}>
-      <SectionTitle title="Nutrition" right={right} first style={styles.nutritionHead} />
+      <SectionTitle title={title} right={right} first style={styles.nutritionHead} />
       <View style={styles.top}>
         <KcalRing datum={kcal} />
         <View style={styles.macros}>

@@ -473,6 +473,22 @@ function TrainerShellBody() {
             relationshipId: overlay.relationshipId,
           })
         }
+        onOpenSession={(executionId, displayName) =>
+          open({
+            kind: "session",
+            executionId,
+            relationshipId: overlay.relationshipId,
+            displayName,
+          })
+        }
+        onOpenAsk={(askId, displayName) =>
+          open({
+            kind: "ask",
+            askId,
+            relationshipId: overlay.relationshipId,
+            displayName,
+          })
+        }
       />
     );
   } else if (overlay?.kind === "clientDiet") {

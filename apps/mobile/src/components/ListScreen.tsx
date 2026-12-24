@@ -22,7 +22,7 @@ import { SafeArea } from "./SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
 import type { PagedFailure } from "../trainer/usePagedList";
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
-import { PAGE_PADDING } from "./Screen";
+import { PAGE_PADDING } from "./pagePadding";
 import { Text } from "./Text";
 
 /** What a parent can drive from outside (restore a position, jump to a day). */

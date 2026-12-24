@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { Button } from "../../components/Button";
 import { HeaderBack } from "../../components/HeaderBack";
-import { PAGE_PADDING } from "../../components/Screen";
+import { PAGE_PADDING } from "../../components/pagePadding";
 import { Text } from "../../components/Text";
 import { createThemedStyles } from "../../providers/ThemeProvider";
 

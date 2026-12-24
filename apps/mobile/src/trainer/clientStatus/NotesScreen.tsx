@@ -1,12 +1,10 @@
-import { useCallback } from "react";
+import { useCallback, type ReactNode } from "react";
 import { View } from "react-native";
 import { ApiClientError } from "@fitbud/api-client";
 import type { TrainerNote } from "@fitbud/contracts";
 import { formatPersonName } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { CardRow, ListScreen, PagedListFooter } from "../../components/ListScreen";
-import { HeaderBack } from "../../components/HeaderBack";
-import { Mast } from "../../components/Mast";
 import { StateHero } from "../../components/StateHero";
 import { reportError } from "../../lib/reportError";
 import { createThemedStyles } from "../../providers/ThemeProvider";
@@ -19,7 +17,10 @@ export const NOTES_PAGE_SIZE = 30;
 type Props = {
   relationshipId: string;
   displayName: string;
-  onBack: () => void;
+  /** The client's name and sections, scrolling with the notes. */
+  header: ReactNode;
+  /** Changes when a note was added, so the list starts again. */
+  refreshKey: number;
 };
 
 function isOfflineError(err: unknown): boolean {
@@ -30,9 +31,9 @@ function isOfflineError(err: unknown): boolean {
 /**
  * TM-03k: every coach note for one client, newest first, 30 per page by
  * cursor (Z14-20), with who can see each one. Read-only: adding a note is the
- * profile's action row.
+ * "+ Note" button in the client header.
  */
-export function NotesScreen({ relationshipId, displayName, onBack }: Props) {
+export function NotesScreen({ relationshipId, displayName, header, refreshKey }: Props) {
   const styles = useStyles();
   const { api } = useAuth();
   const first = formatPersonName(displayName).split(" ")[0] ?? "";
@@ -49,7 +50,7 @@ export function NotesScreen({ relationshipId, displayName, onBack }: Props) {
   );
 
   const paged = usePagedList<TrainerNote>({
-    queryKey: relationshipId,
+    queryKey: `${relationshipId}:${refreshKey}`,
     fetchPage,
     getKey: (note) => note.id,
     isOffline: isOfflineError,
@@ -57,15 +58,6 @@ export function NotesScreen({ relationshipId, displayName, onBack }: Props) {
       if (!isOfflineError(err)) reportError("client-notes.load", err);
     },
   });
-
-  const header = (
-    <Mast
-      plain
-      title="Notes"
-      subtitle={first ? `About ${first}` : undefined}
-      leading={<HeaderBack onPage onPress={onBack} label={first || undefined} />}
-    />
-  );
 
   const empty = paged.loading ? (
     <View testID="notes-loading" style={styles.skelWrap}>
@@ -81,7 +73,12 @@ export function NotesScreen({ relationshipId, displayName, onBack }: Props) {
       style={styles.state}
     />
   ) : paged.items.length === 0 ? (
-    <StateHero icon="note" title="No notes yet." style={styles.state} />
+    <StateHero
+      icon="note"
+      title="No notes yet."
+      body={first ? `Notes you write about ${first} show here.` : undefined}
+      style={styles.state}
+    />
   ) : null;
 
   return (

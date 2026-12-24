@@ -19,7 +19,7 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 import { HeaderBack } from "../../components/HeaderBack";
 import { LinkButton } from "../../components/LinkButton";
 import { OfflineBanner } from "../../components/OfflineBanner";
-import { PAGE_PADDING } from "../../components/Screen";
+import { PAGE_PADDING } from "../../components/pagePadding";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";

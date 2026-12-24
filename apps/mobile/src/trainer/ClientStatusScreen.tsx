@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
@@ -9,6 +9,7 @@ import type {
   TrainerNote,
   WeekReadModel,
   WorkoutAssignment,
+  WorkspaceActivityItem,
 } from "@fitbud/contracts";
 import {
   formatCivilDate,
@@ -20,15 +21,17 @@ import { useAuth } from "../auth/AuthProvider";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
-import { DarkCard } from "../components/DarkCard";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FactList } from "../components/FactList";
-import { Glyph, type GlyphName } from "../components/Glyph";
+import { Glyph } from "../components/Glyph";
 import { HeroButton } from "../components/HeroCard";
-import { IconButton } from "../components/IconTile";
-import { LinkButton } from "../components/LinkButton";
 import { ListRow } from "../components/ListRow";
-import { Mast, SectionTitle } from "../components/Mast";
+import { SectionTitle } from "../components/Mast";
+import {
+  formatKg,
+  latestOfType,
+  weightSeriesLast12Weeks,
+} from "../components/MeasurementTrend";
 import { OfflineNote } from "../components/OfflineNote";
 import { StateHero } from "../components/StateHero";
 import { Screen } from "../components/Screen";
@@ -43,6 +46,7 @@ import {
   weekDatesFrom,
 } from "../lib/dates";
 import { isMealLoggedForCount } from "../trainee/nutrition";
+import { scheduledAssignments } from "../trainee/scheduledAssignments";
 import { reportError } from "../lib/reportError";
 import { trainerWebUrl } from "../lib/legalLinks";
 import {
@@ -54,7 +58,6 @@ import {
   writeTrainerCache,
 } from "./cache";
 import { UpdatingLine } from "./keptTab";
-import { ClientAvatar } from "./ClientAvatar";
 import { onboardingStatusLabel } from "./clients";
 import { ClientLogWorkoutScreen } from "./clientlog/ClientLogWorkoutScreen";
 import { ClientLogMealScreen } from "./clientlog/meal/ClientLogMealScreen";
@@ -70,10 +73,19 @@ import {
   onboardingSteps,
   onboardingWaitingCopy,
 } from "./clientStatus/infoModel";
-import { kcalTileValue, weekDayCells } from "./clientStatus/model";
-import { DetailRow, LoggedRow } from "./clientStatus/DetailRow";
-import { RemindersRow } from "./clientStatus/RemindersCard";
-import { WeekCard } from "./clientStatus/WeekCard";
+import { weekDayCells } from "./clientStatus/model";
+import { CheckinsTab, checkinQuote } from "./clientStatus/CheckinsTab";
+import { ClientHeader, type ClientTab } from "./clientStatus/ClientHeader";
+import { GlanceCard } from "./clientStatus/GlanceCard";
+import {
+  CoachingCard,
+  FoodToday,
+  LeadCard,
+  RecentCard,
+} from "./clientStatus/OverviewTab";
+import { PlanTab } from "./clientStatus/PlanTab";
+import { ProgressTab } from "./clientStatus/ProgressTab";
+import { SectionLoading } from "./clientStatus/SectionState";
 import { openContextualWhatsApp } from "./whatsapp";
 import type { NudgePickItem } from "./sheets/NudgePickSheet";
 import { NudgeSheet } from "./sheets/NudgeSheet";
@@ -83,15 +95,14 @@ import {
   nudgeTargetFromException,
   type NudgeTarget,
 } from "./sheets/nudgeContent";
-import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
-import { Track } from "../components/Ticks";
+import { createThemedStyles, ThemeScope, useTheme } from "../providers/ThemeProvider";
 import { HeaderBack } from "../components/HeaderBack";
 import { HIDDEN_FROM_READERS, PushedScreen } from "../components/PushedScreen";
 import { useHardwareBack } from "../lib/useHardwareBack";
 import { ActivityFeedScreen } from "./ActivityFeedScreen";
 import { NoteSheet, type NoteSaveInput } from "./sheets/NoteSheet";
 import { NotesScreen } from "./clientStatus/NotesScreen";
-import { NoteRow } from "./clientStatus/NoteRow";
+import { noteVisibilityText } from "./clientStatus/NoteRow";
 import { limitationBlock } from "./clientStatus/infoModel";
 
 type Props = {
@@ -109,10 +120,34 @@ type Props = {
   onBack: () => void;
   onOpenException: (exceptionId: string, displayName: string) => void;
   onOpenCheckin: (checkinId: string) => void;
+  /** A finished workout in Activity opens its sets; a question opens to answer. */
+  onOpenSession?: (executionId: string, displayName: string) => void;
+  onOpenAsk?: (askId: string, displayName: string) => void;
 };
 
-/** The profile shows the latest 3; one more read says whether "See all notes" is needed. */
-const NOTES_ON_PROFILE = 3;
+/** Overview shows the newest note; the Notes section has the rest. */
+const NOTES_ON_OVERVIEW = 1;
+
+const LIVE_TABS: readonly ClientTab[] = [
+  "overview",
+  "plan",
+  "activity",
+  "progress",
+  "checkins",
+  "notes",
+];
+/** Nothing new is planned or logged once coaching ended. */
+const ENDED_TABS: readonly ClientTab[] = ["overview", "progress", "checkins", "notes"];
+
+const NOT_YET = new Set<string>(["assigned", "pending", "scheduled", "due"]);
+
+/** "Missed" or "Skipped": a workout in the list that was not done must say so. */
+function recentState(item: WorkspaceActivityItem): string | null {
+  if (item.state === "completed" || item.state === "confirmed") return null;
+  if (item.type === "workout") return labelFor("workout_assignment_status", item.state);
+  if (item.type === "meal") return labelFor("meal_assignment_status", item.state);
+  return labelFor("checkin_status", item.state);
+}
 
 type Snapshot = {
   workspace: ClientWorkspace;
@@ -148,6 +183,8 @@ export function ClientStatusScreen({
   onBack,
   onOpenException,
   onOpenCheckin,
+  onOpenSession,
+  onOpenAsk,
 }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -174,8 +211,9 @@ export function ClientStatusScreen({
   >(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
-  const [notesOpen, setNotesOpen] = useState(false);
-  const [activityOpen, setActivityOpen] = useState(false);
+  const [tab, setTab] = useState<ClientTab>("overview");
+  // Moves on when the sections' own reads should run again.
+  const [refreshKey, setRefreshKey] = useState(0);
   // The kept header fields of this client (from the clients list or an earlier
   // visit): the header and action row paint from them before the first answer.
   const [kept] = useState(() => readClientMeta(relationshipId));
@@ -243,7 +281,7 @@ export function ClientStatusScreen({
             fromDate: weekStart,
             toDate: weekEnd,
           }),
-          api.listTrainerNotes(relationshipId, { limit: NOTES_ON_PROFILE + 1 }),
+          api.listTrainerNotes(relationshipId, { limit: NOTES_ON_OVERVIEW }),
           knownState === "live"
             ? readLive()
             : Promise.resolve([null, null] as [WeekReadModel | null, ResponsivenessResponse | null]),
@@ -297,6 +335,12 @@ export function ClientStatusScreen({
   useEffect(() => {
     void load();
   }, [load]);
+
+  /** After a pull, or after something was saved: the page and its open section. */
+  function reload(): Promise<void> {
+    setRefreshKey((n) => n + 1);
+    return load();
+  }
 
   // TM-03j: the nudge is about one open item. One item goes straight to the
   // sheet; several ask first; none says so.
@@ -411,9 +455,12 @@ export function ClientStatusScreen({
       })
     : [];
 
+  // Rows a newer plan version replaced are history, not this week's work.
+  const weekWorkouts = useMemo(() => scheduledAssignments(data?.workouts ?? []), [data?.workouts]);
+  const weekMeals = useMemo(() => scheduledAssignments(data?.meals ?? []), [data?.meals]);
   const weekCells = useMemo(
-    () => weekDayCells(zone, weekDatesFrom(weekStart), data?.workouts ?? []),
-    [zone, weekStart, data?.workouts],
+    () => weekDayCells(zone, weekDatesFrom(weekStart), weekWorkouts, weekMeals),
+    [zone, weekStart, weekWorkouts, weekMeals],
   );
 
   // "Profile and safety": the limitation from intake, read once the page has data.
@@ -436,53 +483,47 @@ export function ClientStatusScreen({
     };
   }, [api, relationshipId, hasAnswer, ended, onboardingIncomplete]);
 
-  const weekWorkouts = data?.workouts ?? [];
+  const clientToday = localDateInTimezone(clientZone);
   const doneWorkouts = weekWorkouts.filter(
     (item) => item.status === "completed" || item.status === "modified",
   ).length;
-  const weekMeals = data?.meals ?? [];
-  const loggedMeals = weekMeals.filter((item) => isMealLoggedForCount(item.status)).length;
+  const todayMeals = weekMeals.filter((item) => item.localDate === clientToday);
+  const weights = weightSeriesLast12Weeks(
+    data?.workspace.overview.progress.measurements ?? [],
+    clientZone,
+  );
+  const lastWeight = latestOfType(
+    data?.workspace.overview.progress.measurements ?? [],
+    "body_weight_kg",
+  );
   const checkin =
     data?.workspace.overview.pendingReviewCheckin ??
     data?.workspace.overview.nextCheckin ??
     null;
 
+  const cadence = data?.workspace.configuration.configuration?.checkin?.cadence;
+  const cadenceText = cadence ? labelFor("checkin_cadence", cadence) : "Check-in";
+
   function checkinLine(): string {
+    if (ended) return "No check-ins after coaching ended";
     if (!checkin) return "No check-in scheduled";
     if (checkin.status === "submitted") {
       return `Submitted ${formatCivilDate(checkin.localDate)} · waiting for your review`;
     }
     if (checkin.status === "overdue") {
-      return `Weekly · due ${formatCivilDate(checkin.localDate)} · overdue`;
+      return `${cadenceText} · due ${formatCivilDate(checkin.localDate)} · overdue`;
     }
     if (checkin.status === "due") {
-      return `Weekly · due ${formatCivilDate(checkin.localDate)} · not started`;
+      return `${cadenceText} · due ${formatCivilDate(checkin.localDate)} · not started`;
     }
-    return `Weekly · ${formatCivilDate(checkin.localDate)} · ${labelFor("checkin_status", checkin.status)}`;
+    return `${cadenceText} · ${formatCivilDate(checkin.localDate)}`;
   }
 
   const nutrition = data?.week?.todayNutrition ?? null;
-  const kcalLine = kcalTileValue(nutrition);
-  const kcalFraction =
-    nutrition?.assigned && nutrition.assigned.kcal > 0
-      ? nutrition.logged.kcal / nutrition.assigned.kcal
-      : 0;
-  const overKcal =
-    nutrition?.assigned != null &&
-    nutrition.logged.kcal > nutrition.assigned.kcal;
-
   // Z14-18: hardware back for the client page's own inner views. A log screen
   // registers its own handler (it is mounted later, so it answers first); sheets
   // are Modals that close themselves. Anything left falls through to the shell.
   useHardwareBack(() => {
-    if (notesOpen) {
-      setNotesOpen(false);
-      return true;
-    }
-    if (activityOpen) {
-      setActivityOpen(false);
-      return true;
-    }
     if (dietDayOpen) {
       setDietDayOpen(false);
       void load();
@@ -529,7 +570,7 @@ export function ClientStatusScreen({
       );
       setNoteOpen(false);
       setToast("Note saved");
-      await load();
+      await reload();
     } catch (err) {
       // The sheet stays open with what was typed; the line inside says what happened.
       reportError("client-status.note", err);
@@ -581,11 +622,7 @@ export function ClientStatusScreen({
         ? "log"
         : infoOpen
           ? "info"
-          : notesOpen
-            ? "notes"
-            : activityOpen
-              ? "activity"
-              : "none");
+          : "none");
   let closeSubScreen: (() => void) | null = null;
   if (loggingOther) {
     const Other = loggingOther === "meal" ? ClientLogMealScreen : ClientLogMeasurementScreen;
@@ -600,7 +637,7 @@ export function ClientStatusScreen({
         onSaved={(message) => {
           setLoggingOther(null);
           setToast(message);
-          void load();
+          void reload();
         }}
       />
     );
@@ -635,34 +672,8 @@ export function ClientStatusScreen({
         onSaved={(message) => {
           setLogging(null);
           setToast(message);
-          void load();
+          void reload();
         }}
-      />
-    );
-  } else if (notesOpen) {
-    closeSubScreen = () => setNotesOpen(false);
-    subScreen = (
-      <NotesScreen
-        relationshipId={relationshipId}
-        displayName={header?.traineeDisplayName || displayName}
-        onBack={() => setNotesOpen(false)}
-      />
-    );
-  } else if (activityOpen) {
-    closeSubScreen = () => setActivityOpen(false);
-    subScreen = (
-      <ActivityFeedScreen
-        relationshipId={relationshipId}
-        header={
-          <Mast
-            plain
-            title="Activity"
-            subtitle={`${first} · last 7 days`}
-            leading={
-              <HeaderBack onPage onPress={() => setActivityOpen(false)} label={first} />
-            }
-          />
-        }
       />
     );
   } else if (infoOpen) {
@@ -678,7 +689,6 @@ export function ClientStatusScreen({
   }
 
   const actionsDisabled = ended || offline;
-  const recent = data?.workspace.overview.recentActivity ?? [];
   const loadFailed = !loading && !data && Boolean(error);
 
   let mainView: ReactNode = null;
@@ -708,409 +718,418 @@ export function ClientStatusScreen({
     );
   }
 
-  if (!loadFailed) mainView = (
-    <Screen
-      v3
-      title=""
-      showHeader={false}
-      chrome="app"
-      refreshing={refreshing}
-      onRefresh={() => {
-        setRefreshing(true);
-        void load().finally(() => setRefreshing(false));
-      }}
-    >
-      <View testID="client-status">
-      <View style={styles.nav}>
-        <HeaderBack onPage onPress={onBack} label={backLabel} />
-        <IconButton
-          icon="more"
-          tone="card"
-          accessibilityLabel="More"
-          onPress={() => setMenu("menu")}
-        />
-      </View>
-
-      <View style={styles.header}>
-        <ClientAvatar name={name} size={50} />
-        <View style={styles.headerBody}>
-          <Text variant="title" accessibilityRole="header">
-            {name}
-          </Text>
-          {metaLine ? (
-            <Text variant="caption">{metaLine}</Text>
-          ) : pending ? (
-            <View style={[styles.skelLine, { width: "55%", marginTop: 4 }]} testID="skeleton-meta" />
-          ) : null}
-          {clientTimeZone && clientTimeZone !== zone ? (
-            <Text variant="caption">
-              {`${first}'s time ${formatClockTime(new Date().toISOString(), clientTimeZone)}`}
-            </Text>
-          ) : null}
-        </View>
-      </View>
-      {pending && !ended ? null : (
-        <View style={styles.status}>
-          {ended ? (
-            <StatusChip kind="lifecycle" value="ended" />
-          ) : onboardingIncomplete ? (
-            <StatusChip
-              label={onboardingChipLabel(header?.onboardingStatus ?? "onboarding_pending")}
-              tone="info"
-            />
-          ) : header?.adherenceState === "needs_attention" || open ? (
-            <StatusChip
-              label="Needs attention"
-              tone={open?.severity === "critical" ? "critical" : "attention"}
-            />
-          ) : header?.adherenceState === "on_track" ? (
-            <StatusChip kind="adherence" value="on_track" />
-          ) : (
-            <StatusChip
-              kind="lifecycle"
-              value={header?.onboardingStatus ?? "active"}
-            />
-          )}
-        </View>
-      )}
-
-      {offline ? (
-        <OfflineNote
-          text={`You're offline. Showing the last update from ${formatClockTime(offlineAt!, zone)}.`}
-        />
-      ) : null}
-      {error && data ? <ErrorBanner message={error} /> : null}
-      <UpdatingLine visible={updating && !refreshing && !offline} />
-
-      {ended ? (
-        <Card style={styles.ended}>
-          <View style={styles.endedLine}>
-            <Glyph name="lock" size={18} color={colors.ink2} />
-            <Text variant="body" tone="ink2" style={styles.flex}>
-              {pendingReactivation
-                ? `Waiting for ${first} to confirm. History is read only.`
-                : `Coaching ended${endDate ? ` on ${formatCivilDate(endDate)}` : ""}. History is read only.`}
-            </Text>
-          </View>
-          {pendingReactivation ? null : (
-            <Button
-              label="Reactivate"
-              variant="tint"
-              disabled={offline}
-              onPress={() => setReactivateOpen(true)}
-            />
-          )}
-        </Card>
-      ) : null}
-
-      {onboardingIncomplete && waiting ? (
-        <>
-          <Card>
-            <Text variant="headline">{waiting.title}</Text>
-            <Text variant="body" tone="ink2" style={styles.waitingBody}>
-              {waiting.body}
-            </Text>
-            <Button
-              label="Remind on WhatsApp"
-              variant="tint"
-              icon={<WhatsAppGlyph size={18} />}
-              disabled={offline}
-              onPress={() =>
-                void openContextualWhatsApp({
-                  phoneE164: header?.clientWhatsappE164,
-                  draftText: `Hi ${first}, just a reminder to send your FitBud intake when you can.`,
-                }).then(() => setToast("Opened WhatsApp"))
-              }
-            />
-          </Card>
-          <SectionTitle title="Steps" style={styles.section} />
-          <Card flush>
-            {steps.map((step, index) => (
-              <View
-                key={step.id}
-                style={[styles.stepRow, index > 0 ? styles.stepRule : null]}
-              >
-                <View style={[styles.stepMark, step.done ? styles.stepDone : null]}>
-                  {step.done ? (
-                    <Glyph name="check" size={14} color={colors.onSolid} />
-                  ) : null}
-                </View>
-                <Text
-                  variant={step.done ? "bodyStrong" : "body"}
-                  tone={step.done ? "ink" : "ink2"}
-                  style={styles.flex}
-                >
-                  {step.label}
-                </Text>
-              </View>
-            ))}
-          </Card>
-        </>
-      ) : (
-        <>
-          <View style={styles.actions}>
-            <ActionTile
-              label="WhatsApp"
-              icon={<WhatsAppGlyph size={20} />}
-              disabled={actionsDisabled || !whatsappE164}
-              onPress={() =>
-                void openContextualWhatsApp({
-                  phoneE164: whatsappE164,
-                  draftText: `Hi ${first}, `,
-                }).then(() => setToast("Opened WhatsApp"))
-              }
-            />
-            <ActionTile
-              testID="client-nudge"
-              label="Remind…"
-              icon={<Glyph name="bell" size={20} color={colors.brandInk} />}
-              disabled={actionsDisabled || pending}
-              onPress={() => void startNudge()}
-            />
-            <ActionTile
-              testID="client-add-note"
-              label="Add note"
-              icon={<Glyph name="note" size={20} color={colors.brandInk} />}
-              disabled={actionsDisabled}
-              onPress={() => {
+  const tabs = ended ? ENDED_TABS : LIVE_TABS;
+  // A client still onboarding has no plan, logs or check-ins to open.
+  const sectioned = pending ? !isOnboardingIncomplete(kept?.status) : !onboardingIncomplete;
+  const shownTab: ClientTab = sectioned && tabs.includes(tab) ? tab : "overview";
+  const clientHeader = (
+    <ClientHeader
+      name={name}
+      meta={metaLine}
+      metaPending={pending}
+      time={
+        clientTimeZone && clientTimeZone !== zone
+          ? `${first}'s time ${formatClockTime(new Date().toISOString(), clientTimeZone)}`
+          : null
+      }
+      chip={pending && !ended ? null : statusChip()}
+      backLabel={backLabel}
+      onBack={onBack}
+      onMore={() => setMenu("menu")}
+      note={
+        sectioned
+          ? {
+              disabled: actionsDisabled,
+              onPress: () => {
                 setNoteError(null);
                 setNoteOpen(true);
-              }}
-            />
-          </View>
-          {!pending && !whatsappE164 && !ended ? (
-            <Text variant="caption" style={styles.hint}>
-              No WhatsApp number on file
-            </Text>
-          ) : null}
+              },
+            }
+          : undefined
+      }
+      tabs={sectioned ? { ids: tabs, value: shownTab, onChange: setTab } : undefined}
+    />
+  );
 
-          {pending ? (
-            <View testID="client-skeleton">
-              <SkeletonCard title="This week" lines={1} dots />
-              <SkeletonCard title="Today's food" lines={2} />
-              <SkeletonCard title="Coaching" lines={2} />
-              <SkeletonCard title="Recent activity" lines={2} />
-              <SkeletonCard title="Coach notes" lines={2} />
+  function statusChip(): ReactNode {
+    if (ended) return <StatusChip kind="lifecycle" value="ended" />;
+    if (onboardingIncomplete) {
+      return (
+        <StatusChip
+          label={onboardingChipLabel(header?.onboardingStatus ?? "onboarding_pending")}
+          tone="info"
+        />
+      );
+    }
+    if (header?.adherenceState === "needs_attention" || open) {
+      return (
+        <StatusChip
+          label="Needs attention"
+          tone={open?.severity === "critical" ? "critical" : "attention"}
+        />
+      );
+    }
+    if (header?.adherenceState === "on_track") {
+      return <StatusChip kind="adherence" value="on_track" />;
+    }
+    return <StatusChip kind="lifecycle" value={header?.onboardingStatus ?? "active"} />;
+  }
+
+  function onboardingView(): ReactNode {
+    if (!waiting) return null;
+    return (
+      <View style={styles.onboarding}>
+        <Card>
+          <Text variant="headline">{waiting.title}</Text>
+          <Text variant="body" tone="ink2" style={styles.waitingBody}>
+            {waiting.body}
+          </Text>
+          <Button
+            label="Remind on WhatsApp"
+            variant="tint"
+            icon={<WhatsAppGlyph size={18} />}
+            disabled={offline}
+            onPress={() =>
+              void openContextualWhatsApp({
+                phoneE164: header?.clientWhatsappE164,
+                draftText: `Hi ${first}, just a reminder to send your FitBud intake when you can.`,
+              }).then(() => setToast("Opened WhatsApp"))
+            }
+          />
+        </Card>
+        <SectionTitle title="Steps" style={styles.section} />
+        <Card flush>
+          {steps.map((step, index) => (
+            <View
+              key={step.id}
+              style={[styles.stepRow, index > 0 ? styles.stepRule : null]}
+            >
+              <View style={[styles.stepMark, step.done ? styles.stepDone : null]}>
+                {step.done ? <Glyph name="check" size={14} color={colors.onSolid} /> : null}
+              </View>
+              <Text
+                variant={step.done ? "bodyStrong" : "body"}
+                tone={step.done ? "ink" : "ink2"}
+                style={styles.flex}
+              >
+                {step.label}
+              </Text>
             </View>
-          ) : (
-            <>
-              {open && !ended ? (
-                <LeadCard
-                  age={formatAttentionAge(
-                    Math.max(
-                      0,
-                      Math.round((Date.now() - Date.parse(open.detectedAt)) / 60_000),
-                    ),
-                  )}
-                  title={open.summary}
-                  chip={<StatusChip kind="severity" value={open.severity} />}
-                >
-                  <HeroButton
-                    testID="client-review-exception"
-                    label="Review"
-                    disabled={offline}
-                    onPress={() =>
-                      onOpenException(open.id, header?.traineeDisplayName || displayName)
-                    }
-                  />
-                </LeadCard>
-              ) : null}
+          ))}
+        </Card>
+      </View>
+    );
+  }
 
-              {checkin && checkin.status === "submitted" && !ended && !open ? (
-                <LeadCard
-                  title={checkinLine()}
-                  chip={<StatusChip kind="checkin" value="submitted" />}
-                >
-                  <HeroButton
-                    label="Review check-in"
-                    onPress={() => onOpenCheckin(checkin.id)}
-                  />
-                </LeadCard>
-              ) : null}
-
-              <SectionTitle
-                title="This week"
-                right={`${formatCivilDate(weekStart)} – ${formatCivilDate(weekEnd)}`}
+  function overviewView(): ReactNode {
+    // Only what happened: a session still ahead today is on the week above.
+    const recent = (data?.workspace.overview.recentActivity ?? []).filter(
+      (item) => !NOT_YET.has(item.state),
+    );
+    const plan = data?.workspace.plan;
+    const latestNote = data?.notes[0];
+    const mealsDone = todayMeals.filter((item) => isMealLoggedForCount(item.status)).length;
+    const submitted = checkin?.status === "submitted" ? checkin : null;
+    return (
+      <View style={styles.sections}>
+        {ended ? (
+          <Card style={styles.ended}>
+            <View style={styles.endedLine}>
+              <Glyph name="lock" size={18} color={colors.ink2} />
+              <Text variant="body" tone="ink2" style={styles.flex}>
+                {pendingReactivation
+                  ? `Waiting for ${first} to confirm. History is read only.`
+                  : `Coaching ended${endDate ? ` on ${formatCivilDate(endDate)}` : ""}. History is read only.`}
+              </Text>
+            </View>
+            {pendingReactivation ? null : (
+              <Button
+                label="Reactivate"
+                variant="tint"
+                disabled={offline}
+                onPress={() => setReactivateOpen(true)}
               />
-              <WeekCard
-                cells={weekCells}
-                note={
-                  ended
-                    ? endDate
-                      ? `No plan since ${formatCivilDate(endDate)}`
-                      : "No plan while coaching is ended"
-                    : undefined
+            )}
+          </Card>
+        ) : (
+          <View>
+            <View style={styles.actions}>
+              <Button
+                label="WhatsApp"
+                variant="tint"
+                icon={<WhatsAppGlyph size={18} />}
+                disabled={actionsDisabled || !whatsappE164}
+                onPress={() =>
+                  void openContextualWhatsApp({
+                    phoneE164: whatsappE164,
+                    draftText: `Hi ${first}, `,
+                  }).then(() => setToast("Opened WhatsApp"))
                 }
-                tiles={
-                  ended
-                    ? []
-                    : [
-                        {
-                          value: `${doneWorkouts} of ${weekWorkouts.length || 0}`,
-                          label: "workouts",
-                        },
-                        {
-                          value: `${loggedMeals} of ${weekMeals.length || 0}`,
-                          label: "meals",
-                        },
-                      ]
-                }
+                style={styles.flex}
               />
-
-              <SectionTitle
-                title="Today's food"
-                style={styles.section}
-                right={
-                  <LinkButton
-                    label="Review day"
-                    disabled={ended}
-                    onPress={() => setDietDayOpen(true)}
-                  />
-                }
+              <Button
+                testID="client-nudge"
+                label="Remind…"
+                variant="tint"
+                icon={<Glyph name="bell" size={18} color={colors.brandInk} />}
+                disabled={actionsDisabled || pending}
+                onPress={() => void startNudge()}
+                style={styles.flex}
               />
-              <Card>
-                <View style={styles.kcalLine}>
-                  <Text variant="title" style={styles.kcal}>
-                    {ended
-                      ? "0"
-                      : nutrition
-                        ? nutrition.logged.kcal.toLocaleString("en-IN")
-                        : "–"}
-                  </Text>
-                  <Text variant="caption" style={styles.flex}>
-                    {ended
-                      ? "kcal · no plan"
-                      : nutrition?.assigned
-                        ? `of ${nutrition.assigned.kcal.toLocaleString("en-IN")} kcal planned`
-                        : "kcal logged"}
-                  </Text>
-                  {overKcal && !ended ? (
-                    <StatusChip label="Over plan" tone="attention" />
-                  ) : null}
-                </View>
-                <Track fraction={ended ? 0 : kcalFraction} style={styles.track} />
-                {/* Keep the legacy string for tests that pin kcalTileValue copy. */}
-                {!ended ? <Text style={styles.srOnly}>{kcalLine}</Text> : null}
-              </Card>
+            </View>
+            {!pending && !whatsappE164 ? (
+              <Text variant="caption" style={styles.hint}>
+                No WhatsApp number on file
+              </Text>
+            ) : null}
+          </View>
+        )}
 
-              <SectionTitle title="Coaching" style={styles.section} />
-              <Card flush>
-                <DetailRow
-                  icon="calendar"
-                  title="Next check-in"
-                  lines={[ended ? "No check-ins after coaching ended" : checkinLine()]}
-                  trailing={
-                    !ended && checkin && checkin.status === "submitted" ? (
-                      <Button
-                        label="Open"
-                        variant="tint"
-                        size="sm"
-                        onPress={() => onOpenCheckin(checkin.id)}
-                      />
-                    ) : undefined
+        {pending || !data ? (
+          <View testID="client-skeleton" style={styles.sections}>
+            <SectionLoading label="At a glance" lines={3} />
+            <SectionLoading label="Today's food" lines={2} />
+            <SectionLoading label="Coaching" lines={4} />
+            <SectionLoading label="Recent activity" lines={3} />
+          </View>
+        ) : (
+          <>
+            {open && !ended ? (
+              <LeadCard
+                eyebrow="Needs attention"
+                age={formatAttentionAge(
+                  Math.max(0, Math.round((Date.now() - Date.parse(open.detectedAt)) / 60_000)),
+                )}
+                title={open.summary}
+                chip={<StatusChip kind="severity" value={open.severity} />}
+              >
+                <HeroButton
+                  testID="client-review-exception"
+                  label="Review"
+                  disabled={offline}
+                  onPress={() =>
+                    onOpenException(open.id, header?.traineeDisplayName || displayName)
                   }
                 />
-                {ended ? null : (
-                  <RemindersRow
-                    divider
-                    data={data?.responsiveness ?? null}
-                    failed={Boolean(data?.responsivenessFailed)}
-                  />
-                )}
-                {limitation && !ended ? (
-                  <DetailRow
-                    divider
-                    icon="alert"
-                    title="Limitation"
-                    lines={[limitation]}
-                  />
-                ) : null}
-              </Card>
+              </LeadCard>
+            ) : null}
 
-              {ended ? null : (
-                <>
-                  <SectionTitle
-                    title="Recent activity"
-                    style={styles.section}
-                    right={
-                      <LinkButton
-                        label="See all"
-                        accessibilityLabel="See all activity"
-                        onPress={() => setActivityOpen(true)}
-                      />
-                    }
-                  />
-                  <Card flush>
-                    {recent.length === 0 ? (
-                      <Text variant="body" tone="ink2" style={styles.none}>
-                        Nothing logged yet.
-                      </Text>
-                    ) : null}
-                    {recent.map((item, index) => (
-                      <LoggedRow
-                        key={item.id}
-                        divider={index > 0}
-                        icon={ACTIVITY_ICON[item.type] ?? "calendar"}
-                        title={item.title}
-                        when={
-                          item.localDate === localDateInTimezone(clientZone)
-                            ? formatClockTime(item.occurredAt, clientZone)
-                            : formatCivilDate(item.localDate)
-                        }
-                        trailing={
-                          item.type === "workout" &&
-                          (item.state === "completed" || item.state === "modified") &&
-                          !offline &&
-                          dateStrip(localDateInTimezone(clientZone)).includes(
-                            item.localDate,
-                          ) ? (
-                            <LinkButton
-                              label="Edit"
-                              accessibilityLabel={`Edit ${item.title}`}
-                              onPress={() =>
-                                setLogging({
-                                  date: item.localDate,
-                                  assignmentId: item.id,
-                                })
-                              }
-                              style={styles.edit}
-                            />
-                          ) : undefined
-                        }
-                      />
-                    ))}
-                  </Card>
-                </>
-              )}
-
-              <SectionTitle
-                title="Coach notes"
-                style={styles.section}
-                right={
-                  (data?.notes ?? []).length > NOTES_ON_PROFILE ? (
-                    <LinkButton
-                      testID="see-all-notes"
-                      label="See all notes"
-                      onPress={() => setNotesOpen(true)}
-                    />
-                  ) : undefined
+            {submitted && !ended ? (
+              <LeadCard
+                eyebrow="Check-in to review"
+                age={formatCivilDate(submitted.localDate)}
+                title={
+                  checkinQuote(submitted)
+                    ? `“${checkinQuote(submitted)}”`
+                    : `${first} is waiting for your reply`
                 }
-              />
-              <Card flush>
-                {(data?.notes ?? []).length === 0 ? (
-                  <Text variant="body" tone="ink2" style={styles.none}>
-                    No notes yet.
-                  </Text>
-                ) : null}
-                {(data?.notes ?? []).slice(0, NOTES_ON_PROFILE).map((note, index) => (
-                  <NoteRow key={note.id} note={note} first={first} divider={index > 0} />
-                ))}
-              </Card>
-            </>
-          )}
-        </>
-      )}
+              >
+                <HeroButton
+                  label="Review check-in"
+                  onPress={() => onOpenCheckin(submitted.id)}
+                />
+              </LeadCard>
+            ) : null}
 
+            <GlanceCard
+              workouts={ended ? undefined : { done: doneWorkouts, total: weekWorkouts.length }}
+              meals={ended ? undefined : { done: mealsDone, total: todayMeals.length }}
+              coached={ended ? weeksCoached : null}
+              weight={
+                lastWeight
+                  ? {
+                      value: formatKg(lastWeight.value),
+                      series: weights.map((point) => point.value),
+                    }
+                  : null
+              }
+              cells={ended ? [] : weekCells}
+              today={clientToday}
+              note={
+                ended
+                  ? endDate
+                    ? `No plan since ${formatCivilDate(endDate)}`
+                    : "No plan while coaching is ended"
+                  : undefined
+              }
+              onOpenActivity={ended ? undefined : () => setTab("activity")}
+              onOpenProgress={() => setTab("progress")}
+            />
+
+            {nutrition && !ended ? (
+              <FoodToday
+                nutrition={nutrition}
+                disabled={false}
+                onReview={() => setDietDayOpen(true)}
+              />
+            ) : null}
+
+            <CoachingCard
+              checkin={checkinLine()}
+              plan={
+                ended
+                  ? undefined
+                  : plan?.plan && plan.version
+                    ? {
+                        title: plan.plan.title,
+                        line: `Active plan · v${plan.version.versionNumber}`,
+                      }
+                    : null
+              }
+              note={
+                latestNote
+                  ? {
+                      body: latestNote.body,
+                      line: `${noteVisibilityText(latestNote.visibility, first)} · ${formatCivilDate(localDateInTimezone(zone, new Date(latestNote.createdAt)))}`,
+                    }
+                  : null
+              }
+              reminders={
+                ended
+                  ? null
+                  : {
+                      data: data.responsiveness ?? null,
+                      failed: Boolean(data.responsivenessFailed),
+                    }
+              }
+              limitation={ended ? null : limitation}
+              onProfile={() => setInfoOpen(true)}
+              onCheckins={() => setTab("checkins")}
+              onPlan={() => setTab("plan")}
+              onNotes={() => setTab("notes")}
+            />
+
+            {ended ? null : (
+              <RecentCard
+                items={recent.slice(0, 3)}
+                when={(item) =>
+                  [
+                    recentState(item),
+                    item.localDate === clientToday
+                      ? formatClockTime(item.occurredAt, clientZone)
+                      : formatCivilDate(item.localDate),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                }
+                canEdit={(item) =>
+                  item.type === "workout" &&
+                  (item.state === "completed" || item.state === "modified") &&
+                  !offline &&
+                  dateStrip(clientToday).includes(item.localDate)
+                }
+                onEdit={(item) => setLogging({ date: item.localDate, assignmentId: item.id })}
+                onSeeAll={() => setTab("activity")}
+              />
+            )}
+          </>
+        )}
+      </View>
+    );
+  }
+
+  function sectionView(): ReactNode {
+    if (!sectioned) return pending ? <SectionLoading label="Client" /> : onboardingView();
+    if (shownTab === "overview") return overviewView();
+    if (!data) return <SectionLoading label="Section" lines={5} />;
+    switch (shownTab) {
+      case "plan":
+        return (
+          <PlanTab
+            relationshipId={relationshipId}
+            plan={data.workspace.plan}
+            first={first}
+            ended={ended}
+            zone={clientZone}
+            refreshKey={refreshKey}
+          />
+        );
+      case "progress":
+        return (
+          <ProgressTab
+            relationshipId={relationshipId}
+            progress={data.workspace.overview.progress}
+            first={first}
+            zone={clientZone}
+            startedAt={startedAt}
+            refreshKey={refreshKey}
+          />
+        );
+      default:
+        return (
+          <CheckinsTab
+            relationshipId={relationshipId}
+            workspace={data.workspace}
+            first={first}
+            ended={ended}
+            refreshKey={refreshKey}
+            onOpenCheckin={onOpenCheckin}
+          />
+        );
+    }
+  }
+
+  if (!loadFailed && shownTab === "activity") {
+    mainView = (
+      <ActivityFeedScreen
+        relationshipId={relationshipId}
+        clientName={name}
+        header={<View testID="client-status">{clientHeader}</View>}
+        onOpenSession={
+          onOpenSession
+            ? (executionId) =>
+                onOpenSession(executionId, header?.traineeDisplayName || displayName)
+            : undefined
+        }
+        onOpenAsk={
+          onOpenAsk
+            ? (askId) => onOpenAsk(askId, header?.traineeDisplayName || displayName)
+            : undefined
+        }
+      />
+    );
+  } else if (!loadFailed && shownTab === "notes") {
+    mainView = (
+      <NotesScreen
+        relationshipId={relationshipId}
+        displayName={header?.traineeDisplayName || displayName}
+        header={<View testID="client-status">{clientHeader}</View>}
+        refreshKey={refreshKey}
+      />
+    );
+  } else if (!loadFailed) {
+    mainView = (
+      <Screen
+        // Each section opens at its top.
+        key={shownTab}
+        v3
+        title=""
+        showHeader={false}
+        chrome="app"
+        refreshing={refreshing}
+        onRefresh={() => {
+          setRefreshing(true);
+          void reload().finally(() => setRefreshing(false));
+        }}
+      >
+        <View testID="client-status">
+          {clientHeader}
+          {offline ? (
+            <OfflineNote
+              text={`You're offline. Showing the last update from ${formatClockTime(offlineAt!, zone)}.`}
+            />
+          ) : null}
+          {error && data ? <ErrorBanner message={error} /> : null}
+          <UpdatingLine visible={updating && !refreshing && !offline} />
+          {sectionView()}
+        </View>
+      </Screen>
+    );
+  }
+
+  // Over whichever section is open: each one draws its own list.
+  const sheets = (
+    <>
       <NudgeSheet
         visible={nudge != null}
         target={nudge?.target ?? null}
@@ -1239,9 +1258,7 @@ export function ClientStatusScreen({
         }}
       />
 
-      {toast ? <Snackbar message={toast} onDismiss={() => setToast(null)} /> : null}
-      </View>
-    </Screen>
+    </>
   );
 
   return (
@@ -1251,6 +1268,12 @@ export function ClientStatusScreen({
         {...(subScreen ? HIDDEN_FROM_READERS : {})}
       >
         {mainView}
+        {sheets}
+        {toast ? (
+          <ThemeScope scheme="system" drivesSystemBars={false}>
+            <Snackbar message={toast} onDismiss={() => setToast(null)} />
+          </ThemeScope>
+        ) : null}
       </View>
       {subScreen && closeSubScreen ? (
         <PushedScreen key={subKey} onBack={closeSubScreen}>
@@ -1261,134 +1284,13 @@ export function ClientStatusScreen({
   );
 }
 
-const ACTIVITY_ICON: Record<string, GlyphName> = {
-  workout: "lift",
-  meal: "meal",
-};
-
-/** What this client needs from the coach now: the page's one violet card. */
-function LeadCard({
-  age,
-  title,
-  chip,
-  children,
-}: {
-  age?: string;
-  title: string;
-  chip: ReactNode;
-  children: ReactNode;
-}) {
-  const styles = useStyles();
-  return (
-    <DarkCard style={styles.lead}>
-      <View style={styles.leadTop}>
-        <Text variant="caption" tone="heroSub" style={styles.flex}>
-          Needs attention
-        </Text>
-        {age ? (
-          <Text variant="caption" tone="heroSub">
-            {age}
-          </Text>
-        ) : null}
-      </View>
-      <Text variant="headline" tone="heroFg" style={styles.leadTitle}>
-        {title}
-      </Text>
-      {chip}
-      {children}
-    </DarkCard>
-  );
-}
-
-/** One of the three quick actions under the client's name. */
-function ActionTile({
-  label,
-  icon,
-  onPress,
-  disabled,
-  testID,
-}: {
-  label: string;
-  icon: ReactNode;
-  onPress: () => void;
-  disabled: boolean;
-  testID?: string;
-}) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.action,
-        pressed ? styles.pressed : null,
-        disabled ? styles.disabled : null,
-      ]}
-    >
-      {icon}
-      <Text style={styles.actionText}>{label}</Text>
-    </Pressable>
-  );
-}
-
-/** One card of the loading page: its real title, quiet lines inside (TM-03a4). */
-function SkeletonCard({
-  title,
-  lines,
-  dots = false,
-}: {
-  title: string;
-  lines: number;
-  dots?: boolean;
-}) {
-  const styles = useStyles();
-  return (
-    <View accessibilityLabel={`${title}, loading`}>
-      <SectionTitle title={title} style={styles.section} />
-      <Card>
-        {dots ? (
-          <View style={styles.skelDots}>
-            {Array.from({ length: 7 }, (_, i) => (
-              <View key={i} style={styles.skelDot} />
-            ))}
-          </View>
-        ) : null}
-        <View style={styles.skelBody}>
-          {Array.from({ length: lines }, (_, i) => (
-            <View
-              key={i}
-              style={[styles.skelLine, { width: i === 0 ? "92%" : "60%" }]}
-            />
-          ))}
-        </View>
-      </Card>
-    </View>
-  );
-}
-
 const useStyles = createThemedStyles((t) => ({
   stack: { flex: 1 },
   flex: { flex: 1 },
-  nav: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
-    marginHorizontal: -3,
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    marginHorizontal: 2,
-  },
-  headerBody: { flex: 1, gap: 2, minWidth: 0 },
-  status: { flexDirection: "row", marginHorizontal: 2, marginTop: 10 },
+  sections: { gap: 12 },
   section: { marginTop: 20 },
-  ended: { gap: 12, marginTop: 14 },
+  onboarding: { marginTop: 14 },
+  ended: { gap: 12 },
   endedLine: { flexDirection: "row", gap: 10 },
   waitingBody: { marginBottom: 14, marginTop: 5 },
   stepRow: {
@@ -1410,43 +1312,8 @@ const useStyles = createThemedStyles((t) => ({
     width: 24,
   },
   stepDone: { backgroundColor: t.colors.tickDone, borderColor: t.colors.tickDone },
-  actions: { flexDirection: "row", gap: 8, marginBottom: 14, marginTop: 14 },
-  action: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderRadius: t.radii.button,
-    borderWidth: 1,
-    flex: 1,
-    gap: 6,
-    justifyContent: "center",
-    minHeight: 64,
-    paddingHorizontal: 6,
-    paddingVertical: 10,
-  },
-  actionText: {
-    color: t.colors.ink,
-    fontSize: 13,
-    fontWeight: "600",
-    lineHeight: 18,
-    textAlign: "center",
-  },
-  pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.45 },
-  hint: { marginBottom: 12, marginHorizontal: 2, marginTop: -4 },
-  lead: { marginBottom: 14 },
-  leadTop: { flexDirection: "row", gap: 10 },
-  leadTitle: { marginBottom: 10, marginTop: 4 },
-  kcalLine: { alignItems: "baseline", flexDirection: "row", gap: 7 },
-  kcal: { fontVariant: ["tabular-nums"] },
-  track: { marginTop: 11 },
-  edit: { minHeight: 44, minWidth: 44, alignItems: "flex-end" },
-  none: { padding: 14 },
-  srOnly: { height: 1, opacity: 0, overflow: "hidden", position: "absolute", width: 1 },
+  actions: { flexDirection: "row", gap: 9 },
+  hint: { marginHorizontal: 2, marginTop: 7 },
   state: { paddingTop: 56 },
   stateBtn: { alignSelf: "stretch", marginTop: 18 },
-  skelDots: { flexDirection: "row", justifyContent: "space-between", marginBottom: 14 },
-  skelDot: { backgroundColor: t.colors.skel1, borderRadius: 11, height: 34, width: 34 },
-  skelBody: { gap: 9 },
-  skelLine: { backgroundColor: t.colors.skel1, borderRadius: 7, height: 13 },
 }));

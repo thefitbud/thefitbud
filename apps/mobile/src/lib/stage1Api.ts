@@ -64,6 +64,8 @@ export type Stage1FitBudClient = FitBudApiClient & {
     limit?: number;
     rid?: string;
     since?: string;
+    /** Only what was logged differently from the plan. */
+    changes?: boolean;
   }): Promise<ActivityFeedResponse>;
   listCoachAsks(query?: {
     status?: string;

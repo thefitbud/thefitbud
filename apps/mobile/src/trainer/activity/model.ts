@@ -224,7 +224,7 @@ export function emptyFilterCopy(input: {
 }
 
 export function parseMealComplianceId(eventId: string): string | null {
-  const match = /^meal:([0-9a-f-]{36})$/i.exec(eventId);
+  const match = /^meal(?:_changed)?:([0-9a-f-]{36})$/i.exec(eventId);
   return match?.[1] ?? null;
 }
 

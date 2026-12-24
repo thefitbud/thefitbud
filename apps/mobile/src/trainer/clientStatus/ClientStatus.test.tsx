@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@fitbud/api-client";
 import { clientWorkspaceSchema, responsivenessResponseSchema } from "@fitbud/contracts";
 import { fireEvent, mockAuth, render, screen, waitFor } from "../../test/render";
-import { buildEndedSummary, kcalTileValue, reminderLine, weekDayCells } from "./model";
+import { reminderLine, weekDayCells } from "./model";
 
 const RID = "1b65e3ad-84cf-4fe1-a546-0d62656c2c79";
 const UID = "a0a69e20-297d-4101-a5e2-ecce9b8491cb";
@@ -59,6 +59,9 @@ const responsiveness = responsivenessResponseSchema.parse({
 });
 
 const api = {
+  getActivityFeed: vi.fn<
+    (query: Record<string, unknown>) => Promise<{ events: unknown[]; nextCursor: null }>
+  >(async () => ({ events: [], nextCursor: null })),
   getClientWorkspace: vi.fn(),
   listExceptions: vi.fn(),
   nudgeActivity: vi.fn(),
@@ -82,25 +85,6 @@ const api = {
     },
   })),
   getResponsiveness: vi.fn(async () => responsiveness),
-  getProgressMetrics: vi.fn(async () => ({
-    series: [
-      {
-        key: "weight",
-        unit: "kg",
-        points: [
-          { localDate: "2026-07-06", value: 68.2, checkinId: null },
-          { localDate: "2026-10-02", value: 65.1, checkinId: null },
-        ],
-      },
-    ],
-  })),
-  getWorkoutAdherence: vi.fn(async () => ({
-    items: [
-      { assignmentId: UID, localDate: "2026-09-28", workoutDayName: "A", status: "completed", planVersionId: PV, startedAt: null, completedAt: null, sessionRpe: null },
-      { assignmentId: UID, localDate: "2026-09-30", workoutDayName: "B", status: "missed", planVersionId: PV, startedAt: null, completedAt: null, sessionRpe: null },
-    ],
-  })),
-  getMealCompliance: vi.fn(async () => ({ items: [], totals: {} })),
   listCheckins: vi.fn(async () => ({ items: [], nextCursor: null })),
   getOnboardingResponse: vi.fn(async () => {
     throw new ApiClientError({ status: 404, code: "NOT_FOUND", message: "Not found.", requestId: "r" });
@@ -146,77 +130,57 @@ function renderScreen() {
 }
 
 describe("model", () => {
-  it("reads kcal as logged of assigned from the week model", () => {
-    expect(
-      kcalTileValue({ logged: { kcal: 410 }, assigned: { kcal: 1950 } }),
-    ).toBe("410 of 1,950");
-    expect(kcalTileValue(null)).toBe("–");
-  });
-
   it("words the reminder line without percentages", () => {
     expect(reminderLine(responsiveness)).toBe(
       "Responds to reminders · Logged 5 of 7 after a reminder · 6 opened",
     );
   });
 
-  it("marks a day done, missed or empty", () => {
-    const cells = weekDayCells("Asia/Kolkata", ["2026-09-28", "2026-09-29", "2026-09-30"], [
-      { localDate: "2026-09-28", status: "completed" },
-      { localDate: "2026-09-30", status: "missed" },
-    ]);
-    expect(cells.map((c) => c.mark)).toEqual(["done", "none", "missed"]);
-    expect(cells.map((c) => c.count)).toEqual(["1/1", "–", "0/1"]);
+  it("marks each day by its workout and counts its meals", () => {
+    const cells = weekDayCells(
+      "Asia/Kolkata",
+      ["2026-09-28", "2026-09-29", "2026-09-30", "2026-10-01", "2026-10-02"],
+      [
+        { localDate: "2026-09-28", status: "completed" },
+        { localDate: "2026-09-30", status: "missed" },
+        { localDate: "2026-10-01", status: "skipped" },
+        { localDate: "2026-10-02", status: "assigned" },
+      ],
+      [
+        { localDate: "2026-09-28", status: "confirmed" },
+        { localDate: "2026-09-28", status: "pending" },
+        { localDate: "2026-09-29", status: "overdue" },
+      ],
+    );
+    expect(cells.map((c) => c.mark)).toEqual(["done", "none", "missed", "skipped", "planned"]);
+    expect(cells.map((c) => c.letter).join("")).toBe("MTWTF");
+    expect(cells[0]!.meals).toEqual({ done: 1, total: 2 });
+    expect(cells[1]!.meals).toEqual({ done: 0, total: 1 });
+    expect(cells[2]!.meals).toBeNull();
   });
 
-  it("builds the ended summary on the trainee-local last week", async () => {
-    const summary = buildEndedSummary({
-      zone: "Asia/Kolkata",
-      startedAt: "2026-07-06T04:00:00.000Z",
-      endedAt: "2026-10-03T10:00:00.000Z",
-      weights: (await api.getProgressMetrics()).series[0]!.points as never,
-      workouts: (await api.getWorkoutAdherence()).items as never,
-      meals: [],
-      checkins: [],
-    });
-    expect(summary.weeksCoached).toBe(13);
-    expect(summary.lastWeekStart).toBe("2026-09-28");
-    expect(summary.workouts).toBe("1 of 2");
-    expect(summary.weight?.headline).toBe("68.2 → 65.1 kg");
-    expect(summary.weight?.sub).toBe("−3.1 kg from Mon 6 Jul to Fri 2 Oct");
-    expect(summary.lastWeek.lastCheckin).toBe("None");
-    // Sat 3 Oct is the end: Sunday has not happened and reads "—".
-    expect(summary.lastWeek.cells.map((c) => c.letter).join("")).toBe("MTWTFSS");
-    expect(summary.lastWeek.cells[6]).toMatchObject({ mark: "none", count: "—" });
-    expect(summary.lastWeek.cells[0]).toMatchObject({ mark: "done", count: "1/1" });
-    expect(summary.lastWeek.cells[2]).toMatchObject({ mark: "missed", count: "0/1" });
-  });
-
-  it("uses the client's calendar when the end is near local midnight", () => {
-    // 19:00 UTC on Sat 3 Oct is 00:30 on Sun 4 Oct in Kolkata, still Sat 3 Oct in Los Angeles.
-    const base = {
-      startedAt: "2026-07-06T04:00:00.000Z",
-      endedAt: "2026-10-03T19:00:00.000Z",
-      weights: [],
-      workouts: [],
-      meals: [],
-      checkins: [],
-    };
-    const kolkata = buildEndedSummary({ ...base, zone: "Asia/Kolkata" });
-    const la = buildEndedSummary({ ...base, zone: "America/Los_Angeles" });
-    expect(kolkata.endDate).toBe("2026-10-04");
-    expect(kolkata.lastWeekStart).toBe("2026-09-28");
-    expect(la.endDate).toBe("2026-10-03");
-    expect(la.lastWeekStart).toBe("2026-09-28");
-    expect(kolkata.lastWeek.cells[6]).toMatchObject({ count: "–" });
-    expect(la.lastWeek.cells[6]).toMatchObject({ count: "—" });
+  it("a missed workout wins over a finished one on the same day", () => {
+    const [cell] = weekDayCells(
+      "Asia/Kolkata",
+      ["2026-09-28"],
+      [
+        { localDate: "2026-09-28", status: "completed" },
+        { localDate: "2026-09-28", status: "missed" },
+      ],
+      [],
+    );
+    expect(cell!.mark).toBe("missed");
   });
 });
+
+/** The day's kcal against the plan, as the ring reads it out. */
+const KCAL = "410 of 1,950 kcal";
 
 describe("ClientStatusScreen", () => {
   it("active client: kcal against the plan, Reminders card, Recent activity", async () => {
     api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
     renderScreen();
-    await screen.findByText("410 of 1,950");
+    await screen.findByLabelText(KCAL);
     expect(screen.getByText("Reminders")).toBeTruthy();
     expect(screen.getByText(/Responds to reminders/)).toBeTruthy();
     expect(screen.getByText("Recent activity")).toBeTruthy();
@@ -248,7 +212,7 @@ describe("ClientStatusScreen", () => {
       nextCursor: null,
     });
     renderScreen();
-    await screen.findByText("410 of 1,950");
+    await screen.findByLabelText(KCAL);
     fireEvent.click(screen.getByText("Remind…"));
     await screen.findByText("Nothing open to remind about");
     expect(screen.queryByText("Remind Kavya")).toBeNull();
@@ -294,7 +258,7 @@ describe("ClientStatusScreen", () => {
       });
       api.nudgeActivity.mockRejectedValueOnce(notFound());
       renderScreen();
-      await screen.findByText("410 of 1,950");
+      await screen.findByLabelText(KCAL);
       fireEvent.click(screen.getByText("Remind…"));
       await screen.findByText("Remind Kavya");
       await screen.findByText("Lower body A is waiting. Can you fit it in soon?");
@@ -318,7 +282,7 @@ describe("ClientStatusScreen", () => {
       });
       api.nudgeActivity.mockRejectedValueOnce(notFound());
       renderScreen();
-      await screen.findByText("410 of 1,950");
+      await screen.findByLabelText(KCAL);
       fireEvent.click(screen.getByText("Remind…"));
       await screen.findByText("Remind Kavya");
       await screen.findByText("Lower body A is waiting. Can you fit it in soon?");
@@ -339,10 +303,16 @@ describe("ClientStatusScreen", () => {
     expect(screen.getByText("Reactivate")).toBeTruthy();
     expect(screen.getByText("No plan since Sat 3 Oct")).toBeTruthy();
     expect(screen.getByText("No check-ins after coaching ended")).toBeTruthy();
-    expect(screen.getByText(/kcal · no plan/)).toBeTruthy();
-    // Actions stay visible but disabled (TM-03d).
-    expect(screen.getByText("WhatsApp")).toBeTruthy();
-    expect(screen.getByText("Remind…")).toBeTruthy();
+    // Nothing can be sent to a client who is no longer coached, and nothing planned.
+    expect(screen.queryByText("WhatsApp")).toBeNull();
+    expect(screen.queryByText("Remind…")).toBeNull();
+    expect(screen.queryByText("Today's food")).toBeNull();
+    for (const gone of ["plan", "activity"]) {
+      expect(screen.queryByTestId(`client-tab-${gone}`)).toBeNull();
+    }
+    for (const kept of ["overview", "progress", "checkins", "notes"]) {
+      expect(screen.getByTestId(`client-tab-${kept}`)).toBeTruthy();
+    }
     expect(screen.queryByText("Reminders")).toBeNull();
     expect(api.getWorkspaceWeek).not.toHaveBeenCalled();
     expect(api.getResponsiveness).not.toHaveBeenCalled();
@@ -436,7 +406,7 @@ describe("ClientStatusScreen", () => {
     );
     renderScreen();
     expect(screen.getByText("Lower body A")).toBeTruthy();
-    expect(screen.getByText("410 of 1,950")).toBeTruthy();
+    expect(screen.getByLabelText(KCAL)).toBeTruthy();
     expect(screen.queryByText("Couldn't load. Pull to try again.")).toBeNull();
 
     fail(new ApiClientError({ status: 500, code: "INTERNAL_ERROR", message: "Something went wrong.", requestId: "req-1" }));
@@ -473,8 +443,8 @@ describe("ClientStatusScreen profile (Z14-24)", () => {
     expect(screen.getByText("Kavya Nair")).toBeTruthy();
     expect(screen.getByText("WhatsApp")).toBeTruthy();
     expect(screen.getByText("Remind…")).toBeTruthy();
-    expect(screen.getByText("Add note")).toBeTruthy();
-    for (const title of ["This week", "Today's food", "Coaching", "Recent activity"]) {
+    expect(screen.getByLabelText("Add note")).toBeTruthy();
+    for (const title of ["At a glance", "Today's food", "Coaching", "Recent activity"]) {
       expect(screen.getByLabelText(`${title}, loading`)).toBeTruthy();
     }
     expect(screen.queryByText(/0 of 0/)).toBeNull();
@@ -499,25 +469,25 @@ describe("ClientStatusScreen profile (Z14-24)", () => {
     expect(disabledOf("Remind…")).toBe("true");
     expect(disabledOf("WhatsApp")).toBe("true");
     release(workspace({ ended: false, wa: "+919876543210" }));
-    await screen.findByText("410 of 1,950");
+    await screen.findByLabelText(KCAL);
     await waitFor(() => expect(disabledOf("Remind…")).not.toBe("true"));
     expect(disabledOf("WhatsApp")).not.toBe("true");
     clearTrainerCache();
     setTrainerCacheOwner(null);
   });
 
-  it("Add note is in the action row only; the menu has three rows and Close", async () => {
+  it("Add note is in the header only; the menu has three rows and Close", async () => {
     api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
     renderScreen();
-    await screen.findByText("410 of 1,950");
-    expect(screen.getAllByText("Add note")).toHaveLength(1);
+    await screen.findByLabelText(KCAL);
+    expect(screen.getAllByLabelText("Add note")).toHaveLength(1);
     expect(screen.queryByText("Edit plan")).toBeNull();
     fireEvent.click(screen.getByLabelText("More"));
     expect(await screen.findByText("Goal, intake and limitations")).toBeTruthy();
     expect(screen.getByText("Log in person for Kavya")).toBeTruthy();
     expect(screen.getByText("Copy FitBud web link")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
-    expect(screen.getAllByText("Add note")).toHaveLength(1);
+    expect(screen.getAllByLabelText("Add note")).toHaveLength(1);
   });
 
   it("Copy FitBud web link copies once and shows the existing toast", async () => {
@@ -528,45 +498,28 @@ describe("ClientStatusScreen profile (Z14-24)", () => {
     });
     api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
     renderScreen();
-    await screen.findByText("410 of 1,950");
+    await screen.findByLabelText(KCAL);
     fireEvent.click(screen.getByLabelText("More"));
     fireEvent.click(await screen.findByText("Copy FitBud web link"));
     expect(await screen.findByText("Link copied")).toBeTruthy();
     expect(writeText).toHaveBeenCalledTimes(1);
   });
 
-  it("Coach notes: the latest 3 with marks, and See all notes only when there are more", async () => {
+  it("the newest note is on the Overview with who can see it, and leads to all of them", async () => {
     api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
-    api.listTrainerNotes.mockResolvedValueOnce({
-      items: [note(1, "client"), note(2, "private"), note(3, "private"), note(4, "private")],
-      nextCursor: null,
-    });
+    api.listTrainerNotes.mockResolvedValueOnce({ items: [note(1, "client")], nextCursor: "1" });
     renderScreen();
-    await screen.findByText("Coach note 1");
-    expect(api.listTrainerNotes).toHaveBeenCalledWith(RID, { limit: 4 });
-    expect(screen.getAllByTestId("note-row")).toHaveLength(3);
-    expect(screen.queryByText("Coach note 4")).toBeNull();
-    expect(screen.getByText(/Kavya sees it · /)).toBeTruthy();
-    expect(screen.getAllByText(/Only you · /)).toHaveLength(2);
-    expect(screen.getByText("See all notes")).toBeTruthy();
-  });
-
-  it("Coach notes: three or fewer show no See all notes", async () => {
-    api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
-    api.listTrainerNotes.mockResolvedValueOnce({
-      items: [note(1, "private")],
-      nextCursor: null,
-    });
-    renderScreen();
-    await screen.findByText("Coach note 1");
-    expect(screen.queryByText("See all notes")).toBeNull();
+    fireEvent.click(await screen.findByText("Coach note 1"));
+    expect(api.listTrainerNotes).toHaveBeenCalledWith(RID, { limit: 1 });
+    await waitFor(() => expect(api.listTrainerNotes).toHaveBeenCalledWith(RID, { limit: 30 }));
+    expect(screen.getByTestId("client-tab-notes").getAttribute("aria-selected")).toBe("true");
   });
 
   it("Add note opens the one note sheet; Only me saves as private through the contract", async () => {
     api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
     renderScreen();
-    await screen.findByText("410 of 1,950");
-    fireEvent.click(screen.getByText("Add note"));
+    await screen.findByLabelText(KCAL);
+    fireEvent.click(screen.getByLabelText("Add note"));
     await screen.findByRole("heading", { name: "Note for Kavya" });
     expect(screen.getByText("Only you can see this note.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Check the knee" } });
@@ -585,22 +538,60 @@ describe("ClientStatusScreen profile (Z14-24)", () => {
     api.getClientWorkspace.mockResolvedValue(workspace({ ended: true }));
     renderScreen();
     await screen.findByText("Reactivate");
-    expect(screen.getByText("Add note").closest("[aria-disabled]")?.getAttribute("aria-disabled")).toBe("true");
-    fireEvent.click(screen.getByText("Add note"));
+    expect(screen.getByLabelText("Add note").closest("[aria-disabled]")?.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(screen.getByLabelText("Add note"));
     expect(screen.queryByRole("heading", { name: "Note for Kavya" })).toBeNull();
   });
 
-  it("See all notes opens the notes list for this client", async () => {
+  it("the Notes tab lists every note under the same header", async () => {
     api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
+    renderScreen();
+    await screen.findByLabelText(KCAL);
     api.listTrainerNotes.mockResolvedValueOnce({
-      items: [note(1, "client"), note(2, "private"), note(3, "private"), note(4, "private")],
+      items: [note(1, "client"), note(2, "private")],
       nextCursor: null,
     });
+    fireEvent.click(screen.getByTestId("client-tab-notes"));
+    await screen.findByText("Coach note 2");
+    expect(screen.getAllByTestId("note-row")).toHaveLength(2);
+    expect(screen.getByText(/Kavya sees it · /)).toBeTruthy();
+    expect(screen.getByText(/Only you · /)).toBeTruthy();
+    expect(screen.getByText("Kavya Nair")).toBeTruthy();
+  });
+
+  it("the Activity tab opens on changes from the plan; View log shows everything", async () => {
+    api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
+    api.getActivityFeed.mockResolvedValue({ events: [], nextCursor: null });
     renderScreen();
-    fireEvent.click(await screen.findByText("See all notes"));
-    await waitFor(() =>
-      expect(api.listTrainerNotes).toHaveBeenCalledWith(RID, { limit: 30 }),
+    await screen.findByLabelText(KCAL);
+    fireEvent.click(screen.getByTestId("client-tab-activity"));
+    await screen.findByText("No changes yet");
+    expect(api.getActivityFeed).toHaveBeenLastCalledWith(
+      expect.objectContaining({ rid: RID, changes: true }),
     );
-    expect(await screen.findByRole("heading", { name: "Notes" })).toBeTruthy();
+    expect(api.getActivityFeed.mock.calls.at(-1)![0]).not.toHaveProperty("since");
+    fireEvent.click(screen.getByText("View log"));
+    await waitFor(() =>
+      expect(api.getActivityFeed.mock.calls.at(-1)![0]).not.toHaveProperty("changes"),
+    );
+    expect(api.getActivityFeed.mock.calls.at(-1)![0]).toHaveProperty("since");
+  });
+
+  it("recent activity says when a workout was not done, and leaves out one still ahead", async () => {
+    const base = workspace({ ended: false });
+    const row = base.overview.recentActivity[0]!;
+    api.getClientWorkspace.mockResolvedValue({
+      ...base,
+      overview: {
+        ...base.overview,
+        recentActivity: [
+          { ...row, id: "w1", title: "Upper body A", state: "assigned" },
+          { ...row, id: "w2", title: "Lower body A", state: "missed" },
+        ],
+      },
+    });
+    renderScreen();
+    expect(await screen.findByText(/^Missed · /)).toBeTruthy();
+    expect(screen.queryByText("Upper body A")).toBeNull();
   });
 });

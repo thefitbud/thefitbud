@@ -79,6 +79,13 @@ export function dietMealBadge(
   return { kind: "missed", label: "Not logged" };
 }
 
+/** Chip tone for a meal's state; the words always say it too. */
+export function dietMealTone(badge: DietMealBadge): "positive" | "attention" | "neutral" {
+  if (badge.kind === "as_planned") return "positive";
+  if (badge.kind === "ate_out" || badge.kind === "changed_portion") return "attention";
+  return "neutral";
+}
+
 export function mealKcalPair(meal: MealAssignment): {
   logged: number | null;
   planned: number;

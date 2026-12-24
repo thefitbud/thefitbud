@@ -1,7 +1,7 @@
 import { Pressable, ScrollView } from "react-native";
 import { Text } from "./Text";
 import { createThemedStyles } from "../providers/ThemeProvider";
-import { PAGE_PADDING } from "./Screen";
+import { PAGE_PADDING } from "./pagePadding";
 
 /**
  * A row of filters that scrolls sideways past the page edge. The chosen one

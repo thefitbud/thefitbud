@@ -2,21 +2,23 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import type { FitBudApiClient } from "@fitbud/api-client";
 import type { MealAssignment } from "@fitbud/contracts";
-import { formatCivilDate, formatClockTime, formatPersonName } from "@fitbud/core";
+import { formatCivilDate, formatClockTime, formatLocalDate, formatPersonName } from "@fitbud/core";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
 import { Glyph } from "../../components/Glyph";
 import { StatusChip } from "../../components/StatusChip";
 import { Text } from "../../components/Text";
+import { addDays } from "../../lib/dates";
 import { reportError } from "../../lib/reportError";
+import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { MealLogBody } from "../diet/MealLogBody";
+import { dietMealBadge, dietMealTone } from "../diet/model";
 import {
   activityTag,
-  clientEditMarker,
   firstName,
   parseMealComplianceId,
   type ActivityEventLike,
 } from "./model";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 
 type Props = {
   visible: boolean;
@@ -26,12 +28,14 @@ type Props = {
   onDismiss: () => void;
   onOpenClient: () => void;
   onAddNote: () => void;
+  /** Already on the client's page: nothing to open. */
+  ownPage?: boolean;
 };
 
 /**
- * TM-09b: meal row sheet. Loads the assignment when the compliance id is on
- * the event; food PLAN/ATE line items wait on richer feed payloads (recorded
- * departure — mock shows a food table).
+ * TM-09b: the meal behind an Activity row, planned beside logged. The feed
+ * carries only a line, so the meal itself is read when the sheet opens; until
+ * then, or when it is gone, the feed's own line stands.
  */
 export function ActivityMealSheet({
   visible,
@@ -41,37 +45,36 @@ export function ActivityMealSheet({
   onDismiss,
   onOpenClient,
   onAddNote,
+  ownPage = false,
 }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const [assignment, setAssignment] = useState<MealAssignment | null>(null);
+  const [meal, setMeal] = useState<MealAssignment | null>(null);
+  const [reading, setReading] = useState(false);
 
   useEffect(() => {
-    if (!visible || !event) {
-      setAssignment(null);
-      return;
-    }
-    const complianceId = parseMealComplianceId(event.id);
-    if (!complianceId) {
-      setAssignment(null);
+    setMeal(null);
+    const complianceId = visible && event ? parseMealComplianceId(event.id) : null;
+    if (!complianceId || !event) {
+      setReading(false);
       return;
     }
     let cancelled = false;
+    setReading(true);
+    // Logged late or from another time zone, the meal can sit a day either side.
+    const day = event.mealDate ?? event.occurredAt.slice(0, 10);
     void api
       .listMealAssignments(event.relationshipId, {
-        fromDate: event.occurredAt.slice(0, 10),
-        toDate: event.occurredAt.slice(0, 10),
+        fromDate: addDays(day, -1),
+        toDate: addDays(day, 1),
       })
       .then((page) => {
         if (cancelled) return;
-        const match =
-          page.items.find((item) => item.compliance?.id === complianceId) ??
-          null;
-        setAssignment(match);
+        setMeal(page.items.find((item) => item.compliance?.id === complianceId) ?? null);
       })
-      .catch((err: unknown) => {
-        reportError("activity.mealSheet", err);
-        if (!cancelled) setAssignment(null);
+      .catch((err: unknown) => reportError("activity.mealSheet", err))
+      .finally(() => {
+        if (!cancelled) setReading(false);
       });
     return () => {
       cancelled = true;
@@ -80,33 +83,26 @@ export function ActivityMealSheet({
 
   if (!event) return null;
 
-  const first = firstName(event.traineeDisplayName);
+  const clientName = formatPersonName(event.traineeDisplayName ?? "Client");
+  const first = firstName(clientName);
   const tag = activityTag(event);
-  const mealName = assignment?.mealName ?? "Meal";
-  const when = `${formatCivilDate(event.occurredAt.slice(0, 10))} ${formatClockTime(event.occurredAt, zone)}`;
-  const ateKcal =
-    assignment?.compliance?.loggedTotals?.energyKcal ?? event.kcal ?? null;
-  const foodCount = assignment?.prescription?.items?.length ?? 0;
-  const edit = clientEditMarker(assignment?.compliance, event.traineeDisplayName ?? "Client", zone);
-  const changed =
-    tag.kind === "changed" ||
-    tag.kind === "ate_out" ||
-    assignment?.compliance?.outcome === "modified";
-
+  const badge = meal ? dietMealBadge(meal) : null;
   return (
     <BottomSheet
       visible={visible}
-      title={`${first} · ${mealName}`}
-      subtitle={`${when}${changed ? " · changed from the plan" : ""}`}
+      title={`${first} · ${meal?.mealName ?? "Meal"}`}
+      subtitle={`${formatCivilDate(formatLocalDate(new Date(event.occurredAt), zone))} ${formatClockTime(event.occurredAt, zone)}`}
       onDismiss={onDismiss}
       footer={
         <View style={styles.actions}>
-          <Button
-            label={`Open ${first}`}
-            variant="secondary"
-            onPress={onOpenClient}
-            style={styles.action}
-          />
+          {ownPage ? null : (
+            <Button
+              label={`Open ${first}`}
+              variant="secondary"
+              onPress={onOpenClient}
+              style={styles.action}
+            />
+          )}
           <Button
             label="Add note"
             variant="tint"
@@ -117,59 +113,39 @@ export function ActivityMealSheet({
         </View>
       }
     >
-      <View style={styles.box}>
-        <StatusChip
-          label={edit ? "Edited" : tag.label}
-          tone={tag.kind === "as_planned" && !edit ? "positive" : "neutral"}
-        />
-        <Text variant="body" style={styles.summary}>
-          {event.summary}
-        </Text>
-        {ateKcal != null ? (
-          <Text variant="bodyStrong" style={styles.kcal}>
-            {`${ateKcal.toLocaleString("en-IN")} kcal logged`}
-          </Text>
-        ) : null}
-        {foodCount > 0 ? (
-          <Text variant="caption">
-            {`${foodCount} food${foodCount === 1 ? "" : "s"} on the plan`}
-          </Text>
-        ) : null}
-        <Text variant="caption">
-          {`For ${formatPersonName(event.traineeDisplayName ?? "Client")}`}
-        </Text>
+      <View style={styles.chip}>
+        {badge ? (
+          <StatusChip label={badge.label} tone={dietMealTone(badge)} />
+        ) : (
+          <StatusChip
+            label={tag.label}
+            tone={tag.kind === "as_planned" ? "positive" : "neutral"}
+          />
+        )}
       </View>
-      {edit ? (
-        <View style={styles.editBox} testID="meal-sheet-client-edit">
-          <Glyph name="edit" size={18} color={colors.brandInk} />
-          <View style={styles.editText}>
-            <Text variant="bodyStrong">{edit.by}</Text>
-            {edit.was ? <Text variant="caption">{edit.was}</Text> : null}
-          </View>
+      {meal ? (
+        <MealLogBody meal={meal} displayName={clientName} first={first} zone={zone} />
+      ) : reading ? (
+        <View accessibilityLabel="Loading the meal" style={styles.loading}>
+          <View style={[styles.block, { height: 58 }]} />
+          <View style={[styles.block, { height: 40 }]} />
+          <View style={[styles.block, { height: 40 }]} />
         </View>
-      ) : null}
+      ) : (
+        <Text variant="body">
+          {event.kcal != null
+            ? `${event.summary} · ${event.kcal.toLocaleString("en-IN")} kcal`
+            : event.summary}
+        </Text>
+      )}
     </BottomSheet>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  box: {
-    backgroundColor: t.colors.fill2,
-    borderRadius: t.radii.button,
-    gap: 3,
-    padding: 14,
-  },
-  summary: { marginTop: 7 },
-  kcal: { marginTop: 5 },
-  editBox: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: t.radii.button,
-    flexDirection: "row",
-    gap: 11,
-    padding: 14,
-  },
-  editText: { flex: 1, gap: 1 },
+  chip: { flexDirection: "row", marginBottom: 12 },
+  loading: { gap: 10 },
+  block: { backgroundColor: t.colors.skel1, borderRadius: t.radii.tile },
   actions: { flexDirection: "row", gap: 9 },
   action: { flex: 1 },
 }));

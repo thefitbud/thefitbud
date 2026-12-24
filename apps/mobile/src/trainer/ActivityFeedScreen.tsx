@@ -9,6 +9,7 @@ import { Pressable, View } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { isEndedClient } from "./clients";
+import type { ActivityFeedEvent as ContractEvent } from "@fitbud/contracts";
 import { deviceTimeZone, formatLocalDate, formatPersonName } from "@fitbud/core";
 import type { ColorTokens } from "@fitbud/ui-mobile";
 import { stage1Api } from "../lib/stage1Api";
@@ -17,8 +18,10 @@ import { ErrorBanner } from "../components/ErrorBanner";
 import { Button } from "../components/Button";
 import { FilterRow } from "../components/FilterRow";
 import { Glyph, type GlyphName } from "../components/Glyph";
+import { IconTile } from "../components/IconTile";
 import { CardRow, ListScreen, PagedListFooter } from "../components/ListScreen";
 import { SectionTitle } from "../components/Mast";
+import { Snackbar } from "../components/Snackbar";
 import { StateHero } from "../components/StateHero";
 import { ClientAvatar, ClientNameLink } from "./ClientAvatar";
 import { createIdempotencyKey } from "../lib/idempotency";
@@ -28,6 +31,8 @@ import { UpdatingLine } from "./keptTab";
 import { usePagedList } from "./usePagedList";
 import { NoteSheet } from "./sheets/NoteSheet";
 import { ActivityMealSheet } from "./activity/ActivityMealSheet";
+import { ChangeSheet } from "./activity/ChangeSheet";
+import { changeShape, type ChangeShape } from "./activity/changeModel";
 import {
   ClientPickerSheet,
   type ActivityClientOption,
@@ -57,7 +62,8 @@ type ActivityFeedEvent = Awaited<
   Pick<
     ActivityEventLike,
     "entryId" | "mealDate" | "previousKcal" | "previousAteOut" | "unread" | "notificationId"
-  >;
+  > &
+  Pick<ContractEvent, "setChange" | "workout" | "meal">;
 
 type ActivitySnapshot = {
   events: ActivityFeedEvent[];
@@ -65,13 +71,15 @@ type ActivitySnapshot = {
   savedAt: string;
 };
 
-function activityCacheKey(relationshipId: string | null | undefined): string {
-  return `trainer:activity:${relationshipId ?? "all"}`;
+function activityCacheKey(relationshipId: string | null | undefined, changes: boolean): string {
+  return `trainer:activity:${relationshipId ?? "all"}${changes ? ":changes" : ""}`;
 }
 
 type Props = {
   /** Optional fixed relationship (client workspace activity). */
   relationshipId?: string;
+  /** Whose page this is, when the relationship is fixed. */
+  clientName?: string;
   clients?: ActivityClientOption[];
   /** Title row and segment bar of the Clients tab, scrolling with the feed. */
   header?: ReactNode;
@@ -105,6 +113,7 @@ type DaySection = { day: string; data: ActivityFeedEvent[] };
 
 export function ActivityFeedScreen({
   relationshipId: lockedRid,
+  clientName,
   clients = [],
   header,
   onOpenClient,
@@ -120,8 +129,16 @@ export function ActivityFeedScreen({
   const today = formatLocalDate(new Date(), zone);
   // Z14-3: paint the last first page at once, refresh underneath.
   const [initialSnapshot] = useState(() =>
-    readTrainerCache<ActivitySnapshot>(activityCacheKey(lockedRid)),
+    // A client's own page opens on what differed from the plan.
+    readTrainerCache<ActivitySnapshot>(activityCacheKey(lockedRid, lockedRid != null)),
   );
+  const [log, setLog] = useState(false);
+  const [change, setChange] = useState<{
+    shape: ChangeShape;
+    relationshipId: string;
+    clientName: string;
+  } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const [clientFilter, setClientFilter] = useState<ActivityClientOption | null>(
     null,
@@ -139,6 +156,8 @@ export function ActivityFeedScreen({
   const [noteError, setNoteError] = useState<string | null>(null);
 
   const activeRid = lockedRid ?? clientFilter?.relationshipId;
+  // Changes are their own read: only what was logged differently from the plan.
+  const changesOnly = lockedRid ? !log : filter === "changes";
 
   const fetchPage = useCallback(
     async (cursor: string | null) => {
@@ -147,11 +166,13 @@ export function ActivityFeedScreen({
         limit: PAGE_SIZE,
         ...(cursor ? { cursor } : {}),
         rid: activeRid,
-        since: lastSevenDaysSince(),
+        // One client's changes go back as far as there are any.
+        ...(lockedRid && changesOnly ? {} : { since: lastSevenDaysSince() }),
+        ...(changesOnly ? { changes: true } : {}),
       });
       if (cursor === null) {
         writeTrainerCache(
-          activityCacheKey(activeRid),
+          activityCacheKey(activeRid, changesOnly),
           {
             events: page.events,
             nextCursor: page.nextCursor,
@@ -162,11 +183,11 @@ export function ActivityFeedScreen({
       }
       return { items: page.events, nextCursor: page.nextCursor };
     },
-    [activeRid, s1],
+    [activeRid, changesOnly, lockedRid, s1],
   );
 
   const paged = usePagedList<ActivityFeedEvent>({
-    queryKey: activeRid ?? "all",
+    queryKey: `${activeRid ?? "all"}${changesOnly ? ":changes" : ""}`,
     fetchPage,
     getKey: (event) => event.id,
     initial: initialSnapshot
@@ -189,24 +210,25 @@ export function ActivityFeedScreen({
   const shownError = paged.error ? loadError : null;
 
   const filtered = useMemo(
-    () => events.filter((event) => matchesActivityFilter(event, filter)),
-    [events, filter],
+    () =>
+      changesOnly ? events : events.filter((event) => matchesActivityFilter(event, filter)),
+    [changesOnly, events, filter],
   );
 
   // A filter narrows what is loaded; keep paging so a quiet filter still
   // fills the screen (each cursor is asked for once).
   const { hasMore, loadingMore, moreError, loadMore } = paged;
   useEffect(() => {
-    if (filter === "all" || loading) return;
+    if (filter === "all" || changesOnly || loading) return;
     if (filtered.length >= MIN_FILTERED_ROWS || !hasMore) return;
     if (loadingMore || moreError) return;
     loadMore();
-  }, [filter, loading, filtered.length, hasMore, loadingMore, moreError, loadMore]);
+  }, [filter, changesOnly, loading, filtered.length, hasMore, loadingMore, moreError, loadMore]);
 
   const sections = useMemo<DaySection[]>(() => {
     const map = new Map<string, ActivityFeedEvent[]>();
     for (const event of filtered) {
-      const day = event.occurredAt.slice(0, 10);
+      const day = formatLocalDate(new Date(event.occurredAt), zone);
       const bucket = map.get(day) ?? [];
       bucket.push(event);
       map.set(day, bucket);
@@ -214,9 +236,13 @@ export function ActivityFeedScreen({
     return [...map.entries()]
       .sort((a, b) => b[0].localeCompare(a[0]))
       .map(([day, data]) => ({ day, data }));
-  }, [filtered]);
+  }, [filtered, zone]);
 
-  const empty = emptyFilterCopy({
+  const lockedFirst = firstName(clientName ?? events[0]?.traineeDisplayName);
+  const empty = lockedRid && changesOnly ? {
+    title: "No changes yet",
+    body: `When ${lockedFirst} logs something differently from the plan, it shows here.`,
+  } : emptyFilterCopy({
     filter,
     clientFirstName: clientFilter
       ? firstName(clientFilter.displayName)
@@ -237,6 +263,7 @@ export function ActivityFeedScreen({
         createIdempotencyKey(),
       );
       setNoteFor(null);
+      setToast("Note saved");
     } catch (err) {
       if (!(err instanceof ApiClientError)) reportError("activity.note", err);
       setNoteError(
@@ -287,6 +314,11 @@ export function ActivityFeedScreen({
     }
     if (type.includes("meal")) {
       setMealEvent(event);
+      return;
+    }
+    const shape = changeShape(event);
+    if (shape) {
+      setChange({ shape, relationshipId: event.relationshipId, clientName: formatPersonName(name) });
       return;
     }
     if (type.includes("workout") && onOpenSession) {
@@ -353,11 +385,39 @@ export function ActivityFeedScreen({
           ) : null}
         </View>
       )}
-      <FilterRow
-        options={ACTIVITY_FILTERS}
-        value={filter}
-        onChange={setFilter}
-      />
+      {lockedRid ? (
+        <View style={styles.titleRow}>
+          <View style={styles.titleText}>
+            <Text variant="title" accessibilityRole="header">
+              {log ? "Activity log" : "Changes"}
+            </Text>
+            <Text variant="caption">
+              {log ? "Everything logged in the last 7 days" : "Logged differently from the plan"}
+            </Text>
+          </View>
+          <Button
+            label={log ? "Changes" : "View log"}
+            variant="tint"
+            size="sm"
+            icon={<Glyph name={log ? "swap" : "calendar"} size={16} color={colors.brandInk} />}
+            onPress={() => {
+              setFilter("all");
+              setLog((value) => !value);
+            }}
+          />
+        </View>
+      ) : null}
+      {lockedRid && !log ? null : (
+        <FilterRow
+          options={
+            lockedRid
+              ? ACTIVITY_FILTERS.filter((option) => option.id !== "changes")
+              : ACTIVITY_FILTERS
+          }
+          value={filter}
+          onChange={setFilter}
+        />
+      )}
       <UpdatingLine visible={paged.updating && !refreshing} />
     </>
   );
@@ -431,6 +491,7 @@ export function ActivityFeedScreen({
             {index > 0 ? <View style={styles.divider} /> : null}
             <EventRow
               event={event}
+              ownPage={lockedRid != null}
               unread={
                 event.unread === true &&
                 !(event.entryId && seenEntries.has(event.entryId))
@@ -468,6 +529,7 @@ export function ActivityFeedScreen({
           setMealEvent(null);
           onOpenClient?.(rid, name);
         }}
+        ownPage={lockedRid != null}
         onAddNote={() => {
           if (!mealEvent) return;
           setNoteFor({
@@ -477,6 +539,27 @@ export function ActivityFeedScreen({
           setMealEvent(null);
         }}
       />
+
+      <ChangeSheet
+        change={change?.shape ?? null}
+        relationshipId={change?.relationshipId ?? ""}
+        clientName={change?.clientName ?? "Client"}
+        onDismiss={() => setChange(null)}
+        onSent={() => {
+          setChange(null);
+          setToast("Feedback sent");
+        }}
+        onOpenSession={
+          onOpenSession
+            ? (executionId) => {
+                const from = change;
+                setChange(null);
+                if (from) onOpenSession(executionId, from.relationshipId, from.clientName);
+              }
+            : undefined
+        }
+      />
+      {toast ? <Snackbar message={toast} leadingCheck onDismiss={() => setToast(null)} /> : null}
 
       <NoteSheet
         visible={noteFor != null}
@@ -495,21 +578,47 @@ export function ActivityFeedScreen({
 
 function EventRow({
   event,
+  ownPage,
   unread,
   onPress,
   onOpenProfile,
 }: {
   event: ActivityFeedEvent;
+  /** On the client's own page every row is theirs: a type icon leads, no name. */
+  ownPage: boolean;
   unread: boolean;
   onPress: () => void;
   onOpenProfile?: (() => void) | undefined;
 }) {
+  const { colors } = useTheme();
   const styles = useStyles();
   const name = formatPersonName(event.traineeDisplayName ?? "Client");
   const tag = activityTag(event);
+  const change = changeShape(event);
+  if (ownPage && change) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${change.title}, ${change.line}`}
+        onPress={onPress}
+        style={({ pressed }) => [styles.row, styles.changeRow, pressed ? styles.pressed : null]}
+      >
+        <IconTile icon={change.icon} />
+        <View style={styles.body}>
+          <Text variant="bodyStrong">{change.title}</Text>
+          <Text variant="caption">{change.line}</Text>
+        </View>
+        <Glyph name="next" size={18} color={colors.ink3} />
+      </Pressable>
+    );
+  }
   return (
     <View style={styles.row}>
-      <ClientAvatar name={name} size={38} onPress={onOpenProfile} />
+      {ownPage ? (
+        <IconTile icon={eventIcon(event.type)} />
+      ) : (
+        <ClientAvatar name={name} size={38} onPress={onOpenProfile} />
+      )}
       <View style={styles.body}>
         {onOpenProfile ? (
           // Z14-33: the name is its own link above the sentence, a sibling of
@@ -527,12 +636,13 @@ function EventRow({
           onPress={onPress}
           style={({ pressed }) => (pressed ? styles.pressed : null)}
         >
-          <Text variant="body" tone="ink2">
-            {onOpenProfile ? null : (
+          <Text variant="body" tone={ownPage ? "ink" : "ink2"}>
+            {onOpenProfile || ownPage ? null : (
               <Text variant="bodyStrong">{`${firstName(name)} · `}</Text>
             )}
-            {activitySentence(event)}
+            {change ? change.title : activitySentence(event)}
           </Text>
+          {change ? <Text variant="caption">{change.line}</Text> : null}
           <View style={styles.foot}>
             <ActivityTag kind={tag.kind} label={tag.label} />
             <Text variant="caption" style={styles.time}>
@@ -550,6 +660,18 @@ function EventRow({
       ) : null}
     </View>
   );
+}
+
+function eventIcon(rawType: string): GlyphName {
+  const type = rawType.toLowerCase();
+  if (type.includes("workout")) return "lift";
+  // Client edits and removals are meal entries (D-W14-23).
+  if (type.includes("meal") || type.startsWith("client_")) return "meal";
+  if (type.includes("measurement") || type.includes("weight")) return "chart";
+  if (type.includes("photo")) return "photo";
+  if (type.includes("ask")) return "message";
+  if (type.includes("note")) return "note";
+  return "calendar";
 }
 
 export function ActivityTag({
@@ -626,6 +748,15 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 46,
   },
+  titleRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 10,
+    marginHorizontal: 2,
+  },
+  titleText: { flex: 1, gap: 2 },
+  changeRow: { alignItems: "center", minHeight: 62 },
   pressed: { opacity: 0.6 },
   dayHeader: { backgroundColor: t.colors.bg, paddingTop: 10 },
   card: {

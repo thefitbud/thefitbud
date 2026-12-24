@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { spacing } from "@fitbud/ui-mobile";
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { BrandMark } from "./BrandMark";
+import { PAGE_PADDING } from "./pagePadding";
 import { Text } from "./Text";
 
 type Props = {
@@ -152,8 +153,6 @@ function ScreenBody({
   );
 }
 
-/** Side gutters of every page. */
-export const PAGE_PADDING = 15;
 
 const useStyles = createThemedStyles((t) => ({
   safe: {

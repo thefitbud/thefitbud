@@ -9,7 +9,7 @@ import { Swipeable } from "react-native-gesture-handler";
 import { Check, Medal, SkipForward } from "lucide-react-native";
 import { formatNumber } from "@fitbud/core";
 import { Glyph } from "../../../components/Glyph";
-import { PAGE_PADDING } from "../../../components/Screen";
+import { PAGE_PADDING } from "../../../components/pagePadding";
 import { Text } from "../../../components/Text";
 import {
   createThemedStyles,

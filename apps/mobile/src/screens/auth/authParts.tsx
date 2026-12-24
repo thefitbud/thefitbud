@@ -11,7 +11,7 @@ import {
 import { SafeArea } from "../../components/SafeArea";
 import { HeaderBack } from "../../components/HeaderBack";
 import { Mast } from "../../components/Mast";
-import { PAGE_PADDING } from "../../components/Screen";
+import { PAGE_PADDING } from "../../components/pagePadding";
 import { CircleAlert, Clock, Eye, EyeOff } from "lucide-react-native";
 import { defaultTextStyle } from "@fitbud/ui-mobile";
 import { BrandMark } from "../../components/BrandMark";

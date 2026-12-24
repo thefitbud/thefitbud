@@ -10,7 +10,7 @@ import { AppState, StyleSheet, View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { Glyph, type GlyphName } from "../components/Glyph";
 import { TabBar } from "../components/TabBar";
-import { PAGE_PADDING } from "../components/Screen";
+import { PAGE_PADDING } from "../components/pagePadding";
 import { colors, spacing } from "@fitbud/ui-mobile";
 import type {
   Checkin,

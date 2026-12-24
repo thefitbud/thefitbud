@@ -4,7 +4,7 @@ import { Card } from "../components/Card";
 import { IconTile } from "../components/IconTile";
 import { LinkButton } from "../components/LinkButton";
 import { Mast } from "../components/Mast";
-import { PAGE_PADDING } from "../components/Screen";
+import { PAGE_PADDING } from "../components/pagePadding";
 import { StateHero } from "../components/StateHero";
 import { SafeArea } from "../components/SafeArea";
 import { Info } from "lucide-react-native";

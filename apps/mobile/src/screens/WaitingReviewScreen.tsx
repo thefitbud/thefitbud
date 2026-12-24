@@ -5,7 +5,7 @@ import { Glyph } from "../components/Glyph";
 import { IconButton } from "../components/IconTile";
 import { ListRow } from "../components/ListRow";
 import { Mast, SectionTitle } from "../components/Mast";
-import { PAGE_PADDING } from "../components/Screen";
+import { PAGE_PADDING } from "../components/pagePadding";
 import { StatusChip } from "../components/StatusChip";
 import { SafeArea } from "../components/SafeArea";
 import {

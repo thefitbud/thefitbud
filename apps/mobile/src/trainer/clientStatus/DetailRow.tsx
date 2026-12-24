@@ -77,12 +77,12 @@ export function LoggedRow({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 13 },
+  divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 15 },
   row: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 11,
-    paddingHorizontal: 13,
+    gap: 12,
+    paddingHorizontal: 15,
     paddingVertical: 12,
   },
   logged: { minHeight: 58, paddingVertical: 9 },
