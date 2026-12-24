@@ -3,9 +3,6 @@ import { Lock } from "lucide-react-native";
 import { Text } from "../../components/Text";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 
-/** Border for info-toned chips and banners (the token has fill and text only). */
-export const INFO_BORDER = "#BFDBFE";
-
 /**
  * The past-day copy (TR-06c). The second sentence shows only while a meal
  * of that day can still be logged late (D-W12-7: past days stay loggable as
@@ -52,7 +49,7 @@ const useStyles = createThemedStyles((t) => ({
   banner: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
-    borderRadius: 14,
+    borderRadius: t.radii.tile,
     flexDirection: "row",
     gap: 10,
     paddingHorizontal: 12,

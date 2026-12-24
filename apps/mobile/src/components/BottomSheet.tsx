@@ -12,7 +12,7 @@ import {
 import { IconButton } from "./IconTile";
 import { Text } from "./Text";
 import { spacing } from "@fitbud/ui-mobile";
-import { createThemedStyles } from "../providers/ThemeProvider";
+import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
 type Props = {
   visible: boolean;
@@ -54,7 +54,21 @@ function AndroidKeyboardSpacer({ active }: { active: boolean }) {
   return height > 0 ? <View style={{ height }} testID="sheet-keyboard-spacer" /> : null;
 }
 
-export function BottomSheet({
+/**
+ * Every sheet follows the system theme itself: some are opened from the app
+ * shell, outside any page's ThemeScope, and drew a white sheet in dark mode.
+ */
+export function BottomSheet(props: Props) {
+  // A forced dark parent (the gallery and its tests) stays dark.
+  const forcedDark = useTheme().scheme === "dark";
+  return (
+    <ThemeScope scheme={forcedDark ? "dark" : "system"} drivesSystemBars={false}>
+      <Sheet {...props} />
+    </ThemeScope>
+  );
+}
+
+function Sheet({
   visible,
   title,
   subtitle,

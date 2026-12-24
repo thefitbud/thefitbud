@@ -9,13 +9,22 @@
   "splash": {
     "image": "../../packages/brand/app/splash.png",
     "resizeMode": "contain",
-    "backgroundColor": "#FAF7F2"
+    "backgroundColor": "#F6F6FB"
   },
   "ios": {
     "supportsTablet": true,
     "appleTeamId": "26257QDTHP",
     "config": {
       "usesNonExemptEncryption": false
+    },
+    "splash": {
+      "image": "../../packages/brand/app/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F6F6FB",
+      "dark": {
+        "image": "../../packages/brand/app/splash-dark.png",
+        "backgroundColor": "#100D1B"
+      }
     }
   },
   "web": {
@@ -25,6 +34,15 @@
     "adaptiveIcon": {
       "foregroundImage": "../../packages/brand/app/adaptive-foreground.png",
       "backgroundColor": "#FAF7F2"
+    },
+    "splash": {
+      "image": "../../packages/brand/app/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#F6F6FB",
+      "dark": {
+        "image": "../../packages/brand/app/splash-dark.png",
+        "backgroundColor": "#100D1B"
+      }
     }
   },
   "plugins": [
