@@ -63,12 +63,22 @@ function StepsSetupViewBody({
       loading: busy,
     };
     footnote = "We only ask to read steps.";
+  } else if (state.kind === "no_steps") {
+    title = "No steps yet";
+    body =
+      "Apple Health hasn't shared any steps with FitBud. In the Health app, tap your picture, then Apps, FitBud, and turn on Steps.";
+    footer = { label: "Check again", onPress: onConnect, loading: busy };
   }
 
   const checking = state.kind === "checking";
-  const showStatusCard = state.kind === "connect" || state.kind === "connected";
+  const showStatusCard =
+    state.kind === "connect" || state.kind === "no_steps" || state.kind === "connected";
   const connected = state.kind === "connected";
-  const statusText = connected ? "Connected" : "Not connected";
+  const statusText = connected
+    ? "Connected"
+    : state.kind === "no_steps"
+      ? "No steps yet"
+      : "Not connected";
 
   return (
     <SafeAreaView style={styles.page}>

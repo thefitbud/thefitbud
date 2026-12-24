@@ -24,10 +24,10 @@ import type { BannerInput, NoticeLeading, NoticeQueue } from "./noticeQueue";
 /**
  * A push that arrives while the app is open (Z12-38, TR-06h, TM-13b).
  *
- * The app sets no foreground notification handler, so expo-notifications does
- * not show the system banner while FitBud is open; the push reaches
- * `addNotificationReceivedListener` instead and becomes one banner on the
- * notice queue. The payload is routing only (ids), so the banner's words come
+ * While FitBud is open, the foreground handler (`foregroundHandler.ts`) keeps
+ * the system banner down for a push this file shows, so each push is one
+ * banner: it reaches `addNotificationReceivedListener` and goes on the notice
+ * queue. The payload is routing only (ids), so the banner's words come
  * from the authoritative notification record and, for a coach note, the note
  * itself; the app's own copy is the fallback. A tap routes exactly like a tap
  * on the system notification (`handleNotificationOpen`) and marks it read.
@@ -64,6 +64,9 @@ export function pushNoticeKey(payload: PushPayload): string {
   }
   if (payload.notificationType === "trainer_note_shared") {
     return `note:${payload.domainEntityId}`;
+  }
+  if (payload.notificationType === "checkin_reviewed") {
+    return `checkin-reviewed:${payload.notificationId}`;
   }
   return `notification:${payload.notificationId}`;
 }

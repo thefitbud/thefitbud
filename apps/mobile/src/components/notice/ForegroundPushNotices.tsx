@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import { useAuth } from "../../auth/AuthProvider";
 import { isCaptureModeEnabled } from "../../dev/captureBridge";
+import { setInAppBannerRole } from "../../notifications/foregroundHandler";
 import { useNoticeQueue } from "./NoticeContext";
 import {
   bindForegroundPushes,
@@ -45,6 +46,21 @@ export function ForegroundPushNotices({
   useEffect(() => {
     queue?.reset();
   }, [queue, userId, selectedRole]);
+
+  // Pushes for this role show as our banner; the system one stays down for them.
+  const bannerRole = queue && userId ? selectedRole : null;
+  useEffect(() => {
+    setInAppBannerRole(bannerRole);
+    return () => setInAppBannerRole(null);
+  }, [bannerRole]);
+
+  // Banners still waiting when the person leaves are not shown on their return.
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "background") queue?.clearBanners();
+    });
+    return () => subscription.remove();
+  }, [queue]);
 
   useEffect(() => {
     if (!queue) return undefined;

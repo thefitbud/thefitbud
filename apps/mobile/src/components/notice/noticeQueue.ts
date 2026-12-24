@@ -361,6 +361,13 @@ export function createNoticeQueue(options: { now?: () => number } = {}) {
     dismiss(current.id, "outside");
   }
 
+  /** The app went to the background: drop the banners, keep what was shown. */
+  function clearBanners(): void {
+    clearTimer(banners as Lane<NoticeItem>);
+    banners = emptyLane();
+    emit();
+  }
+
   /** Sign-out or a user switch: drop everything, forget what was shown. */
   function reset(): void {
     clearTimer(banners as Lane<NoticeItem>);
@@ -387,6 +394,7 @@ export function createNoticeQueue(options: { now?: () => number } = {}) {
     markToastTouch,
     touchStart,
     touchEnd,
+    clearBanners,
     reset,
     getScreen: () => screen,
     /** Changes on every `reset()` (sign-out, user or role switch). */

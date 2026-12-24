@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Checkin, Notification } from "@fitbud/contracts";
 import { useAuth } from "../../auth/AuthProvider";
+import { isSinceAppOpened } from "../../lib/appSession";
 import { reportError } from "../../lib/reportError";
 import { stage1Api } from "../../lib/stage1Api";
 import { useNoticeQueue } from "../../components/notice/NoticeContext";
@@ -27,7 +28,8 @@ export function reviewedCheckinFor(
 
 /**
  * "<Coach> reviewed your check-in" over Today (TR-06h). Source: an unread
- * `checkin_reviewed` notification. The coach's gender is not on file, so the
+ * `checkin_reviewed` notification that arrived since the app was opened (an
+ * older one is on Today's check-in card and in Notifications). The coach's gender is not on file, so the
  * line reads "Tap to read the note", not "his note" as the mock paints it.
  *
  * Inside the app's `NoticeHost` (Z12-38) it goes on the shared notice queue:
@@ -55,7 +57,10 @@ export function ReviewedBanner(props: {
         if (cancelled) return;
         setNotification(
           page.items.find(
-            (item) => item.type === "checkin_reviewed" && item.readAt == null,
+            (item) =>
+              item.type === "checkin_reviewed" &&
+              item.readAt == null &&
+              isSinceAppOpened(item.createdAt),
           ) ?? null,
         );
       })

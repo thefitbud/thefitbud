@@ -128,28 +128,32 @@ describe("runStepsSync permission states", () => {
 });
 
 describe("runStepsSync upserts", () => {
-  it("saves one PUT per day with data, oldest first, all with the same syncedAt and source", async () => {
+  it("saves one PUT per day with data, today first, all with the same syncedAt and source", async () => {
     const { run, server } = setup({ source: "apple_health", permission: () => "requested", totals: { "2026-11-08": 6500, "2026-11-10": 0, "2026-11-12": 1200 } });
 
     expect(await run()).toEqual({ kind: "synced", syncedAt: NOW.toISOString(), savedDays: 3 });
-    expect(server.requests.map((r) => r.localDate)).toEqual(["2026-11-08", "2026-11-10", "2026-11-12"]);
+    expect(server.requests.map((r) => r.localDate)).toEqual(["2026-11-12", "2026-11-10", "2026-11-08"]);
     for (const request of server.requests) {
       expect(request.auth).toBe(`Bearer ${TRAINEE_TOKEN}`);
       expect(request.body).toEqual(expect.objectContaining({ source: "apple_health", syncedAt: NOW.toISOString() }));
     }
   });
 
-  it("days without data are skipped; today is saved as 0 only when access is confirmed", async () => {
+  it("days without data are skipped; today is saved as 0 only when access is certain", async () => {
     const granted = setup({ permission: () => "granted", totals: { "2026-11-09": 3000 } });
     await granted.run();
     expect(granted.server.requests.map((r) => [r.localDate, (r.body as { steps: number }).steps])).toEqual([
-      ["2026-11-09", 3000],
       ["2026-11-12", 0],
+      ["2026-11-09", 3000],
     ]);
 
     const hidden = setup({ source: "apple_health", permission: () => "requested", totals: { "2026-11-09": 3000 } });
     await hidden.run();
-    expect(hidden.server.requests.map((r) => r.localDate)).toEqual(["2026-11-09"]);
+    // HealthKit hides the answer, but steps on another day prove access.
+    expect(hidden.server.requests.map((r) => [r.localDate, (r.body as { steps: number }).steps])).toEqual([
+      ["2026-11-12", 0],
+      ["2026-11-09", 3000],
+    ]);
   });
 
   it("a total the server would reject (over the daily maximum) is skipped, not clamped", async () => {
@@ -179,7 +183,7 @@ describe("runStepsSync upserts", () => {
       { relationship },
     );
     expect(await run()).toEqual({ kind: "ended" });
-    expect(server.requests.map((r) => r.localDate)).toEqual(["2026-11-10"]);
+    expect(server.requests.map((r) => r.localDate)).toEqual(["2026-11-12"]);
     expect(server.days.size).toBe(0);
     expect(warn).not.toHaveBeenCalled();
     expect(reports).toEqual([]);

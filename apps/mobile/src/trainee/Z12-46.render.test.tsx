@@ -92,6 +92,7 @@ const api = {
         readAt: null,
         domainEntityId: "c-1",
         coachingRelationshipId: "r-1",
+        createdAt: "2099-01-01T00:00:00.000Z",
       },
     ],
   })),

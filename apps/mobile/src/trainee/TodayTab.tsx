@@ -89,7 +89,7 @@ import {
   scheduledAssignments,
   sortMealsByTime,
 } from "./scheduledAssignments";
-import { StepsCard } from "./steps/StepsCard";
+import { useStepsSync } from "./steps/useStepsSync";
 import {
   TodaySummaryCard,
   type StepsChipState,
@@ -528,6 +528,10 @@ function TodayTabInner({
   const [stepsChip, setStepsChip] = useState<StepsChipState>({
     status: "loading",
   });
+  const { status: stepsSync, sync: syncSteps } = useStepsSync();
+  // A run that may have saved steps; a new object per run, so each one re-reads.
+  const stepsSaved =
+    stepsSync.kind === "synced" || stepsSync.kind === "error" ? stepsSync : null;
   // Rest-day card: the next scheduled workout, from the same assignments
   // endpoint. Null when none is scheduled or the read failed (line omitted).
   const [nextWorkout, setNextWorkout] = useState<WorkoutAssignment | null>(
@@ -565,10 +569,11 @@ function TodayTabInner({
     setRefreshing(true);
     setActionError(null);
     onRefreshPlan();
+    syncSteps();
     setRefreshNonce((value) => value + 1);
     await Promise.all([refreshDay(), refreshWeek()]);
     setRefreshing(false);
-  }, [refreshDay, refreshWeek, onRefreshPlan]);
+  }, [refreshDay, refreshWeek, onRefreshPlan, syncSteps]);
 
   useEffect(() => {
     if (!isToday) return;
@@ -591,7 +596,7 @@ function TodayTabInner({
     return () => {
       cancelled = true;
     };
-  }, [api, isToday, refreshNonce]);
+  }, [api, isToday, refreshNonce, stepsSaved]);
 
   // Rest only from a day the server answered (now or in a saved snapshot): a
   // failed load with nothing cached also leaves `workout` null, and must not
@@ -1026,7 +1031,14 @@ function TodayTabInner({
             workoutTotal={workout ? 1 : 0}
             mealsDone={mealsDone}
             mealsTotal={meals.length}
-            steps={isToday ? stepsChip : { status: "unavailable" }}
+            steps={
+              !isToday
+                ? { status: "unavailable" }
+                : // Nothing for today yet, but the phone is being read: not "Set up".
+                  stepsChip.status === "not_synced" && stepsSync.kind === "syncing"
+                  ? { status: "loading" }
+                  : stepsChip
+            }
             // A day shown from the phone still knows its workout (TR-06e); only
             // a day with nothing cached does not.
             workoutUnknown={bundle === undefined}
@@ -1383,8 +1395,6 @@ function TodayTabInner({
             )}
           </View>
         ) : null}
-
-        <StepsCard />
 
         {/*
           "This week" renders only from a loaded week read model. On failure

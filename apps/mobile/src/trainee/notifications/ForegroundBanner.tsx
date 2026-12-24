@@ -4,6 +4,7 @@ import { MEAL_REMINDER_AFTER_MINUTES, zonedDateTimeFormat } from "@fitbud/core";
 import { stage1Api } from "../../lib/stage1Api";
 import { useAuth } from "../../auth/AuthProvider";
 import { reportError } from "../../lib/reportError";
+import { isSinceAppOpened } from "../../lib/appSession";
 import { localDateInTimezone } from "../../lib/dates";
 import { isMealSnoozed } from "../../notifications/actions";
 import { coachGivenName, inAppMealBannerCopy, noteBannerCopy } from "../../notifications/copy";
@@ -52,7 +53,10 @@ type Loaded = {
   notePreview: string | null;
 };
 
-/** What the banners show, read once per mount (Today opening). */
+/**
+ * What the banners show, read once per mount (Today opening): only a meal that
+ * came due, or a note that arrived, since the app was opened.
+ */
 function useForegroundState(relationship: CoachingRelationship): Loaded | null {
   const { api, me } = useAuth();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -75,7 +79,10 @@ function useForegroundState(relationship: CoachingRelationship): Loaded | null {
           if (isMealSnoozed(item.id)) return false;
           const slot = hmMinutes(item.prescription.localTime ?? "");
           if (slot == null) return false;
-          return nowMinutes >= slot + MEAL_REMINDER_AFTER_MINUTES;
+          const overdueMinutes = nowMinutes - (slot + MEAL_REMINDER_AFTER_MINUTES);
+          return (
+            overdueMinutes >= 0 && isSinceAppOpened(Date.now() - overdueMinutes * 60_000)
+          );
         }) ?? null;
     } catch {
       meal = null;
@@ -84,7 +91,10 @@ function useForegroundState(relationship: CoachingRelationship): Loaded | null {
       const page = await api.listNotifications();
       note =
         page.items.find(
-          (item) => item.type === "trainer_note_shared" && item.readAt == null,
+          (item) =>
+            item.type === "trainer_note_shared" &&
+            item.readAt == null &&
+            isSinceAppOpened(item.createdAt),
         ) ?? null;
       const unread = note;
       if (unread) {
@@ -119,7 +129,9 @@ function useForegroundState(relationship: CoachingRelationship): Loaded | null {
 
 /**
  * The trainee's in-app banners from state (frames 29, 29b; v3 TR-06h): a meal
- * that is due and not logged, and an unread coach note. Read when Today opens.
+ * that came due and is not logged, and an unread coach note. Read when Today
+ * opens, and only for what is new since the app was opened: older items are not
+ * replayed on every launch, they wait on Today and in Notifications.
  *
  * Inside the app's `NoticeHost` (Z12-38) each one is queued once per session
  * on the shared notice queue, which shows one banner at a time and removes it

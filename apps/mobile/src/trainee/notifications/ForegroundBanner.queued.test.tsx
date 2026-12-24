@@ -117,6 +117,7 @@ const auth = mockAuth({ api: api as never, me: { timezone: TIME_ZONE } as never 
 vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => auth }));
 
 const { ForegroundBanner } = await import("./ForegroundBanner");
+const { markAppOpened } = await import("../../lib/appSession");
 
 function SlotProbe() {
   return <>{useForegroundBannerActive() ? "slot:busy" : "slot:free"}</>;
@@ -138,6 +139,8 @@ describe("ForegroundBanner on the notice queue (Z12-38)", () => {
     // A 00:00 snack is due by 09:00 IST. Only Date and timeouts are faked.
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     vi.setSystemTime(new Date(`${TODAY}T09:00:00+05:30`));
+    // The app has been open since before both arrived.
+    markAppOpened(Date.parse(`${TODAY}T00:00:00+05:30`));
     vi.spyOn(AccessibilityInfo, "isReduceMotionEnabled").mockImplementation(async () => true);
     vi.spyOn(AccessibilityInfo, "announceForAccessibility").mockImplementation(() => undefined);
     onOpenMeal.mockReset();
@@ -194,6 +197,15 @@ describe("ForegroundBanner on the notice queue (Z12-38)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Rahul left a note/ }));
     expect(onGoToday).toHaveBeenCalledTimes(1);
     expect(markNotificationRead).toHaveBeenCalledWith(NOTIFICATION_ID);
+  });
+
+  it("opening the app does not replay what was already waiting", async () => {
+    vi.setSystemTime(new Date(`${TODAY}T15:00:00+05:30`));
+    markAppOpened();
+    renderToday();
+    await settle();
+    expect(queue.getSnapshot().banner).toBeNull();
+    expect(screen.getByText("slot:free")).toBeTruthy();
   });
 
   it("Today opening again does not bring the same banners back", async () => {

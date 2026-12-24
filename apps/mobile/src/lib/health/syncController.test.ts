@@ -79,6 +79,34 @@ describe("steps sync controller", () => {
     expect(await controller.isConnected()).toBe(false);
   });
 
+  it("steps read but not uploaded still count as connected; a week with none clears it", async () => {
+    let stored = false;
+    let totals: Record<string, number> = { "2026-11-11": 700 };
+    const fake = fakeProvider({ source: "apple_health", permission: () => "requested" });
+    fake.provider.readDailyTotals = async (windows) =>
+      windows.map((w) => ({ localDate: w.localDate, steps: totals[w.localDate] ?? null }));
+    const server = createStepsServer({ failDates: ["2026-11-11"] });
+    const controller = createStepsSyncController({
+      loadProvider: async () => fake.provider,
+      memory: memoryFlag(),
+      connected: {
+        isConnected: async () => stored,
+        setConnected: async (v) => {
+          stored = v;
+        },
+      },
+      now: () => NOW,
+    });
+    setErrorReporter(() => {});
+    const request = { api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" as const };
+    expect(await controller.sync(request)).toEqual({ kind: "error", code: "STEPS-SAVE" });
+    expect(stored).toBe(true);
+    // Access turned off in the Health app: HealthKit just returns nothing.
+    totals = {};
+    expect(await controller.sync(request)).toEqual({ kind: "no_data" });
+    expect(stored).toBe(false);
+  });
+
   it("runs the app-start sync once per launch", async () => {
     const { controller, server, fake } = controllerWith({ permission: () => "granted", totals: { "2026-11-11": 700 } });
     const first = controller.syncOnLaunch({ api: server.api, timeZone: "Asia/Kolkata" });
