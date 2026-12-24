@@ -3,7 +3,7 @@
 **Status:** Post-MVP. Ready for pickup after the January 2027 MVP launch. **Do not add these rows to [PRIORITY.md](../PRIORITY.md)** while that file is the MVP queue.
 **Written:** 24 Dec 2026 against `main` at `0ddb7a9e`.
 **Surface:** trainer web + API only. No mobile build.
-**Struck off for now:** workout-plan drafts, diet-plan drafts, in-app chatbot, Trainer MCP server, weekly cron digests, background generation for every client.
+**Struck off for now:** workout-plan drafts, diet-plan drafts, in-app chatbot, weekly cron digests, background generation for every client. Trainer MCP lives in [AI-MCP/](../AI-MCP/README.md), not here.
 
 A trainer can press **Summarise** on Needs attention (`/home/attention`) or on a client's Activity page and get a short restatement of what FitBud already shows. The model never sees names, phones or emails. Repeat presses reuse a D1 cache. When the daily Neuron cap is hit, or the kill switch is off, the existing non-AI UI stays as it is.
 
