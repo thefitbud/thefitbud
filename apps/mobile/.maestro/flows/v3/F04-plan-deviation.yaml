@@ -137,10 +137,11 @@ tags:
 # ---- W-09: the exercise menu --------------------------------------------------------------
 # The second exercise on screen: the first is the one edited above, with nothing
 # left to skip, and a finished exercise's menu has no "Skip exercise".
+# "How to do it" is not asserted here: the app hides that row for an exercise with no
+# instructions, muscles or equipment, as in most demo workouts. F05 opens it.
 - tapOn:
     text: "More for .*"
     index: 1
-- assertVisible: "How to do it"
 - assertVisible: "History and records"
 - assertVisible: "Ask .* about this\\. Opens a WhatsApp message you send"
 - assertVisible: "Skip exercise\\. .* sees it as skipped"

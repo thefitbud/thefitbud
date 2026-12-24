@@ -34,38 +34,40 @@ tags:
 - extendedWaitUntil:
     visible: "Clients"
     timeout: 30000
-# Clients is sorted by updatedAt; Meera can sit below the fold. Fail if she is
-# missing rather than silently skipping the meal screenshots (Bugbot #509).
+# Clients is sorted by updatedAt; Meera's row can sit below the fold. Fail if it is
+# missing rather than silently skipping the meal screenshots (Bugbot #509). iOS reads
+# the row as one label that starts with the avatar's initials ("MI Meera Iyer ...").
 - scrollUntilVisible:
-    element: "Meera.*"
+    element: ".*Meera Iyer.*"
     direction: DOWN
     timeout: 60000
-- tapOn: "Meera.*"
+- tapOn: ".*Meera Iyer.*"
 - extendedWaitUntil:
-    visible: "Log in person|Log meal|⋯|More"
+    visible:
+      id: "client-add-note"
     timeout: 30000
-- runFlow:
-    when:
-      visible: "Log in person"
-    commands:
-      - tapOn: "Log in person"
-- runFlow:
-    when:
-      visible: "Log meal"
-    commands:
-      - tapOn: "Log meal"
+# The header's ⋯, above the action row: on Android the More tab underneath is also "More".
+- tapOn:
+    text: "More"
+    above:
+      id: "client-add-note"
 - extendedWaitUntil:
-    visible: "Log meal|Outcome|Modified|Something different"
+    visible: "Log in person for .*"
+    timeout: 15000
+- tapOn: "Log in person for .*"
+- extendedWaitUntil:
+    visible: "Log meal"
+    timeout: 15000
+- tapOn: "Log meal"
+# The outcomes show once the client's meals have loaded.
+- extendedWaitUntil:
+    visible: "Modified"
     timeout: 30000
 - takeScreenshot: TM-15a-coach-logs-meal
 - runFlow: ../../common/assert-no-crash.yaml
-- runFlow:
-    when:
-      visible: "Modified"
-    commands:
-      - tapOn: "Modified"
+- tapOn: "Modified"
 - extendedWaitUntil:
-    visible: "Changed the portion|What did you have instead"
+    visible: "Changed the portion"
     timeout: 30000
 - assertVisible: "Changed the portion"
 - assertVisible: "Log it myself"
@@ -84,7 +86,7 @@ tags:
     timeout: 15000
 - tapOn: "Ate out"
 - extendedWaitUntil:
-    visible: "How many kcal"
+    visible: "How many kcal\\?.*"
     timeout: 30000
 - takeScreenshot: TR-08c-ate-out
 - runFlow: ../../common/assert-no-crash.yaml

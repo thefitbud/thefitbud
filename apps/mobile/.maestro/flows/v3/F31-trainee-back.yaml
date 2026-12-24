@@ -65,6 +65,21 @@ tags:
           visible:
             id: "trainee-today"
           timeout: 15000
+# iOS has no hardware back: Change password and Account fill the screen, with no tab bar,
+# so leave them by their own Cancel and Back. The edge swipe is at the end of the flow.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Cancel"
+      - extendedWaitUntil:
+          visible: "Time zone"
+          timeout: 15000
+      - tapOn: "Back"
+      - extendedWaitUntil:
+          visible:
+            id: "tab-progress"
+          timeout: 15000
 
 # A log sheet closes alone: Progress -> Log weight -> back -> Progress.
 - tapOn:
@@ -79,6 +94,18 @@ tags:
     commands:
       - back
       - assertNotVisible: "Dismiss sheet"
+      - assertVisible:
+          id: "trainee-pane-progress"
+# iOS: the scrim above the sheet closes it (the sheet covers the scrim's centre).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: "50%, 8%"
+      - extendedWaitUntil:
+          notVisible: "Dismiss sheet"
+          timeout: 15000
       - assertVisible:
           id: "trainee-pane-progress"
 

@@ -48,44 +48,71 @@ env:
     commands:
       - tapOn:
           id: "client-nudge"
-      # Second theme of a job (DPF-7): with nothing open the tap only toasts
-      # "Nothing open to remind about" (no sheet), which is correct. Accept both.
+      # Several open items: the sheet asks which one first ("Remind Rohan about…", Next).
+      # One: it opens on the message. None, as in the second theme of a job (DPF-7): the
+      # tap only toasts "Nothing open to remind about" (no sheet), which is correct.
       - extendedWaitUntil:
-          visible: "about|Send reminder|Close|Cancel|Nothing open to remind about"
+          visible: "Remind .* about…|Send reminder|Nothing open to remind about"
           timeout: 15000
       - runFlow:
           when:
-            visible: "Send reminder|Close|Cancel"
+            visible: "Remind .* about…"
+          commands:
+            - assertVisible:
+                id: "nudge-pick-next"
+            - assertVisible: "Next"
+            - takeScreenshot: TM-03j
+            # This step has no Close: the scrim above the sheet closes it (the sheet
+            # covers the scrim's centre). Nothing is sent.
+            - tapOn:
+                point: "50%, 8%"
+            - extendedWaitUntil:
+                notVisible: "Remind .* about…"
+                timeout: 15000
+      - runFlow:
+          when:
+            visible: "Send reminder"
           commands:
             - takeScreenshot: TM-03j
-            - tapOn: "Close|Cancel|Dismiss"
+            - tapOn: "Close"
+            - extendedWaitUntil:
+                notVisible: "Send reminder"
+                timeout: 15000
       - extendedWaitUntil:
           visible:
             id: "client-status"
           timeout: 15000
 
-- runFlow:
-    when:
-      visible: "More|⋯"
-    commands:
-      - tapOn: "More|⋯"
-- runFlow:
-    when:
-      visible: "Goal, intake and limitations"
-    commands:
-      - takeScreenshot: TM-03i
-      - tapOn: "Goal, intake and limitations"
-      - extendedWaitUntil:
-          visible: "Goal|intake|limitations|Back"
-          timeout: 20000
-      - takeScreenshot: TM-03f
-      - runFlow: ../../common/assert-no-crash.yaml
-      - tapOn: "Back|‹"
-
+# The header's ⋯, above the action row: on Android the More tab underneath is also "More".
 - tapOn:
-    id: "tab-clients"
+    text: "More"
+    above:
+      id: "client-add-note"
 - extendedWaitUntil:
-    visible: "Clients"
+    visible: "Goal, intake and limitations"
+    timeout: 15000
+- takeScreenshot: TM-03i
+- tapOn: "Goal, intake and limitations"
+- extendedWaitUntil:
+    visible: ".* · info"
+    timeout: 20000
+- takeScreenshot: TM-03f
+- runFlow: ../../common/assert-no-crash.yaml
+- tapOn: "Back"
+- extendedWaitUntil:
+    notVisible: ".* · info"
+    timeout: 15000
+
+# The client page covers the tab bar: go back to Clients before using the tabs.
+- tapOn:
+    id: "header-back"
+- extendedWaitUntil:
+    notVisible:
+      id: "client-status"
+    timeout: 15000
+- extendedWaitUntil:
+    visible:
+      id: "clients-filter-all"
     timeout: 20000
 - runFlow:
     when:
@@ -108,6 +135,15 @@ env:
           commands:
             - tapOn: "All clients|Filter|Client"
             - takeScreenshot: TM-09d
+            # The client picker is a sheet over the tab bar: close it.
+            - runFlow:
+                when:
+                  visible: "Show activity for"
+                commands:
+                  - tapOn: "Clear"
+                  - extendedWaitUntil:
+                      notVisible: "Show activity for"
+                      timeout: 15000
 
 # Z14-3: visited tabs stay mounted. Away and back, the Clients tab is there at
 # once (short timeouts: no skeleton and no wait for a refetch).
