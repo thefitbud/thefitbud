@@ -411,7 +411,9 @@ export function WorkspaceHeader({
                       <span>Paused</span>
                     </span>
                   ) : null}
-                  <StatusChip kind="adherence" value={header.adherenceState} />
+                  {header.adherenceState !== "not_available" ? (
+                    <StatusChip kind="adherence" value={header.adherenceState} />
+                  ) : null}
                   {renewalPill}
                 </>
               )}

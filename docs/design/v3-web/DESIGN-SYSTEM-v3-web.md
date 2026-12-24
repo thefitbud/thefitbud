@@ -94,6 +94,7 @@ Replaces ~50 font sizes in `apps/trainer-web/src/styles/**` (px and rem mixed). 
 | D-WEB-11 | 24 Dec 2026 | Claude, for Firoz | **Intake forms have one plain name** ("FitBud standard intake", or the coach's own name), never version or scope codes. |
 | D-WEB-12 | 24 Dec 2026 | Claude, for Firoz | **A check-in whose day has passed reads "Due since Fri 20 Nov"**, never as a "next" date in the past. |
 | D-WEB-13 | 24 Dec 2026 | Claude, for Firoz | **Overview numbers**: the Plan card shows the plan's own workouts a week, and both week totals count up to today ("3 of 3 Workouts done so far"). Attention rows show how long an item has been open ("6 days", then "since Wed 18 Nov"), and lead with the most severe, then newest, item. |
+| D-WEB-14 | 24 Dec 2026 | Claude, for Firoz | **The template builder shows no "Draft" pill.** Templates have no draft state (each save applies straight away) and the list calls them Published, so "Draft" read as unfinished work. Client plans keep "Draft · v3" and "Published · v3". |
 
 Copies of both logo files are in `assets/`.
 

@@ -145,7 +145,8 @@
   cursor: pointer;
 }
 
-.templates-sort-label { margin-left: auto; color: var(--ink3); font: var(--t-body); }
+.templates-sort { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+.templates-sort-label { color: var(--ink3); font: var(--t-body); }
 
 /* Table card */
 .templates-hub-table-wrap {
@@ -230,6 +231,37 @@
   .templates-hub-new-btn,
   .libraries-header .ui-btn { min-height: 44px; }
   .templates-hub-row-actions .overflow-menu-trigger { min-width: 44px; min-height: 44px; }
+}
+
+/* Phone: each row is a card with its name on top, facts and actions below. */
+@media (max-width: 720px) {
+  .templates-hub-search { flex: 1 0 100%; }
+  .templates-hub-table,
+  .templates-hub-table tbody { display: block; }
+  .templates-hub-table thead { display: none; }
+  .templates-hub-table tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .templates-hub-table tr:last-child { border-bottom: 0; }
+  .templates-hub-table tr > td,
+  .templates-hub-table tr > td:first-child,
+  .templates-hub-table tr > td.col-use {
+    display: block;
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .templates-hub-table tr > td:first-child { grid-column: 1 / -1; }
+  .templates-hub-table tr > td.col-status { display: none; }
+  .templates-hub-table tr > td.col-use { grid-column: 1 / -1; }
+  .templates-hub-row-actions { display: flex; justify-content: space-between; }
 }
 
 /* Empty states */

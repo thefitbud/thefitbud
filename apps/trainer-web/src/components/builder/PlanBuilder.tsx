@@ -62,8 +62,8 @@ export type ConflictHandlers = {
  * Version state shown next to the title. An editable client draft is
  * "Draft · v3" (neutral), a published client version "Published · v3"
  * (positive, with a check so state is never colour alone). Templates are not
- * versioned: a trainer's own template reads "Draft", a FitBud template shows
- * no pill (null).
+ * versioned and every saved change applies straight away, so they show no pill
+ * (null, D-WEB-14).
  */
 export type BuilderVersionPill = {
   state: "draft" | "published";
@@ -215,7 +215,7 @@ export function PlanBuilder({
   banner,
   screenId,
   conflictHandlers,
-  versionPill = { state: "draft" },
+  versionPill = null,
   initialDayId = null,
   checkSchedule = true,
 }: {

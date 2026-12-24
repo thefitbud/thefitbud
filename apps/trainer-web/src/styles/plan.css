@@ -1177,6 +1177,17 @@
   min-height: 44px;
 }
 
+@media (max-width: 560px) {
+  .current-plan-actions {
+    flex-wrap: nowrap;
+  }
+
+  .current-plan-actions :is(.ui-btn-primary, .ui-btn-secondary) {
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+}
+
 .pp-adjust {
   display: inline-flex;
   align-items: center;

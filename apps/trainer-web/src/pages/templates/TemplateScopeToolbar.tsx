@@ -248,16 +248,18 @@ export function TemplateScopeToolbar({
             Clear filters
           </button>
         ) : null}
-        <span className="templates-sort-label">Sort</span>
-        <FilterChipSelect
-          label="Sort"
-          hideLabel
-          value={sort}
-          defaultValue="edited"
-          options={SORT_OPTIONS}
-          onChange={(value) => setSort(value as TemplateSort)}
-          align="right"
-        />
+        <div className="templates-sort">
+          <span className="templates-sort-label">Sort</span>
+          <FilterChipSelect
+            label="Sort"
+            hideLabel
+            value={sort}
+            defaultValue="edited"
+            options={SORT_OPTIONS}
+            onChange={(value) => setSort(value as TemplateSort)}
+            align="right"
+          />
+        </div>
       </div>
     </>
   );

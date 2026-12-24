@@ -300,10 +300,13 @@
   outline-offset: 1px;
 }
 
-.tpl-pick-row input {
+/* The whole row is the tap target, so the mark keeps its size on touch. */
+.tpl-pick-row input[type="radio"] {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
   margin: 0;
   accent-color: var(--brand);
 }
