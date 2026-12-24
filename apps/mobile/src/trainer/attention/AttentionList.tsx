@@ -25,6 +25,7 @@ import {
   type NativeSyntheticEvent,
   type ViewToken,
 } from "react-native";
+import { SectionTitle } from "../../components/Mast";
 import { SafeArea } from "../../components/SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
 import {
@@ -213,7 +214,7 @@ function AttentionListBody({
 
   return (
     <SafeArea style={styles.safe} accessibilityRole="summary">
-      <View role="main" aria-label="Attention" style={styles.main}>
+      <View role="main" aria-label="Home" style={styles.main}>
         <SectionList<AttentionListItem, ListSection>
           ref={list}
           testID="attention-list"
@@ -263,7 +264,7 @@ function AttentionListBody({
               testID="attention-list-header"
               onLayout={(e) => {
                 headerHeight.current =
-                  e.nativeEvent.layout.height + spacing.xxl - barHeight;
+                  e.nativeEvent.layout.height - barHeight;
               }}
             >
               <View testID="attention-screen">{top}</View>
@@ -272,6 +273,13 @@ function AttentionListBody({
                   tiles={model.tiles}
                   loading={tilesLoading}
                   onJump={jump}
+                />
+              ) : null}
+              {showTiles && !tilesLoading && model.sections.length > 0 ? (
+                <SectionTitle
+                  title="Needs you"
+                  right={`${model.clientCount} ${model.clientCount === 1 ? "client" : "clients"}`}
+                  style={styles.listTitle}
                 />
               ) : null}
             </View>
@@ -284,7 +292,7 @@ function AttentionListBody({
               onToggle={() => onToggleSection(section.key)}
             />
           )}
-          renderItem={({ item }) => {
+          renderItem={({ item, index, section }) => {
             if (item.kind === "seeAll") {
               return (
                 <NeedsYouSeeAllRow
@@ -299,6 +307,8 @@ function AttentionListBody({
                 offline={offline}
                 swipeable={SWIPE_SECTIONS.has(item.sectionId)}
                 onMarkReviewed={onMarkReviewed}
+                first={index === 0}
+                last={index === section.data.length - 1}
               >
                 <NeedsYouRow
                   card={item.card}
@@ -346,9 +356,10 @@ const useStyles = createThemedStyles((t) => ({
   main: { flex: 1 },
   content: {
     paddingHorizontal: 15,
-    paddingTop: spacing.xxl,
+
     paddingBottom: spacing.xxxl,
   },
+  listTitle: { marginBottom: 0, marginTop: 10 },
   bar: { left: 0, position: "absolute", right: 0, top: 0 },
   barHidden: { opacity: 0 },
   footer: {

@@ -36,7 +36,8 @@ env:
 # client instead of the tab (run 43642084004). The More screen has no other
 # "Attention" text; iOS merges each row into one element, so it never collided there.
 - tapOn: "More"
-- tapOn: "Attention"
+- tapOn:
+    id: "tab-attention"
 - swipe:
     start: "50%, 30%"
     end: "50%, 80%"

@@ -88,7 +88,7 @@ type Overlay =
   | { kind: "profile" };
 
 const TABS: Array<{ id: TrainerTab; label: string; icon: GlyphName }> = [
-  { id: "attention", label: "Attention", icon: "home" },
+  { id: "attention", label: "Home", icon: "home" },
   { id: "clients", label: "Clients", icon: "people" },
   { id: "checkins", label: "Check-ins", icon: "calendar" },
   { id: "more", label: "More", icon: "more" },

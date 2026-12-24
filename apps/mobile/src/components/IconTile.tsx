@@ -49,8 +49,8 @@ export function IconButton({
   /** Pink "something new" dot. */
   dot?: boolean;
   dotTestID?: string;
-  /** `neutral` sits on a header block, `brand` on a card or sheet. */
-  tone?: "neutral" | "brand";
+  /** `neutral` sits on a header block, `brand` on a card or sheet, `card` on the page. */
+  tone?: "neutral" | "brand" | "card";
   /** A circle: the status buttons beside a tab title. */
   round?: boolean;
   disabled?: boolean;
@@ -78,10 +78,12 @@ export function IconButton({
         style={[
           styles.tile,
           round ? styles.round : null,
-          { backgroundColor: tone === "brand" ? colors.brandTint : colors.mastBtn },
+          {
+            backgroundColor: { neutral: colors.mastBtn, brand: colors.brandTint, card: colors.card }[tone],
+          },
         ]}
       >
-        <Glyph name={icon} color={tone === "brand" ? colors.brandInk : colors.ink} />
+        <Glyph name={icon} color={tone === "neutral" ? colors.ink : colors.brandInk} />
         {dot ? <View style={styles.dot} testID={dotTestID} /> : null}
       </View>
     </Pressable>

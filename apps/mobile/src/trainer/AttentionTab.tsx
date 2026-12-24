@@ -25,6 +25,7 @@ import { AttentionList } from "./attention/AttentionList";
 import { SectionAllScreen } from "./attention/SectionAllScreen";
 import {
   NeedsYouHeader,
+  homeGreeting,
   NeedsYouListSkeleton,
 } from "./attention/NeedsYouView";
 import {
@@ -66,6 +67,7 @@ import {
 import { localDateInTimezone } from "../lib/dates";
 import { openContextualWhatsApp } from "./whatsapp";
 import {
+  readClientMeta,
   readTrainerCache,
   trainerCacheEpoch,
   writeTrainerCache,
@@ -279,6 +281,24 @@ export function AttentionTab({
       for (const group of attentionGroups.groups) {
         names[group.relationshipId] = group.traineeDisplayName;
       }
+      // A client who only asked a question is in neither answer: their name
+      // comes from the client cache, else from that one client's page header.
+      await Promise.all(
+        [...new Set(coachAsks.items.map((ask) => ask.relationshipId))]
+          .filter((id) => !names[id])
+          .map(async (id) => {
+            const known = readClientMeta(id)?.name;
+            if (known) {
+              names[id] = known;
+              return;
+            }
+            try {
+              names[id] = (await api.getClientWorkspace(id)).header.traineeDisplayName;
+            } catch (err) {
+              reportError("attention.ask-name", err);
+            }
+          }),
+      );
       const nextCheckins = inbox.items.filter(
         (item: TrainerCheckinInboxItem) => item.checkin.status === "submitted",
       );
@@ -862,7 +882,22 @@ export function AttentionTab({
               updatedAt={formatClockTime(offlineAt!, trainerZone)}
             />
           ) : null}
-          <NeedsYouHeader eyebrow={screenModel.eyebrow} onSearch={onOpenClients} />
+          <NeedsYouHeader
+            title={homeGreeting(
+              me?.trainerProfile?.displayName
+                ? firstNameOf(me.trainerProfile.displayName)
+                : null,
+              Number(
+                new Intl.DateTimeFormat("en-GB", {
+                  hour: "2-digit",
+                  hourCycle: "h23",
+                  timeZone: trainerZone,
+                }).format(new Date()),
+              ),
+            )}
+            eyebrow={screenModel.eyebrow}
+            onSearch={onOpenClients}
+          />
           <UpdatingLine visible={updating && !refreshing && !offline} />
           {error ? <ErrorBanner message={error} /> : null}
           {loadFailed && !loading ? (

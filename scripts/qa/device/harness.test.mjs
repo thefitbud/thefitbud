@@ -360,7 +360,7 @@ test("the real launch selection is the two launch smoke flows, and the sign-in w
   assert.match(signIn, /id: "trainee-today"/);
   assert.match(
     signIn,
-    /visible: "Today's workout\.\*\|This week\|Rest day\|Recovery is part of the plan\|View summary\|Needs you\|Choose mode\|preparing your plan"/,
+    /visible: "Today's workout\.\*\|This week\|Rest day\|Recovery is part of the plan\|View summary\|Needs you\|All caught up\|Choose mode\|preparing your plan"/,
   );
   // The email and password steps live in shared helpers (#633) that every flow
   // typing an email calls; sign-in-password.yaml calls them in order.

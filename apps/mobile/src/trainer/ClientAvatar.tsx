@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Pressable, View, type StyleProp, type TextStyle } from "react-native";
 import { Text } from "../components/Text";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
+import { fontFamilyBold, type ColorTokens } from "@fitbud/ui-mobile";
 import { initialsFromName } from "../components/m2";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
@@ -9,6 +9,18 @@ import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 export const CLIENT_LINK_MIN_TARGET = 44;
 
 export type ClientAvatarTone = { backgroundColor: string; color: string };
+
+/** One of the prototype's four avatar tones, the same for a name everywhere. */
+export function avatarTone(name: string, c: ColorTokens): ClientAvatarTone {
+  const tones = [
+    { backgroundColor: c.brandTint, color: c.brandInk },
+    { backgroundColor: c.doneTint, color: c.done },
+    { backgroundColor: c.critTint, color: c.crit },
+    { backgroundColor: c.fill, color: c.ink2 },
+  ];
+  const code = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  return tones[code % tones.length]!;
+}
 
 type AvatarProps = {
   name: string;
@@ -46,7 +58,7 @@ export function ClientAvatar({
   const theme = useTheme();
   const styles = useStyles();
   const c = theme.colors;
-  const resolved = tone ?? { backgroundColor: c.av1Bg, color: c.av1Fg };
+  const resolved = tone ?? avatarTone(name, c);
   const circle = (
     <View
       style={[
@@ -64,7 +76,7 @@ export function ClientAvatar({
           styles.initials,
           {
             color: resolved.color,
-            fontSize: fontSize ?? Math.round(size * 0.3),
+            fontSize: fontSize ?? Math.round(size * 0.31),
             ...(fontWeight ? { fontWeight } : null),
           },
         ]}
@@ -134,6 +146,6 @@ export function ClientNameLink({
 
 const useStyles = createThemedStyles(() => ({
   circle: { alignItems: "center", justifyContent: "center" },
-  initials: { fontFamily: fontFamilySemiBold },
+  initials: { fontFamily: fontFamilyBold },
   pressed: { opacity: 0.6 },
 }));

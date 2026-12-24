@@ -15,6 +15,7 @@ export function Mast({
   leading,
   actions,
   children,
+  plain = false,
   style,
   testID,
 }: {
@@ -25,12 +26,14 @@ export function Mast({
   leading?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
+  /** Straight on the page (coach tabs and pages): no white block, inside the page padding. */
+  plain?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
   const styles = useStyles();
   return (
-    <View style={[styles.mast, style]} testID={testID}>
+    <View style={[styles.mast, plain ? styles.plain : null, style]} testID={testID}>
       {leading ? <View style={styles.leading}>{leading}</View> : null}
       {title ? (
         <View style={styles.row}>
@@ -83,6 +86,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 19,
     paddingTop: 14,
   },
+  plain: { backgroundColor: "transparent", paddingBottom: 14, paddingHorizontal: 2, paddingTop: 14 },
   leading: { marginBottom: 2, marginLeft: -3 },
   row: { alignItems: "center", flexDirection: "row", gap: 10 },
   titles: { flex: 1, gap: 2, minWidth: 0 },
