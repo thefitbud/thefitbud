@@ -168,7 +168,7 @@ test.describe("TW-C workspace", () => {
     await expect(page.getByRole("heading", { name: /Needs attention/i })).toBeVisible();
     await expect(page.getByRole("heading", { name: /This week/i })).toBeVisible();
     await expect(page.getByText(/of .*workouts|Workouts done/i).first()).toBeVisible();
-    await expect(page.getByText(/Effective since/i)).toBeVisible();
+    await expect(page.getByText(/^Since (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}/)).toBeVisible();
     await expect(page.getByRole("link", { name: /View all activity/i })).toBeVisible();
   });
 
