@@ -3,6 +3,7 @@ import type { BatchItem } from "drizzle-orm/batch";
 import {
   ADHERENCE_WINDOW_DAYS,
   MVP_EXCEPTION_RULE_VERSION,
+  SILENT_OVERDUE_MEAL_PAUSE_AT,
   addDaysToLocalDate,
   canActivateException,
   deriveCheckinStatus,
@@ -124,6 +125,7 @@ type WorkoutInputRow = {
   localDate: string;
   windowEndsAt: string;
   executionStatus: string | null;
+  executionLoggedByRole: string | null;
 };
 type MealInputRow = {
   assignmentId: string;
@@ -134,6 +136,7 @@ type MealInputRow = {
   complianceOutcome: string | null;
   loggedAt: string | null;
   deviationKind: string | null;
+  complianceLoggedByRole: string | null;
 };
 type CheckinInputRow = {
   checkinId: string;
@@ -152,7 +155,7 @@ function collectCandidatesFromRows(input: {
   workouts: WorkoutInputRow[];
   meals: MealInputRow[];
   checkins: CheckinInputRow[];
-}): ExceptionCandidate[] {
+}): { candidates: ExceptionCandidate[]; clientLoggedInWindow: boolean } {
   const { now, timeZone, reactivatedAt } = input;
   const candidates: ExceptionCandidate[] = [];
   // EC1 rule 1: after a reactivation, facts dated before the reactivation day
@@ -220,7 +223,26 @@ function collectCandidatesFromRows(input: {
     }
   }
 
-  return candidates;
+  // D-WEB-8: did the client log any meal, workout or check-in for a date in the
+  // window? A recorded skip counts; an entry the coach made for them does not.
+  const today = formatLocalDate(new Date(now), timeZone);
+  const inWindow = (localDate: string) => localDate >= windowStart && localDate <= today;
+  const clientLoggedInWindow =
+    input.meals.some(
+      (row) =>
+        row.complianceOutcome !== null &&
+        row.complianceLoggedByRole !== "coach" &&
+        inWindow(row.localDate),
+    ) ||
+    input.workouts.some(
+      (row) =>
+        row.executionStatus !== null &&
+        row.executionLoggedByRole !== "coach" &&
+        inWindow(row.localDate),
+    ) ||
+    input.checkins.some((row) => row.recordStatus === "submitted" && inWindow(row.localDate));
+
+  return { candidates, clientLoggedInWindow };
 }
 
 export type RelationshipEvaluationResult = {
@@ -251,6 +273,7 @@ function planRelationshipEvaluation(input: {
   now: string;
   existingRows: ExceptionRow[];
   candidates: ExceptionCandidate[];
+  clientLoggedInWindow: boolean;
 }): {
   morphs: ExceptionRow[];
   created: ExceptionRow[];
@@ -318,14 +341,22 @@ function planRelationshipEvaluation(input: {
     ),
   );
 
-  let room = Math.max(0, 10 - openRows.length);
+  // D-WEB-8: judged on what is open before this pass, so which candidates are
+  // recorded never depends on the order they arrive in.
+  const unnotedOverdueMeals = openRows.filter(
+    (row) =>
+      row.type === "overdue_meal" &&
+      (row.status === "detected" || row.status === "active") &&
+      !row.acknowledgedAt,
+  ).length;
+  const pauseOverdueMeals =
+    !input.clientLoggedInWindow && unnotedOverdueMeals >= SILENT_OVERDUE_MEAL_PAUSE_AT;
 
   // New items are written straight as Active: detection promotes every new
   // item in the same pass, so a Detected row was never observable.
   const created: ExceptionRow[] = [];
   for (const candidate of freshCandidates) {
-    if (room <= 0) break;
-    room -= 1;
+    if (pauseOverdueMeals && candidate.type === "overdue_meal") continue;
     created.push({
       id: createId(),
       coachingRelationshipId: relationshipId,
@@ -475,6 +506,10 @@ export async function evaluateExceptionsForRelationships(
         localDate: workoutAssignments.localDate,
         windowEndsAt: workoutAssignments.windowEndsAt,
         executionStatus: workoutExecutions.status,
+        // Aliased: the meal read has the same column name and results are batched.
+        executionLoggedByRole: sql<string | null>`${workoutExecutions.loggedByRole}`.as(
+          "execution_logged_by_role",
+        ),
       })
       .from(workoutAssignments)
       .leftJoin(
@@ -498,6 +533,9 @@ export async function evaluateExceptionsForRelationships(
         complianceOutcome: mealCompliance.outcome,
         loggedAt: mealCompliance.loggedAt,
         deviationKind: mealCompliance.deviationKind,
+        complianceLoggedByRole: sql<string | null>`${mealCompliance.loggedByRole}`.as(
+          "compliance_logged_by_role",
+        ),
       })
       .from(mealAssignments)
       .leftJoin(
@@ -586,7 +624,7 @@ export async function evaluateExceptionsForRelationships(
     const timeZone = relationship
       ? (relationship.timezone ?? "UTC")
       : "Asia/Kolkata";
-    const candidates = collectCandidatesFromRows({
+    const { candidates, clientLoggedInWindow } = collectCandidatesFromRows({
       now,
       timeZone,
       reactivatedAt: relationship?.reactivatedAt ?? null,
@@ -599,6 +637,7 @@ export async function evaluateExceptionsForRelationships(
       now,
       existingRows: existingByRelationship.get(relationshipId) ?? [],
       candidates,
+      clientLoggedInWindow,
     });
     for (const row of plan.morphs) {
       writes.push(
@@ -878,17 +917,16 @@ export async function listAttentionExceptionsForTrainer(
   const relationshipIds = relationships.map((r) => r.id);
   const relationshipById = new Map(relationships.map((r) => [r.id, r]));
 
-  // When grouping by relationship, fetch enough rows to form groups; `limit`
-  // counts groups in the route handler, not raw exception rows.
-  const rowLimit = options?.groupByRelationship
-    ? Math.min(Math.max(limit, 1) * 40, 500)
-    : limit;
+  // Grouped by relationship, `limit` counts clients (the route handler), and
+  // every open item is read: since D-WEB-8 one client can have far more than
+  // ten, and a row cap would drop whole clients from Needs you.
+  const rowLimit = options?.groupByRelationship ? null : limit;
 
   // Chunked so a trainer with more than 90 clients stays under D1's bound-parameter
   // cap; each chunk keeps its own newest rows, then the merge re-applies the limit.
-  const rows = (
-    await selectInChunks(relationshipIds, (ids) =>
-      db
+  const newest = (
+    await selectInChunks(relationshipIds, (ids) => {
+      const query = db
         .select()
         .from(exceptions)
         .where(
@@ -897,12 +935,11 @@ export async function listAttentionExceptionsForTrainer(
             inArray(exceptions.status, ["detected", "active", "acknowledged"]),
           ),
         )
-        .orderBy(desc(exceptions.detectedAt))
-        .limit(rowLimit),
-    )
-  )
-    .sort((a, b) => b.detectedAt.localeCompare(a.detectedAt))
-    .slice(0, rowLimit);
+        .orderBy(desc(exceptions.detectedAt));
+      return rowLimit === null ? query : query.limit(rowLimit);
+    })
+  ).sort((a, b) => b.detectedAt.localeCompare(a.detectedAt));
+  const rows = rowLimit === null ? newest : newest.slice(0, rowLimit);
 
   return rows.flatMap((exception) => {
     const relationship = relationshipById.get(exception.coachingRelationshipId);

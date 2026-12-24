@@ -210,6 +210,7 @@ export {
   mealLoggedLaterCandidate,
   missedWorkoutCandidate,
   overdueCheckinCandidate,
+  SILENT_OVERDUE_MEAL_PAUSE_AT,
   overdueMealCandidate,
   skippedMealCandidate,
   skippedWorkoutCandidate,
