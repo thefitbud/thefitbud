@@ -1918,7 +1918,7 @@ body.is-offline .button-destructive {
 }
 
 .radio-row.is-disabled {
-  opacity: 0.65;
+  color: var(--ink3);
 }
 
 .chip-coming {

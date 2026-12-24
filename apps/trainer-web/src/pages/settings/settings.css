@@ -340,6 +340,10 @@ select.settings-native-select {
     grid-template-columns: 1fr;
   }
 
+  .srow-inline:has(.settings-photo) .srow-value {
+    justify-content: flex-start;
+  }
+
   .settings-photo {
     justify-content: flex-start;
   }

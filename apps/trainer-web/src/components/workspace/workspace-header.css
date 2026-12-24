@@ -271,3 +271,14 @@
     right: 12px;
   }
 }
+
+/* A 44px touch area around the small link, without making the row taller. */
+.wsh-v3 .chip-link {
+  position: relative;
+}
+
+.wsh-v3 .chip-link::after {
+  content: "";
+  position: absolute;
+  inset: -13px 0;
+}

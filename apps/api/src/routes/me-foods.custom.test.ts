@@ -91,7 +91,7 @@ async function trainerSession(email: string) {
 function planContent() {
   return {
     workoutDays: [
-      { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", order: 1, name: "Day A", exercises: [] },
+      { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", order: 1, weekday: 1, name: "Day A", exercises: [] },
     ],
     mealPrescriptions: [
       {
