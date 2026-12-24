@@ -152,7 +152,7 @@ describe("BulkPanel select all button (TWF2-1, D-TWF2-1)", () => {
 describe("BulkPanel with more items than one call takes (D-WEB-8)", () => {
   afterEach(cleanup);
 
-  it("selects at most 50 and blocks the rest", () => {
+  it("selects at most 50, says so, and blocks the rest", () => {
     const many = Array.from({ length: 60 }, (_, i) => ({
       ...ROWS[0]!,
       id: `${String(i).padStart(8, "0")}-3333-4000-8000-000000000000`,
@@ -176,7 +176,7 @@ describe("BulkPanel with more items than one call takes (D-WEB-8)", () => {
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
-    expect(count()).toBe("50 of 60 selected");
+    expect(count()).toBe("50 of 60 selected · up to 50 at a time");
     expect(boxes().filter((b) => b.checked)).toHaveLength(50);
     expect(boxes().filter((b) => b.disabled)).toHaveLength(10);
     expect(screen.getByRole("button", { name: "Clear selection" })).toBeTruthy();

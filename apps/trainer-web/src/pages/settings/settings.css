@@ -335,6 +335,11 @@ select.settings-native-select {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
+  /* The photo with its two buttons needs the full width. */
+  .srow-inline:has(.settings-photo) {
+    grid-template-columns: 1fr;
+  }
+
   .settings-photo {
     justify-content: flex-start;
   }

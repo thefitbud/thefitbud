@@ -37,7 +37,7 @@ import {
   isClientWorkspaceTabActive,
 } from "./workspaceTabs";
 import "./workspace-header.css";
-import { isCheckinPastDue, localToday } from "../../lib/checkinDue";
+import { isCheckinPastDue } from "../../lib/checkinDue";
 import { clientToneClass } from "../../lib/avatar";
 
 const WEEK_MS = 7 * 86_400_000;
@@ -251,7 +251,10 @@ export function WorkspaceHeader({
       key: "checkin",
       node: (
         <span>
-          {isCheckinPastDue(nextScheduled.localDate, localToday())
+          {isCheckinPastDue(
+            nextScheduled.localDate,
+            formatLocalDate(new Date(), resolveTraineeTimezone(header).timezone),
+          )
             ? `Check-in due since ${formatCivilDate(nextScheduled.localDate)}`
             : `Next check-in ${formatCivilDate(nextScheduled.localDate)}`}
         </span>

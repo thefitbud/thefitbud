@@ -578,6 +578,44 @@ describe("template picker on the plan page", () => {
     expect(within(dialog).getByRole("tab", { name: /^Workouts/ }).textContent).toBe("Workouts1");
   });
 
+  it("shows a failure inside the picker, re-reads the plan, and retries on the new version", async () => {
+    const draftVersion = { id: uuid(601), status: "draft", versionNumber: 3, updatedAt: "2026-11-24T06:00:00.000Z" };
+    api.listPlans.mockImplementation(async (_rel: string, query: { versionStatus?: string }) =>
+      query.versionStatus === "draft"
+        ? {
+            nextCursor: null,
+            items: [{ plan: { id: uuid(600), title: "Fat loss" }, versions: [draftVersion] }],
+          }
+        : listPlansFor(query),
+    );
+    let recordVersion = 3;
+    api.getPlanVersion.mockImplementation(async () => ({
+      ...draftVersion,
+      recordVersion,
+      content: content(),
+    }));
+    api.applyPlanTemplate.mockReset();
+    api.applyPlanTemplate.mockImplementation(async () => {
+      // Someone else saved the draft meanwhile.
+      recordVersion = 4;
+      throw new Error("boom");
+    });
+    const { dialog } = await open();
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Push pull legs/ }));
+    const confirm = within(dialog).getByRole("button", { name: "Continue" }) as HTMLButtonElement;
+    await waitFor(() => expect(confirm.disabled).toBe(false));
+    fireEvent.click(confirm);
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert.textContent).toBeTruthy();
+    expect(alert.textContent).not.toContain("boom");
+    await waitFor(() => expect(confirm.disabled).toBe(false));
+    fireEvent.click(confirm);
+    await waitFor(() => expect(api.applyPlanTemplate).toHaveBeenCalledTimes(2));
+    expect(api.applyPlanTemplate.mock.calls.map((call) => call[1].expectedRecordVersion)).toEqual([
+      3, 4,
+    ]);
+  });
+
   it("says what the chosen template replaces, filters, and returns focus on Escape", async () => {
     const { dialog, opener } = await open();
     fireEvent.click(within(dialog).getByRole("radio", { name: /Push pull legs/ }));

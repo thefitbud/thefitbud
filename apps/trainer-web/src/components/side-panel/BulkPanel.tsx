@@ -533,6 +533,9 @@ export function BulkPanel<T extends BulkResolveOutcome>({
               data-testid="bulk-count"
             >
               {count} of {compatible.length} selected
+              {compatible.length > BULK_RESOLVE_MAX_ITEMS
+                ? ` · up to ${BULK_RESOLVE_MAX_ITEMS} at a time`
+                : ""}
             </span>
             <UiButton
               variant="ghost"

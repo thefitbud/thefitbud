@@ -24,6 +24,7 @@ import {
   labelFor,
 } from "@fitbud/core";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
+import { openForSentence } from "../lib/attentionRow";
 import {
   AlertOctagon,
   AlertTriangle,
@@ -610,7 +611,9 @@ export function ClientOverviewPage() {
                     : `${attentionRows.length} items need attention`}
                 </b>
                 <span title={topTitle}>
-                  Most severe: {topTitle} · open {formatRelative(topItem.detectedAt)}
+                  Most severe: {topTitle} · {openForSentence(
+                    Math.floor((Date.now() - Date.parse(topItem.detectedAt)) / 60_000),
+                  )}
                   {notedCount > 0 ? ` · ${notedCount} noted by you` : ""}
                 </span>
               </div>

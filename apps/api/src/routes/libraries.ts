@@ -201,14 +201,16 @@ async function insertServings(
  * exercises, then ones already used in the plan, then names that start with a
  * letter (the base library opens with names like "1 to 2 Box Jump").
  */
-function suggestedExerciseRank(used: string | undefined): SQL<string> {
+export function suggestedExerciseRank(used: string | undefined): SQL<string> {
   const ids = (used ?? "")
     .split(",")
     .map((id) => id.trim())
     .filter(Boolean)
     .slice(0, 50);
+  // One parameter for the whole list: the rank is repeated in the query (select,
+  // order, cursor) and D1 allows 100 bound parameters per statement.
   const usedCase = ids.length
-    ? sql`WHEN ${inArray(exerciseLibraryItems.id, ids)} THEN '1' `
+    ? sql`WHEN ${exerciseLibraryItems.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)})) THEN '1' `
     : sql``;
   return sql<string>`CASE WHEN ${exerciseLibraryItems.ownership} = 'trainer' THEN '0' ${usedCase}WHEN ${exerciseLibraryItems.name} GLOB '[A-Za-z]*' THEN '2' ELSE '3' END`;
 }
@@ -391,7 +393,7 @@ libraryRoutes.get(
 
     const ranked = await db
       .select({
-        ...getTableColumns(exerciseLibraryItems),
+        item: getTableColumns(exerciseLibraryItems),
         rank: (rank ?? sql<string>`''`).as("suggested_rank"),
       })
       .from(exerciseLibraryItems)
@@ -402,7 +404,7 @@ libraryRoutes.get(
         exerciseLibraryItems.id,
       )
       .limit(limit + 1);
-    const rows = ranked.map(({ rank: _rank, ...row }) => row);
+    const rows = ranked.map(({ item }) => item);
 
     const media = await mediaByExerciseId(
       db,
@@ -415,7 +417,7 @@ libraryRoutes.get(
       const last = ranked[limit - 1]!;
       page = {
         items: page.items,
-        nextCursor: encodeKeysetCursor([last.rank, last.name], last.id),
+        nextCursor: encodeKeysetCursor([last.rank, last.item.name], last.item.id),
       };
     }
     return ok(c, exerciseLibraryListResponseSchema.parse(page));

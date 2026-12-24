@@ -350,6 +350,10 @@
   color: var(--ink2);
 }
 
+.tpl-pick-help[role="alert"] {
+  flex-basis: 100%;
+}
+
 .tpl-pick-actions {
   display: flex;
   gap: 8px;

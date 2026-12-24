@@ -66,13 +66,18 @@ export function TemplatePicker({
   title: string;
   confirmLabel: string;
   busy: boolean;
-  onPick: (templateId: string, expectedRecordVersion: number | undefined) => void;
+  /** Resolves to the message to show here when it failed, null when it worked. */
+  onPick: (
+    templateId: string,
+    expectedRecordVersion: number | undefined,
+  ) => Promise<string | null>;
   onClose: () => void;
 }) {
   const [templates, setTemplates] = useState<PlanTemplateListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [current, setCurrent] = useState<CurrentPlan | null>(null);
   const [currentFailed, setCurrentFailed] = useState(false);
+  const [pickError, setPickError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<TypeTab>("all");
   const [selected, setSelected] = useState("");
@@ -99,6 +104,16 @@ export function TemplatePicker({
   useEffect(() => loadCurrent(), [loadCurrent]);
   // After the dialog has taken focus and remembered the opener.
   useEffect(() => searchRef.current?.focus(), []);
+
+  async function pick(templateId: string) {
+    setPickError(null);
+    const message = await onPick(templateId, current?.draft?.recordVersion);
+    if (!message) return;
+    setPickError(message);
+    // The plan may have changed elsewhere: describe it again before a retry.
+    setCurrent(null);
+    loadCurrent();
+  }
 
   const needle = query.trim().toLowerCase();
   const matching = (templates ?? []).filter((item) => item.title.toLowerCase().includes(needle));
@@ -133,6 +148,11 @@ export function TemplatePicker({
               {help}
             </p>
           )}
+          {pickError ? (
+            <p className="tpl-pick-help field-error" role="alert">
+              {pickError}
+            </p>
+          ) : null}
           <div className="tpl-pick-actions">
             <Button variant="secondary" disabled={busy} onClick={onClose}>
               Cancel
@@ -142,7 +162,7 @@ export function TemplatePicker({
               disabled={busy || !chosen || !current}
               aria-describedby={currentFailed ? undefined : "template-picker-help"}
               onClick={() => {
-                if (chosen) onPick(chosen.id, current?.draft?.recordVersion);
+                if (chosen) void pick(chosen.id);
               }}
             >
               {busy ? "Working…" : confirmLabel}
@@ -199,7 +219,10 @@ export function TemplatePicker({
                     type="radio"
                     name="template"
                     checked={selected === template.id}
-                    onChange={() => setSelected(template.id)}
+                    onChange={() => {
+                      setSelected(template.id);
+                      setPickError(null);
+                    }}
                   />
                   <TypeTile kind={template.templateType} small />
                   <span className="tpl-pick-copy">

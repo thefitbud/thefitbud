@@ -893,7 +893,11 @@ export function ClientPlanPage() {
     }
   }
 
-  async function pickTemplate(templateId: string, expectedRecordVersion: number | undefined) {
+  /** Resolves to the message to show in the picker when it failed. */
+  async function pickTemplate(
+    templateId: string,
+    expectedRecordVersion: number | undefined,
+  ): Promise<string | null> {
     const mode = picker;
     setActing(true);
     setError(null);
@@ -915,8 +919,9 @@ export function ClientPlanPage() {
       } else {
         navigate(`${planPath}/${result.plan.id}/versions/${result.version.id}/edit`);
       }
+      return null;
     } catch (err) {
-      fail(err, "Couldn't use that template.");
+      return userFacingMessage(err, { fallback: "Couldn't use that template." });
     } finally {
       setActing(false);
     }
@@ -1312,7 +1317,7 @@ export function ClientPlanPage() {
           busy={acting}
           relationshipId={relationshipId}
           clientName={firstName || "Your client"}
-          onPick={(id, version) => void pickTemplate(id, version)}
+          onPick={pickTemplate}
           onClose={() => setPicker(null)}
         />
       ) : null}

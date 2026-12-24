@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
 import { app } from "../index.js";
+import { suggestedExerciseRank } from "./libraries.js";
 import { setTestDbOverride } from "../db/client.js";
 import type { Env } from "../types.js";
 import type { MemoryDbHandle } from "../test-support/memory-db.js";
@@ -110,6 +112,12 @@ describe("library search API (T08)", () => {
     expect(
       proteinBody.data.items.some((i) => /chapati|roti/i.test(i.name)),
     ).toBe(false);
+  });
+
+  it("binds the used exercises as one parameter (D1 allows 100 per statement)", () => {
+    const ids = Array.from({ length: 50 }, (_, n) => `id-${n}`);
+    const { params } = new SQLiteSyncDialect().sqlToQuery(suggestedExerciseRank(ids.join(",")));
+    expect(params).toEqual([JSON.stringify(ids)]);
   });
 
   it("sort=suggested lists own, then used, then lettered names, across pages; search keeps name order", async () => {
