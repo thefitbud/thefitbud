@@ -24,6 +24,13 @@
   background: #fff;
 }
 
+/* Skipped by the client: attention ring with a skip icon (coach view). */
+.week-circle--skipped {
+  border: 1.5px solid var(--semantic-attention-text);
+  background: #fff;
+  color: var(--semantic-attention-text);
+}
+
 /* Started, not finished — including a past day with real progress. */
 .week-circle--partial {
   border: 1.5px solid var(--semantic-attention-text);

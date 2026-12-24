@@ -17,6 +17,7 @@ import {
   idempotencyRecords,
   interventions,
 } from "../db/schema";
+import { resolveSummary } from "./intervention-summary";
 import { createId, sha256Hex } from "../lib/crypto";
 
 /**
@@ -488,7 +489,7 @@ export async function performBulkResolve(
         trainerUserId: actorUserId,
         exceptionId: row.id,
         kind: "resolve",
-        summary: `Resolved (${outcome}): ${row.summary}`,
+        summary: resolveSummary(outcome, row.summary),
         now,
         guard: isClaimed,
       }),

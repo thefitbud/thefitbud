@@ -479,7 +479,7 @@ describe("Z6-10 bulk resolve and undo", () => {
       newInterventions.find(
         (i) => i.kind === "resolve" && i.exceptionId === rows.activeWorkout.id,
       )!.summary,
-    ).toBe("Resolved (talked): Missed workout");
+    ).toBe("Resolved: Talked · Missed workout");
   });
 
   it("without a note writes no note intervention (review + resolve rows only)", async () => {

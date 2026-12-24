@@ -81,10 +81,13 @@ inviteLandingRoutes.get(
       .from(trainerProfiles)
       .where(eq(trainerProfiles.userId, invitation.trainerUserId))
       .limit(1);
-    trainerName = trainer?.displayName ?? "Your coach";
+    trainerName = trainer?.displayName || "Your coach";
   }
 
-  const first = escapeHtml(trainerName.split(/\s+/)[0] ?? "Your coach");
+  // "Your coach" is a fallback, not a person's name, so it is never cut to "Your".
+  const first = escapeHtml(
+    trainerName === "Your coach" ? trainerName : (trainerName.split(/\s+/)[0] ?? trainerName),
+  );
   const safeName = escapeHtml(trainerName);
   const safeToken = encodeURIComponent(token);
   const emailParam = invitation?.recipientEmail

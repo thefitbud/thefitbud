@@ -264,6 +264,34 @@ describe("history view", () => {
     expect(response.status).toBe(403);
   });
 
+  it("words a stored resolve code in plain language", async () => {
+    const { trainerCookie, relationshipId } = await reachActiveConfig("oldresolve");
+    const [relationship] = await db
+      .select()
+      .from(schema.coachingRelationships)
+      .where(eq(schema.coachingRelationships.id, relationshipId));
+    const at = new Date().toISOString();
+    // A row as written before the wording changed.
+    await db.insert(schema.interventions).values({
+      id: crypto.randomUUID(),
+      coachingRelationshipId: relationshipId,
+      trainerUserId: relationship!.trainerUserId,
+      kind: "resolve",
+      summary: "Resolved (no_action): Missed workout",
+      createdAt: at,
+      updatedAt: at,
+    });
+    const response = await app.request(
+      `/history/relationships/${relationshipId}?limit=50`,
+      { headers: { Cookie: trainerCookie } },
+      testEnv(),
+    );
+    const body = (await response.json()) as { data: { items: Array<{ kind: string; summary: string }> } };
+    expect(body.data.items.filter((item) => item.kind === "intervention").map((item) => item.summary)).toContain(
+      "Resolved: No action · Missed workout",
+    );
+  });
+
   it("assembles readable chronological entries from real domain records", async () => {
     const { trainerCookie, traineeToken, relationshipId } =
       await reachActiveConfig("assemble");

@@ -19,10 +19,11 @@ import {
 } from "lucide-react";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { labelFor } from "@fitbud/core";
-import type {
-  BulkResolveItemResult,
-  BulkResolveOutcome,
-  Exception,
+import {
+  BULK_RESOLVE_MAX_ITEMS,
+  type BulkResolveItemResult,
+  type BulkResolveOutcome,
+  type Exception,
 } from "@fitbud/contracts";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
@@ -154,11 +155,17 @@ export function BulkPanel<T extends BulkResolveOutcome>({
   const compatible = useMemo(() => compatibleIds(items), [items]);
   // Keep only ids that are still open and compatible (the list refreshes).
   const selectedIds = useMemo(
-    () => compatible.filter((id) => selected.has(id)),
+    () =>
+      compatible
+        .filter((id) => selected.has(id))
+        .slice(0, BULK_RESOLVE_MAX_ITEMS),
     [compatible, selected],
   );
   const count = selectedIds.length;
-  const allSelected = compatible.length > 0 && count === compatible.length;
+  // One call takes at most this many (D-WEB-8 lists can be longer).
+  const selectable = Math.min(compatible.length, BULK_RESOLVE_MAX_ITEMS);
+  const full = count >= BULK_RESOLVE_MAX_ITEMS;
+  const allSelected = selectable > 0 && count === selectable;
   // DS2: compatible items first, individual-only rows last (stable order).
   const orderedItems = useMemo(
     () => [
@@ -233,7 +240,11 @@ export function BulkPanel<T extends BulkResolveOutcome>({
   }
 
   function toggleAll() {
-    setSelected(allSelected ? new Set() : new Set(compatible));
+    setSelected(
+      allSelected
+        ? new Set()
+        : new Set(compatible.slice(0, BULK_RESOLVE_MAX_ITEMS)),
+    );
   }
 
   function clear() {
@@ -544,7 +555,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
                         type="checkbox"
                         className="sp-bulk-check"
                         checked={on}
-                        disabled={formOpen}
+                        disabled={formOpen || (full && !on)}
                         onChange={() => toggle(item.id)}
                       />
                     ) : (
