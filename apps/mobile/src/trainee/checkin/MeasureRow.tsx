@@ -145,8 +145,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   rowFirst: { marginTop: spacing.sm },
   text: { flex: 1 },
-  title: { color: t.colors.ink, fontSize: 17, fontWeight: "600" },
-  help: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
+  title: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
+  help: { color: t.colors.ink3, fontSize: 12, marginTop: 2 },
   problem: { color: "#B42318", fontSize: 13, fontWeight: "600", marginTop: 2 },
   box: {
     alignItems: "center",

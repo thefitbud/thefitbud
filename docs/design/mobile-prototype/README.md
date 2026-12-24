@@ -1,0 +1,9 @@
+# Mobile prototype (MPX-1)
+
+`index.html` is the phone prototype from Firoz's handoff (23 Dec 2026). Open it in a browser. **For the mobile app it is the design source: it wins over `docs/design/v3/` and older frames wherever they differ** (D-MPX1-1). Trainer web is not affected.
+
+It is a style and layout reference, not a data source. Product rules in `AGENTS.md` still apply, and every value on a real screen comes from the API.
+
+To reach a screen from the browser console: `switchFitBudView(false)` (trainee) or `switchFitBudView(true)` (trainer), then `go(0…4)` for the tabs, `clientView(0…6)` for the client page, or the screen's own function (`workout()`, `mealDetail()`, `checkIn()`, `templatePage()` …).
+
+Where the style lives in code: colours in `packages/ui-mobile/src/palette.ts`, type and radii in `theme.ts` and `typography.ts`, shared pieces in `apps/mobile/src/components/` (`Mast`, `SectionTitle`, `HeroCard`, `IconTile`, `LinkButton`, `Ticks`, `Track`, `Glyph`).

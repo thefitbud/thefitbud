@@ -97,7 +97,7 @@ const useStyles = createThemedStyles((t) => ({
   chip: { borderRadius: 16, flex: 1, height: 48 },
   day: {
     backgroundColor: t.colors.skel1,
-    borderRadius: 22,
+    borderRadius: t.radii.card,
     gap: spacing.md,
     padding: spacing.md,
   },

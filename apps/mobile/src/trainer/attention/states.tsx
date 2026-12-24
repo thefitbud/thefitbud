@@ -77,7 +77,7 @@ const useStyles = createThemedStyles((t) => ({
   state: { alignItems: "center", paddingHorizontal: 8, paddingTop: 48 },
   tile: {
     alignItems: "center",
-    borderRadius: 24,
+    borderRadius: t.radii.card,
     height: 72,
     justifyContent: "center",
     width: 72,
@@ -100,8 +100,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   body: {
     color: t.colors.ink2,
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 14,
+    lineHeight: 20,
     marginTop: 8,
     textAlign: "center",
   },
@@ -113,12 +113,12 @@ const useStyles = createThemedStyles((t) => ({
     marginTop: 24,
     minHeight: 48,
     minWidth: 120,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
   },
   retryText: {
     color: t.colors.brand,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
   offline: {
     alignItems: "center",
@@ -131,5 +131,5 @@ const useStyles = createThemedStyles((t) => ({
     marginBottom: 12,
     padding: 12,
   },
-  offlineText: { color: t.colors.warn, flex: 1, fontSize: 16, lineHeight: 22 },
+  offlineText: { color: t.colors.warn, flex: 1, fontSize: 14, lineHeight: 20 },
 }));

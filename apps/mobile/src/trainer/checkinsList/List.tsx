@@ -7,7 +7,7 @@ import {
   ClipboardCheck,
   Clock3,
 } from "lucide-react-native";
-import type { ColorTokens } from "@fitbud/tokens";
+import type { ColorTokens } from "@fitbud/ui-mobile";
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { Text } from "../../components/Text";
 import { CardRow, ListScreen, PagedListFooter } from "../../components/ListScreen";
@@ -459,7 +459,7 @@ const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     overflow: "hidden",
   },
@@ -472,10 +472,10 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 48,
   },
-  avatarText: { fontFamily: fontFamilySemiBold, fontSize: 14 },
+  avatarText: { fontFamily: fontFamilySemiBold, fontSize: 13 },
   body: { flex: 1, minWidth: 0 },
-  name: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 17 },
-  line: { color: t.colors.ink3, fontSize: 14, lineHeight: 20, marginTop: 2 },
+  name: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 14 },
+  line: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginTop: 2 },
   foot: {
     alignItems: "center",
     flexDirection: "row",
@@ -495,7 +495,7 @@ const useStyles = createThemedStyles((t) => ({
   chipOverdue: { backgroundColor: t.colors.warnTint },
   chipReviewed: { backgroundColor: t.colors.doneTint },
   chipText: { fontFamily: fontFamilySemiBold, fontSize: 12 },
-  age: { color: t.colors.ink3, flex: 1, fontSize: 13 },
+  age: { color: t.colors.ink3, flex: 1, fontSize: 12 },
   nudge: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
@@ -507,11 +507,11 @@ const useStyles = createThemedStyles((t) => ({
   nudgeText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 14,
+    fontSize: 13,
   },
   hint: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
     marginTop: 14,
     textAlign: "center",
   },
@@ -519,16 +519,16 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     gap: 8,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     paddingVertical: 40,
   },
   emptyIcon: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
-    borderRadius: 18,
+    borderRadius: t.radii.card,
     height: 56,
     justifyContent: "center",
     marginBottom: 8,
@@ -542,8 +542,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   emptyBody: {
     color: t.colors.ink3,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 18,
     textAlign: "center",
   },
   block: { backgroundColor: t.colors.skel1, borderRadius: 999 },
@@ -554,11 +554,11 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 8,
     justifyContent: "flex-start",
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
   },
   swipeDoneText: {
     color: t.colors.card,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
   },
 }));

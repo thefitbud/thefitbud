@@ -16,7 +16,7 @@ import type {
   WorkoutExecution,
 } from "@fitbud/contracts";
 import { formatPersonName } from "@fitbud/core";
-import type { ColorTokens } from "@fitbud/tokens";
+import type { ColorTokens } from "@fitbud/ui-mobile";
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -475,14 +475,14 @@ const useStyles = createThemedStyles((t) => ({
   navChevron: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 28,
-    lineHeight: 32,
+    fontSize: 27,
+    lineHeight: 33,
     marginTop: -2,
   },
   navTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: "600",
   },
   answeredBanner: {
@@ -498,7 +498,7 @@ const useStyles = createThemedStyles((t) => ({
   answeredText: {
     color: t.colors.doneInk,
     flex: 1,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
   },
   who: {
@@ -516,19 +516,19 @@ const useStyles = createThemedStyles((t) => ({
   },
   avatarText: {
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
   },
   whoBody: { flex: 1, minWidth: 0 },
   name: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "700",
   },
   meta: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
     marginTop: 2,
   },
   chips: {
@@ -578,9 +578,9 @@ const useStyles = createThemedStyles((t) => ({
   quote: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "700",
-    lineHeight: 26,
+    lineHeight: 24,
   },
   divider: {
     backgroundColor: t.colors.line,
@@ -596,13 +596,13 @@ const useStyles = createThemedStyles((t) => ({
   rowLabel: {
     color: t.colors.ink3,
     flexShrink: 0,
-    fontSize: 14,
+    fontSize: 13,
   },
   rowValue: {
     color: t.colors.ink,
     flex: 1,
     fontFamily: fontFamilySemiBold,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
     textAlign: "right",
   },
@@ -619,13 +619,13 @@ const useStyles = createThemedStyles((t) => ({
   painText: {
     color: t.colors.critInk,
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
   },
   footer: {
     flexDirection: "row",
     gap: 10,
-    paddingHorizontal: 16,
+    paddingHorizontal: 15,
     paddingVertical: 12,
   },
   secondaryBtn: {
@@ -640,7 +640,7 @@ const useStyles = createThemedStyles((t) => ({
   secondaryText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   primaryBtn: {
@@ -655,7 +655,7 @@ const useStyles = createThemedStyles((t) => ({
   primaryText: {
     color: t.colors.card,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   disabled: { opacity: 0.45 },

@@ -34,13 +34,13 @@ function colorsFor(
   disabled: boolean,
 ) {
   const c = theme.colors;
-  if (selected) return { bg: c.ink, fg: c.onBrand, edge: c.ink };
+  if (selected) return { bg: c.brandTint, fg: c.brandInk, edge: c.brand };
   const fgDisabled = disabled ? c.ink4 : undefined;
   if (tone === "tint")
     return { bg: c.brandTint, fg: fgDisabled ?? c.brandInk, edge: c.brandTint };
   if (tone === "coach")
     return { bg: c.coachTint, fg: fgDisabled ?? c.coachInk, edge: c.coachTint };
-  return { bg: c.card, fg: fgDisabled ?? c.ink, edge: c.line2 };
+  return { bg: c.card, fg: fgDisabled ?? c.ink2, edge: c.line2 };
 }
 
 export function Chip({
@@ -101,14 +101,14 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     alignSelf: "flex-start",
     borderRadius: t.radii.chip,
-    borderWidth: t.scheme === "dark" ? 1 : 0.5,
+    borderWidth: 1,
     flexDirection: "row",
     gap: 6,
     height: 34,
     paddingHorizontal: 13,
   },
   label: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
   },
   pressed: {

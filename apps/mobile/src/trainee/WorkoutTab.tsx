@@ -1,18 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+} from "react";
 import { Linking, Pressable, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
-import {
-  CalendarX,
-  Check,
-  ChevronRight,
-  ClipboardCheck,
-  Dumbbell,
-  MessageCircle,
-  MoonStar,
-  Play,
-  Send,
-  Timer,
-} from "lucide-react-native";
+import { MessageCircle } from "lucide-react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
@@ -30,6 +26,13 @@ import { DateNavigator, type DateNavigatorDay } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { Chip } from "../components/Chip";
+import { Glyph, type GlyphName } from "../components/Glyph";
+import { IconTile } from "../components/IconTile";
+import { LinkButton } from "../components/LinkButton";
+import { Mast, SectionTitle } from "../components/Mast";
+import { Ticks } from "../components/Ticks";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { OverflowMenu, type OverflowMenuItem } from "../components/OverflowMenu";
 import { Screen } from "../components/Screen";
@@ -96,7 +99,6 @@ import {
 } from "./workoutSession";
 import { reportError } from "../lib/reportError";
 import { CoachLoggedWorkoutScreen } from "./workout/coach-logged/CoachLoggedWorkoutScreen";
-import { coachInitials } from "./workoutDisplay";
 import {
   closeActiveSession,
   openActiveSession,
@@ -983,9 +985,7 @@ export function WorkoutTab({
         ? `${longDayLabel(focusDate)} · rest day`
         : dayState.isPast
           ? dayEyebrow(focusDate, "past")
-          : hero.kind === "done" && dayState.isToday
-            ? `${weekLabel ?? "This week"} · ${week.completed} of ${week.total} done`
-            : weekLabel
+          : weekLabel
               ? `${weekLabel} · ${planName}`
               : planName;
 
@@ -1047,18 +1047,20 @@ export function WorkoutTab({
         v3
         chrome="app"
         title="Workout"
-        showHeader={false}
-        refreshing={refreshing}
-        onRefresh={() => {
-          void onRefresh();
-        }}
-      >
-        <WorkoutDayView
-          eyebrow={eyebrow}
-          overflowItems={overflowItems}
-          showStrip={!noPlan}
-          weekDates={weekDates}
-          stripDays={weekDates.map((date) => ({
+        mast={
+          <WorkoutMast
+            eyebrow={eyebrow}
+            overflowItems={overflowItems}
+            weekDone={
+              !noPlan && weekState.status === "loaded" && week.total > 0
+                ? `${week.completed} of ${week.total} done`
+                : null
+            }
+            strip={
+              noPlan
+                ? null
+                : {
+                    days: weekDates.map((date) => ({
             localDate: date,
             weekdayLabel: weekdayShort(timeZone, date),
             dayLabel: dayOfMonth(timeZone, date),
@@ -1071,8 +1073,21 @@ export function WorkoutTab({
                     byDate.has(date),
                   )
                 : "unknown",
-          }))}
-          focusDate={focusDate}
+          })),
+                    selectedDate: focusDate,
+                    todayDate: today,
+                    onSelect: pickDate,
+                    onToday: () => pickDate(today),
+                  }
+            }
+          />
+        }
+        refreshing={refreshing}
+        onRefresh={() => {
+          void onRefresh();
+        }}
+      >
+        <WorkoutDayView
           today={today}
           onSelectDate={pickDate}
           error={error}
@@ -1081,9 +1096,6 @@ export function WorkoutTab({
           weekState={weekState}
           noPlan={noPlan}
           coachName={coachName}
-          coachInitialsText={coachInitials(
-            relationship.trainerDisplayName ?? coachName,
-          )}
           trainerWhatsappE164={relationship.trainerWhatsappE164 ?? null}
           focusAssignment={focusAssignment}
           hero={hero}
@@ -1096,8 +1108,6 @@ export function WorkoutTab({
           }
           timeZone={timeZone}
           isToday={dayState.isToday}
-          weekCompleted={week.completed}
-          weekTotal={week.total}
           nextAssignment={nextAssignment}
           missed={dayState.isToday ? missedThisWeek : []}
           closedMissed={closedMissed}
@@ -1195,23 +1205,12 @@ function SkipReasons({
   return (
     <View style={styles.reasonRow}>
       {SKIP_REASONS.map((reason) => (
-        <Pressable
+        <Chip
           key={reason}
-          accessibilityRole="button"
-          accessibilityState={{ selected: selected === reason }}
+          label={reason}
+          selected={selected === reason}
           onPress={() => onSelect(reason)}
-          style={[
-            styles.reasonChip,
-            selected === reason ? styles.reasonChipActive : null,
-          ]}
-        >
-          <Text
-            variant="subhead"
-            tone={selected === reason ? "onBrand" : "ink"}
-          >
-            {reason}
-          </Text>
-        </Pressable>
+        />
       ))}
     </View>
   );
@@ -1230,12 +1229,6 @@ function useNow(running: boolean): number {
 }
 
 type DayViewProps = {
-  eyebrow: string;
-  overflowItems: OverflowMenuItem[];
-  showStrip: boolean;
-  weekDates: string[];
-  stripDays: DateNavigatorDay[];
-  focusDate: string;
   today: string;
   onSelectDate: (date: string) => void;
   error: string | null;
@@ -1245,7 +1238,6 @@ type DayViewProps = {
   weekState: WorkoutWeekState;
   noPlan: boolean;
   coachName: string;
-  coachInitialsText: string;
   trainerWhatsappE164: string | null;
   focusAssignment: WorkoutAssignment | null;
   hero: WorkoutHeroState;
@@ -1253,8 +1245,6 @@ type DayViewProps = {
   onFinishNow?: () => void;
   timeZone: string;
   isToday: boolean;
-  weekCompleted: number;
-  weekTotal: number;
   nextAssignment: WorkoutAssignment | null;
   missed: WorkoutAssignment[];
   closedMissed: WorkoutAssignment[];
@@ -1269,7 +1259,6 @@ type DayViewProps = {
  * system theme the screen opted into (D-W12-12).
  */
 function WorkoutDayView(props: DayViewProps) {
-  const theme = useTheme();
   const styles = useStyles();
   const {
     focusAssignment,
@@ -1281,35 +1270,9 @@ function WorkoutDayView(props: DayViewProps) {
 
   return (
     <View style={styles.swipeBody} testID="workout-tab-root">
-      <View style={styles.ttlrow}>
-        <View style={styles.titles}>
-          <Text variant="subhead" tone="ink3" testID="day-eyebrow">
-            {props.eyebrow}
-          </Text>
-          <Text variant="largeTitle" accessibilityRole="header">
-            Workout
-          </Text>
-        </View>
-        {props.overflowItems.length > 0 ? (
-          <OverflowMenu label="Workout options" items={props.overflowItems} />
-        ) : null}
-      </View>
-
-      {props.showStrip ? (
-        <DateNavigator
-          days={props.stripDays}
-          selectedDate={props.focusDate}
-          todayDate={props.today}
-          onSelect={props.onSelectDate}
-          onToday={() => props.onSelectDate(props.today)}
-          showTodayPill={!props.weekDates.includes(props.today)}
-          theme={theme}
-        />
-      ) : null}
-
       {props.error ? <ErrorBanner message={props.error} /> : null}
       {props.offline && props.unsent ? (
-        <Text variant="caption" tone="ink3" style={styles.offline}>
+        <Text variant="caption" tone="ink3" >
           Saved on phone · Not sent yet
         </Text>
       ) : null}
@@ -1328,16 +1291,13 @@ function WorkoutDayView(props: DayViewProps) {
           phoneE164={props.trainerWhatsappE164}
         />
       ) : weekState.status === "loading" ? (
-        <Text variant="body" tone="ink3" style={styles.loading}>
-          Loading workouts…
-        </Text>
+        <WorkoutSkeleton />
       ) : focusAssignment && hero.kind !== "rest" ? (
-        <HeroCard
+        <SessionCard
           assignment={focusAssignment}
           hero={hero}
           execution={props.heroExecution}
           coachName={coachName}
-          coachInitialsText={props.coachInitialsText}
           timeZone={props.timeZone}
           isToday={props.isToday}
           acting={props.actingId === focusAssignment.id}
@@ -1352,24 +1312,18 @@ function WorkoutDayView(props: DayViewProps) {
           Today's own unavailable state (D-W3b-27); the body drops the sentence
           the title already says (D-MFX1-19).
         */
-        <View style={[styles.card, styles.emptyCard]}>
+        <Card style={styles.emptyCard}>
           <Text variant="headline" accessibilityRole="header">
             Couldn&apos;t load your plan
           </Text>
-          <Text variant="body" tone="ink2" style={styles.emptyBody}>
+          <Text variant="body" tone="ink3">
             {WORKOUT_PLAN_UNAVAILABLE_BODY}
           </Text>
-          <Button label="Try again" variant="outline" onPress={props.onRetry} />
-        </View>
+          <Button label="Try again" variant="tint" onPress={props.onRetry} />
+        </Card>
       ) : (
         <RestCard coachName={coachName} isToday={props.isToday} />
       )}
-
-      {hero.kind === "not_started" && props.weekTotal > 0 ? (
-        <Text variant="subhead" tone="ink3" style={styles.weekLine}>
-          {`This week: ${props.weekCompleted} of ${props.weekTotal} done`}
-        </Text>
-      ) : null}
 
       {(hero.kind === "done" || hero.kind === "rest") &&
       !noPlan &&
@@ -1388,8 +1342,7 @@ function WorkoutDayView(props: DayViewProps) {
           key={`closed-${item.id}`}
           variant="subhead"
           tone="ink3"
-          style={styles.closedLine}
-        >
+                  >
           {`${item.workoutDayName} · Missed · closed by ${coachName}`}
         </Text>
       ))}
@@ -1406,22 +1359,19 @@ function MissedBanner({
   loading: boolean;
   onLog: () => void;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   const text = missedBannerText(missed);
-  const spoken = `${text.lead}${text.name ?? ""}${text.tail}`;
   return (
     <View style={styles.missBanner}>
-      <CalendarX size={22} color={theme.colors.warn} strokeWidth={1.75} />
       <Text
-        variant="subhead"
+        variant="body"
         tone="warnInk"
-        style={styles.missText}
-        accessibilityLabel={spoken}
+        style={styles.flex}
+        accessibilityLabel={`${text.lead}${text.name ?? ""}${text.tail}`}
       >
         {text.lead}
         {text.name ? (
-          <Text variant="subhead" tone="warnInk" style={styles.bold}>
+          <Text variant="bodyStrong" tone="warnInk">
             {text.name}
           </Text>
         ) : null}
@@ -1443,6 +1393,139 @@ function MissedBanner({
   );
 }
 
+/** The header block: title, plan week, the week's count, and the strip. */
+function WorkoutMast({
+  eyebrow,
+  overflowItems,
+  weekDone,
+  strip,
+}: {
+  eyebrow: string;
+  overflowItems: OverflowMenuItem[];
+  /** "2 of 4 done" */
+  weekDone: string | null;
+  strip: Pick<
+    ComponentProps<typeof DateNavigator>,
+    "days" | "selectedDate" | "todayDate" | "onSelect" | "onToday"
+  > | null;
+}) {
+  const theme = useTheme();
+  const styles = useStyles();
+  return (
+    <Mast
+      title="Workout"
+      subtitle={eyebrow}
+      subtitleTestID="day-eyebrow"
+      actions={
+        <>
+          {weekDone ? (
+            <Text
+              variant="caption"
+              tone="brandInk"
+              style={styles.weekDone}
+              accessibilityLabel={`This week, ${weekDone}`}
+            >
+              {weekDone}
+            </Text>
+          ) : null}
+          {overflowItems.length > 0 ? (
+            <OverflowMenu label="Workout options" items={overflowItems} />
+          ) : null}
+        </>
+      }
+    >
+      {strip ? (
+        <>
+          <DateNavigator
+            {...strip}
+            theme={theme}
+            renderMark={(day, selected) => <WorkoutMark day={day} selected={selected} />}
+          />
+          <View
+            style={styles.legend}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <LegendItem icon="check" label="Done" color={theme.colors.done} />
+            <LegendItem icon="lift" label="Workout" color={theme.colors.brandInk} />
+            <LegendItem icon="rest" label="Rest" color={theme.colors.ink3} />
+          </View>
+        </>
+      ) : null}
+    </Mast>
+  );
+}
+
+function LegendItem({
+  icon,
+  label,
+  color,
+}: {
+  icon: GlyphName;
+  label: string;
+  color: string;
+}) {
+  const styles = useStyles();
+  return (
+    <View style={styles.legendItem}>
+      <Glyph name={icon} size={14} color={color} />
+      <Text variant="caption">{label}</Text>
+    </View>
+  );
+}
+
+/** What a day holds: a tick when done, a cross when missed, else its kind. */
+function WorkoutMark({
+  day,
+  selected,
+}: {
+  day: DateNavigatorDay;
+  selected: boolean;
+}) {
+  const { colors } = useTheme();
+  const mark: [GlyphName, string] | null =
+    day.state === "done"
+      ? ["check", colors.done]
+      : day.state === "open"
+        ? ["close", colors.crit]
+        : day.state === "rest"
+          ? ["rest", colors.ink3]
+          : day.state === "unknown"
+            ? null
+            : ["lift", colors.brandInk];
+  if (!mark) return null;
+  return <Glyph name={mark[0]} size={15} color={selected ? colors.dayMark : mark[1]} />;
+}
+
+/** The session card's shape while the week loads; the words are for screen readers. */
+function WorkoutSkeleton() {
+  const styles = useStyles();
+  return (
+    <View style={styles.stack}>
+      <Text style={styles.srOnly}>Loading workouts…</Text>
+      <Card style={styles.skeletonCard}>
+        <View style={[styles.bone, styles.boneLabel]} />
+        <View style={[styles.bone, styles.boneTitle]} />
+        <View style={styles.stats}>
+          <View style={[styles.bone, styles.boneStat]} />
+          <View style={[styles.bone, styles.boneStat]} />
+          <View style={[styles.bone, styles.boneStat]} />
+        </View>
+        <View style={[styles.bone, styles.boneButton]} />
+      </Card>
+      {[0, 1, 2].map((key) => (
+        <View key={key} style={styles.exCard}>
+          <View style={[styles.bone, styles.boneTile]} />
+          <View style={[styles.flex, styles.boneLines]}>
+            <View style={[styles.bone, styles.boneLine]} />
+            <View style={[styles.bone, styles.boneLabel]} />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 function NoPlanCard({
   coachName,
   phoneE164,
@@ -1456,14 +1539,12 @@ function NoPlanCard({
     phoneE164 && phoneE164.replace(/\D/g, "").length >= 10,
   );
   return (
-    <View style={[styles.card, styles.centerCard]}>
-      <View style={styles.bigTile}>
-        <ClipboardCheck size={30} color={theme.colors.ink} strokeWidth={1.75} />
-      </View>
-      <Text variant="headline" style={styles.centerTitle} accessibilityRole="header">
+    <Card style={styles.centerCard}>
+      <IconTile icon="book" />
+      <Text variant="headline" style={styles.centerText} accessibilityRole="header">
         No workouts planned yet
       </Text>
-      <Text variant="body" tone="ink2" style={styles.centerBody}>
+      <Text variant="body" tone="ink3" style={styles.centerText}>
         {`${coachName} hasn’t added workouts to your plan. You’ll get a notification when they’re added.`}
       </Text>
       {hasNumber ? (
@@ -1471,7 +1552,7 @@ function NoPlanCard({
           label={`Message ${coachName} on WhatsApp`}
           variant="outline"
           icon={
-            <MessageCircle size={20} color={theme.colors.ink} strokeWidth={1.75} />
+            <MessageCircle size={20} color={theme.colors.brandInk} strokeWidth={1.75} />
           }
           // A wa.me prefill the trainee sends themselves (AGENTS.md: no auto-send).
           onPress={() => {
@@ -1482,7 +1563,7 @@ function NoPlanCard({
           style={styles.centerButton}
         />
       ) : null}
-    </View>
+    </Card>
   );
 }
 
@@ -1493,22 +1574,19 @@ function RestCard({
   coachName: string;
   isToday: boolean;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   return (
-    <View style={[styles.card, styles.centerCard]}>
-      <View style={styles.bigTile}>
-        <MoonStar size={30} color={theme.colors.ink} strokeWidth={1.75} />
-      </View>
-      <Text variant="headline" style={styles.centerTitle} accessibilityRole="header">
+    <Card style={styles.centerCard}>
+      <IconTile icon="rest" />
+      <Text variant="headline" style={styles.centerText} accessibilityRole="header">
         Rest day
       </Text>
-      <Text variant="body" tone="ink2" style={styles.centerBody}>
+      <Text variant="body" tone="ink3" style={styles.centerText}>
         {isToday
           ? `${coachName} planned recovery today. A walk counts, so your steps still show on Today.`
           : `No workout planned for this day.`}
       </Text>
-    </View>
+    </Card>
   );
 }
 
@@ -1532,63 +1610,139 @@ function NextWorkout({
   const count = assignment.workoutDay.exercises.length;
   const detail = `${day} · ${formatClockTime(assignment.windowStartsAt, timeZone)} · ${count} ${count === 1 ? "exercise" : "exercises"}`;
   return (
-    <>
-      <Text variant="title" style={styles.sectionTitle} accessibilityRole="header">
-        Next
-      </Text>
+    <View>
+      <SectionTitle title="Next" />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Next: ${assignment.workoutDayName}, ${detail}`}
         onPress={onOpen}
-        style={[styles.card, styles.nextRow]}
+        style={({ pressed }) => [styles.exCard, pressed ? styles.pressed : null]}
       >
-        <View style={styles.nextTile}>
-          <Dumbbell size={24} color={theme.colors.ink} strokeWidth={1.75} />
-        </View>
-        <View style={styles.flex}>
+        <IconTile icon="lift" />
+        <View style={styles.exCopy}>
           <Text variant="bodyStrong">{assignment.workoutDayName}</Text>
-          <Text variant="subhead" tone="ink2">
-            {detail}
-          </Text>
+          <Text variant="caption">{detail}</Text>
         </View>
-        <ChevronRight size={20} color={theme.colors.ink3} strokeWidth={1.75} />
+        <Glyph name="next" size={18} color={theme.colors.ink} />
       </Pressable>
-    </>
-  );
-}
-
-function ExerciseRows({
-  exercises,
-}: {
-  exercises: WorkoutAssignment["workoutDay"]["exercises"];
-}) {
-  const theme = useTheme();
-  const styles = useStyles();
-  return (
-    <View>
-      {exercises.map((exercise) => (
-        <View key={exercise.id} style={styles.exRow}>
-          <View style={styles.exTile}>
-            <Dumbbell size={20} color={theme.colors.ink} strokeWidth={1.75} />
-          </View>
-          <Text variant="body" style={styles.flex} numberOfLines={2}>
-            {exercise.name}
-          </Text>
-          <Text variant="body" tone="ink2">
-            {exercisePrescription(exercise)}
-          </Text>
-        </View>
-      ))}
     </View>
   );
 }
 
-function HeroCard({
+type SessionExercise = WorkoutAssignment["workoutDay"]["exercises"][number];
+
+/**
+ * One card per exercise: its place in the session, the prescription and, once
+ * a session exists, the sets logged so far. The one to do next is outlined.
+ */
+function ExerciseCards({
+  exercises,
+  execution,
+  onOpen,
+}: {
+  exercises: SessionExercise[];
+  execution: WorkoutExecution | null;
+  onOpen: () => void;
+}) {
+  const theme = useTheme();
+  const styles = useStyles();
+  if (exercises.length === 0) return null;
+  const next = execution ? nextUpSet(execution) : null;
+  const currentId = next
+    ? execution!.exercises[next.exerciseIndex]?.exerciseId
+    : null;
+  const rows = exercises.map((exercise) => {
+    const logged = execution?.exercises.find((ex) => ex.exerciseId === exercise.id);
+    const counts = logged ? sessionSetCounts({ exercises: [logged] }) : null;
+    return {
+      exercise,
+      counts,
+      done: counts != null && counts.total > 0 && counts.done >= counts.total,
+      current: currentId != null && exercise.id === currentId,
+    };
+  });
+  const complete = rows.filter((row) => row.done).length;
+  return (
+    <View>
+      <SectionTitle
+        title="Exercises"
+        right={
+          execution
+            ? `${complete} of ${exercises.length} complete`
+            : `${exercises.length} planned`
+        }
+      />
+      <View style={styles.exList}>
+        {rows.map(({ exercise, counts, done, current }, index) => {
+          const prescription = exercisePrescription(exercise);
+          const progress = counts ? `${counts.done} / ${counts.total}` : null;
+          return (
+            <Pressable
+              key={exercise.id}
+              accessibilityRole="button"
+              accessibilityLabel={[
+                exercise.name,
+                prescription,
+                counts ? `${counts.done} of ${counts.total} sets logged` : null,
+                current ? "up next" : null,
+              ]
+                .filter(Boolean)
+                .join(", ")}
+              onPress={onOpen}
+              style={({ pressed }) => [
+                styles.exCard,
+                current ? styles.exCurrent : null,
+                pressed ? styles.pressed : null,
+              ]}
+            >
+              <View
+                style={[
+                  styles.exNumber,
+                  current ? styles.exNumberCurrent : null,
+                  done ? styles.exNumberDone : null,
+                ]}
+              >
+                {done ? (
+                  <Glyph name="check" size={16} color={theme.colors.done} />
+                ) : (
+                  <Text
+                    variant="bodyStrong"
+                    tone={current ? "onBrand" : "brandInk"}
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </Text>
+                )}
+              </View>
+              <View style={styles.exCopy}>
+                <Text variant="bodyStrong" numberOfLines={2}>
+                  {exercise.name}
+                </Text>
+                <Text variant="caption">{prescription}</Text>
+                {counts ? (
+                  <Ticks
+                    thin
+                    done={counts.done}
+                    total={counts.total}
+                    tone={done ? "good" : "brand"}
+                    style={styles.exTicks}
+                  />
+                ) : null}
+              </View>
+              {progress ? <Text variant="bodyStrong">{progress}</Text> : null}
+              <Glyph name="next" size={18} color={theme.colors.ink} />
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function SessionCard({
   assignment,
   hero,
   execution,
   coachName,
-  coachInitialsText,
   timeZone,
   isToday,
   acting,
@@ -1600,7 +1754,6 @@ function HeroCard({
   hero: WorkoutHeroState;
   execution: WorkoutExecution | null;
   coachName: string;
-  coachInitialsText: string;
   timeZone: string;
   isToday: boolean;
   acting: boolean;
@@ -1623,10 +1776,11 @@ function HeroCard({
     isToday ? "Today" : formatCivilDate(assignment.localDate)
   ).toUpperCase();
   const duration = estimateDurationMinutesFromDay(assignment.workoutDay);
+  const plannedSets = exercises.reduce((sum, ex) => sum + ex.setTargets.length, 0);
 
-  // The title and plan open the day's detail (10b). It is its own control,
-  // beside the action, never around it: on iOS an accessible parent hides
-  // the button inside it from VoiceOver and Maestro (Z12-40 review).
+  // The title opens the day's detail (10b). It is its own control, beside the
+  // action, never around it: on iOS an accessible parent hides the button
+  // inside it from VoiceOver and Maestro (Z12-40 review).
   const title = (
     <Pressable
       accessibilityRole="button"
@@ -1634,94 +1788,76 @@ function HeroCard({
       onPress={onOpenDetail}
       style={styles.titlePress}
     >
-      <Text variant="title" style={styles.heroTitle}>
-        {assignment.workoutDayName}
-      </Text>
+      <Text style={styles.heroTitle}>{assignment.workoutDayName}</Text>
     </Pressable>
   );
 
   const coachNote = instructions ? (
     <View
-      style={styles.coachNote}
+      style={styles.exCard}
       accessible
       accessibilityLabel={`${coachName}: ${instructions}`}
     >
-      <View style={styles.avatar}>
-        <Text variant="label" tone="onCoach" style={styles.avatarText}>
-          {coachInitialsText}
-        </Text>
+      <IconTile icon="note" />
+      <View style={styles.exCopy}>
+        <Text variant="bodyStrong">{`From ${coachName}`}</Text>
+        <Text variant="caption">{instructions}</Text>
       </View>
-      <Text variant="body" style={styles.flex}>
-        {instructions}
-      </Text>
     </View>
   ) : null;
 
   if (hero.kind === "in_progress") {
     const counts = execution ? sessionSetCounts(execution) : null;
     const next = execution ? nextUpSet(execution) : null;
-    const rest = next
-      ? execution!.exercises
-          .slice(next.exerciseIndex + 1)
-          .map((ex) => exercises.find((planned) => planned.id === ex.exerciseId))
-          .filter((ex): ex is (typeof exercises)[number] => ex != null)
-      : exercises;
     const clock = assignment.execution
       ? formatElapsedClock(elapsedSeconds(assignment.execution, now))
       : null;
-    const chip = `${hero.paused ? "Paused" : "In progress"}${clock ? ` · ${clock}` : ""}`;
-    const progress =
-      counts && counts.total > 0 ? (counts.done + counts.skipped) / counts.total : 0;
     return (
-      <View style={styles.card}>
-        <View style={styles.headRow}>
-          <View style={[styles.chip, styles.chipNeutral]}>
-            <Timer size={16} color={theme.colors.ink} strokeWidth={2} />
-            <Text variant="bodyStrong" style={styles.chipText}>
-              {chip}
-            </Text>
-          </View>
+      <View style={styles.stack}>
+        <Card>
+          <Text variant="label">
+            {`${hero.paused ? "Paused" : "In progress"}${clock ? ` · ${clock}` : ""}`}
+          </Text>
+          {title}
           {counts ? (
-            <Text variant="subhead" tone="ink3">
-              {`${counts.done} of ${counts.total} sets`}
-            </Text>
+            <View
+              accessible
+              accessibilityRole="progressbar"
+              accessibilityLabel={`${counts.done} of ${counts.total} sets`}
+              accessibilityValue={{ min: 0, max: counts.total, now: counts.done }}
+              style={styles.progress}
+            >
+              <Ticks done={counts.done} total={counts.total} tone="good" />
+              <Text variant="caption">{`${counts.done} of ${counts.total} sets`}</Text>
+            </View>
           ) : null}
-        </View>
-        {title}
-        <View
-          style={styles.track}
-          accessibilityRole="progressbar"
-          accessibilityValue={
-            counts ? { min: 0, max: counts.total, now: counts.done } : undefined
-          }
-        >
-          <View style={[styles.trackFill, { width: `${Math.round(progress * 100)}%` }]} />
-        </View>
-        {next ? (
-          <View style={styles.upNext}>
-            <Text variant="label" tone="ink3">
-              UP NEXT
-            </Text>
-            <Text variant="body" style={styles.flex} numberOfLines={1}>
-              {`${next.exerciseName} · set ${next.setNumber}`}
-            </Text>
-            <Text variant="body" tone="ink2">
-              {next.target}
-            </Text>
-          </View>
-        ) : null}
-        <ExerciseRows exercises={rest} />
-        <Button
-          label="Continue workout"
-          testID="workout-day-cta"
-          loading={acting}
-          icon={<Play size={20} color={theme.colors.onBrand} strokeWidth={2} />}
-          onPress={onAct}
-          style={styles.action}
-        />
-        {onFinishNow ? (
-          <Button label="Finish now" variant="text" onPress={onFinishNow} />
-        ) : null}
+          {next ? (
+            <View style={styles.upNext}>
+              <Text variant="caption">Up next</Text>
+              <Text variant="bodyStrong" style={styles.flex} numberOfLines={1}>
+                {`${next.exerciseName} · set ${next.setNumber}`}
+              </Text>
+              <Text variant="body">{next.target}</Text>
+            </View>
+          ) : null}
+          <Button
+            arrow
+            label="Continue workout"
+            testID="workout-day-cta"
+            loading={acting}
+            onPress={onAct}
+            style={styles.action}
+          />
+          {onFinishNow ? (
+            <LinkButton
+              label="Finish now"
+              onPress={onFinishNow}
+              style={styles.finishNow}
+            />
+          ) : null}
+        </Card>
+        <ExerciseCards exercises={exercises} execution={execution} onOpen={onOpenDetail} />
+        {coachNote}
       </View>
     );
   }
@@ -1735,48 +1871,49 @@ function HeroCard({
       ? formatClockTime(summary.completedAt, timeZone)
       : null;
     return (
-      <View style={styles.card}>
-        <View style={styles.headRow}>
-          <View style={[styles.chip, styles.chipDone]}>
-            <Check size={16} color={theme.colors.done} strokeWidth={2.5} />
-            <Text variant="bodyStrong" tone="done" style={styles.chipText}>
+      <View style={styles.stack}>
+        <Card>
+          <View style={styles.doneRow}>
+            <Glyph name="check" size={16} color={theme.colors.done} />
+            <Text variant="bodyStrong" tone="done">
               {doneAt ? `Done · ${doneAt}` : "Done"}
             </Text>
           </View>
-        </View>
-        {title}
-        <View style={styles.tiles}>
-          <StatTile
-            label="Duration"
-            value={minutes != null ? String(minutes) : "—"}
-            unit={minutes != null ? " min" : ""}
+          {title}
+          <Stats
+            items={[
+              {
+                label: "Duration",
+                value: minutes != null ? String(minutes) : "—",
+                unit: minutes != null ? " min" : "",
+              },
+              {
+                label: "Volume",
+                value: volume != null ? formatNumber(volume) : "—",
+                unit: volume != null ? " kg" : "",
+              },
+              {
+                label: "Sets",
+                value: counts ? String(counts.done) : "—",
+                unit: counts ? ` / ${counts.total}` : "",
+              },
+            ]}
           />
-          <StatTile
-            label="Volume"
-            value={volume != null ? formatNumber(volume) : "—"}
-            unit={volume != null ? " kg" : ""}
-          />
-          <StatTile
-            label="Sets"
-            value={counts ? String(counts.done) : "—"}
-            unit={counts ? ` / ${counts.total}` : ""}
-          />
-        </View>
-        {doneAt ? (
-          <View style={styles.sharedRow}>
-            <Send size={18} color={theme.colors.done} strokeWidth={1.75} />
-            <Text variant="body" tone="ink2">
+          {doneAt ? (
+            <Text variant="caption" style={styles.shared}>
               {`Shared with ${coachName} at ${doneAt}`}
             </Text>
-          </View>
-        ) : null}
-        <Button
-          label="View summary"
-          variant="secondary"
-          loading={acting}
-          onPress={onAct}
-          style={styles.action}
-        />
+          ) : null}
+          <Button
+            arrow
+            label="View summary"
+            variant="secondary"
+            loading={acting}
+            onPress={onAct}
+            style={styles.action}
+          />
+        </Card>
+        <ExerciseCards exercises={exercises} execution={execution} onOpen={onOpenDetail} />
       </View>
     );
   }
@@ -1790,336 +1927,198 @@ function HeroCard({
         : hero.action === "view_workout"
           ? "View workout"
           : null;
+  const status =
+    hero.kind === "skipped"
+      ? "Skipped"
+      : hero.kind === "coach_logged"
+        ? "Logged by your coach"
+        : null;
   return (
-    <View style={styles.card}>
-      <View style={styles.headRow}>
-        <Text variant="label" tone={isToday ? "ink" : "ink3"}>
-          {`${dateCaps} · ${time.toUpperCase()}`}
-        </Text>
-        {duration != null && hero.kind !== "skipped" && hero.kind !== "coach_logged" ? (
-          <Text variant="subhead" tone="ink3">
-            {`about ${duration} min`}
+    <View style={styles.stack}>
+      <Card>
+        <Text variant="label">{`${dateCaps} · ${time.toUpperCase()}`}</Text>
+        {title}
+        <Stats
+          items={[
+            {
+              label: "Time",
+              value: duration != null ? String(duration) : "—",
+              unit: duration != null ? " min" : "",
+            },
+            { label: "Exercises", value: String(exercises.length), unit: "" },
+            { label: "Sets", value: String(plannedSets), unit: "" },
+          ]}
+        />
+        {status ? (
+          <Text variant="caption" style={styles.shared}>
+            {status}
           </Text>
         ) : null}
-      </View>
-      {title}
-      {hero.kind === "skipped" ? (
-        <Text variant="subhead" tone="ink3">
-          Skipped
-        </Text>
-      ) : null}
-      {hero.kind === "coach_logged" ? (
-        <Text variant="subhead" tone="ink3">
-          Logged by your coach
-        </Text>
-      ) : null}
+        {hero.kind === "future" ? (
+          <View style={styles.opensOn}>
+            <FutureDayOpensNote text={opensOnLabel(assignment.localDate)} />
+          </View>
+        ) : action ? (
+          <Button
+            arrow
+            label={action}
+            testID={hero.action === "view_workout" ? undefined : "workout-day-cta"}
+            variant={hero.action === "view_workout" ? "secondary" : "primary"}
+            loading={acting}
+            onPress={onAct}
+            style={styles.action}
+          />
+        ) : null}
+      </Card>
+      <ExerciseCards exercises={exercises} execution={null} onOpen={onOpenDetail} />
       {coachNote}
-      <View style={coachNote ? styles.divider : null} />
-      <ExerciseRows exercises={exercises} />
-      {hero.kind === "future" ? (
-        <View style={styles.opensOn}>
-          <FutureDayOpensNote text={opensOnLabel(assignment.localDate)} />
-        </View>
-      ) : action ? (
-        <Button
-          label={action}
-          testID={hero.action === "view_workout" ? undefined : "workout-day-cta"}
-          variant={hero.action === "view_workout" ? "secondary" : "primary"}
-          loading={acting}
-          icon={
-            hero.action === "view_workout" ? undefined : (
-              <Play size={20} color={theme.colors.onBrand} strokeWidth={2} />
-            )
-          }
-          onPress={onAct}
-          style={styles.action}
-        />
-      ) : null}
     </View>
   );
 }
 
-/** A figure on the done card (W-01c): the number large, its unit small. */
-function StatTile({
-  label,
-  value,
-  unit,
+/** Three figures side by side with a rule between them. */
+function Stats({
+  items,
 }: {
-  label: string;
-  value: string;
-  unit: string;
+  items: ReadonlyArray<{ label: string; value: string; unit: string }>;
 }) {
   const styles = useStyles();
   return (
-    <View
-      style={styles.tile}
-      accessible
-      accessibilityLabel={`${label} ${value}${unit}`}
-    >
-      <Text variant="subhead" tone="ink2">
-        {label}
-      </Text>
-      <Text
-        variant="numberMd"
-        style={styles.tileValue}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.75}
-      >
-        {value}
-        {unit ? (
-          <Text variant="subhead" tone="ink2">
+    <View style={styles.stats}>
+      {items.map(({ label, value, unit }, index) => (
+        <View
+          key={label}
+          style={[styles.stat, index > 0 ? styles.statRule : null]}
+          accessible
+          accessibilityLabel={`${label} ${value}${unit}`}
+        >
+          <Text
+            style={styles.statValue}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+          >
+            {value}
             {unit}
           </Text>
-        ) : null}
-      </Text>
+          <Text variant="caption">{label}</Text>
+        </View>
+      ))}
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  swipeBody: {
-    flexGrow: 1,
-  },
-  ttlrow: {
-    alignItems: "flex-end",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: t.spacing.md,
-  },
-  titles: {
-    flex: 1,
-  },
-  flex: {
-    flex: 1,
-    minWidth: 0,
-  },
-  bold: {
-    fontWeight: "700",
-  },
-  offline: {
-    marginBottom: t.spacing.sm,
-  },
-  loading: {
-    marginTop: t.spacing.lg,
-  },
-  card: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    marginTop: t.spacing.sm,
-    padding: 20,
-  },
-  emptyCard: {
-    gap: t.spacing.sm,
-  },
-  emptyBody: {
-    marginBottom: t.spacing.sm,
-  },
-  centerCard: {
-    alignItems: "center",
-    paddingVertical: 28,
-  },
-  bigTile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 22,
-    height: 76,
-    justifyContent: "center",
-    marginBottom: t.spacing.lg,
-    width: 76,
-  },
-  centerTitle: {
-    textAlign: "center",
-  },
-  centerBody: {
-    marginTop: t.spacing.sm,
-    textAlign: "center",
-  },
-  centerButton: {
-    alignSelf: "stretch",
-    marginTop: t.spacing.xl,
-  },
-  headRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 24,
-  },
-  titlePress: {
-    justifyContent: "center",
-    minHeight: 44,
-  },
+  swipeBody: { flexGrow: 1, gap: 12 },
+  stack: { gap: 12 },
+  flex: { flex: 1, minWidth: 0 },
+  weekDone: { fontSize: 13, fontWeight: "600", marginRight: 4 },
+  legend: { flexDirection: "row", justifyContent: "space-around", marginTop: 6 },
+  legendItem: { alignItems: "center", flexDirection: "row", gap: 5 },
+  emptyCard: { gap: 10 },
+  centerCard: { alignItems: "center", gap: 10, paddingVertical: 32 },
+  centerText: { textAlign: "center" },
+  centerButton: { alignSelf: "stretch", marginTop: 8 },
+  titlePress: { justifyContent: "center", minHeight: 44 },
   heroTitle: {
-    fontSize: 24,
+    color: t.colors.ink,
+    fontSize: 27,
     fontWeight: "700",
-    lineHeight: 30,
+    letterSpacing: -0.9,
+    lineHeight: 33,
   },
-  coachNote: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: t.spacing.md,
-    paddingBottom: t.spacing.md,
+  doneRow: { alignItems: "center", flexDirection: "row", gap: 6 },
+  stats: { flexDirection: "row", marginTop: 8 },
+  stat: { flex: 1, gap: 3, minWidth: 0, paddingRight: 8 },
+  statRule: {
+    borderLeftColor: t.colors.line,
+    borderLeftWidth: 1,
+    paddingLeft: 10,
   },
-  avatar: {
-    alignItems: "center",
-    backgroundColor: t.colors.coach,
-    borderRadius: 14,
-    height: 28,
-    justifyContent: "center",
-    width: 28,
+  statValue: {
+    color: t.colors.ink,
+    fontSize: 18,
+    fontVariant: ["tabular-nums" as const],
+    fontWeight: "700",
+    lineHeight: 24,
   },
-  avatarText: {
-    fontSize: 11,
+  shared: {
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
+    marginTop: 14,
+    paddingTop: 12,
   },
-  divider: {
-    backgroundColor: t.colors.line,
-    height: 1,
-  },
-  exRow: {
-    alignItems: "center",
-    borderBottomColor: t.colors.line,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    gap: t.spacing.md,
-    minHeight: 58,
-    paddingVertical: t.spacing.sm,
-  },
-  exTile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  action: {
-    marginTop: t.spacing.xl,
-  },
-  opensOn: {
-    alignItems: "center",
-    marginTop: t.spacing.lg,
-  },
-  chip: {
-    alignItems: "center",
-    borderRadius: t.radii.full,
-    flexDirection: "row",
-    gap: 6,
-    minHeight: 30,
-    paddingHorizontal: t.spacing.md,
-  },
-  chipNeutral: {
-    backgroundColor: t.colors.fill,
-  },
-  chipDone: {
-    backgroundColor: t.colors.doneTint,
-  },
-  chipText: {
-    fontSize: 15,
-  },
-  track: {
-    backgroundColor: t.colors.fill,
-    borderRadius: 4,
-    height: 6,
-    marginVertical: t.spacing.sm,
-    overflow: "hidden",
-  },
-  trackFill: {
-    backgroundColor: t.colors.brand,
-    height: 6,
-  },
+  action: { marginTop: 14 },
+  finishNow: { alignSelf: "center", marginTop: 10 },
+  opensOn: { alignItems: "center", marginTop: 14 },
+  progress: { gap: 7, marginTop: 4 },
   upNext: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: t.spacing.md,
-    marginTop: t.spacing.sm,
-    minHeight: 48,
-    paddingHorizontal: t.spacing.lg,
-  },
-  tiles: {
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
     flexDirection: "row",
     gap: 10,
-    marginTop: t.spacing.sm,
+    marginTop: 14,
+    paddingTop: 12,
   },
-  tile: {
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    flex: 1,
-    minWidth: 0,
-    paddingHorizontal: t.spacing.md,
-    paddingVertical: 10,
-  },
-  tileValue: {
-    marginTop: 2,
-  },
-  sharedRow: {
+  exList: { gap: 9 },
+  exCard: {
     alignItems: "center",
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: 16,
+    borderWidth: 1,
     flexDirection: "row",
-    gap: t.spacing.sm,
-    marginTop: t.spacing.lg,
+    gap: 10,
+    padding: 13,
   },
-  weekLine: {
-    marginTop: t.spacing.lg,
-    textAlign: "center",
+  exCurrent: {
+    backgroundColor: t.colors.current,
+    borderColor: t.colors.currentEdge,
   },
-  sectionTitle: {
-    marginBottom: t.spacing.xs,
-    marginTop: t.spacing.xl,
-  },
-  nextRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: t.spacing.lg,
-    paddingVertical: t.spacing.lg,
-  },
-  nextTile: {
+  exNumber: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 26,
-    height: 52,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 52,
+    width: 38,
   },
+  exNumberCurrent: { backgroundColor: t.colors.brand },
+  exNumberDone: { backgroundColor: t.colors.doneTint },
+  exCopy: { flex: 1, gap: 3, minWidth: 0 },
+  exTicks: { marginTop: 4, maxWidth: 110 },
+  pressed: { opacity: 0.7 },
   missBanner: {
     alignItems: "center",
     backgroundColor: t.colors.warnTint,
-    borderRadius: t.radii.card,
+    borderRadius: 14,
     flexDirection: "row",
-    gap: t.spacing.md,
-    marginBottom: t.spacing.sm,
-    paddingLeft: t.spacing.lg,
-    paddingVertical: t.spacing.md,
-  },
-  missText: {
-    flex: 1,
+    gap: 10,
+    paddingLeft: 14,
+    paddingVertical: 6,
   },
   missAction: {
     alignItems: "center",
     justifyContent: "center",
     minHeight: 44,
     minWidth: 44,
-    paddingHorizontal: t.spacing.lg,
+    paddingHorizontal: 14,
   },
-  closedLine: {
-    marginTop: t.spacing.md,
-  },
+  srOnly: { height: 1, overflow: "hidden", position: "absolute", width: 1 },
+  skeletonCard: { gap: 12 },
+  bone: { backgroundColor: t.colors.fill, borderRadius: 6 },
+  boneLabel: { height: 11, width: 90 },
+  boneTitle: { height: 26, width: 190 },
+  boneStat: { flex: 1, height: 34, marginRight: 10 },
+  boneButton: { borderRadius: t.radii.button, height: 46 },
+  boneTile: { borderRadius: t.radii.tile, height: 38, width: 38 },
+  boneLines: { gap: 8 },
+  boneLine: { height: 13, width: 150 },
   reasonRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: t.spacing.sm,
-    marginBottom: t.spacing.lg,
-  },
-  reasonChip: {
-    backgroundColor: t.colors.fill,
-    borderRadius: t.radii.chip,
-    justifyContent: "center",
-    minHeight: 44,
-    paddingHorizontal: t.spacing.lg,
-  },
-  reasonChipActive: {
-    backgroundColor: t.colors.brand,
+    gap: 8,
+    marginBottom: 14,
   },
 }));

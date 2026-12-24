@@ -130,14 +130,14 @@ const useStyles = createThemedStyles((t) => ({
     width: 48,
   },
   copy: { flex: 1, gap: 4, minWidth: 0 },
-  title: { fontSize: 17, fontWeight: "600" },
-  body: { color: t.colors.ink3, fontSize: 15, lineHeight: 21 },
-  error: { color: t.colors.crit, fontSize: 14 },
+  title: { fontSize: 14, fontWeight: "600" },
+  body: { color: t.colors.ink3, fontSize: 13, lineHeight: 18 },
+  error: { color: t.colors.crit, fontSize: 13 },
   button: {
     alignItems: "center",
     borderRadius: 16,
     justifyContent: "center",
     minHeight: 48,
   },
-  buttonLabel: { fontSize: 16, fontWeight: "600" },
+  buttonLabel: { fontSize: 14, fontWeight: "600" },
 }));

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Platform, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 import { Text } from "../components/Text";
 import type {
   MeDayResponse,
@@ -8,7 +8,6 @@ import type {
 } from "@fitbud/contracts";
 import {
   DateNavigator,
-  colors,
   type DateNavigatorDay,
 } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
@@ -22,7 +21,6 @@ import {
 } from "../lib/dates";
 import { reportError } from "../lib/reportError";
 import { useLocalToday } from "./futureDay";
-import { WebDateHeading } from "./web/WebTraineeChrome";
 
 /**
  * The trainee's week read model as an explicit load state (CU23, D-W3b-25),
@@ -210,42 +208,10 @@ export function TraineeDateNavigator({
     [weekState, weekDates, timeZone, day],
   );
 
-  if (Platform.OS === "web") {
-    return (
-      <>
-        {showPreviewBanner && isFuture ? (
-          <Text style={styles.previewBanner}>
-            {`Preview · ${formatHeadingDate(timeZone, selectedDate)}`}
-          </Text>
-        ) : null}
-        {/*
-          No "couldn't load the week" line here: the host owns the week and
-          renders that message itself, with the retry control that actually
-          performs the retry. Two copies of it on one screen, one of them
-          beside a button and one not, is the duplication the CU23 review
-          flagged.
-        */}
-        <WebDateHeading
-          timeZone={timeZone}
-          selectedDate={selectedDate}
-          onSelectDate={onSelectDate}
-          today={today}
-          days={navigatorDays}
-        />
-      </>
-    );
-  }
-
   return (
     <>
-      {/*
-        A past day's notice is the host's PastDayBanner; this component does
-        not repeat it. The "Today" pill shows only when today is not in the
-        week on screen (Z12-40): in that week the coral ring is the way back,
-        as in TR-06c, and the mocks draw no pill there.
-      */}
       {showPreviewBanner && isFuture ? (
-        <Text style={styles.previewBanner}>
+        <Text variant="caption" tone="brandInk" style={styles.previewBanner}>
           {`Preview · ${formatHeadingDate(timeZone, selectedDate)}`}
         </Text>
       ) : null}
@@ -255,7 +221,6 @@ export function TraineeDateNavigator({
         todayDate={today}
         onSelect={onSelectDate}
         onToday={() => onSelectDate(today)}
-        showTodayPill={!weekDates.includes(today)}
         theme={theme}
       />
     </>
@@ -263,10 +228,5 @@ export function TraineeDateNavigator({
 }
 
 const styles = StyleSheet.create({
-  previewBanner: {
-    color: colors.indigo,
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 8,
-  },
+  previewBanner: { fontWeight: "600", marginTop: 6 },
 });

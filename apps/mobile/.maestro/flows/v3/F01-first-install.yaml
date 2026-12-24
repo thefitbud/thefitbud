@@ -77,7 +77,7 @@ env:
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Reminders"
 - extendedWaitUntil:
-    visible: "REMIND ME ABOUT"
+    visible: "(?i)remind me about"
     timeout: 20000
 - tapOn: "Back"
 - extendedWaitUntil:

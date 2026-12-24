@@ -19,7 +19,7 @@ import { deviceTimeZone,
   formatLocalDate,
   formatPersonName,
 } from "@fitbud/core";
-import type { ColorTokens } from "@fitbud/tokens";
+import type { ColorTokens } from "@fitbud/ui-mobile";
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -557,14 +557,14 @@ const useStyles = createThemedStyles((t) => ({
   navChevron: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 28,
-    lineHeight: 32,
+    fontSize: 27,
+    lineHeight: 33,
     marginTop: -2,
   },
   navTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: "600",
   },
   who: {
@@ -582,19 +582,19 @@ const useStyles = createThemedStyles((t) => ({
   },
   avatarText: {
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
   },
   whoBody: { flex: 1, minWidth: 0 },
   name: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "700",
   },
   meta: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
     marginTop: 2,
   },
   chips: {
@@ -631,7 +631,7 @@ const useStyles = createThemedStyles((t) => ({
   metricValue: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "700",
   },
   metricLabel: {
@@ -652,8 +652,8 @@ const useStyles = createThemedStyles((t) => ({
   warnText: {
     color: t.colors.warnInk,
     flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
   },
   changesBlock: { marginBottom: 12 },
   changesLabel: {
@@ -693,18 +693,18 @@ const useStyles = createThemedStyles((t) => ({
   cardTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "700",
   },
   noteBody: {
     color: t.colors.ink,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 14,
+    lineHeight: 20,
     marginTop: 6,
   },
   cardPlan: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
     marginTop: 2,
   },
   askedChip: {
@@ -737,7 +737,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   skippedAll: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
     paddingVertical: 4,
   },
   setHead: {
@@ -758,7 +758,7 @@ const useStyles = createThemedStyles((t) => ({
   setCell: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   setCol: { width: 44 },
@@ -788,7 +788,7 @@ const useStyles = createThemedStyles((t) => ({
   footer: {
     flexDirection: "row",
     gap: 10,
-    paddingHorizontal: 16,
+    paddingHorizontal: 15,
     paddingVertical: 12,
   },
   secondaryBtn: {
@@ -804,7 +804,7 @@ const useStyles = createThemedStyles((t) => ({
   secondaryText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   primaryBtn: {
@@ -819,7 +819,7 @@ const useStyles = createThemedStyles((t) => ({
   primaryText: {
     color: t.colors.card,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   skelCard: {

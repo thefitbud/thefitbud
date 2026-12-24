@@ -1,0 +1,11 @@
+# MPX-1 · Mobile app in the prototype's style
+
+Asked for by Firoz, 24 Dec 2026: every mobile screen, sheet and in-between state matches the prototype; screens it doesn't have follow its style. Trainee first, then trainer. Trainer web is out of scope.
+
+- **D-MPX1-1** · Source · [`docs/design/mobile-prototype/`](../../design/mobile-prototype/README.md) replaces the v3 mocks and earlier frames for mobile (Firoz, 24 Dec 2026).
+- **D-MPX1-2** · Colours · The prototype's palette lives in `@fitbud/ui-mobile`, not `@fitbud/tokens`, because trainer web reads the shared tokens. Dark is derived from the same hues and still follows the system (D-W12-12).
+- **D-MPX1-3** · Week strip · The selected day is a filled violet cell and today is violet text; the coral ring is gone. A mark's shape carries the state too: dot done, ring partial or to do, bar missed. Each cell speaks its date and state.
+- **D-MPX1-4** · Kept from the app where the prototype is thinner · The set table in the active workout, each meal's kcal on Diet, and the missed-workout notice stay, restyled.
+- **D-MPX1-5** · Progress · One measurement at a time (Weight or Waist) with 2W / 1M / 3M. The weight and waist cards and the month labels under the chart are gone; every entry is in View entries.
+- **D-MPX1-6** · Section headings · Sentence case, never caps. Small caps stay only for eyebrows inside a card.
+- **D-MPX1-7** · Trainer plan editing on mobile · The earlier hold on templates, and on creating, assigning and editing plans from the phone, is lifted (Firoz, 24 Dec 2026). It uses the existing API.

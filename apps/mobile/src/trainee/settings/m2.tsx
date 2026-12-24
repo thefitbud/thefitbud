@@ -4,12 +4,15 @@ import {
   RefreshControl,
   SafeAreaView,
   ScrollView,
-  StyleSheet,
   Switch,
   View,
 } from "react-native";
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { spacing } from "@fitbud/ui-mobile";
+import { Button } from "../../components/Button";
+import { Glyph } from "../../components/Glyph";
+import { HeaderBack } from "../../components/HeaderBack";
+import { LinkButton } from "../../components/LinkButton";
+import { Mast } from "../../components/Mast";
 import { Text } from "../../components/Text";
 import { androidTopInset } from "../../screens/auth/authParts";
 import {
@@ -47,12 +50,12 @@ export function M2Title({
   );
 }
 
-/** Small caps section label above a group (kit `.sec`), e.g. "SETTINGS". */
+/** Heading above a group, e.g. "Preferences". */
 export function M2Section({ label }: { label: string }) {
   const styles = useStyles();
   return (
-    <Text style={styles.section} accessibilityRole="header">
-      {label.toUpperCase()}
+    <Text variant="headline" style={styles.section} accessibilityRole="header">
+      {label}
     </Text>
   );
 }
@@ -129,7 +132,7 @@ export function M2Row({
       {value ? <Text style={styles.val}>{value}</Text> : null}
       {trailing}
       {showChevron && onPress ? (
-        <ChevronRight color={theme.colors.ink4} size={20} strokeWidth={2} />
+        <Glyph name="next" color={theme.colors.ink} size={18} />
       ) : null}
     </>
   );
@@ -233,7 +236,7 @@ export function M2SubRow({
       </View>
       {value ? <Text style={styles.val}>{value}</Text> : null}
       {onPress ? (
-        <ChevronRight color={theme.colors.ink4} size={20} strokeWidth={2} />
+        <Glyph name="next" color={theme.colors.ink} size={18} />
       ) : null}
     </Pressable>
   );
@@ -285,6 +288,7 @@ export function M2Stepper({
   onDecrement: () => void;
   onIncrement: () => void;
 }) {
+  const theme = useTheme();
   const styles = useStyles();
   return (
     <View style={styles.rstp}>
@@ -294,7 +298,7 @@ export function M2Stepper({
         onPress={onDecrement}
         style={styles.rstpBtn}
       >
-        <Text style={styles.rstpGlyph}>−</Text>
+        <Glyph name="minus" size={20} color={theme.colors.onStepper} />
       </Pressable>
       <Text style={styles.rstpValue}>{value}</Text>
       <Pressable
@@ -303,7 +307,7 @@ export function M2Stepper({
         onPress={onIncrement}
         style={styles.rstpBtn}
       >
-        <Text style={styles.rstpGlyph}>+</Text>
+        <Glyph name="plus" size={20} color={theme.colors.onStepper} />
       </Pressable>
     </View>
   );
@@ -388,24 +392,13 @@ export function M2Button({
   disabled?: boolean;
   variant?: "primary" | "secondary";
 }) {
-  const styles = useStyles();
-  const primary = variant === "primary";
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
+    <Button
+      label={label}
       disabled={disabled}
       onPress={onPress}
-      style={[
-        styles.btn,
-        primary ? styles.btnPrimary : styles.btnSecondary,
-        disabled ? styles.dim : null,
-      ]}
-    >
-      <Text style={[styles.btnText, primary ? styles.btnTextPrimary : null]}>
-        {label}
-      </Text>
-    </Pressable>
+      variant={variant === "primary" ? "primary" : "tint"}
+    />
   );
 }
 
@@ -428,8 +421,6 @@ export function M2Page(props: {
   onSave?: () => void;
   saveDisabled?: boolean;
   saving?: boolean;
-  /** The kit's white page (edit sheets) instead of the grey canvas. */
-  plain?: boolean;
 }) {
   return (
     <ThemeScope scheme="system">
@@ -451,7 +442,6 @@ function M2PageBody({
   onSave,
   saveDisabled = false,
   saving = false,
-  plain = false,
 }: {
   title: string;
   subtitle?: string;
@@ -466,64 +456,35 @@ function M2PageBody({
   onSave?: () => void;
   saveDisabled?: boolean;
   saving?: boolean;
-  /** The kit's white page (edit sheets) instead of the grey canvas. */
-  plain?: boolean;
 }) {
   const theme = useTheme();
   const styles = useStyles();
   return (
-    <SafeAreaView style={[styles.page, plain ? styles.pagePlain : null]} testID={testID}>
-      <View style={styles.nav}>
-        {onCancel ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cancel"
-            onPress={onCancel}
-            style={styles.navAction}
-          >
-            <Text style={styles.navActionText}>Cancel</Text>
-          </Pressable>
-        ) : onBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            onPress={onBack}
-            style={styles.back}
-          >
-            <ChevronLeft color={theme.colors.ink} size={26} strokeWidth={2.25} />
-          </Pressable>
-        ) : (
-          <View style={styles.back} />
-        )}
-        <Text style={styles.navTitle} accessibilityRole="header" numberOfLines={1}>
-          {title}
-        </Text>
-        {onSave ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Save"
-            accessibilityState={{ disabled: saveDisabled || saving, busy: saving }}
-            disabled={saveDisabled || saving}
-            onPress={onSave}
-            style={[styles.navAction, styles.navActionRight]}
-          >
-            <Text
-              style={[
-                styles.navActionText,
-                styles.navSave,
-                saveDisabled || saving ? styles.navSaveOff : null,
-              ]}
-            >
-              {saving ? "Saving…" : "Save"}
-            </Text>
-          </Pressable>
-        ) : onCancel ? (
-          <View style={styles.navAction} />
-        ) : (
-          <View style={styles.back} />
-        )}
-      </View>
+    <SafeAreaView style={styles.page} testID={testID}>
+      <Mast
+        title={title}
+        subtitle={subtitle}
+        leading={
+          onCancel ? (
+            <LinkButton label="Cancel" onPress={onCancel} style={styles.navAction} />
+          ) : onBack ? (
+            <HeaderBack onPress={onBack} />
+          ) : undefined
+        }
+        actions={
+          onSave ? (
+            <Button
+              size="sm"
+              label={saving ? "Saving…" : "Save"}
+              accessibilityLabel="Save"
+              disabled={saveDisabled || saving}
+              onPress={onSave}
+            />
+          ) : undefined
+        }
+      />
       <ScrollView
+        style={styles.scroll}
         contentContainerStyle={styles.pageContent}
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -536,11 +497,6 @@ function M2PageBody({
           ) : undefined
         }
       >
-        {subtitle ? (
-          <Text variant="body" tone="ink2" style={styles.lead}>
-            {subtitle}
-          </Text>
-        ) : null}
         {children}
       </ScrollView>
       {footer ? <View style={styles.footer}>{footer}</View> : null}
@@ -549,96 +505,55 @@ function M2PageBody({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  titleBlock: {
-    paddingBottom: 14,
-    paddingHorizontal: 4,
-  },
-  subtitle: {
-    lineHeight: 21,
-    marginTop: 4,
-  },
-  section: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    fontWeight: "600",
-    letterSpacing: 0.8,
-    marginBottom: -4,
-    marginLeft: 8,
-    marginTop: 12,
-  },
+  titleBlock: { paddingBottom: 14, paddingHorizontal: 2 },
+  subtitle: { marginTop: 4 },
+  section: { marginBottom: -2, marginHorizontal: 2, marginTop: 8 },
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
-    borderRadius: 20,
-    borderWidth: t.scheme === "dark" ? 1 : StyleSheet.hairlineWidth,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
     overflow: "hidden",
   },
-  sep: {
-    backgroundColor: t.colors.line,
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 16,
-  },
+  sep: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 15 },
   row: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 14,
+    gap: 11,
     minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
   },
   tile: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 10,
-    height: 36,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 36,
+    width: 38,
   },
   tileCritical: { backgroundColor: t.colors.critTint },
   tileDone: { backgroundColor: t.colors.doneTint },
   tileInfo: { backgroundColor: t.colors.infoTint },
-  tx: {
-    flex: 1,
-    minWidth: 0,
-  },
-  label: {
-    color: t.colors.ink,
-    fontSize: 17,
-    lineHeight: 22,
-  },
-  hint: {
-    color: t.colors.ink2,
-    fontSize: 15,
-    lineHeight: 20,
-    marginTop: 1,
-  },
-  val: {
-    color: t.colors.ink3,
-    fontSize: 15,
-  },
-  subRow: {
-    paddingLeft: 66,
-  },
-  subLabel: {
-    color: t.colors.ink2,
-    fontSize: 15,
-    lineHeight: 20,
-  },
+  tx: { flex: 1, minWidth: 0 },
+  label: { color: t.colors.ink, fontSize: 14, fontWeight: "700", lineHeight: 20 },
+  hint: { color: t.colors.ink3, fontSize: 12, lineHeight: 17, marginTop: 2 },
+  val: { color: t.colors.ink3, fontSize: 13, lineHeight: 18 },
+  subRow: { minHeight: 52, paddingLeft: 64, paddingVertical: 8 },
+  subLabel: { color: t.colors.ink2, fontSize: 14, lineHeight: 20 },
   radio: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
+    borderColor: t.colors.edge,
     borderRadius: 16,
     borderWidth: 1,
     flexDirection: "row",
     gap: 12,
     minHeight: 56,
     paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  radioOn: {
-    backgroundColor: t.colors.brandTint,
-    borderColor: t.colors.brand,
-  },
+  radioOn: { backgroundColor: t.colors.current, borderColor: t.colors.currentEdge },
   radioDot: {
     borderColor: t.colors.ink4,
     borderRadius: 11,
@@ -646,176 +561,92 @@ const useStyles = createThemedStyles((t) => ({
     height: 22,
     width: 22,
   },
-  radioDotOn: {
-    borderColor: t.colors.brand,
-    borderWidth: 6,
-  },
-  radioLabel: {
-    color: t.colors.ink2,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  radioLabelOn: {
-    color: t.colors.ink,
-  },
+  radioDotOn: { borderColor: t.colors.brand, borderWidth: 6 },
+  radioLabel: { color: t.colors.ink2, fontSize: 14, fontWeight: "600", lineHeight: 20 },
+  radioLabelOn: { color: t.colors.ink },
   rstp: {
     alignItems: "center",
+    backgroundColor: t.colors.stepper,
+    borderRadius: 16,
     flexDirection: "row",
     gap: 10,
+    padding: 6,
   },
   rstpBtn: {
     alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 26,
-    height: 52,
+    backgroundColor: t.colors.stepperBtn,
+    borderRadius: t.radii.button,
+    height: 46,
     justifyContent: "center",
-    width: 52,
-  },
-  rstpGlyph: {
-    color: t.colors.brandInk,
-    fontSize: 24,
-    fontWeight: "600",
-    lineHeight: 28,
+    width: 48,
   },
   rstpValue: {
     color: t.colors.ink,
     flex: 1,
-    fontSize: 22,
-    fontWeight: "600",
+    fontSize: 20,
+    fontVariant: ["tabular-nums" as const],
+    fontWeight: "700",
+    lineHeight: 26,
     textAlign: "center",
   },
   seg: {
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
+    backgroundColor: t.colors.fill2,
+    borderRadius: t.radii.segment,
     flexDirection: "row",
-    padding: 2,
+    gap: 2,
+    padding: 4,
   },
   segItem: {
     alignItems: "center",
-    borderRadius: 12,
+    borderRadius: t.radii.segment - 3,
     flex: 1,
-    height: 44,
     justifyContent: "center",
+    minHeight: 40,
   },
-  segOn: {
-    backgroundColor: t.colors.card,
-  },
-  segText: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  segTextOn: {
-    color: t.colors.ink,
-  },
+  segOn: { backgroundColor: t.scheme === "dark" ? t.colors.brandTint2 : t.colors.card },
+  segText: { color: t.colors.ink3, fontSize: 13, fontWeight: "600", lineHeight: 18 },
+  segTextOn: { color: t.colors.brandInk },
   hero: {
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
-    borderRadius: 20,
-    borderWidth: t.scheme === "dark" ? 1 : StyleSheet.hairlineWidth,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
     flexDirection: "row",
     gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    padding: 16,
   },
   heroTile: {
     alignItems: "center",
     backgroundColor: t.colors.doneTint,
-    borderRadius: 14,
-    height: 44,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 44,
+    width: 38,
   },
-  heroTileWait: {
-    backgroundColor: t.colors.fill,
-  },
-  heroTitle: {
-    color: t.colors.ink,
-    fontSize: 18,
-    fontWeight: "600",
-    lineHeight: 24,
-  },
-  dim: {
-    opacity: 0.45,
-  },
+  heroTileWait: { backgroundColor: t.colors.brandTint },
+  heroTitle: { color: t.colors.ink, fontSize: 17, fontWeight: "700", lineHeight: 24 },
+  dim: { opacity: 0.45 },
   note: {
-    backgroundColor: t.colors.infoTint,
-    borderRadius: 16,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  noteText: {
-    color: t.colors.infoInk,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  btn: {
-    alignItems: "center",
-    borderRadius: 16,
-    minHeight: 52,
-    justifyContent: "center",
-  },
-  btnPrimary: {
-    backgroundColor: t.colors.brand,
-  },
-  btnSecondary: {
-    backgroundColor: t.colors.fill,
-  },
-  btnText: {
-    color: t.colors.ink,
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  btnTextPrimary: {
-    color: t.colors.onBrand,
-  },
-  page: {
-    backgroundColor: t.colors.bg,
-    flex: 1,
-    paddingTop: androidTopInset,
-  },
-  pagePlain: { backgroundColor: t.colors.bgPlain },
-  navAction: { justifyContent: "center", minHeight: 44, minWidth: 72, paddingHorizontal: 8 },
-  navActionRight: { alignItems: "flex-end" },
-  navActionText: { color: t.colors.ink, fontSize: 18 },
-  navSave: { fontWeight: "600" },
-  navSaveOff: { color: t.colors.ink4 },
-  nav: {
-    alignItems: "center",
-    flexDirection: "row",
-    minHeight: 52,
-    paddingHorizontal: 8,
-  },
-  navTitle: {
-    color: t.colors.ink,
-    flex: 1,
-    fontSize: 18,
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  back: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
-  lead: {
-    lineHeight: 22,
-    paddingHorizontal: 4,
-  },
-  pageContent: {
-    gap: 12,
-    paddingBottom: 32,
-    paddingHorizontal: spacing.lg,
-    paddingTop: 12,
-  },
+  noteText: { color: t.colors.ink2, fontSize: 13, lineHeight: 18 },
+  page: { backgroundColor: t.colors.mast, flex: 1, paddingTop: androidTopInset },
+  navAction: { alignSelf: "flex-start", minHeight: 44 },
+  scroll: { backgroundColor: t.colors.bg, flex: 1 },
+  pageContent: { gap: 12, paddingBottom: 32, paddingHorizontal: 15, paddingTop: 12 },
   footer: {
+    backgroundColor: t.colors.card,
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
     paddingBottom: 16,
-    paddingHorizontal: spacing.lg,
-    paddingTop: 8,
+    paddingHorizontal: 15,
+    paddingTop: 11,
   },
 }));
 
 export const m2Gap = spacing.md;
-export const m2Gutter = spacing.lg;
+export const m2Gutter = 15;

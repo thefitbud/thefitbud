@@ -73,7 +73,7 @@ export function PasswordScreen({ onBack }: Props) {
 
   if (done) {
     return (
-      <M2Page title="Change password" onBack={onBack} plain testID="password-done">
+      <M2Page title="Change password" onBack={onBack} testID="password-done">
         <Text variant="body">Password changed. Use it next time you sign in.</Text>
       </M2Page>
     );
@@ -88,7 +88,6 @@ export function PasswordScreen({ onBack }: Props) {
       }}
       saveDisabled={!ready}
       saving={saving}
-      plain
       testID="password"
     >
       {error ? <ErrorBanner message={error} /> : null}

@@ -333,7 +333,7 @@ const useStyles = createThemedStyles((t) => ({
     minHeight: t.touchTarget,
     minWidth: t.touchTarget,
   },
-  body: { gap: 12, paddingBottom: 24, paddingHorizontal: 20 },
+  body: { gap: 12, paddingBottom: 24, paddingHorizontal: 15 },
   section: { marginTop: 12 },
   amountRow: {
     alignItems: "center",
@@ -394,7 +394,7 @@ const useStyles = createThemedStyles((t) => ({
     borderTopColor: t.colors.line,
     borderTopWidth: 1,
     paddingBottom: 28,
-    paddingHorizontal: 20,
+    paddingHorizontal: 15,
     paddingTop: 12,
   },
   primary: {

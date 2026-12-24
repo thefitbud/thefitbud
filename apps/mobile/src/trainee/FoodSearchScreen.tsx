@@ -754,7 +754,7 @@ function FoodSearchBody({
 
 const useStyles = createThemedStyles((t) => ({
   safe: { backgroundColor: t.colors.bgPlain, flex: 1 },
-  body: { paddingBottom: 32, paddingHorizontal: 16, paddingTop: 4 },
+  body: { paddingBottom: 32, paddingHorizontal: 15, paddingTop: 4 },
   flex: { flex: 1, minWidth: 0 },
   strong: { fontWeight: "600" },
   center: { textAlign: "center" },
@@ -828,7 +828,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 10,
   },
   pressed: { backgroundColor: t.colors.fill },
-  rowSub: { fontSize: 13 },
+  rowSub: { fontSize: 12 },
   addedTag: {
     backgroundColor: t.colors.doneTint,
     borderRadius: 8,
@@ -916,5 +916,5 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 16,
   },
   busy: { opacity: 0.6 },
-  floatingError: { paddingHorizontal: 20 },
+  floatingError: { paddingHorizontal: 16 },
 }));

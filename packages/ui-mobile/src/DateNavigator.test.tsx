@@ -114,70 +114,39 @@ describe("DateNavigator spoken day labels", () => {
   });
 });
 
-/** Every ring (a non-transparent border) on the element tree, with its day's label. */
-function ringBorders(
-  node: ReactNode,
-  label: string | null = null,
-  out: Array<{ label: string | null; borderColor: unknown }> = [],
-) {
-  if (node == null || typeof node !== "object") return out;
-  if (Array.isArray(node)) {
-    for (const child of node) ringBorders(child, label, out);
-    return out;
-  }
-  if (!isValidElement(node)) return out;
+/** The day cells on the element tree: spoken name and flattened style. */
+function dayCells(node: ReactNode): Array<{ label: string; style: Record<string, unknown> }> {
+  if (Array.isArray(node)) return node.flatMap(dayCells);
+  if (!isValidElement(node)) return [];
   const props = node.props as {
     accessibilityLabel?: string;
+    accessibilityState?: { selected?: boolean };
     style?: unknown;
     children?: ReactNode;
   };
-  const here =
-    typeof props.accessibilityLabel === "string" ? props.accessibilityLabel : label;
-  const styles = (Array.isArray(props.style) ? props.style : [props.style]).filter(
-    (style): style is Record<string, unknown> =>
-      Boolean(style) && typeof style === "object",
-  );
-  for (const style of styles) {
-    if ("borderColor" in style && style.borderColor !== "transparent") {
-      out.push({ label: here, borderColor: style.borderColor });
-    }
+  if (props.accessibilityState && typeof props.accessibilityLabel === "string") {
+    const styles = (Array.isArray(props.style) ? props.style : [props.style]).filter(Boolean);
+    return [{ label: props.accessibilityLabel, style: Object.assign({}, ...styles) }];
   }
-  ringBorders(props.children, here, out);
-  return out;
+  return dayCells(props.children);
 }
 
-describe("DateNavigator rings (TR-06a/c, Z12-40)", () => {
-  it("rings today in coral and a selected other day in ink; nothing else", async () => {
+describe("DateNavigator selected day", () => {
+  it("fills only the selected day, whether or not it is today", async () => {
     const { themes } = await import("./theme.js");
-    const rings = ringBorders(
-      DateNavigator({
-        days: [day("done", 0), day("done", 1), day("future", 2)],
-        selectedDate: "2026-10-13",
-        todayDate: "2026-10-12",
-        onSelect: () => {},
-        onToday: () => {},
-        showTodayPill: false,
-      }),
-    );
-    expect(rings).toEqual([
-      { label: "Mon 12 Oct, Done", borderColor: themes.light.colors.coralStrong },
-      { label: "Tue 13 Oct, Done", borderColor: themes.light.colors.ink },
-    ]);
-  });
-
-  it("keeps the coral ring on today when today is selected (TR-06a)", async () => {
-    const { themes } = await import("./theme.js");
-    const rings = ringBorders(
-      DateNavigator({
-        days: [day("done", 0), day("future", 1)],
-        selectedDate: "2026-10-12",
-        todayDate: "2026-10-12",
-        onSelect: () => {},
-        onToday: () => {},
-      }),
-    );
-    expect(rings).toEqual([
-      { label: "Mon 12 Oct, Done", borderColor: themes.light.colors.coralStrong },
-    ]);
+    for (const selectedDate of ["2026-10-12", "2026-10-13"]) {
+      const cells = dayCells(
+        DateNavigator({
+          days: [day("done", 0), day("done", 1), day("future", 2)],
+          selectedDate,
+          todayDate: "2026-10-12",
+          onSelect: () => {},
+          onToday: () => {},
+        }),
+      );
+      const filled = cells.filter((cell) => cell.style.backgroundColor);
+      expect(filled.map((cell) => cell.label)).toEqual([`${formatCivilDate(selectedDate)}, Done`]);
+      expect(filled[0]!.style.backgroundColor).toBe(themes.light.colors.day);
+    }
   });
 });

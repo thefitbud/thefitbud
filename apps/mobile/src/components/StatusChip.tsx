@@ -3,12 +3,9 @@ import { Text } from "./Text";
 import {
   AlertOctagon,
   AlertTriangle,
-  CheckCircle2,
-  CircleDashed,
-  Info,
 } from "lucide-react-native";
 import { labelFor, sentenceCaseEnum, type LabelNamespace } from "@fitbud/core";
-import type { ColorToken } from "@fitbud/tokens";
+import type { ColorToken } from "@fitbud/ui-mobile";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
 /** Status colour pairs (DESIGN-SYSTEM-v3 §5 Trainer: v2 hues at v3 values). Always icon + word, never colour alone. */
@@ -34,7 +31,7 @@ export type StatusChipKind =
 type Tone = "critical" | "attention" | "positive" | "info" | "neutral";
 
 /** @deprecated Prefer kind+value API. */
-type LegacyTone = "neutral" | "positive" | "attention" | "warning";
+type LegacyTone = Tone | "warning";
 
 const KIND_NAMESPACE: Record<StatusChipKind, LabelNamespace | null> = {
   lifecycle: "onboarding_status",
@@ -104,11 +101,7 @@ function ChipVisual({ label, tone }: { label: string; tone: Tone }) {
       ? AlertOctagon
       : tone === "attention"
         ? AlertTriangle
-        : tone === "positive"
-          ? CheckCircle2
-          : tone === "info"
-            ? Info
-            : CircleDashed;
+        : null;
   const theme = useTheme();
   const styles = useStyles();
   const fill = theme.colors[TONE_TOKENS[tone].fill];
@@ -120,7 +113,7 @@ function ChipVisual({ label, tone }: { label: string; tone: Tone }) {
         { backgroundColor: fill },
       ]}
     >
-      <Icon size={14} color={text} strokeWidth={1.75} />
+      {Icon ? <Icon size={13} color={text} strokeWidth={2} /> : null}
       <Text style={[styles.label, { color: text }]}>{label}</Text>
     </View>
   );
@@ -133,15 +126,14 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    borderRadius: 7,
-    minHeight: 22,
-    paddingLeft: 6,
-    paddingRight: 8,
-    paddingVertical: 2,
+    borderRadius: t.radii.tag,
+    minHeight: 26,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
   },
   label: {
     fontSize: 12,
-    lineHeight: 16,
+    lineHeight: 17,
     fontWeight: "600",
     color: t.colors.ink2,
   },

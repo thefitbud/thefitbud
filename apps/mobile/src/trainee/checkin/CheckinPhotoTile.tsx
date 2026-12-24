@@ -265,7 +265,7 @@ const useStyles = createThemedStyles((t) => ({
   wrap: { flex: 1 },
   tile: {
     alignItems: "center",
-    borderRadius: 18,
+    borderRadius: t.radii.card,
     gap: 6,
     height: 128,
     justifyContent: "center",
@@ -287,7 +287,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 2,
     position: "absolute",
   },
-  label: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
+  label: { color: t.colors.ink, fontSize: 13, fontWeight: "600" },
   sub: { color: t.colors.ink3, fontSize: 12, fontWeight: "500" },
   remove: {
     alignItems: "center",

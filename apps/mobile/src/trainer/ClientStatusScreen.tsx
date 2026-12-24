@@ -1473,8 +1473,8 @@ const useStyles = createThemedStyles((t) => ({
   navChevron: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 28,
-    lineHeight: 32,
+    fontSize: 27,
+    lineHeight: 33,
   },
   header: { flexDirection: "row", gap: 14, marginTop: 6 },
   headerBody: { flex: 1, minWidth: 0 },
@@ -1489,15 +1489,15 @@ const useStyles = createThemedStyles((t) => ({
   avatarLgText: {
     color: t.colors.av1Fg,
     fontFamily: fontFamilySemiBold,
-    fontSize: 18,
+    fontSize: 17,
   },
   h1: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 26,
+    fontSize: 24,
     letterSpacing: -0.3,
   },
-  meta: { color: t.colors.ink3, fontSize: 14, lineHeight: 20, marginTop: 2 },
+  meta: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginTop: 2 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
   needsChip: {
     alignItems: "center",
@@ -1528,12 +1528,12 @@ const useStyles = createThemedStyles((t) => ({
   actionText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 14,
+    fontSize: 13,
   },
   subTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 22,
+    fontSize: 20,
     marginBottom: 8,
     marginTop: 4,
   },
@@ -1545,7 +1545,7 @@ const useStyles = createThemedStyles((t) => ({
   seeAllNotes: { justifyContent: "center", minHeight: 44, marginTop: 4 },
   noteEmpty: { marginTop: 8 },
   activityLine: { alignItems: "center", flexDirection: "row", gap: 10 },
-  activityTime: { color: t.colors.ink3, fontSize: 13 },
+  activityTime: { color: t.colors.ink3, fontSize: 12 },
   limitChip: {
     alignItems: "center",
     alignSelf: "flex-start",
@@ -1561,11 +1561,11 @@ const useStyles = createThemedStyles((t) => ({
     fontFamily: fontFamilySemiBold,
     fontSize: 12,
   },
-  hint: { color: t.colors.ink3, fontSize: 13, marginTop: 6 },
+  hint: { color: t.colors.ink3, fontSize: 12, marginTop: 6 },
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     marginTop: 12,
     padding: 14,
@@ -1579,9 +1579,9 @@ const useStyles = createThemedStyles((t) => ({
   cardTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
   },
-  since: { color: t.colors.ink3, fontSize: 13 },
+  since: { color: t.colors.ink3, fontSize: 12 },
   attnBody: {
     alignItems: "center",
     flexDirection: "row",
@@ -1589,7 +1589,7 @@ const useStyles = createThemedStyles((t) => ({
     gap: 10,
     marginTop: 8,
   },
-  issue: { color: t.colors.ink, flex: 1, fontSize: 15, lineHeight: 21 },
+  issue: { color: t.colors.ink, flex: 1, fontSize: 14, lineHeight: 20 },
   tintBtn: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
@@ -1601,7 +1601,7 @@ const useStyles = createThemedStyles((t) => ({
   tintBtnText: {
     color: t.colors.brand,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
   },
   foodRow: {
     alignItems: "baseline",
@@ -1613,10 +1613,10 @@ const useStyles = createThemedStyles((t) => ({
   kcalHero: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 28,
+    fontSize: 27,
     letterSpacing: -0.4,
   },
-  kcalSub: { color: t.colors.ink3, flex: 1, fontSize: 14 },
+  kcalSub: { color: t.colors.ink3, flex: 1, fontSize: 13 },
   reviewDay: { minHeight: 44, justifyContent: "center" },
   track: {
     backgroundColor: t.colors.fill2,
@@ -1626,8 +1626,8 @@ const useStyles = createThemedStyles((t) => ({
     overflow: "hidden",
   },
   trackFill: { borderRadius: 999, height: 6 },
-  checkinLine: { color: t.colors.ink3, fontSize: 14, marginTop: 4 },
-  link: { color: t.colors.brand, fontFamily: fontFamilySemiBold, fontSize: 14.5 },
+  checkinLine: { color: t.colors.ink3, fontSize: 13, marginTop: 4 },
+  link: { color: t.colors.brand, fontFamily: fontFamilySemiBold, fontSize: 14 },
   editLink: { alignSelf: "flex-start", justifyContent: "center", minHeight: 44 },
   activity: {
     borderTopColor: t.colors.line,
@@ -1638,7 +1638,7 @@ const useStyles = createThemedStyles((t) => ({
   activityTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
   },
   noteBlock: {
     borderTopColor: t.colors.line,
@@ -1655,23 +1655,23 @@ const useStyles = createThemedStyles((t) => ({
     marginTop: 12,
     padding: 12,
   },
-  endedText: { color: t.colors.ink, flex: 1, fontSize: 14 },
+  endedText: { color: t.colors.ink, flex: 1, fontSize: 13 },
   reactivateLink: { minHeight: 44, justifyContent: "center" },
   endedPlanLine: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
     marginTop: 10,
   },
   reactivateTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 22,
+    fontSize: 20,
     marginBottom: 8,
   },
   reactivateBody: {
     color: t.colors.ink3,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 18,
     marginBottom: 14,
   },
   reactivateFacts: {
@@ -1682,11 +1682,11 @@ const useStyles = createThemedStyles((t) => ({
     padding: 14,
   },
   reactivateFact: { gap: 2 },
-  reactivateFactLabel: { color: t.colors.ink3, fontSize: 13 },
+  reactivateFactLabel: { color: t.colors.ink3, fontSize: 12 },
   reactivateFactValue: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
   },
   reactivatePrimary: {
     alignItems: "center",
@@ -1700,9 +1700,9 @@ const useStyles = createThemedStyles((t) => ({
   reactivatePrimaryText: {
     color: t.colors.card,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
-  offline: { color: t.colors.ink, fontSize: 14, marginBottom: 8 },
+  offline: { color: t.colors.ink, fontSize: 13, marginBottom: 8 },
   loadError: {
     alignItems: "center",
     flex: 1,
@@ -1713,7 +1713,7 @@ const useStyles = createThemedStyles((t) => ({
   loadErrorIcon: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 18,
+    borderRadius: t.radii.card,
     height: 64,
     justifyContent: "center",
     marginBottom: 18,
@@ -1728,8 +1728,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   loadErrorBody: {
     color: t.colors.ink3,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 18,
     marginTop: 8,
     textAlign: "center",
   },
@@ -1742,12 +1742,12 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     marginTop: 20,
     minHeight: 48,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
   },
   tryAgainText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   onboardChip: {
@@ -1768,8 +1768,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   waitingBody: {
     color: t.colors.ink2,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     marginTop: 8,
   },
   remindBtn: {
@@ -1785,7 +1785,7 @@ const useStyles = createThemedStyles((t) => ({
   remindBtnText: {
     color: t.colors.card,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   stepRow: {
@@ -1809,7 +1809,7 @@ const useStyles = createThemedStyles((t) => ({
   stepLabel: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   stepLabelPending: {
@@ -1853,9 +1853,9 @@ const useStyles = createThemedStyles((t) => ({
   menuTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
-  menuSub: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
+  menuSub: { color: t.colors.ink3, fontSize: 12, marginTop: 2 },
   menuCancel: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
@@ -1867,6 +1867,6 @@ const useStyles = createThemedStyles((t) => ({
   menuCancelText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
 }));

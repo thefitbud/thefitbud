@@ -97,24 +97,24 @@ const useStyles = createThemedStyles((t) => ({
   iconTile: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 24,
+    borderRadius: t.radii.card,
     height: 72,
     justifyContent: "center",
     width: 72,
   },
   h1: {
     color: t.colors.ink,
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: "700",
     letterSpacing: -0.3,
-    lineHeight: 32,
+    lineHeight: 29,
     marginTop: 20,
     textAlign: "center",
   },
   lead: {
     color: t.colors.ink3,
-    fontSize: 16,
-    lineHeight: 23,
+    fontSize: 14,
+    lineHeight: 20,
     marginTop: spacing.sm,
     textAlign: "center",
   },
@@ -134,7 +134,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: spacing.md,
     minHeight: 56,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
     paddingVertical: 10,
   },
   tile: {
@@ -150,12 +150,12 @@ const useStyles = createThemedStyles((t) => ({
   },
   lrowTitle: {
     color: t.colors.ink,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   lrowSub: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
   },
 }));
 

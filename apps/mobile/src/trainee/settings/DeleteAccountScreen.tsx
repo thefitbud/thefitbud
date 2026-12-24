@@ -443,7 +443,7 @@ const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 22,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     gap: 12,
     marginBottom: 14,
@@ -458,9 +458,9 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 48,
   },
-  cardTitle: { color: t.colors.ink, fontSize: 19, fontWeight: "600" },
-  cardBody: { color: t.colors.ink, fontSize: 16, lineHeight: 23 },
-  emailBody: { color: t.colors.ink, fontSize: 15, lineHeight: 21 },
+  cardTitle: { color: t.colors.ink, fontSize: 20, fontWeight: "600" },
+  cardBody: { color: t.colors.ink, fontSize: 14, lineHeight: 20 },
+  emailBody: { color: t.colors.ink, fontSize: 14, lineHeight: 20 },
   emailLink: { color: t.colors.brand, fontWeight: "500", textDecorationLine: "underline" },
   hint: { lineHeight: 22, marginTop: -4 },
   lead: { lineHeight: 22, marginBottom: 14 },
@@ -471,5 +471,5 @@ const useStyles = createThemedStyles((t) => ({
     marginBottom: 14,
     padding: 16,
   },
-  blockedText: { color: t.colors.critInk, fontSize: 15, lineHeight: 21 },
+  blockedText: { color: t.colors.critInk, fontSize: 14, lineHeight: 20 },
 }));

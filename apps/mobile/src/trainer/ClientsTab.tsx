@@ -41,7 +41,7 @@ import {
   formatPersonName,
   formatRelative,
 } from "@fitbud/core";
-import type { ColorTokens } from "@fitbud/tokens";
+import type { ColorTokens } from "@fitbud/ui-mobile";
 import { fontFamilyMedium, fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
@@ -952,11 +952,11 @@ const useStyles = createThemedStyles((t) => ({
     marginBottom: 12,
   },
   titleBlock: { flex: 1, minWidth: 0 },
-  eyebrow: { color: t.colors.ink3, fontSize: 15, lineHeight: 20 },
+  eyebrow: { color: t.colors.ink3, fontSize: 13, lineHeight: 18 },
   screenTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 30,
+    fontSize: 27,
     letterSpacing: -0.4,
     marginTop: 2,
   },
@@ -996,7 +996,7 @@ const useStyles = createThemedStyles((t) => ({
   cancelText: {
     color: t.colors.brand,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
   segment: {
     backgroundColor: t.colors.fill,
@@ -1016,7 +1016,7 @@ const useStyles = createThemedStyles((t) => ({
   segmentText: {
     color: t.colors.ink3,
     fontFamily: fontFamilyMedium,
-    fontSize: 15,
+    fontSize: 13,
   },
   segmentTextOn: {
     color: t.colors.ink,
@@ -1040,7 +1040,7 @@ const useStyles = createThemedStyles((t) => ({
   filterText: {
     color: t.colors.ink,
     fontFamily: fontFamilyMedium,
-    fontSize: 14,
+    fontSize: 13,
   },
   filterTextOn: { color: t.colors.card },
   offlineBanner: {
@@ -1050,7 +1050,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  offlineText: { color: t.colors.ink2, fontSize: 14, lineHeight: 20 },
+  offlineText: { color: t.colors.ink2, fontSize: 13, lineHeight: 18 },
   resultLabel: {
     color: t.colors.ink3,
     fontFamily: fontFamilySemiBold,
@@ -1063,7 +1063,7 @@ const useStyles = createThemedStyles((t) => ({
   list: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     marginTop: 4,
     overflow: "hidden",
@@ -1102,10 +1102,10 @@ const useStyles = createThemedStyles((t) => ({
     color: t.colors.ink,
     flex: 1,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
-  age: { color: t.colors.ink3, fontSize: 13 },
-  sub: { color: t.colors.ink3, fontSize: 13.5, marginTop: 1 },
+  age: { color: t.colors.ink3, fontSize: 12 },
+  sub: { color: t.colors.ink3, fontSize: 12, marginTop: 1 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 5 },
   chip: {
     alignItems: "center",
@@ -1119,21 +1119,21 @@ const useStyles = createThemedStyles((t) => ({
   chipText: { fontFamily: fontFamilySemiBold, fontSize: 12 },
   endedNote: {
     color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     marginTop: 10,
   },
   emptyMatch: {
     color: t.colors.ink,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
     marginTop: 24,
   },
   emptyCard: {
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     marginTop: 14,
     paddingHorizontal: 18,
@@ -1155,8 +1155,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   emptyBody: {
     color: t.colors.ink2,
-    fontSize: 15,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
     marginTop: 8,
     textAlign: "center",
   },
@@ -1174,7 +1174,7 @@ const useStyles = createThemedStyles((t) => ({
   copyText: {
     color: t.colors.brand,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
   skelRow: {
     alignItems: "center",

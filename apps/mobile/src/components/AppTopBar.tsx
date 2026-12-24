@@ -89,8 +89,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   subtitle: {
     color: t.colors.ink2,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 13,
+    lineHeight: 18,
   },
   actions: {
     alignItems: "center",

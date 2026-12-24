@@ -197,7 +197,7 @@ const useStyles = createThemedStyles((t) => ({
     fontFamily: fontFamilySemiBold,
     fontSize: 20,
   },
-  sub: { color: t.colors.ink3, fontSize: 14, marginTop: 2 },
+  sub: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
   badge: {
     alignItems: "center",
     alignSelf: "flex-start",
@@ -222,22 +222,22 @@ const useStyles = createThemedStyles((t) => ({
     marginBottom: 10,
     padding: 14,
   },
-  editBy: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 15 },
-  editWas: { color: t.colors.ink3, fontSize: 14, marginTop: 2 },
+  editBy: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 14 },
+  editWas: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
   summaryBox: {
     backgroundColor: t.colors.fill,
     borderRadius: 14,
     marginBottom: 8,
     padding: 14,
   },
-  summary: { color: t.colors.ink, fontSize: 15, lineHeight: 21 },
+  summary: { color: t.colors.ink, fontSize: 14, lineHeight: 20 },
   kcal: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
     marginTop: 8,
   },
-  meta: { color: t.colors.ink3, fontSize: 13, marginTop: 4 },
+  meta: { color: t.colors.ink3, fontSize: 12, marginTop: 4 },
   actions: { flexDirection: "row", gap: 10, marginTop: 12 },
   openBtn: {
     alignItems: "center",
@@ -250,7 +250,7 @@ const useStyles = createThemedStyles((t) => ({
   openText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
   },
   noteBtn: {
     alignItems: "center",
@@ -265,6 +265,6 @@ const useStyles = createThemedStyles((t) => ({
   noteText: {
     color: t.colors.brand,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
   },
 }));

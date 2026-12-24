@@ -3,14 +3,14 @@ import {
   Pressable,
   SafeAreaView,
   ScrollView,
-  StyleSheet,
   View,
   type ViewStyle,
 } from "react-native";
-import { ChevronLeft, X } from "lucide-react-native";
+
 import { fontFamilyBold, fontFamilySemiBold, spacing } from "@fitbud/ui-mobile";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { BrandMark } from "../BrandMark";
+import { Glyph } from "../Glyph";
 import { Text } from "../Text";
 
 export const TAB_BAR_INSET = 72;
@@ -78,7 +78,7 @@ type AvatarProps = { name: string; size?: "md" | "lg"; style?: ViewStyle };
 
 export function M2Avatar({ name, size = "md", style }: AvatarProps) {
   const styles = useStyles();
-  const dim = size === "lg" ? 56 : 48;
+  const dim = size === "lg" ? 54 : 44;
   return (
     <View
       style={[
@@ -119,7 +119,9 @@ export function M2TopNav({
           onPress={onBack}
           style={styles.backBtn}
         >
-          <ChevronLeft size={24} color={theme.colors.brand} strokeWidth={2} />
+          <View style={styles.tile}>
+            <Glyph name="back" color={theme.colors.ink} />
+          </View>
           <Text style={styles.backLabel}>{backLabel}</Text>
         </Pressable>
       ) : (
@@ -143,7 +145,7 @@ export function M2CloseButton({ onPress }: { onPress: () => void }) {
       onPress={onPress}
       style={styles.xBtn}
     >
-      <X size={17} color={theme.colors.ink2} strokeWidth={2.4} />
+      <Glyph name="close" color={theme.colors.brandInk} />
     </Pressable>
   );
 }
@@ -191,26 +193,26 @@ export function SavedBadge({ label = "Saved" }: { label?: string }) {
 const useStyles = createThemedStyles((t) => ({
   safe: {
     flex: 1,
-    backgroundColor: t.colors.bgPlain,
+    backgroundColor: t.colors.bg,
   },
   bodyRoot: {
     flex: 1,
-    backgroundColor: t.colors.bgPlain,
+    backgroundColor: t.colors.bg,
   },
   bodyTabbed: {
     paddingBottom: TAB_BAR_INSET,
   },
   scrollContent: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 15,
     paddingBottom: 120,
   },
   stickyFooter: {
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
     borderTopColor: t.colors.line,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
-    backgroundColor: t.colors.glass,
+    paddingHorizontal: 15,
+    paddingTop: 10,
+    paddingBottom: spacing.lg,
+    backgroundColor: t.colors.mast,
   },
   brandRow: {
     alignItems: "center",
@@ -226,29 +228,38 @@ const useStyles = createThemedStyles((t) => ({
   avatarText: {
     color: t.colors.brand,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: "700",
   },
   avatarTextLg: {
-    fontSize: 19,
+    fontSize: 17,
   },
   topNav: {
     alignItems: "center",
     flexDirection: "row",
-    height: 48,
-    marginHorizontal: -6,
+    height: 52,
+    marginHorizontal: -2,
   },
   backBtn: {
     alignItems: "center",
     flexDirection: "row",
+    gap: 9,
     minHeight: 44,
     paddingLeft: 2,
     paddingRight: spacing.sm,
     width: "33%",
   },
+  tile: {
+    alignItems: "center",
+    backgroundColor: t.colors.mastBtn,
+    borderRadius: t.radii.tile,
+    height: 38,
+    justifyContent: "center",
+    width: 38,
+  },
   backLabel: {
-    color: t.colors.brand,
-    fontSize: 16,
+    color: t.colors.brandInk,
+    fontSize: 13,
     fontWeight: "600",
   },
   topCenter: {
@@ -270,11 +281,11 @@ const useStyles = createThemedStyles((t) => ({
   },
   xBtn: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 16,
-    height: 32,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 32,
+    width: 38,
   },
   prog5: {
     flexDirection: "row",

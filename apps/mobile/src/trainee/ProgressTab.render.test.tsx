@@ -163,9 +163,10 @@ describe("ProgressTab chart with two weigh-ins on one day", () => {
     } as never);
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      render(<ProgressTab relationship={relationship} />);
+      const view = render(<ProgressTab relationship={relationship} />);
       await waitFor(() => {
-        expect(screen.getByLabelText(/Started with Rahul/)).toBeTruthy();
+        // Five weigh-ins on three days: one dot a day.
+        expect(view.container.querySelectorAll("svg-circle")).toHaveLength(3);
       });
       const sameKey = errorSpy.mock.calls.filter((c) =>
         c.some((a) => typeof a === "string" && /same key/.test(a)),

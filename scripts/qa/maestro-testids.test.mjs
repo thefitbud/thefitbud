@@ -220,8 +220,9 @@ function collectTestIds() {
   const literals = new Set();
   const templates = [];
   const prefixes = new Set();
-  const literalRe = /testID\s*(?:=|:)\s*\{?\s*(["'])([^"'\n]+)\1/g;
-  const templateRe = /testID\s*(?:=|:)\s*\{\s*`([^`\n]+)`\s*\}?/g;
+  // `subtitleTestID="…"` and `dotTestID="…"` pass a testID on to a child.
+  const literalRe = /[tT]estID\s*(?:=|:)\s*\{?\s*(["'])([^"'\n]+)\1/g;
+  const templateRe = /[tT]estID\s*(?:=|:)\s*\{?\s*`([^`\n]+)`\s*\}?/g;
   const prefixRe = /testIdPrefix\s*(?:=|:)\s*\{?\s*(["'])([^"'\n]+)\1/g;
   for (const file of files) {
     const src = readFileSync(file, "utf8");

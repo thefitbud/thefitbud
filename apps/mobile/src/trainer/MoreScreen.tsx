@@ -419,19 +419,19 @@ const useStyles = createThemedStyles((t) => ({
     borderBottomColor: t.colors.line,
     borderBottomWidth: 1,
     gap: 4,
-    paddingHorizontal: 16,
+    paddingHorizontal: 15,
     paddingVertical: 14,
   },
   confirmTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     textAlign: "center",
   },
   confirmMsg: {
     color: t.colors.ink3,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 13,
+    lineHeight: 18,
     textAlign: "center",
   },
   confirmBtn: {
@@ -451,7 +451,7 @@ const useStyles = createThemedStyles((t) => ({
   heading: {
     color: t.colors.ink,
     fontFamily: fontFamilyBold,
-    fontSize: 30,
+    fontSize: 27,
     fontWeight: "700",
     letterSpacing: -0.4,
     marginBottom: spacing.xs,
@@ -473,8 +473,8 @@ const useStyles = createThemedStyles((t) => ({
   offlineText: {
     color: t.colors.ink3,
     flex: 1,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   groupLabel: {
     color: t.colors.ink3,
@@ -504,7 +504,7 @@ const useStyles = createThemedStyles((t) => ({
   avatarLgText: {
     color: t.colors.brand,
     fontFamily: fontFamilyBold,
-    fontSize: 19,
+    fontSize: 20,
   },
   profName: {
     color: t.colors.ink,
@@ -515,8 +515,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   profSub: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 19,
+    fontSize: 13,
+    lineHeight: 18,
   },
   flex: {
     flex: 1,
@@ -531,7 +531,7 @@ const useStyles = createThemedStyles((t) => ({
   signOutText: {
     color: t.colors.crit,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
   },
   footer: {
     alignItems: "center",
@@ -543,11 +543,11 @@ const useStyles = createThemedStyles((t) => ({
   },
   footerText: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
   },
   footerLink: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
     textDecorationLine: "underline",
   },
 }));

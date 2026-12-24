@@ -66,13 +66,13 @@ function Fig({ value, label, divider }: { value: string; label: string; divider?
 }
 
 const useStyles = createThemedStyles((t) => ({
-  section: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 18, marginTop: 18 },
+  section: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 17, marginTop: 18 },
   sectionHead: { alignItems: "baseline", flexDirection: "row", gap: 8 },
-  sectionMeta: { color: t.colors.ink3, fontSize: 13 },
+  sectionMeta: { color: t.colors.ink3, fontSize: 12 },
   card: {
     backgroundColor: t.colors.card,
     borderColor: "#E7E9F2",
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     marginTop: 8,
     overflow: "hidden",
@@ -83,7 +83,7 @@ const useStyles = createThemedStyles((t) => ({
   figValue: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontVariant: ["tabular-nums"],
   },
   figLabel: { color: t.colors.ink3, fontSize: 12, marginTop: 4 },
@@ -100,8 +100,8 @@ const useStyles = createThemedStyles((t) => ({
   weightHead: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
     fontVariant: ["tabular-nums"],
   },
-  weightSub: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
+  weightSub: { color: t.colors.ink3, fontSize: 12, marginTop: 2 },
 }));

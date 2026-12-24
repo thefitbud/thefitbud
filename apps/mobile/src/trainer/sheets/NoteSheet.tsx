@@ -265,6 +265,6 @@ const useStyles = createThemedStyles((t) => ({
     minHeight: 44,
   },
   segmentOn: { backgroundColor: t.colors.card },
-  segText: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
-  error: { color: t.colors.crit, fontSize: 14 },
+  segText: { color: t.colors.ink, fontSize: 13, fontWeight: "600" },
+  error: { color: t.colors.crit, fontSize: 13 },
 }));

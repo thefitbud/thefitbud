@@ -105,7 +105,7 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
-    borderRadius: 18,
+    borderRadius: t.radii.card,
     borderWidth: t.scheme === "dark" ? 1 : 0.5,
     flexDirection: "row",
     gap: 10,
@@ -126,7 +126,7 @@ const useStyles = createThemedStyles((t) => ({
     width: 32,
   },
   titleRow: { alignItems: "center", flexDirection: "row", gap: 6 },
-  title: { flexShrink: 1, fontSize: 15 },
+  title: { flexShrink: 1, fontSize: 14 },
   pill: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
@@ -138,6 +138,6 @@ const useStyles = createThemedStyles((t) => ({
   pillText: {
     ...t.text.bodyStrong.style,
     color: t.colors.brandInk,
-    fontSize: 15,
+    fontSize: 14,
   },
 }));

@@ -1,79 +1,70 @@
 import { View } from "react-native";
-import type { WeekDayState } from "@fitbud/contracts";
-import { formatCivilDate, labelFor } from "@fitbud/core";
-import { spacing } from "@fitbud/ui-mobile";
-import type { ColorToken } from "@fitbud/tokens";
+import { Card } from "../../components/Card";
+import { SectionTitle } from "../../components/Mast";
 import { Text } from "../../components/Text";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { Ticks } from "../../components/Ticks";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 
-const DOT: Record<WeekDayState, ColorToken> = {
-  done: "done",
-  partial: "warn",
-  due: "ink2",
-  missed: "crit",
-  rest: "fill2",
-  future: "ink4",
-};
+/** "2 of 4" with one bar per item under it. */
+export function CountRow({
+  label,
+  done,
+  total,
+}: {
+  label: string;
+  done: number;
+  total: number;
+}) {
+  const styles = useStyles();
+  return (
+    <View
+      style={styles.row}
+      accessible
+      accessibilityLabel={`${label}, ${done} of ${total}`}
+    >
+      <View style={styles.rowHead}>
+        <Text variant="bodyStrong">{label}</Text>
+        <Text variant="body">
+          {done} of {total}
+        </Text>
+      </View>
+      <Ticks done={done} total={total} />
+    </View>
+  );
+}
 
 /**
- * "This week" on Today: one dot per day, then the counts. The same read model
- * as before (`GET /me/week`), drawn on the v3 tokens so it follows the system
- * theme. State is never colour alone: each dot is labelled with its day and
- * state.
+ * "This week": workouts and meals so far, from the server's week
+ * (`GET /me/week`). The day-by-day states are the week strip's job.
  */
 export function WeekCard({
   workoutCompleted,
   workoutAssigned,
   mealsLogged,
   mealsAssigned,
-  days,
-  encouragement,
+  range,
 }: {
   workoutCompleted: number;
   workoutAssigned: number;
   mealsLogged: number;
   mealsAssigned: number;
-  days: Array<{ date: string; state: WeekDayState }>;
-  encouragement?: string | null;
+  /** "21 – 27 Dec 2026" */
+  range?: string;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   return (
-    <View style={styles.card} accessibilityRole="summary">
-      <View style={styles.dots}>
-        {days.map((day) => (
-          <View
-            key={day.date}
-            style={[
-              styles.dot,
-              { backgroundColor: theme.colors[DOT[day.state] ?? "fill2"] },
-            ]}
-            accessibilityLabel={`${formatCivilDate(day.date)}, ${labelFor("week_day_state", day.state)}`}
-          />
-        ))}
+    <Card>
+      <SectionTitle title="This week" right={range} first />
+      <View style={styles.rows}>
+        <CountRow label="Workouts" done={workoutCompleted} total={workoutAssigned} />
+        <CountRow label="Meals" done={mealsLogged} total={mealsAssigned} />
       </View>
-      <Text variant="body" tone="ink2">
-        {workoutCompleted} of {workoutAssigned} workouts · {mealsLogged} of{" "}
-        {mealsAssigned} meals
-      </Text>
-      {encouragement ? (
-        <Text variant="body" tone="ink3">
-          {encouragement}
-        </Text>
-      ) : null}
-    </View>
+    </Card>
   );
 }
 
-const useStyles = createThemedStyles((t) => ({
-  card: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    gap: spacing.sm,
-    padding: spacing.lg,
-  },
-  dots: { flexDirection: "row", gap: spacing.sm },
-  dot: { borderRadius: 6, flex: 1, height: 8 },
+const useStyles = createThemedStyles(() => ({
+  rows: { gap: 14 },
+  row: { gap: 8 },
+  rowHead: { flexDirection: "row", justifyContent: "space-between" },
 }));

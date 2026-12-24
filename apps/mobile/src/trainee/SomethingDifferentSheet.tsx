@@ -567,7 +567,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 40,
   },
-  optSub: { fontSize: 13.5 },
+  optSub: { fontSize: 12 },
   askCoach: {
     alignItems: "center",
     flexDirection: "row",
@@ -596,7 +596,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  prowMeta: { fontSize: 13 },
+  prowMeta: { fontSize: 12 },
   stepCol: { alignItems: "center", flexShrink: 0, gap: 3 },
   stepper: {
     alignItems: "center",

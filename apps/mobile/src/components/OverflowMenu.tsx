@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
+import { Glyph } from "./Glyph";
 import { Text } from "./Text";
-import { createThemedStyles } from "../providers/ThemeProvider";
+import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { BottomSheet } from "./BottomSheet";
 
 export type OverflowMenuItem = {
@@ -21,6 +22,7 @@ type Props = {
 export function OverflowMenu({ items, label = "More actions" }: Props) {
   const [open, setOpen] = useState(false);
   const styles = useStyles();
+  const theme = useTheme();
 
   return (
     <>
@@ -30,7 +32,9 @@ export function OverflowMenu({ items, label = "More actions" }: Props) {
         onPress={() => setOpen(true)}
         style={styles.trigger}
       >
-        <Text style={styles.triggerLabel}>⋯</Text>
+        <View style={styles.triggerTile}>
+          <Glyph name="more" color={theme.colors.ink} />
+        </View>
       </Pressable>
       <BottomSheet
         visible={open}
@@ -38,7 +42,7 @@ export function OverflowMenu({ items, label = "More actions" }: Props) {
         onDismiss={() => setOpen(false)}
       >
         <View style={styles.list}>
-          {items.map((item) => (
+          {items.map((item, index) => (
             <Pressable
               key={item.id}
               accessibilityRole="button"
@@ -48,7 +52,7 @@ export function OverflowMenu({ items, label = "More actions" }: Props) {
                 setOpen(false);
                 item.onSelect();
               }}
-              style={styles.item}
+              style={[styles.item, index > 0 ? styles.itemRule : null]}
             >
               <Text
                 style={[
@@ -73,24 +77,31 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  triggerLabel: {
-    fontSize: 22,
-    color: t.colors.ink,
-    fontWeight: "600",
+  triggerTile: {
+    alignItems: "center",
+    backgroundColor: t.colors.mastBtn,
+    borderRadius: t.radii.tile,
+    height: 38,
+    justifyContent: "center",
+    width: 38,
   },
   list: {
-    gap: t.spacing.xs,
+    backgroundColor: t.colors.inset,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
+    paddingHorizontal: 15,
   },
+  itemRule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   item: {
-    minHeight: t.touchTarget,
+    minHeight: 54,
     justifyContent: "center",
-    paddingVertical: t.spacing.sm,
-    borderRadius: t.radii.input,
+    paddingVertical: 12,
   },
   itemLabel: {
     ...t.text.body.style,
     color: t.colors.ink,
-    fontWeight: "500",
+    fontWeight: "600",
   },
   destructive: {
     color: t.colors.crit,

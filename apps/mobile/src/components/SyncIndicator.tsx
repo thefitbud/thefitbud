@@ -1,6 +1,6 @@
 import { Pressable } from "react-native";
 import { CloudAlert, CloudOff, CloudUpload } from "lucide-react-native";
-import type { ColorToken } from "@fitbud/tokens";
+import type { ColorToken } from "@fitbud/ui-mobile";
 import { Text } from "./Text";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { pillFromStatus, type IndicatorKind } from "../sync/outboxCopy";

@@ -224,5 +224,5 @@ const useStyles = createThemedStyles((t) => ({
     padding: t.spacing.md,
   },
   lockText: { flex: 1 },
-  error: { color: t.colors.crit, fontSize: 14 },
+  error: { color: t.colors.crit, fontSize: 13 },
 }));

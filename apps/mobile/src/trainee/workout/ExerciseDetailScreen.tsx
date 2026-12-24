@@ -249,7 +249,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 8,
   },
   tagPrimary: { backgroundColor: t.colors.brandTint },
-  tagText: { color: t.colors.ink2, fontSize: 12.5, fontWeight: "600" },
+  tagText: { color: t.colors.ink2, fontSize: 12, fontWeight: "600" },
   tagPrimaryText: { color: t.colors.brandInk },
   cue: { alignItems: "flex-start", flexDirection: "row", gap: 10 },
   coachAv: {
@@ -261,7 +261,7 @@ const useStyles = createThemedStyles((t) => ({
     width: 24,
   },
   coachAvText: { color: t.colors.onCoach, fontSize: 10, fontWeight: "700" },
-  cueText: { flex: 1, fontSize: 15, lineHeight: 21 },
+  cueText: { flex: 1, fontSize: 14, lineHeight: 20 },
   bests: { flexDirection: "row", gap: 8 },
   bestTile: {
     backgroundColor: t.colors.card,
@@ -269,7 +269,7 @@ const useStyles = createThemedStyles((t) => ({
     flex: 1,
     padding: 12,
   },
-  unit: { ...t.text.subhead.style, color: t.colors.ink3, fontSize: 14 },
+  unit: { ...t.text.subhead.style, color: t.colors.ink3, fontSize: 13 },
   session: { gap: 0 },
   sessionRule: {
     borderTopColor: t.colors.line,
@@ -298,7 +298,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   snText: {
     color: t.colors.ink,
-    fontSize: 14,
+    fontSize: 13,
     fontVariant: ["tabular-nums"],
     fontWeight: "700",
   },

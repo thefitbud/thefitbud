@@ -804,7 +804,7 @@ const useStyles = createThemedStyles((t) => ({
   navPillText: {
     ...t.text.bodyStrong.style,
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
   },
   navPillBrand: { backgroundColor: t.colors.brand },
   navPillBrandText: { color: t.colors.onBrand },
@@ -819,7 +819,7 @@ const useStyles = createThemedStyles((t) => ({
   unit: {
     ...t.text.subhead.style,
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
   },
   prog: { backgroundColor: t.colors.fill, height: 3 },
   progFill: {
@@ -850,7 +850,7 @@ const useStyles = createThemedStyles((t) => ({
   pausedActionText: {
     ...t.text.bodyStrong.style,
     color: t.colors.warnInk,
-    fontSize: 14,
+    fontSize: 13,
   },
 
   record: {
@@ -889,7 +889,7 @@ const useStyles = createThemedStyles((t) => ({
     minHeight: 62,
     paddingHorizontal: 16,
   },
-  collapsedLine: { fontSize: 13.5 },
+  collapsedLine: { fontSize: 12 },
   tile: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
@@ -932,7 +932,7 @@ const useStyles = createThemedStyles((t) => ({
   chipText: {
     ...t.text.bodyStrong.style,
     color: t.colors.ink,
-    fontSize: 14,
+    fontSize: 13,
     fontVariant: ["tabular-nums"],
   },
   chipPlanText: { color: t.colors.coachInk },
@@ -960,8 +960,8 @@ const useStyles = createThemedStyles((t) => ({
     ...t.text.subhead.style,
     color: t.colors.ink,
     flex: 1,
-    fontSize: 14,
-    lineHeight: 19,
+    fontSize: 13,
+    lineHeight: 18,
   },
 
   sgridHead: {
@@ -1006,7 +1006,7 @@ const useStyles = createThemedStyles((t) => ({
   snDone: { backgroundColor: t.colors.snDone },
   snText: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontVariant: ["tabular-nums"],
     fontWeight: "700",
   },
@@ -1014,7 +1014,7 @@ const useStyles = createThemedStyles((t) => ({
   prevText: {
     color: t.colors.ink3,
     flexShrink: 1,
-    fontSize: 15,
+    fontSize: 13,
     fontVariant: ["tabular-nums"],
   },
   prTag: {
@@ -1044,14 +1044,14 @@ const useStyles = createThemedStyles((t) => ({
   cellUp: { backgroundColor: t.colors.fill },
   cellText: {
     color: t.colors.ink,
-    fontSize: 17,
+    fontSize: 14,
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
     letterSpacing: -0.25,
   },
   cellGhost: { color: t.colors.ghost },
   cellPlaceholder: { color: t.colors.ink4, fontWeight: "500" },
-  skipText: { color: t.colors.ink3, fontSize: 15, fontWeight: "500" },
+  skipText: { color: t.colors.ink3, fontSize: 13, fontWeight: "500" },
   ckHit: {
     alignItems: "center",
     height: 48,
@@ -1078,7 +1078,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 84,
   },
-  swipeText: { color: t.colors.onBrand, fontSize: 12.5, fontWeight: "600" },
+  swipeText: { color: t.colors.onBrand, fontSize: 12, fontWeight: "600" },
   legend: {
     alignItems: "center",
     flexDirection: "row",
@@ -1103,7 +1103,7 @@ const useStyles = createThemedStyles((t) => ({
   restbar: {
     alignItems: "center",
     backgroundColor: t.colors.navy,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     flexDirection: "row",
     gap: 12,
     height: 60,
@@ -1132,11 +1132,11 @@ const useStyles = createThemedStyles((t) => ({
   },
   restClock: {
     color: t.colors.white,
-    fontSize: 22,
+    fontSize: 20,
     fontVariant: ["tabular-nums"],
     fontWeight: "700",
     letterSpacing: -0.4,
-    lineHeight: 26,
+    lineHeight: 24,
   },
   rb: {
     alignItems: "center",
@@ -1149,7 +1149,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   rbText: {
     color: t.colors.white,
-    fontSize: 14.5,
+    fontSize: 14,
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
   },

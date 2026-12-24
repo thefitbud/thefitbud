@@ -270,14 +270,14 @@ const useStyles = createThemedStyles((t) => ({
   navChevron: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 28,
-    lineHeight: 32,
+    fontSize: 27,
+    lineHeight: 33,
     marginTop: -2,
   },
   navTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: "600",
   },
   section: { marginBottom: 16 },
@@ -307,14 +307,14 @@ const useStyles = createThemedStyles((t) => ({
   lineLabel: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
     maxWidth: "42%",
   },
   lineValue: {
     color: t.colors.ink2,
     flex: 1,
-    fontSize: 15,
+    fontSize: 14,
     textAlign: "right",
   },
   limitChip: {
@@ -335,8 +335,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   limitBody: {
     color: t.colors.ink,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
     marginTop: 10,
     paddingBottom: 6,
   },
@@ -363,10 +363,10 @@ const useStyles = createThemedStyles((t) => ({
   intakeTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
-  intakeSub: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
+  intakeSub: { color: t.colors.ink3, fontSize: 12, marginTop: 2 },
   skel: { gap: 10, marginTop: 12 },
   skelBar: {
     backgroundColor: t.colors.skel1,

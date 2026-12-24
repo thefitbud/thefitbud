@@ -409,34 +409,34 @@ function ReminderSettingsScreenBody({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  toast: { fontSize: 14, fontWeight: "600" },
+  toast: { fontSize: 13, fontWeight: "600" },
   warn: {
     alignItems: "center",
     backgroundColor: t.colors.warnTint,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     flexDirection: "row",
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  warnText: { color: t.colors.warnInk, flex: 1, fontSize: 16, lineHeight: 22 },
+  warnText: { color: t.colors.warnInk, flex: 1, fontSize: 14, lineHeight: 20 },
   warnAction: { justifyContent: "center", minHeight: 44 },
-  warnActionText: { color: t.colors.ink, fontSize: 16, fontWeight: "600" },
+  warnActionText: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
   quiet: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: t.scheme === "dark" ? 1 : 0.5,
     gap: 4,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   quietTop: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
-  quietLabel: { color: t.colors.ink, fontSize: 17 },
-  quietValue: { color: t.colors.ink, fontSize: 18, fontWeight: "700" },
-  quietHint: { fontSize: 14, lineHeight: 19 },
+  quietLabel: { color: t.colors.ink, fontSize: 14 },
+  quietValue: { color: t.colors.ink, fontSize: 17, fontWeight: "700" },
+  quietHint: { fontSize: 13, lineHeight: 18 },
   linkHit: { alignSelf: "flex-start", justifyContent: "center", minHeight: 44 },
-  link: { fontSize: 16, fontWeight: "600" },
+  link: { fontSize: 14, fontWeight: "600" },
   sheetActions: { gap: 8, marginTop: 16 },
 }));
 

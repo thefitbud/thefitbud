@@ -146,7 +146,7 @@ const usePageStyles = createThemedStyles((t) => ({
   flex: { flex: 1 },
   content: {
     flexGrow: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: 15,
     paddingTop: t.spacing.lg,
     paddingBottom: t.spacing.xl,
   },
@@ -209,7 +209,7 @@ const useInlineStyles = createThemedStyles((t) => ({
     marginTop: -t.spacing.sm,
     marginBottom: t.spacing.md,
   },
-  text: { flex: 1, fontSize: 14, lineHeight: 19 },
+  text: { flex: 1, fontSize: 13, lineHeight: 18 },
   banner: {
     alignItems: "center",
     backgroundColor: t.colors.critTint,
@@ -219,7 +219,7 @@ const useInlineStyles = createThemedStyles((t) => ({
     marginBottom: t.spacing.lg,
     padding: t.spacing.lg,
   },
-  bannerText: { color: t.colors.critInk, flex: 1, fontSize: 15, lineHeight: 21 },
+  bannerText: { color: t.colors.critInk, flex: 1, fontSize: 14, lineHeight: 20 },
 }));
 
 type PasswordProps = Omit<TextInputProps, "secureTextEntry"> & {
@@ -387,7 +387,7 @@ const useCodeStyles = createThemedStyles((t) => ({
   },
   boxActive: { borderColor: t.colors.brand, borderWidth: 2 },
   boxInvalid: { borderColor: t.colors.crit, borderWidth: 2 },
-  digit: { color: t.colors.ink, fontSize: 26 },
+  digit: { color: t.colors.ink, fontSize: 24 },
   hidden: {
     height: "100%",
     left: 0,
@@ -415,7 +415,7 @@ export function OrDivider() {
 const useOrStyles = createThemedStyles((t) => ({
   row: { alignItems: "center", flexDirection: "row", gap: 16, marginVertical: 20 },
   line: { backgroundColor: t.colors.line2, flex: 1, height: 1 },
-  or: { fontSize: 15 },
+  or: { fontSize: 14 },
 }));
 
 /** A text button in the brand colour (kit `.btn.text`), 44 pt tall. */
@@ -453,7 +453,7 @@ export function TextLink({
 
 const useLinkStyles = createThemedStyles(() => ({
   wrap: { justifyContent: "center", minHeight: 44 },
-  label: { fontSize: 16, fontWeight: "600" },
+  label: { fontSize: 14, fontWeight: "600" },
 }));
 
 type StateProps = {
@@ -569,19 +569,19 @@ const useStateStyles = createThemedStyles((t) => ({
     paddingTop: t.spacing.sm,
   },
   back: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
-  navTitle: { flex: 1, fontSize: 18, textAlign: "center" },
+  navTitle: { flex: 1, fontSize: 17, textAlign: "center" },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 40, paddingBottom: 80 },
   center: { alignItems: "center" },
   tile: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 24,
+    borderRadius: t.radii.card,
     height: 76,
     justifyContent: "center",
     marginBottom: 20,
     width: 76,
   },
-  title: { fontSize: 22, marginBottom: t.spacing.sm, textAlign: "center" },
+  title: { fontSize: 20, marginBottom: t.spacing.sm, textAlign: "center" },
   body: { lineHeight: 23, marginBottom: 24, textAlign: "center" },
   actionWrap: { alignSelf: "stretch", marginBottom: t.spacing.sm },
 }));

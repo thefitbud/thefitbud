@@ -45,8 +45,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   text: {
     color: t.colors.ink,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
 }));
 

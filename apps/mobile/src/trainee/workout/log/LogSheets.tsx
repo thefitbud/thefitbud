@@ -539,7 +539,7 @@ export function ConfirmDialog({
 const useStyles = createThemedStyles((t) => ({
   flex1: { flex: 1, minWidth: 0 },
   center: { textAlign: "center" },
-  small: { fontSize: 13 },
+  small: { fontSize: 12 },
   topGap: { marginTop: 4 },
   tile: {
     alignItems: "center",
@@ -600,9 +600,9 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  feName: { fontSize: 15 },
+  feName: { fontSize: 14 },
   linkHit: { justifyContent: "center", minHeight: 28 },
-  link: { color: t.colors.brand, fontSize: 14, fontWeight: "600" },
+  link: { color: t.colors.brand, fontSize: 13, fontWeight: "600" },
   rpeRow: { flexDirection: "row", gap: 4 },
   rpeChip: {
     alignItems: "center",
@@ -615,7 +615,7 @@ const useStyles = createThemedStyles((t) => ({
   rpeChipOn: { backgroundColor: t.colors.brand },
   rpeText: {
     color: t.colors.ink2,
-    fontSize: 14,
+    fontSize: 13,
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
   },
@@ -642,7 +642,7 @@ const useStyles = createThemedStyles((t) => ({
     borderRadius: 20,
     borderWidth: t.scheme === "dark" ? 1 : 0,
     paddingBottom: 16,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 22,
     shadowColor: shadowColor(t),
     shadowOffset: { width: 0, height: 20 },

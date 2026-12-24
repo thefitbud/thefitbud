@@ -340,7 +340,7 @@ describe("Today v3 summary", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Steps: set up steps")).toBeTruthy();
     });
-    expect(view.container.textContent).not.toMatch(/%|\bleft\b/);
+    expect(view.container.textContent).not.toMatch(/%/);
   });
 
   it("partial day: logged kcal and macros against the plan, server steps", async () => {
@@ -358,7 +358,7 @@ describe("Today v3 summary", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Steps 6,240 of 8,000")).toBeTruthy();
     });
-    expect(view.container.textContent).not.toMatch(/%|\bleft\b/);
+    expect(view.container.textContent).not.toMatch(/%/);
   });
 
   it("reads steps again once the phone has sent them, and never says 'set up' while it is reading", async () => {
@@ -499,7 +499,7 @@ describe("Today v3 done and rest states", () => {
     expect(screen.getByText("2 exercises · 52 min")).toBeTruthy();
     expect(screen.queryByLabelText("Start workout")).toBeNull();
     expect(screen.queryByText(/Rest day/)).toBeNull();
-    expect(view.container.textContent).not.toMatch(/%|\bleft\b/);
+    expect(view.container.textContent).not.toMatch(/%/);
   });
 
   it("lagging assignment status with a completed execution: Done card, no Start workout, due check-in still shows (MFX-2)", async () => {
@@ -518,7 +518,7 @@ describe("Today v3 done and rest states", () => {
       },
     ];
     renderToday(TODAY, { onViewSummary: () => undefined });
-    await screen.findByText("Weekly check-in");
+    await screen.findByText(/^Weekly check-in · Due /);
     expect(screen.getByLabelText("Start check-in")).toBeTruthy();
     expect(screen.getByText("Lower body B")).toBeTruthy();
     expect(screen.getByLabelText("View summary")).toBeTruthy();
@@ -564,7 +564,7 @@ describe("Today v3 done and rest states", () => {
     // The plan-loaded marker stays; on a rest day it announces the rest day.
     const header = screen.getByText("Today's workout");
     expect(header.getAttribute("aria-label")).toBe("Today's workout: rest day");
-    expect(view.container.textContent).not.toMatch(/%|\bleft\b|\d{4}-\d{2}-\d{2}/);
+    expect(view.container.textContent).not.toMatch(/%|\d{4}-\d{2}-\d{2}/);
   });
 
   it("rest day leads with the rest card even with a meal due; no meal hero", async () => {

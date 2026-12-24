@@ -328,7 +328,7 @@ const useStyles = createThemedStyles((t) => ({
     borderTopRightRadius: 20,
     maxHeight: "88%",
     paddingBottom: spacing.xl,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
     paddingTop: spacing.sm,
     shadowColor: t.colors.fixedNavy,
     shadowOffset: { width: 0, height: -10 },
@@ -354,15 +354,15 @@ const useStyles = createThemedStyles((t) => ({
   },
   sheetTitle: {
     color: t.colors.ink,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "700",
     letterSpacing: -0.3,
-    lineHeight: 28,
+    lineHeight: 24,
   },
   sheetSub: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     marginTop: 2,
   },
   sheetScroll: {
@@ -389,7 +389,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   chipLabel: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   chipLabelOn: {
@@ -415,27 +415,27 @@ const useStyles = createThemedStyles((t) => ({
   },
   waprevText: {
     color: t.colors.ink,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 14,
+    lineHeight: 20,
   },
   waprevLink: {
     color: t.colors.waInk,
-    fontSize: 13,
+    fontSize: 12,
     marginTop: 4,
   },
   safety: {
     color: t.colors.ink2,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   fallback: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
   },
   caption: {
     color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     textAlign: "center",
   },
   waBtn: {
@@ -446,7 +446,7 @@ const useStyles = createThemedStyles((t) => ({
     gap: spacing.sm,
     justifyContent: "center",
     minHeight: 56,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
   },
   waBtnDisabled: {
     opacity: 0.5,

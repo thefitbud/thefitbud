@@ -354,7 +354,7 @@ export function LegalEntryLinks({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  dates: { color: t.colors.ink3, fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
+  dates: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, paddingHorizontal: 4 },
   banner: {
     alignItems: "flex-start",
     backgroundColor: t.colors.warnTint,
@@ -367,24 +367,24 @@ const useStyles = createThemedStyles((t) => ({
     marginVertical: spacing.md,
     padding: 12,
   },
-  bannerText: { color: t.colors.warn, flex: 1, fontSize: 14, lineHeight: 20 },
+  bannerText: { color: t.colors.warn, flex: 1, fontSize: 13, lineHeight: 18 },
   doc: { gap: spacing.md },
-  body: { color: t.colors.ink2, fontSize: 15, lineHeight: 23 },
+  body: { color: t.colors.ink2, fontSize: 14, lineHeight: 20 },
   strong: { fontWeight: "700" },
   em: { fontStyle: "italic" },
-  code: { fontSize: 13 },
+  code: { fontSize: 12 },
   tbc: {
     backgroundColor: t.colors.warnTint,
     color: t.colors.warn,
     fontWeight: "700",
   },
   link: { color: t.colors.coachInk, fontWeight: "600", textDecorationLine: "underline" },
-  h2: { color: t.colors.ink, fontSize: 19, fontWeight: "700", lineHeight: 26, marginTop: spacing.lg },
-  h3: { color: t.colors.ink, fontSize: 16, fontWeight: "700", lineHeight: 23, marginTop: spacing.md },
-  h4: { color: t.colors.ink, fontSize: 15, fontWeight: "700", lineHeight: 22, marginTop: spacing.sm },
+  h2: { color: t.colors.ink, fontSize: 20, fontWeight: "700", lineHeight: 24, marginTop: spacing.lg },
+  h3: { color: t.colors.ink, fontSize: 14, fontWeight: "700", lineHeight: 20, marginTop: spacing.md },
+  h4: { color: t.colors.ink, fontSize: 14, fontWeight: "700", lineHeight: 20, marginTop: spacing.sm },
   list: { gap: spacing.sm },
   item: { flexDirection: "row", gap: 8 },
-  bullet: { color: t.colors.ink3, fontSize: 15, lineHeight: 23, minWidth: 18 },
+  bullet: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, minWidth: 18 },
   itemText: { flex: 1 },
   rowCard: {
     backgroundColor: t.colors.card,
@@ -394,8 +394,8 @@ const useStyles = createThemedStyles((t) => ({
     gap: 4,
     padding: 12,
   },
-  rowTitle: { color: t.colors.ink, fontSize: 15, fontWeight: "700", lineHeight: 22 },
-  rowLine: { color: t.colors.ink2, fontSize: 14, lineHeight: 21 },
+  rowTitle: { color: t.colors.ink, fontSize: 14, fontWeight: "700", lineHeight: 20 },
+  rowLine: { color: t.colors.ink2, fontSize: 13, lineHeight: 18 },
   rowKey: { color: t.colors.ink3, fontWeight: "600" },
   quote: {
     borderLeftColor: t.colors.line2,
@@ -414,7 +414,7 @@ const useStyles = createThemedStyles((t) => ({
   entry: { alignItems: "center" },
   entryRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
   entryItem: { alignItems: "center", flexDirection: "row", gap: 4 },
-  entryText: { fontSize: 14, lineHeight: 19, textAlign: "center" },
+  entryText: { fontSize: 13, lineHeight: 18, textAlign: "center" },
   entryUnderline: { textDecorationLine: "underline" },
   entryLink: { justifyContent: "center", minHeight: 44, paddingHorizontal: 4 },
 }));

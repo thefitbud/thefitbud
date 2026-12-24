@@ -774,13 +774,13 @@ const useStyles = createThemedStyles((t) => ({
   navChevron: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 28,
-    lineHeight: 32,
+    fontSize: 27,
+    lineHeight: 33,
   },
   navTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
   },
   header: { flexDirection: "row", gap: 14, marginTop: 4 },
   headerBody: { flex: 1, minWidth: 0 },
@@ -795,7 +795,7 @@ const useStyles = createThemedStyles((t) => ({
   avatarText: {
     color: t.colors.av1Fg,
     fontFamily: fontFamilySemiBold,
-    fontSize: 18,
+    fontSize: 17,
   },
   h1: {
     color: t.colors.ink,
@@ -803,7 +803,7 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 24,
     letterSpacing: -0.3,
   },
-  meta: { color: t.colors.ink3, fontSize: 14, lineHeight: 20, marginTop: 2 },
+  meta: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginTop: 2 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
   chip: {
     alignItems: "center",
@@ -820,7 +820,7 @@ const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     marginTop: 12,
     overflow: "hidden",
@@ -855,17 +855,17 @@ const useStyles = createThemedStyles((t) => ({
     minHeight: 44,
     paddingVertical: 8,
   },
-  tableLabel: { color: t.colors.ink, flex: 1, fontSize: 15 },
+  tableLabel: { color: t.colors.ink, flex: 1, fontSize: 14 },
   tableLast: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
     textAlign: "right",
     width: 72,
   },
   tableNow: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     textAlign: "right",
   },
   nowCell: {
@@ -876,13 +876,13 @@ const useStyles = createThemedStyles((t) => ({
   delta: { fontFamily: fontFamilySemiBold, fontSize: 12 },
   deltaGood: { color: t.colors.done },
   deltaWarn: { color: t.colors.warn },
-  wroteLabel: { color: t.colors.ink3, fontSize: 13, marginBottom: 6 },
+  wroteLabel: { color: t.colors.ink3, fontSize: 12, marginBottom: 6 },
   wroteBlock: { marginTop: 8 },
-  wroteQ: { color: t.colors.ink3, fontSize: 13, marginBottom: 2 },
+  wroteQ: { color: t.colors.ink3, fontSize: 12, marginBottom: 2 },
   wroteBody: {
     color: t.colors.ink,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
   },
   replyCard: {
     backgroundColor: t.colors.brandTint,
@@ -893,18 +893,18 @@ const useStyles = createThemedStyles((t) => ({
   replyCardTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     marginBottom: 6,
   },
   replyCardBody: {
     color: t.colors.ink,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
   },
   notSubmittedTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
     marginBottom: 4,
   },
   footer: {
@@ -930,7 +930,7 @@ const useStyles = createThemedStyles((t) => ({
   replyBtnText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
   markBtn: {
     alignItems: "center",
@@ -945,7 +945,7 @@ const useStyles = createThemedStyles((t) => ({
   markBtnText: {
     color: t.colors.card,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
   replySheet: {
     backgroundColor: t.colors.card,
@@ -962,9 +962,9 @@ const useStyles = createThemedStyles((t) => ({
   replyTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
   },
-  link: { color: t.colors.brand, fontFamily: fontFamilySemiBold, fontSize: 16 },
+  link: { color: t.colors.brand, fontFamily: fontFamilySemiBold, fontSize: 14 },
   replyInput: {
     color: t.colors.ink,
     fontSize: 17,
@@ -983,19 +983,19 @@ const useStyles = createThemedStyles((t) => ({
   switchLabel: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
   replyHint: {
     color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     marginTop: 10,
   },
   disabled: { opacity: 0.45 },
   retry: { marginBottom: 12 },
   skeleton: {
     backgroundColor: t.colors.skel1,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     height: 180,
   },
   offlineBanner: {
@@ -1011,8 +1011,8 @@ const useStyles = createThemedStyles((t) => ({
   offline: {
     color: t.colors.ink2,
     flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   nudgeBtn: {
     alignItems: "center",
@@ -1027,7 +1027,7 @@ const useStyles = createThemedStyles((t) => ({
   nudgeBtnText: {
     color: t.colors.card,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   nudgeCaption: {

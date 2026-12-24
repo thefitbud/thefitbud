@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import {
   Check,
@@ -29,6 +37,8 @@ import {
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { reportError } from "../lib/reportError";
+import { Button } from "../components/Button";
+import { IconTile } from "../components/IconTile";
 import { PrimaryButton } from "../components/PrimaryButton";
 import { Screen } from "../components/Screen";
 import { createIdempotencyKey } from "../lib/idempotency";
@@ -1414,7 +1424,7 @@ function CheckinScreenInner({
   );
 }
 
-export function TodayCheckinCard({
+export function useTodayCheckinCard({
   relationship,
   onOpen,
   noPlan = false,
@@ -1435,7 +1445,7 @@ export function TodayCheckinCard({
    * refusal).
    */
   noPlan?: boolean;
-}) {
+}): { due: boolean; node: ReactNode } {
   const styles = useStyles();
   const { api } = useAuth();
   const [checkin, setCheckin] = useState<Checkin | null>(null);
@@ -1503,33 +1513,32 @@ export function TodayCheckinCard({
     });
   }, []);
 
+  const rest = (node: ReactNode) => ({ due: false, node });
+
   if (loading || planLoading) {
-    return (
+    return rest(
       <View style={styles.banner}>
-        <Text style={styles.bannerBody}>Checking for a due check-in…</Text>
-      </View>
+        <Text variant="caption">Checking for a due check-in…</Text>
+      </View>,
     );
   }
 
   if (noPlan || notOpenYet) {
     const given =
       relationship.trainerDisplayName?.trim().split(/\s+/)[0] || "Your coach";
-    return (
-      <View style={styles.banner} accessibilityLabel="Weekly check-in, not open yet">
-        <Text style={styles.bannerTitle} accessibilityRole="header">
-          Weekly check-in
-        </Text>
-        <Text style={styles.bannerBody}>
-          Your first check-in opens once {given} has set up your plan.
-        </Text>
-      </View>
+    return rest(
+      <CheckinCardBody
+        accessibilityLabel="Weekly check-in, not open yet"
+        title="Weekly check-in"
+        lines={[`Your first check-in opens once ${given} has set up your plan.`]}
+      />,
     );
   }
 
   if (error) {
-    return (
+    return rest(
       <View style={styles.banner}>
-        <Text style={styles.bannerTitle} accessibilityRole="header">
+        <Text variant="bodyStrong" accessibilityRole="header">
           Weekly check-in
         </Text>
         <ErrorBanner message={error} />
@@ -1538,32 +1547,22 @@ export function TodayCheckinCard({
           variant="secondary"
           onPress={() => setRefreshNonce((value) => value + 1)}
         />
-      </View>
+      </View>,
     );
   }
 
   if (!checkin) {
-    return (
-      <View style={styles.banner}>
-        <Text style={styles.bannerTitle} accessibilityRole="header">
-          Check-in
-        </Text>
-        <Text style={styles.bannerBody}>No check-in is due right now.</Text>
-      </View>
+    return rest(
+      <CheckinCardBody title="Check-in" lines={["No check-in is due right now."]} />,
     );
   }
 
   if (checkin.status === "scheduled") {
-    return (
-      <View style={styles.banner}>
-        <Text style={styles.bannerTitle} accessibilityRole="header">
-          Next check-in{" "}
-          {formatCivilDate(checkin.localDate, { includeWeekday: true })}
-        </Text>
-        <Text style={styles.bannerBody}>
-          You can fill this in when it opens.
-        </Text>
-      </View>
+    return rest(
+      <CheckinCardBody
+        title={`Next check-in ${formatCivilDate(checkin.localDate, { includeWeekday: true })}`}
+        lines={["You can fill this in when it opens."]}
+      />,
     );
   }
 
@@ -1571,61 +1570,97 @@ export function TodayCheckinCard({
   if (checkin.review || checkin.status === "reviewed") {
     const coach =
       relationship.trainerDisplayName?.trim().split(/\s+/)[0] || "your coach";
-    return (
-      <View style={styles.banner}>
-        <Text style={styles.bannerTitle} accessibilityRole="header">
-          {checkin.review
-            ? outcomeCopy(checkin.review.outcome, coach)
-            : "Acknowledged"}
-        </Text>
-        {checkin.review?.notes ? (
-          <Text style={styles.bannerBody}>{checkin.review.notes}</Text>
-        ) : (
-          <Text style={styles.bannerBody}>
-            {coach} reviewed your check-in.
-          </Text>
-        )}
-        {nextScheduled ? (
-          <Text style={styles.bannerBody}>
-            Next check-in{" "}
-            {formatCivilDate(nextScheduled.localDate, { includeWeekday: true })}
-          </Text>
-        ) : null}
-        <PrimaryButton
-          label="See check-in"
-          variant="secondary"
-          onPress={() => onOpen(checkin)}
-        />
-      </View>
+    return rest(
+      <CheckinCardBody
+        tone="good"
+        title={
+          checkin.review ? outcomeCopy(checkin.review.outcome, coach) : "Acknowledged"
+        }
+        lines={[
+          checkin.review?.notes || `${coach} reviewed your check-in.`,
+          nextScheduled
+            ? `Next check-in ${formatCivilDate(nextScheduled.localDate, { includeWeekday: true })}`
+            : null,
+        ]}
+        action={{ label: "See check-in", onPress: () => onOpen(checkin) }}
+      />,
     );
   }
 
   if (checkin.status === "submitted") {
-    return (
-      <View style={styles.banner}>
-        <Text style={styles.bannerTitle} accessibilityRole="header">
-          Check-in sent
-        </Text>
-        <Text style={styles.bannerBody}>
-          Waiting for {relationship.trainerDisplayName?.split(/\s+/)[0] ?? "your coach"} to
-          review.
-        </Text>
-        <PrimaryButton
-          label="See check-in"
-          variant="secondary"
-          onPress={() => onOpen(checkin)}
-        />
-      </View>
+    return rest(
+      <CheckinCardBody
+        tone="good"
+        title="Check-in sent"
+        lines={[
+          `Waiting for ${relationship.trainerDisplayName?.split(/\s+/)[0] ?? "your coach"} to review.`,
+        ]}
+        action={{ label: "See check-in", onPress: () => onOpen(checkin) }}
+      />,
     );
   }
 
+  return {
+    due: true,
+    node: (
+      <CheckinCardBody
+        prominent
+        title={`Weekly check-in · Due ${formatCivilDate(checkin.localDate)}, 11:59 pm`}
+        lines={["Takes about 3 min"]}
+        action={{ label: "Start", accessibilityLabel: "Start check-in", onPress: () => onOpen(checkin) }}
+      />
+    ),
+  };
+}
+
+/** The card on its own, wherever it stands. */
+export function TodayCheckinCard(props: Parameters<typeof useTodayCheckinCard>[0]) {
+  return <>{useTodayCheckinCard(props).node}</>;
+}
+
+/** One check-in card: icon tile, title, a line or two, and its action. */
+function CheckinCardBody({
+  title,
+  lines,
+  action,
+  tone = "brand",
+  prominent = false,
+  accessibilityLabel,
+}: {
+  title: string;
+  lines: ReadonlyArray<string | null>;
+  action?: { label: string; accessibilityLabel?: string; onPress: () => void };
+  tone?: "brand" | "good";
+  /** Due now: the violet-tint notice at the top of Today. */
+  prominent?: boolean;
+  accessibilityLabel?: string;
+}) {
+  const styles = useStyles();
   return (
-    <View style={styles.banner}>
-      <Text style={styles.bannerTitle} accessibilityRole="header">
-        Weekly check-in · Due {formatCivilDate(checkin.localDate)}, 11:59 pm
-      </Text>
-      <Text style={styles.bannerBody}>Takes about 3 min</Text>
-      <PrimaryButton label="Start" onPress={() => onOpen(checkin)} />
+    <View
+      style={[styles.banner, styles.checkinCard, prominent ? styles.checkinDue : null]}
+      accessibilityLabel={accessibilityLabel}
+    >
+      <IconTile icon="calendar" tone={prominent ? "solid" : tone} />
+      <View style={styles.checkinCopy}>
+        <Text variant="bodyStrong" accessibilityRole="header">
+          {title}
+        </Text>
+        {lines.filter(Boolean).map((line) => (
+          <Text key={line} variant="caption">
+            {line}
+          </Text>
+        ))}
+      </View>
+      {action ? (
+        <Button
+          label={action.label}
+          accessibilityLabel={action.accessibilityLabel ?? action.label}
+          size="sm"
+          variant={prominent ? "primary" : "tint"}
+          onPress={action.onPress}
+        />
+      ) : null}
     </View>
   );
 }
@@ -1633,20 +1668,28 @@ export function TodayCheckinCard({
 const useStyles = createThemedStyles((t) => ({
   banner: {
     backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
+    borderWidth: 1,
     gap: spacing.sm,
-    marginBottom: spacing.lg,
-    padding: spacing.xl,
+    padding: 15,
   },
+  checkinCard: { alignItems: "center", flexDirection: "row", gap: 11 },
+  checkinDue: {
+    backgroundColor: t.colors.brandTint,
+    borderColor: t.colors.brandTint,
+    paddingVertical: 11,
+  },
+  checkinCopy: { flex: 1, gap: 2, minWidth: 0 },
   bannerTitle: {
     color: t.colors.ink,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   bannerBody: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   coachNote: {
     gap: spacing.xs,
@@ -1662,7 +1705,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   sectionTitle: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
     marginBottom: spacing.sm,
   },
@@ -1672,12 +1715,12 @@ const useStyles = createThemedStyles((t) => ({
   },
   label: {
     color: t.colors.ink,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
   },
   help: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
   },
   input: {
     backgroundColor: t.colors.card,
@@ -1728,7 +1771,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   photoSlotText: {
     color: t.colors.ink,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "500",
   },
   stepperRow: {
@@ -1747,12 +1790,12 @@ const useStyles = createThemedStyles((t) => ({
   },
   stepperGlyph: {
     color: t.colors.ink,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "600",
   },
   stepperValue: {
     color: t.colors.ink,
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: "700",
     minWidth: 96,
     textAlign: "center",
@@ -1765,25 +1808,25 @@ const useStyles = createThemedStyles((t) => ({
   },
   reviewLabel: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
   },
   reviewValue: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "500",
   },
   overdue: {
     color: t.colors.ink2,
-    fontSize: 14,
+    fontSize: 13,
     marginBottom: spacing.md,
   },
   muted: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
   },
   offline: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
     marginBottom: spacing.sm,
   },
   topnav: {
@@ -1799,7 +1842,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   closeLabel: {
     color: t.colors.coachInk,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   reviewQuiet: {
@@ -1817,7 +1860,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   quietLabel: {
     color: t.colors.coachInk,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   topTitle: {
@@ -1856,7 +1899,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   steplMain: {
     color: t.colors.ink2,
-    fontSize: 14,
+    fontSize: 13,
   },
   steplBold: {
     color: t.colors.ink,
@@ -1864,12 +1907,12 @@ const useStyles = createThemedStyles((t) => ({
   },
   steplDue: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
   },
   intro: {
     color: t.colors.ink3,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 13,
+    lineHeight: 18,
     marginBottom: spacing.md,
     paddingHorizontal: 4,
   },
@@ -1882,12 +1925,12 @@ const useStyles = createThemedStyles((t) => ({
   },
   shLink: {
     color: t.colors.coachInk,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   sectionCnt: {
     color: t.colors.ink3,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   cardGap: {
@@ -1914,14 +1957,14 @@ const useStyles = createThemedStyles((t) => ({
   },
   wbigVal: {
     color: t.colors.ink,
-    fontSize: 40,
+    fontSize: 34,
     fontWeight: "700",
     letterSpacing: -1.2,
-    lineHeight: 44,
+    lineHeight: 41,
   },
   wbigUnit: {
     color: t.colors.ink3,
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: "600",
   },
   sentCenter: { alignItems: "center", gap: spacing.md, paddingTop: 96 },
@@ -1950,7 +1993,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 40,
   },
-  replyInitials: { color: t.colors.onCoach, fontSize: 15, fontWeight: "700" },
+  replyInitials: { color: t.colors.onCoach, fontSize: 14, fontWeight: "700" },
   replyWho: { flex: 1 },
   sentTiles: {
     backgroundColor: t.colors.card,
@@ -1967,17 +2010,17 @@ const useStyles = createThemedStyles((t) => ({
     flex: 1,
     padding: spacing.md,
   },
-  sentTileValue: { color: t.colors.ink, fontSize: 20 },
-  sentTileLabel: { color: t.colors.ink3, fontSize: 14, marginTop: 4 },
+  sentTileValue: { color: t.colors.ink, fontSize: 17 },
+  sentTileLabel: { color: t.colors.ink3, fontSize: 13, marginTop: 4 },
   sentHeading: {
     color: t.colors.ink,
-    fontSize: 17,
+    fontSize: 14,
     marginBottom: spacing.sm,
     marginTop: spacing.md,
   },
   lastWeight: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
     marginTop: 4,
   },
   rstp: {
@@ -2005,7 +2048,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   mrowTitle: {
     color: t.colors.ink,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   stp: {
@@ -2031,7 +2074,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   stpUnit: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "500",
   },
   ph3: {
@@ -2040,13 +2083,13 @@ const useStyles = createThemedStyles((t) => ({
   },
   qLabel: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
     marginBottom: spacing.sm,
   },
   scaleChipText: {
     color: t.colors.ink2,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   scaleChipTextOn: {
@@ -2068,6 +2111,6 @@ const useStyles = createThemedStyles((t) => ({
   },
   savedText: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
   },
 }));

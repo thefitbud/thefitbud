@@ -116,6 +116,7 @@ vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => auth }));
 
 // The real Screen's RefreshControl is a native gesture; expose its handler as a button.
 vi.mock("../../components/Screen", () => ({
+  PAGE_PADDING: 17,
   Screen: ({ children, onRefresh }: { children: React.ReactNode; onRefresh?: () => void }) => (
     <div>
       <button type="button" onClick={onRefresh}>

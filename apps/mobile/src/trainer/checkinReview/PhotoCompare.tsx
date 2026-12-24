@@ -176,7 +176,7 @@ const useStyles = createThemedStyles((t) => ({
   title: {
     color: t.colors.white,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: "600",
   },
   pair: {
@@ -200,7 +200,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   caption: {
     color: t.colors.white,
-    fontSize: 13,
+    fontSize: 12,
     marginTop: 10,
     textAlign: "center",
   },
@@ -221,7 +221,7 @@ const useStyles = createThemedStyles((t) => ({
   angleText: {
     color: t.colors.white,
     fontFamily: fontFamilySemiBold,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
     textAlign: "center",
   },

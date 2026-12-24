@@ -86,7 +86,7 @@ describe("ThemeProvider and ThemeScope", () => {
     );
     expect(text("scheme-plain")).toBe("light");
     expect(text("scheme-opted")).toBe("dark");
-    expect(text("bg-opted")).toBe("#0F0F13");
+    expect(text("bg-opted")).toBe(themes.dark.colors.bg);
   });
 
   it("an opted-in subtree switches live when the system flips, both ways", () => {
@@ -101,10 +101,10 @@ describe("ThemeProvider and ThemeScope", () => {
     expect(text("scheme")).toBe("light");
     act(() => os.flip("dark"));
     expect(text("scheme")).toBe("dark");
-    expect(text("bg")).toBe("#0F0F13");
+    expect(text("bg")).toBe(themes.dark.colors.bg);
     act(() => os.flip("light"));
     expect(text("scheme")).toBe("light");
-    expect(text("bg")).toBe("#F4F5F8");
+    expect(text("bg")).toBe(themes.light.colors.bg);
   });
 
   it("treats an unknown system scheme (null) as light", () => {

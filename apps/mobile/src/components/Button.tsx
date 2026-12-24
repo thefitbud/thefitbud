@@ -6,6 +6,7 @@ import {
   type PressableProps,
 } from "react-native";
 import type { Theme } from "@fitbud/ui-mobile";
+import { Glyph } from "./Glyph";
 import { Text } from "./Text";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
@@ -56,17 +57,20 @@ type Props = PressableProps & {
   size?: "md" | "sm";
   /** Optional leading icon (e.g. WhatsApp glyph). */
   icon?: ReactNode;
+  /** Label on the left, arrow on the right: the action that opens the next step. */
+  arrow?: boolean;
 };
 
 /** Label colour token per variant. */
-function labelColor(theme: Theme, variant: Resolved, disabled: boolean): string {
+function labelColor(theme: Theme, variant: Resolved): string {
   const c = theme.colors;
-  if (disabled) return c.ink4;
   switch (variant) {
     case "primary":
     case "danger":
       return c.onBrand;
+    case "secondary":
     case "tint":
+    case "outline":
       return c.brandInk;
     case "dangerQuiet":
       return c.crit;
@@ -84,6 +88,7 @@ export function Button({
   size = "md",
   disabled,
   icon,
+  arrow = false,
   style,
   ...rest
 }: Props) {
@@ -91,9 +96,9 @@ export function Button({
   const styles = useStyles();
   const isDisabled = Boolean(disabled || loading);
   const resolved: Resolved = ALIASES[variant] ?? (variant as Resolved);
-  // Loading keeps the variant's colours; only a real disable greys out.
+  // Loading keeps full strength; only a real disable fades.
   const greyed = Boolean(disabled) && !loading;
-  const color = labelColor(theme, resolved, greyed);
+  const color = labelColor(theme, resolved);
 
   return (
     <Pressable
@@ -105,7 +110,7 @@ export function Button({
         styles.base,
         size === "sm" && styles.small,
         styles[resolved],
-        greyed && resolved !== "text" && styles.disabled,
+        greyed && styles.disabled,
         state.pressed && !isDisabled && styles.pressed,
         typeof style === "function" ? style(state) : style,
       ]}
@@ -114,11 +119,12 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={color} />
       ) : (
-        <View style={styles.row}>
+        <View style={[styles.row, arrow ? styles.rowArrow : null]}>
           {icon}
           <Text style={[styles.label, size === "sm" && styles.labelSmall, { color }]}>
             {label}
           </Text>
+          {arrow ? <Glyph name="arrow" color={color} size={20} /> : null}
         </View>
       )}
     </Pressable>
@@ -130,18 +136,20 @@ export { Button as PrimaryButton };
 
 const useStyles = createThemedStyles((t) => ({
   base: {
-    minHeight: 50,
+    minHeight: 46,
     borderRadius: t.radii.button,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 18,
+    paddingHorizontal: 16,
     paddingVertical: t.spacing.sm,
   },
   small: {
     minHeight: t.touchTarget,
+    minWidth: t.touchTarget,
     borderRadius: t.radii.buttonSm,
     paddingHorizontal: 14,
   },
+  rowArrow: { alignSelf: "stretch", justifyContent: "space-between" },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -151,7 +159,7 @@ const useStyles = createThemedStyles((t) => ({
     backgroundColor: t.colors.brand,
   },
   secondary: {
-    backgroundColor: t.colors.fill,
+    backgroundColor: t.colors.brandTint,
   },
   tint: {
     backgroundColor: t.colors.brandTint,
@@ -178,16 +186,16 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: "#25D366",
   },
   disabled: {
-    backgroundColor: t.colors.fill2,
-    borderColor: t.colors.fill2,
+    opacity: 0.5,
   },
   pressed: {
     opacity: 0.88,
   },
   label: {
-    ...t.text.bodyStrong.style,
+    ...t.text.body.style,
+    fontWeight: "600",
   },
   labelSmall: {
-    fontSize: 14.5,
+    fontSize: 13,
   },
 }));

@@ -219,14 +219,14 @@ const useStyles = createThemedStyles((t) => ({
     marginBottom: 10,
     padding: 14,
   },
-  editBy: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 15 },
-  editWas: { color: t.colors.ink3, fontSize: 14, marginTop: 2 },
+  editBy: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 14 },
+  editWas: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
   title: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
     fontSize: 20,
   },
-  sub: { color: t.colors.ink3, fontSize: 14, marginTop: 2 },
+  sub: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
   badge: {
     alignItems: "center",
     alignSelf: "flex-start",
@@ -268,10 +268,10 @@ const useStyles = createThemedStyles((t) => ({
   cardKcal: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 18,
+    fontSize: 17,
     marginBottom: 4,
   },
-  cardFood: { color: t.colors.ink2, fontSize: 13, lineHeight: 18 },
+  cardFood: { color: t.colors.ink2, fontSize: 12, lineHeight: 17 },
   noteBox: {
     backgroundColor: t.colors.fill,
     borderRadius: 14,
@@ -284,7 +284,7 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 12,
     marginBottom: 4,
   },
-  noteBody: { color: t.colors.ink, fontSize: 15, lineHeight: 21 },
+  noteBody: { color: t.colors.ink, fontSize: 14, lineHeight: 20 },
   actions: { flexDirection: "row", gap: 10 },
   noteBtn: {
     alignItems: "center",
@@ -299,7 +299,7 @@ const useStyles = createThemedStyles((t) => ({
   noteText: {
     color: t.colors.brand,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
   },
   waBtn: {
     alignItems: "center",
@@ -314,6 +314,6 @@ const useStyles = createThemedStyles((t) => ({
   waText: {
     color: t.colors.onBrand,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
   },
 }));

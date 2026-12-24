@@ -250,7 +250,7 @@ export function CustomFoodScreen({
 
 const useStyles = createThemedStyles((t) => ({
   root: { backgroundColor: t.colors.bgPlain, flex: 1 },
-  body: { gap: 12, paddingBottom: 32, paddingHorizontal: 20, paddingTop: 4 },
+  body: { gap: 12, paddingBottom: 32, paddingHorizontal: 15, paddingTop: 4 },
   fieldWrap: { gap: 6 },
   fieldLabel: { textTransform: "none" },
   section: { marginTop: 4 },

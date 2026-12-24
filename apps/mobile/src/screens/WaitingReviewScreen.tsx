@@ -314,10 +314,10 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
 
 const useStyles = createThemedStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.bg, paddingTop: androidTopInset },
-  content: { gap: 16, paddingBottom: 40, paddingHorizontal: 20, paddingTop: 8 },
+  content: { gap: 16, paddingBottom: 40, paddingHorizontal: 15, paddingTop: 8 },
   head: { alignItems: "flex-end", flexDirection: "row", gap: 12 },
   flex: { flex: 1, minWidth: 0 },
-  date: { fontSize: 16, marginBottom: 2 },
+  date: { fontSize: 14, marginBottom: 2 },
   round: {
     alignItems: "center",
     backgroundColor: t.colors.card,
@@ -331,22 +331,22 @@ const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
-    borderRadius: 24,
+    borderRadius: t.radii.card,
     borderWidth: t.scheme === "dark" ? 1 : 0.5,
     overflow: "hidden",
   },
-  hero: { alignItems: "center", padding: 24 },
+  hero: { alignItems: "center", padding: 16 },
   tileLg: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 24,
+    borderRadius: t.radii.card,
     height: 76,
     justifyContent: "center",
     marginBottom: 16,
     width: 76,
   },
-  heroTitle: { fontSize: 22, marginBottom: 6, textAlign: "center" },
-  heroBody: { fontSize: 16, lineHeight: 22, textAlign: "center" },
+  heroTitle: { fontSize: 20, marginBottom: 6, textAlign: "center" },
+  heroBody: { fontSize: 14, lineHeight: 20, textAlign: "center" },
   section: {
     color: t.colors.ink3,
     fontSize: 13,
@@ -374,15 +374,15 @@ const useStyles = createThemedStyles((t) => ({
     width: 36,
   },
   tileDone: { backgroundColor: t.colors.doneTint },
-  rowTitle: { color: t.colors.ink, fontSize: 17 },
-  rowSub: { fontSize: 15, lineHeight: 20 },
+  rowTitle: { color: t.colors.ink, fontSize: 14 },
+  rowSub: { fontSize: 14, lineHeight: 20 },
   chip: {
     backgroundColor: t.colors.doneTint,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  chipText: { fontSize: 14, fontWeight: "700" },
+  chipText: { fontSize: 13, fontWeight: "700" },
 }));
 
 /** WaitingReviewScreen in the system theme (Z12-49). */

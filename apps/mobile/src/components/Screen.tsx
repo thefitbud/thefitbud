@@ -2,7 +2,6 @@ import {
   RefreshControl,
   SafeAreaView,
   ScrollView,
-  StyleSheet,
   View,
 } from "react-native";
 import type { ReactNode } from "react";
@@ -25,6 +24,11 @@ type Props = {
   chrome?: "page" | "app";
   /** Auth screens use the Honest Week mark instead of the wordmark. */
   brandDisplay?: "text" | "mark" | "none";
+  /**
+   * Header block drawn edge to edge above the content (`Mast`). It replaces
+   * the built-in title block and colours the area behind the status bar.
+   */
+  mast?: ReactNode;
   /** When false, omit the in-screen title block (shell provides AppTopBar). */
   showHeader?: boolean;
   refreshing?: boolean;
@@ -60,6 +64,7 @@ function ScreenBody({
   footerVariant = "bar",
   chrome = "page",
   brandDisplay,
+  mast,
   showHeader = true,
   refreshing,
   onRefresh,
@@ -67,9 +72,13 @@ function ScreenBody({
   const theme = useTheme();
   const styles = useStyles();
   return (
-    <SafeAreaView style={styles.safe} accessibilityRole="summary">
+    <SafeAreaView
+      style={[styles.safe, mast ? styles.safeMast : null]}
+      accessibilityRole="summary"
+    >
       <ScrollView
-        contentContainerStyle={styles.content}
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, mast ? styles.contentMast : null]}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           onRefresh ? (
@@ -91,7 +100,8 @@ function ScreenBody({
           role="main"
           style={styles.main}
         >
-          {showHeader ? (
+          {mast ? <View style={styles.mast}>{mast}</View> : null}
+          {showHeader && !mast ? (
             <>
               {chrome === "page"
                 ? (() => {
@@ -142,15 +152,25 @@ function ScreenBody({
   );
 }
 
+/** Side gutters of every page. */
+export const PAGE_PADDING = 15;
+
 const useStyles = createThemedStyles((t) => ({
   safe: {
     flex: 1,
     backgroundColor: t.colors.bg,
   },
+  safeMast: { backgroundColor: t.colors.mast },
+  scroll: { backgroundColor: t.colors.bg },
   content: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xxl,
-    paddingBottom: spacing.xxxl,
+    paddingBottom: 26,
+    paddingHorizontal: PAGE_PADDING,
+    paddingTop: 18,
+  },
+  contentMast: { paddingTop: 0 },
+  mast: {
+    marginBottom: 12,
+    marginHorizontal: -PAGE_PADDING,
   },
   main: {
     flexGrow: 1,
@@ -172,24 +192,23 @@ const useStyles = createThemedStyles((t) => ({
     marginBottom: spacing.xs,
   },
   subtitle: {
-    lineHeight: 22,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
   body: {
     flexGrow: 1,
   },
   footer: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xl,
-    paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: t.colors.line2,
-    backgroundColor: t.colors.bg,
+    paddingHorizontal: PAGE_PADDING,
+    paddingBottom: spacing.lg,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: t.colors.line,
+    backgroundColor: t.colors.mast,
   },
   toastFooter: {
     backgroundColor: "transparent",
     paddingBottom: spacing.md,
-    paddingHorizontal: 16,
+    paddingHorizontal: PAGE_PADDING,
     paddingTop: 0,
   },
 }));

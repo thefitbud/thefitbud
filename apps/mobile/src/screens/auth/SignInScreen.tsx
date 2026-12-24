@@ -177,5 +177,5 @@ function SignInFooter() {
 
 const useStyles = createThemedStyles(() => ({
   footer: { alignItems: "center", gap: 0 },
-  footerText: { fontSize: 14, lineHeight: 19, textAlign: "center" },
+  footerText: { fontSize: 13, lineHeight: 18, textAlign: "center" },
 }));

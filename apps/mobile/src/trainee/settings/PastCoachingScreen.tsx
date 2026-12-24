@@ -145,7 +145,7 @@ function PastCoachingScreenBody({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  muted: { color: t.colors.ink3, fontSize: 15, lineHeight: 21 },
+  muted: { color: t.colors.ink3, fontSize: 13, lineHeight: 18 },
 }));
 
 /** PastCoachingScreen in the system theme (Z12-49): its own styles read the scope. */

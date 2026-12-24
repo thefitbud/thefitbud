@@ -120,7 +120,7 @@ const useStyles = createThemedStyles((t) => ({
   nav: { alignItems: "center", flexDirection: "row", marginBottom: 4 },
   title: { marginBottom: t.spacing.md },
   row: { paddingBottom: 12, paddingHorizontal: 12 },
-  note: { color: t.colors.ink3, fontSize: 14, lineHeight: 20, paddingVertical: 16 },
+  note: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, paddingVertical: 16 },
   skelWrap: { gap: 10 },
   skel: { backgroundColor: t.colors.skel1, borderRadius: 14, height: 72 },
 }));

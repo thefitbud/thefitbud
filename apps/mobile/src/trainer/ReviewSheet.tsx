@@ -593,7 +593,7 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     justifyContent: "center",
   },
-  stepLabel: { minWidth: 48, textAlign: "center", fontSize: 13 },
+  stepLabel: { minWidth: 48, textAlign: "center", fontSize: 12 },
   dashes: {
     flexDirection: "row",
     justifyContent: "center",

@@ -9,6 +9,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { IconButton } from "./IconTile";
 import { Text } from "./Text";
 import { spacing } from "@fitbud/ui-mobile";
 import { createThemedStyles } from "../providers/ThemeProvider";
@@ -89,11 +90,23 @@ export function BottomSheet({
         />
         <View style={[styles.sheet, !isWeb ? styles.sheetNative : null]}>
           <View style={styles.handle} accessibilityElementsHidden />
-          {!headerless && title ? (
-            <Text variant="title" style={styles.title}>{title}</Text>
-          ) : null}
-          {!headerless && subtitle ? (
-            <Text variant="subhead" style={styles.subtitle}>{subtitle}</Text>
+          {!headerless && (title || subtitle) ? (
+            <View style={styles.headBlock}>
+              {title ? (
+                <View style={styles.head}>
+                  <Text variant="title" style={styles.title}>{title}</Text>
+                  <IconButton
+                    icon="close"
+                    tone="brand"
+                    accessibilityLabel="Close"
+                    onPress={onDismiss}
+                  />
+                </View>
+              ) : null}
+              {subtitle ? (
+                <Text variant="subhead" style={styles.subtitle}>{subtitle}</Text>
+              ) : null}
+            </View>
           ) : null}
           <ScrollView
             style={styles.scroll}
@@ -131,8 +144,8 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: t.colors.edge,
     maxHeight: "92%",
     paddingBottom: spacing.xl,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingHorizontal: 21,
+    paddingTop: 10,
   },
   sheetNative: {
     maxHeight: "88%",
@@ -143,13 +156,18 @@ const useStyles = createThemedStyles((t) => ({
     backgroundColor: t.colors.fill2,
     borderRadius: 3,
     height: 5,
-    marginBottom: 10,
-    width: 36,
+    marginBottom: 12,
+    width: 38,
   },
-  title: {},
+  title: { flex: 1 },
+  head: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10,
+  },
+  headBlock: { marginBottom: 14 },
   subtitle: {
-    marginBottom: spacing.md,
-    marginTop: spacing.xs,
+    marginTop: 3,
   },
   scroll: {
     flexGrow: 0,

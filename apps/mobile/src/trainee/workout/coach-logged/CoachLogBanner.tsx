@@ -58,7 +58,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.white,
     borderColor: colors.lightGrey,
-    borderRadius: 20,
+    borderRadius: 19,
     borderWidth: 1,
     padding: 16,
   },
@@ -71,10 +71,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 48,
   },
-  avText: { color: colors.indigo, fontSize: 15, fontWeight: "600" },
+  avText: { color: colors.indigo, fontSize: 14, fontWeight: "600" },
   tx: { flex: 1 },
-  title: { color: colors.deepNavy, fontSize: 18, fontWeight: "700" },
-  meta: { color: colors.darkGrey, fontSize: 14, marginTop: 2 },
+  title: { color: colors.deepNavy, fontSize: 17, fontWeight: "700" },
+  meta: { color: colors.darkGrey, fontSize: 13, marginTop: 2 },
   done: {
     backgroundColor: "#E6F7EF",
     borderColor: "#BFE8D4",
@@ -83,6 +83,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
   },
-  doneText: { color: colors.success, fontSize: 14, fontWeight: "700" },
-  body: { color: colors.darkGrey, fontSize: 15, lineHeight: 22, marginTop: 12 },
+  doneText: { color: colors.success, fontSize: 13, fontWeight: "700" },
+  body: { color: colors.darkGrey, fontSize: 14, lineHeight: 20, marginTop: 12 },
 });

@@ -353,15 +353,15 @@ const useStyles = createThemedStyles((t) => ({
   lockDate: {
     color: t.colors.white,
     fontFamily: fontFamilySemiBold,
-    fontSize: 18,
+    fontSize: 17,
     textAlign: "center",
   },
   lockClock: {
     color: t.colors.white,
     fontFamily: fontFamilyBold,
-    fontSize: 72,
+    fontSize: 61,
     letterSpacing: -1,
-    lineHeight: 76,
+    lineHeight: 74,
     textAlign: "center",
   },
   lockStack: {
@@ -375,10 +375,10 @@ const useStyles = createThemedStyles((t) => ({
     fontFamily: fontFamilySemiBold,
     fontSize: 12,
   },
-  onLock: { color: t.colors.white, fontSize: 15 },
+  onLock: { color: t.colors.white, fontSize: 14 },
   today: {
     backgroundColor: t.colors.fill,
-    borderRadius: 24,
+    borderRadius: t.radii.card,
     minHeight: 220,
     overflow: "hidden",
     paddingBottom: 16,
@@ -389,12 +389,12 @@ const useStyles = createThemedStyles((t) => ({
   snapGreeting: {
     color: t.colors.ink,
     fontFamily: fontFamilyBold,
-    fontSize: 28,
+    fontSize: 27,
   },
-  snapSub: { color: t.colors.ink3, fontSize: 15, marginBottom: 8 },
-  snapLine: { color: t.colors.ink2, fontSize: 15, lineHeight: 21 },
-  muted: { color: t.colors.ink3, fontSize: 15 },
-  warn: { color: t.colors.warnInk, fontSize: 14 },
+  snapSub: { color: t.colors.ink3, fontSize: 13, marginBottom: 8 },
+  snapLine: { color: t.colors.ink2, fontSize: 14, lineHeight: 20 },
+  muted: { color: t.colors.ink3, fontSize: 13 },
+  warn: { color: t.colors.warnInk, fontSize: 13 },
   preview: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
@@ -411,11 +411,11 @@ const useStyles = createThemedStyles((t) => ({
   previewTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 18,
+    fontSize: 17,
     lineHeight: 24,
   },
-  previewSub: { color: t.colors.ink3, fontSize: 14 },
-  toast: { color: t.colors.brand, fontFamily: fontFamilySemiBold, fontSize: 14 },
+  previewSub: { color: t.colors.ink3, fontSize: 13 },
+  toast: { color: t.colors.brand, fontFamily: fontFamilySemiBold, fontSize: 13 },
 }));
 
 /** WidgetTipsScreen in the system theme (Z12-49): its own styles read the scope. */

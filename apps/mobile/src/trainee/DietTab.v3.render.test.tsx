@@ -172,7 +172,8 @@ vi.mock("../providers/ConfigProvider", async () => {
   };
 });
 
-const { DietTab, RING_NUMBER_FIT } = await import("./DietTab");
+const { DietTab } = await import("./DietTab");
+const { RING_NUMBER_FIT } = await import("./today/TodaySummaryCard");
 
 const relationship = coachingRelationshipSchema.parse({
   id: REL,
@@ -239,7 +240,7 @@ describe("Diet day v3 (Z12-42)", () => {
     expect(screen.getByText(/^Editable until /)).toBeTruthy();
   });
 
-  it("the Log {meal} ellipsis on a missed meal is a 44 pt target", async () => {
+  it("the Log button on a missed meal is a 44 pt target", async () => {
     items = [
       mealAt(
         "a1111111-1111-4111-8111-111111111111",
@@ -263,11 +264,11 @@ describe("Diet day v3 (Z12-42)", () => {
       />,
     );
     await waitFor(() => expect(screen.getByText("0 of 2 logged")).toBeTruthy());
-    // The first missed meal is the focus card; the other is a row with the ellipsis.
+    // The first missed meal is the focus card; the other is a row with a small Log button.
     const button = await screen.findByLabelText(/^Log (Breakfast|Lunch)$/);
     const style = getComputedStyle(button);
-    expect(parseFloat(style.width)).toBeGreaterThanOrEqual(44);
-    expect(parseFloat(style.height)).toBeGreaterThanOrEqual(44);
+    expect(parseFloat(style.minWidth)).toBeGreaterThanOrEqual(44);
+    expect(parseFloat(style.minHeight)).toBeGreaterThanOrEqual(44);
   });
 
   it("offers Eaten as planned only once the meal's window has opened", async () => {
@@ -436,7 +437,9 @@ describe("Diet day v3 (Z12-42)", () => {
     expect(screen.getByLabelText("Try again")).toBeTruthy();
     expect(screen.queryByText(/boom/)).toBeNull();
     expect(screen.queryByTestId("diet-summary")).toBeNull();
-    expect(reportError).toHaveBeenCalledWith("DietTab.load", expect.anything());
+    await waitFor(() =>
+      expect(reportError).toHaveBeenCalledWith("DietTab.load", expect.anything()),
+    );
   });
 
   it("a ZodError never reads as a connection problem", async () => {

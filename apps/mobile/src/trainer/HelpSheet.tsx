@@ -287,10 +287,10 @@ const useStyles = createThemedStyles((t) => ({
   title: {
     color: t.colors.ink,
     fontFamily: fontFamilyBold,
-    fontSize: 26,
+    fontSize: 24,
     letterSpacing: -0.3,
   },
-  sub: { color: t.colors.ink3, fontSize: 17, marginTop: 4 },
+  sub: { color: t.colors.ink3, fontSize: 14, marginTop: 4 },
   close: {
     alignItems: "center",
     backgroundColor: t.colors.bg,
@@ -299,11 +299,11 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 44,
   },
-  body: { color: t.colors.ink, fontSize: 18, lineHeight: 28 },
+  body: { color: t.colors.ink, fontSize: 17, lineHeight: 24 },
   group: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     overflow: "hidden",
   },
@@ -328,9 +328,9 @@ const useStyles = createThemedStyles((t) => ({
   rowLabel: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 18,
+    fontSize: 17,
   },
-  rowHint: { color: t.colors.ink3, fontSize: 15 },
+  rowHint: { color: t.colors.ink3, fontSize: 13 },
   closeBtn: {
     alignItems: "center",
     backgroundColor: t.colors.bg,
@@ -342,6 +342,6 @@ const useStyles = createThemedStyles((t) => ({
   closeBtnText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
   },
 }));

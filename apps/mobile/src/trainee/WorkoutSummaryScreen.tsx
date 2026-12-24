@@ -1143,7 +1143,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   weekCard: {
     marginTop: t.spacing.xxl,
-    padding: 20,
+    padding: 16,
   },
   weekHead: {
     alignItems: "center",

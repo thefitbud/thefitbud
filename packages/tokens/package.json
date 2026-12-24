@@ -8,6 +8,10 @@
       "types": "./dist/tokens.d.ts",
       "import": "./dist/tokens.js"
     },
+    "./contrast": {
+      "types": "./dist/contrast.d.ts",
+      "import": "./dist/contrast.js"
+    },
     "./tokens.css": "./src/tokens.css",
     "./tokens-v3.css": "./src/tokens-v3.css"
   },

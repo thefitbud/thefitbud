@@ -138,18 +138,18 @@ const useStyles = createThemedStyles((t) => ({
   },
   cardTitle: {
     color: t.colors.ink,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "700",
   },
   step: {
     color: t.colors.ink2,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   body: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     marginBottom: spacing.lg,
   },
 }));

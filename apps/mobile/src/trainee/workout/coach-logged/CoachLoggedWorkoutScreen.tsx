@@ -149,7 +149,7 @@ const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     marginTop: 12,
     padding: 12,
@@ -162,8 +162,8 @@ const useStyles = createThemedStyles((t) => ({
     minHeight: 44,
   },
   tx: { flex: 1 },
-  exName: { color: t.colors.ink, fontSize: 18, fontWeight: "600" },
-  sub: { color: t.colors.ink2, fontSize: 15, marginTop: 2 },
+  exName: { color: t.colors.ink, fontSize: 17, fontWeight: "600" },
+  sub: { color: t.colors.ink2, fontSize: 14, marginTop: 2 },
   tick: {
     alignItems: "center",
     backgroundColor: t.colors.brand,
@@ -185,7 +185,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   setNo: {
     color: t.colors.ink,
-    fontSize: 18,
+    fontSize: 17,
     fontVariant: ["tabular-nums"],
     width: 28,
   },
@@ -197,7 +197,7 @@ const useStyles = createThemedStyles((t) => ({
     fontWeight: "600",
     textAlign: "center",
   },
-  skipped: { color: t.colors.ink2, fontSize: 14, width: 56, textAlign: "center" },
+  skipped: { color: t.colors.ink2, fontSize: 13, width: 56, textAlign: "center" },
   lock: {
     alignItems: "center",
     flexDirection: "row",
@@ -205,5 +205,5 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     marginTop: 20,
   },
-  lockText: { color: t.colors.ink2, fontSize: 15 },
+  lockText: { color: t.colors.ink2, fontSize: 14 },
 }));

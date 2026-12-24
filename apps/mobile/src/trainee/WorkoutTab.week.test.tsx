@@ -253,7 +253,7 @@ describe("WorkoutTab day card (W-01a, W-01b, W-01c, W-01e)", () => {
     expect(await screen.findByText("Lower body B")).toBeTruthy();
     expect(screen.getAllByText("3 × 10")).toHaveLength(6);
     expect(screen.getByRole("button", { name: "Start workout" })).toBeTruthy();
-    expect(screen.getByText("This week: 0 of 1 done")).toBeTruthy();
+    expect(screen.getByLabelText("This week, 0 of 1 done")).toBeTruthy();
     expect(screen.getByText(/^TODAY · /)).toBeTruthy();
   });
 
@@ -267,7 +267,7 @@ describe("WorkoutTab day card (W-01a, W-01b, W-01c, W-01e)", () => {
     expect(screen.queryByRole("button", { name: "Start workout" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Continue workout" })).toBeNull();
     expect(screen.getByLabelText("Duration 52 min")).toBeTruthy();
-    expect(screen.getByTestId("day-eyebrow").textContent).toMatch(/1 of 1 done$/);
+    expect(screen.getByLabelText("This week, 1 of 1 done")).toBeTruthy();
   });
 
   it("shows a started day as in progress with Continue (W-01b)", async () => {
@@ -410,7 +410,7 @@ describe("WorkoutTab strip and count agree (Z12-44 review)", () => {
       dayAssignment({ n: 3, name: "Core", localDate: "2026-11-12", status: "missed", exercises: 2, setsEach: 3 }),
     ];
     renderWorkout();
-    expect(await screen.findByText("This week: 0 of 2 done")).toBeTruthy();
+    expect(await screen.findByLabelText("This week, 0 of 2 done")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Thu 12 Nov, Missed" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Thu 12 Nov, Done" })).toBeNull();
   });

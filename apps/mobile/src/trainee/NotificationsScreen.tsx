@@ -27,7 +27,7 @@ import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { Notification, NotificationType } from "@fitbud/contracts";
 import { formatCivilDate, formatClockTime } from "@fitbud/core";
-import type { ColorToken } from "@fitbud/tokens";
+import type { ColorToken } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Screen } from "../components/Screen";
@@ -631,8 +631,8 @@ const useStyles = createThemedStyles((t) => ({
     marginTop: 2,
   },
   rowBody: {
-    fontSize: 13.5,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     marginTop: 1,
   },
   okRow: {
@@ -659,19 +659,19 @@ const useStyles = createThemedStyles((t) => ({
   empty: {
     alignItems: "center",
     marginTop: 140,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
   },
   emptyTile: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     height: 64,
     justifyContent: "center",
     marginBottom: 16,
     width: 64,
   },
   emptyTitle: {
-    fontSize: 19,
+    fontSize: 17,
     textAlign: "center",
   },
   emptyBody: {

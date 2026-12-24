@@ -345,14 +345,14 @@ const useStyles = createThemedStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.bg },
   main: { flex: 1 },
   content: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 15,
     paddingTop: spacing.xxl,
     paddingBottom: spacing.xxxl,
   },
   bar: { left: 0, position: "absolute", right: 0, top: 0 },
   barHidden: { opacity: 0 },
   footer: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 15,
     paddingBottom: spacing.xl,
     paddingTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -362,7 +362,7 @@ const useStyles = createThemedStyles((t) => ({
   toastFooter: {
     backgroundColor: "transparent",
     paddingBottom: spacing.md,
-    paddingHorizontal: 16,
+    paddingHorizontal: 15,
     paddingTop: 0,
   },
 }));

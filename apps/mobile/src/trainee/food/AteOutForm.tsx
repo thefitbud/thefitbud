@@ -491,12 +491,12 @@ const useStyles = createThemedStyles((t) => ({
   barCenter: { alignItems: "center", flex: 1, minWidth: 0 },
   centerText: { textAlign: "center" },
   banner: { paddingBottom: 8, paddingHorizontal: 16 },
-  scrollBody: { gap: 12, paddingBottom: 24, paddingHorizontal: 20, paddingTop: 4 },
+  scrollBody: { gap: 12, paddingBottom: 24, paddingHorizontal: 15, paddingTop: 4 },
   footer: {
     backgroundColor: t.colors.bgPlain,
     gap: 10,
     paddingBottom: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 15,
     paddingTop: 8,
   },
   primary: {
@@ -513,7 +513,7 @@ const useStyles = createThemedStyles((t) => ({
     marginTop: 8,
     minHeight: t.touchTarget,
   },
-  body: { gap: 12, paddingBottom: 24, paddingHorizontal: 20, paddingTop: 4 },
+  body: { gap: 12, paddingBottom: 24, paddingHorizontal: 15, paddingTop: 4 },
   kcalRow: {
     alignItems: "baseline",
     flexDirection: "row",

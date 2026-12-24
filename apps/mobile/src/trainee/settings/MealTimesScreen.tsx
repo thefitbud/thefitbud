@@ -244,11 +244,11 @@ function MealTimesScreenBody({ onBack, coachName = "Your coach" }: Props) {
 
 const useStyles = createThemedStyles((t) => ({
   stack: { gap: 12 },
-  muted: { color: t.colors.ink3, fontSize: 15 },
+  muted: { color: t.colors.ink3, fontSize: 13 },
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     gap: 8,
     paddingHorizontal: 12,
@@ -271,12 +271,12 @@ const useStyles = createThemedStyles((t) => ({
   label: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
-  plan: { color: t.colors.ink3, fontSize: 13 },
-  reminder: { color: t.colors.ink3, fontSize: 13 },
-  warn: { color: t.colors.warnInk, fontSize: 14, lineHeight: 20 },
-  toast: { color: t.colors.brand, fontFamily: fontFamilySemiBold, fontSize: 14 },
+  plan: { color: t.colors.ink3, fontSize: 12 },
+  reminder: { color: t.colors.ink3, fontSize: 12 },
+  warn: { color: t.colors.warnInk, fontSize: 13, lineHeight: 18 },
+  toast: { color: t.colors.brand, fontFamily: fontFamilySemiBold, fontSize: 13 },
 }));
 
 /** MealTimesScreen in the system theme (Z12-49): its own styles read the scope. */

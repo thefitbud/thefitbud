@@ -39,7 +39,7 @@ tags:
 # TR-16a: one switch per kind, and the quiet hours card.
 - tapOn: "Reminders"
 - extendedWaitUntil:
-    visible: "REMIND ME ABOUT"
+    visible: "(?i)remind me about"
     timeout: 20000
 - assertVisible: "Quiet hours"
 - assertNotVisible: "WhatsApp reminders"
@@ -55,7 +55,7 @@ tags:
 # Back lands on Reminders, not More: assert Reminders, go Back again, then assert
 # something only More has (hidden More text matches on Android otherwise).
 - extendedWaitUntil:
-    visible: "REMIND ME ABOUT"
+    visible: "(?i)remind me about"
     timeout: 10000
 - tapOn: "Back"
 - extendedWaitUntil:
@@ -63,7 +63,7 @@ tags:
     timeout: 10000
 - tapOn: "Reminders"
 - extendedWaitUntil:
-    visible: "REMIND ME ABOUT"
+    visible: "(?i)remind me about"
     timeout: 20000
 - tapOn: "Meal times"
 - extendedWaitUntil:
@@ -75,7 +75,7 @@ tags:
 # Back lands on Reminders, not More: assert Reminders, go Back again, then assert
 # something only More has (hidden More text matches on Android otherwise).
 - extendedWaitUntil:
-    visible: "REMIND ME ABOUT"
+    visible: "(?i)remind me about"
     timeout: 10000
 - tapOn: "Back"
 - extendedWaitUntil:
@@ -85,7 +85,7 @@ tags:
 # TR-20c, then TR-20g from its Password row.
 - tapOn: "Account"
 - extendedWaitUntil:
-    visible: "SIGN-IN"
+    visible: "(?i)sign-in"
     timeout: 20000
 - assertVisible: "Time zone"
 - takeScreenshot: TR-20c
@@ -98,7 +98,7 @@ tags:
 - takeScreenshot: TR-20h
 - tapOn: "Back"
 - extendedWaitUntil:
-    visible: "SIGN-IN"
+    visible: "(?i)sign-in"
     timeout: 10000
 - tapOn: "Password"
 - extendedWaitUntil:

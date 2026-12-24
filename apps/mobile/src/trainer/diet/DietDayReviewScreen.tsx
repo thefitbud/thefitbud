@@ -19,7 +19,7 @@ import {
   formatNumber,
   formatPersonName,
 } from "@fitbud/core";
-import type { ColorTokens } from "@fitbud/tokens";
+import type { ColorTokens } from "@fitbud/ui-mobile";
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
 import { ErrorBanner } from "../../components/ErrorBanner";
@@ -481,15 +481,15 @@ const useStyles = createThemedStyles((t) => ({
   },
   navChevron: {
     color: t.colors.ink,
-    fontSize: 32,
-    lineHeight: 36,
+    fontSize: 27,
+    lineHeight: 33,
     marginTop: -2,
   },
   navTitle: {
     color: t.colors.ink,
     flex: 1,
     fontFamily: fontFamilySemiBold,
-    fontSize: 18,
+    fontSize: 17,
     textAlign: "center",
   },
   dateNav: { flexDirection: "row" },
@@ -512,13 +512,13 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 40,
   },
-  avatarText: { fontFamily: fontFamilySemiBold, fontSize: 14 },
+  avatarText: { fontFamily: fontFamilySemiBold, fontSize: 13 },
   personName: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
   },
-  personMeta: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
+  personMeta: { color: t.colors.ink3, fontSize: 12, marginTop: 2 },
   summary: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
@@ -562,7 +562,7 @@ const useStyles = createThemedStyles((t) => ({
     letterSpacing: 0.4,
     marginBottom: 10,
   },
-  empty: { color: t.colors.ink3, fontSize: 15, paddingVertical: 24 },
+  empty: { color: t.colors.ink3, fontSize: 13, paddingVertical: 24 },
   mealRow: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
@@ -576,9 +576,9 @@ const useStyles = createThemedStyles((t) => ({
   mealTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
   },
-  mealFood: { color: t.colors.ink2, fontSize: 13, marginTop: 2 },
+  mealFood: { color: t.colors.ink2, fontSize: 12, marginTop: 2 },
   mealBadge: {
     alignItems: "center",
     alignSelf: "flex-start",
@@ -593,6 +593,6 @@ const useStyles = createThemedStyles((t) => ({
   mealKcal: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 14,
+    fontSize: 13,
   },
 }));

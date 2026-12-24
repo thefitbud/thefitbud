@@ -14,8 +14,6 @@ vi.mock("expo-modules-core", () => ({
 const {
   checkMeasurementValue,
   clampMarkerLeft,
-  monthTickPoints,
-  monthTickTextAnchor,
   weightSeriesLast12Weeks,
 } = await import("./ProgressTab");
 
@@ -34,41 +32,6 @@ describe("clampMarkerLeft", () => {
   });
   it("before measuring, only keeps off the left edge", () => {
     expect(clampMarkerLeft(0, 0, 329)).toBe(0);
-  });
-});
-
-describe("monthTickTextAnchor", () => {
-  it("insets the first and last labels so Aug is not clipped as ug", () => {
-    expect(monthTickTextAnchor(0, 3)).toBe("start");
-    expect(monthTickTextAnchor(1, 3)).toBe("middle");
-    expect(monthTickTextAnchor(2, 3)).toBe("end");
-  });
-  it("a single label starts at the left edge", () => {
-    expect(monthTickTextAnchor(0, 1)).toBe("start");
-  });
-});
-
-describe("monthTickPoints", () => {
-  it("returns the first point of each distinct month", () => {
-    const pts = [
-      { date: "2026-10-02" },
-      { date: "2026-10-09" },
-      { date: "2026-10-30" },
-    ];
-    expect(monthTickPoints(pts)).toEqual([{ date: "2026-10-02" }]);
-  });
-  it("labels each month once across a boundary", () => {
-    const pts = [
-      { date: "2026-09-25" },
-      { date: "2026-10-02" },
-      { date: "2026-10-09" },
-      { date: "2026-11-03" },
-    ];
-    expect(monthTickPoints(pts).map((p) => p.date)).toEqual([
-      "2026-09-25",
-      "2026-10-02",
-      "2026-11-03",
-    ]);
   });
 });
 

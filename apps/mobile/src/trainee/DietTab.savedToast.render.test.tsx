@@ -228,10 +228,10 @@ describe("Diet after a manual log (TR-26f, Z12-43)", () => {
     renderDiet();
     expect(await screen.findByText("Evening snack saved · 320 kcal")).toBeTruthy();
     await waitFor(() => expect(screen.getByText("1 of 1 logged")).toBeTruthy());
-    expect(screen.getByText("Logged myself")).toBeTruthy();
+    expect(screen.getByText(/^Logged myself ·/)).toBeTruthy();
     expect(screen.getByText(/Chapati \/ roti × 2, ragi dosa/)).toBeTruthy();
-    expect(screen.getByLabelText("Logged")).toBeTruthy();
-    expect(screen.getAllByText("320").length).toBeGreaterThan(0);
+    expect(screen.getByText("✓ Logged")).toBeTruthy();
+    expect(screen.getAllByText(/320 kcal/).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "View" }));
     expect(await screen.findByTestId("logged-meal-sheet")).toBeTruthy();

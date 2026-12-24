@@ -9,11 +9,8 @@
  * it. These tests render the strip from a parsed `MeDayResponse` and check
  * the selected day says that state, one test per state the contract allows.
  *
- * Harness limits (CU6): happy-dom plus react-native-web. `Platform.OS` is
- * "web" here, so `TraineeDateNavigator` and `TodayTab` render the web strip
- * (`WebDateHeading`), which at this commit shows the state by dot colour only;
- * those tests compare dot colours. The per-state spoken name is read from
- * the native strip (`DateNavigator`) rendered directly.
+ * The shared strip says each day's date and state in its accessible name on
+ * every platform, so the tests read that name.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clearDayViews } from "./dataCache";
@@ -25,16 +22,14 @@ import {
   type WeekDayState,
   type WeekReadModel,
 } from "@fitbud/contracts";
-import { formatCivilDate } from "@fitbud/core";
-import { DateNavigator, colors } from "@fitbud/ui-mobile";
+import { formatCivilDate, labelFor } from "@fitbud/core";
+import { DateNavigator } from "@fitbud/ui-mobile";
 import { mockAuth, render, screen, waitFor } from "../test/render";
 import {
   addDays,
-  dayOfMonth,
   localDateInTimezone,
   startOfWeekMonday,
   weekDatesFrom,
-  weekdayShort,
 } from "../lib/dates";
 
 vi.mock("../lib/reportError", () => ({ reportError: vi.fn() }));
@@ -152,33 +147,14 @@ const SPOKEN: Record<WeekDayState, string> = {
 };
 const STATES = Object.keys(SPOKEN) as WeekDayState[];
 
-/** react-native-web writes a hex colour inline as `rgba(r, g, b, 1.00)`. */
-function hexToRgb(hex: string): string {
-  const n = Number.parseInt(hex.replace("#", ""), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, 1.00)`;
-}
-
 /**
  * Background colours of the web strip's dots, in day order: the one inline
  * background inside each day button (the pill's own styles are classes).
  */
-function dotColours(container: HTMLElement): string[] {
-  const out: string[] = [];
-  for (const button of container.querySelectorAll('[role="button"]')) {
-    for (const node of button.querySelectorAll("div")) {
-      const bg = (node as HTMLElement).style.backgroundColor;
-      if (bg) out.push(bg);
-    }
-  }
-  return out;
+/** The strip's spoken name for a day: its date and state. */
+function spoken(date: string, state: WeekDayState): string {
+  return `${formatCivilDate(date)}, ${labelFor("week_day_state", state)}`;
 }
-
-const WEB_DOT: Partial<Record<WeekDayState, string>> = {
-  done: colors.success,
-  partial: colors.warning,
-  missed: colors.indigo,
-  rest: colors.lightGrey,
-};
 
 beforeEach(() => {
   dayResponse = null;
@@ -268,7 +244,7 @@ describe("navigatorDaysFor reads MeDayResponse.state", () => {
 
 describe("the strip hosts pass the day through", () => {
   it.each(["done", "partial", "missed", "rest"] as const)(
-    "TraineeDateNavigator paints the selected day %s from its day prop",
+    "TraineeDateNavigator says the selected day %s from its day prop",
     (state) => {
       const date = WEEK[3]!;
       const view = render(
@@ -280,9 +256,8 @@ describe("the strip hosts pass the day through", () => {
           day={meDay(date, state)}
         />,
       );
-      const dots = dotColours(view.container);
-      expect(dots).toHaveLength(7);
-      expect(dots[3]).toBe(hexToRgb(WEB_DOT[state]!));
+      expect(screen.getByRole("button", { name: spoken(date, state) })).toBeTruthy();
+      expect(screen.getAllByRole("button", { name: /State not known$/ })).toHaveLength(6);
       view.unmount();
     },
   );
@@ -320,12 +295,7 @@ describe("the strip hosts pass the day through", () => {
           onOpenOverlay={() => undefined}
         />,
       );
-      const todayIndex = WEEK.indexOf(TODAY);
-      await waitFor(() => {
-        expect(dotColours(view.container)[todayIndex]).toBe(
-          hexToRgb(WEB_DOT[state]!),
-        );
-      });
+      expect(await screen.findByRole("button", { name: spoken(TODAY, state) })).toBeTruthy();
       view.unmount();
     },
   );
@@ -389,23 +359,12 @@ describe("DietTab passes the day through", () => {
       />,
     );
 
-    /** The dot of a day button: its last element child. */
-    function dotClassOf(date: string): string {
-      const label = `${weekdayShort(TIME_ZONE, date)}${dayOfMonth(TIME_ZONE, date)}`;
-      const button = Array.from(
-        view.container.querySelectorAll('[role="button"]'),
-      ).find((node) => node.textContent === label);
-      if (!button) throw new Error(`no strip button for ${date}`);
-      const dot = button.lastElementChild as HTMLElement;
-      // The shared strip (Z12-40) paints the state inline.
-      return `${dot.className} ${dot.style.backgroundColor}`;
-    }
-
-    // Unselected, no week: a day nothing answered for (nextWeek[4]) carries
-    // no state, while the day `/me/day` called future has the future dot.
-    await waitFor(() => {
-      expect(dotClassOf(answered)).not.toBe(dotClassOf(nextWeek[4]!));
-    });
+    // Unselected, no week: a day nothing answered for says so, while the day
+    // `/me/day` called future keeps that state.
+    expect(await screen.findByRole("button", { name: spoken(answered, "future") })).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: `${formatCivilDate(nextWeek[4]!)}, State not known` }),
+    ).toBeTruthy();
     view.unmount();
   });
 });

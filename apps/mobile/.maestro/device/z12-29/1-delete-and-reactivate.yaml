@@ -36,7 +36,7 @@ tags:
     timeout: 30000
 - tapOn: "Account"
 - extendedWaitUntil:
-    visible: "SIGN-IN"
+    visible: "(?i)sign-in"
     timeout: 20000
 # The More footer link also says "Privacy", so wait for the Account page first.
 # Android exposes the row's hint text; iOS exposes only the row's accessibility

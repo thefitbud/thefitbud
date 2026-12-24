@@ -156,7 +156,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "space-between",
     marginBottom: t.spacing.md,
   },
-  resendText: { fontSize: 16 },
+  resendText: { fontSize: 14 },
 }));
 
 /** CodeSignInScreen in the system theme (Z12-49): its own styles read the scope. */

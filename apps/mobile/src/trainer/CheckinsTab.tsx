@@ -379,11 +379,11 @@ export function CheckinsTab({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  eyebrow: { color: t.colors.ink3, fontSize: 15, lineHeight: 20 },
+  eyebrow: { color: t.colors.ink3, fontSize: 13, lineHeight: 18 },
   title: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 30,
+    fontSize: 27,
     letterSpacing: -0.4,
     marginTop: 2,
   },

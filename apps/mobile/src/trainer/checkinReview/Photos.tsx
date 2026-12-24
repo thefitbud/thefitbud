@@ -114,14 +114,14 @@ const useStyles = createThemedStyles((t) => ({
   head: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
   },
   count: {
     color: t.colors.ink3,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
   },
-  compareHint: { color: t.colors.ink3, fontSize: 13 },
+  compareHint: { color: t.colors.ink3, fontSize: 12 },
   row: { flexDirection: "row", gap: 8, marginTop: 8 },
   tile: {
     aspectRatio: 3 / 4,

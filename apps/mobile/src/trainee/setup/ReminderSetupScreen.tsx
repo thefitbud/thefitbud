@@ -244,7 +244,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   skip: {
     color: t.colors.brand,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   lt2: {
@@ -253,23 +253,23 @@ const useStyles = createThemedStyles((t) => ({
   },
   eb: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
     lineHeight: 18,
   },
   h1: {
     color: t.colors.ink,
-    fontSize: 30,
+    fontSize: 27,
     fontWeight: "700",
     letterSpacing: -0.4,
-    lineHeight: 36,
+    lineHeight: 33,
     marginTop: 2,
   },
   exactRow: {
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
     gap: spacing.md,
@@ -290,16 +290,16 @@ const useStyles = createThemedStyles((t) => ({
   },
   exactTitle: {
     color: t.colors.ink,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   exactSub: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
   },
   exactVal: {
     color: t.colors.ink3,
-    fontSize: 15,
+    fontSize: 13,
   },
   infoCard: {
     backgroundColor: t.colors.card,
@@ -313,13 +313,13 @@ const useStyles = createThemedStyles((t) => ({
   },
   cardTitle: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   body: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     marginTop: spacing.sm,
   },
   comingSoon: {
@@ -332,8 +332,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   helper: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     marginTop: spacing.sm,
   },
   sample: {
@@ -345,12 +345,12 @@ const useStyles = createThemedStyles((t) => ({
   },
   sampleTitle: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   sampleBody: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
   },
 }));
 

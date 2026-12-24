@@ -12,7 +12,6 @@ import {
   RefreshControl,
   SafeAreaView,
   SectionList,
-  StyleSheet,
   View,
   type ListRenderItemInfo,
   type SectionListData,
@@ -23,6 +22,7 @@ import {
 import { spacing } from "@fitbud/ui-mobile";
 import type { PagedFailure } from "../trainer/usePagedList";
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { PAGE_PADDING } from "./Screen";
 import { Text } from "./Text";
 
 /** What a parent can drive from outside (restore a position, jump to a day). */
@@ -40,6 +40,8 @@ type Common = {
   /** Accessible name of the list; the visible title lives in `header`. */
   title: string;
   testID?: string;
+  /** Header block drawn edge to edge above `header` (`Mast`). */
+  mast?: ReactNode;
   /** Rendered above the rows and scrolling with them (title row, chips). */
   header?: ReactNode;
   /** Shown instead of the rows when the list is empty (skeleton or empty state). */
@@ -114,6 +116,7 @@ function ListScreenBody<T, S>({
   const {
     title,
     header,
+    mast,
     empty,
     listFooter,
     footer,
@@ -136,13 +139,20 @@ function ListScreenBody<T, S>({
   ) : undefined;
 
   const shared = {
-    contentContainerStyle: styles.content,
+    style: styles.scroll,
+    contentContainerStyle: [styles.content, mast ? styles.contentMast : null],
     keyboardShouldPersistTaps: "handled" as const,
     refreshControl,
     onEndReached: onEndReached ? () => onEndReached() : undefined,
     onEndReachedThreshold,
     initialNumToRender,
-    ListHeaderComponent: header ? <View>{header}</View> : undefined,
+    ListHeaderComponent:
+      header || mast ? (
+        <View>
+          {mast ? <View style={styles.mast}>{mast}</View> : null}
+          {header}
+        </View>
+      ) : undefined,
     ListFooterComponent: (
       <View>
         {empty}
@@ -153,7 +163,10 @@ function ListScreenBody<T, S>({
   };
 
   return (
-    <SafeAreaView style={styles.safe} accessibilityRole="summary">
+    <SafeAreaView
+      style={[styles.safe, mast ? styles.safeMast : null]}
+      accessibilityRole="summary"
+    >
       <View
         // Same landmark as `Screen`'s body.
         role="main"
@@ -298,27 +311,31 @@ const useStyles = createThemedStyles((t) => ({
     flex: 1,
     backgroundColor: t.colors.bg,
   },
+  safeMast: { backgroundColor: t.colors.mast },
+  scroll: { backgroundColor: t.colors.bg },
+  contentMast: { paddingTop: 0 },
+  mast: { marginBottom: 12, marginHorizontal: -PAGE_PADDING },
   main: {
     flex: 1,
   },
   content: {
     // Identical to Screen's content container so the top of the list matches.
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xxl,
-    paddingBottom: spacing.xxxl,
+    paddingBottom: 26,
+    paddingHorizontal: PAGE_PADDING,
+    paddingTop: 18,
   },
   footer: {
-    paddingHorizontal: spacing.xl,
-    paddingBottom: spacing.xl,
-    paddingTop: spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: t.colors.line2,
-    backgroundColor: t.colors.bg,
+    paddingHorizontal: PAGE_PADDING,
+    paddingBottom: spacing.lg,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: t.colors.line,
+    backgroundColor: t.colors.mast,
   },
   toastFooter: {
     backgroundColor: "transparent",
     paddingBottom: spacing.md,
-    paddingHorizontal: 16,
+    paddingHorizontal: PAGE_PADDING,
     paddingTop: 0,
   },
   cardRow: {
@@ -329,13 +346,13 @@ const useStyles = createThemedStyles((t) => ({
     overflow: "hidden",
   },
   cardRowFirst: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: t.radii.card,
+    borderTopRightRadius: t.radii.card,
     borderTopWidth: 1,
   },
   cardRowLast: {
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    borderBottomLeftRadius: t.radii.card,
+    borderBottomRightRadius: t.radii.card,
     borderBottomWidth: 1,
   },
   footerRow: {

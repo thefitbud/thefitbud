@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Text } from "../components/Text";
+import { StyleSheet, View } from "react-native";
+import { Glyph, type GlyphName } from "../components/Glyph";
+import { TabBar } from "../components/TabBar";
 import type {
   CoachAsk,
   OnboardingStatus,
@@ -86,11 +87,11 @@ type Overlay =
   | { kind: "notifications" }
   | { kind: "profile" };
 
-const TABS: Array<{ id: TrainerTab; label: string }> = [
-  { id: "attention", label: "Attention" },
-  { id: "clients", label: "Clients" },
-  { id: "checkins", label: "Check-ins" },
-  { id: "more", label: "More" },
+const TABS: Array<{ id: TrainerTab; label: string; icon: GlyphName }> = [
+  { id: "attention", label: "Attention", icon: "home" },
+  { id: "clients", label: "Clients", icon: "people" },
+  { id: "checkins", label: "Check-ins", icon: "calendar" },
+  { id: "more", label: "More", icon: "more" },
 ];
 
 // Shown on the client page only when no name could be loaded; never a real name.
@@ -637,33 +638,16 @@ function TrainerShellBody() {
       </View>
 
       {attentionFullScreen && tab === "attention" ? null : (
-      <View accessibilityRole="tablist" style={styles.tabBar}>
-        {TABS.map((item) => {
-          const selected = item.id === tab;
-          return (
-            <Pressable
-              key={item.id}
-              testID={`tab-${item.id}`}
-              accessibilityRole="tab"
-              accessibilityLabel={item.label}
-              accessibilityState={{ selected }}
-              aria-selected={selected}
-              onPress={() => setTab(item.id)}
-              style={styles.tab}
-            >
-              <Text
-                style={[
-                  styles.tabLabel,
-                  selected ? styles.tabLabelSelected : null,
-                ]}
-              >
-                {item.label}
-              </Text>
-              {selected ? <View style={styles.tabIndicator} /> : null}
-            </Pressable>
-          );
-        })}
-      </View>
+      <TabBar
+        items={TABS.map(({ id, label, icon }) => ({
+          key: id,
+          label,
+          icon: (color) => <Glyph name={icon} color={color} />,
+          testID: `tab-${id}`,
+        }))}
+        activeKey={tab}
+        onSelect={setTab}
+      />
       )}
       </View>
       {overlays.map((item, index) => {
@@ -719,42 +703,12 @@ const useStyles = createThemedStyles((t) => ({
   },
   bannerTitle: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   bannerBody: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  tabBar: {
-    flexDirection: "row",
-    borderTopWidth: 1,
-    borderTopColor: t.colors.line,
-    backgroundColor: t.colors.card,
-    paddingBottom: spacing.sm,
-    paddingTop: spacing.sm,
-  },
-  tab: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48,
-    gap: spacing.xs,
-  },
-  tabLabel: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    fontWeight: "500",
-  },
-  tabLabelSelected: {
-    color: t.colors.brand,
-    fontWeight: "600",
-  },
-  tabIndicator: {
-    width: 16,
-    height: 3,
-    borderRadius: 999,
-    backgroundColor: t.colors.brand,
+    fontSize: 13,
+    lineHeight: 18,
   },
 }));

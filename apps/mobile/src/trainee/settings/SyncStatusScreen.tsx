@@ -16,7 +16,7 @@ import {
   GitCompareArrows,
   RefreshCw,
 } from "lucide-react-native";
-import type { ColorToken } from "@fitbud/tokens";
+import type { ColorToken } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
 import { Text } from "../../components/Text";

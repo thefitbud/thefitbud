@@ -31,7 +31,7 @@ function colorsFor(theme: Theme, variant: PillVariant, disabled: boolean) {
   if (disabled) return { bg: c.fill2, fg: c.ink4 };
   if (variant === "brand") return { bg: c.brand, fg: c.onBrand };
   if (variant === "tint") return { bg: c.brandTint, fg: c.brandInk };
-  return { bg: c.fill, fg: c.ink };
+  return { bg: c.brandTint, fg: c.brandInk };
 }
 
 export function Pill({
@@ -112,12 +112,12 @@ const useStyles = createThemedStyles((t) => ({
     height: 38,
   },
   label: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
-    letterSpacing: -0.1,
+    letterSpacing: 0,
   },
   labelAction: {
-    fontSize: 14.5,
+    fontSize: 13,
   },
   pressed: {
     opacity: 0.85,

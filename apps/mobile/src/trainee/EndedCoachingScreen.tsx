@@ -321,6 +321,7 @@ function EndedBody({
       <SafeAreaView style={styles.safe} testID="ended-coaching-embedded">
         <View style={styles.embeddedHead}>
           <TodayHeader
+            title="Today"
             eyebrow={dayEyebrow(localDateInTimezone(zone), "today")}
             unreadNotifications={unreadNotifications}
             onOpenSync={onOpenSync ?? (() => {})}
@@ -406,48 +407,44 @@ function RestartSheet({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  safe: { flex: 1, backgroundColor: t.colors.bg, paddingTop: androidTopInset },
-  embeddedHead: {
-    paddingBottom: 4,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-  },
+  safe: { flex: 1, backgroundColor: t.colors.mast, paddingTop: androidTopInset },
+  embeddedHead: { backgroundColor: t.colors.mast },
   scroll: { flex: 1, backgroundColor: t.colors.bg },
-  content: { gap: 16, paddingBottom: 32, paddingHorizontal: 20, paddingTop: 8 },
+  content: { gap: 16, paddingBottom: 32, paddingHorizontal: 15, paddingTop: 8 },
   head: { gap: 2, marginBottom: 4 },
-  date: { fontSize: 16 },
+  date: { fontSize: 14 },
   flex: { flex: 1 },
   banner: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
-    borderRadius: 18,
+    borderRadius: t.radii.card,
     flexDirection: "row",
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  bannerText: { flex: 1, fontSize: 16, lineHeight: 22 },
-  note: { fontSize: 15, lineHeight: 21, paddingHorizontal: 4 },
+  bannerText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  note: { fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
-    borderRadius: 24,
+    borderRadius: t.radii.card,
     borderWidth: t.scheme === "dark" ? 1 : 0.5,
-    padding: 20,
+    padding: 16,
   },
   center: { alignItems: "center" },
   tileLg: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 24,
+    borderRadius: t.radii.card,
     height: 76,
     justifyContent: "center",
     marginBottom: 16,
     marginTop: 8,
     width: 76,
   },
-  cardTitle: { fontSize: 22, marginBottom: 6, textAlign: "center" },
-  cardBody: { fontSize: 16, lineHeight: 22, textAlign: "center" },
+  cardTitle: { fontSize: 20, marginBottom: 6, textAlign: "center" },
+  cardBody: { fontSize: 14, lineHeight: 20, textAlign: "center" },
   cardAction: { alignSelf: "stretch", marginTop: 20, paddingHorizontal: 16 },
   row: { alignItems: "center", flexDirection: "row", gap: 14 },
   tile: {
@@ -458,10 +455,10 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 56,
   },
-  rowTitle: { color: t.colors.ink, fontSize: 18, fontWeight: "700" },
-  rowBody: { fontSize: 16, lineHeight: 21 },
+  rowTitle: { color: t.colors.ink, fontSize: 17, fontWeight: "700" },
+  rowBody: { fontSize: 14, lineHeight: 20 },
   link: { justifyContent: "center", minHeight: 44 },
-  linkText: { color: t.colors.ink, fontSize: 16, fontWeight: "600" },
+  linkText: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
   sheetWrap: { flex: 1, justifyContent: "flex-end" },
   scrim: {
     backgroundColor: t.colors.scrim,
@@ -477,7 +474,7 @@ const useStyles = createThemedStyles((t) => ({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingBottom: 34,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     paddingTop: 10,
   },
   handle: {
@@ -496,11 +493,11 @@ const useStyles = createThemedStyles((t) => ({
     marginBottom: 12,
     width: 52,
   },
-  coachAvatarText: { color: t.colors.onCoach, fontSize: 18, fontWeight: "700" },
-  sheetTitle: { fontSize: 24, marginBottom: 8, textAlign: "center" },
+  coachAvatarText: { color: t.colors.onCoach, fontSize: 17, fontWeight: "700" },
+  sheetTitle: { fontSize: 20, marginBottom: 8, textAlign: "center" },
   sheetBody: {
-    fontSize: 16,
-    lineHeight: 23,
+    fontSize: 14,
+    lineHeight: 20,
     marginBottom: 20,
     textAlign: "center",
   },

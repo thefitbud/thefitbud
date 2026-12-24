@@ -369,7 +369,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   topnavLabel: {
     color: t.colors.coach,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   stack: {
@@ -380,15 +380,15 @@ const useStyles = createThemedStyles((t) => ({
   },
   eyebrow: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
   },
   h1: {
     color: t.colors.ink,
-    fontSize: 30,
+    fontSize: 27,
     fontWeight: "700",
     letterSpacing: -0.5,
-    lineHeight: 36,
+    lineHeight: 33,
     marginTop: 4,
   },
   dstats: {
@@ -429,8 +429,8 @@ const useStyles = createThemedStyles((t) => ({
   noteBody: {
     color: t.colors.ink2,
     flex: 1,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 14,
+    lineHeight: 20,
   },
   noteBold: {
     color: t.colors.ink,
@@ -468,7 +468,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   exnText: {
     color: t.colors.coach,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
   },
   excTx: {
@@ -524,8 +524,8 @@ const useStyles = createThemedStyles((t) => ({
   cnText: {
     color: t.colors.coach,
     flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   abar: {
     backgroundColor: t.colors.glass,
@@ -557,11 +557,11 @@ const useStyles = createThemedStyles((t) => ({
   },
   muted: {
     color: t.colors.ink3,
-    fontSize: 15,
+    fontSize: 13,
   },
   offline: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
     marginBottom: t.spacing.sm,
   },
 }));

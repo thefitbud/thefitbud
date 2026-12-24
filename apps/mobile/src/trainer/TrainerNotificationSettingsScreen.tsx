@@ -287,7 +287,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   muted: {
     color: t.colors.ink3,
-    fontSize: 15,
+    fontSize: 13,
   },
   statusCard: {
     backgroundColor: colors.paleLavender,
@@ -297,7 +297,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   statusTitle: {
     color: t.colors.ink,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "700",
   },
   back: {
@@ -306,7 +306,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   backText: {
     color: t.colors.brand,
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: "600",
   },
   offline: {
@@ -323,12 +323,12 @@ const useStyles = createThemedStyles((t) => ({
   offlineText: {
     color: semantic.attention.text,
     flex: 1,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 14,
+    lineHeight: 20,
   },
   section: {
     color: t.colors.ink,
-    fontSize: 17,
+    fontSize: 14,
     marginTop: spacing.sm,
   },
   group: {
@@ -345,7 +345,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     justifyContent: "space-between",
     minHeight: 64,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
     paddingVertical: spacing.md,
   },
   rowText: {
@@ -355,19 +355,19 @@ const useStyles = createThemedStyles((t) => ({
   },
   rowLabel: {
     color: t.colors.ink,
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: "600",
   },
   hint: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 19,
+    fontSize: 13,
+    lineHeight: 18,
   },
   quietRow: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
     minHeight: 56,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
   },
 }));

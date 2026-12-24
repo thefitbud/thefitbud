@@ -442,7 +442,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   noticeWarn: { backgroundColor: t.colors.warnTint },
   noticeNeutral: { backgroundColor: t.colors.fill },
-  noticeText: { flex: 1, fontSize: 15, lineHeight: 21 },
-  error: { color: t.colors.crit, fontSize: 14, lineHeight: 20 },
+  noticeText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  error: { color: t.colors.crit, fontSize: 13, lineHeight: 18 },
   footnote: { textAlign: "center" },
 }));

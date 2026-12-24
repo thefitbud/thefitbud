@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, View } from "react-native";
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { addDaysToLocalDate, formatCivilDate, labelFor } from "@fitbud/core";
 import { FitText as Text } from "./FitText.js";
-import { spacing, themes, touchTargetMin, type Theme } from "./theme.js";
-import { typeScale } from "./typography.js";
+import { themes, type Theme } from "./theme.js";
 
 export type DateNavigatorDay = {
   localDate: string;
@@ -19,6 +19,8 @@ type Props = {
   onToday: () => void;
   /** Hosts with their own way back to today (a past-day banner) pass false. */
   showTodayPill?: boolean;
+  /** Draws a day's mark instead of the state dot (the Workout tab's icons). */
+  renderMark?: (day: DateNavigatorDay, selected: boolean) => ReactNode;
   /**
    * The host's theme (`useTheme()`), so the strip follows a screen that opted
    * in to dark (D-W12-12). Light when omitted.
@@ -37,9 +39,9 @@ export function dotColor(
 ): string {
   switch (state) {
     case "done":
-      return colors.done;
+      return colors.tickDone;
     case "partial":
-      return colors.warn;
+      return colors.tickDone;
     case "due":
       // Planned today, nothing logged yet: neutral, never the partial colour
       // (D-W6-10).
@@ -47,7 +49,6 @@ export function dotColor(
     case "open":
       return colors.crit;
     case "future":
-      return colors.ink4;
     case "rest":
     case "unknown":
       return "transparent";
@@ -70,14 +71,50 @@ function stateLabel(state: DateNavigatorDay["state"]): string {
   }
 }
 
+/** "21 – 27 Dec 2026", or "28 Dec – 3 Jan 2027" across a month end. */
+export function weekRangeLabel(first: string, last: string): string {
+  const short = (localDate: string) => formatCivilDate(localDate).split(" ").slice(1);
+  const [fromDay, fromMonth] = short(first);
+  const [toDay, toMonth] = short(last);
+  const from = fromMonth === toMonth ? fromDay : `${fromDay} ${fromMonth}`;
+  return `${from} – ${toDay} ${toMonth} ${last.slice(0, 4)}`;
+}
+
 /**
- * The week strip (v3, TR-06a/c/d, TR-07a/k, W-01a/e; Z12-40). One letter for
- * the weekday, the day number in a 44 pt circle and a state dot. Today is
- * the coral ring; another selected day is an ink ring. Changing day is a tap
- * here, or a swipe on the host's body; the chevrons move a week.
- *
- * No hooks, so it renders as a plain function (see its unit test) and stays
- * cheap on every day change: styles are built once per theme.
+ * The mark under a day. Shape carries the state as well as colour: a filled
+ * dot is done, a ring is partial or still to do, a bar is missed. A day the
+ * server has not described draws nothing.
+ */
+function DayMark({
+  state,
+  colors,
+  selected,
+}: {
+  state: DateNavigatorDay["state"];
+  colors: Theme["colors"];
+  selected: boolean;
+}) {
+  const own = dotColor(state, colors);
+  const color = selected && own !== "transparent" ? colors.dayMark : own;
+  const shape: ViewStyle =
+    state === "partial" || state === "due"
+      ? { borderColor: color, borderRadius: 4, borderWidth: 1.5, height: 7, width: 7 }
+      : state === "open"
+        ? { backgroundColor: color, borderRadius: 2, height: 3, width: 9 }
+        : { backgroundColor: color, borderRadius: 3, height: 6, width: 6 };
+  return (
+    <View style={markSlot}>
+      <View style={shape} />
+    </View>
+  );
+}
+
+const markSlot: ViewStyle = { alignItems: "center", height: 16, justifyContent: "center" };
+
+/**
+ * The week strip in the header block: the week's dates with previous and next
+ * controls, seven day cells, and "Today" when the day shown is another one.
+ * Each cell's spoken name is its full date and state.
  */
 export function DateNavigator({
   days,
@@ -86,35 +123,53 @@ export function DateNavigator({
   onSelect,
   onToday,
   showTodayPill: allowTodayPill = true,
+  renderMark,
   theme = themes.light,
 }: Props) {
   const showTodayPill = allowTodayPill && selectedDate !== todayDate;
   const styles = stylesFor(theme);
+  const first = days[0]?.localDate;
+  const last = days[days.length - 1]?.localDate;
 
   return (
     <View style={styles.wrap}>
-      {showTodayPill ? (
-        <View style={styles.header}>
+      <View style={styles.header}>
+        <View style={styles.weekNav}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Previous week"
+            hitSlop={{ top: 6, bottom: 6, left: 8, right: 4 }}
+            onPress={() => onSelect(addDaysToLocalDate(selectedDate, -7))}
+            style={styles.chevron}
+          >
+            <Text style={styles.chevronGlyph} accessibilityElementsHidden importantForAccessibility="no">{"‹"}</Text>
+          </Pressable>
+          <Text style={styles.range}>
+            {first && last ? weekRangeLabel(first, last) : ""}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Next week"
+            hitSlop={{ top: 6, bottom: 6, left: 4, right: 8 }}
+            onPress={() => onSelect(addDaysToLocalDate(selectedDate, 7))}
+            style={styles.chevron}
+          >
+            <Text style={styles.chevronGlyph} accessibilityElementsHidden importantForAccessibility="no">{"›"}</Text>
+          </Pressable>
+        </View>
+        {showTodayPill ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Go to today"
+            hitSlop={{ top: 6, bottom: 6, left: 8, right: 8 }}
             onPress={onToday}
-            style={styles.todayPill}
+            style={styles.todayLink}
           >
-            <Text style={styles.todayPillText}>Today</Text>
+            <Text style={styles.todayLinkText}>Today</Text>
           </Pressable>
-        </View>
-      ) : null}
+        ) : null}
+      </View>
       <View style={styles.stripRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Previous week"
-          hitSlop={{ top: 0, bottom: 0, left: 2, right: 2 }}
-          onPress={() => onSelect(addDaysToLocalDate(selectedDate, -7))}
-          style={styles.chevron}
-        >
-          <Text style={styles.chevronGlyph} accessibilityElementsHidden importantForAccessibility="no">{"‹"}</Text>
-        </Pressable>
         {days.map((day) => {
           const selected = day.localDate === selectedDate;
           const isToday = day.localDate === todayDate;
@@ -123,46 +178,36 @@ export function DateNavigator({
               key={day.localDate}
               accessibilityRole="button"
               accessibilityState={{ selected }}
+              aria-current={selected ? "date" : undefined}
               accessibilityLabel={`${formatCivilDate(day.localDate)}, ${stateLabel(day.state)}`}
               onPress={() => onSelect(day.localDate)}
-              style={styles.day}
+              style={[styles.day, selected ? styles.daySelected : null]}
             >
               <Text
-                style={[styles.weekday, selected ? styles.weekdaySelected : null]}
+                style={[styles.weekday, selected ? styles.onSelected : null]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.2}
               >
-                {String(day.weekdayLabel).charAt(0)}
+                {day.weekdayLabel}
               </Text>
-              <View
+              <Text
                 style={[
-                  styles.circle,
-                  // Today keeps its coral ring when selected (TR-06a).
-                  isToday
-                    ? styles.circleToday
-                    : selected
-                      ? styles.circleSelected
-                      : null,
+                  styles.dayNum,
+                  isToday ? styles.dayNumToday : null,
+                  selected ? styles.onSelected : null,
                 ]}
+                maxFontSizeMultiplier={1.3}
               >
-                <Text style={styles.dayNum}>{String(day.dayLabel)}</Text>
-              </View>
-              <View
-                style={[
-                  styles.dot,
-                  { backgroundColor: dotColor(day.state, theme.colors) },
-                ]}
-              />
+                {day.dayLabel}
+              </Text>
+              {renderMark ? (
+                <View style={markSlot}>{renderMark(day, selected)}</View>
+              ) : (
+                <DayMark state={day.state} colors={theme.colors} selected={selected} />
+              )}
             </Pressable>
           );
         })}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Next week"
-          hitSlop={{ top: 0, bottom: 0, left: 2, right: 2 }}
-          onPress={() => onSelect(addDaysToLocalDate(selectedDate, 7))}
-          style={styles.chevron}
-        >
-          <Text style={styles.chevronGlyph} accessibilityElementsHidden importantForAccessibility="no">{"›"}</Text>
-        </Pressable>
       </View>
     </View>
   );
@@ -179,94 +224,84 @@ function stylesFor(theme: Theme) {
   return styles;
 }
 
-function buildStyles({ colors }: Theme) {
+function buildStyles({ colors, radii }: Theme) {
   return StyleSheet.create({
     wrap: {
-      marginBottom: spacing.sm,
-    },
-    // Full bleed: the host's 24 pt gutters would leave day cells under 44 pt
-    // at 393 wide, so the row takes them back (day cells >= 44 pt, chevrons
-    // 44 pt effective).
-    stripRow: {
-      alignItems: "center",
-      flexDirection: "row",
-      marginHorizontal: -spacing.xl,
+      marginTop: 4,
     },
     header: {
+      alignItems: "center",
       flexDirection: "row",
-      justifyContent: "flex-end",
-      marginBottom: spacing.xs,
+      justifyContent: "space-between",
+      minHeight: 32,
     },
-    todayPill: {
-      backgroundColor: colors.brandTint,
-      borderRadius: 999,
-      justifyContent: "center",
-      minHeight: touchTargetMin,
-      paddingHorizontal: spacing.md,
+    weekNav: {
+      alignItems: "center",
+      flexDirection: "row",
+      marginLeft: -8,
     },
-    todayPillText: {
-      color: colors.brandInk,
-      fontSize: typeScale.caption,
-      fontWeight: "600",
-    },
-    // 40 wide plus 2 pt of hit slop each side is 44 effective; the strip runs
-    // edge to edge (see `stripRow`) so seven day cells still get 44 or more.
     chevron: {
       alignItems: "center",
+      height: 32,
       justifyContent: "center",
-      minHeight: touchTargetMin,
-      width: 40,
+      width: 32,
     },
     chevronGlyph: {
-      color: colors.ink4,
-      fontSize: 24,
-      lineHeight: 28,
+      color: colors.brandInk,
+      fontSize: 21,
+      lineHeight: 24,
     },
-    day: {
-      alignItems: "center",
-      flex: 1,
-      justifyContent: "center",
-      minHeight: 76,
-      minWidth: 44,
-      paddingVertical: spacing.xs,
-    },
-    weekday: {
-      color: colors.ink3,
+    range: {
+      color: colors.brandInk,
       fontSize: 13,
       fontWeight: "600",
       lineHeight: 18,
     },
-    weekdaySelected: {
-      color: colors.ink,
-      fontWeight: "700",
-    },
-    circle: {
-      alignItems: "center",
-      borderColor: "transparent",
-      borderRadius: 22,
-      borderWidth: 2,
-      height: 44,
+    todayLink: {
+      height: 32,
       justifyContent: "center",
-      marginTop: 4,
-      width: 44,
     },
-    circleToday: {
-      borderColor: colors.coralStrong,
+    todayLinkText: {
+      color: colors.brandInk,
+      fontSize: 13,
+      fontWeight: "600",
+      lineHeight: 18,
     },
-    circleSelected: {
-      borderColor: colors.ink,
-      borderWidth: 1.5,
+    // Runs 6 pt past the header block's gutter each side so seven cells keep
+    // a 44 pt target on a 360 pt screen.
+    stripRow: {
+      flexDirection: "row",
+      gap: 3,
+      marginHorizontal: -8,
+      marginTop: 2,
+    },
+    day: {
+      alignItems: "center",
+      borderRadius: radii.day,
+      flex: 1,
+      minHeight: 64,
+      paddingVertical: 6,
+    },
+    daySelected: {
+      backgroundColor: colors.day,
+    },
+    weekday: {
+      color: colors.ink3,
+      fontSize: 12,
+      fontWeight: "500",
+      lineHeight: 16,
     },
     dayNum: {
       color: colors.ink,
-      fontSize: 18,
-      fontWeight: "600",
+      fontSize: 16,
+      fontWeight: "700",
+      lineHeight: 22,
     },
-    dot: {
-      borderRadius: 3,
-      height: 6,
-      marginTop: 4,
-      width: 6,
+    dayNumToday: {
+      color: colors.brandInk,
+    },
+    onSelected: {
+      color: colors.onDay,
     },
   });
 }

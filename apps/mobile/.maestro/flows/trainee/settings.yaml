@@ -52,7 +52,7 @@ tags:
 # Reminders (notifications).
 - tapOn: "Reminders"
 - extendedWaitUntil:
-    visible: "REMIND ME ABOUT"
+    visible: "(?i)remind me about"
     timeout: 20000
 - assertVisible: "Quiet hours"
 - takeScreenshot: trainee-settings__reminders
@@ -65,7 +65,7 @@ tags:
 # Privacy, under Account.
 - tapOn: "Account"
 - extendedWaitUntil:
-    visible: "SIGN-IN"
+    visible: "(?i)sign-in"
     timeout: 20000
 # Android: the row's hint, not "Privacy": More's footer link (under this page on
 # Android) also has the text "Privacy" and opens the policy document instead.
@@ -94,7 +94,7 @@ tags:
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Back"
 - extendedWaitUntil:
-    visible: "SIGN-IN"
+    visible: "(?i)sign-in"
     timeout: 10000
 - tapOn: "Back"
 - extendedWaitUntil:

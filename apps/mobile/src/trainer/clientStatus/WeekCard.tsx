@@ -69,7 +69,7 @@ const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
     borderColor: "#E7E9F2",
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     marginTop: 8,
     overflow: "hidden",
@@ -105,7 +105,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 14,
     paddingVertical: 12,
   },
-  stat: { color: t.colors.ink3, fontSize: 14 },
+  stat: { color: t.colors.ink3, fontSize: 13 },
   statValue: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,

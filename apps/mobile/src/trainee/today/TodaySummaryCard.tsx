@@ -1,10 +1,14 @@
+import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { Check, Dumbbell, Footprints, Utensils } from "lucide-react-native";
 import { formatNumber } from "@fitbud/core";
 import type { RingDatum } from "@fitbud/ui-mobile";
-import { spacing } from "@fitbud/ui-mobile";
+import { Card } from "../../components/Card";
+import { Glyph, type GlyphName } from "../../components/Glyph";
+import { LinkButton } from "../../components/LinkButton";
+import { SectionTitle } from "../../components/Mast";
 import { Text } from "../../components/Text";
+import { Ticks, Track } from "../../components/Ticks";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 
 /**
@@ -40,8 +44,8 @@ export type TodaySummaryProps = {
   workoutUnknown?: boolean;
 };
 
-const RING_SIZE = 108;
-const RING_STROKE = 10;
+const RING_SIZE = 112;
+const RING_STROKE = 8.5;
 
 function find(data: readonly RingDatum[], key: RingDatum["key"]) {
   return data.find((row) => row.key === key);
@@ -52,10 +56,10 @@ function fillFraction(logged: number, assigned: number): number {
   return Math.min(logged / assigned, 1);
 }
 
-/** Fits the number inside the ring: 32 for up to 3 characters, smaller after. */
+/** Fits the number inside the ring: 27 for up to 3 characters, smaller after. */
 function ringValueSize(text: string): number {
-  if (text.length <= 3) return 32;
-  if (text.length <= 5) return 26;
+  if (text.length <= 3) return 27;
+  if (text.length <= 5) return 25;
   return 20;
 }
 
@@ -78,6 +82,14 @@ export function kcalLeftText(
     goal: `Goal ${formatNumber(assigned)}`,
   };
 }
+
+/** How the ring number is fitted. Native only: Expo web ignores it, so a test reads it from here. */
+export const RING_NUMBER_FIT = {
+  numberOfLines: 1,
+  adjustsFontSizeToFit: true,
+  minimumFontScale: 0.5,
+  maxFontSizeMultiplier: 1.2,
+} as const;
 
 function KcalRing({ datum }: { datum: RingDatum | undefined }) {
   const theme = useTheme();
@@ -113,7 +125,7 @@ function KcalRing({ datum }: { datum: RingDatum | undefined }) {
             cx={RING_SIZE / 2}
             cy={RING_SIZE / 2}
             r={radius}
-            stroke={theme.colors.brand}
+            stroke={theme.colors.track}
             strokeWidth={RING_STROKE}
             fill="none"
             strokeDasharray={`${dash} ${circumference}`}
@@ -131,9 +143,8 @@ function KcalRing({ datum }: { datum: RingDatum | undefined }) {
             maxWidth: RING_SIZE - 2 * RING_STROKE - 8,
             textAlign: "center",
           }}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          maxFontSizeMultiplier={1.2}
+          {...RING_NUMBER_FIT}
+          testID="kcal-ring-number"
         >
           {prefix}
           {formatNumber(logged)}
@@ -146,20 +157,11 @@ function KcalRing({ datum }: { datum: RingDatum | undefined }) {
   );
 }
 
-function MacroBar({
-  datum,
-  label,
-  color,
-}: {
-  datum: RingDatum | undefined;
-  label: string;
-  color: string;
-}) {
+function MacroBar({ datum, label }: { datum: RingDatum | undefined; label: string }) {
   const styles = useStyles();
   const logged = Math.round(datum?.logged ?? 0);
   const assigned = Math.round(datum?.assigned ?? 0);
   const prefix = datum?.unknown ? "≥ " : "";
-  const fraction = fillFraction(logged, assigned);
   const value =
     assigned > 0
       ? `${prefix}${formatNumber(logged)} / ${formatNumber(assigned)} g`
@@ -168,108 +170,123 @@ function MacroBar({
     <View
       style={styles.macro}
       accessible
+      testID={`macro-${label.toLowerCase()}`}
       accessibilityLabel={`${label} ${prefix}${formatNumber(logged)}${assigned > 0 ? ` of ${formatNumber(assigned)}` : ""} g`}
     >
       <View style={styles.macroHead}>
-        <Text variant="subhead" tone="ink2">
+        <Text variant="caption" tone="ink" style={styles.macroName}>
           {label}
         </Text>
-        <Text variant="subhead" style={styles.macroValue} numberOfLines={1}>
+        <Text variant="caption" tone="ink" style={styles.macroValue} numberOfLines={1}>
           {value}
         </Text>
       </View>
-      <View style={styles.track}>
-        {fraction > 0 ? (
-          <View
-            style={[
-              styles.fill,
-              { backgroundColor: color, width: `${fraction * 100}%` },
-            ]}
-          />
-        ) : null}
-      </View>
+      <Track fraction={fillFraction(logged, assigned)} />
     </View>
   );
 }
 
-type ChipVariant = "default" | "done" | "rest";
+/**
+ * The Nutrition card on Today and Diet: calories eaten in the ring, the three
+ * macros, and what is left of the goal underneath.
+ */
+export function NutritionPanel({
+  rings,
+  right,
+  testID,
+}: {
+  rings: readonly RingDatum[];
+  /** Link beside the heading. */
+  right?: ReactNode;
+  testID?: string;
+}) {
+  const styles = useStyles();
+  const kcal = find(rings, "kcal");
+  const left = kcalLeftText(
+    Math.round(kcal?.logged ?? 0),
+    Math.round(kcal?.assigned ?? 0),
+    kcal?.unknown === true,
+  );
+  return (
+    <Card testID={testID} style={styles.nutrition}>
+      <SectionTitle title="Nutrition" right={right} first style={styles.nutritionHead} />
+      <View style={styles.top}>
+        <KcalRing datum={kcal} />
+        <View style={styles.macros}>
+          <MacroBar datum={find(rings, "protein")} label="Protein" />
+          <MacroBar datum={find(rings, "carbs")} label="Carbs" />
+          <MacroBar datum={find(rings, "fat")} label="Fat" />
+        </View>
+      </View>
+      {left ? (
+        <Text
+          variant="caption"
+          style={styles.left}
+          accessibilityLabel={`${left.value} ${left.unit}, ${left.goal}`}
+        >
+          {`${left.value} ${left.unit} · ${left.goal} kcal`}
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
 
-function Chip({
+function Tile({
   icon,
   label,
   value,
   accessibilityLabel,
-  variant = "default",
-  fraction = null,
+  done = false,
+  divider = false,
+  children,
   onPress,
 }: {
-  icon: React.ReactNode;
+  icon: GlyphName;
   label: string;
   value: string;
   accessibilityLabel: string;
-  variant?: ChipVariant;
-  /** 0 to 1: the thin bar under the value (TR-06a); null draws none. */
-  fraction?: number | null;
+  done?: boolean;
+  divider?: boolean;
+  children?: ReactNode;
   onPress?: () => void;
 }) {
   const theme = useTheme();
   const styles = useStyles();
-  const variantStyle =
-    variant === "done"
-      ? styles.chipDone
-      : variant === "rest"
-        ? styles.chipRest
-        : null;
   const body = (
     <>
-      <View style={styles.chipHead}>
-        {variant === "done" ? (
-          <Check size={16} color={theme.colors.done} strokeWidth={2.25} />
-        ) : (
-          icon
-        )}
-        <Text variant="caption" tone="ink2" numberOfLines={1}>
+      <View style={styles.tileHead}>
+        <Glyph
+          name={done ? "check" : icon}
+          size={15}
+          color={done ? theme.colors.done : theme.colors.brandInk}
+        />
+        <Text variant="caption" numberOfLines={1}>
           {label}
         </Text>
       </View>
-      <Text variant="bodyStrong" style={styles.chipValue} numberOfLines={1}>
+      <Text variant="numberMd" numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      {fraction != null ? (
-        <View style={styles.chipTrack}>
-          {fraction > 0 ? (
-            <View
-              style={[styles.chipFill, { width: `${fraction * 100}%` }]}
-            />
-          ) : null}
-        </View>
-      ) : null}
+      {children}
     </>
   );
-  if (onPress) {
+  const tileStyle = [styles.tile, divider ? styles.tileDivider : null];
+  if (!onPress) {
     return (
-      <Pressable
-        style={({ pressed }) => [
-          styles.chip,
-          variantStyle,
-          pressed && styles.chipPressed,
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        onPress={onPress}
-      >
+      <View style={tileStyle} accessible accessibilityLabel={accessibilityLabel}>
         {body}
-      </Pressable>
+      </View>
     );
   }
   return (
-    <View
-      style={[styles.chip, variantStyle]}
-      accessible
+    <Pressable
+      style={({ pressed }) => [tileStyle, pressed ? styles.pressed : null]}
+      accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
     >
       {body}
-    </View>
+    </Pressable>
   );
 }
 
@@ -295,188 +312,125 @@ export function stepsChipText(steps: StepsChipState): {
 }
 
 export function TodaySummaryCard(props: TodaySummaryProps) {
-  const theme = useTheme();
   const styles = useStyles();
-  const kcal = find(props.rings, "kcal");
   const stepsText = stepsChipText(props.steps);
-  const icon = { size: 16, color: theme.colors.ink2, strokeWidth: 1.75 };
   const workoutUnknown = props.workoutUnknown === true;
   const workoutRest = props.workoutTotal === 0 && !workoutUnknown;
   const workoutDone = !workoutRest && !workoutUnknown && props.workoutDone >= props.workoutTotal;
   const mealsDone = props.mealsTotal > 0 && props.mealsDone >= props.mealsTotal;
   const stepsDone =
     props.steps.status === "synced" && props.steps.steps >= props.steps.target;
-  const left = kcalLeftText(
-    Math.round(kcal?.logged ?? 0),
-    Math.round(kcal?.assigned ?? 0),
-    kcal?.unknown === true,
-  );
   return (
-    <View style={styles.card} testID="today-summary">
-      <View style={styles.top}>
-        <KcalRing datum={kcal} />
-        <View style={styles.macros}>
-          {left ? (
-            <View style={styles.leftRow}>
-              <Text
-                variant="numberMd"
-                numberOfLines={1}
-                style={styles.leftLine}
-                accessibilityLabel={`${left.value} ${left.unit}, ${left.goal}`}
-              >
-                {left.value}
-                <Text variant="subhead" tone="ink2">{` ${left.unit}`}</Text>
-              </Text>
-              <Text variant="caption" tone="ink3" numberOfLines={1}>
-                {left.goal}
-              </Text>
-            </View>
-          ) : null}
-          <MacroBar
-            datum={find(props.rings, "protein")}
-            label="Protein"
-            color={theme.colors.protein}
-          />
-          <MacroBar
-            datum={find(props.rings, "carbs")}
-            label="Carbs"
-            color={theme.colors.carbs}
-          />
-          <MacroBar
-            datum={find(props.rings, "fat")}
-            label="Fat"
-            color={theme.colors.fat}
-          />
-        </View>
-      </View>
-      <View style={styles.chips}>
-        <Chip
-          icon={
-            <Dumbbell
-              {...icon}
-              color={workoutRest ? theme.colors.ink3 : theme.colors.ink2}
+    <View style={styles.stack} testID="today-summary">
+      <NutritionPanel
+        rings={props.rings}
+        right={
+          props.onOpenMeals ? (
+            <LinkButton
+              label="Details"
+              arrow
+              accessibilityLabel="Nutrition details"
+              onPress={props.onOpenMeals}
             />
-          }
+          ) : null
+        }
+      />
+      <Card flush style={styles.tiles}>
+        <Tile
+          icon={workoutRest ? "rest" : "lift"}
           label="Workout"
           value={
             workoutUnknown
               ? "—"
               : workoutRest
-              ? "Rest day"
-              : `${props.workoutDone} of ${props.workoutTotal}`
+                ? "Rest day"
+                : `${props.workoutDone} of ${props.workoutTotal}`
           }
           accessibilityLabel={
             workoutUnknown
               ? "Workout unavailable"
               : workoutRest
-              ? "Workout: rest day"
-              : `Workout ${props.workoutDone} of ${props.workoutTotal}${workoutDone ? ", done" : ""}`
+                ? "Workout: rest day"
+                : `Workout ${props.workoutDone} of ${props.workoutTotal}${workoutDone ? ", done" : ""}`
           }
-          variant={workoutRest ? "rest" : workoutDone ? "done" : "default"}
-          fraction={
-            workoutUnknown || workoutRest
-              ? null
-              : fillFraction(props.workoutDone, props.workoutTotal)
-          }
+          done={workoutDone}
           onPress={workoutUnknown ? undefined : props.onOpenWorkout}
-        />
-        <Chip
-          icon={<Utensils {...icon} />}
+        >
+          {workoutUnknown || workoutRest ? null : (
+            <Ticks
+              thin
+              done={props.workoutDone}
+              total={props.workoutTotal}
+              tone={workoutDone ? "good" : "brand"}
+              style={styles.tileTicks}
+            />
+          )}
+        </Tile>
+        <Tile
+          divider
+          icon="meal"
           label="Meals"
           value={`${props.mealsDone} of ${props.mealsTotal}`}
           accessibilityLabel={`Meals ${props.mealsDone} of ${props.mealsTotal}${mealsDone ? ", done" : ""}`}
-          variant={mealsDone ? "done" : "default"}
-          fraction={fillFraction(props.mealsDone, props.mealsTotal)}
+          done={mealsDone}
           onPress={props.onOpenMeals}
-        />
-        <Chip
-          icon={<Footprints {...icon} />}
+        >
+          <Ticks
+            thin
+            done={props.mealsDone}
+            total={props.mealsTotal}
+            tone={mealsDone ? "good" : "brand"}
+            style={styles.tileTicks}
+          />
+        </Tile>
+        <Tile
+          divider
+          icon="run"
           label="Steps"
           value={stepsText.value}
-          accessibilityLabel={
-            stepsDone ? `${stepsText.a11y}, done` : stepsText.a11y
-          }
-          variant={stepsDone ? "done" : "default"}
-          fraction={
-            props.steps.status === "synced"
-              ? fillFraction(props.steps.steps, props.steps.target)
-              : null
-          }
+          accessibilityLabel={stepsDone ? `${stepsText.a11y}, done` : stepsText.a11y}
+          done={stepsDone}
           onPress={props.onOpenSteps}
-        />
-      </View>
+        >
+          {props.steps.status === "synced" ? (
+            <Track
+              fraction={fillFraction(props.steps.steps, props.steps.target)}
+              style={styles.tileTicks}
+            />
+          ) : null}
+        </Tile>
+      </Card>
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  card: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    gap: spacing.md,
-    padding: spacing.md,
-  },
-  top: { alignItems: "center", flexDirection: "row", gap: spacing.lg },
+  stack: { gap: 12 },
+  nutrition: { paddingVertical: 13 },
+  nutritionHead: { marginBottom: 7 },
+  top: { alignItems: "center", flexDirection: "row", gap: 16 },
   ringWrap: { height: RING_SIZE, width: RING_SIZE },
   ringCenter: {
     alignItems: "center",
     bottom: 0,
     justifyContent: "center",
     left: 0,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     position: "absolute",
     right: 0,
     top: 0,
   },
   ringSub: { textAlign: "center" },
-  macros: { flex: 1, gap: spacing.sm },
-  leftRow: {
-    alignItems: "baseline",
-    borderBottomColor: t.colors.line,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingBottom: spacing.xs,
-  },
-  leftLine: { flexShrink: 1 },
-  macro: { gap: 4, minHeight: 32 },
-  macroHead: { flexDirection: "row", justifyContent: "space-between" },
+  macros: { flex: 1, gap: 11 },
+  macro: { gap: 5 },
+  macroHead: { flexDirection: "row", gap: 8, justifyContent: "space-between" },
+  macroName: { fontWeight: "700" },
   macroValue: { fontVariant: ["tabular-nums" as const] },
-  track: {
-    backgroundColor: t.colors.fill2,
-    borderRadius: 3,
-    height: 6,
-    overflow: "hidden",
-  },
-  fill: { borderRadius: 3, height: 6 },
-  chips: { flexDirection: "row", gap: spacing.sm },
-  chip: {
-    backgroundColor: t.colors.fill,
-    borderRadius: t.radii.button,
-    flex: 1,
-    gap: 2,
-    minHeight: 64,
-    justifyContent: "center",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  chipPressed: { opacity: 0.6 },
-  chipDone: { backgroundColor: t.colors.doneTint },
-  chipRest: { backgroundColor: t.colors.fill },
-  chipHead: { alignItems: "center", flexDirection: "row", gap: 6 },
-  chipValue: { fontVariant: ["tabular-nums" as const] },
-  chipTrack: {
-    backgroundColor: t.colors.fill2,
-    borderRadius: 2,
-    height: 4,
-    marginTop: 2,
-    overflow: "hidden",
-  },
-  chipFill: {
-    backgroundColor: t.colors.brand,
-    borderRadius: 2,
-    height: 4,
-  },
+  left: { marginTop: 10, textAlign: "center" },
+  tiles: { flexDirection: "row", paddingHorizontal: 4, paddingVertical: 10 },
+  tile: { flex: 1, gap: 5, minHeight: 56, minWidth: 0, paddingHorizontal: 10 },
+  tileDivider: { borderLeftColor: t.colors.line, borderLeftWidth: 1 },
+  tileHead: { alignItems: "center", flexDirection: "row", gap: 4 },
+  tileTicks: { marginTop: 2 },
+  pressed: { opacity: 0.6 },
 }));

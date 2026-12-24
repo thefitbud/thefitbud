@@ -1,0 +1,109 @@
+import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { Glyph, type GlyphName } from "./Glyph";
+import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
+
+export type IconTileTone = "brand" | "good" | "solid" | "neutral" | "danger";
+
+/** The 38 pt rounded icon tile that leads a row or a card. Decorative. */
+export function IconTile({
+  icon,
+  tone = "brand",
+  style,
+}: {
+  icon: GlyphName;
+  tone?: IconTileTone;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const [bg, fg] = {
+    brand: [colors.brandTint, colors.brandInk],
+    good: [colors.doneTint, colors.done],
+    solid: [colors.brand, colors.onBrand],
+    neutral: [colors.fill, colors.ink2],
+    danger: [colors.critTint, colors.crit],
+  }[tone] as [string, string];
+  return (
+    <View style={[styles.tile, { backgroundColor: bg }, style]}>
+      <Glyph name={icon} color={fg} size={18} />
+    </View>
+  );
+}
+
+/** Icon-only button: a 38 pt tile with a 44 pt tap target. */
+export function IconButton({
+  icon,
+  accessibilityLabel,
+  onPress,
+  dot = false,
+  dotTestID,
+  tone = "neutral",
+  round = false,
+  testID,
+  style,
+}: {
+  icon: GlyphName;
+  accessibilityLabel: string;
+  onPress?: () => void;
+  /** Pink "something new" dot. */
+  dot?: boolean;
+  dotTestID?: string;
+  /** `neutral` sits on a header block, `brand` on a card or sheet. */
+  tone?: "neutral" | "brand";
+  /** A circle: the status buttons beside a tab title. */
+  round?: boolean;
+  testID?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => [styles.hit, pressed ? styles.pressed : null, style]}
+    >
+      <View
+        style={[
+          styles.tile,
+          round ? styles.round : null,
+          { backgroundColor: tone === "brand" ? colors.brandTint : colors.mastBtn },
+        ]}
+      >
+        <Glyph name={icon} color={tone === "brand" ? colors.brandInk : colors.ink} />
+        {dot ? <View style={styles.dot} testID={dotTestID} /> : null}
+      </View>
+    </Pressable>
+  );
+}
+
+const useStyles = createThemedStyles((t) => ({
+  tile: {
+    alignItems: "center",
+    borderRadius: t.radii.tile,
+    height: 38,
+    justifyContent: "center",
+    width: 38,
+  },
+  round: { borderRadius: 19 },
+  hit: {
+    alignItems: "center",
+    height: t.touchTarget,
+    justifyContent: "center",
+    width: t.touchTarget,
+  },
+  pressed: { opacity: 0.7 },
+  dot: {
+    backgroundColor: t.colors.coral,
+    borderColor: t.colors.mast,
+    borderRadius: 6,
+    borderWidth: 2,
+    height: 11,
+    position: "absolute",
+    right: 4,
+    top: 4,
+    width: 11,
+  },
+}));

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Check, Search } from "lucide-react-native";
 import { formatPersonName } from "@fitbud/core";
-import type { ColorTokens } from "@fitbud/tokens";
+import type { ColorTokens } from "@fitbud/ui-mobile";
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { Text } from "../../components/Text";
 import { initialsFromName } from "../../components/m2";
@@ -214,7 +214,7 @@ function ClientPickerSheetBody({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  searchNote: { color: t.colors.ink3, fontSize: 13, paddingBottom: 6, paddingHorizontal: 4 },
+  searchNote: { color: t.colors.ink3, fontSize: 12, paddingBottom: 6, paddingHorizontal: 4 },
   scrim: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: t.colors.scrim,
@@ -241,12 +241,12 @@ const useStyles = createThemedStyles((t) => ({
   title: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
   },
   link: {
     color: t.colors.brand,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
     minWidth: 48,
   },
   search: {
@@ -280,7 +280,7 @@ const useStyles = createThemedStyles((t) => ({
     color: t.colors.ink,
     flex: 1,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
   check: {
     alignItems: "center",

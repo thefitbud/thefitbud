@@ -1446,6 +1446,6 @@ const useFrameStyles = createThemedStyles((t) => ({
     backgroundColor: t.colors.card,
     borderRadius: t.radii.card,
     gap: 12,
-    padding: 24,
+    padding: 16,
   },
 }));

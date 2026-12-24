@@ -32,12 +32,12 @@ const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
     borderColor: "#E7E9F2",
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     marginTop: 12,
     padding: 14,
   },
-  title: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 18 },
-  line: { color: t.colors.ink, fontSize: 15, lineHeight: 21, marginTop: 6 },
-  sub: { color: t.colors.ink3, fontSize: 13, marginTop: 4 },
+  title: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 17 },
+  line: { color: t.colors.ink, fontSize: 14, lineHeight: 20, marginTop: 6 },
+  sub: { color: t.colors.ink3, fontSize: 12, marginTop: 4 },
 }));

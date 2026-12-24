@@ -483,16 +483,16 @@ function AcceptInviteScreenBody({
 const useStyles = createThemedStyles((t) => ({
   prefix: {
     color: t.colors.ink3,
-    fontSize: 16,
+    fontSize: 14,
   },
   showPwd: {
     color: t.colors.brand,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   verified: {
     color: t.colors.ink,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
     marginTop: spacing.sm,
   },
@@ -501,7 +501,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   codeNote: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
     textAlign: "center",
   },
   codeLinkHit: {
@@ -511,7 +511,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   codeLink: {
     color: t.colors.brand,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
 }));

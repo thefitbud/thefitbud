@@ -20,7 +20,7 @@ import {
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react-native";
-import type { ColorTokens } from "@fitbud/tokens";
+import type { ColorTokens } from "@fitbud/ui-mobile";
 import { fontFamilyMedium, fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { Text } from "../../components/Text";
 import { SwipeActionRow } from "../../components/SwipeActionRow";
@@ -537,13 +537,13 @@ const useStyles = createThemedStyles((t) => ({
   titleBlock: { flex: 1, minWidth: 0 },
   eyebrow: {
     color: t.colors.ink3,
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   screenTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 30,
+    fontSize: 27,
     letterSpacing: -0.4,
     marginTop: 2,
   },
@@ -600,7 +600,7 @@ const useStyles = createThemedStyles((t) => ({
   tileLabel: {
     color: t.colors.ink,
     fontFamily: fontFamilyMedium,
-    fontSize: 14.5,
+    fontSize: 13,
   },
   tileSub: {
     color: t.colors.ink3,
@@ -626,23 +626,23 @@ const useStyles = createThemedStyles((t) => ({
   sectionTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
   },
   sectionCount: {
     color: t.colors.ink3,
     fontFamily: fontFamilyMedium,
-    fontSize: 15,
+    fontSize: 13,
   },
   sectionSpacer: { flex: 1 },
   sectionShow: {
     color: t.colors.ink2,
     fontFamily: fontFamilyMedium,
-    fontSize: 14,
+    fontSize: 13,
   },
   rowShell: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     marginBottom: 8,
     overflow: "hidden",
@@ -651,7 +651,7 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
     gap: 6,
@@ -662,7 +662,7 @@ const useStyles = createThemedStyles((t) => ({
   seeAllText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
   card: {
     alignItems: "flex-start",
@@ -684,13 +684,13 @@ const useStyles = createThemedStyles((t) => ({
   name: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 16,
+    fontSize: 14,
   },
-  age: { color: t.colors.ink3, fontSize: 13, lineHeight: 22 },
+  age: { color: t.colors.ink3, fontSize: 12, lineHeight: 17 },
   issue: {
     color: t.colors.ink2,
-    fontSize: 14,
-    lineHeight: 19,
+    fontSize: 13,
+    lineHeight: 18,
     marginTop: 1,
   },
   dimText: { color: t.colors.ink3 },
@@ -722,7 +722,7 @@ const useStyles = createThemedStyles((t) => ({
   actionText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 14,
+    fontSize: 13,
   },
   chevronBtn: {
     alignItems: "center",
@@ -741,11 +741,11 @@ const useStyles = createThemedStyles((t) => ({
   pillTitle: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 17,
+    fontSize: 14,
     marginBottom: 8,
     textAlign: "center",
   },
-  pillScroll: { gap: 8, paddingHorizontal: 20 },
+  pillScroll: { gap: 8, paddingHorizontal: 15 },
   pill: {
     alignItems: "center",
     backgroundColor: t.colors.card,
@@ -761,7 +761,7 @@ const useStyles = createThemedStyles((t) => ({
   pillText: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
-    fontSize: 15,
+    fontSize: 14,
   },
   pillTextActive: { color: t.colors.bg },
   skelTile: { minHeight: 64 },

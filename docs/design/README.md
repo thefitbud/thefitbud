@@ -4,6 +4,8 @@ Everything design lives here. **One file per screen state; if it is not in `mock
 
 **Lock status (28 Oct 2026):** every frame in `mockups/png/` is locked by Firoz and is the source for build. Agents build to these frames and never invent design. If a screen or state has no frame here, stop and ask for one. Not designed yet: the D15 session-log frames (S4b, logging during or after a session on web and iPad). Don't build those until the frames are added here.
 
+**Mobile (24 Dec 2026):** the phone app follows [`mobile-prototype/`](mobile-prototype/README.md), which wins over every mobile frame below (D-MPX1-1).
+
 ## Precedence
 0. **Locked (22 Oct round, locked 28 Oct)** frames: the 22 Oct design round (see below). Firoz locked them on 28 Oct 2026. They replace the earlier frame with the same ID.
 1. **v3 frames** (`*-v3-*`, locked 21 Oct 2026 by Firoz): [DECISIONS-21OCT.md](DECISIONS-21OCT.md).

@@ -1,43 +1,29 @@
 /**
- * Mobile theme.
+ * Mobile theme: `themes.light` / `themes.dark` carry the mobile palette, radii
+ * and text variants (`palette.ts`, `typography.ts`). The app picks one with
+ * `ThemeProvider` / `useTheme()`; `<Screen v3>` opts a screen in to dark.
  *
- * v3 (Z12-36): `themes.light` / `themes.dark` carry the generated v3 colour
- * tokens (`@fitbud/tokens`, from docs/design/v3/kit-v3.css), the v3 radii and
- * the v3 text variants. The app picks one with `ThemeProvider` / `useTheme()`
- * (apps/mobile/src/providers/ThemeProvider.tsx): the system setting, for screens
- * that opt in to dark (`<Screen v3>`; light otherwise until migrated)
- * (D-W12-12). Shared primitives read colours only from there.
- *
- * The v2 exports below (`colors`, `semanticColors`, `radii`, `ringColors`)
- * are deprecated and unchanged, so screens that have not migrated yet keep
- * rendering as they did in light. Each screen moves to `useTheme()` in its own
- * W12 task; do not add new uses.
+ * The v2 exports below (`colors`, `semanticColors`, `radii`, `ringColors`) are
+ * deprecated. They carry the same light palette so a component that still
+ * reads them matches; do not add new uses.
  */
+import { spacing as tokenSpacing, type ColorScheme } from "@fitbud/tokens";
 import {
-  brand,
-  colorTokens,
-  error,
-  ink,
-  radii as tokenRadii,
-  rings as tokenRings,
-  semantic,
-  spacing as tokenSpacing,
-  success,
-  surface,
-  v3Radii,
-  warning,
-  type ColorScheme,
+  mobileDarkColors,
+  mobileLightColors,
+  mobileRadii,
+  type ColorToken,
   type ColorTokens,
-} from "@fitbud/tokens";
+} from "./palette.js";
 import { registeredFonts, textVariants, type TextVariant, type VariantStyle } from "./typography.js";
 
-export type { ColorScheme, ColorTokens };
+export type { ColorScheme, ColorToken, ColorTokens };
 
 export type Theme = {
   scheme: ColorScheme;
-  /** v3 colour tokens for this scheme (camelCase kit names: ink, ink2, bg, card, brand, onBrand, …). */
+  /** Colour tokens for this scheme (ink, ink2, bg, card, brand, onBrand, …). */
   colors: ColorTokens;
-  radii: typeof v3Radii;
+  radii: typeof mobileRadii;
   spacing: typeof tokenSpacing;
   text: Readonly<Record<TextVariant, VariantStyle>>;
   /** 44 pt minimum tap target (AGENTS.md). */
@@ -47,8 +33,8 @@ export type Theme = {
 function buildTheme(scheme: ColorScheme): Theme {
   return {
     scheme,
-    colors: colorTokens[scheme],
-    radii: v3Radii,
+    colors: scheme === "dark" ? mobileDarkColors : mobileLightColors,
+    radii: mobileRadii,
     spacing: tokenSpacing,
     text: textVariants,
     touchTarget: 44,
@@ -69,34 +55,44 @@ export const defaultTextStyle = {
   fontFamily: registeredFonts.regular,
 } as const;
 
-/** @deprecated v2 light palette for unmigrated screens; use `useTheme().colors`. */
+const light = mobileLightColors;
+
+/** @deprecated light only; use `useTheme().colors`. */
 export const colors = {
-  deepNavy: brand.deepNavy,
-  indigo: brand.indigo,
-  coral: brand.coral,
-  softCoral: brand.softCoral,
-  paleLavender: brand.paleLavender,
-  nearBlack: ink[900],
-  darkGrey: ink[700],
-  midGrey: ink[500],
-  lightGrey: ink[200],
-  white: "#FFFFFF",
-  success,
-  warning,
-  error,
-  info: semantic.info.text,
-  background: surface.pageMobile,
-  card: surface.card,
+  deepNavy: light.ink,
+  indigo: light.brand,
+  coral: light.coral,
+  softCoral: light.artSun,
+  paleLavender: light.brandTint,
+  nearBlack: light.ink,
+  darkGrey: light.ink2,
+  midGrey: light.ink3,
+  lightGrey: light.line,
+  white: light.white,
+  success: light.done,
+  warning: light.warn,
+  error: light.crit,
+  info: light.info,
+  background: light.bg,
+  card: light.card,
 } as const;
 
-/** @deprecated v2 semantic pairs; use `useTheme().colors` (crit/critTint, warn/warnTint, …). */
-export const semanticColors = semantic;
+/** @deprecated light only; use `useTheme().colors` (crit/critTint, warn/warnTint, …). */
+export const semanticColors = {
+  critical: { fill: light.critTint, text: light.critInk },
+  attention: { fill: light.warnTint, text: light.warnInk },
+  positive: { fill: light.doneTint, text: light.doneInk },
+  info: { fill: light.infoTint, text: light.infoInk },
+  neutral: { fill: light.fill, text: light.ink2 },
+  brandSelected: { fill: light.brandTint, text: light.brandInk },
+  destructive: light.crit,
+} as const;
 
-/** @deprecated v2 radii; use `useTheme().radii`. */
+/** @deprecated use `useTheme().radii`. */
 export const radii = {
-  card: tokenRadii.mobileCard,
-  control: tokenRadii.mobileControl,
-  pill: tokenRadii.webPill,
+  card: mobileRadii.card,
+  control: mobileRadii.button,
+  pill: mobileRadii.full,
 } as const;
 
 export const spacing = tokenSpacing;
@@ -104,5 +100,11 @@ export const spacing = tokenSpacing;
 /** @deprecated 48 was the v2 value; v3 primitives use `useTheme().touchTarget` (44). */
 export const touchTargetMin = 48;
 
-/** @deprecated v2 ring colours; use `useTheme().colors` (brand, protein, carbs, fat, fill2). */
-export const ringColors = tokenRings;
+/** @deprecated use `useTheme().colors` (brand, protein, carbs, fat, fill2). */
+export const ringColors = {
+  kcal: light.brand,
+  protein: light.protein,
+  carbs: light.carbs,
+  fat: light.fat,
+  track: light.fill2,
+} as const;

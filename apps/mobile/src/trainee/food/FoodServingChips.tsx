@@ -60,7 +60,7 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.line2,
-    borderRadius: 22,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     justifyContent: "center",
     minHeight: t.touchTarget,

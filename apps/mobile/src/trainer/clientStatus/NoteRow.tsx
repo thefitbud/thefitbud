@@ -42,5 +42,5 @@ const useStyles = createThemedStyles((t) => ({
   },
   meta: { alignItems: "center", flexDirection: "row", gap: 5 },
   metaText: { color: t.colors.ink3, fontSize: 12, lineHeight: 16 },
-  body: { color: t.colors.ink, fontSize: 15, lineHeight: 21 },
+  body: { color: t.colors.ink, fontSize: 14, lineHeight: 20 },
 }));

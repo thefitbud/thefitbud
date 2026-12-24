@@ -205,7 +205,7 @@ const useStyles = createThemedStyles((t) => ({
   headText: { flex: 1 },
   headLink: { justifyContent: "center", minHeight: 24 },
   strong: { fontWeight: "700" },
-  link: { color: t.colors.brand, fontSize: 14, fontWeight: "600" },
+  link: { color: t.colors.brand, fontSize: 13, fontWeight: "600" },
   row: { flexDirection: "row", gap: 6 },
   key: {
     alignItems: "center",
@@ -223,10 +223,10 @@ const useStyles = createThemedStyles((t) => ({
   keyPressed: { opacity: 0.7 },
   keyText: {
     color: t.colors.ink,
-    fontSize: 22,
+    fontSize: 20,
     fontVariant: ["tabular-nums"],
     fontWeight: "500",
   },
-  keyTextFn: { fontSize: 15, fontWeight: "600" },
+  keyTextFn: { fontSize: 14, fontWeight: "600" },
   keyTextPri: { color: t.colors.onBrand },
 }));

@@ -1173,7 +1173,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  tagText: { fontSize: 14 },
+  tagText: { fontSize: 13 },
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
@@ -1229,7 +1229,7 @@ const useStyles = createThemedStyles((t) => ({
   goneIcon: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 24,
+    borderRadius: t.radii.card,
     height: 76,
     justifyContent: "center",
     width: 76,
