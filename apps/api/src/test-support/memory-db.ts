@@ -155,6 +155,7 @@ function runLibrarySeed(sqlite: DatabaseSync): void {
     "sql/05_search.sql",
     "sql/06_seed_version.sql",
     "07_post_wipe_dev.sql",
+    "sql/09_starter_schedules.sql",
     "sql/05_search.sql",
   ];
   for (const rel of ordered) {

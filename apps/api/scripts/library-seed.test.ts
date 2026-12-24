@@ -52,6 +52,7 @@ describe("library-seed (I2d)", () => {
       "sql/06_seed_version.sql",
       "07_post_wipe_dev.sql",
       "sql/08_post_seed.sql",
+      "sql/09_starter_schedules.sql",
       "sql/05_search.sql",
     ]);
     // Owner decision (31 Oct): remote runs the legacy cleanup too, in the local order.
