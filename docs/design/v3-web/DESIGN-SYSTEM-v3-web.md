@@ -2,6 +2,8 @@
 
 Draft for Firoz's approval, 18 Nov 2026. Extends `docs/design/v3/DESIGN-SYSTEM-v3.md` (colour roles and tokens unchanged) with the layer web never had: a desktop type scale, a page shell with one scroll model, and shared components. CSS: `kit-v3-web.css` (class names are suggestions; the W13 task can map them to React components). Reference renders: `png/W-00-components-sheet.png`, and the screen mocks in `png/`.
 
+> **Look updated 24 Dec 2026 (D-WEB-6).** Structure, type steps, spacing, scroll model and component rules below still hold. Colours, font, radii and the sidebar are the ones in **§8**; where §1–§6 disagree with §8, §8 wins.
+
 Trainer web is **light only**. Font **Inter** (OFL) with tabular digits on every number (`font-feature-settings:"tnum"`). Icons: Lucide, 1.75 px stroke, 16 px in buttons, 18 px in nav and rows.
 
 ## 1. Colour roles (unchanged from v3, restated because main breaks them)
@@ -84,7 +86,38 @@ Replaces ~50 font sizes in `apps/trainer-web/src/styles/**` (px and rem mixed). 
 | D-WEB-4 | 18 Nov 2026 | Firoz | **Nav counts are neutral grey** (`--fill2` pill, ink numeral). Coral is only for today and due (today ring, "Due now", the notification dot). |
 | D-WEB-5 | 18 Nov 2026 | Firoz | **Logo**: the sidebar uses the brand files themselves, never redrawn or typed: mark `runnerup-honest-week-mark.svg` (three navy dots, one open coral ring) + the outlined navy "fitbud" wordmark `fitbud-wordmark-navy-mono.svg`. Mark 40 px wide (the v3 minimum), cropped to its dot row (dots ≈ 8.6 px) and centred on the wordmark's x-height; wordmark 24 px tall; gap ≈ one dot. Rail (<1280 / iPad): mark only. In running text the product is always written **FitBud**. |
 
+| D-WEB-6 | 24 Dec 2026 | Claude, for Firoz | **New look for trainer web**: indigo primary, DM Sans, navy sidebar, softer cards (§8). Taken from the reference file Firoz supplied; screens and functions stay FitBud's own. Supersedes D-WEB-1 (light sidebar) and the Inter and navy-button parts of §1 and §5. Trainer web only: the shared tokens in `packages/tokens` and the mobile app don't change. |
+| D-WEB-7 | 24 Dec 2026 | Claude, for Firoz | **Clients list**: the row action is tinted when there is a task ("Review updates", "Review intake") and outlined when it only opens the client ("Open"). The Current / Ended switch sits beside the title, so search, filters and sort fit on one line. |
+| D-WEB-8 | 24 Dec 2026 | Claude, for Firoz | **Open items are no longer cut off at 10.** Every type is recorded. Only "meal not logged" pauses, once a client has 10 of those open and has logged nothing in the look-back window; it starts again when they log. Bulk resolve takes at most 50 items at a time. |
+| D-WEB-9 | 24 Dec 2026 | Claude, for Firoz | **A template replaces only its half of the plan.** A workout template replaces workouts and keeps meals; a nutrition template replaces meals and keeps workouts. A full plan replaces the halves it has. The dialog says what is replaced and what is kept. |
+| D-WEB-10 | 24 Dec 2026 | Claude, for Firoz | **A plan with nothing scheduled can't be published.** If workouts (or meals) exist but none has a day, publishing is refused, because the client would see an empty week. |
+| D-WEB-11 | 24 Dec 2026 | Claude, for Firoz | **Intake forms have one plain name** ("FitBud standard intake", or the coach's own name), never version or scope codes. |
+| D-WEB-12 | 24 Dec 2026 | Claude, for Firoz | **A check-in whose day has passed reads "Due since Fri 20 Nov"**, never as a "next" date in the past. |
+| D-WEB-13 | 24 Dec 2026 | Claude, for Firoz | **Overview numbers**: the Plan card shows the plan's own workouts a week, and both week totals count up to today ("3 of 3 Workouts done so far"). Attention rows show how long an item has been open ("6 days", then "since Wed 18 Nov"), and lead with the most severe, then newest, item. |
+
 Copies of both logo files are in `assets/`.
+
+## 8. The D-WEB-6 look
+
+Source of truth for values: `apps/trainer-web/src/styles/tokens.css` (it overrides the shared v3 tokens for web only). Shared components: `styles/kit.css` and `components/ui`.
+
+| Part | Value |
+|---|---|
+| Font | DM Sans (variable, self-hosted), Noto Sans Devanagari for Hindi names. Tabular digits as before. Same 8 type steps |
+| Primary | `--brand` indigo `#4527C6`, white text; one primary button per view. Row actions use the tint (`--brand-tint` `#EDEAFF`) |
+| Page and cards | Cool off-white page, white cards, radius 16, 1 px `--border` and a soft shadow |
+| Sidebar | Navy with grouped labels, white text, a pink left edge on the open page and pink counts. The mark is the brand file in white, never redrawn |
+| Tables | Tinted header row, borderless pills, violet tint for hover and selection |
+| Home | One strip of four numbers above the list, each with an icon tile |
+| Avatars | Soft two-letter circles; colour is fixed per client. No illustrated faces |
+| Motion | 160–220 ms fades and small rises, on state changes only; off with "reduce motion" |
+| Small screens | Tabs and settings sections scroll sideways, table rows become cards, tap targets are at least 44 px |
+
+**Kept from FitBud, not in the reference:** the Needs attention list and its review panel, check-in review with the client's answers beside their workouts and meals, renewals, "Asked you", noted items, and the start checklist for a new client.
+
+**In the reference, left out on purpose:** adherence percentages and "coaching insights" (product rules), illustrated client faces, a redrawn logo, a dark-mode switch (D-W12-14), replying inside the app (WhatsApp stays the channel), and keyboard hints in search (TWF-1).
+
+**Red counts:** pink on the sidebar marks open work. Coral stays for today and due, as in D-WEB-4.
 
 ## 5.10 Exception resolver (TW-05): keep the live component, restyle only (19 Nov 2026)
 Source of truth: `apps/trainer-web/src/components/ExceptionDrawer.tsx` + `side-panel/*` on main. The live walkthrough with every control is in `live-resolver/FLOW.md`, with screenshots in `live-resolver/`. **Do not change layout, order, controls or copy.** Apply only the v3-web tokens: type scale, palette (navy primary, never coral on a button), spacing, light sidebar, Settings instead of More, and the typed "FitBud" lockup.
