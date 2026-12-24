@@ -1,7 +1,7 @@
 import { View } from "react-native";
-import { Eye, Lock } from "lucide-react-native";
 import type { TrainerNote } from "@fitbud/contracts";
 import { formatCivilDate } from "@fitbud/core";
+import { Glyph } from "../../components/Glyph";
 import { Text } from "../../components/Text";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 
@@ -14,33 +14,41 @@ export function noteVisibilityText(
   return "Only you";
 }
 
-/** One coach note (TM-03b3, TM-03k): who can see it, the date, then the text. */
-export function NoteRow({ note, first }: { note: TrainerNote; first: string }) {
-  const theme = useTheme();
+/** One coach note (TM-03b3, TM-03k): the text, then who can see it and the date. */
+export function NoteRow({
+  note,
+  first,
+  divider = false,
+}: {
+  note: TrainerNote;
+  first: string;
+  divider?: boolean;
+}) {
+  const { colors } = useTheme();
   const styles = useStyles();
-  const Icon = note.visibility === "client" ? Eye : Lock;
   return (
-    <View style={styles.block} testID="note-row">
-      <View style={styles.meta}>
-        <Icon color={theme.colors.ink3} size={13} strokeWidth={2.2} />
-        <Text style={styles.metaText}>
-          {`${noteVisibilityText(note.visibility, first)} · ${formatCivilDate(note.createdAt.slice(0, 10))}`}
-        </Text>
+    <View testID="note-row">
+      {divider ? <View style={styles.divider} /> : null}
+      <View style={styles.block}>
+        <Text variant="body">{note.body}</Text>
+        <View style={styles.meta}>
+          <Glyph
+            name={note.visibility === "client" ? "people" : "lock"}
+            color={colors.ink3}
+            size={14}
+          />
+          <Text variant="caption" style={styles.metaText}>
+            {`${noteVisibilityText(note.visibility, first)} · ${formatCivilDate(note.createdAt.slice(0, 10))}`}
+          </Text>
+        </View>
       </View>
-      <Text style={styles.body}>{note.body}</Text>
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  block: {
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    gap: 4,
-    marginTop: 8,
-    padding: 12,
-  },
-  meta: { alignItems: "center", flexDirection: "row", gap: 5 },
-  metaText: { color: t.colors.ink3, fontSize: 12, lineHeight: 16 },
-  body: { color: t.colors.ink, fontSize: 14, lineHeight: 20 },
+  divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 13 },
+  block: { gap: 5, paddingHorizontal: 13, paddingVertical: 13 },
+  meta: { alignItems: "center", flexDirection: "row", gap: 6 },
+  metaText: { flex: 1 },
 }));

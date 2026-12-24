@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { formatPersonName } from "@fitbud/core";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
-import { Glyph } from "../../components/Glyph";
+import { ChoiceRow } from "../../components/ChoiceRow";
 import { SearchField } from "../../components/SearchField";
 import { Text } from "../../components/Text";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 import { ClientAvatar } from "../ClientAvatar";
 
 export type ActivityClientOption = {
@@ -150,9 +150,12 @@ export function ClientPickerSheet({
           </Text>
         ) : null}
         {filtered.map((client, index) => (
-          <ClientOption
+          <ChoiceRow
             key={client.relationshipId}
-            name={formatPersonName(client.displayName)}
+            label={formatPersonName(client.displayName)}
+            lead={
+              <ClientAvatar name={formatPersonName(client.displayName)} size={38} />
+            }
             selected={draftId === client.relationshipId}
             divider={index > 0}
             onPress={() => setDraftId(client.relationshipId)}
@@ -163,64 +166,7 @@ export function ClientPickerSheet({
   );
 }
 
-function ClientOption({
-  name,
-  selected,
-  divider,
-  onPress,
-}: {
-  name: string;
-  selected: boolean;
-  divider: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useTheme();
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        divider ? styles.divider : null,
-        pressed ? styles.pressed : null,
-      ]}
-    >
-      <ClientAvatar name={name} size={38} />
-      <Text variant="bodyStrong" style={styles.name}>
-        {name}
-      </Text>
-      <View style={[styles.mark, selected ? styles.markOn : null]}>
-        {selected ? (
-          <Glyph name="check" size={15} color={colors.onSolid} />
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
-const useStyles = createThemedStyles((t) => ({
+const useStyles = createThemedStyles(() => ({
   searchNote: { marginHorizontal: 2, marginTop: 8 },
   none: { paddingVertical: 14, textAlign: "center" },
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 11,
-    minHeight: 60,
-    paddingVertical: 10,
-  },
-  divider: { borderTopColor: t.colors.line, borderTopWidth: 1 },
-  pressed: { opacity: 0.6 },
-  name: { flex: 1 },
-  mark: {
-    alignItems: "center",
-    borderColor: t.colors.inputEdge,
-    borderRadius: 13,
-    borderWidth: 1.5,
-    height: 26,
-    justifyContent: "center",
-    width: 26,
-  },
-  markOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
 }));

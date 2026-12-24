@@ -9,5 +9,5 @@ appId: com.thefitbud.mobile.staging
       - takeScreenshot: TM-03j
       - tapOn: "Next"
 - extendedWaitUntil:
-    visible: "PREVIEW · TAP TO EDIT"
+    visible: "Preview · tap to edit"
     timeout: 20000

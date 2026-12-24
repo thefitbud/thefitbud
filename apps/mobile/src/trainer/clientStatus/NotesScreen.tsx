@@ -6,7 +6,8 @@ import { formatPersonName } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { CardRow, ListScreen, PagedListFooter } from "../../components/ListScreen";
 import { HeaderBack } from "../../components/HeaderBack";
-import { Text } from "../../components/Text";
+import { Mast } from "../../components/Mast";
+import { StateHero } from "../../components/StateHero";
 import { reportError } from "../../lib/reportError";
 import { createThemedStyles } from "../../providers/ThemeProvider";
 import { usePagedList } from "../usePagedList";
@@ -58,14 +59,12 @@ export function NotesScreen({ relationshipId, displayName, onBack }: Props) {
   });
 
   const header = (
-    <View>
-      <View style={styles.nav}>
-        <HeaderBack onPress={onBack} label={first || undefined} />
-      </View>
-      <Text variant="title" accessibilityRole="header" style={styles.title}>
-        Notes
-      </Text>
-    </View>
+    <Mast
+      plain
+      title="Notes"
+      subtitle={first ? `About ${first}` : undefined}
+      leading={<HeaderBack onPage onPress={onBack} label={first || undefined} />}
+    />
   );
 
   const empty = paged.loading ? (
@@ -75,13 +74,14 @@ export function NotesScreen({ relationshipId, displayName, onBack }: Props) {
       ))}
     </View>
   ) : paged.error && paged.items.length === 0 ? (
-    <Text style={styles.note}>
-      {paged.error === "offline"
-        ? "You're offline. Pull down to try again."
-        : "Couldn't load the notes. Pull down to try again."}
-    </Text>
+    <StateHero
+      icon="cloudAlert"
+      title={paged.error === "offline" ? "You're offline" : "Couldn't load the notes"}
+      body="Pull down to try again."
+      style={styles.state}
+    />
   ) : paged.items.length === 0 ? (
-    <Text style={styles.note}>No notes yet.</Text>
+    <StateHero icon="note" title="No notes yet." style={styles.state} />
   ) : null;
 
   return (
@@ -107,9 +107,8 @@ export function NotesScreen({ relationshipId, displayName, onBack }: Props) {
         <CardRow
           first={index === 0}
           last={index === paged.items.length - 1}
-          style={styles.row}
         >
-          <NoteRow note={item} first={first} />
+          <NoteRow note={item} first={first} divider={index > 0} />
         </CardRow>
       )}
     />
@@ -117,10 +116,7 @@ export function NotesScreen({ relationshipId, displayName, onBack }: Props) {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  nav: { alignItems: "center", flexDirection: "row", marginBottom: 4 },
-  title: { marginBottom: t.spacing.md },
-  row: { paddingBottom: 12, paddingHorizontal: 12 },
-  note: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, paddingVertical: 16 },
+  state: { paddingTop: 52 },
   skelWrap: { gap: 10 },
-  skel: { backgroundColor: t.colors.skel1, borderRadius: 14, height: 72 },
+  skel: { backgroundColor: t.colors.skel1, borderRadius: t.radii.card, height: 78 },
 }));

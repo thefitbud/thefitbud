@@ -1,28 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-  Modal,
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
-import {
-  Bell,
-  Check,
-  ChevronRight,
-  Circle,
-  CircleAlert,
-  CloudOff,
-  ClipboardCheck,
-  Copy,
-  Dumbbell,
-  FileText,
-  NotebookPen,
-  Utensils,
-  MoreHorizontal,
-  RefreshCw,
-  UserCheck,
-  UserPlus,
-} from "lucide-react-native";
+import { Pressable, View } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
@@ -39,13 +16,25 @@ import {
   formatPersonName,
   labelFor,
 } from "@fitbud/core";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
+import { BottomSheet } from "../components/BottomSheet";
+import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { DarkCard } from "../components/DarkCard";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { FactList } from "../components/FactList";
+import { Glyph, type GlyphName } from "../components/Glyph";
+import { HeroButton } from "../components/HeroCard";
+import { IconButton } from "../components/IconTile";
+import { LinkButton } from "../components/LinkButton";
+import { ListRow } from "../components/ListRow";
+import { Mast, SectionTitle } from "../components/Mast";
+import { OfflineNote } from "../components/OfflineNote";
+import { StateHero } from "../components/StateHero";
 import { Screen } from "../components/Screen";
 import { StatusChip } from "../components/StatusChip";
 import { Snackbar } from "../components/Snackbar";
-import { initialsFromName, WhatsAppGlyph } from "../components/m2";
+import { WhatsAppGlyph } from "../components/m2";
 import { createIdempotencyKey } from "../lib/idempotency";
 import {
   addDays,
@@ -65,6 +54,7 @@ import {
   writeTrainerCache,
 } from "./cache";
 import { UpdatingLine } from "./keptTab";
+import { ClientAvatar } from "./ClientAvatar";
 import { onboardingStatusLabel } from "./clients";
 import { ClientLogWorkoutScreen } from "./clientlog/ClientLogWorkoutScreen";
 import { ClientLogMealScreen } from "./clientlog/meal/ClientLogMealScreen";
@@ -81,7 +71,8 @@ import {
   onboardingWaitingCopy,
 } from "./clientStatus/infoModel";
 import { kcalTileValue, weekDayCells } from "./clientStatus/model";
-import { RemindersCard } from "./clientStatus/RemindersCard";
+import { DetailRow, LoggedRow } from "./clientStatus/DetailRow";
+import { RemindersRow } from "./clientStatus/RemindersCard";
 import { WeekCard } from "./clientStatus/WeekCard";
 import { openContextualWhatsApp } from "./whatsapp";
 import type { NudgePickItem } from "./sheets/NudgePickSheet";
@@ -93,6 +84,7 @@ import {
   type NudgeTarget,
 } from "./sheets/nudgeContent";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { Track } from "../components/Ticks";
 import { HeaderBack } from "../components/HeaderBack";
 import { HIDDEN_FROM_READERS, PushedScreen } from "../components/PushedScreen";
 import { useHardwareBack } from "../lib/useHardwareBack";
@@ -157,8 +149,7 @@ export function ClientStatusScreen({
   onOpenException,
   onOpenCheckin,
 }: Props) {
-
-  const theme = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   const { api, me } = useAuth();
   const zone = me?.timezone ?? "Asia/Kolkata";
@@ -194,8 +185,8 @@ export function ClientStatusScreen({
   const [loggingOther, setLoggingOther] = useState<"meal" | "measurement" | null>(null);
   const [dietDayOpen, setDietDayOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [logPickOpen, setLogPickOpen] = useState(false);
+  // One sheet for the menu and "Log in person": iOS cannot swap two modals.
+  const [menu, setMenu] = useState<"menu" | "log" | null>(null);
   const [reactivateOpen, setReactivateOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -472,12 +463,9 @@ export function ClientStatusScreen({
 
   const nutrition = data?.week?.todayNutrition ?? null;
   const kcalLine = kcalTileValue(nutrition);
-  const kcalPct =
+  const kcalFraction =
     nutrition?.assigned && nutrition.assigned.kcal > 0
-      ? Math.min(
-          100,
-          Math.round((nutrition.logged.kcal / nutrition.assigned.kcal) * 100),
-        )
+      ? nutrition.logged.kcal / nutrition.assigned.kcal
       : 0;
   const overKcal =
     nutrition?.assigned != null &&
@@ -573,9 +561,9 @@ export function ClientStatusScreen({
       }
     } catch (err) {
       setToast(
-        err instanceof ApiClientError
-          ? err.message
-          : "Couldn't send the invite. Try again.",
+        userFacingMessage(err, {
+          fallback: "Couldn't send the invite. Try again.",
+        }),
       );
     } finally {
       setActing(false);
@@ -666,12 +654,14 @@ export function ClientStatusScreen({
       <ActivityFeedScreen
         relationshipId={relationshipId}
         header={
-          <View>
-            <HeaderBack onPress={() => setActivityOpen(false)} label={first} />
-            <Text style={styles.subTitle} accessibilityRole="header">
-              {`Activity · ${first}`}
-            </Text>
-          </View>
+          <Mast
+            plain
+            title="Activity"
+            subtitle={`${first} · last 7 days`}
+            leading={
+              <HeaderBack onPage onPress={() => setActivityOpen(false)} label={first} />
+            }
+          />
         }
       />
     );
@@ -688,6 +678,7 @@ export function ClientStatusScreen({
   }
 
   const actionsDisabled = ended || offline;
+  const recent = data?.workspace.overview.recentActivity ?? [];
   const loadFailed = !loading && !data && Boolean(error);
 
   let mainView: ReactNode = null;
@@ -696,32 +687,23 @@ export function ClientStatusScreen({
     const failFirst = failName.split(" ")[0] || failName;
     mainView = (
       <Screen v3 title="" showHeader={false} chrome="app">
-        <View style={styles.nav}>
-          <HeaderBack onPress={onBack} label={backLabel} />
-          <View style={styles.navBtn} />
-        </View>
-        <View style={styles.loadError}>
-          <View style={styles.loadErrorIcon}>
-            <CloudOff color={theme.colors.ink} size={28} strokeWidth={1.8} />
-          </View>
-          <Text style={styles.loadErrorTitle}>
-            {`Couldn’t load ${failFirst}’s page`}
-          </Text>
-          <Text style={styles.loadErrorBody}>
-            Check your connection and pull down to try again.
-          </Text>
-          <Pressable
-            accessibilityRole="button"
+        <HeaderBack onPage onPress={onBack} label={backLabel} />
+        <StateHero
+          icon="cloudAlert"
+          title={`Couldn’t load ${failFirst}’s page`}
+          body="Check your connection and try again."
+          style={styles.state}
+        >
+          <Button
+            label="Try again"
+            variant="tint"
             onPress={() => {
               setLoading(true);
               void load();
             }}
-            style={styles.tryAgain}
-          >
-            <RefreshCw color={theme.colors.ink} size={16} strokeWidth={2.2} />
-            <Text style={styles.tryAgainText}>Try again</Text>
-          </Pressable>
-        </View>
+            style={styles.stateBtn}
+          />
+        </StateHero>
       </Screen>
     );
   }
@@ -740,95 +722,98 @@ export function ClientStatusScreen({
     >
       <View testID="client-status">
       <View style={styles.nav}>
-        <HeaderBack onPress={onBack} label={backLabel} />
-        <Pressable
-          accessibilityRole="button"
+        <HeaderBack onPage onPress={onBack} label={backLabel} />
+        <IconButton
+          icon="more"
+          tone="card"
           accessibilityLabel="More"
-          onPress={() => setMenuOpen(true)}
-          style={styles.navBtn}
-        >
-          <MoreHorizontal color={theme.colors.ink} size={22} strokeWidth={2.2} />
-        </Pressable>
+          onPress={() => setMenu("menu")}
+        />
       </View>
 
+      <View style={styles.header}>
+        <ClientAvatar name={name} size={50} />
+        <View style={styles.headerBody}>
+          <Text variant="title" accessibilityRole="header">
+            {name}
+          </Text>
+          {metaLine ? (
+            <Text variant="caption">{metaLine}</Text>
+          ) : pending ? (
+            <View style={[styles.skelLine, { width: "55%", marginTop: 4 }]} testID="skeleton-meta" />
+          ) : null}
+          {clientTimeZone && clientTimeZone !== zone ? (
+            <Text variant="caption">
+              {`${first}'s time ${formatClockTime(new Date().toISOString(), clientTimeZone)}`}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+      {pending && !ended ? null : (
+        <View style={styles.status}>
+          {ended ? (
+            <StatusChip kind="lifecycle" value="ended" />
+          ) : onboardingIncomplete ? (
+            <StatusChip
+              label={onboardingChipLabel(header?.onboardingStatus ?? "onboarding_pending")}
+              tone="info"
+            />
+          ) : header?.adherenceState === "needs_attention" || open ? (
+            <StatusChip
+              label="Needs attention"
+              tone={open?.severity === "critical" ? "critical" : "attention"}
+            />
+          ) : header?.adherenceState === "on_track" ? (
+            <StatusChip kind="adherence" value="on_track" />
+          ) : (
+            <StatusChip
+              kind="lifecycle"
+              value={header?.onboardingStatus ?? "active"}
+            />
+          )}
+        </View>
+      )}
+
       {offline ? (
-        <Text style={styles.offline}>
-          {`You're offline. Showing the last update from ${formatClockTime(offlineAt!, zone)}.`}
-        </Text>
+        <OfflineNote
+          text={`You're offline. Showing the last update from ${formatClockTime(offlineAt!, zone)}.`}
+        />
       ) : null}
       {error && data ? <ErrorBanner message={error} /> : null}
       <UpdatingLine visible={updating && !refreshing && !offline} />
 
-      <View style={styles.header}>
-        <View style={styles.avatarLg}>
-          <Text style={styles.avatarLgText}>{initialsFromName(name)}</Text>
-        </View>
-        <View style={styles.headerBody}>
-          <Text style={styles.h1}>{name}</Text>
-          {metaLine ? (
-            <Text style={styles.meta}>{metaLine}</Text>
-          ) : pending ? (
-            <View style={[styles.skelLine, { width: "55%", marginTop: 6 }]} testID="skeleton-meta" />
-          ) : null}
-          {clientTimeZone && clientTimeZone !== zone ? (
-            <Text style={styles.meta}>
-              {`${first}'s time ${formatClockTime(new Date().toISOString(), clientTimeZone)}`}
-            </Text>
-          ) : null}
-          <View style={styles.chipRow}>
-            {pending && !ended ? null : ended ? (
-              <StatusChip kind="lifecycle" value="ended" />
-            ) : onboardingIncomplete ? (
-              <View style={styles.onboardChip}>
-                <UserPlus color={theme.colors.info} size={13} strokeWidth={2.2} />
-                <Text style={styles.onboardChipText}>
-                  {onboardingChipLabel(header?.onboardingStatus ?? "onboarding_pending")}
-                </Text>
-              </View>
-            ) : header?.adherenceState === "needs_attention" || open ? (
-              <View style={styles.needsChip}>
-                <CircleAlert color={theme.colors.crit} size={13} strokeWidth={2.4} />
-                <Text style={styles.needsChipText}>Needs attention</Text>
-              </View>
-            ) : header?.adherenceState === "on_track" ? (
-              <StatusChip kind="adherence" value="on_track" />
-            ) : (
-              <StatusChip
-                kind="lifecycle"
-                value={header?.onboardingStatus ?? "active"}
-              />
-            )}
-          </View>
-        </View>
-      </View>
-
       {ended ? (
-        <View style={styles.ended} accessibilityRole="summary">
-          <Text style={styles.endedText}>
-            {pendingReactivation
-              ? `Waiting for ${first} to confirm. History is read only.`
-              : `Coaching ended${endDate ? ` on ${formatCivilDate(endDate)}` : ""}. History is read only.`}
-          </Text>
+        <Card style={styles.ended}>
+          <View style={styles.endedLine}>
+            <Glyph name="lock" size={18} color={colors.ink2} />
+            <Text variant="body" tone="ink2" style={styles.flex}>
+              {pendingReactivation
+                ? `Waiting for ${first} to confirm. History is read only.`
+                : `Coaching ended${endDate ? ` on ${formatCivilDate(endDate)}` : ""}. History is read only.`}
+            </Text>
+          </View>
           {pendingReactivation ? null : (
-            <Pressable
-              accessibilityRole="button"
+            <Button
+              label="Reactivate"
+              variant="tint"
               disabled={offline}
               onPress={() => setReactivateOpen(true)}
-              style={styles.reactivateLink}
-            >
-              <Text style={styles.link}>Reactivate</Text>
-            </Pressable>
+            />
           )}
-        </View>
+        </Card>
       ) : null}
 
       {onboardingIncomplete && waiting ? (
         <>
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{waiting.title}</Text>
-            <Text style={styles.waitingBody}>{waiting.body}</Text>
-            <Pressable
-              accessibilityRole="button"
+          <Card>
+            <Text variant="headline">{waiting.title}</Text>
+            <Text variant="body" tone="ink2" style={styles.waitingBody}>
+              {waiting.body}
+            </Text>
+            <Button
+              label="Remind on WhatsApp"
+              variant="tint"
+              icon={<WhatsAppGlyph size={18} />}
               disabled={offline}
               onPress={() =>
                 void openContextualWhatsApp({
@@ -836,358 +821,293 @@ export function ClientStatusScreen({
                   draftText: `Hi ${first}, just a reminder to send your FitBud intake when you can.`,
                 }).then(() => setToast("Opened WhatsApp"))
               }
-              style={[styles.remindBtn, offline ? styles.disabled : null]}
-            >
-              <WhatsAppGlyph size={18} />
-              <Text style={styles.remindBtnText}>Remind on WhatsApp</Text>
-            </Pressable>
-          </View>
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Steps</Text>
+            />
+          </Card>
+          <SectionTitle title="Steps" style={styles.section} />
+          <Card flush>
             {steps.map((step, index) => (
-              <View key={step.id}>
-                {index > 0 ? <View style={styles.stepDivider} /> : null}
-                <View style={styles.stepRow}>
+              <View
+                key={step.id}
+                style={[styles.stepRow, index > 0 ? styles.stepRule : null]}
+              >
+                <View style={[styles.stepMark, step.done ? styles.stepDone : null]}>
                   {step.done ? (
-                    <View style={styles.stepDone}>
-                      <Check color={theme.colors.card} size={12} strokeWidth={2.6} />
-                    </View>
-                  ) : (
-                    <Circle
-                      color={theme.colors.ink4}
-                      size={20}
-                      strokeWidth={1.8}
-                    />
-                  )}
-                  <Text
-                    style={[
-                      styles.stepLabel,
-                      step.done ? null : styles.stepLabelPending,
-                    ]}
-                  >
-                    {step.label}
-                  </Text>
+                    <Glyph name="check" size={14} color={colors.onSolid} />
+                  ) : null}
                 </View>
+                <Text
+                  variant={step.done ? "bodyStrong" : "body"}
+                  tone={step.done ? "ink" : "ink2"}
+                  style={styles.flex}
+                >
+                  {step.label}
+                </Text>
               </View>
             ))}
-          </View>
+          </Card>
         </>
       ) : (
         <>
-      <View style={styles.actions}>
-        <Pressable
-          accessibilityRole="button"
-          disabled={actionsDisabled || !whatsappE164}
-          onPress={() =>
-            void openContextualWhatsApp({
-              phoneE164: whatsappE164,
-              draftText: `Hi ${first}, `,
-            }).then(() => setToast("Opened WhatsApp"))
-          }
-          style={[styles.actionBtn, actionsDisabled || !whatsappE164 ? styles.disabled : null]}
-        >
-          <WhatsAppGlyph size={18} />
-          <Text style={styles.actionText}>WhatsApp</Text>
-        </Pressable>
-        <Pressable
-          testID="client-nudge"
-          accessibilityRole="button"
-          disabled={actionsDisabled || pending}
-          onPress={() => void startNudge()}
-          style={[styles.actionBtn, actionsDisabled || pending ? styles.disabled : null]}
-        >
-          <Bell color={theme.colors.ink} size={16} strokeWidth={2.2} />
-          <Text style={styles.actionText}>Remind…</Text>
-        </Pressable>
-        <Pressable
-          testID="client-add-note"
-          accessibilityRole="button"
-          disabled={actionsDisabled}
-          onPress={() => {
-            setNoteError(null);
-            setNoteOpen(true);
-          }}
-          style={[styles.actionBtn, actionsDisabled ? styles.disabled : null]}
-        >
-          <NotebookPen color={theme.colors.ink} size={16} strokeWidth={2.2} />
-          <Text style={styles.actionText}>Add note</Text>
-        </Pressable>
-      </View>
-      {!pending && !whatsappE164 && !ended ? (
-        <Text style={styles.hint}>No WhatsApp number on file</Text>
-      ) : null}
-
-      {pending ? (
-        <View testID="client-skeleton">
-          <SkeletonCard title="Needs attention" lines={2} />
-          <SkeletonCard title="This week" lines={1} dots />
-          <SkeletonCard title="Today's food" lines={2} />
-          <SkeletonCard title="Next check-in" lines={1} />
-          <SkeletonCard title="Recent activity" lines={2} />
-          <SkeletonCard title="Coach notes" lines={2} />
-        </View>
-      ) : (
-      <>
-      {open && !ended ? (
-        <View style={styles.card}>
-          <View style={styles.cardTop}>
-            <Text style={styles.cardTitle}>Needs attention</Text>
-            <Text style={styles.since}>
-              {formatAttentionAge(
-                Math.max(
-                  0,
-                  Math.round((Date.now() - Date.parse(open.detectedAt)) / 60_000),
-                ),
-              )}
+          <View style={styles.actions}>
+            <ActionTile
+              label="WhatsApp"
+              icon={<WhatsAppGlyph size={20} />}
+              disabled={actionsDisabled || !whatsappE164}
+              onPress={() =>
+                void openContextualWhatsApp({
+                  phoneE164: whatsappE164,
+                  draftText: `Hi ${first}, `,
+                }).then(() => setToast("Opened WhatsApp"))
+              }
+            />
+            <ActionTile
+              testID="client-nudge"
+              label="Remind…"
+              icon={<Glyph name="bell" size={20} color={colors.brandInk} />}
+              disabled={actionsDisabled || pending}
+              onPress={() => void startNudge()}
+            />
+            <ActionTile
+              testID="client-add-note"
+              label="Add note"
+              icon={<Glyph name="note" size={20} color={colors.brandInk} />}
+              disabled={actionsDisabled}
+              onPress={() => {
+                setNoteError(null);
+                setNoteOpen(true);
+              }}
+            />
+          </View>
+          {!pending && !whatsappE164 && !ended ? (
+            <Text variant="caption" style={styles.hint}>
+              No WhatsApp number on file
             </Text>
-          </View>
-          <View style={styles.attnBody}>
-            <StatusChip kind="severity" value={open.severity} />
-            <Text style={styles.issue}>{open.summary}</Text>
-          </View>
-          <Pressable
-            testID="client-review-exception"
-            accessibilityRole="button"
-            disabled={offline}
-            onPress={() =>
-              onOpenException(open.id, header?.traineeDisplayName || displayName)
-            }
-            style={[styles.tintBtn, offline ? styles.disabled : null]}
-          >
-            <Text style={styles.tintBtnText}>Review</Text>
-          </Pressable>
-        </View>
-      ) : null}
+          ) : null}
 
-      {checkin &&
-      checkin.status === "submitted" &&
-      !ended &&
-      !open ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Needs attention</Text>
-          <View style={styles.attnBody}>
-            <StatusChip kind="checkin" value="submitted" />
-            <Text style={styles.issue}>{checkinLine()}</Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onOpenCheckin(checkin.id)}
-            style={styles.tintBtn}
-          >
-            <Text style={styles.tintBtnText}>Review check-in</Text>
-          </Pressable>
-        </View>
-      ) : null}
-
-      <View style={styles.card}>
-        <View style={styles.cardTop}>
-          <Text style={styles.cardTitle}>This week</Text>
-          <Text style={styles.since}>
-            {`${formatCivilDate(weekStart)} – ${formatCivilDate(weekEnd)}`}
-          </Text>
-        </View>
-        {ended ? (
-          <>
-            <WeekCard cells={weekCells} tiles={[]} />
-            <Text style={styles.endedPlanLine}>
-              {endDate
-                ? `No plan since ${formatCivilDate(endDate)}`
-                : "No plan while coaching is ended"}
-            </Text>
-          </>
-        ) : (
-          <WeekCard
-            cells={weekCells}
-            tiles={[
-              {
-                value: `${doneWorkouts} of ${weekWorkouts.length || 0}`,
-                label: "workouts",
-              },
-              {
-                value: `${loggedMeals} of ${weekMeals.length || 0}`,
-                label: "meals",
-              },
-            ]}
-          />
-        )}
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Today's food</Text>
-        {ended ? (
-          <View style={styles.foodRow}>
-            <Text style={styles.kcalHero}>0</Text>
-            <Text style={styles.kcalSub}>kcal · no plan</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Review day"
-              disabled
-              style={[styles.reviewDay, styles.disabled]}
-            >
-              <Text style={styles.link}>Review day</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <View style={styles.foodRow}>
-            <Text style={styles.kcalHero}>
-              {nutrition ? nutrition.logged.kcal.toLocaleString("en-IN") : "–"}
-            </Text>
-            <Text style={styles.kcalSub}>
-              {nutrition?.assigned
-                ? `of ${nutrition.assigned.kcal.toLocaleString("en-IN")} kcal planned`
-                : "kcal logged"}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Review day"
-              onPress={() => setDietDayOpen(true)}
-              style={styles.reviewDay}
-            >
-              <Text style={styles.link}>Review day</Text>
-            </Pressable>
-          </View>
-        )}
-        <View style={styles.track}>
-          <View
-            style={[
-              styles.trackFill,
-              {
-                width: ended ? "0%" : `${kcalPct}%`,
-                backgroundColor: overKcal
-                  ? theme.colors.warn
-                  : theme.colors.brand,
-              },
-            ]}
-          />
-        </View>
-        {/* Keep the legacy string for tests that pin kcalTileValue copy. */}
-        {!ended ? <Text style={styles.srOnly}>{kcalLine}</Text> : null}
-      </View>
-
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Next check-in</Text>
-        <Text style={styles.checkinLine}>
-          {ended
-            ? "No check-ins after coaching ended"
-            : checkinLine()}
-        </Text>
-        {!ended && checkin && checkin.status === "submitted" ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onOpenCheckin(checkin.id)}
-            style={styles.tintBtn}
-          >
-            <Text style={styles.tintBtnText}>Open</Text>
-          </Pressable>
-        ) : null}
-      </View>
-
-      {ended ? null : (
-        <View>
-          <View style={styles.card}>
-            <View style={styles.cardTop}>
-              <Text style={styles.cardTitle}>Recent activity</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="See all activity"
-                onPress={() => setActivityOpen(true)}
-                style={styles.seeAll}
-              >
-                <Text style={styles.link}>See all</Text>
-              </Pressable>
+          {pending ? (
+            <View testID="client-skeleton">
+              <SkeletonCard title="This week" lines={1} dots />
+              <SkeletonCard title="Today's food" lines={2} />
+              <SkeletonCard title="Coaching" lines={2} />
+              <SkeletonCard title="Recent activity" lines={2} />
+              <SkeletonCard title="Coach notes" lines={2} />
             </View>
-            {(data?.workspace.overview.recentActivity ?? []).length === 0 ? (
-              <Text style={styles.meta}>Nothing logged yet.</Text>
-            ) : null}
-            {(data?.workspace.overview.recentActivity ?? []).map((item) => {
-              const ActivityIcon =
-                item.type === "workout"
-                  ? Dumbbell
-                  : item.type === "meal"
-                    ? Utensils
-                    : ClipboardCheck;
-              const sameDay = item.localDate === localDateInTimezone(clientZone);
-              return (
-                <View key={item.id} style={styles.activity}>
-                  <View style={styles.activityLine}>
-                    <ActivityIcon color={theme.colors.ink3} size={16} strokeWidth={2} />
-                    <Text style={styles.activityTitle} numberOfLines={2}>
-                      {item.title}
-                    </Text>
-                    <Text style={styles.activityTime}>
-                      {sameDay
-                        ? formatClockTime(item.occurredAt, clientZone)
-                        : formatCivilDate(item.localDate)}
-                    </Text>
-                  </View>
-                  {item.type === "workout" &&
-                  (item.state === "completed" || item.state === "modified") &&
-                  !offline &&
-                  dateStrip(localDateInTimezone(clientZone)).includes(
-                    item.localDate,
-                  ) ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Edit ${item.title}`}
-                      onPress={() =>
-                        setLogging({
-                          date: item.localDate,
-                          assignmentId: item.id,
-                        })
-                      }
-                      style={styles.editLink}
-                    >
-                      <Text style={styles.link}>Edit</Text>
-                    </Pressable>
+          ) : (
+            <>
+              {open && !ended ? (
+                <LeadCard
+                  age={formatAttentionAge(
+                    Math.max(
+                      0,
+                      Math.round((Date.now() - Date.parse(open.detectedAt)) / 60_000),
+                    ),
+                  )}
+                  title={open.summary}
+                  chip={<StatusChip kind="severity" value={open.severity} />}
+                >
+                  <HeroButton
+                    testID="client-review-exception"
+                    label="Review"
+                    disabled={offline}
+                    onPress={() =>
+                      onOpenException(open.id, header?.traineeDisplayName || displayName)
+                    }
+                  />
+                </LeadCard>
+              ) : null}
+
+              {checkin && checkin.status === "submitted" && !ended && !open ? (
+                <LeadCard
+                  title={checkinLine()}
+                  chip={<StatusChip kind="checkin" value="submitted" />}
+                >
+                  <HeroButton
+                    label="Review check-in"
+                    onPress={() => onOpenCheckin(checkin.id)}
+                  />
+                </LeadCard>
+              ) : null}
+
+              <SectionTitle
+                title="This week"
+                right={`${formatCivilDate(weekStart)} – ${formatCivilDate(weekEnd)}`}
+              />
+              <WeekCard
+                cells={weekCells}
+                note={
+                  ended
+                    ? endDate
+                      ? `No plan since ${formatCivilDate(endDate)}`
+                      : "No plan while coaching is ended"
+                    : undefined
+                }
+                tiles={
+                  ended
+                    ? []
+                    : [
+                        {
+                          value: `${doneWorkouts} of ${weekWorkouts.length || 0}`,
+                          label: "workouts",
+                        },
+                        {
+                          value: `${loggedMeals} of ${weekMeals.length || 0}`,
+                          label: "meals",
+                        },
+                      ]
+                }
+              />
+
+              <SectionTitle
+                title="Today's food"
+                style={styles.section}
+                right={
+                  <LinkButton
+                    label="Review day"
+                    disabled={ended}
+                    onPress={() => setDietDayOpen(true)}
+                  />
+                }
+              />
+              <Card>
+                <View style={styles.kcalLine}>
+                  <Text variant="title" style={styles.kcal}>
+                    {ended
+                      ? "0"
+                      : nutrition
+                        ? nutrition.logged.kcal.toLocaleString("en-IN")
+                        : "–"}
+                  </Text>
+                  <Text variant="caption" style={styles.flex}>
+                    {ended
+                      ? "kcal · no plan"
+                      : nutrition?.assigned
+                        ? `of ${nutrition.assigned.kcal.toLocaleString("en-IN")} kcal planned`
+                        : "kcal logged"}
+                  </Text>
+                  {overKcal && !ended ? (
+                    <StatusChip label="Over plan" tone="attention" />
                   ) : null}
                 </View>
-              );
-            })}
-          </View>
-        </View>
-      )}
+                <Track fraction={ended ? 0 : kcalFraction} style={styles.track} />
+                {/* Keep the legacy string for tests that pin kcalTileValue copy. */}
+                {!ended ? <Text style={styles.srOnly}>{kcalLine}</Text> : null}
+              </Card>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Coach notes</Text>
-        {(data?.notes ?? []).length === 0 ? (
-          <Text style={[styles.meta, styles.noteEmpty]}>No notes yet.</Text>
-        ) : null}
-        {(data?.notes ?? []).slice(0, NOTES_ON_PROFILE).map((note) => (
-          <NoteRow key={note.id} note={note} first={first} />
-        ))}
-        {(data?.notes ?? []).length > NOTES_ON_PROFILE ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setNotesOpen(true)}
-            style={styles.seeAllNotes}
-            testID="see-all-notes"
-          >
-            <Text style={styles.link}>See all notes</Text>
-          </Pressable>
-        ) : null}
-      </View>
+              <SectionTitle title="Coaching" style={styles.section} />
+              <Card flush>
+                <DetailRow
+                  icon="calendar"
+                  title="Next check-in"
+                  lines={[ended ? "No check-ins after coaching ended" : checkinLine()]}
+                  trailing={
+                    !ended && checkin && checkin.status === "submitted" ? (
+                      <Button
+                        label="Open"
+                        variant="tint"
+                        size="sm"
+                        onPress={() => onOpenCheckin(checkin.id)}
+                      />
+                    ) : undefined
+                  }
+                />
+                {ended ? null : (
+                  <RemindersRow
+                    divider
+                    data={data?.responsiveness ?? null}
+                    failed={Boolean(data?.responsivenessFailed)}
+                  />
+                )}
+                {limitation && !ended ? (
+                  <DetailRow
+                    divider
+                    icon="alert"
+                    title="Limitation"
+                    lines={[limitation]}
+                  />
+                ) : null}
+              </Card>
 
-      {ended ? null : (
-        <RemindersCard
-          data={data?.responsiveness ?? null}
-          failed={Boolean(data?.responsivenessFailed)}
-        />
-      )}
+              {ended ? null : (
+                <>
+                  <SectionTitle
+                    title="Recent activity"
+                    style={styles.section}
+                    right={
+                      <LinkButton
+                        label="See all"
+                        accessibilityLabel="See all activity"
+                        onPress={() => setActivityOpen(true)}
+                      />
+                    }
+                  />
+                  <Card flush>
+                    {recent.length === 0 ? (
+                      <Text variant="body" tone="ink2" style={styles.none}>
+                        Nothing logged yet.
+                      </Text>
+                    ) : null}
+                    {recent.map((item, index) => (
+                      <LoggedRow
+                        key={item.id}
+                        divider={index > 0}
+                        icon={ACTIVITY_ICON[item.type] ?? "calendar"}
+                        title={item.title}
+                        when={
+                          item.localDate === localDateInTimezone(clientZone)
+                            ? formatClockTime(item.occurredAt, clientZone)
+                            : formatCivilDate(item.localDate)
+                        }
+                        trailing={
+                          item.type === "workout" &&
+                          (item.state === "completed" || item.state === "modified") &&
+                          !offline &&
+                          dateStrip(localDateInTimezone(clientZone)).includes(
+                            item.localDate,
+                          ) ? (
+                            <LinkButton
+                              label="Edit"
+                              accessibilityLabel={`Edit ${item.title}`}
+                              onPress={() =>
+                                setLogging({
+                                  date: item.localDate,
+                                  assignmentId: item.id,
+                                })
+                              }
+                              style={styles.edit}
+                            />
+                          ) : undefined
+                        }
+                      />
+                    ))}
+                  </Card>
+                </>
+              )}
 
-      {limitation && !ended ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Profile and safety</Text>
-          <View style={styles.attnBody}>
-            <View style={styles.limitChip}>
-              <CircleAlert color={theme.colors.warn} size={13} strokeWidth={2.4} />
-              <Text style={styles.limitChipText}>Limitation</Text>
-            </View>
-            <Text style={styles.issue}>{limitation}</Text>
-          </View>
-        </View>
-      ) : null}
-      </>
-      )}
+              <SectionTitle
+                title="Coach notes"
+                style={styles.section}
+                right={
+                  (data?.notes ?? []).length > NOTES_ON_PROFILE ? (
+                    <LinkButton
+                      testID="see-all-notes"
+                      label="See all notes"
+                      onPress={() => setNotesOpen(true)}
+                    />
+                  ) : undefined
+                }
+              />
+              <Card flush>
+                {(data?.notes ?? []).length === 0 ? (
+                  <Text variant="body" tone="ink2" style={styles.none}>
+                    No notes yet.
+                  </Text>
+                ) : null}
+                {(data?.notes ?? []).slice(0, NOTES_ON_PROFILE).map((note, index) => (
+                  <NoteRow key={note.id} note={note} first={first} divider={index > 0} />
+                ))}
+              </Card>
+            </>
+          )}
         </>
       )}
 
@@ -1207,152 +1127,105 @@ export function ClientStatusScreen({
         }}
       />
 
-      <Modal
-        visible={menuOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setMenuOpen(false)}
+      <BottomSheet
+        visible={menu != null}
+        title={menu === "log" ? `Log for ${first}` : name}
+        subtitle={menu === "log" ? `Saved as ${first}'s coach` : undefined}
+        onDismiss={() => setMenu(null)}
       >
-        <Pressable
-          style={styles.menuScrim}
-          onPress={() => setMenuOpen(false)}
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss"
-        />
-        <View style={styles.menuSheet}>
-          <MenuRow
-            icon={FileText}
-            title="Goal, intake and limitations"
-            onPress={() => {
-              setMenuOpen(false);
-              setInfoOpen(true);
-            }}
-          />
-          <MenuRow
-            icon={UserCheck}
-            title={`Log in person for ${first}`}
-            sub={`Workout or meal, as ${first}'s coach`}
-            onPress={() => {
-              setMenuOpen(false);
-              setLogPickOpen(true);
-            }}
-            disabled={ended || offline}
-          />
-          <MenuRow
-            icon={Copy}
-            title="Copy FitBud web link"
-            sub="Edit the plan on FitBud web"
-            onPress={() => {
-              setMenuOpen(false);
-              void copyPlanLink();
-            }}
-          />
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setMenuOpen(false)}
-            style={styles.menuCancel}
-          >
-            <Text style={styles.menuCancelText}>Cancel</Text>
-          </Pressable>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={logPickOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setLogPickOpen(false)}
-      >
-        <Pressable
-          style={styles.menuScrim}
-          onPress={() => setLogPickOpen(false)}
-        />
-        <View style={styles.menuSheet}>
-          <MenuRow
-            icon={UserCheck}
-            title="Log workout"
-            onPress={() => {
-              setLogPickOpen(false);
-              setLogging({});
-            }}
-          />
-          <MenuRow
-            icon={UserCheck}
-            title="Log meal"
-            onPress={() => {
-              setLogPickOpen(false);
-              setLoggingOther("meal");
-            }}
-          />
-          <MenuRow
-            icon={UserCheck}
-            title="Log measurement"
-            onPress={() => {
-              setLogPickOpen(false);
-              setLoggingOther("measurement");
-            }}
-          />
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setLogPickOpen(false)}
-            style={styles.menuCancel}
-          >
-            <Text style={styles.menuCancelText}>Cancel</Text>
-          </Pressable>
-        </View>
-      </Modal>
-
-      <Modal
-        visible={reactivateOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setReactivateOpen(false)}
-      >
-        <Pressable
-          style={styles.menuScrim}
-          onPress={() => setReactivateOpen(false)}
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss"
-        />
-        <View style={styles.menuSheet} accessibilityRole="summary">
-          <Text style={styles.reactivateTitle}>{`Reactivate ${first}?`}</Text>
-          <Text style={styles.reactivateBody}>
-            {`${first} gets a WhatsApp invite to rejoin. Their old plan isn't restarted. Assign a new one on FitBud web.`}
-          </Text>
-          <View style={styles.reactivateFacts}>
-            <View style={styles.reactivateFact}>
-              <Text style={styles.reactivateFactLabel}>History</Text>
-              <Text style={styles.reactivateFactValue}>
-                {weeksCoached != null
-                  ? `Kept · ${weeksCoached} ${weeksCoached === 1 ? "week" : "weeks"} of logs`
-                  : "Kept · logs stay on file"}
-              </Text>
-            </View>
-            <View style={styles.reactivateFact}>
-              <Text style={styles.reactivateFactLabel}>Plan</Text>
-              <Text style={styles.reactivateFactValue}>
-                None until you assign one
-              </Text>
-            </View>
+        {menu === "log" ? (
+          <View>
+            <ListRow
+              flush
+              icon={(color) => <Glyph name="lift" size={18} color={color} />}
+              title="Log workout"
+              onPress={() => {
+                setMenu(null);
+                setLogging({});
+              }}
+            />
+            <ListRow
+              flush
+              divider
+              icon={(color) => <Glyph name="meal" size={18} color={color} />}
+              title="Log meal"
+              onPress={() => {
+                setMenu(null);
+                setLoggingOther("meal");
+              }}
+            />
+            <ListRow
+              flush
+              divider
+              icon={(color) => <Glyph name="chart" size={18} color={color} />}
+              title="Log measurement"
+              onPress={() => {
+                setMenu(null);
+                setLoggingOther("measurement");
+              }}
+            />
           </View>
-          <Pressable
-            accessibilityRole="button"
-            disabled={acting || offline}
-            onPress={() => void sendReactivate()}
-            style={[styles.reactivatePrimary, acting || offline ? styles.disabled : null]}
-          >
-            <WhatsAppGlyph size={18} />
-            <Text style={styles.reactivatePrimaryText}>Send invite to rejoin</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setReactivateOpen(false)}
-            style={styles.menuCancel}
-          >
-            <Text style={styles.menuCancelText}>Cancel</Text>
-          </Pressable>
-        </View>
-      </Modal>
+        ) : (
+          <View>
+            <ListRow
+              flush
+              icon={(color) => <Glyph name="target" size={18} color={color} />}
+              title="Goal, intake and limitations"
+              onPress={() => {
+                setMenu(null);
+                setInfoOpen(true);
+              }}
+            />
+            <ListRow
+              flush
+              divider
+              icon={(color) => <Glyph name="edit" size={18} color={color} />}
+              title={`Log in person for ${first}`}
+              subtitle={`Workout or meal, as ${first}'s coach`}
+              onPress={() => setMenu("log")}
+              disabled={ended || offline}
+            />
+            <ListRow
+              flush
+              divider
+              chevron={false}
+              icon={(color) => <Glyph name="share" size={18} color={color} />}
+              title="Copy FitBud web link"
+              subtitle="Edit the plan on FitBud web"
+              onPress={() => {
+                setMenu(null);
+                void copyPlanLink();
+              }}
+            />
+          </View>
+        )}
+      </BottomSheet>
+
+      <BottomSheet
+        visible={reactivateOpen}
+        title={`Reactivate ${first}?`}
+        subtitle={`${first} gets a WhatsApp invite to rejoin. Their old plan isn't restarted. Assign a new one on FitBud web.`}
+        onDismiss={() => setReactivateOpen(false)}
+      >
+        <FactList
+          items={[
+            {
+              title: "History",
+              caption:
+                weeksCoached != null
+                  ? `Kept · ${weeksCoached} ${weeksCoached === 1 ? "week" : "weeks"} of logs`
+                  : "Kept · logs stay on file",
+            },
+            { title: "Plan", caption: "None until you assign one" },
+          ]}
+        />
+        <Button
+          label="Send invite to rejoin"
+          loading={acting}
+          disabled={offline}
+          onPress={() => void sendReactivate()}
+        />
+      </BottomSheet>
 
       <NoteSheet
         visible={noteOpen && !ended}
@@ -1388,6 +1261,79 @@ export function ClientStatusScreen({
   );
 }
 
+const ACTIVITY_ICON: Record<string, GlyphName> = {
+  workout: "lift",
+  meal: "meal",
+};
+
+/** What this client needs from the coach now: the page's one violet card. */
+function LeadCard({
+  age,
+  title,
+  chip,
+  children,
+}: {
+  age?: string;
+  title: string;
+  chip: ReactNode;
+  children: ReactNode;
+}) {
+  const styles = useStyles();
+  return (
+    <DarkCard style={styles.lead}>
+      <View style={styles.leadTop}>
+        <Text variant="caption" tone="heroSub" style={styles.flex}>
+          Needs attention
+        </Text>
+        {age ? (
+          <Text variant="caption" tone="heroSub">
+            {age}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="headline" tone="heroFg" style={styles.leadTitle}>
+        {title}
+      </Text>
+      {chip}
+      {children}
+    </DarkCard>
+  );
+}
+
+/** One of the three quick actions under the client's name. */
+function ActionTile({
+  label,
+  icon,
+  onPress,
+  disabled,
+  testID,
+}: {
+  label: string;
+  icon: ReactNode;
+  onPress: () => void;
+  disabled: boolean;
+  testID?: string;
+}) {
+  const styles = useStyles();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.action,
+        pressed ? styles.pressed : null,
+        disabled ? styles.disabled : null,
+      ]}
+    >
+      {icon}
+      <Text style={styles.actionText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 /** One card of the loading page: its real title, quiet lines inside (TM-03a4). */
 function SkeletonCard({
   title,
@@ -1400,473 +1346,107 @@ function SkeletonCard({
 }) {
   const styles = useStyles();
   return (
-    <View style={styles.card} accessibilityLabel={`${title}, loading`}>
-      <Text style={styles.cardTitle}>{title}</Text>
-      {dots ? (
-        <View style={styles.skelDots}>
-          {Array.from({ length: 7 }, (_, i) => (
-            <View key={i} style={styles.skelDot} />
+    <View accessibilityLabel={`${title}, loading`}>
+      <SectionTitle title={title} style={styles.section} />
+      <Card>
+        {dots ? (
+          <View style={styles.skelDots}>
+            {Array.from({ length: 7 }, (_, i) => (
+              <View key={i} style={styles.skelDot} />
+            ))}
+          </View>
+        ) : null}
+        <View style={styles.skelBody}>
+          {Array.from({ length: lines }, (_, i) => (
+            <View
+              key={i}
+              style={[styles.skelLine, { width: i === 0 ? "92%" : "60%" }]}
+            />
           ))}
         </View>
-      ) : null}
-      <View style={styles.skelBody}>
-        {Array.from({ length: lines }, (_, i) => (
-          <View
-            key={i}
-            style={[styles.skelLine, { width: i === 0 ? "92%" : "60%" }]}
-          />
-        ))}
-      </View>
+      </Card>
     </View>
-  );
-}
-
-function MenuRow({
-  icon: Icon,
-  title,
-  sub,
-  onPress,
-  disabled,
-}: {
-  icon: typeof NotebookPen;
-  title: string;
-  sub?: string;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-
-  const theme = useTheme();
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.menuRow, disabled ? styles.disabled : null]}
-    >
-      <View style={styles.menuIcon}>
-        <Icon color={theme.colors.ink} size={18} strokeWidth={2.2} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.menuTitle}>{title}</Text>
-        {sub ? <Text style={styles.menuSub}>{sub}</Text> : null}
-      </View>
-      <ChevronRight color={theme.colors.ink3} size={18} />
-    </Pressable>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
   stack: { flex: 1 },
+  flex: { flex: 1 },
   nav: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 4,
-  },
-  navBtn: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
-  navChevron: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 27,
-    lineHeight: 33,
-  },
-  header: { flexDirection: "row", gap: 14, marginTop: 6 },
-  headerBody: { flex: 1, minWidth: 0 },
-  avatarLg: {
-    alignItems: "center",
-    backgroundColor: t.colors.av1Bg,
-    borderRadius: 28,
-    height: 56,
-    justifyContent: "center",
-    width: 56,
-  },
-  avatarLgText: {
-    color: t.colors.av1Fg,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 17,
-  },
-  h1: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 24,
-    letterSpacing: -0.3,
-  },
-  meta: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginTop: 2 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
-  needsChip: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: t.colors.critTint,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  needsChipText: {
-    color: t.colors.crit,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 12,
-  },
-  actions: { flexDirection: "row", gap: 8, marginTop: 14 },
-  actionBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    flex: 1,
-    flexDirection: "row",
-    gap: 6,
-    height: 44,
-    justifyContent: "center",
-  },
-  actionText: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 13,
-  },
-  subTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 20,
     marginBottom: 8,
-    marginTop: 4,
+    marginHorizontal: -3,
   },
-  skelLine: { backgroundColor: t.colors.skel1, borderRadius: 6, height: 12 },
-  skelDot: { backgroundColor: t.colors.skel1, borderRadius: 14, height: 28, width: 28 },
-  skelDots: { flexDirection: "row", gap: 10, justifyContent: "space-between", marginTop: 12 },
-  skelBody: { gap: 10, marginTop: 14 },
-  seeAll: { justifyContent: "center", minHeight: 44, paddingLeft: 12 },
-  seeAllNotes: { justifyContent: "center", minHeight: 44, marginTop: 4 },
-  noteEmpty: { marginTop: 8 },
-  activityLine: { alignItems: "center", flexDirection: "row", gap: 10 },
-  activityTime: { color: t.colors.ink3, fontSize: 12 },
-  limitChip: {
+  header: {
     alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: t.colors.warnTint,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  limitChipText: {
-    color: t.colors.warn,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 12,
-  },
-  hint: { color: t.colors.ink3, fontSize: 12, marginTop: 6 },
-  card: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    marginTop: 12,
-    padding: 14,
-  },
-  cardTop: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  cardTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  since: { color: t.colors.ink3, fontSize: 12 },
-  attnBody: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    marginTop: 8,
-  },
-  issue: { color: t.colors.ink, flex: 1, fontSize: 14, lineHeight: 20 },
-  tintBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 14,
-    height: 44,
-    justifyContent: "center",
-    marginTop: 10,
-  },
-  tintBtnText: {
-    color: t.colors.brand,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  foodRow: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 8,
-  },
-  kcalHero: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 27,
-    letterSpacing: -0.4,
-  },
-  kcalSub: { color: t.colors.ink3, flex: 1, fontSize: 13 },
-  reviewDay: { minHeight: 44, justifyContent: "center" },
-  track: {
-    backgroundColor: t.colors.fill2,
-    borderRadius: 999,
-    height: 6,
-    marginTop: 8,
-    overflow: "hidden",
-  },
-  trackFill: { borderRadius: 999, height: 6 },
-  checkinLine: { color: t.colors.ink3, fontSize: 13, marginTop: 4 },
-  link: { color: t.colors.brand, fontFamily: fontFamilySemiBold, fontSize: 14 },
-  editLink: { alignSelf: "flex-start", justifyContent: "center", minHeight: 44 },
-  activity: {
-    borderTopColor: t.colors.line,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginTop: 8,
-    paddingTop: 9,
-  },
-  activityTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  noteBlock: {
-    borderTopColor: t.colors.line,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginTop: 8,
-    paddingTop: 10,
-  },
-  ended: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 12,
     flexDirection: "row",
     gap: 12,
-    marginTop: 12,
-    padding: 12,
+    marginHorizontal: 2,
   },
-  endedText: { color: t.colors.ink, flex: 1, fontSize: 13 },
-  reactivateLink: { minHeight: 44, justifyContent: "center" },
-  endedPlanLine: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    marginTop: 10,
-  },
-  reactivateTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 20,
-    marginBottom: 8,
-  },
-  reactivateBody: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: 14,
-  },
-  reactivateFacts: {
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    gap: 10,
-    marginBottom: 16,
-    padding: 14,
-  },
-  reactivateFact: { gap: 2 },
-  reactivateFactLabel: { color: t.colors.ink3, fontSize: 12 },
-  reactivateFactValue: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  reactivatePrimary: {
-    alignItems: "center",
-    backgroundColor: t.colors.ink,
-    borderRadius: 16,
-    flexDirection: "row",
-    gap: 8,
-    height: 52,
-    justifyContent: "center",
-  },
-  reactivatePrimaryText: {
-    color: t.colors.card,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  offline: { color: t.colors.ink, fontSize: 13, marginBottom: 8 },
-  loadError: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "center",
-    paddingHorizontal: 28,
-    paddingBottom: 80,
-  },
-  loadErrorIcon: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: t.radii.card,
-    height: 64,
-    justifyContent: "center",
-    marginBottom: 18,
-    width: 64,
-  },
-  loadErrorTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 20,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  loadErrorBody: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 8,
-    textAlign: "center",
-  },
-  tryAgain: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 20,
-    minHeight: 48,
-    paddingHorizontal: 16,
-  },
-  tryAgainText: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  onboardChip: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: t.colors.infoTint,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 5,
-    marginTop: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  onboardChipText: {
-    color: t.colors.info,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  waitingBody: {
-    color: t.colors.ink2,
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 8,
-  },
-  remindBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.solid,
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 14,
-    minHeight: 48,
-  },
-  remindBtnText: {
-    color: t.colors.card,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-    fontWeight: "600",
-  },
+  headerBody: { flex: 1, gap: 2, minWidth: 0 },
+  status: { flexDirection: "row", marginHorizontal: 2, marginTop: 10 },
+  section: { marginTop: 20 },
+  ended: { gap: 12, marginTop: 14 },
+  endedLine: { flexDirection: "row", gap: 10 },
+  waitingBody: { marginBottom: 14, marginTop: 5 },
   stepRow: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 12,
-    paddingVertical: 12,
+    gap: 11,
+    minHeight: 50,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
   },
-  stepDivider: {
-    backgroundColor: t.colors.line,
-    height: StyleSheet.hairlineWidth,
-  },
-  stepDone: {
+  stepRule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
+  stepMark: {
     alignItems: "center",
-    backgroundColor: t.colors.done,
-    borderRadius: 10,
-    height: 20,
+    borderColor: t.colors.inputEdge,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    height: 24,
     justifyContent: "center",
-    width: 20,
+    width: 24,
   },
-  stepLabel: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  stepLabelPending: {
-    color: t.colors.ink2,
-    fontFamily: undefined,
-    fontWeight: "500",
-  },
-  disabled: { opacity: 0.45 },
-  srOnly: { height: 0, opacity: 0, overflow: "hidden" },
-  menuScrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: t.colors.scrim,
-  },
-  menuSheet: {
-    backgroundColor: t.colors.card,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    bottom: 0,
-    left: 0,
-    paddingBottom: 28,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    position: "absolute",
-    right: 0,
-  },
-  menuRow: {
+  stepDone: { backgroundColor: t.colors.tickDone, borderColor: t.colors.tickDone },
+  actions: { flexDirection: "row", gap: 8, marginBottom: 14, marginTop: 14 },
+  action: {
     alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 56,
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.button,
+    borderWidth: 1,
+    flex: 1,
+    gap: 6,
+    justifyContent: "center",
+    minHeight: 64,
+    paddingHorizontal: 6,
     paddingVertical: 10,
   },
-  menuIcon: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 12,
-    height: 40,
-    justifyContent: "center",
-    width: 40,
-  },
-  menuTitle: {
+  actionText: {
     color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 18,
+    textAlign: "center",
   },
-  menuSub: { color: t.colors.ink3, fontSize: 12, marginTop: 2 },
-  menuCancel: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 16,
-    height: 48,
-    justifyContent: "center",
-    marginTop: 8,
-  },
-  menuCancelText: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
+  pressed: { opacity: 0.7 },
+  disabled: { opacity: 0.45 },
+  hint: { marginBottom: 12, marginHorizontal: 2, marginTop: -4 },
+  lead: { marginBottom: 14 },
+  leadTop: { flexDirection: "row", gap: 10 },
+  leadTitle: { marginBottom: 10, marginTop: 4 },
+  kcalLine: { alignItems: "baseline", flexDirection: "row", gap: 7 },
+  kcal: { fontVariant: ["tabular-nums"] },
+  track: { marginTop: 11 },
+  edit: { minHeight: 44, minWidth: 44, alignItems: "flex-end" },
+  none: { padding: 14 },
+  srOnly: { height: 1, opacity: 0, overflow: "hidden", position: "absolute", width: 1 },
+  state: { paddingTop: 56 },
+  stateBtn: { alignSelf: "stretch", marginTop: 18 },
+  skelDots: { flexDirection: "row", justifyContent: "space-between", marginBottom: 14 },
+  skelDot: { backgroundColor: t.colors.skel1, borderRadius: 11, height: 34, width: 34 },
+  skelBody: { gap: 9 },
+  skelLine: { backgroundColor: t.colors.skel1, borderRadius: 7, height: 13 },
 }));

@@ -116,7 +116,7 @@ function Body({
     <Mast
       plain
       title={sectionAllTitle(sectionId, section)}
-      leading={<HeaderBack onPress={onBack} label="Home" />}
+      leading={<HeaderBack onPage onPress={onBack} label="Home" />}
     />
   );
   const swipeable = sectionId === "missed" || sectionId === "off";

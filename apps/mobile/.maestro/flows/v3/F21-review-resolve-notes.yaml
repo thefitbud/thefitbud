@@ -177,12 +177,12 @@ env:
             - tapOn:
                 id: "review-sheet-remind"
             - extendedWaitUntil:
-                visible: "PREVIEW · TAP TO EDIT"
+                visible: "Preview · tap to edit"
                 timeout: 20000
             - takeScreenshot: review-sheet-remind
             - tapOn: "Close"
             - extendedWaitUntil:
-                notVisible: "PREVIEW · TAP TO EDIT"
+                notVisible: "Preview · tap to edit"
                 timeout: 10000
       - tapOn:
           id: "review-sheet-resolve"

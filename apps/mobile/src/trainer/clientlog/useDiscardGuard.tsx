@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { Modal, Pressable, View } from "react-native";
+import { Modal, View } from "react-native";
+import { Button } from "../../components/Button";
 import { Text } from "../../components/Text";
 import { useHardwareBack } from "../../lib/useHardwareBack";
-import { createThemedStyles } from "../../providers/ThemeProvider";
+import { ThemeScope, createThemedStyles } from "../../providers/ThemeProvider";
 
 /**
  * Z14-18: the one back for a client log screen. The on-screen Back and the
@@ -47,49 +48,50 @@ export function useDiscardGuard(
 }
 
 /** The shared Discard / Keep question (a sheet: back closes only it). */
-export function DiscardDialog({
-  title,
-  body,
-  keepLabel,
-  visible,
-  onKeep,
-  onDiscard,
-}: {
+export function DiscardDialog(props: DiscardDialogProps) {
+  return (
+    <ThemeScope scheme="system" drivesSystemBars={false}>
+      <DiscardDialogBody {...props} />
+    </ThemeScope>
+  );
+}
+
+type DiscardDialogProps = {
   title: string;
   body: string;
   keepLabel: string;
   visible: boolean;
   onKeep: () => void;
   onDiscard: () => void;
-}) {
+};
+
+function DiscardDialogBody({
+  title,
+  body,
+  keepLabel,
+  visible,
+  onKeep,
+  onDiscard,
+}: DiscardDialogProps) {
   const styles = useStyles();
   return (
     <Modal
       visible={visible}
       transparent
+      statusBarTranslucent
       animationType="none"
       onRequestClose={onKeep}
     >
       <View style={styles.scrim}>
         <View accessibilityViewIsModal style={styles.card}>
-          <Text style={styles.title} accessibilityRole="header">
+          <Text variant="title" accessibilityRole="header">
             {title}
           </Text>
-          <Text style={styles.body}>{body}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onKeep}
-            style={[styles.btn, styles.keep]}
-          >
-            <Text style={styles.keepText}>{keepLabel}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={onDiscard}
-            style={styles.btn}
-          >
-            <Text style={styles.discardText}>Discard</Text>
-          </Pressable>
+          <Text variant="body" tone="ink2" style={styles.body}>
+            {body}
+          </Text>
+          <Button label={keepLabel} onPress={onKeep} />
+          <Button label="Discard" variant="dangerQuiet" onPress={onDiscard} />
         </View>
       </View>
     </Modal>
@@ -99,22 +101,20 @@ export function DiscardDialog({
 const useStyles = createThemedStyles((t) => ({
   scrim: {
     alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: t.colors.scrim,
     flex: 1,
     justifyContent: "center",
-    padding: 16,
+    padding: 22,
   },
   card: {
     backgroundColor: t.colors.card,
-    borderRadius: 16,
-    gap: 8,
-    padding: 16,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.sheet,
+    borderWidth: t.scheme === "dark" ? 1 : 0,
+    gap: 9,
+    maxWidth: 420,
+    padding: 21,
     width: "100%",
   },
-  title: { color: t.colors.ink, fontSize: 17, fontWeight: "600" },
-  body: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginBottom: 8 },
-  btn: { alignItems: "center", justifyContent: "center", minHeight: 48 },
-  keep: { backgroundColor: t.colors.solid, borderRadius: 12 },
-  keepText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
-  discardText: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
+  body: { marginBottom: 9 },
 }));

@@ -1,6 +1,7 @@
 import { View } from "react-native";
-import { Check, Minus, X } from "lucide-react-native";
-import { fontFamilyMedium, fontFamilySemiBold } from "@fitbud/ui-mobile";
+import { Card } from "../../components/Card";
+import { Glyph } from "../../components/Glyph";
+import { StatRow } from "../../components/StatRow";
 import { Text } from "../../components/Text";
 import type { WeekDayCell } from "./model";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
@@ -11,18 +12,20 @@ export type WeekTile = { value: string; label: string };
 export function WeekCard({
   cells,
   tiles,
+  note,
   showCounts = false,
 }: {
   cells: WeekDayCell[];
   tiles: WeekTile[];
+  /** One line in place of the counts (an ended client has none). */
+  note?: string;
   /** Per-day "1/1" under the dots — off in v3 (TM-03a). */
   showCounts?: boolean;
 }) {
-
-  const theme = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <View style={styles.card}>
+    <Card>
       <View style={styles.week}>
         {cells.map((cell) => (
           <View
@@ -31,7 +34,7 @@ export function WeekCard({
             accessible
             accessibilityLabel={`${cell.letter}: ${cell.mark === "done" ? "done" : cell.mark === "missed" ? "missed" : "nothing logged"}, ${cell.count}`}
           >
-            <Text style={styles.dayLabel}>{cell.letter}</Text>
+            <Text variant="caption">{cell.letter}</Text>
             <View
               style={[
                 styles.mark,
@@ -40,75 +43,45 @@ export function WeekCard({
               ]}
             >
               {cell.mark === "done" ? (
-                <Check size={16} color={theme.colors.card} />
+                <Glyph name="check" size={16} color={colors.onSolid} />
               ) : cell.mark === "missed" ? (
-                <X size={16} color={theme.colors.crit} />
+                <Glyph name="close" size={16} color={colors.crit} />
               ) : (
-                <Minus size={14} color={theme.colors.ink3} />
+                <Glyph name="minus" size={14} color={colors.ink3} />
               )}
             </View>
-            {showCounts ? <Text style={styles.dayCount}>{cell.count}</Text> : null}
+            {showCounts ? (
+              <Text variant="caption" style={styles.count}>
+                {cell.count}
+              </Text>
+            ) : null}
           </View>
         ))}
       </View>
-      {tiles.length > 0 ? (
-        <View style={styles.stats}>
-          {tiles.map((tile) => (
-            <Text key={tile.label} style={styles.stat}>
-              <Text style={styles.statValue}>{tile.value}</Text>
-              {` ${tile.label}`}
-            </Text>
-          ))}
-        </View>
+      {tiles.length > 0 ? <StatRow items={tiles} style={styles.stats} /> : null}
+      {note ? (
+        <Text variant="caption" style={styles.note}>
+          {note}
+        </Text>
       ) : null}
-    </View>
+    </Card>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  card: {
-    backgroundColor: t.colors.card,
-    borderColor: "#E7E9F2",
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    marginTop: 8,
-    overflow: "hidden",
-  },
-  week: { flexDirection: "row", paddingVertical: 12 },
-  day: { alignItems: "center", flex: 1 },
-  dayLabel: { color: t.colors.ink3, fontSize: 12 },
+  week: { flexDirection: "row" },
+  day: { alignItems: "center", flex: 1, gap: 6 },
   mark: {
     alignItems: "center",
-    borderColor: "transparent",
-    borderRadius: 14,
-    borderWidth: 1.5,
-    height: 28,
+    backgroundColor: t.colors.fill,
+    borderRadius: 11,
+    height: 34,
     justifyContent: "center",
-    marginTop: 6,
-    width: 28,
+    width: 34,
   },
-  markDone: { backgroundColor: t.colors.ink },
-  markMissed: { borderColor: "#B91C1C" },
-  dayCount: {
-    color: t.colors.ink,
-    fontFamily: fontFamilyMedium,
-    fontSize: 12,
-    fontVariant: ["tabular-nums"],
-    marginTop: 6,
-  },
-  stats: {
-    borderColor: "#E7E9F2",
-    borderTopWidth: 1,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  stat: { color: t.colors.ink3, fontSize: 13 },
-  statValue: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontVariant: ["tabular-nums"],
-  },
+  markDone: { backgroundColor: t.colors.solid },
+  markMissed: { backgroundColor: t.colors.critTint },
+  count: { fontVariant: ["tabular-nums"] },
+  stats: { marginTop: 15 },
+  note: { marginTop: 13 },
 }));

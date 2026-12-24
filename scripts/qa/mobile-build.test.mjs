@@ -401,9 +401,9 @@ test("no flow dismisses the keyboard with hideKeyboard; the full-tag flows tap i
   }
   const src = (rel) => fs.readFileSync(path.join(repo, rel), "utf8");
   const cases = [
-    // flows/trainer/notes-more.yaml (Z14-24) taps the note sheet's "WHO CAN SEE IT"
-    // heading (optional) before note-save: the nightly Android run could not find the
-    // header Save with the keyboard up.
+    // flows/trainer/notes-more.yaml (Z14-24) taps the note sheet's "Who can see it"
+    // heading (optional) before note-save: the nightly Android run could not find
+    // Save with the keyboard up.
     {
       flow: "flows/trainee/checkin.yaml",
       after: '- inputText: "Solid week, one session missed."',
@@ -472,7 +472,7 @@ test("the client-list steps match the client name inside the row's iOS label", (
   assert.match(status, /- assertVisible: \$\{output\.slippingName\}\n/, "the status header stays an exact match");
   assert.match(
     fs.readFileSync(path.join(repo, "apps/mobile/src/trainer/ClientStatusScreen.tsx"), "utf8"),
-    /<Text style=\{styles\.h1\}>\{name\}<\/Text>/,
+    /<Text variant="title" accessibilityRole="header">\s*\{name\}\s*<\/Text>/,
   );
 
   const notes = fs.readFileSync(path.join(maestroDir, "flows/trainer/notes-more.yaml"), "utf8");

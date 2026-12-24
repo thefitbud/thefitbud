@@ -35,7 +35,7 @@ env:
 # the same local DB, so Remind… only toasts "Nothing open to remind about". That is the
 # correct product state: skip Rohan's sheet steps, and the Ishita steps below still run.
 - extendedWaitUntil:
-    visible: "PREVIEW · TAP TO EDIT|Remind .* about…|Nothing open to remind about"
+    visible: "Preview · tap to edit|Remind .* about…|Nothing open to remind about"
     timeout: 20000
 - runFlow:
     when:
@@ -75,7 +75,7 @@ env:
             - takeScreenshot: TM-04n
             - tapOn: "Close"
       - extendedWaitUntil:
-          notVisible: "PREVIEW · TAP TO EDIT"
+          notVisible: "Preview · tap to edit"
           timeout: 20000
       - runFlow: ../../common/assert-no-crash.yaml
 
@@ -92,7 +92,7 @@ env:
       - runFlow: ../../common/assert-no-crash.yaml
       - tapOn: "Close"
       - extendedWaitUntil:
-          notVisible: "PREVIEW · TAP TO EDIT"
+          notVisible: "Preview · tap to edit"
           timeout: 10000
 
 - runFlow:
@@ -108,12 +108,12 @@ env:
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Send reminder"
 - extendedWaitUntil:
-    notVisible: "PREVIEW · TAP TO EDIT"
+    notVisible: "Preview · tap to edit"
     timeout: 10000
     optional: true
 - runFlow:
     when:
-      visible: "PREVIEW · TAP TO EDIT"
+      visible: "Preview · tap to edit"
     commands:
       - tapOn: "Close"
 - runFlow: ../../common/assert-no-crash.yaml

@@ -19,6 +19,8 @@ export type HeaderBackProps = {
   /** Spoken name; "Back" unless a screen names where it goes. */
   accessibilityLabel?: string;
   testID?: string;
+  /** Straight on the page, not on a white header block: a white tile. */
+  onPage?: boolean;
 };
 
 /** Minimum touch target (pt), both ways. */
@@ -37,6 +39,7 @@ export function HeaderBack({
   label,
   accessibilityLabel = "Back",
   testID,
+  onPage = false,
 }: HeaderBackProps) {
   const styles = useStyles();
   const theme = useTheme();
@@ -51,12 +54,12 @@ export function HeaderBack({
       style={[styles.hit, android ? styles.hitAndroid : null]}
     >
       {android ? (
-        <View style={styles.tile}>
+        <View style={[styles.tile, onPage ? styles.tileOnPage : null]}>
           <ArrowLeft color={theme.colors.ink} size={21} strokeWidth={1.9} />
         </View>
       ) : (
         <>
-          <View style={styles.tile}>
+          <View style={[styles.tile, onPage ? styles.tileOnPage : null]}>
             <Glyph name="back" color={theme.colors.ink} />
           </View>
           <Text style={styles.label} numberOfLines={1}>
@@ -95,4 +98,5 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 38,
   },
+  tileOnPage: { backgroundColor: t.colors.card },
 }));

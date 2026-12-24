@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { Button } from "../../components/Button";
 import { DarkCard } from "../../components/DarkCard";
+import { HeroButton } from "../../components/HeroCard";
 import { Glyph } from "../../components/Glyph";
 import { Text } from "../../components/Text";
 import { CardRow, ListScreen, PagedListFooter } from "../../components/ListScreen";
@@ -309,21 +310,12 @@ function LeadRow({
               </Text>
             ) : null}
           </View>
-          <Pressable
+          <HeroButton
             testID="checkin-row"
-            accessibilityRole="button"
+            label="Review check-in"
             accessibilityLabel={`Review ${row.name}'s check-in`}
             onPress={() => onReview(row)}
-            style={({ pressed }) => [
-              styles.leadButton,
-              pressed ? styles.pressed : null,
-            ]}
-          >
-            <Text variant="body" style={styles.leadButtonText}>
-              Review check-in
-            </Text>
-            <Glyph name="arrow" size={20} color={colors.heroBtnFg} />
-          </Pressable>
+          />
         </DarkCard>
       </SwipeToReview>
     </View>
@@ -532,17 +524,6 @@ const useStyles = createThemedStyles((t) => ({
   pressed: { opacity: 0.6 },
   lead: { borderRadius: t.radii.card, marginBottom: 12, overflow: "hidden" },
   leadTop: { alignItems: "center", flexDirection: "row", gap: 11 },
-  leadButton: {
-    alignItems: "center",
-    backgroundColor: t.colors.heroBtn,
-    borderRadius: t.radii.button,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 14,
-    minHeight: 46,
-    paddingHorizontal: 16,
-  },
-  leadButtonText: { color: t.colors.heroBtnFg, fontWeight: "600" },
   hint: { marginTop: 14, textAlign: "center" },
   empty: { paddingTop: 52 },
   block: { backgroundColor: t.colors.skel1, borderRadius: 8 },

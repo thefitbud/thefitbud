@@ -83,8 +83,8 @@ describe("review sheet item navigation", () => {
 
   it("builds progress dashes: ok before current, on for current, idle after", () => {
     expect(reviewSheetDashStates(0, 3)).toEqual(["on", "idle", "idle"]);
-    expect(reviewSheetDashStates(1, 3)).toEqual(["ok", "on", "idle"]);
-    expect(reviewSheetDashStates(2, 3)).toEqual(["ok", "ok", "on"]);
+    expect(reviewSheetDashStates(1, 3)).toEqual(["seen", "on", "idle"]);
+    expect(reviewSheetDashStates(2, 3)).toEqual(["seen", "seen", "on"]);
   });
 
   it("enables prev/next the way frame 31 item 1 and item 2 do", () => {

@@ -110,7 +110,8 @@ describe("NotesScreen", () => {
       throw new ApiClientError({ status: 500, code: "INTERNAL_ERROR", message: "boom", requestId: "r" });
     });
     renderNotes();
-    expect(await screen.findByText("Couldn't load the notes. Pull down to try again.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load the notes")).toBeTruthy();
+    expect(screen.getByText("Pull down to try again.")).toBeTruthy();
     expect(screen.queryByText(/boom|INTERNAL/)).toBeNull();
   });
 

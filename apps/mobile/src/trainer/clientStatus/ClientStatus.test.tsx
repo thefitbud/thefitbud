@@ -474,7 +474,7 @@ describe("ClientStatusScreen profile (Z14-24)", () => {
     expect(screen.getByText("WhatsApp")).toBeTruthy();
     expect(screen.getByText("Remind…")).toBeTruthy();
     expect(screen.getByText("Add note")).toBeTruthy();
-    for (const title of ["Needs attention", "This week", "Today's food", "Next check-in"]) {
+    for (const title of ["This week", "Today's food", "Coaching", "Recent activity"]) {
       expect(screen.getByLabelText(`${title}, loading`)).toBeTruthy();
     }
     expect(screen.queryByText(/0 of 0/)).toBeNull();
@@ -506,7 +506,7 @@ describe("ClientStatusScreen profile (Z14-24)", () => {
     setTrainerCacheOwner(null);
   });
 
-  it("Add note is in the action row only; the menu has three rows and Cancel", async () => {
+  it("Add note is in the action row only; the menu has three rows and Close", async () => {
     api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
     renderScreen();
     await screen.findByText("410 of 1,950");
@@ -516,7 +516,7 @@ describe("ClientStatusScreen profile (Z14-24)", () => {
     expect(await screen.findByText("Goal, intake and limitations")).toBeTruthy();
     expect(screen.getByText("Log in person for Kavya")).toBeTruthy();
     expect(screen.getByText("Copy FitBud web link")).toBeTruthy();
-    expect(screen.getByText("Cancel")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
     expect(screen.getAllByText("Add note")).toHaveLength(1);
   });
 

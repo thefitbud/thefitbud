@@ -75,11 +75,13 @@ export function HeroCard({
 
 export function HeroButton({
   label,
+  accessibilityLabel = label,
   onPress,
   disabled = false,
   testID,
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   disabled?: boolean;
   testID?: string;
@@ -90,7 +92,7 @@ export function HeroButton({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}

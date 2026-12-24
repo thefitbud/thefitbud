@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
-import { Bell, BellOff, Clock, Dumbbell, Moon, X } from "lucide-react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
   NudgeActivityRequest,
@@ -11,13 +10,11 @@ import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
 import { Chip } from "../../components/Chip";
 import { Field } from "../../components/Field";
+import { Glyph, type GlyphName } from "../../components/Glyph";
+import { Notice } from "../../components/Notice";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
-import {
-  ThemeScope,
-  createThemedStyles,
-  useTheme,
-} from "../../providers/ThemeProvider";
+import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { firstNameOf } from "./exceptionSheetContent";
 import { NudgePickContent, type NudgePickItem } from "./NudgePickSheet";
 import { isNetworkFailure } from "./exceptionStateContent";
@@ -87,15 +84,7 @@ const NUDGE_FAILED_COPY = "Couldn't send that reminder. Try again.";
  * body. It never opens WhatsApp. The sheet follows the system theme itself, so
  * it reads right over a screen that has not migrated yet.
  */
-export function NudgeSheet(props: Props) {
-  return (
-    <ThemeScope scheme="system" drivesSystemBars={false}>
-      <NudgeSheetBody {...props} />
-    </ThemeScope>
-  );
-}
-
-function NudgeSheetBody({
+export function NudgeSheet({
   visible,
   target: givenTarget,
   pickItems,
@@ -107,7 +96,7 @@ function NudgeSheetBody({
   onSent,
   onStale,
 }: Props) {
-  const theme = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   const first = firstNameOf(traineeDisplayName) || "your client";
   const coachFirst = firstNameOf(trainerDisplayName);
@@ -168,9 +157,13 @@ function NudgeSheetBody({
   if (!target) {
     if (!pickItems || pickItems.length === 0) return null;
     return (
-      <BottomSheet visible={visible} headerless onDismiss={onDismiss}>
+      <BottomSheet
+        visible={visible}
+        title={`Remind ${first} about…`}
+        subtitle="Pick one open item. The push opens it."
+        onDismiss={onDismiss}
+      >
         <NudgePickContent
-          traineeDisplayName={traineeDisplayName}
           items={pickItems}
           onNext={setPicked}
         />
@@ -248,41 +241,27 @@ function NudgeSheetBody({
     }
   }
 
-  const notice: { Icon: typeof Moon; text: string; tone: "warn" | "neutral" } | null =
-    limit
-      ? { Icon: Clock, text: limit, tone: "neutral" }
-      : pre.kind === "quiet_hours"
-        ? { Icon: Moon, text: quietHoursLine(first, pre), tone: "warn" }
-        : pre.kind === "push_off"
-          ? { Icon: BellOff, text: pushOffLine(first), tone: "warn" }
-          : pre.kind === "reminders_paused"
-            ? {
-                Icon: BellOff,
-                text: remindersPausedLine(first),
-                tone: "warn",
-              }
-            : null;
-  const noticeInk = notice?.tone === "warn" ? theme.colors.warn : theme.colors.ink2;
+  const notice: {
+    icon: GlyphName;
+    text: string;
+    tone: "attention" | "neutral";
+  } | null = limit
+    ? { icon: "clock", text: limit, tone: "neutral" }
+    : pre.kind === "quiet_hours"
+      ? { icon: "moon", text: quietHoursLine(first, pre), tone: "attention" }
+      : pre.kind === "push_off"
+        ? { icon: "bell", text: pushOffLine(first), tone: "attention" }
+        : pre.kind === "reminders_paused"
+          ? { icon: "pause", text: remindersPausedLine(first), tone: "attention" }
+          : null;
 
   return (
-    <BottomSheet visible={visible} headerless onDismiss={onDismiss}>
-      <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Text variant="title" accessibilityRole="header">
-            {`Remind ${first}`}
-          </Text>
-          <Text variant="subhead">{nudgeTargetSubtitle(target)}</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          onPress={onDismiss}
-          style={styles.close}
-        >
-          <X size={20} color={theme.colors.ink} />
-        </Pressable>
-      </View>
-
+    <BottomSheet
+      visible={visible}
+      title={`Remind ${first}`}
+      subtitle={nudgeTargetSubtitle(target)}
+      onDismiss={onDismiss}
+    >
       <View style={styles.chips}>
         {NUDGE_CHIPS.map((item) => (
           <Chip
@@ -296,9 +275,9 @@ function NudgeSheetBody({
         ))}
       </View>
 
-      <Text variant="label" style={styles.label}>
-        PREVIEW · TAP TO EDIT
-      </Text>
+      {editing ? null : (
+        <Text style={styles.label}>Preview · tap to edit</Text>
+      )}
       {editing ? (
         <View>
           <Field
@@ -337,7 +316,7 @@ function NudgeSheetBody({
           testID="nudge-preview"
         >
           <View style={styles.appIcon}>
-            <Dumbbell size={22} color={theme.colors.onSolid} />
+            <Glyph name="bell" size={18} color={colors.onSolid} />
           </View>
           <View style={styles.previewText}>
             <View style={styles.previewHead}>
@@ -354,35 +333,23 @@ function NudgeSheetBody({
       )}
 
       {notice ? (
-        <View
-          style={[
-            styles.notice,
-            notice.tone === "warn" ? styles.noticeWarn : styles.noticeNeutral,
-          ]}
-          accessibilityRole="summary"
+        <Notice
+          icon={notice.icon}
+          text={notice.text}
+          tone={notice.tone}
           testID="nudge-notice"
-        >
-          <notice.Icon size={22} color={noticeInk} />
-          <Text style={[styles.noticeText, { color: noticeInk }]}>
-            {notice.text}
-          </Text>
-        </View>
+        />
       ) : null}
 
       {error ? (
-        <Text style={styles.error} accessibilityRole="alert">
+        <Text variant="subhead" tone="crit" accessibilityRole="alert">
           {error}
         </Text>
       ) : null}
 
       <Button
         label="Send reminder"
-        icon={
-          <Bell
-            size={22}
-            color={blocked || invalid ? theme.colors.ink4 : theme.colors.onSolid}
-          />
-        }
+        icon={<Glyph name="bell" size={18} color={colors.onSolid} />}
         disabled={invalid || blocked}
         loading={sending}
         onPress={() => {
@@ -398,51 +365,38 @@ function NudgeSheetBody({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  header: { flexDirection: "row", alignItems: "flex-start", gap: t.spacing.md },
-  headerText: { flex: 1, gap: t.spacing.xs },
-  close: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 999,
-    height: t.touchTarget,
-    justifyContent: "center",
-    width: t.touchTarget,
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  label: {
+    color: t.colors.ink2,
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 18,
+    marginBottom: -5,
+    marginTop: 2,
   },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: t.spacing.sm },
-  label: { marginTop: t.spacing.xs },
   preview: {
     alignItems: "flex-start",
-    backgroundColor: t.colors.fill,
+    backgroundColor: t.colors.fill2,
     borderRadius: t.radii.card,
     flexDirection: "row",
-    gap: t.spacing.md,
-    padding: t.spacing.md,
+    gap: 11,
+    padding: 14,
   },
   appIcon: {
     alignItems: "center",
     backgroundColor: t.colors.solid,
-    borderRadius: 10,
-    height: 40,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 40,
+    width: 38,
   },
   previewText: { flex: 1, gap: 2 },
   previewHead: {
     alignItems: "center",
     flexDirection: "row",
+    gap: 8,
     justifyContent: "space-between",
   },
   previewTitle: { flexShrink: 1 },
-  notice: {
-    alignItems: "center",
-    borderRadius: t.radii.card,
-    flexDirection: "row",
-    gap: t.spacing.md,
-    padding: t.spacing.md,
-  },
-  noticeWarn: { backgroundColor: t.colors.warnTint },
-  noticeNeutral: { backgroundColor: t.colors.fill },
-  noticeText: { flex: 1, fontSize: 14, lineHeight: 20 },
-  error: { color: t.colors.crit, fontSize: 13, lineHeight: 18 },
   footnote: { textAlign: "center" },
 }));

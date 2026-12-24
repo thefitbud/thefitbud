@@ -16,7 +16,7 @@ export function avatarTone(name: string, c: ColorTokens): ClientAvatarTone {
     { backgroundColor: c.brandTint, color: c.brandInk },
     { backgroundColor: c.doneTint, color: c.done },
     { backgroundColor: c.critTint, color: c.crit },
-    { backgroundColor: c.fill, color: c.ink2 },
+    { backgroundColor: c.fill2, color: c.ink2 },
   ];
   const code = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
   return tones[code % tones.length]!;
