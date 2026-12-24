@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { Linking, View } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
@@ -84,6 +84,7 @@ import {
   RecentCard,
 } from "./clientStatus/OverviewTab";
 import { PlanTab } from "./clientStatus/PlanTab";
+import type { PlanEditorTarget } from "./plan/openPlan";
 import { ProgressTab } from "./clientStatus/ProgressTab";
 import { SectionLoading } from "./clientStatus/SectionState";
 import { openContextualWhatsApp } from "./whatsapp";
@@ -123,6 +124,8 @@ type Props = {
   /** A finished workout in Activity opens its sets; a question opens to answer. */
   onOpenSession?: (executionId: string, displayName: string) => void;
   onOpenAsk?: (askId: string, displayName: string) => void;
+  /** Opens the plan editor over this page. */
+  onEditPlan?: (target: PlanEditorTarget) => void;
 };
 
 /** Overview shows the newest note; the Notes section has the rest. */
@@ -185,6 +188,7 @@ export function ClientStatusScreen({
   onOpenCheckin,
   onOpenSession,
   onOpenAsk,
+  onEditPlan,
 }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -224,6 +228,8 @@ export function ClientStatusScreen({
   const [dietDayOpen, setDietDayOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   // One sheet for the menu and "Log in person": iOS cannot swap two modals.
+  /** "Build a plan" on Overview: Plan opens with its picker up. */
+  const [startPlan, setStartPlan] = useState(false);
   const [menu, setMenu] = useState<"menu" | "log" | null>(null);
   const [reactivateOpen, setReactivateOpen] = useState(false);
 
@@ -342,6 +348,19 @@ export function ClientStatusScreen({
     return load();
   }
 
+  const pickTab = (next: ClientTab) => {
+    setStartPlan(false);
+    setTab(next);
+  };
+
+  // Back from a screen opened above this one (the plan editor, a review): it may
+  // have changed what is shown here.
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (active && !wasActive.current) void reload();
+    wasActive.current = active;
+  }, [active]);
+
   // TM-03j: the nudge is about one open item. One item goes straight to the
   // sheet; several ask first; none says so.
   async function loadNudgeItems(): Promise<NudgePickItem[]> {
@@ -432,7 +451,7 @@ export function ClientStatusScreen({
   const joinedLabel = startedAt
     ? `Joined ${formatCivilDate(startedAt.slice(0, 10))}`
     : null;
-  const metaLine = ended
+  const metaText = ended
     ? [header?.goalShort, endDate ? `ended ${formatCivilDate(endDate)}` : null]
         .filter(Boolean)
         .join(" · ")
@@ -441,6 +460,7 @@ export function ClientStatusScreen({
       : [header ? header.goalShort : kept?.goalShort, weekLabel]
           .filter(Boolean)
           .join(" · ") || (pending ? "" : "No plan assigned yet");
+  const metaLine = metaText.charAt(0).toUpperCase() + metaText.slice(1);
   const waiting = onboardingIncomplete
     ? onboardingWaitingCopy({
         firstName: first,
@@ -747,7 +767,7 @@ export function ClientStatusScreen({
             }
           : undefined
       }
-      tabs={sectioned ? { ids: tabs, value: shownTab, onChange: setTab } : undefined}
+      tabs={sectioned ? { ids: tabs, value: shownTab, onChange: pickTab } : undefined}
     />
   );
 
@@ -784,18 +804,28 @@ export function ClientStatusScreen({
           <Text variant="body" tone="ink2" style={styles.waitingBody}>
             {waiting.body}
           </Text>
-          <Button
-            label="Remind on WhatsApp"
-            variant="tint"
-            icon={<WhatsAppGlyph size={18} />}
-            disabled={offline}
-            onPress={() =>
-              void openContextualWhatsApp({
-                phoneE164: header?.clientWhatsappE164,
-                draftText: `Hi ${first}, just a reminder to send your FitBud intake when you can.`,
-              }).then(() => setToast("Opened WhatsApp"))
-            }
-          />
+          {header?.onboardingStatus === "onboarding_submitted" ? (
+            <Button
+              label="Review intake on web"
+              variant="tint"
+              onPress={() =>
+                void Linking.openURL(`${trainerWebUrl()}/clients/${relationshipId}`)
+              }
+            />
+          ) : (
+            <Button
+              label="Remind on WhatsApp"
+              variant="tint"
+              icon={<WhatsAppGlyph size={18} />}
+              disabled={offline}
+              onPress={() =>
+                void openContextualWhatsApp({
+                  phoneE164: header?.clientWhatsappE164,
+                  draftText: `Hi ${first}, just a reminder to send your FitBud intake when you can.`,
+                }).then(() => setToast("Opened WhatsApp"))
+              }
+            />
+          )}
         </Card>
         <SectionTitle title="Steps" style={styles.section} />
         <Card flush>
@@ -931,6 +961,19 @@ export function ClientStatusScreen({
               </LeadCard>
             ) : null}
 
+            {!ended && onEditPlan && !plan?.version ? (
+              <LeadCard eyebrow="Next step" title={`${first} has no plan yet`}>
+                <HeroButton
+                  label="Build a plan"
+                  disabled={offline}
+                  onPress={() => {
+                    setStartPlan(true);
+                    setTab("plan");
+                  }}
+                />
+              </LeadCard>
+            ) : null}
+
             <GlanceCard
               workouts={ended ? undefined : { done: doneWorkouts, total: weekWorkouts.length }}
               meals={ended ? undefined : { done: mealsDone, total: todayMeals.length }}
@@ -1038,10 +1081,14 @@ export function ClientStatusScreen({
           <PlanTab
             relationshipId={relationshipId}
             plan={data.workspace.plan}
-            first={first}
+            startOpen={startPlan}
+            name={name}
             ended={ended}
+            offline={offline}
             zone={clientZone}
             refreshKey={refreshKey}
+            onEditPlan={onEditPlan}
+            onSaved={setToast}
           />
         );
       case "progress":
@@ -1086,6 +1133,7 @@ export function ClientStatusScreen({
             ? (askId) => onOpenAsk(askId, header?.traineeDisplayName || displayName)
             : undefined
         }
+        onEditPlan={onEditPlan}
       />
     );
   } else if (!loadFailed && shownTab === "notes") {
@@ -1210,7 +1258,7 @@ export function ClientStatusScreen({
               chevron={false}
               icon={(color) => <Glyph name="share" size={18} color={color} />}
               title="Copy FitBud web link"
-              subtitle="Edit the plan on FitBud web"
+              subtitle={`Open ${first}’s page on a computer`}
               onPress={() => {
                 setMenu(null);
                 void copyPlanLink();
@@ -1223,7 +1271,7 @@ export function ClientStatusScreen({
       <BottomSheet
         visible={reactivateOpen}
         title={`Reactivate ${first}?`}
-        subtitle={`${first} gets a WhatsApp invite to rejoin. Their old plan isn't restarted. Assign a new one on FitBud web.`}
+        subtitle={`${first} gets a WhatsApp invite to rejoin. Their old plan isn’t restarted, so build a new one once they’re back.`}
         onDismiss={() => setReactivateOpen(false)}
       >
         <FactList
@@ -1235,7 +1283,7 @@ export function ClientStatusScreen({
                   ? `Kept · ${weeksCoached} ${weeksCoached === 1 ? "week" : "weeks"} of logs`
                   : "Kept · logs stay on file",
             },
-            { title: "Plan", caption: "None until you assign one" },
+            { title: "Plan", caption: "None until you publish one" },
           ]}
         />
         <Button

@@ -1,6 +1,7 @@
 import type { LoggedFoodItem, MealAssignment, MealFoodItem } from "@fitbud/contracts";
 import { NUTRIENT_SCALE } from "@fitbud/contracts";
 import { cleanFoodLabel } from "../trainee/mealHelpers";
+import { servingLabel as servingLabelOf, weightText } from "./foodServing";
 
 export type PlannedRow = {
   label: string;
@@ -57,11 +58,12 @@ export function plannedRowsFromAssignment(
     const quantity = foodItemQuantity(item);
     const { foodId, servingId } = foodItemIds(item);
     const name = cleanFoodLabel(foodItemName(item));
-    const servingLabel = cleanFoodLabel(
-      "serving" in item && item.serving?.label ? item.serving.label : "",
-    );
-    const label =
-      quantity !== 1
+    const serving = "serving" in item && item.serving?.label ? item.serving : null;
+    const servingLabel = serving ? servingLabelOf(serving) : "";
+    const weight = serving ? weightText(serving, quantity) : null;
+    const label = weight
+      ? `${name} · ${weight}`
+      : quantity !== 1
         ? `${quantity} × ${name}${servingLabel ? ` (${servingLabel})` : ""}`
         : `${name}${servingLabel ? ` · ${servingLabel}` : ""}`;
     return {

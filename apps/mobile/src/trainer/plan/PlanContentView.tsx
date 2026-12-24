@@ -3,6 +3,7 @@ import { Pressable, View } from "react-native";
 import type { PlanContent } from "@fitbud/contracts";
 import { formatNumber } from "@fitbud/core";
 import { BottomSheet } from "../../components/BottomSheet";
+import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { DayTile } from "../../components/DayTile";
 import { Glyph } from "../../components/Glyph";
@@ -39,11 +40,16 @@ export function PlanContentView({
   content,
   todayWeekday = null,
   inSheet = false,
+  onEditSession,
+  onEditMeal,
 }: {
   content: PlanContent;
   /** 0 = Sunday. Fills today's tile; null where a week has no "today". */
   todayWeekday?: number | null;
   inSheet?: boolean;
+  /** Open the editor on this session or meal. Left out where the plan is read-only. */
+  onEditSession?: ((sessionId: string) => void) | undefined;
+  onEditMeal?: ((mealId: string) => void) | undefined;
 }) {
   const styles = useStyles();
   const days = planDayRows(content);
@@ -57,14 +63,16 @@ export function PlanContentView({
 
   return (
     <View>
-      <SegmentedControl<Side>
-        options={[
-          { id: "training", label: "Training" },
-          { id: "nutrition", label: "Nutrition" },
-        ]}
-        value={side}
-        onChange={setSide}
-      />
+      {inSheet && (days.length === 0 || meals.length === 0) ? null : (
+        <SegmentedControl<Side>
+          options={[
+            { id: "training", label: "Training" },
+            { id: "nutrition", label: "Nutrition" },
+          ]}
+          value={side}
+          onChange={setSide}
+        />
+      )}
       {side === "training" ? (
         <>
           <SectionTitle title="Weekly schedule" style={styles.heading} />
@@ -129,8 +137,30 @@ export function PlanContentView({
           ) : null}
         </>
       )}
-      <DaySheet row={openDay} onDismiss={() => setOpenDay(null)} />
-      <MealSheet row={openMeal} onDismiss={() => setOpenMeal(null)} />
+      <DaySheet
+        row={openDay}
+        onDismiss={() => setOpenDay(null)}
+        onEdit={
+          onEditSession
+            ? (id) => {
+                setOpenDay(null);
+                onEditSession(id);
+              }
+            : undefined
+        }
+      />
+      <MealSheet
+        row={openMeal}
+        onDismiss={() => setOpenMeal(null)}
+        onEdit={
+          onEditMeal
+            ? (id) => {
+                setOpenMeal(null);
+                onEditMeal(id);
+              }
+            : undefined
+        }
+      />
     </View>
   );
 }
@@ -201,7 +231,15 @@ function Row({
 }
 
 /** One session: the coach's note, then each exercise with its sets. */
-function DaySheet({ row, onDismiss }: { row: PlanDayRow | null; onDismiss: () => void }) {
+function DaySheet({
+  row,
+  onDismiss,
+  onEdit,
+}: {
+  row: PlanDayRow | null;
+  onDismiss: () => void;
+  onEdit?: ((id: string) => void) | undefined;
+}) {
   const styles = useStyles();
   // The last session stays drawn while the sheet slides away.
   const [shown, setShown] = useState(row);
@@ -213,6 +251,11 @@ function DaySheet({ row, onDismiss }: { row: PlanDayRow | null; onDismiss: () =>
       title={shown ? `${shown.tile} · ${shown.title}` : undefined}
       subtitle={[shown?.minutes, shown?.line].filter(Boolean).join(" · ")}
       onDismiss={onDismiss}
+      footer={
+        onEdit && shown ? (
+          <Button label="Edit session" variant="tint" onPress={() => onEdit(shown.id)} />
+        ) : undefined
+      }
     >
       {day?.instructions ? (
         <Notice icon="note" text={day.instructions} style={styles.note} />
@@ -240,7 +283,15 @@ function DaySheet({ row, onDismiss }: { row: PlanDayRow | null; onDismiss: () =>
 }
 
 /** One meal: its kcal and macros, then each food with its portion. */
-function MealSheet({ row, onDismiss }: { row: PlanMealRow | null; onDismiss: () => void }) {
+function MealSheet({
+  row,
+  onDismiss,
+  onEdit,
+}: {
+  row: PlanMealRow | null;
+  onDismiss: () => void;
+  onEdit?: ((id: string) => void) | undefined;
+}) {
   const styles = useStyles();
   const [shown, setShown] = useState(row);
   if (row && row !== shown) setShown(row);
@@ -253,6 +304,11 @@ function MealSheet({ row, onDismiss }: { row: PlanMealRow | null; onDismiss: () 
       title={shown?.title}
       subtitle={shown?.days ?? "Every day"}
       onDismiss={onDismiss}
+      footer={
+        onEdit && shown ? (
+          <Button label="Edit meal" variant="tint" onPress={() => onEdit(shown.id)} />
+        ) : undefined
+      }
     >
       {meal && totals && meal.items.length > 0 ? (
         <View style={styles.totals}>

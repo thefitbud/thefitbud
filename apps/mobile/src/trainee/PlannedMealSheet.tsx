@@ -8,6 +8,7 @@ import { FactList } from "../components/FactList";
 import { Text } from "../components/Text";
 import { plannedRowsFromAssignment } from "../lib/plannedMealItems";
 import { createThemedStyles } from "../providers/ThemeProvider";
+import { amountWithUnit } from "./food/logLines";
 import { cleanFoodLabel } from "./mealHelpers";
 import { nutrientsFromMealPrescription } from "./nutrition";
 
@@ -59,8 +60,7 @@ export function PlannedMealSheet({
         <FactList
           items={rows.map((row) => ({
             title: row.label,
-            caption:
-              row.quantity !== 1 ? `${row.quantity} × ${row.unitLabel}` : row.unitLabel,
+            caption: amountWithUnit(row.quantity, row.unitLabel),
             value: row.kcalPreview != null ? formatKcal(row.kcalPreview) : undefined,
           }))}
         />

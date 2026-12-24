@@ -29,6 +29,7 @@ import { reportError } from "../lib/reportError";
 import { readTrainerCache, trainerCacheEpoch, writeTrainerCache } from "./cache";
 import { UpdatingLine } from "./keptTab";
 import { usePagedList } from "./usePagedList";
+import type { PlanEditorTarget } from "./plan/openPlan";
 import { NoteSheet } from "./sheets/NoteSheet";
 import { ActivityMealSheet } from "./activity/ActivityMealSheet";
 import { ChangeSheet } from "./activity/ChangeSheet";
@@ -96,6 +97,8 @@ type Props = {
     relationshipId: string,
     displayName: string,
   ) => void;
+  /** Opens a client's plan in the editor, at the session or meals a change is about. */
+  onEditPlan?: ((target: PlanEditorTarget) => void) | undefined;
 };
 
 /** D-W14-26: 30 per page, the next one at half a screen from the end. */
@@ -120,6 +123,7 @@ export function ActivityFeedScreen({
   onOpenProfile,
   onOpenAsk,
   onOpenSession,
+  onEditPlan,
 }: Props) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -549,6 +553,20 @@ export function ActivityFeedScreen({
           setChange(null);
           setToast("Feedback sent");
         }}
+        onAdjustPlan={
+          onEditPlan && change
+            ? (focus) => {
+                setChange(null);
+                onEditPlan({
+                  owner: "client",
+                  relationshipId: change.relationshipId,
+                  displayName: change.clientName,
+                  start: { kind: "edit" },
+                  focus,
+                });
+              }
+            : undefined
+        }
         onOpenSession={
           onOpenSession
             ? (executionId) => {

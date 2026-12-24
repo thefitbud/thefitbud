@@ -4,9 +4,11 @@ import type { ClientWorkspace, PlanVersion, PlanVersionSummary } from "@fitbud/c
 import { formatCivilDate } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { BottomSheet } from "../../components/BottomSheet";
+import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { DarkCard } from "../../components/DarkCard";
 import { Glyph } from "../../components/Glyph";
+import { HeroButton } from "../../components/HeroCard";
 import { LinkButton } from "../../components/LinkButton";
 import { ListRow } from "../../components/ListRow";
 import { StateHero } from "../../components/StateHero";
@@ -14,7 +16,10 @@ import { Text } from "../../components/Text";
 import { localDateInTimezone } from "../../lib/dates";
 import { createThemedStyles } from "../../providers/ThemeProvider";
 import { PlanContentView } from "../plan/PlanContentView";
+import type { EditorFocus, PlanEditorTarget } from "../plan/openPlan";
 import { planShapeLine } from "../plan/planModel";
+import { SaveTemplateSheet } from "../templates/SaveTemplateSheet";
+import { StartPlanSheet } from "../templates/StartPlanSheet";
 import { SectionFailed, SectionLoading } from "./SectionState";
 import { useClientRead } from "./useClientRead";
 
@@ -48,23 +53,38 @@ export function versionLine(
 export function PlanTab({
   relationshipId,
   plan,
-  first,
+  startOpen = false,
+  name,
   ended,
+  offline = false,
   zone,
   refreshKey,
+  onEditPlan,
+  onSaved,
 }: {
   relationshipId: string;
   plan: ClientWorkspace["plan"];
-  first: string;
+  /** Open the "Build a plan" picker straight away. */
+  startOpen?: boolean;
+  /** The client's full name. */
+  name: string;
   ended: boolean;
+  /** Plans are edited online only. */
+  offline?: boolean;
   /** The client's time zone. */
   zone: string;
   refreshKey: number;
+  onEditPlan?: ((target: PlanEditorTarget) => void) | undefined;
+  /** Something was saved that this page does not show (a template). */
+  onSaved?: ((message: string) => void) | undefined;
 }) {
   const styles = useStyles();
   const { api } = useAuth();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [picked, setPicked] = useState<Version | null>(null);
+  const [starting, setStarting] = useState(startOpen);
+  const [saving, setSaving] = useState(false);
+  const first = name.split(" ")[0] || name;
   const version = plan.version;
   const versions = useClientRead<Version[]>({
     cacheKey: `trainer:client:${relationshipId}:plan-versions`,
@@ -84,19 +104,78 @@ export function PlanTab({
   });
   const others = (versions.data ?? []).filter((entry) => entry.id !== version?.id);
   const next = others.find((entry) => entry.status === "scheduled");
+  const draft = others.find((entry) => entry.status === "draft") ?? null;
+  const canEdit = !ended && onEditPlan != null;
+  const edit = (focus?: EditorFocus) =>
+    onEditPlan?.({
+      owner: "client",
+      relationshipId,
+      displayName: name,
+      start: { kind: "edit" },
+      focus,
+    });
+
+  const draftRow =
+    draft && canEdit ? (
+      <Card flush style={styles.draft}>
+        <ListRow
+          icon={(color) => <Glyph name="edit" size={18} color={color} />}
+          title={`Draft · v${draft.versionNumber}`}
+          subtitle={`${first} can’t see it until you publish`}
+          disabled={offline}
+          onPress={() => edit()}
+        />
+      </Card>
+    ) : null;
+  const startSheet = canEdit ? (
+    <StartPlanSheet
+      visible={starting}
+      client={{ relationshipId, name }}
+      hasPlan={version != null}
+      draft={
+        draft
+          ? {
+              planId: draft.planId,
+              versionId: draft.id,
+              versionNumber: draft.versionNumber,
+              recordVersion: draft.recordVersion,
+              title: draft.planTitle,
+            }
+          : null
+      }
+      onDismiss={() => setStarting(false)}
+      onOpenEditor={(target) => onEditPlan(target)}
+    />
+  ) : null;
 
   if (!version || !plan.plan) {
     return (
-      <StateHero
-        icon="book"
-        title={ended ? "No plan" : "No plan yet"}
-        body={
-          ended
-            ? `${first}'s plan ended with the coaching.`
-            : `Assign ${first} a plan on FitBud web to start.`
-        }
-        style={styles.state}
-      />
+      <View testID="client-plan">
+        {draftRow}
+        <StateHero
+          icon="book"
+          title={ended ? "No plan" : "No plan yet"}
+          body={
+            ended
+              ? `${first}’s plan ended with the coaching.`
+              : offline
+                ? "Reconnect to build a plan."
+                : `Build ${first} a plan from a template or from scratch.`
+          }
+          style={styles.state}
+        >
+          {canEdit ? (
+            <Button
+              label={draft ? "Start from a template" : "Build a plan"}
+              variant={draft ? "tint" : "primary"}
+              disabled={offline}
+              onPress={() => setStarting(true)}
+              style={styles.stateButton}
+            />
+          ) : null}
+        </StateHero>
+        {startSheet}
+      </View>
     );
   }
 
@@ -119,9 +198,24 @@ export function PlanTab({
         <Text variant="caption" tone="heroSub">
           {planShapeLine(version.content)}
         </Text>
+        {canEdit ? (
+          <HeroButton
+            label="Edit plan"
+            disabled={offline}
+            onPress={() => edit()}
+          />
+        ) : null}
       </DarkCard>
+      {draftRow}
 
-      <PlanContentView content={version.content} todayWeekday={ended ? null : todayWeekday} />
+      <PlanContentView
+        content={version.content}
+        todayWeekday={ended ? null : todayWeekday}
+        onEditSession={
+          canEdit && !offline ? (sessionId) => edit({ sessionId }) : undefined
+        }
+        onEditMeal={canEdit && !offline ? (mealId) => edit({ mealId }) : undefined}
+      />
 
       <Card flush style={styles.more}>
         {next ? (
@@ -151,7 +245,38 @@ export function PlanTab({
             setHistoryOpen(true);
           }}
         />
+        {canEdit ? (
+          <>
+            <ListRow
+              divider
+              icon={(color) => <Glyph name="book" size={18} color={color} />}
+              title="Start from a template"
+              subtitle="Opens as a draft"
+              disabled={offline}
+              onPress={() => setStarting(true)}
+            />
+            <ListRow
+              divider
+              icon={(color) => <Glyph name="plus" size={18} color={color} />}
+              title="Save as a template"
+              subtitle="Use this plan for other clients"
+              disabled={offline}
+              onPress={() => setSaving(true)}
+            />
+          </>
+        ) : null}
       </Card>
+      {startSheet}
+      <SaveTemplateSheet
+        visible={saving}
+        version={version}
+        title={plan.plan.title}
+        onDismiss={() => setSaving(false)}
+        onSaved={() => {
+          setSaving(false);
+          onSaved?.("Saved to Templates");
+        }}
+      />
 
       <BottomSheet
         visible={historyOpen}
@@ -225,6 +350,8 @@ const useStyles = createThemedStyles((t) => ({
   hero: { gap: 5, marginBottom: 13 },
   heroTop: { alignItems: "center", flexDirection: "row", gap: 7, marginBottom: 3 },
   dot: { backgroundColor: t.colors.dayMark, borderRadius: 4, height: 7, width: 7 },
+  draft: { marginBottom: 13 },
+  stateButton: { marginTop: 16, minWidth: 200 },
   more: { marginTop: 16 },
   preview: { marginTop: 10 },
 }));

@@ -46,10 +46,14 @@ export function GlanceCard({
         {workouts ? (
           <Cell
             label="Workouts"
-            value={String(workouts.done)}
-            unit={` / ${workouts.total}`}
-            foot="This week"
-            accessibilityLabel={`Workouts this week, ${workouts.done} of ${workouts.total}`}
+            value={workouts.total > 0 ? String(workouts.done) : "–"}
+            unit={workouts.total > 0 ? ` / ${workouts.total}` : ""}
+            foot={workouts.total > 0 ? "This week" : "None this week"}
+            accessibilityLabel={
+              workouts.total > 0
+                ? `Workouts this week, ${workouts.done} of ${workouts.total}`
+                : "Workouts, none planned this week"
+            }
             onPress={onOpenActivity}
           >
             <Ticks thin done={workouts.done} total={workouts.total} style={styles.mark} />
@@ -59,10 +63,14 @@ export function GlanceCard({
           <Cell
             divider={workouts != null}
             label="Meals logged"
-            value={String(meals.done)}
-            unit={` / ${meals.total}`}
-            foot="Today"
-            accessibilityLabel={`Meals logged today, ${meals.done} of ${meals.total}`}
+            value={meals.total > 0 ? String(meals.done) : "–"}
+            unit={meals.total > 0 ? ` / ${meals.total}` : ""}
+            foot={meals.total > 0 ? "Today" : "None today"}
+            accessibilityLabel={
+              meals.total > 0
+                ? `Meals logged today, ${meals.done} of ${meals.total}`
+                : "Meals, none planned today"
+            }
             onPress={onOpenActivity}
           >
             <Ticks thin done={meals.done} total={meals.total} style={styles.mark} />

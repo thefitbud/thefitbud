@@ -18,6 +18,7 @@ import { IconTile } from "../components/IconTile";
 import { Mast } from "../components/Mast";
 import { Screen } from "../components/Screen";
 import { Text } from "../components/Text";
+import { weightText } from "../lib/foodServing";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { sortMealsByTime } from "./scheduledAssignments";
 
@@ -72,6 +73,8 @@ export function itemPortion(item: Item): string | null {
       "snapshotKind" in item && item.snapshotKind === "calculated"
         ? item.quantityScaled / NUTRIENT_SCALE
         : 1;
+    const weight = weightText(item.serving, qty);
+    if (weight) return weight;
     const q =
       Math.abs(qty - 0.5) < 0.01
         ? "½"

@@ -3,6 +3,7 @@
  * meals and their totals. Shared by the client's Plan tab, earlier versions
  * and plan templates, which all hold the same content.
  */
+import { weightText } from "../../lib/foodServing";
 import type {
   MealFoodItem,
   MealPrescription,
@@ -202,6 +203,8 @@ export function planShapeLine(content: PlanContent): string {
 export function foodPortion(item: MealFoodItem): string {
   const quantity =
     item.snapshotKind === "calculated" ? item.quantityScaled / NUTRIENT_SCALE : 1;
+  const weight = weightText(item.serving, quantity);
+  if (weight) return weight;
   if (quantity === 1) return item.serving.label;
   const text =
     Math.abs(quantity - 0.5) < 0.01 ? "½" : String(Math.round(quantity * 100) / 100);

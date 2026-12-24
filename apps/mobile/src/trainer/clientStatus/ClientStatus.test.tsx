@@ -185,7 +185,8 @@ describe("ClientStatusScreen", () => {
     expect(screen.getByText(/Responds to reminders/)).toBeTruthy();
     expect(screen.getByText("Recent activity")).toBeTruthy();
     expect(screen.getByText("Lower body A")).toBeTruthy();
-    expect(screen.getByText("This week")).toBeTruthy();
+    // No workout in this week's read: a dash, not "0 / 0".
+    expect(screen.getByText("None this week")).toBeTruthy();
     expect(screen.getByText("Today's food")).toBeTruthy();
     expect(screen.queryByText("Reactivate")).toBeNull();
   });

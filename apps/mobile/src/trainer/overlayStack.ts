@@ -17,6 +17,7 @@ export type OverlayKind =
   | "checkin"
   | "ask"
   | "session"
+  | "planEditor"
   | "notifications"
   | "profile";
 

@@ -178,7 +178,7 @@ export function onboardingSteps(input: {
     { id: "intake", label: "Intake form", done: intakeDone },
     {
       id: "plan",
-      label: "Plan assigned (on web)",
+      label: "Plan published",
       done: input.hasPlan,
     },
   ];
@@ -200,8 +200,8 @@ export function onboardingWaitingCopy(input: {
   const first = input.firstName;
   if (input.status === "onboarding_submitted") {
     return {
-      title: `${first}'s intake is ready`,
-      body: `Review ${first}’s answers on FitBud web, then assign a plan.`,
+      title: `${first}’s intake is ready`,
+      body: `Review ${first}’s answers on FitBud web. Then you can build the plan here or on web.`,
     };
   }
   const days = input.startedAt

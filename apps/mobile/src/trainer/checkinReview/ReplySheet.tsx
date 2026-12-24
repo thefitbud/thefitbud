@@ -94,7 +94,7 @@ export function ReplySheet({
             accessibilityLabel="Also mark reviewed"
             value={alsoMarkReviewed}
             onValueChange={onToggleMark}
-            trackColor={{ false: colors.fill2, true: colors.solid }}
+            trackColor={{ false: colors.fill2, true: colors.done }}
             thumbColor={colors.white}
           />
         </View>

@@ -25,6 +25,7 @@ import {
   trainerCacheEpoch,
   writeClientMeta,
 } from "./cache";
+import { createIdempotencyKey } from "../lib/idempotency";
 import { reportError } from "../lib/reportError";
 import { ClientsTab } from "./ClientsTab";
 import { ClientStatusScreen } from "./ClientStatusScreen";
@@ -32,6 +33,9 @@ import { ExceptionReviewScreen } from "./ExceptionReviewScreen";
 import { AskDetailScreen } from "./ask/AskDetailScreen";
 import { DietDayReviewScreen } from "./diet/DietDayReviewScreen";
 import { SessionDetailScreen } from "./session/SessionDetailScreen";
+import type { PlanEditorTarget } from "./plan/openPlan";
+import { PlanEditorScreen } from "./plan/PlanEditorScreen";
+import { TemplatesTab, type TemplatesSegment } from "./templates/TemplatesTab";
 import { isCaptureModeEnabled,
   registerTrainerCaptureNav,
 } from "../dev/captureBridge";
@@ -43,7 +47,7 @@ import { HIDDEN_FROM_READERS, PushedScreen } from "../components/PushedScreen";
 import { useHardwareBack } from "../lib/useHardwareBack";
 import { ThemeScope, createThemedStyles } from "../providers/ThemeProvider";
 
-type TrainerTab = "attention" | "clients" | "checkins" | "more";
+type TrainerTab = "attention" | "clients" | "checkins" | "templates" | "more";
 
 type Overlay =
   | { kind: "exception"; exceptionId: string; displayName?: string }
@@ -84,6 +88,8 @@ type Overlay =
       relationshipId: string;
       displayName: string;
     }
+  // Each opening is its own screen: a template's editor can open a client's.
+  | { kind: "planEditor"; id: string; target: PlanEditorTarget }
   | { kind: "notifications" }
   | { kind: "profile" };
 
@@ -91,6 +97,7 @@ const TABS: Array<{ id: TrainerTab; label: string; icon: GlyphName }> = [
   { id: "attention", label: "Home", icon: "home" },
   { id: "clients", label: "Clients", icon: "people" },
   { id: "checkins", label: "Check-ins", icon: "calendar" },
+  { id: "templates", label: "Templates", icon: "book" },
   { id: "more", label: "More", icon: "more" },
 ];
 
@@ -130,6 +137,8 @@ function TrainerShellBody() {
   const open = (next: Overlay) => setOverlays((stack) => pushOverlay(stack, next));
   const startAt = (next: Overlay) => setOverlays(startOverlays(next));
   const closeAll = () => setOverlays([]);
+  const openEditor = (target: PlanEditorTarget) =>
+    open({ kind: "planEditor", id: createIdempotencyKey(), target });
   // Z14-3: bumped when the detail stack empties, so the tab underneath
   // refreshes in the background (the trainer may have written something).
   const [returnNonce, setReturnNonce] = useState(0);
@@ -151,6 +160,7 @@ function TrainerShellBody() {
   // screen's own back all land here. A cold check-in (opened from a push, with
   // nothing below it) goes to its client's page, so the client is looked up
   // the way the review screen itself reads it.
+  const editorBack = useRef<(() => void) | null>(null);
   const overlaysRef = useRef(overlays);
   overlaysRef.current = overlays;
   const backFromTop = () => {
@@ -177,6 +187,8 @@ function TrainerShellBody() {
   const [clientsSegment, setClientsSegment] = useState<"clients" | "activity">(
     "clients",
   );
+
+  const [templatesSegment, setTemplatesSegment] = useState<TemplatesSegment>("plans");
 
   // Bumped per opened push so screens remount and refetch; the payload is
   // routing only and never rendered.
@@ -425,6 +437,8 @@ function TrainerShellBody() {
         return "Ask";
       case "session":
         return "Session";
+      case "planEditor":
+        return below.target.owner === "template" ? "Template" : "Plan";
       case "notifications":
         return "Notifications";
       default:
@@ -489,6 +503,7 @@ function TrainerShellBody() {
             displayName,
           })
         }
+        onEditPlan={openEditor}
       />
     );
   } else if (overlay?.kind === "clientDiet") {
@@ -536,6 +551,17 @@ function TrainerShellBody() {
         displayName={overlay.displayName}
         onBack={() => goBack()}
         onOpenClient={(relationshipId) => openClientById(relationshipId)}
+      />
+    );
+  } else if (overlay?.kind === "planEditor") {
+    overlayNode = (
+      <PlanEditorScreen
+        target={overlay.target}
+        backLabel={parentLabel(index)}
+        active={index === overlays.length - 1}
+        onBack={() => goBack()}
+        onOpenEditor={openEditor}
+        backRef={editorBack}
       />
     );
   } else if (overlay?.kind === "notifications") {
@@ -626,6 +652,7 @@ function TrainerShellBody() {
                 displayName,
               })
             }
+            onEditPlan={openEditor}
           />
           </View>
         ) : null}
@@ -638,6 +665,18 @@ function TrainerShellBody() {
               returnNonce={returnNonce}
               onReviewCheckin={openCheckin}
               onOpenClient={(relationshipId) => openClientById(relationshipId)}
+            />
+          </View>
+        ) : null}
+
+        {visited.has("templates") ? (
+          <View style={tab === "templates" ? styles.content : styles.hidden}>
+            <TemplatesTab
+              active={atTabs && tab === "templates"}
+              returnNonce={returnNonce}
+              segment={templatesSegment}
+              onSegment={setTemplatesSegment}
+              onOpenEditor={openEditor}
             />
           </View>
         ) : null}
@@ -674,7 +713,14 @@ function TrainerShellBody() {
             style={[StyleSheet.absoluteFill, { pointerEvents: isTop ? "auto" : "none" }]}
             {...(isTop ? {} : HIDDEN_FROM_READERS)}
           >
-            <PushedScreen onBack={backFromTop}>{renderOverlay(item, index)}</PushedScreen>
+            {item.kind === "planEditor" ? (
+              // Leaving saves the draft first, so the screen decides when.
+              <PushedScreen swipe={false} onBack={() => editorBack.current?.()}>
+                {renderOverlay(item, index)}
+              </PushedScreen>
+            ) : (
+              <PushedScreen onBack={backFromTop}>{renderOverlay(item, index)}</PushedScreen>
+            )}
           </View>
         );
       })}
@@ -694,6 +740,8 @@ function overlayKey(item: Overlay): string {
       return `ask:${item.askId}`;
     case "session":
       return `session:${item.executionId}`;
+    case "planEditor":
+      return `planEditor:${item.id}`;
     default:
       return item.kind;
   }

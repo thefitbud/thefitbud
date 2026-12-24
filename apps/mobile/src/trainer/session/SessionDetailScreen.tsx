@@ -246,7 +246,7 @@ export function SessionDetailScreen({
     if (!execution) return;
     setNoteActing(true);
     setNoteError(null);
-    const message = `${input.visibility}:${input.body}`;
+    const message = JSON.stringify([input.visibility, input.body]);
     if (noteKey.current.note !== message) {
       noteKey.current = { note: message, key: createIdempotencyKey() };
     }

@@ -41,6 +41,7 @@ import {
 } from "./cache";
 import { UpdatingLine, useRefreshWhenActive } from "./keptTab";
 import { countsFromFacets } from "./clientCounts";
+import type { PlanEditorTarget } from "./plan/openPlan";
 import { usePagedList } from "./usePagedList";
 import {
   applyClientListFilter,
@@ -83,6 +84,7 @@ type Props = {
     relationshipId: string,
     displayName: string,
   ) => void;
+  onEditPlan?: (target: PlanEditorTarget) => void;
 };
 
 
@@ -207,6 +209,7 @@ export function ClientsTab({
   initialSegment = "clients",
   onOpenAsk,
   onOpenSession,
+  onEditPlan,
 }: Props) {
 
   const styles = useStyles();
@@ -419,6 +422,7 @@ export function ClientsTab({
         }
         onOpenAsk={onOpenAsk}
         onOpenSession={onOpenSession}
+        onEditPlan={onEditPlan}
         onOpenProfile={onOpenClientProfile}
         onOpenClient={(relationshipId, displayName) => {
           const found = items.find(

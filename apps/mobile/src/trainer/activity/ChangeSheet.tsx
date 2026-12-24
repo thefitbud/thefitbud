@@ -13,6 +13,7 @@ import { createIdempotencyKey } from "../../lib/idempotency";
 import { reportError } from "../../lib/reportError";
 import { createThemedStyles } from "../../providers/ThemeProvider";
 import { NOTE_MAX_LENGTH } from "../sheets/exceptionSheetContent";
+import type { EditorFocus } from "../plan/openPlan";
 import type { ChangeShape } from "./changeModel";
 import { firstName } from "./model";
 
@@ -28,6 +29,7 @@ export function ChangeSheet({
   onDismiss,
   onSent,
   onOpenSession,
+  onAdjustPlan,
 }: {
   change: ChangeShape | null;
   relationshipId: string;
@@ -35,6 +37,8 @@ export function ChangeSheet({
   onDismiss: () => void;
   onSent: () => void;
   onOpenSession?: ((executionId: string) => void) | undefined;
+  /** Opens the client's plan where this change belongs. */
+  onAdjustPlan?: ((focus: EditorFocus) => void) | undefined;
 }) {
   const styles = useStyles();
   const { api } = useAuth();
@@ -107,13 +111,30 @@ export function ChangeSheet({
             loading={sending}
             onPress={() => void send()}
           />
-          {executionId && onOpenSession ? (
-            <Button
-              label="View workout"
-              variant="tint"
-              onPress={() => onOpenSession(executionId)}
-            />
-          ) : null}
+          <View style={styles.more}>
+            {executionId && onOpenSession ? (
+              <Button
+                label="View workout"
+                variant="tint"
+                onPress={() => onOpenSession(executionId)}
+                style={styles.action}
+              />
+            ) : null}
+            {shown && onAdjustPlan ? (
+              <Button
+                label="Adjust plan"
+                variant="tint"
+                onPress={() =>
+                  onAdjustPlan(
+                    shown.workoutDayId
+                      ? { sessionId: shown.workoutDayId }
+                      : { side: "nutrition" },
+                  )
+                }
+                style={styles.action}
+              />
+            ) : null}
+          </View>
         </>
       }
     >
@@ -158,4 +179,6 @@ const useStyles = createThemedStyles(() => ({
   band: { marginTop: 10 },
   quote: { marginTop: 9 },
   reply: { marginTop: 15 },
+  more: { flexDirection: "row", gap: 8 },
+  action: { flex: 1 },
 }));
