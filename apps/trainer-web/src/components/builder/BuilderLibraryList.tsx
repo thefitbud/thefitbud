@@ -61,10 +61,13 @@ export function BuilderExerciseLibrary({
   day,
   onAdd,
   searchRef,
+  usedIds,
 }: {
   day: WorkoutDay | null;
   onAdd: (item: ExerciseLibraryItem) => void;
   searchRef: RefObject<HTMLInputElement>;
+  /** Library ids already in this plan; browsing lists them early. */
+  usedIds?: string[];
 }) {
   const [q, setQ] = useState("");
   const [muscle, setMuscle] = useState("");
@@ -75,6 +78,8 @@ export function BuilderExerciseLibrary({
       limit: 50,
       q: nameQuery.trim() || undefined,
       muscleGroup: muscle || undefined,
+      // Browsing: own and already used exercises first. A search keeps its order.
+      ...(nameQuery.trim() ? {} : { sort: "suggested" as const, used: usedIds }),
     }),
   );
   const [detailItem, setDetailItem] = useState<{ id: string; name: string } | null>(null);

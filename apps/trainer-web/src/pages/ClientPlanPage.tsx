@@ -17,7 +17,6 @@ import {
   planVersionStatusSchema,
   type DietAdjustmentScope,
   type PlanContent,
-  type PlanTemplateSummary,
   type PlanVersionStatus,
   type PlanVersionSummary,
   type PlanWithVersions,
@@ -42,6 +41,7 @@ import { PlanConsistencyNotice } from "../components/PlanConsistencyNotice";
 import { Button, Seg } from "../components/ui";
 import { AssignPlanModal } from "../components/plan/AssignPlanModal";
 import { AssignPartialFailureModal } from "../components/plan/AssignPartialFailureModal";
+import { TemplatePicker } from "../components/plan/TemplatePicker";
 import { DietScopePicker } from "../components/plan/DietScopePicker";
 import { createBlankPlanContent, sortedMealsByTime } from "../components/plan-composition";
 import { ErrorState, LoadingBlock } from "../components/StatePanels";
@@ -146,6 +146,64 @@ function reportError(where: string, err: unknown): void {
   if (import.meta.env.DEV) {
     console.warn(`[${where}]`, err instanceof Error ? err.name : typeof err);
   }
+}
+
+/** True when the start day is still ahead in the client's timezone. */
+function isFutureStart(effectiveFrom: string | null, timezone: string, now: Date): boolean {
+  const first = localDay(effectiveFrom, timezone);
+  return first != null && first > formatLocalDate(now, timezone);
+}
+
+/**
+ * The plan the client is still on until a later one starts: the newest version
+ * that had started and was only replaced when the later one was published.
+ */
+function useRunningUntil(
+  relationshipId: string,
+  upcoming: { id: string; publishedAt: string | null } | null,
+  upcomingPlanId: string | null,
+  timezone: string,
+): string | null {
+  const [label, setLabel] = useState<string | null>(null);
+  const upcomingId = upcoming?.id ?? null;
+  const publishedAt = upcoming?.publishedAt ?? null;
+  useEffect(() => {
+    setLabel(null);
+    if (!upcomingId || !publishedAt) return;
+    let cancelled = false;
+    apiClient
+      .listPlans(relationshipId, { limit: 20 })
+      .then((result) => {
+        if (cancelled) return;
+        const today = formatLocalDate(new Date(), timezone);
+        const running = result.items
+          .flatMap((row) => row.versions.map((version) => ({ plan: row.plan, version })))
+          .filter(({ version }) => {
+            const from = localDay(version.effectiveFrom, timezone);
+            return (
+              version.id !== upcomingId &&
+              (version.status === "effective" || version.status === "superseded") &&
+              from != null &&
+              from <= today &&
+              (version.effectiveTo == null || version.effectiveTo >= publishedAt)
+            );
+          })
+          .sort((a, b) =>
+            (b.version.effectiveFrom ?? "").localeCompare(a.version.effectiveFrom ?? ""),
+          )[0];
+        if (!running) return;
+        setLabel(
+          running.plan.id === upcomingPlanId
+            ? `${running.plan.title} v${running.version.versionNumber}`
+            : running.plan.title,
+        );
+      })
+      .catch((err: unknown) => reportError("plan-running-until", err));
+    return () => {
+      cancelled = true;
+    };
+  }, [relationshipId, upcomingId, publishedAt, upcomingPlanId, timezone]);
+  return label;
 }
 
 /** "Week 6 of 8" from the version's own effective dates, in the client's time. */
@@ -350,92 +408,6 @@ function MealTimesPanel({
   );
 }
 
-function TemplatePicker({
-  title,
-  confirmLabel,
-  busy,
-  onPick,
-  onClose,
-}: {
-  title: string;
-  confirmLabel: string;
-  busy: boolean;
-  onPick: (templateId: string) => void;
-  onClose: () => void;
-}) {
-  const [templates, setTemplates] = useState<PlanTemplateSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [selected, setSelected] = useState("");
-
-  const load = useCallback(() => {
-    setError(null);
-    setTemplates(null);
-    apiClient
-      .listPlanTemplates({ limit: 50 })
-      .then((page) => {
-        setTemplates(page.items);
-        setSelected((current) => current || page.items[0]?.id || "");
-      })
-      .catch((err: unknown) =>
-        setError(userFacingMessage(err, { fallback: "Couldn't load templates." })),
-      );
-  }, []);
-
-  useEffect(() => load(), [load]);
-
-  return (
-    <div className="modal-scrim" role="presentation">
-      <div className="modal-card" role="dialog" aria-modal="true" aria-label={title} data-testid="template-picker">
-        <h2>{title}</h2>
-        {error ? (
-          <ErrorState message={error} onRetry={load} screenId="TW-12" />
-        ) : !templates ? (
-          <LoadingBlock label="Loading templates…" />
-        ) : templates.length === 0 ? (
-          <p className="muted">
-            No templates yet. <Link to="/templates">Create one in Templates</Link>.
-          </p>
-        ) : (
-          <div className="radio-cards" role="radiogroup" aria-label="Template">
-            {templates.map((template) => (
-              <label
-                key={template.id}
-                className={selected === template.id ? "radio-card is-selected" : "radio-card"}
-              >
-                <input
-                  type="radio"
-                  name="template"
-                  checked={selected === template.id}
-                  onChange={() => setSelected(template.id)}
-                />
-                <span className="radio-card-copy">
-                  <span className="radio-card-title">{template.title}</span>
-                  <span className="radio-card-detail">
-                    {labelFor("plan_template_type", template.templateType)}
-                    {template.ownership === "global" ? " · FitBud template" : " · Yours"}
-                  </span>
-                </span>
-              </label>
-            ))}
-          </div>
-        )}
-        <div className="assign-actions">
-          <Button variant="secondary" disabled={busy} onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            disabled={busy || !selected}
-            onClick={() => onPick(selected)}
-          >
-            {busy ? "Working…" : confirmLabel}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function versionEffectiveText(
   version: PlanVersionSummary,
   timezone: string,
@@ -635,12 +607,20 @@ function VersionsTable({
                       <td>{partLabel(part, partFilter)}</td>
                       <td className="tabular">v{version.versionNumber}</td>
                       <td>
-                        <span className={`status-pill status-${version.status}`}>
-                          {version.status === "superseded" ? (
-                            <Archive size={12} strokeWidth={2} aria-hidden />
-                          ) : null}
-                          {labelFor("plan_version_status", version.status)}
-                        </span>
+                        {version.status === "effective" &&
+                        isFutureStart(version.effectiveFrom, timezone, new Date()) ? (
+                          <span className="status-pill status-scheduled">
+                            <CalendarDays size={12} strokeWidth={2} aria-hidden />
+                            Starts {dayLabel(version.effectiveFrom, timezone)}
+                          </span>
+                        ) : (
+                          <span className={`status-pill status-${version.status}`}>
+                            {version.status === "superseded" ? (
+                              <Archive size={12} strokeWidth={2} aria-hidden />
+                            ) : null}
+                            {labelFor("plan_version_status", version.status)}
+                          </span>
+                        )}
                       </td>
                       <td>{versionEffectiveText(version, timezone)}</td>
                       <td>
@@ -913,14 +893,15 @@ export function ClientPlanPage() {
     }
   }
 
-  async function pickTemplate(templateId: string) {
+  async function pickTemplate(templateId: string, expectedRecordVersion: number | undefined) {
     const mode = picker;
     setActing(true);
     setError(null);
     try {
       const result = await apiClient.applyPlanTemplate(
         relationshipId,
-        { templateId },
+        // An open draft is only changed if it is still the one the picker described.
+        { templateId, ...(expectedRecordVersion !== undefined ? { expectedRecordVersion } : {}) },
         createIdempotencyKey(),
       );
       setPicker(null);
@@ -1017,6 +998,16 @@ export function ClientPlanPage() {
     timezone,
   );
   const now = new Date();
+  // Published, but the start date is still ahead on the client's calendar.
+  const startsLater = effectiveVersion
+    ? isFutureStart(effectiveVersion.effectiveFrom, timezone, now)
+    : false;
+  const runningUntilThen = useRunningUntil(
+    relationshipId,
+    startsLater ? effectiveVersion : null,
+    effectivePlan?.id ?? null,
+    timezone,
+  );
   const weekLabel = effectiveVersion
     ? programWeekLabel(effectiveVersion.effectiveFrom, effectiveVersion.effectiveTo, timezone, now)
     : null;
@@ -1033,7 +1024,7 @@ export function ClientPlanPage() {
     ? [
         effectivePlan?.title,
         `v${effectiveVersion.versionNumber}`,
-        effectiveFromLabel ? `since ${effectiveFromLabel}` : null,
+        effectiveFromLabel ? `${startsLater ? "from" : "since"} ${effectiveFromLabel}` : null,
       ]
         .filter(Boolean)
         .join(" · ")
@@ -1099,19 +1090,35 @@ export function ClientPlanPage() {
             </p>
             <div className="pp-title-row">
               <h2 id="current-plan-heading">{effectivePlan.title}</h2>
-              <span className={`pp-status pp-status-${effectiveVersion.status}`}>
-                <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                {labelFor("plan_version_status", effectiveVersion.status)}
-              </span>
+              {startsLater ? (
+                <span className="pp-status pp-status-scheduled">
+                  <CalendarDays size={12} strokeWidth={2.5} aria-hidden="true" />
+                  Starts {effectiveFromLabel}
+                </span>
+              ) : (
+                <span className={`pp-status pp-status-${effectiveVersion.status}`}>
+                  <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                  {labelFor("plan_version_status", effectiveVersion.status)}
+                </span>
+              )}
             </div>
             <p className="pp-sub">
               {weekLabel ? `${weekLabel} · ` : null}
               <span data-testid="plan-effective-line">
-                Effective since {effectiveFromLabel ?? "—"} · v{effectiveVersion.versionNumber} ·{" "}
+                {startsLater ? "Starts" : "Effective since"} {effectiveFromLabel ?? "—"} · v
+                {effectiveVersion.versionNumber} ·{" "}
                 {effectiveToLabel ? `ends ${effectiveToLabel}` : "ongoing"}
               </span>
-              {firstName && !ended ? ` · what ${firstName} sees in the app today` : null}
+              {firstName && !ended && !startsLater
+                ? ` · what ${firstName} sees in the app today`
+                : null}
             </p>
+            {startsLater && !ended ? (
+              <p className="pp-sub" data-testid="plan-starts-later">
+                {firstName || "Your client"} will see it in the app from {effectiveFromLabel}.
+                {runningUntilThen ? ` ${runningUntilThen} runs until then.` : null}
+              </p>
+            ) : null}
             {dietScope === "today_only" ? (
               <p className="pp-sub" data-testid="today-only-note">
                 Tomorrow&apos;s meals follow the previous version.
@@ -1303,7 +1310,9 @@ export function ClientPlanPage() {
           title={picker === "replace" ? "Replace from template" : "Start from a template"}
           confirmLabel={picker === "replace" ? "Continue" : "Use this template"}
           busy={acting}
-          onPick={(id) => void pickTemplate(id)}
+          relationshipId={relationshipId}
+          clientName={firstName || "Your client"}
+          onPick={(id, version) => void pickTemplate(id, version)}
           onClose={() => setPicker(null)}
         />
       ) : null}

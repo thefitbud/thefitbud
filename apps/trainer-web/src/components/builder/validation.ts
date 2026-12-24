@@ -1,6 +1,7 @@
 import type { PlanContent } from "@fitbud/contracts";
 import { planConsistencyWarnings } from "@fitbud/core";
 import { planContentError } from "../plan-composition";
+import { scheduleProblems } from "./schedule";
 import { WEEK_ORDER, weekdayShort } from "./weekdays";
 
 export type PublishIssues = {
@@ -16,6 +17,9 @@ export function publishIssues(
   const notes: string[] = [];
   const contentIssue = planContentError(content);
   if (contentIssue) blocking.push(contentIssue);
+  for (const problem of scheduleProblems(content)) {
+    (problem.blocking ? blocking : notes).push(problem.message);
+  }
 
   for (const meal of content.mealPrescriptions) {
     if (!meal.localTime) {
@@ -23,7 +27,8 @@ export function publishIssues(
     }
   }
 
-  if (content.workoutDays.length > 0) {
+  // With no weekday at all, "seven rest days" would only repeat the block.
+  if (content.workoutDays.some((day) => day.weekday != null)) {
     const used = new Set(
       content.workoutDays
         .map((day) => day.weekday)
@@ -47,6 +52,8 @@ export function publishIssues(
       mealPrescriptions: content.mealPrescriptions,
     });
     for (const warning of warnings) {
+      // Said above, by name.
+      if (warning.code === "workout_weekdays") continue;
       notes.push(
         warning.code === "workout_sessions"
           ? `Configuration expects ${warning.expected} sessions/week; plan has ${warning.actual}`

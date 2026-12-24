@@ -1,4 +1,5 @@
 import type { PlanContent, WorkoutDay } from "@fitbud/contracts";
+import { TriangleAlert } from "lucide-react";
 import {
   PLAN_COMPOSITION_LIMITS,
   addWorkoutDayOnWeekday,
@@ -98,11 +99,14 @@ export function DayTabs({
           role="tab"
           aria-selected={day.id === selectedId}
           className={
-            day.id === selectedId ? "builder-day-tab is-on is-active" : "builder-day-tab"
+            day.id === selectedId
+              ? "builder-day-tab is-unscheduled is-on is-active"
+              : "builder-day-tab is-unscheduled"
           }
           onClick={() => onSelect(day.id)}
         >
-          {day.name}
+          <TriangleAlert size={14} strokeWidth={2} aria-hidden />
+          {day.name} · No weekday
         </button>
       ))}
     </div>

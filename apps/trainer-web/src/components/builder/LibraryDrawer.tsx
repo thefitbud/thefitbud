@@ -22,6 +22,7 @@ export function LibraryDrawer({
   overlay = false,
   open = true,
   onClose,
+  usedExerciseIds,
 }: {
   kind: "workout" | "nutrition";
   day: WorkoutDay | null;
@@ -32,6 +33,7 @@ export function LibraryDrawer({
   overlay?: boolean;
   open?: boolean;
   onClose?: () => void;
+  usedExerciseIds?: string[];
 }) {
   if (overlay && !open) return null;
   const heading = kind === "workout" ? "Exercises" : "Foods";
@@ -55,7 +57,12 @@ export function LibraryDrawer({
         ) : null}
       </header>
       {kind === "workout" ? (
-        <BuilderExerciseLibrary day={day} onAdd={onAddExercise} searchRef={searchRef} />
+        <BuilderExerciseLibrary
+          day={day}
+          onAdd={onAddExercise}
+          searchRef={searchRef}
+          usedIds={usedExerciseIds}
+        />
       ) : (
         <BuilderFoodLibrary meal={meal} onAdd={onAddFood} searchRef={searchRef} />
       )}

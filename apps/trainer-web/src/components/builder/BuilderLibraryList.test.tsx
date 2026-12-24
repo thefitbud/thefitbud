@@ -150,3 +150,30 @@ describe("BuilderFoodLibrary", () => {
     expect(onAdd).toHaveBeenCalledWith(food, food.servings[0]!.id);
   });
 });
+
+describe("BuilderExerciseLibrary order", () => {
+  it("asks for own and used exercises first while browsing, not while searching", async () => {
+    const list = vi.mocked(apiClient.listExerciseLibrary);
+    list.mockClear();
+    render(
+      <BuilderExerciseLibrary
+        day={day}
+        onAdd={vi.fn()}
+        searchRef={createRef()}
+        usedIds={[exercise.id]}
+      />,
+    );
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ sort: "suggested", used: [exercise.id] }),
+      ),
+    );
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search exercises" }), {
+      target: { value: "squat" },
+    });
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ q: "squat" })),
+    );
+    expect(list.mock.calls.at(-1)![0]).not.toHaveProperty("sort");
+  });
+});
