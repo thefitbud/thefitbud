@@ -117,6 +117,8 @@ export const attentionGroupSchema = z.object({
   itemCount: z.number().int().nonnegative().optional(),
   mostSevere: exceptionSeveritySchema.optional(),
   oldestAgeMinutes: z.number().int().nonnegative().optional(),
+  /** Same value as the client directory's `lastLoggedOn`; null when they never logged. */
+  lastLoggedOn: localDateSchema.nullable().optional(),
   /** Set on grouped attention. A client is needs_you until every open item is acknowledged. */
   bucket: attentionReviewBucketSchema.optional(),
 });
