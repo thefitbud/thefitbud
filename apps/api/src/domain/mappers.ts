@@ -435,6 +435,15 @@ const EXERCISE_DIFFICULTIES = new Set([
   "advanced",
 ]);
 
+/**
+ * The list contract caps instructions at 2000 characters. One base exercise is
+ * longer, which failed the whole page it was on; cut it at a word instead.
+ */
+function capInstructions(text: string | null): string | null {
+  if (text == null || text.length <= 2000) return text;
+  return `${text.slice(0, 1999).replace(/\s+\S*$/, "")}…`;
+}
+
 export function mapExerciseLibraryItem(
   row: ExerciseLibraryItemRow,
 ): ExerciseLibraryItem {
@@ -447,7 +456,7 @@ export function mapExerciseLibraryItem(
     ownership: row.ownership,
     trainerUserId: row.trainerUserId,
     name: row.name,
-    instructions: row.instructions,
+    instructions: capInstructions(row.instructions),
     primaryMuscles: parseLabelList(row.primaryMusclesJson),
     secondaryMuscles: parseLabelList(row.secondaryMusclesJson),
     equipment: parseLabelList(row.equipmentJson),
