@@ -691,6 +691,12 @@ export function ClientOverviewPage() {
                   <i className="is-workout-missed" />
                   Missed
                 </span>
+                {week?.days.some((day) => day.workoutSkipped) ? (
+                  <span>
+                    <i className="is-workout-skipped" />
+                    Skipped
+                  </span>
+                ) : null}
                 <span>
                   <i className="is-meal-logged" />
                   Meal logged

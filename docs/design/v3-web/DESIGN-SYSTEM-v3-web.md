@@ -95,6 +95,9 @@ Replaces ~50 font sizes in `apps/trainer-web/src/styles/**` (px and rem mixed). 
 | D-WEB-12 | 24 Dec 2026 | Claude, for Firoz | **A check-in whose day has passed reads "Due since Fri 20 Nov"**, never as a "next" date in the past. |
 | D-WEB-13 | 24 Dec 2026 | Claude, for Firoz | **Overview numbers**: the Plan card shows the plan's own workouts a week, and both week totals count up to today ("3 of 3 Workouts done so far"). Attention rows show how long an item has been open ("6 days", then "since Wed 18 Nov"), and lead with the most severe, then newest, item. |
 | D-WEB-14 | 24 Dec 2026 | Claude, for Firoz | **The template builder shows no "Draft" pill.** Templates have no draft state (each save applies straight away) and the list calls them Published, so "Draft" read as unfinished work. Client plans keep "Draft · v3" and "Published · v3". |
+| D-WEB-15 | 24 Dec 2026 | Claude, for Firoz | **Last logged is shown as a fact, never scored.** The API returns the day a client last logged something themselves (`lastLoggedOn`; coach-made entries don't count). The Clients list says "Logged today", "Logged yesterday" or "Last logged Fri 20 Nov"; an attention row adds "nothing logged since Fri 20 Nov" from the third day. |
+| D-WEB-16 | 24 Dec 2026 | Claude, for Firoz | **A skipped workout has its own mark in the coach's week** (skip icon, "Skipped" in the legend), no longer the same tick as a completed one. The day state itself and the client's own view don't change (D-W6-10). |
+| D-WEB-17 | 24 Dec 2026 | Claude, for Firoz | **A new trainer has no name until they give one.** Sign-up no longer makes one up from the email address, so Welcome opens first. Until then clients see "Your coach". |
 
 Copies of both logo files are in `assets/`.
 

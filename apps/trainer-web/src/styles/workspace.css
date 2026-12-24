@@ -1368,6 +1368,12 @@
   border-radius: 50%;
 }
 
+.ov-legend i.is-workout-skipped {
+  background: var(--white);
+  box-shadow: inset 0 0 0 1.5px var(--semantic-attention-text);
+  border-radius: 50%;
+}
+
 .ov-legend i.is-meal-logged {
   background: var(--carbs);
 }
