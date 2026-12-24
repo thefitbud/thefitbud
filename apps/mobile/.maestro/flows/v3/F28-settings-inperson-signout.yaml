@@ -35,13 +35,16 @@ tags:
     visible: "Clients"
     timeout: 30000
 # Clients is sorted by updatedAt; Meera's row can sit below the fold. Fail if it is
-# missing rather than silently skipping the meal screenshots (Bugbot #509). iOS reads
-# the row as one label that starts with the avatar's initials ("MI Meera Iyer ...").
+# missing rather than silently skipping the meal screenshots (Bugbot #509). By the row's
+# id: on iOS a name pattern can also match the list around the rows, and a tap on that
+# opens whichever client is at its centre.
 - scrollUntilVisible:
-    element: ".*Meera Iyer.*"
+    element:
+      id: "client-row-meera-iyer"
     direction: DOWN
     timeout: 60000
-- tapOn: ".*Meera Iyer.*"
+- tapOn:
+    id: "client-row-meera-iyer"
 - extendedWaitUntil:
     visible:
       id: "client-add-note"
@@ -51,10 +54,11 @@ tags:
     text: "More"
     above:
       id: "client-add-note"
+# "for Meera": the right client opened.
 - extendedWaitUntil:
-    visible: "Log in person for .*"
+    visible: "Log in person for Meera.*"
     timeout: 15000
-- tapOn: "Log in person for .*"
+- tapOn: "Log in person for Meera.*"
 - extendedWaitUntil:
     visible: "Log meal"
     timeout: 15000

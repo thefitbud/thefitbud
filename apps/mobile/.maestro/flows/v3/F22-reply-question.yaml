@@ -49,12 +49,14 @@ tags:
 - tapOn: "Mark answered"
 # The question closes by itself (no toast, no Undo) and Attention counts one fewer. A
 # refused answer stays on the question with an error, and fails here. The question must
-# be gone first: Android still lists the Attention screen underneath it.
+# be gone first: Android still lists the Attention screen underneath it. The list is still
+# scrolled to the question, so its title (attention-screen) is off screen: check the list
+# itself. The count then reads from the sticky Asked pill, or the tile at the top.
 - extendedWaitUntil:
     notVisible: "Reply on WhatsApp"
     timeout: 15000
 - assertVisible:
-    id: "attention-screen"
+    id: "attention-list"
 - extendedWaitUntil:
     visible: "Jump to Asked, ${output.askedLeft}|${output.askedLeft} Asked, .*"
     timeout: 30000

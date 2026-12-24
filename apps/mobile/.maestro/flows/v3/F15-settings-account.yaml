@@ -141,9 +141,10 @@ tags:
     timeout: 10000
 
 # TR-20b
+# iOS reads the field as one label with its value ("Date of birth, 17 Feb 1992").
 - tapOn: "Profile.*"
 - extendedWaitUntil:
-    visible: "Date of birth"
+    visible: "Date of birth.*"
     timeout: 10000
 - assertVisible: "Goals and targets are set by Rahul\\."
 - takeScreenshot: TR-20b

@@ -149,13 +149,16 @@ env:
 # once (short timeouts: no skeleton and no wait for a refetch).
 - tapOn:
     id: "tab-attention"
-# 20 s: 5 s was flaky under emulator load (DPF-7). "no skeleton" is the real check.
+# 20 s: 5 s was flaky under emulator load (DPF-7). "no skeleton" is the real check, made
+# on a loaded tile, which the skeleton has not: on Android the loaded tiles' container
+# keeps the skeleton's "Loading summary" label.
 - extendedWaitUntil:
     visible:
       id: "attention-screen"
     timeout: 20000
 - extendedWaitUntil:
-    notVisible: "Loading summary"
+    visible:
+      id: "needs-you-tile-asked"
     timeout: 20000
 - tapOn:
     id: "tab-clients"
