@@ -92,9 +92,7 @@ const LUNCH_ID = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 
 function planContent() {
   return {
-    workoutDays: [
-      { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", order: 1, name: "Day A", exercises: [] },
-    ],
+    workoutDays: [],
     mealPrescriptions: [
       {
         id: BREAKFAST_ID,

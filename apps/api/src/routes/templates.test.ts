@@ -163,6 +163,7 @@ function workoutContent() {
         id: "11111111-1111-4111-8111-111111111111",
         order: 1,
         name: "Day A",
+        weekday: 1,
         exercises: [
           {
             id: "22222222-2222-4222-8222-222222222222",
@@ -1041,6 +1042,7 @@ describe("templates and libraries", () => {
                 id: "12121212-1212-4121-8121-121212121212",
                 order: 1,
                 name: "Day A",
+                weekday: 1,
                 exercises: [
                   {
                     id: "13131313-1313-4131-8131-131313131313",
