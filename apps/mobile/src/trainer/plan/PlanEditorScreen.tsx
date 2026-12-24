@@ -346,13 +346,15 @@ function Editor({
         {client?.live ? (
           <Text variant="title">{title}</Text>
         ) : (
-          <Field
-            label="Plan name"
-            value={title}
-            maxLength={160}
-            editable={!stuck}
-            onChangeText={(value) => draft.change({ title: value, content }, "typing")}
-          />
+          <View style={styles.nameField}>
+            <Field
+              label="Plan name"
+              value={title}
+              maxLength={160}
+              editable={!stuck}
+              onChangeText={(value) => draft.change({ title: value, content }, "typing")}
+            />
+          </View>
         )}
       </Card>
 
@@ -731,6 +733,8 @@ function EditRow({
 }
 
 const useStyles = createThemedStyles((t) => ({
+  // The field brings its own space below; the card already has some.
+  nameField: { marginBottom: -14 },
   state: { marginTop: 60 },
   stateButton: { marginTop: 16, minWidth: 180 },
   loading: { gap: 14, marginTop: 14 },

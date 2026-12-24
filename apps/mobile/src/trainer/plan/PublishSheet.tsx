@@ -167,7 +167,7 @@ export function PublishSheet({
             label="Keep editing"
             disabled={sending}
             onPress={onDismiss}
-            style={styles.link}
+            style={styles.keep}
           />
         </>
       }
@@ -276,6 +276,7 @@ export function PublishSheet({
 }
 
 const useStyles = createThemedStyles((t) => ({
+  keep: { alignSelf: "center", minHeight: 44 },
   link: { minHeight: 44 },
   notice: { marginBottom: 12 },
   changes: { gap: 7, marginTop: 4 },

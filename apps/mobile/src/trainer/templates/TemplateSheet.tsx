@@ -53,7 +53,7 @@ export function TemplateSheet({
   ) : null;
 }
 
-type Picked = { relationshipId: string; name: string };
+type Picked = { relationshipId: string; name: string; hasPlan: boolean };
 
 function Sheet({
   visible,
@@ -127,7 +127,9 @@ function Sheet({
         }
       >
         <Text variant="body" tone="ink2">
-          {`${client.name} has a draft that isn’t published yet: ${draft.title}, v${draft.versionNumber}. ${template.title} takes its place. The plan ${first} follows now stays as it is.`}
+          {`${client.name} has a draft that isn’t published yet: ${draft.title}, v${draft.versionNumber}. ${template.title} takes its place.${
+            client.hasPlan ? ` The plan ${first} follows now stays as it is.` : ""
+          }`}
         </Text>
       </BottomSheet>
     );
@@ -232,7 +234,13 @@ function Clients({
               accessibilityLabel={`${name}, ${line}`}
               accessibilityState={{ disabled: checking != null }}
               disabled={checking != null}
-              onPress={() => onPick({ relationshipId: item.relationshipId!, name })}
+              onPress={() =>
+                onPick({
+                  relationshipId: item.relationshipId!,
+                  name,
+                  hasPlan: item.effectivePlan != null,
+                })
+              }
               style={({ pressed }) => [
                 styles.row,
                 index > 0 ? styles.rule : null,

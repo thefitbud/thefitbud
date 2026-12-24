@@ -118,7 +118,12 @@ async function openClientPlan(
   let isNew = false;
   let version;
 
-  if (start.kind === "blank") {
+  // Never a second draft: one saved since the page was read is opened instead.
+  const waiting = start.kind === "template" ? null : await findClientDraft(api, relationshipId);
+  if (waiting) {
+    title = waiting.title;
+    version = await api.getPlanVersion(waiting.planId, waiting.versionId);
+  } else if (start.kind === "blank") {
     const made = await api.createPlan(
       relationshipId,
       { title: start.title, content: blankContent(start.templateType) },
@@ -137,22 +142,16 @@ async function openClientPlan(
     );
     title = made.plan.title;
     version = made.version;
+  } else if (live.plan && live.version) {
+    title = live.plan.title;
+    version = await api.createPlanDraftFromVersion(
+      live.plan.id,
+      { sourceVersionId: live.version.id, asAdjustment: true },
+      key,
+    );
+    isNew = true;
   } else {
-    const draft = await findClientDraft(api, relationshipId);
-    if (draft) {
-      title = draft.title;
-      version = await api.getPlanVersion(draft.planId, draft.versionId);
-    } else if (live.plan && live.version) {
-      title = live.plan.title;
-      version = await api.createPlanDraftFromVersion(
-        live.plan.id,
-        { sourceVersionId: live.version.id, asAdjustment: true },
-        key,
-      );
-      isNew = true;
-    } else {
-      throw new Error("No plan to edit");
-    }
+    throw new Error("No plan to edit");
   }
 
   const { planId, id: versionId } = version;

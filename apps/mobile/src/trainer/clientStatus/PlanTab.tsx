@@ -82,7 +82,9 @@ export function PlanTab({
   const { api } = useAuth();
   const [historyOpen, setHistoryOpen] = useState(false);
   const [picked, setPicked] = useState<Version | null>(null);
-  const [starting, setStarting] = useState(startOpen);
+  const [starting, setStarting] = useState<"on-open" | "asked" | null>(
+    startOpen ? "on-open" : null,
+  );
   const [saving, setSaving] = useState(false);
   const first = name.split(" ")[0] || name;
   const version = plan.version;
@@ -129,7 +131,11 @@ export function PlanTab({
     ) : null;
   const startSheet = canEdit ? (
     <StartPlanSheet
-      visible={starting}
+      // A draft that is already there comes first: the row above opens it.
+      visible={
+        starting === "asked" ||
+        (starting === "on-open" && versions.status !== "loading" && !draft)
+      }
       client={{ relationshipId, name }}
       hasPlan={version != null}
       draft={
@@ -143,7 +149,7 @@ export function PlanTab({
             }
           : null
       }
-      onDismiss={() => setStarting(false)}
+      onDismiss={() => setStarting(null)}
       onOpenEditor={(target) => onEditPlan(target)}
     />
   ) : null;
@@ -154,13 +160,15 @@ export function PlanTab({
         {draftRow}
         <StateHero
           icon="book"
-          title={ended ? "No plan" : "No plan yet"}
+          title={ended ? "No plan" : draft ? "Nothing published yet" : "No plan yet"}
           body={
             ended
               ? `${first}’s plan ended with the coaching.`
               : offline
                 ? "Reconnect to build a plan."
-                : `Build ${first} a plan from a template or from scratch.`
+                : draft
+                  ? "Finish the draft and publish it, or start again from a template."
+                  : `Build ${first} a plan from a template or from scratch.`
           }
           style={styles.state}
         >
@@ -169,7 +177,7 @@ export function PlanTab({
               label={draft ? "Start from a template" : "Build a plan"}
               variant={draft ? "tint" : "primary"}
               disabled={offline}
-              onPress={() => setStarting(true)}
+              onPress={() => setStarting("asked")}
               style={styles.stateButton}
             />
           ) : null}
@@ -253,7 +261,7 @@ export function PlanTab({
               title="Start from a template"
               subtitle="Opens as a draft"
               disabled={offline}
-              onPress={() => setStarting(true)}
+              onPress={() => setStarting("asked")}
             />
             <ListRow
               divider

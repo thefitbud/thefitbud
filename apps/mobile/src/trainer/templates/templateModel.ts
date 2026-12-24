@@ -4,7 +4,7 @@ import { formatNumber } from "@fitbud/core";
 import type { GlyphName } from "../../components/Glyph";
 import { plural } from "../plan/planModel";
 
-/** "4 sessions a week · 22 exercises" and "5 meals": what a template holds. */
+/** "4 sessions · 22 exercises" and "5 meals": what a template holds. */
 export function templateParts(
   item: Pick<PlanTemplateListItem, "structureSummary">,
 ): Array<{ icon: GlyphName; text: string }> {
@@ -14,7 +14,7 @@ export function templateParts(
   if (counts.workoutDays > 0) {
     parts.push({
       icon: "lift",
-      text: `${plural(counts.workoutDays, "session")} a week · ${plural(counts.exercises, "exercise")}`,
+      text: `${plural(counts.workoutDays, "session")} · ${plural(counts.exercises, "exercise")}`,
     });
   }
   if (counts.meals > 0) parts.push({ icon: "meal", text: plural(counts.meals, "meal") });
