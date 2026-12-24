@@ -157,7 +157,15 @@ function KcalRing({ datum }: { datum: RingDatum | undefined }) {
   );
 }
 
-function MacroBar({ datum, label }: { datum: RingDatum | undefined; label: string }) {
+function MacroBar({
+  datum,
+  label,
+  color,
+}: {
+  datum: RingDatum | undefined;
+  label: string;
+  color: "protein" | "carbs" | "fat";
+}) {
   const styles = useStyles();
   const logged = Math.round(datum?.logged ?? 0);
   const assigned = Math.round(datum?.assigned ?? 0);
@@ -181,7 +189,7 @@ function MacroBar({ datum, label }: { datum: RingDatum | undefined; label: strin
           {value}
         </Text>
       </View>
-      <Track fraction={fillFraction(logged, assigned)} />
+      <Track color={color} fraction={fillFraction(logged, assigned)} />
     </View>
   );
 }
@@ -213,9 +221,9 @@ export function NutritionPanel({
       <View style={styles.top}>
         <KcalRing datum={kcal} />
         <View style={styles.macros}>
-          <MacroBar datum={find(rings, "protein")} label="Protein" />
-          <MacroBar datum={find(rings, "carbs")} label="Carbs" />
-          <MacroBar datum={find(rings, "fat")} label="Fat" />
+          <MacroBar datum={find(rings, "protein")} label="Protein" color="protein" />
+          <MacroBar datum={find(rings, "carbs")} label="Carbs" color="carbs" />
+          <MacroBar datum={find(rings, "fat")} label="Fat" color="fat" />
         </View>
       </View>
       {left ? (

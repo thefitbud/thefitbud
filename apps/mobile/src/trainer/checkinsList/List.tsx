@@ -1,16 +1,13 @@
 import type { ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
-import {
-  Check,
-  ChevronRight,
-  ClipboardCheck,
-  Clock3,
-} from "lucide-react-native";
-import type { ColorTokens } from "@fitbud/ui-mobile";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
+import { Button } from "../../components/Button";
+import { DarkCard } from "../../components/DarkCard";
+import { Glyph } from "../../components/Glyph";
 import { Text } from "../../components/Text";
 import { CardRow, ListScreen, PagedListFooter } from "../../components/ListScreen";
+import { StateHero } from "../../components/StateHero";
+import { StatusChip } from "../../components/StatusChip";
 import type { PagedFailure } from "../usePagedList";
 import { ClientAvatar, ClientNameLink } from "../ClientAvatar";
 import {
@@ -20,23 +17,6 @@ import {
   type CheckinListSegment,
 } from "./model";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
-
-function avatars(c: ColorTokens) {
-  return [
-    { backgroundColor: c.av1Bg, color: c.av1Fg },
-    { backgroundColor: c.av2Bg, color: c.av2Fg },
-    { backgroundColor: c.av3Bg, color: c.av3Fg },
-    { backgroundColor: c.av4Bg, color: c.av4Fg },
-    { backgroundColor: c.av5Bg, color: c.av5Fg },
-    { backgroundColor: c.av6Bg, color: c.av6Fg },
-  ] as const;
-}
-
-function avatarTone(name: string, c: ColorTokens) {
-  const list = avatars(c);
-  const code = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return list[code % list.length] ?? list[0];
-}
 
 type Paging = {
   loadingMore: boolean;
@@ -171,9 +151,23 @@ export function CheckinsList({
       refreshing={refreshing}
       onRefresh={onRefresh}
       onEndReached={paging && !loading ? paging.onEndReached : undefined}
-      renderItem={({ item: row, index }) => (
-        <CardRow first={index === 0} last={index === rows.length - 1 && !rowsContinue}>
-          {index > 0 ? <Divider /> : null}
+      renderItem={({ item: row, index }) => {
+        // The one that has waited longest leads the list on its own card.
+        const lead = segment === "to_review" && index === 0;
+        const first = segment === "to_review" ? 1 : 0;
+        if (lead) {
+          return (
+            <LeadRow
+              row={row}
+              onReview={onReview}
+              onMarkReviewed={onMarkReviewed}
+              onOpenClient={onOpenClient}
+            />
+          );
+        }
+        return (
+        <CardRow first={index === first} last={index === rows.length - 1 && !rowsContinue}>
+          {index > first ? <Divider /> : null}
           <Row
             row={row}
             segment={segment}
@@ -183,7 +177,8 @@ export function CheckinsList({
             onOpenClient={onOpenClient}
           />
         </CardRow>
-      )}
+        );
+      }}
     />
   );
 }
@@ -204,7 +199,11 @@ function Divider() {
 
 function FooterHint({ text }: { text: string }) {
   const styles = useStyles();
-  return <Text style={styles.hint}>{text}</Text>;
+  return (
+    <Text variant="caption" style={styles.hint}>
+      {text}
+    </Text>
+  );
 }
 
 function Tab({
@@ -235,6 +234,102 @@ function Tab({
   );
 }
 
+/** The swipe that marks a check-in reviewed; the same row without it elsewhere. */
+function SwipeToReview({
+  onReviewed,
+  children,
+}: {
+  onReviewed?: (() => void) | undefined;
+  children: ReactNode;
+}) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  if (!onReviewed) return <>{children}</>;
+  return (
+    <Swipeable
+      overshootLeft={false}
+      overshootRight={false}
+      renderLeftActions={() => (
+        <View style={styles.swipeDone}>
+          <Glyph name="check" color={colors.onSolid} size={22} />
+          <Text variant="bodyStrong" tone="onSolid">
+            Reviewed
+          </Text>
+        </View>
+      )}
+      onSwipeableOpen={(direction) => {
+        if (direction === "left") onReviewed();
+      }}
+    >
+      {children}
+    </Swipeable>
+  );
+}
+
+function LeadRow({
+  row,
+  onReview,
+  onMarkReviewed,
+  onOpenClient,
+}: {
+  row: CheckinListRow;
+  onReview: (row: CheckinListRow) => void;
+  onMarkReviewed?: ((row: CheckinListRow) => void) | undefined;
+  onOpenClient?: ((relationshipId: string) => void) | undefined;
+}) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  const openClient = onOpenClient
+    ? () => onOpenClient(row.item.coachingRelationshipId)
+    : undefined;
+  return (
+    <View style={styles.lead}>
+      <SwipeToReview
+        onReviewed={onMarkReviewed ? () => onMarkReviewed(row) : undefined}
+      >
+        <DarkCard>
+          <View style={styles.leadTop}>
+            <ClientAvatar name={row.name} size={38} onPress={openClient} />
+            <View style={styles.body}>
+              <ClientNameLink
+                name={row.name}
+                variant="headline"
+                style={{ color: colors.heroFg }}
+                onPress={openClient}
+              >
+                {row.name}
+              </ClientNameLink>
+              <Text variant="caption" tone="heroSub">
+                {row.line}
+              </Text>
+            </View>
+            {row.age ? (
+              <Text variant="caption" tone="heroSub">
+                {row.age}
+              </Text>
+            ) : null}
+          </View>
+          <Pressable
+            testID="checkin-row"
+            accessibilityRole="button"
+            accessibilityLabel={`Review ${row.name}'s check-in`}
+            onPress={() => onReview(row)}
+            style={({ pressed }) => [
+              styles.leadButton,
+              pressed ? styles.pressed : null,
+            ]}
+          >
+            <Text variant="body" style={styles.leadButtonText}>
+              Review check-in
+            </Text>
+            <Glyph name="arrow" size={20} color={colors.heroBtnFg} />
+          </Pressable>
+        </DarkCard>
+      </SwipeToReview>
+    </View>
+  );
+}
+
 function Row({
   row,
   segment,
@@ -247,174 +342,126 @@ function Row({
   segment: CheckinListSegment;
   onReview: (row: CheckinListRow) => void;
   onNudge: (row: CheckinListRow) => void;
-  onMarkReviewed?: (row: CheckinListRow) => void;
+  onMarkReviewed?: ((row: CheckinListRow) => void) | undefined;
   onOpenClient?: ((relationshipId: string) => void) | undefined;
 }) {
-
-  const theme = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
-  const tone = avatarTone(row.name, theme.colors);
   const overdue = segment === "overdue";
   const reviewed = segment === "reviewed";
-  const openable = !overdue;
-
-  // The avatar is its own button, a sibling of the row body (not inside it),
-  // so there are no nested buttons on web.
-  const avatar = (
-    <ClientAvatar
-      name={row.name}
-      size={48}
-      fontSize={14}
-      tone={tone}
-      onPress={
-        onOpenClient
-          ? () => onOpenClient(row.item.coachingRelationshipId)
-          : undefined
-      }
-    />
-  );
+  const openClient = onOpenClient
+    ? () => onOpenClient(row.item.coachingRelationshipId)
+    : undefined;
 
   const content = (
-    <>
-        {onOpenClient ? null : <Text style={styles.name}>{row.name}</Text>}
-        <Text style={styles.line}>{row.line}</Text>
-        <View style={styles.foot}>
-          {reviewed ? (
-            <View style={[styles.chip, styles.chipReviewed]}>
-              <Check color={theme.colors.done} size={13} strokeWidth={2.6} />
-              <Text style={[styles.chipText, { color: theme.colors.done }]}>
-                Reviewed
-              </Text>
-            </View>
-          ) : overdue ? (
-            <View style={[styles.chip, styles.chipOverdue]}>
-              <Clock3 color={theme.colors.warn} size={13} strokeWidth={2.2} />
-              <Text style={[styles.chipText, { color: theme.colors.warn }]}>
-                Overdue
-              </Text>
-            </View>
-          ) : (
-            <View style={[styles.chip, styles.chipReview]}>
-              <ClipboardCheck
-                color={theme.colors.info}
-                size={13}
-                strokeWidth={2.2}
-              />
-              <Text style={[styles.chipText, { color: theme.colors.info }]}>
-                To review
-              </Text>
-            </View>
-          )}
-          {row.age ? <Text style={styles.age}>{row.age}</Text> : null}
-          {overdue ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Remind ${row.name}`}
-              onPress={() => onNudge(row)}
-              style={styles.nudge}
-            >
-              <Text style={styles.nudgeText}>Remind</Text>
-            </Pressable>
-          ) : (
-            <ChevronRight color={theme.colors.ink3} size={18} />
-          )}
-        </View>
-    </>
-  );
-
-  const openableRow = (
-    <View style={styles.row}>
-      {avatar}
-      <View style={styles.body}>
-        {onOpenClient ? (
-          // Z14-33: the name is its own link above the row body, a sibling of
-          // the review button (no button inside a button on web).
+    <View style={styles.row} testID={overdue ? "checkin-row" : undefined}>
+      {/* The row's button lies under its content; the avatar and name are their
+          own buttons above it, so no button sits inside another on web. */}
+      {overdue ? null : (
+        <Pressable
+          testID="checkin-row"
+          accessibilityRole="button"
+          accessibilityLabel={
+            reviewed
+              ? `Open ${row.name}'s reviewed check-in`
+              : `Review ${row.name}'s check-in`
+          }
+          onPress={() => onReview(row)}
+          style={({ pressed }) => [
+            StyleSheet.absoluteFill,
+            pressed ? styles.rowPressed : null,
+          ]}
+        />
+      )}
+      <ClientAvatar name={row.name} size={38} onPress={openClient} />
+      <View style={[styles.body, styles.passThrough]}>
+        {openClient ? (
           <ClientNameLink
             name={row.name}
-            onPress={() => onOpenClient(row.item.coachingRelationshipId)}
-            style={styles.name}
+            variant="bodyStrong"
+            onPress={openClient}
           >
             {row.name}
           </ClientNameLink>
-        ) : null}
-        {openable ? (
-          <Pressable
-            testID="checkin-row"
-            accessibilityRole="button"
-            accessibilityLabel={
-              reviewed
-                ? `Open ${row.name}'s reviewed check-in`
-                : `Review ${row.name}'s check-in`
-            }
-            onPress={() => onReview(row)}
-          >
-            {content}
-          </Pressable>
         ) : (
-          <View testID="checkin-row">{content}</View>
+          <Text variant="bodyStrong" style={styles.untouchable}>
+            {row.name}
+          </Text>
         )}
+        <Text variant="caption" style={styles.untouchable}>
+          {/* The chip carries how late it is, so overdue rows don't repeat it. */}
+          {row.age && !overdue ? `${row.line} · ${row.age}` : row.line}
+        </Text>
+        {overdue ? (
+          <View style={styles.late}>
+            <StatusChip label={row.age ?? "Overdue"} tone="attention" />
+          </View>
+        ) : null}
       </View>
+      {reviewed ? (
+        <View style={styles.untouchable}>
+          <StatusChip label="Reviewed" tone="positive" />
+        </View>
+      ) : null}
+      {overdue ? null : (
+        <View style={styles.untouchable}>
+          <Glyph name="next" size={18} color={colors.ink3} />
+        </View>
+      )}
+      {overdue ? (
+        <Button
+          label="Remind"
+          variant="tint"
+          size="sm"
+          accessibilityLabel={`Remind ${row.name}`}
+          onPress={() => onNudge(row)}
+        />
+      ) : null}
     </View>
   );
 
-  if (segment === "to_review" && onMarkReviewed) {
-    return (
-      <Swipeable
-        overshootLeft={false}
-        overshootRight={false}
-        renderLeftActions={() => (
-          <View style={styles.swipeDone}>
-            <Check color={theme.colors.card} size={22} strokeWidth={2.4} />
-            <Text style={styles.swipeDoneText}>Reviewed</Text>
-          </View>
-        )}
-        onSwipeableOpen={(direction) => {
-          if (direction === "left") onMarkReviewed(row);
-        }}
-      >
-        {openableRow}
-      </Swipeable>
-    );
-  }
-
-  return openableRow;
+  return (
+    <SwipeToReview
+      onReviewed={
+        segment === "to_review" && onMarkReviewed
+          ? () => onMarkReviewed(row)
+          : undefined
+      }
+    >
+      {content}
+    </SwipeToReview>
+  );
 }
 
 function Empty({ segment }: { segment: CheckinListSegment }) {
-
-  const theme = useTheme();
   const styles = useStyles();
   const copy = emptyCopy(segment);
   return (
-    <View style={styles.emptyCard}>
-      <View style={styles.emptyIcon}>
-        <Check color={theme.colors.ink} size={28} strokeWidth={2.4} />
-      </View>
-      <Text style={styles.emptyTitle}>{copy.title}</Text>
-      {copy.body ? <Text style={styles.emptyBody}>{copy.body}</Text> : null}
-    </View>
+    <StateHero
+      icon={segment === "reviewed" ? "calendar" : "check"}
+      tone={segment === "reviewed" ? "brand" : "good"}
+      title={copy.title}
+      body={copy.body ?? undefined}
+      style={styles.empty}
+    />
   );
 }
 
 /** Static blocks: motion is for state change, not for waiting. */
 function Skeleton() {
-
   const styles = useStyles();
   return (
     <View style={styles.card} accessibilityLabel="Loading check-ins">
       <Text style={styles.srOnly}>Loading check-ins…</Text>
-      {[0, 1, 2].map((i) => (
+      {[0, 1, 2, 3].map((i) => (
         <View key={i}>
           {i > 0 ? <View style={styles.divider} /> : null}
           <View style={styles.row}>
-            <View style={[styles.avatar, styles.block]} />
+            <View style={[styles.skelAvatar, styles.block]} />
             <View style={styles.body}>
               <View style={[styles.block, { height: 14, width: "52%" }]} />
               <View
-                style={[styles.block, { height: 12, width: "86%", marginTop: 10 }]}
-              />
-              <View
-                style={[styles.block, { height: 20, width: "36%", marginTop: 10 }]}
+                style={[styles.block, { height: 12, width: "80%", marginTop: 8 }]}
               />
             </View>
           </View>
@@ -426,139 +473,87 @@ function Skeleton() {
 
 const useStyles = createThemedStyles((t) => ({
   tabs: {
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
+    backgroundColor: t.colors.fill2,
+    borderRadius: t.radii.segment,
     flexDirection: "row",
     gap: 2,
-    marginBottom: 16,
-    marginTop: 12,
-    padding: 3,
+    marginBottom: 12,
+    padding: 4,
   },
   tab: {
     alignItems: "center",
-    borderRadius: 12,
+    borderRadius: t.radii.segment - 3,
     flex: 1,
     justifyContent: "center",
-    minHeight: 44,
+    minHeight: 40,
     paddingHorizontal: 4,
   },
   tabOn: {
-    backgroundColor: t.colors.card,
-    shadowColor: "#1B1650",
+    backgroundColor: t.scheme === "dark" ? t.colors.brandTint2 : t.colors.card,
+    elevation: t.scheme === "dark" ? 0 : 1,
+    shadowColor: `rgb(${t.colors.sh})`,
     shadowOffset: { height: 1, width: 0 },
-    shadowOpacity: 0.08,
+    shadowOpacity: t.scheme === "dark" ? 0 : 0.08,
     shadowRadius: 3,
   },
   tabText: {
     color: t.colors.ink3,
-    fontFamily: fontFamilySemiBold,
     fontSize: 13,
+    fontWeight: "600",
     textAlign: "center",
   },
-  tabTextOn: { color: t.colors.ink },
+  tabTextOn: { color: t.colors.brandInk },
   card: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     overflow: "hidden",
   },
-  divider: { backgroundColor: t.colors.line, height: StyleSheet.hairlineWidth },
-  row: { flexDirection: "row", gap: 12, padding: 14 },
-  avatar: {
-    alignItems: "center",
-    borderRadius: 24,
-    height: 48,
-    justifyContent: "center",
-    width: 48,
+  divider: {
+    backgroundColor: t.colors.line,
+    height: 1,
+    marginHorizontal: 13,
   },
-  avatarText: { fontFamily: fontFamilySemiBold, fontSize: 13 },
-  body: { flex: 1, minWidth: 0 },
-  name: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 14 },
-  line: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginTop: 2 },
-  foot: {
-    alignItems: "center",
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginTop: 10,
-  },
-  chip: {
-    alignItems: "center",
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  chipReview: { backgroundColor: t.colors.infoTint },
-  chipOverdue: { backgroundColor: t.colors.warnTint },
-  chipReviewed: { backgroundColor: t.colors.doneTint },
-  chipText: { fontFamily: fontFamilySemiBold, fontSize: 12 },
-  age: { color: t.colors.ink3, flex: 1, fontSize: 12 },
-  nudge: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 999,
-    height: 36,
-    justifyContent: "center",
-    paddingHorizontal: 14,
-  },
-  nudgeText: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 13,
-  },
-  hint: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    marginTop: 14,
-    textAlign: "center",
-  },
-  emptyCard: {
+  row: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 40,
+    flexDirection: "row",
+    gap: 11,
+    minHeight: 66,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
   },
-  emptyIcon: {
+  body: { flex: 1, gap: 2, minWidth: 0 },
+  passThrough: { pointerEvents: "box-none" },
+  untouchable: { pointerEvents: "none" },
+  rowPressed: { backgroundColor: t.colors.fill },
+  late: { marginTop: 5 },
+  pressed: { opacity: 0.6 },
+  lead: { borderRadius: t.radii.card, marginBottom: 12, overflow: "hidden" },
+  leadTop: { alignItems: "center", flexDirection: "row", gap: 11 },
+  leadButton: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: t.radii.card,
-    height: 56,
-    justifyContent: "center",
-    marginBottom: 8,
-    width: 56,
+    backgroundColor: t.colors.heroBtn,
+    borderRadius: t.radii.button,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 14,
+    minHeight: 46,
+    paddingHorizontal: 16,
   },
-  emptyTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 20,
-    textAlign: "center",
-  },
-  emptyBody: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
-    textAlign: "center",
-  },
-  block: { backgroundColor: t.colors.skel1, borderRadius: 999 },
+  leadButtonText: { color: t.colors.heroBtnFg, fontWeight: "600" },
+  hint: { marginTop: 14, textAlign: "center" },
+  empty: { paddingTop: 52 },
+  block: { backgroundColor: t.colors.skel1, borderRadius: 8 },
+  skelAvatar: { borderRadius: 19, height: 38, width: 38 },
   srOnly: { height: 1, overflow: "hidden", position: "absolute", width: 1 },
   swipeDone: {
     alignItems: "center",
-    backgroundColor: t.colors.done,
+    backgroundColor: t.colors.tickDone,
     flexDirection: "row",
     gap: 8,
     justifyContent: "flex-start",
     paddingHorizontal: 16,
-  },
-  swipeDoneText: {
-    color: t.colors.card,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
   },
 }));

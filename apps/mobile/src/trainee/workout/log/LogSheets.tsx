@@ -494,12 +494,12 @@ const useStyles = createThemedStyles((t) => ({
     height: t.touchTarget,
     justifyContent: "center",
   },
-  rpeChipOn: { backgroundColor: t.colors.brand },
+  rpeChipOn: { backgroundColor: t.colors.solid },
   rpeText: {
     color: t.colors.brandInk,
     fontSize: 13,
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
   },
-  rpeTextOn: { color: t.colors.onBrand },
+  rpeTextOn: { color: t.colors.onSolid },
 }));

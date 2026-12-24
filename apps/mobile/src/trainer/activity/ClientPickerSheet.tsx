@@ -1,34 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { Check, Search } from "lucide-react-native";
+import { Pressable, View } from "react-native";
 import { formatPersonName } from "@fitbud/core";
-import type { ColorTokens } from "@fitbud/ui-mobile";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
+import { BottomSheet } from "../../components/BottomSheet";
+import { Button } from "../../components/Button";
+import { Glyph } from "../../components/Glyph";
+import { SearchField } from "../../components/SearchField";
 import { Text } from "../../components/Text";
-import { initialsFromName } from "../../components/m2";
-import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { ClientAvatar } from "../ClientAvatar";
 
 export type ActivityClientOption = {
   relationshipId: string;
   displayName: string;
 };
-
-function avatars(c: ColorTokens) {
-  return [
-    { backgroundColor: c.av1Bg, color: c.av1Fg },
-    { backgroundColor: c.av2Bg, color: c.av2Fg },
-    { backgroundColor: c.av3Bg, color: c.av3Fg },
-    { backgroundColor: c.av4Bg, color: c.av4Fg },
-    { backgroundColor: c.av5Bg, color: c.av5Fg },
-    { backgroundColor: c.av6Bg, color: c.av6Fg },
-  ] as const;
-}
-
-function avatarTone(name: string, c: ColorTokens) {
-  const list = avatars(c);
-  const code = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return list[code % list.length] ?? list[0]!;
-}
 
 /** Z14-33: the server search, classified by the screen that owns the API. */
 export type ClientSearchResult =
@@ -50,15 +34,7 @@ type Props = {
 };
 
 /** TM-09d: pick one client to scope the activity feed. */
-export function ClientPickerSheet(props: Props) {
-  return (
-    <ThemeScope scheme="system" drivesSystemBars={false}>
-      <ClientPickerSheetBody {...props} />
-    </ThemeScope>
-  );
-}
-
-function ClientPickerSheetBody({
+export function ClientPickerSheet({
   visible,
   clients,
   onSearch,
@@ -66,8 +42,6 @@ function ClientPickerSheetBody({
   onSelect,
   onDismiss,
 }: Props) {
-
-  const theme = useTheme();
   const styles = useStyles();
   const [query, setQuery] = useState("");
   const [draftId, setDraftId] = useState<string | null>(selectedId);
@@ -75,6 +49,13 @@ function ClientPickerSheetBody({
   const [remote, setRemote] = useState<ActivityClientOption[] | null>(null);
   const [searchNote, setSearchNote] = useState<string | null>(null);
   const trimmed = query.trim();
+
+  // Each opening starts from the client in use, with an empty search.
+  useEffect(() => {
+    if (!visible) return;
+    setDraftId(selectedId);
+    setQuery("");
+  }, [visible, selectedId]);
 
   useEffect(() => {
     if (!onSearch || !trimmed) {
@@ -116,36 +97,32 @@ function ClientPickerSheetBody({
   }, [clients, remote, trimmed]);
 
   return (
-    <Modal
+    <BottomSheet
       visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onDismiss}
-      onShow={() => {
-        setDraftId(selectedId);
-        setQuery("");
-      }}
-    >
-      <Pressable
-        style={styles.scrim}
-        onPress={onDismiss}
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss"
-      />
-      <View style={styles.sheet} accessibilityRole="summary">
-        <View style={styles.nav}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => {
-              onSelect(null);
-              onDismiss();
-            }}
-          >
-            <Text style={styles.link}>Clear</Text>
-          </Pressable>
-          <Text style={styles.title}>Show activity for</Text>
-          <Pressable
-            accessibilityRole="button"
+      title="Show activity for"
+      onDismiss={onDismiss}
+      pinned={
+        <>
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search clients"
+          />
+          {searchNote ? (
+            <Text
+              testID="client-search-note"
+              variant="caption"
+              style={styles.searchNote}
+            >
+              {searchNote}
+            </Text>
+          ) : null}
+        </>
+      }
+      footer={
+        <>
+          <Button
+            label="Done"
             onPress={() => {
               const picked =
                 [...clients, ...(remote ?? [])].find(
@@ -154,147 +131,96 @@ function ClientPickerSheetBody({
               onSelect(picked);
               onDismiss();
             }}
-          >
-            <Text style={styles.link}>Done</Text>
-          </Pressable>
-        </View>
-        <View style={styles.search}>
-          <Search color={theme.colors.ink3} size={18} strokeWidth={2} />
-          <TextInput
-            accessibilityLabel="Search clients"
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search clients"
-            placeholderTextColor={theme.colors.ink3}
-            style={styles.searchInput}
-            autoCorrect={false}
-            autoCapitalize="none"
           />
-        </View>
-        {searchNote ? (
-          <Text testID="client-search-note" style={styles.searchNote}>
-            {searchNote}
+          <Button
+            label="Show all clients"
+            variant="text"
+            onPress={() => {
+              onSelect(null);
+              onDismiss();
+            }}
+          />
+        </>
+      }
+    >
+      <View>
+        {filtered.length === 0 ? (
+          <Text variant="body" tone="ink2" style={styles.none}>
+            No clients match.
           </Text>
         ) : null}
-        <ScrollView style={styles.list}>
-          {filtered.map((client) => {
-            const name = formatPersonName(client.displayName);
-            const tone = avatarTone(name, theme.colors);
-            const selected = draftId === client.relationshipId;
-            return (
-              <Pressable
-                key={client.relationshipId}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setDraftId(client.relationshipId)}
-                style={styles.row}
-              >
-                <View
-                  style={[styles.avatar, { backgroundColor: tone.backgroundColor }]}
-                >
-                  <Text style={[styles.avatarText, { color: tone.color }]}>
-                    {initialsFromName(name)}
-                  </Text>
-                </View>
-                <Text style={styles.name}>{name}</Text>
-                {selected ? (
-                  <View style={styles.check}>
-                    <Check color={theme.colors.card} size={16} strokeWidth={2.6} />
-                  </View>
-                ) : (
-                  <View style={styles.checkOff} />
-                )}
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        {filtered.map((client, index) => (
+          <ClientOption
+            key={client.relationshipId}
+            name={formatPersonName(client.displayName)}
+            selected={draftId === client.relationshipId}
+            divider={index > 0}
+            onPress={() => setDraftId(client.relationshipId)}
+          />
+        ))}
       </View>
-    </Modal>
+    </BottomSheet>
+  );
+}
+
+function ClientOption({
+  name,
+  selected,
+  divider,
+  onPress,
+}: {
+  name: string;
+  selected: boolean;
+  divider: boolean;
+  onPress: () => void;
+}) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        divider ? styles.divider : null,
+        pressed ? styles.pressed : null,
+      ]}
+    >
+      <ClientAvatar name={name} size={38} />
+      <Text variant="bodyStrong" style={styles.name}>
+        {name}
+      </Text>
+      <View style={[styles.mark, selected ? styles.markOn : null]}>
+        {selected ? (
+          <Glyph name="check" size={15} color={colors.onSolid} />
+        ) : null}
+      </View>
+    </Pressable>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  searchNote: { color: t.colors.ink3, fontSize: 12, paddingBottom: 6, paddingHorizontal: 4 },
-  scrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: t.colors.scrim,
-  },
-  sheet: {
-    backgroundColor: t.colors.card,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    bottom: 0,
-    left: 0,
-    maxHeight: "72%",
-    paddingBottom: 28,
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    position: "absolute",
-    right: 0,
-  },
-  nav: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 44,
-  },
-  title: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  link: {
-    color: t.colors.brand,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-    minWidth: 48,
-  },
-  search: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 12,
-    flexDirection: "row",
-    gap: 8,
-    height: 44,
-    marginTop: 10,
-    paddingHorizontal: 12,
-  },
-  searchInput: { color: t.colors.ink, flex: 1, fontSize: 16 },
-  list: { marginTop: 8 },
+  searchNote: { marginHorizontal: 2, marginTop: 8 },
+  none: { paddingVertical: 14, textAlign: "center" },
   row: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 12,
-    minHeight: 56,
-    paddingVertical: 8,
+    gap: 11,
+    minHeight: 60,
+    paddingVertical: 10,
   },
-  avatar: {
+  divider: { borderTopColor: t.colors.line, borderTopWidth: 1 },
+  pressed: { opacity: 0.6 },
+  name: { flex: 1 },
+  mark: {
     alignItems: "center",
-    borderRadius: 20,
-    height: 40,
-    justifyContent: "center",
-    width: 40,
-  },
-  avatarText: { fontFamily: fontFamilySemiBold, fontSize: 13 },
-  name: {
-    color: t.colors.ink,
-    flex: 1,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  check: {
-    alignItems: "center",
-    backgroundColor: t.colors.ink,
-    borderRadius: 14,
-    height: 28,
-    justifyContent: "center",
-    width: 28,
-  },
-  checkOff: {
-    borderColor: t.colors.line,
-    borderRadius: 14,
+    borderColor: t.colors.inputEdge,
+    borderRadius: 13,
     borderWidth: 1.5,
-    height: 28,
-    width: 28,
+    height: 26,
+    justifyContent: "center",
+    width: 26,
   },
+  markOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
 }));

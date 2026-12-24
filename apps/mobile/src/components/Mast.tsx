@@ -86,7 +86,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 19,
     paddingTop: 14,
   },
-  plain: { backgroundColor: "transparent", paddingBottom: 14, paddingHorizontal: 2, paddingTop: 14 },
+  plain: { backgroundColor: "transparent", paddingBottom: 14, paddingHorizontal: 2, paddingTop: 0 },
   leading: { marginBottom: 2, marginLeft: -3 },
   row: { alignItems: "center", flexDirection: "row", gap: 10 },
   titles: { flex: 1, gap: 2, minWidth: 0 },

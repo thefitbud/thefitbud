@@ -42,7 +42,7 @@ export function FoodServingChips({
           >
             <Text
               variant="bodyStrong"
-              tone={selected ? "onBrand" : "brandInk"}
+              tone={selected ? "onSolid" : "brandInk"}
               style={styles.label}
             >
               {option.label}
@@ -66,6 +66,6 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
-  chipOn: { backgroundColor: t.colors.brand },
+  chipOn: { backgroundColor: t.colors.solid },
   label: { textAlign: "center" },
 }));

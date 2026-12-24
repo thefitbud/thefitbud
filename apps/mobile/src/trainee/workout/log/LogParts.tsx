@@ -789,8 +789,8 @@ const useStyles = createThemedStyles((t) => ({
     color: t.colors.brandInk,
     fontSize: 14,
   },
-  navPillBrand: { backgroundColor: t.colors.brand },
-  navPillBrandText: { color: t.colors.onBrand },
+  navPillBrand: { backgroundColor: t.colors.solid },
+  navPillBrandText: { color: t.colors.onSolid },
 
   stats: {
     backgroundColor: t.colors.mast,
@@ -943,14 +943,14 @@ const useStyles = createThemedStyles((t) => ({
   },
   coachAv: {
     alignItems: "center",
-    backgroundColor: t.colors.coach,
+    backgroundColor: t.colors.solid,
     borderRadius: 12,
     height: 24,
     justifyContent: "center",
     width: 24,
   },
   coachAvText: {
-    color: t.colors.onCoach,
+    color: t.colors.onSolid,
     fontSize: 10,
     fontWeight: "700",
   },

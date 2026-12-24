@@ -29,7 +29,7 @@ type Props = {
 function colorsFor(theme: Theme, variant: PillVariant, disabled: boolean) {
   const c = theme.colors;
   if (disabled) return { bg: c.fill2, fg: c.ink4 };
-  if (variant === "brand") return { bg: c.brand, fg: c.onBrand };
+  if (variant === "brand") return { bg: c.solid, fg: c.onSolid };
   if (variant === "tint") return { bg: c.brandTint, fg: c.brandInk };
   return { bg: c.brandTint, fg: c.brandInk };
 }

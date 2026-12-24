@@ -1709,7 +1709,7 @@ function ExerciseCards({
                 ) : (
                   <Text
                     variant="bodyStrong"
-                    tone={current ? "onBrand" : "brandInk"}
+                    tone={current ? "onSolid" : "brandInk"}
                   >
                     {String(index + 1).padStart(2, "0")}
                   </Text>
@@ -2033,7 +2033,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 38,
   },
-  exNumberCurrent: { backgroundColor: t.colors.brand },
+  exNumberCurrent: { backgroundColor: t.colors.solid },
   exNumberDone: { backgroundColor: t.colors.doneTint },
   exCopy: { flex: 1, gap: 3, minWidth: 0 },
   exTicks: { marginTop: 4, maxWidth: 110 },

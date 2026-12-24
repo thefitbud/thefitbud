@@ -42,27 +42,13 @@ vi.mock("./keptTab", () => ({
   },
 }));
 vi.mock("./HelpSheet", () => ({ HelpSheet: "HelpSheet", openSupportMailOrFallback: vi.fn() }));
-vi.mock("lucide-react-native", () => {
-  const icon = (name: string) => name;
-  return {
-    ArrowLeftRight: icon("ArrowLeftRight"),
-    Bell: icon("Bell"),
-    ChevronRight: icon("ChevronRight"),
-    CircleHelp: icon("CircleHelp"),
-    CloudOff: icon("CloudOff"),
-    ExternalLink: icon("ExternalLink"),
-    Monitor: icon("Monitor"),
-  };
-});
+vi.mock("../screens/LegalDocumentScreen", () => ({
+  useLegalDocument: () => ({ open: vi.fn(), openIndex: vi.fn(), modal: null }),
+}));
 vi.mock("@fitbud/tokens", () => ({
   brand: {},
   ink: {},
   semantic: { critical: { text: "red" }, positive: {}, attention: {} },
-}));
-vi.mock("../trainee/settings/m2", () => ({
-  M2Card: "M2Card",
-  M2Group: "M2Group",
-  M2Row: "M2Row",
 }));
 vi.mock("expo-constants", () => ({
   default: {
@@ -113,6 +99,15 @@ vi.mock("../providers/ThemeProvider", () => ({
   },
 }));
 vi.mock("../components/Text", () => ({ Text: "Text" }));
+vi.mock("../components/BottomSheet", () => ({ BottomSheet: "BottomSheet" }));
+vi.mock("../components/Button", () => ({ Button: "Button" }));
+vi.mock("../components/Card", () => ({ Card: "Card" }));
+vi.mock("../components/DarkCard", () => ({ DarkCard: "DarkCard" }));
+vi.mock("../components/Glyph", () => ({ Glyph: "Glyph" }));
+vi.mock("../components/ListRow", () => ({ ListRow: "ListRow" }));
+vi.mock("../components/Mast", () => ({ Mast: "Mast", SectionTitle: "SectionTitle" }));
+vi.mock("../components/OfflineNote", () => ({ OfflineNote: "OfflineNote" }));
+vi.mock("./ClientAvatar", () => ({ ClientAvatar: "ClientAvatar" }));
 vi.mock("../components/Screen", () => ({ Screen: "Screen" }));
 vi.mock("../providers/ConfigProvider", () => ({
   useConfig: () => ({ config: null }),
@@ -136,12 +131,9 @@ vi.mock("./clients", () => ({
   isEndedClient: (item: { status: string }) => item.status === "ended",
 }));
 
-import { spacing } from "@fitbud/ui-mobile";
 import {
   DEFAULT_TRAINER_WEB_URL,
   TrainerMoreScreen,
-  moreGutter,
-  moreHeadingNudge,
   trainerWebUrl,
   versionLabel,
 } from "./MoreScreen";
@@ -161,7 +153,7 @@ function findByLabel(node: unknown, label: string): Element | null {
   }
   if (!node || typeof node !== "object" || !("props" in node)) return null;
   const element = node as Element;
-  if (element.props.label === label) return element;
+  if (element.props.label === label || element.props.title === label) return element;
   return findByLabel(element.props.children, label);
 }
 
@@ -283,22 +275,22 @@ describe("trainer More v3 layout (TM-07a)", () => {
     auth.me = { permittedRoles: ["trainer", "trainee"] };
     const settingsGroup = flatten(render()).find(
       (el) =>
-        el.type === "M2Group" &&
+        el.type === "Card" &&
         findByLabel(el.props.children, "Notifications") !== null,
     )!;
     const rows = flatten(settingsGroup.props.children).filter(
-      (el) => el.type === "M2Row",
+      (el) => el.type === "ListRow",
     );
-    expect(rows.map((el) => el.props.label)).toEqual([
+    expect(rows.map((el) => el.props.title)).toEqual([
       "Notifications",
       "Open FitBud on web",
       "Switch to client view",
       "Help",
     ]);
-    expect(rows[0]?.props.hint).toBe("Needs you, check-ins, asks");
-    expect(rows[1]?.props.hint).toBe("Plans, templates, invites");
-    expect(rows[2]?.props.hint).toBe("Follow your own plan");
-    expect(rows[3]?.props.hint).toBe("Email the FitBud team");
+    expect(rows[0]?.props.subtitle).toBe("Needs you, check-ins, asks");
+    expect(rows[1]?.props.subtitle).toBe("Plans, templates, invites");
+    expect(rows[2]?.props.subtitle).toBe("Follow your own plan");
+    expect(rows[3]?.props.subtitle).toBe("Email the FitBud team");
   });
 
   it("keeps Profile out of Settings (the card opens it)", () => {
@@ -325,7 +317,8 @@ describe("trainer More v3 layout (TM-07a)", () => {
     const tree = render();
     const signOut = flatten(tree).find(
       (el) =>
-        el.props.accessibilityLabel === "Sign out" &&
+        el.type === "Button" &&
+        el.props.label === "Sign out" &&
         typeof el.props.onPress === "function",
     );
     expect(signOut).toBeDefined();
@@ -342,76 +335,27 @@ describe("trainer More v3 layout (TM-07a)", () => {
   });
 });
 
-describe("trainer More heading alignment (CU7 / TM-07a)", () => {
-  afterEach(() => {
-    auth.me = null;
-  });
-
-  function offsetOf(style: unknown): number {
-    const s = style as { marginLeft?: number; marginHorizontal?: number };
-    const value = s.marginLeft ?? s.marginHorizontal;
-    expect(typeof value).toBe("number");
-    return value as number;
-  }
-
-  function parts() {
-    const elements = flatten(render());
-    const heading = elements.find(
-      (el) => el.props.accessibilityRole === "header" && el.props.children === "More",
-    );
-    const stack = elements.find(
-      (el) =>
-        (el.props.style as { marginHorizontal?: number } | undefined)
-          ?.marginHorizontal !== undefined,
-    );
-    expect(heading).toBeDefined();
-    expect(stack).toBeDefined();
-    return { heading: heading!, stack: stack! };
-  }
-
-  it("renders its own More heading with Screen title off", () => {
-    const { heading } = parts();
-    const screen = flatten(render()).find((el) => el.props.showHeader === false);
-    expect(screen).toBeDefined();
-    expect(heading.props.accessibilityLabel).toBe("More");
-  });
-
-  it("insets the card stack to the gutter the frames use", () => {
-    const { stack } = parts();
-    expect(spacing.xl + offsetOf(stack.props.style)).toBe(moreGutter);
-  });
-
-  it("keeps the heading exactly one optical nudge in from the cards", () => {
-    const { heading, stack } = parts();
-    const headingInset = spacing.xl + offsetOf(heading.props.style);
-    const stackInset = spacing.xl + offsetOf(stack.props.style);
-    expect(headingInset - stackInset).toBe(moreHeadingNudge);
-    expect(stackInset).toBe(16);
-    expect(headingInset).toBe(20);
-  });
-});
-
 describe("trainer More keeps its count while reloading (Z14-39)", () => {
   it("a failed network reload keeps the count and shows the offline notice", async () => {
     hooks.states = [];
     hooks.state = undefined;
     TrainerMoreScreen({ onOpenNotifications: vi.fn(), onOpenProfile: vi.fn() });
-    // states: legal, helpOpen, confirmSignOut, activeCount, offline
-    hooks.states[3] = 7;
+    // states: helpOpen, confirmSignOut, activeCount, offline
+    hooks.states[2] = 7;
     auth.api.listClients.mockRejectedValueOnce(new TypeError("Network request failed"));
     kept.reload?.();
     await new Promise((r) => setTimeout(r, 0));
-    expect(hooks.states[3]).toBe(7);
-    expect(hooks.states[4]).toBe(true);
+    expect(hooks.states[2]).toBe(7);
+    expect(hooks.states[3]).toBe(true);
   });
 
   it("an in-flight reload leaves the count alone", () => {
     hooks.states = [];
     hooks.state = undefined;
     TrainerMoreScreen({ onOpenNotifications: vi.fn(), onOpenProfile: vi.fn() });
-    hooks.states[3] = 7;
+    hooks.states[2] = 7;
     auth.api.listClients.mockReturnValueOnce(new Promise(() => undefined));
     kept.reload?.();
-    expect(hooks.states[3]).toBe(7);
+    expect(hooks.states[2]).toBe(7);
   });
 });

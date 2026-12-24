@@ -96,10 +96,10 @@ const useStyles = createThemedStyles((t) => ({
     overflow: "hidden",
     width: 38,
   },
-  avatarCoach: { backgroundColor: t.colors.coach },
+  avatarCoach: { backgroundColor: t.colors.solid },
   avatarClient: { backgroundColor: t.colors.brandTint },
   initials: { fontSize: 14, fontWeight: "700" },
-  initialsCoach: { color: t.colors.onBrand },
+  initialsCoach: { color: t.colors.onSolid },
   initialsClient: { color: t.colors.brandInk },
   main: { flex: 1, minWidth: 0 },
   top: {

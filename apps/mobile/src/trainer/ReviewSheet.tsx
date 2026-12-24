@@ -545,10 +545,10 @@ function ChevronPrimaryButton({
         style,
       ]}
     >
-      <Text variant="bodyStrong" style={{ color: theme.colors.onBrand }}>
+      <Text variant="bodyStrong" style={{ color: theme.colors.onSolid }}>
         {label}
       </Text>
-      <ChevronRight color={theme.colors.onBrand} size={18} strokeWidth={2.25} />
+      <ChevronRight color={theme.colors.onSolid} size={18} strokeWidth={2.25} />
     </Pressable>
   );
 }
@@ -607,13 +607,13 @@ const useStyles = createThemedStyles((t) => ({
     borderRadius: 2,
     backgroundColor: t.colors.fill2,
   },
-  dashOn: { backgroundColor: t.colors.brand },
+  dashOn: { backgroundColor: t.colors.solid },
   dashOk: { backgroundColor: t.colors.done },
   empty: { marginBottom: t.spacing.md },
   primaryBtn: {
     minHeight: t.touchTarget,
     borderRadius: t.radii.button,
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

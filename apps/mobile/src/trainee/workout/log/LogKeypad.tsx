@@ -133,7 +133,7 @@ export function LogKeypad({
           accessibilityLabel={`${primaryLabel} set ${setNumber}`}
           tone="pri"
           onPress={onLog}
-          icon={<Check color={theme.colors.onBrand} size={18} strokeWidth={2.8} />}
+          icon={<Check color={theme.colors.onSolid} size={18} strokeWidth={2.8} />}
         />
       </View>
     </View>
@@ -218,7 +218,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
   },
   keyFn: { backgroundColor: t.colors.kbdFn },
-  keyPri: { backgroundColor: t.colors.brand },
+  keyPri: { backgroundColor: t.colors.solid },
   keyOff: { opacity: 0.4 },
   keyPressed: { opacity: 0.7 },
   keyText: {
@@ -228,5 +228,5 @@ const useStyles = createThemedStyles((t) => ({
     fontWeight: "500",
   },
   keyTextFn: { fontSize: 14, fontWeight: "600" },
-  keyTextPri: { color: t.colors.onBrand },
+  keyTextPri: { color: t.colors.onSolid },
 }));

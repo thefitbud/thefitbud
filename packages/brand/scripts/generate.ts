@@ -102,6 +102,6 @@ function renderSplash(file: string, mark: string, background: string, ink: strin
   writeFileSync(join(appDir, file), new Resvg(svg, { font }).render().asPng());
 }
 renderSplash("splash.png", markOnly, "#F6F6FB", brand.deepNavy);
-renderSplash("splash-dark.png", readFileSync(join(logoDir, "mark-white.svg"), "utf8"), "#100D1B", "#FFFFFF");
+renderSplash("splash-dark.png", readFileSync(join(logoDir, "mark-white.svg"), "utf8"), "#111120", "#FFFFFF");
 
 console.log("Brand assets generated under packages/brand/");

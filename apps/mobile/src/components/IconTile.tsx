@@ -19,7 +19,7 @@ export function IconTile({
   const [bg, fg] = {
     brand: [colors.brandTint, colors.brandInk],
     good: [colors.doneTint, colors.done],
-    solid: [colors.brand, colors.onBrand],
+    solid: [colors.solid, colors.onSolid],
     neutral: [colors.fill, colors.ink2],
     danger: [colors.critTint, colors.crit],
   }[tone] as [string, string];

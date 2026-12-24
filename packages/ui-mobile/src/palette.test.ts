@@ -12,6 +12,7 @@ const SCHEMES = { light: mobileLightColors, dark: mobileDarkColors } as const;
 
 /** Pairs the mobile design adds to the shared list. */
 const MOBILE_PAIRS: ReadonlyArray<[ColorToken, ColorToken, PairKind]> = [
+  ["onSolid", "solid", "text"],
   ["ink", "mast", "text"],
   ["ink3", "mast", "text"],
   ["brand", "mast", "text"],

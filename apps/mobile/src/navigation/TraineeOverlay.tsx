@@ -91,7 +91,8 @@ export type TraineeOverlay =
         subtitle: string;
       };
     }
-  | { screen: "steps_settings" }
+  /** `from`: the page below, named beside the back chevron. */
+  | { screen: "steps_settings"; from?: string }
   | { screen: "profile" }
   | { screen: "past_coaching" }
   | { screen: "widget_tips" }
@@ -437,7 +438,13 @@ export function TraineeOverlayHost({
     case "language":
       return <LanguageScreen onBack={onClose} />;
     case "steps_settings":
-      return <StepsSetupScreen coachName={coachName} onBack={onClose} />;
+      return (
+        <StepsSetupScreen
+          coachName={coachName}
+          onBack={onClose}
+          backLabel={overlay.from}
+        />
+      );
     case "food_search":
       if (!mealAssignment) {
         if (mealLoad.kind === "loading") {

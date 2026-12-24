@@ -4,34 +4,8 @@ import {
   useMemo,
   useRef,
   useState,
-  type RefObject,
 } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from "react-native";
-import {
-  Ban,
-  PauseCircle,
-  CalendarClock,
-  CircleAlert,
-  CircleCheck,
-  ClipboardCheck,
-  Clock,
-  Copy,
-  Eye,
-  Mail,
-  MessageCircleQuestionMark,
-  Search,
-  TriangleAlert,
-  UserRoundPlus,
-  Users,
-  UtensilsCrossed,
-  type LucideIcon,
-} from "lucide-react-native";
+import { Pressable, View, type TextInput } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError } from "@fitbud/api-client";
 import type { ClientDirectoryItem } from "@fitbud/contracts";
@@ -41,15 +15,23 @@ import {
   formatPersonName,
   formatRelative,
 } from "@fitbud/core";
-import type { ColorTokens } from "@fitbud/ui-mobile";
-import { fontFamilyMedium, fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
+import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { CardRow, ListScreen, PagedListFooter } from "../components/ListScreen";
-import { initialsFromName } from "../components/m2";
+import { FilterRow } from "../components/FilterRow";
+import { Glyph, type GlyphName } from "../components/Glyph";
+import { LinkButton } from "../components/LinkButton";
+import { ListScreen, PagedListFooter } from "../components/ListScreen";
+import { Mast } from "../components/Mast";
+import { OfflineNote } from "../components/OfflineNote";
+import { SearchField } from "../components/SearchField";
+import { SegmentedControl } from "../components/SegmentedControl";
+import { StateHero } from "../components/StateHero";
+import { StatusChip } from "../components/StatusChip";
 import { reportError } from "../lib/reportError";
 import { trainerWebUrl } from "../lib/legalLinks";
 import { ActivityFeedScreen } from "./ActivityFeedScreen";
+import { ClientAvatar } from "./ClientAvatar";
 import {
   clientMetaFromDirectoryItem,
   readTrainerCache,
@@ -104,191 +86,79 @@ type Props = {
 };
 
 
-type RosterChip = {
-  key: string;
+type RosterStatus = {
   label: string;
-  Icon: LucideIcon;
-  bg: string;
-  fg: string;
+  tone: "critical" | "attention" | "positive" | "info" | "neutral";
 };
+type RosterSignal = { key: string; icon: GlyphName; label: string };
 
-function avatars(c: ColorTokens) {
-  return [
-    { backgroundColor: c.av1Bg, color: c.av1Fg },
-    { backgroundColor: c.av2Bg, color: c.av2Fg },
-    { backgroundColor: c.av3Bg, color: c.av3Fg },
-    { backgroundColor: c.av4Bg, color: c.av4Fg },
-    { backgroundColor: c.av5Bg, color: c.av5Fg },
-    { backgroundColor: c.av6Bg, color: c.av6Fg },
-  ] as const;
-}
-
-function avatarTone(name: string, c: ColorTokens) {
-  const list = avatars(c);
-  const code = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return list[code % list.length] ?? list[0];
-}
-
-function rowChips(item: ClientDirectoryItem, c: ColorTokens): RosterChip[] {
-  const summary = item.attention;
-  const hasOpenAsk = summary?.hasOpenAsk ?? false;
+/** The one status on the right of the card, and what waits, on the line below it. */
+export function rowState(item: ClientDirectoryItem): {
+  status: RosterStatus | null;
+  signals: RosterSignal[];
+} {
   if (isEndedClient(item)) {
-    return [
-      {
-        key: "ended",
-        label: "Ended",
-        Icon: Ban,
-        bg: c.fill,
-        fg: c.ink3,
-      },
-    ];
+    return { status: { label: "Ended", tone: "neutral" }, signals: [] };
   }
   if (item.status === "invited") {
-    return [
-      {
-        key: "pend",
-        label: "Invite pending",
-        Icon: Mail,
-        bg: c.fill,
-        fg: c.ink2,
-      },
-    ];
+    // The line under the name already says the invite is pending.
+    return { status: { label: "Invited", tone: "neutral" }, signals: [] };
   }
   if (
     item.status === "onboarding_pending" ||
     item.status === "onboarding_submitted"
   ) {
-    return [
-      {
-        key: "onb",
-        label: "Onboarding",
-        Icon: UserRoundPlus,
-        bg: c.infoTint,
-        fg: c.info,
-      },
-    ];
+    return { status: { label: "Onboarding", tone: "info" }, signals: [] };
   }
 
-  const chips: RosterChip[] = [];
-  // Paused by the trainer: reminders and automatic checks are off for this client.
-  if (item.pausedAt) {
-    chips.push({
-      key: "paused",
-      label: "Paused",
-      Icon: PauseCircle,
-      bg: c.fill,
-      fg: c.ink2,
-    });
-  }
-  // Noted (acknowledged) items only, none open: the "Reviewed" chip.
+  const summary = item.attention;
+  // Noted (acknowledged) items only, none open: the "Reviewed" status.
   const reviewed =
     summary != null && summary.needsYouCount === 0 && summary.notedCount > 0;
-  const offPlan = summary?.hasOpenOffPlan ?? false;
-  const openMissed = summary?.hasOpenMissed ?? false;
   const mostSevere = summary?.mostSevere ?? null;
+  const signals: RosterSignal[] = [];
 
+  let status: RosterStatus | null = null;
   if (reviewed) {
-    chips.push({
-      key: "rev",
-      label: "Reviewed",
-      Icon: Eye,
-      bg: c.fill,
-      fg: c.ink2,
-    });
-  } else if (mostSevere === "critical" || openMissed) {
-    chips.push({
-      key: "needs",
-      label: "Needs attention",
-      Icon: mostSevere === "critical" ? CircleAlert : TriangleAlert,
-      bg: mostSevere === "critical" ? c.critTint : c.warnTint,
-      fg: mostSevere === "critical" ? c.crit : c.warn,
-    });
-  } else if (item.adherenceState === "needs_attention") {
-    chips.push({
-      key: "needs",
-      label: "Needs attention",
-      Icon: TriangleAlert,
-      bg: c.warnTint,
-      fg: c.warn,
-    });
+    status = { label: "Reviewed", tone: "neutral" };
+  } else if (mostSevere === "critical") {
+    status = { label: "Needs attention", tone: "critical" };
+  } else if (
+    summary?.hasOpenMissed ||
+    item.adherenceState === "needs_attention"
+  ) {
+    status = { label: "Needs attention", tone: "attention" };
   } else if (item.adherenceState === "on_track") {
-    chips.push({
-      key: "ok",
-      label: "On track",
-      Icon: CircleCheck,
-      bg: c.doneTint,
-      fg: c.done,
-    });
+    status = { label: "On track", tone: "positive" };
+  }
+  // Paused by the trainer: reminders and automatic checks are off for this
+  // client. It takes the status place unless something still needs a look.
+  if (item.pausedAt) {
+    if (status?.label === "Needs attention") {
+      signals.push({ key: "paused", icon: "pause", label: "Paused" });
+    } else {
+      status = { label: "Paused", tone: "neutral" };
+    }
   }
 
-  if (hasOpenAsk) {
-    chips.push({
-      key: "ask",
-      label: "Asked you",
-      Icon: MessageCircleQuestionMark,
-      bg: c.brandTint,
-      fg: c.brandInk,
-    });
+  if (summary?.hasOpenAsk) {
+    signals.push({ key: "ask", icon: "message", label: "Asked you" });
   }
-
-  if (offPlan) {
-    chips.push({
-      key: "off",
-      label: "Off plan",
-      Icon: UtensilsCrossed,
-      bg: c.warnTint,
-      fg: c.warn,
-    });
+  if (summary?.hasOpenOffPlan) {
+    signals.push({ key: "off", icon: "meal", label: "Off plan" });
   }
-
   const checkin = item.nextCheckin?.status;
   if (checkin === "submitted") {
-    chips.push({
-      key: "ci",
-      label: "Check-in to review",
-      Icon: ClipboardCheck,
-      bg: c.infoTint,
-      fg: c.info,
-    });
+    signals.push({ key: "ci", icon: "calendar", label: "Check-in to review" });
   } else if (checkin === "overdue") {
-    chips.push({
-      key: "over",
-      label: "Check-in overdue",
-      Icon: Clock,
-      bg: c.warnTint,
-      fg: c.warn,
-    });
+    signals.push({ key: "over", icon: "calendar", label: "Check-in overdue" });
   } else if (checkin === "due") {
-    chips.push({
-      key: "due",
-      label: "Check-in due",
-      Icon: Clock,
-      bg: c.warnTint,
-      fg: c.warn,
-    });
+    signals.push({ key: "due", icon: "calendar", label: "Check-in due" });
   } else if (item.renewalState === "due" || item.renewalState === "expired") {
-    chips.push({
-      key: "renewal",
-      label: "Renewal due",
-      Icon: CalendarClock,
-      bg: c.warnTint,
-      fg: c.warn,
-    });
+    signals.push({ key: "renewal", icon: "clock", label: "Renewal due" });
   }
-
-  // Cap at two chips so the row stays readable (TM-02a).
-  return chips.slice(0, 2);
-}
-
-function RosterChipView({ chip }: { chip: RosterChip }) {
-
-  const styles = useStyles();
-  return (
-    <View style={[styles.chip, { backgroundColor: chip.bg }]}>
-      <chip.Icon size={13} color={chip.fg} strokeWidth={2.4} />
-      <Text style={[styles.chipText, { color: chip.fg }]}>{chip.label}</Text>
-    </View>
-  );
+  // Two at most, so the line stays readable on a small phone.
+  return { status, signals: signals.slice(0, 2) };
 }
 
 function isOfflineError(err: unknown): boolean {
@@ -327,6 +197,7 @@ const EMPTY_COUNTS: Counts = {
 /** D-W14-26: 30 per page, the next one at half a screen from the end. */
 const PAGE_SIZE = 30;
 const SEARCH_DEBOUNCE_MS = 300;
+const SEARCH_SCOPE = "Searches active, invited and ended clients.";
 
 export function ClientsTab({
   active = true,
@@ -338,7 +209,6 @@ export function ClientsTab({
   onOpenSession,
 }: Props) {
 
-  const theme = useTheme();
   const styles = useStyles();
   const { api, me } = useAuth();
   const trainerZone = deviceTimeZone();
@@ -346,7 +216,10 @@ export function ClientsTab({
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
-  const [chip, setChip] = useState<ClientListFilter>("all");
+  const [picked, setChip] = useState<ClientListFilter>("all");
+  // The filters are hidden while searching, and the search covers everyone, so
+  // a filter picked before it must not narrow the results.
+  const chip = searchTerm.trim() ? "all" : picked;
   // Z14-3: paint the last roster at once; the first load refreshes underneath.
   const [initialSnapshot] = useState(() =>
     readTrainerCache<ClientsSnapshot>("trainer:clients"),
@@ -502,7 +375,7 @@ export function ClientsTab({
         : trainerName
       : counts.all > 0
         ? `${counts.all} active`
-        : "Clients";
+        : null;
   // A first page that failed: the old copy, only when nothing else explains it.
   const error =
     paged.error && !offlineClock ? "Couldn't load. Pull to try again." : null;
@@ -540,10 +413,6 @@ export function ClientsTab({
           <>
             <ClientsHeader
               eyebrow="Last 7 days"
-              onSearch={() => {
-                setSegment("clients");
-                setSearchOpen(true);
-              }}
             />
             <SegmentBar segment={segment} onChange={setSegment} />
           </>
@@ -577,87 +446,87 @@ export function ClientsTab({
 
   const header = (
     <>
-      {searchOpen ? (
-        <SearchBar
-          inputRef={searchRef}
-          value={query}
-          onChange={setQuery}
-          onCancel={closeSearch}
-        />
-      ) : (
-        <ClientsHeader eyebrow={eyebrow} onSearch={() => setSearchOpen(true)} />
-      )}
-
+      {searchOpen ? null : <ClientsHeader eyebrow={eyebrow} />}
       {searchOpen ? null : (
         <SegmentBar segment={segment} onChange={setSegment} />
       )}
+      <View
+        key="search"
+        style={[styles.searchRow, searchOpen ? styles.searchRowOpen : null]}
+      >
+        <SearchField
+          inputRef={searchRef}
+          value={query}
+          onChangeText={setQuery}
+          onFocus={() => setSearchOpen(true)}
+          placeholder="Search clients"
+          style={styles.searchField}
+        />
+        {searchOpen ? (
+          <LinkButton
+            label="Cancel"
+            accessibilityLabel="Cancel search"
+            onPress={closeSearch}
+          />
+        ) : null}
+      </View>
 
       {searchOpen ? null : (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filtersScroll}
-          contentContainerStyle={styles.filters}
-        >
-          {FILTERS.map((item) => {
-            const count = countFor(item.id);
-            const label =
-              count == null ? item.label : `${item.label} ${count}`;
-            const selected = chip === item.id;
-            return (
-              <Pressable
-                key={item.id}
-                testID={`clients-filter-${item.id}`}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => setChip(item.id)}
-                style={[styles.filter, selected ? styles.filterOn : null]}
-              >
-                <Text
-                  style={[
-                    styles.filterText,
-                    selected ? styles.filterTextOn : null,
-                  ]}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
+        <FilterRow
+          options={FILTERS.map(({ id, label }) => {
+            const count = countFor(id);
+            return {
+              id,
+              label: count == null ? label : `${label} ${count}`,
+              testID: `clients-filter-${id}`,
+            };
           })}
-        </ScrollView>
+          value={picked}
+          onChange={setChip}
+        />
       )}
 
       {offlineAt ? (
-        <View style={styles.offlineBanner} accessibilityRole="alert">
-          <Text style={styles.offlineText}>
-            {`You're offline. Showing clients from ${offlineClock}.`}
-          </Text>
-        </View>
+        <OfflineNote
+          text={`You're offline. Showing clients from ${offlineClock}.`}
+        />
       ) : null}
       {error ? <ErrorBanner message={error} /> : null}
       <UpdatingLine visible={paged.updating && !refreshing && !offlineClock} />
 
-      {searchOpen && !loading ? (
-        <Text style={styles.resultLabel}>
+      {searchOpen && !loading && rows.length > 0 ? (
+        <Text variant="caption" style={styles.resultLabel}>
           {`${rows.length}${paged.hasMore ? "+" : ""} ${rows.length === 1 && !paged.hasMore ? "client" : "clients"}`}
         </Text>
       ) : null}
     </>
   );
 
+  const filtered = searchTerm.trim().length > 0 || chip !== "all" || searchOpen;
   const empty = loading && rows.length === 0 ? (
     <LoadingSkeleton />
-  ) : !loading && rows.length === 0 ? (
-    searchTerm.trim() || chip !== "all" || searchOpen ? (
-      <Text style={styles.emptyMatch}>
-        {searchTerm.trim()
-          ? "No clients match."
-          : chip === "invites"
-            ? "No pending invites."
-            : chip === "ended"
-              ? "No ended clients."
-              : "No clients match."}
-      </Text>
+  ) : !loading && rows.length === 0 && !error ? (
+    filtered ? (
+      <StateHero
+        icon={
+          searchTerm.trim() || searchOpen
+            ? "search"
+            : chip === "invites"
+              ? "mail"
+              : "people"
+        }
+        title={
+          searchTerm.trim()
+            ? "No clients match."
+            : chip === "invites"
+              ? "No pending invites."
+              : chip === "ended"
+                ? "No ended clients."
+                : "No clients match."
+        }
+        body={searchTerm.trim() ? SEARCH_SCOPE : undefined}
+        style={styles.state}
+      />
     ) : (
       <EmptyState copied={copied} onCopy={() => void copyWebLink()} />
     )
@@ -670,18 +539,18 @@ export function ClientsTab({
         failure={paged.moreError}
         onRetry={paged.retryMore}
       />
-      {searchOpen && searchTerm.trim() ? (
-        <Text style={styles.endedNote}>
-          Searches active, invited and ended clients.
+      {searchOpen && searchTerm.trim() && rows.length > 0 ? (
+        <Text variant="caption" style={styles.endedNote}>
+          {SEARCH_SCOPE}
         </Text>
       ) : null}
       {chip === "ended" && rows.length > 0 && !paged.hasMore ? (
-        <Text style={styles.endedNote}>
+        <Text variant="caption" style={styles.endedNote}>
           Ended clients are read only. Reactivate from a client’s page.
         </Text>
       ) : null}
       {chip === "invites" && rows.length > 0 && !paged.hasMore ? (
-        <Text style={styles.endedNote}>
+        <Text variant="caption" style={styles.endedNote}>
           Invite new clients on FitBud web.
         </Text>
       ) : null}
@@ -700,153 +569,93 @@ export function ClientsTab({
       refreshing={refreshing}
       onRefresh={paged.refresh}
       onEndReached={paged.loadMore}
-      renderItem={({ item: { item, row }, index }) => {
-        const tone = avatarTone(row.name, theme.colors);
-        const age = formatRelative(item.updatedAt);
-        const chips = rowChips(item, theme.colors);
-        // Invites without a relationship are not tappable into overview.
-        const canOpen = Boolean(row.relationshipId);
-        const rowId = `client-row-${formatPersonName(row.name)
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-|-$/g, "")}`;
-        return (
-          <CardRow
-            first={index === 0}
-            last={index === rows.length - 1 && !paged.hasMore}
-            style={index === 0 ? styles.listTop : undefined}
-          >
-            <Pressable
-              testID={rowId}
-              accessibilityRole={canOpen ? "button" : "text"}
-              disabled={!canOpen}
-              onPress={() => {
-                if (canOpen) onOpenClient(row);
-              }}
-              style={[
-                styles.row,
-                index > 0 ? styles.rowBorder : null,
-                isEndedClient(item) ? styles.rowDim : null,
-              ]}
-            >
-              <View
-                style={[
-                  styles.avatar,
-                  {
-                    backgroundColor:
-                      isEndedClient(item) || item.status === "invited"
-                        ? theme.colors.fill
-                        : tone.backgroundColor,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.avatarText,
-                    {
-                      color:
-                        isEndedClient(item) || item.status === "invited"
-                          ? theme.colors.ink3
-                          : tone.color,
-                    },
-                  ]}
-                >
-                  {initialsFromName(row.name)}
-                </Text>
-              </View>
-              <View style={styles.rowBody}>
-                <View style={styles.rowTop}>
-                  <Text style={styles.name}>{formatPersonName(row.name)}</Text>
-                  <Text style={styles.age}>{age}</Text>
-                </View>
-                <Text style={styles.sub}>{row.subtitle}</Text>
-                {chips.length > 0 ? (
-                  <View style={styles.chipRow}>
-                    {chips.map((entry) => (
-                      <RosterChipView key={entry.key} chip={entry} />
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            </Pressable>
-          </CardRow>
-        );
-      }}
+      renderItem={({ item: { item, row } }) => (
+        <ClientCard item={item} row={row} onOpen={onOpenClient} />
+      )}
     />
   );
 }
 
-function ClientsHeader({
-  eyebrow,
-  onSearch,
+function ClientCard({
+  item,
+  row,
+  onOpen,
 }: {
-  eyebrow: string;
-  onSearch: () => void;
+  item: ClientDirectoryItem;
+  row: ClientDirectoryRow;
+  onOpen: (row: ClientDirectoryRow) => void;
 }) {
-
-  const theme = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
+  const { status, signals } = rowState(item);
+  const quiet = isEndedClient(item) || item.status === "invited";
+  // Invites without a relationship are not tappable into overview.
+  const canOpen = Boolean(row.relationshipId);
+  const name = formatPersonName(row.name);
+  const rowId = `client-row-${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")}`;
   return (
-    <View style={styles.titleRow}>
-      <View style={styles.titleBlock}>
-        <Text style={styles.eyebrow}>{eyebrow}</Text>
-        <Text style={styles.screenTitle} accessibilityRole="header">
-          Clients
-        </Text>
+    <Pressable
+      testID={rowId}
+      accessibilityRole={canOpen ? "button" : "text"}
+      disabled={!canOpen}
+      onPress={() => {
+        if (canOpen) onOpen(row);
+      }}
+      style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
+    >
+      <View style={styles.rowMain}>
+        <ClientAvatar
+          name={row.name}
+          size={38}
+          tone={
+            quiet
+              ? { backgroundColor: colors.fill, color: colors.ink3 }
+              : undefined
+          }
+        />
+        <View style={styles.rowBody}>
+          <View style={styles.nameLine}>
+            <Text
+              variant="bodyStrong"
+              tone={quiet ? "ink2" : "ink"}
+              style={styles.name}
+            >
+              {name}
+            </Text>
+            {status ? (
+              <StatusChip label={status.label} tone={status.tone} />
+            ) : null}
+          </View>
+          {row.subtitle ? (
+            <Text variant="caption">{row.subtitle}</Text>
+          ) : null}
+        </View>
+        {canOpen ? <Glyph name="next" size={18} color={colors.ink3} /> : null}
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Search clients"
-        onPress={onSearch}
-        style={styles.searchBtn}
-      >
-        <Search color={theme.colors.ink} size={20} strokeWidth={2.2} />
-      </Pressable>
-    </View>
+      {signals.length > 0 ? (
+        <View style={styles.rowFoot}>
+          <View style={styles.signals}>
+            {signals.map(({ key, icon, label }) => (
+              <View key={key} style={styles.signal}>
+                <Glyph name={icon} size={15} color={colors.brandInk} />
+                <Text variant="caption" tone="ink2" style={styles.signalText}>
+                  {label}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <Text variant="caption">{formatRelative(item.updatedAt)}</Text>
+        </View>
+      ) : null}
+    </Pressable>
   );
 }
 
-function SearchBar({
-  inputRef,
-  value,
-  onChange,
-  onCancel,
-}: {
-  inputRef: RefObject<TextInput | null>;
-  value: string;
-  onChange: (next: string) => void;
-  onCancel: () => void;
-}) {
-
-  const theme = useTheme();
-  const styles = useStyles();
-  return (
-    <View style={styles.searchRow}>
-      <View style={styles.searchField}>
-        <Search color={theme.colors.ink3} size={18} strokeWidth={2} />
-        <TextInput
-          ref={inputRef as RefObject<TextInput>}
-          accessibilityLabel="Search clients"
-          value={value}
-          onChangeText={onChange}
-          placeholder="Search"
-          placeholderTextColor={theme.colors.ink3}
-          autoCorrect={false}
-          autoCapitalize="none"
-          returnKeyType="search"
-          style={styles.searchInput}
-        />
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Cancel search"
-        onPress={onCancel}
-        style={styles.cancelBtn}
-      >
-        <Text style={styles.cancelText}>Cancel</Text>
-      </Pressable>
-    </View>
-  );
+function ClientsHeader({ eyebrow }: { eyebrow: string | null }) {
+  return <Mast plain title="Clients" subtitle={eyebrow} />;
 }
 
 function SegmentBar({
@@ -856,31 +665,17 @@ function SegmentBar({
   segment: Segment;
   onChange: (segment: Segment) => void;
 }) {
-
   const styles = useStyles();
   return (
     <View style={styles.segment}>
-      {(["clients", "activity"] as const).map((id) => {
-        const selected = segment === id;
-        return (
-          <Pressable
-            key={id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            onPress={() => onChange(id)}
-            style={[styles.segmentItem, selected ? styles.segmentOn : null]}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                selected ? styles.segmentTextOn : null,
-              ]}
-            >
-              {id === "clients" ? "Clients" : "Activity"}
-            </Text>
-          </Pressable>
-        );
-      })}
+      <SegmentedControl<Segment>
+        options={[
+          { id: "clients", label: "Clients" },
+          { id: "activity", label: "Activity" },
+        ]}
+        value={segment}
+        onChange={onChange}
+      />
     </View>
   );
 }
@@ -892,52 +687,45 @@ function EmptyState({
   copied: boolean;
   onCopy: () => void;
 }) {
-
-  const theme = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   return (
-    <View style={styles.emptyCard}>
-      <View style={styles.emptyIcon}>
-        <Users color={theme.colors.brand} size={28} strokeWidth={1.75} />
-      </View>
-      <Text style={styles.emptyTitle} accessibilityRole="header">
-        No clients yet
-      </Text>
-      <Text style={styles.emptyBody}>
-        Invite your first client from FitBud web. They’ll show up here once they
-        accept.
-      </Text>
-      <Pressable
-        accessibilityRole="button"
+    <StateHero
+      icon="people"
+      title="No clients yet"
+      body="Invite your first client from FitBud web. They’ll show up here once they accept."
+      style={styles.state}
+    >
+      <Button
+        label={copied ? "Copied" : "Copy web link"}
         accessibilityLabel="Copy web link"
+        variant="tint"
+        icon={
+          <Glyph
+            name={copied ? "check" : "globe"}
+            size={17}
+            color={colors.brandInk}
+          />
+        }
         onPress={onCopy}
         style={styles.copyBtn}
-      >
-        <Copy color={theme.colors.brand} size={16} strokeWidth={2.2} />
-        <Text style={styles.copyText}>
-          {copied ? "Copied" : "Copy web link"}
-        </Text>
-      </Pressable>
-    </View>
+      />
+    </StateHero>
   );
 }
 
 function LoadingSkeleton() {
-
   const styles = useStyles();
   return (
-    <View style={styles.list} accessibilityLabel="Loading clients">
-      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-        <View key={i}>
-          {i > 0 ? <View style={styles.rowBorderLine} /> : null}
-          <View style={styles.skelRow}>
-            <View style={[styles.skelBlock, { width: 44, height: 44, borderRadius: 22 }]} />
-            <View style={{ flex: 1, gap: 7 }}>
-              <View style={[styles.skelBlock, { width: "50%", height: 14 }]} />
-              <View style={[styles.skelBlock, { width: "35%", height: 11 }]} />
-              <View style={[styles.skelBlock, { width: "40%", height: 16 }]} />
-            </View>
+    <View accessibilityLabel="Loading clients">
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <View key={i} style={[styles.card, styles.rowMain]}>
+          <View style={[styles.skelBlock, styles.skelAvatar]} />
+          <View style={styles.skelLines}>
+            <View style={[styles.skelBlock, { width: "50%", height: 14 }]} />
+            <View style={[styles.skelBlock, { width: "35%", height: 11 }]} />
           </View>
+          <View style={[styles.skelBlock, { width: 70, height: 24 }]} />
         </View>
       ))}
     </View>
@@ -945,242 +733,47 @@ function LoadingSkeleton() {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  titleRow: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 12,
-  },
-  titleBlock: { flex: 1, minWidth: 0 },
-  eyebrow: { color: t.colors.ink3, fontSize: 13, lineHeight: 18 },
-  screenTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 27,
-    letterSpacing: -0.4,
-    marginTop: 2,
-  },
-  searchBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 20,
-    height: 40,
-    justifyContent: "center",
-    marginTop: 18,
-    width: 40,
-  },
+  segment: { marginBottom: 12 },
   searchRow: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 10,
-    marginBottom: 12,
-    marginTop: 6,
-  },
-  searchField: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    flex: 1,
-    flexDirection: "row",
-    gap: 8,
-    minHeight: 44,
-    paddingHorizontal: 12,
-  },
-  searchInput: {
-    color: t.colors.ink,
-    flex: 1,
-    fontSize: 16,
-    minHeight: 44,
-  },
-  cancelBtn: { minHeight: 44, justifyContent: "center" },
-  cancelText: {
-    color: t.colors.brand,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  segment: {
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    flexDirection: "row",
-    marginBottom: 12,
-    padding: 4,
-  },
-  segmentItem: {
-    alignItems: "center",
-    borderRadius: 12,
-    flex: 1,
-    justifyContent: "center",
-    minHeight: 40,
-  },
-  segmentOn: { backgroundColor: t.colors.card },
-  segmentText: {
-    color: t.colors.ink3,
-    fontFamily: fontFamilyMedium,
-    fontSize: 13,
-  },
-  segmentTextOn: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-  },
-  filtersScroll: { flexGrow: 0, marginBottom: 8, marginHorizontal: -4 },
-  filters: { flexDirection: "row", gap: 8, paddingHorizontal: 4 },
-  filter: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: 999,
-    borderWidth: 1,
-    justifyContent: "center",
-    minHeight: 36,
-    paddingHorizontal: 12,
-  },
-  filterOn: {
-    backgroundColor: t.colors.ink,
-    borderColor: t.colors.ink,
-  },
-  filterText: {
-    color: t.colors.ink,
-    fontFamily: fontFamilyMedium,
-    fontSize: 13,
-  },
-  filterTextOn: { color: t.colors.card },
-  offlineBanner: {
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    marginBottom: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  offlineText: { color: t.colors.ink2, fontSize: 13, lineHeight: 18 },
-  resultLabel: {
-    color: t.colors.ink3,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 12,
-    letterSpacing: 0.6,
+    gap: 12,
     marginBottom: 8,
-    marginTop: 4,
-    textTransform: "uppercase",
   },
-  list: {
+  searchRowOpen: { marginBottom: 12 },
+  searchField: { flex: 1 },
+  resultLabel: { marginBottom: 8, marginHorizontal: 2 },
+  card: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    marginTop: 4,
-    overflow: "hidden",
+    marginBottom: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
   },
-  listTop: { marginTop: 4 },
-  row: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-  },
-  rowBorder: { borderTopColor: t.colors.line, borderTopWidth: StyleSheet.hairlineWidth },
-  rowBorderLine: {
-    backgroundColor: t.colors.line,
-    height: StyleSheet.hairlineWidth,
-    marginLeft: 70,
-  },
-  rowDim: { opacity: 0.65 },
-  avatar: {
+  pressed: { opacity: 0.7 },
+  rowMain: { alignItems: "center", flexDirection: "row", gap: 11 },
+  rowBody: { flex: 1, gap: 1, minWidth: 0 },
+  nameLine: { alignItems: "center", flexDirection: "row", gap: 8 },
+  name: { flex: 1 },
+  rowFoot: {
     alignItems: "center",
-    borderRadius: 22,
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
-  avatarText: { fontFamily: fontFamilySemiBold, fontSize: 13 },
-  rowBody: { flex: 1, minWidth: 0 },
-  rowTop: {
-    alignItems: "baseline",
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
     flexDirection: "row",
-    gap: 8,
+    gap: 10,
     justifyContent: "space-between",
+    marginTop: 11,
+    paddingTop: 10,
   },
-  name: {
-    color: t.colors.ink,
-    flex: 1,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  age: { color: t.colors.ink3, fontSize: 12 },
-  sub: { color: t.colors.ink3, fontSize: 12, marginTop: 1 },
-  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 5 },
-  chip: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-  },
-  chipText: { fontFamily: fontFamilySemiBold, fontSize: 12 },
-  endedNote: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 10,
-  },
-  emptyMatch: {
-    color: t.colors.ink,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 24,
-  },
-  emptyCard: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    marginTop: 14,
-    paddingHorizontal: 18,
-    paddingVertical: 26,
-  },
-  emptyIcon: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 16,
-    height: 56,
-    justifyContent: "center",
-    width: 56,
-  },
-  emptyTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 20,
-    marginTop: 16,
-  },
-  emptyBody: {
-    color: t.colors.ink2,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 8,
-    textAlign: "center",
-  },
-  copyBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 18,
-    minHeight: 48,
-    paddingHorizontal: 18,
-  },
-  copyText: {
-    color: t.colors.brand,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  skelRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    padding: 14,
-  },
+  signals: { flex: 1, flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 },
+  signal: { alignItems: "center", flexDirection: "row", gap: 6 },
+  signalText: { fontWeight: "600" },
+  endedNote: { marginHorizontal: 2, marginTop: 4 },
+  state: { paddingTop: 44 },
+  copyBtn: { alignSelf: "stretch", marginTop: 18 },
   skelBlock: { backgroundColor: t.colors.skel1, borderRadius: 8 },
+  skelAvatar: { borderRadius: 19, height: 38, width: 38 },
+  skelLines: { flex: 1, gap: 7 },
 }));

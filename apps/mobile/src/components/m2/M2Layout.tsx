@@ -299,7 +299,7 @@ const useStyles = createThemedStyles((t) => ({
     height: 4,
   },
   progSegOn: {
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.track,
   },
   dots4: {
     flexDirection: "row",
@@ -314,7 +314,7 @@ const useStyles = createThemedStyles((t) => ({
     width: 8,
   },
   dot4On: {
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.track,
     width: 24,
   },
   savedBadge: {

@@ -494,7 +494,7 @@ function CenteredStateBody({
 }: StateProps) {
   const theme = useTheme();
   const styles = useStateStyles();
-  const actionColor = actionTint ? theme.colors.brandInk : theme.colors.onBrand;
+  const actionColor = actionTint ? theme.colors.brandInk : theme.colors.onSolid;
   return (
     <SafeArea
       style={[styles.safe, onBack || navTitle ? styles.safeMast : null]}

@@ -1,13 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Platform } from "react-native";
-import { Text } from "../components/Text";
+import { Mast } from "../components/Mast";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
   TrainerCheckinInboxItem,
   TrainerCheckinInboxSegment,
 } from "@fitbud/contracts";
 import { deviceTimeZone, formatCivilDate } from "@fitbud/core";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Snackbar } from "../components/Snackbar";
@@ -32,7 +30,6 @@ import {
 import { UpdatingLine, useRefreshWhenActive } from "./keptTab";
 import { usePagedList } from "./usePagedList";
 import { openContextualWhatsApp } from "./whatsapp";
-import { createThemedStyles } from "../providers/ThemeProvider";
 
 /**
  * The first page of To review and Overdue (Z14-3). `inbox` holds both lists
@@ -76,7 +73,6 @@ export function CheckinsTab({
   onOpenClient,
 }: Props) {
 
-  const styles = useStyles();
   const { api, refreshSession } = useAuth();
   const trainerZone = deviceTimeZone();
   // Z14-3: paint the last inbox at once, refresh underneath.
@@ -351,12 +347,7 @@ export function CheckinsTab({
       }}
       header={
         <>
-          {Platform.OS === "android" ? null : (
-            <Text style={styles.eyebrow}>{formatCivilDate(today)}</Text>
-          )}
-          <Text style={styles.title} accessibilityRole="header">
-            Check-ins
-          </Text>
+          <Mast plain title="Check-ins" subtitle={formatCivilDate(today)} />
           {error ? <ErrorBanner message={error} /> : null}
           <UpdatingLine visible={current.updating && !current.refreshing} />
         </>
@@ -377,14 +368,3 @@ export function CheckinsTab({
     />
   );
 }
-
-const useStyles = createThemedStyles((t) => ({
-  eyebrow: { color: t.colors.ink3, fontSize: 13, lineHeight: 18 },
-  title: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 27,
-    letterSpacing: -0.4,
-    marginTop: 2,
-  },
-}));

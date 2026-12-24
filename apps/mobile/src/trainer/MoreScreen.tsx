@@ -1,24 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Linking,
-  Modal,
-  Pressable,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Linking, Pressable, View } from "react-native";
 import Constants from "expo-constants";
-import {
-  ArrowLeftRight,
-  Bell,
-  ChevronRight,
-  CircleHelp,
-  CloudOff,
-  ExternalLink,
-  Monitor,
-} from "lucide-react-native";
 import { ApiClientError } from "@fitbud/api-client";
-import { fontFamilyBold, fontFamilySemiBold, spacing } from "@fitbud/ui-mobile";
+import { BottomSheet } from "../components/BottomSheet";
+import { Button } from "../components/Button";
+import { DarkCard } from "../components/DarkCard";
+import { Glyph } from "../components/Glyph";
+import { ListRow } from "../components/ListRow";
+import { Card } from "../components/Card";
+import { Mast, SectionTitle } from "../components/Mast";
+import { OfflineNote } from "../components/OfflineNote";
 import { Text } from "../components/Text";
+import { ClientAvatar } from "./ClientAvatar";
 import { useConfig } from "../providers/ConfigProvider";
 import { useAuth } from "../auth/AuthProvider";
 import { Screen } from "../components/Screen";
@@ -30,15 +23,10 @@ import {
   trainerWebUrl,
 } from "../lib/legalLinks";
 import { useLegalDocument } from "../screens/LegalDocumentScreen";
-import { M2Card, M2Group, M2Row } from "../trainee/settings/m2";
 import { mobilePermittedRoles } from "../navigation/resolveRoute";
 import { countsFromFacets } from "./clientCounts";
 import { useRefreshWhenActive } from "./keptTab";
-import {
-  ThemeScope,
-  createThemedStyles,
-  useTheme,
-} from "../providers/ThemeProvider";
+import { createThemedStyles } from "../providers/ThemeProvider";
 
 /**
  * The trainer-web base URL now lives in `lib/legalLinks.ts`, which the legal rows
@@ -56,21 +44,6 @@ type Props = {
    */
   active?: boolean;
 };
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  const first = parts[0]?.[0] ?? "";
-  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "";
-  return `${first}${last}`.toUpperCase() || "•";
-}
-
-/**
- * Frame 51 / TM-07a geometry. Measured on the v3 mock at 393×852: card box
- * left edge 16pt, heading ink ~20pt. `Screen` pads `spacing.xl` and owns no
- * inset prop, so heading and stack pull back off that padding.
- */
-export const moreGutter = spacing.lg;
-export const moreHeadingNudge = spacing.xs;
 
 /** "FitBud 1.0 (214)": app version and native build, when the build has one. */
 export function versionLabel(): string {
@@ -99,7 +72,6 @@ export function TrainerMoreScreen({
   active = true,
 }: Props) {
 
-  const theme = useTheme();
   const styles = useStyles();
   const { api, me, signOut, requestRoleSelect } = useAuth();
   const { config } = useConfig();
@@ -158,123 +130,97 @@ export function TrainerMoreScreen({
         void load();
       }}
     >
-      <Text
-        style={styles.heading}
-        accessibilityRole="header"
-        accessibilityLabel="More"
+      <Mast plain title="More" subtitle="Your trainer account" />
+      {offline ? (
+        <OfflineNote text="You’re offline. Settings changes need a connection." />
+      ) : null}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Profile. ${displayName}. ${coachLine}`}
+        onPress={onOpenProfile}
+        style={({ pressed }) => (pressed ? styles.pressed : null)}
       >
-        More
-      </Text>
-      <View style={styles.stack}>
-        {offline ? (
-          <View style={styles.offline} accessibilityRole="alert">
-            <CloudOff color={theme.colors.ink3} size={18} strokeWidth={1.75} />
-            <Text style={styles.offlineText}>
-              You’re offline. Settings changes need a connection.
+        <DarkCard style={styles.profile}>
+          <ClientAvatar name={displayName} size={42} />
+          <View style={styles.flex}>
+            <Text variant="headline" tone="heroFg">
+              {displayName}
+            </Text>
+            <Text variant="caption" tone="heroSub">
+              {coachLine}
             </Text>
           </View>
+          <View style={styles.edit}>
+            <Text variant="body" tone="heroFg" style={styles.editText}>
+              Edit
+            </Text>
+          </View>
+        </DarkCard>
+      </Pressable>
+
+      <SectionTitle title="Settings" style={styles.section} />
+      <Card flush>
+        <ListRow
+          icon={(color) => <Glyph name="bell" size={18} color={color} />}
+          title="Notifications"
+          subtitle="Needs you, check-ins, asks"
+          onPress={onOpenNotifications}
+        />
+        <ListRow
+          divider
+          icon={(color) => <Glyph name="globe" size={18} color={color} />}
+          title="Open FitBud on web"
+          subtitle="Plans, templates, invites"
+          accessibilityLabel="Open FitBud on web, opens in your browser"
+          onPress={() => {
+            void Linking.openURL(trainerWebUrl());
+          }}
+        />
+        {dualRole ? (
+          <ListRow
+            divider
+            icon={(color) => <Glyph name="swap" size={18} color={color} />}
+            title="Switch to client view"
+            subtitle="Follow your own plan"
+            onPress={requestRoleSelect}
+          />
         ) : null}
+        <ListRow
+          divider
+          icon={(color) => <Glyph name="help" size={18} color={color} />}
+          title="Help"
+          subtitle="Email the FitBud team"
+          onPress={() => setHelpOpen(true)}
+        />
+      </Card>
 
-        <M2Card>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Profile. ${displayName}. ${coachLine}`}
-            onPress={onOpenProfile}
-            style={styles.prof}
-          >
-            <View style={styles.avatarLg}>
-              <Text style={styles.avatarLgText}>{initials(displayName)}</Text>
-            </View>
-            <View style={styles.flex}>
-              <Text style={styles.profName}>{displayName}</Text>
-              <Text style={styles.profSub}>{coachLine}</Text>
-            </View>
-            <ChevronRight color={theme.colors.ink3} size={18} strokeWidth={2} />
-          </Pressable>
-        </M2Card>
+      <Button
+        label="Sign out"
+        variant="dangerQuiet"
+        onPress={() => setConfirmSignOut(true)}
+        style={styles.signOut}
+      />
 
-        <View>
-          <Text style={styles.groupLabel} accessibilityRole="header">
-            Settings
-          </Text>
-          <M2Group>
-            <M2Row
-              tile="neutral"
-              icon={<Bell color={theme.colors.ink3} size={17} strokeWidth={1.75} />}
-              label="Notifications"
-              hint="Needs you, check-ins, asks"
-              onPress={onOpenNotifications}
-            />
-            <M2Row
-              tile="neutral"
-              icon={<Monitor color={theme.colors.ink3} size={17} strokeWidth={1.75} />}
-              label="Open FitBud on web"
-              hint="Plans, templates, invites"
-              showChevron={false}
-              trailing={
-                <ExternalLink color={theme.colors.ink3} size={18} strokeWidth={1.75} />
-              }
-              accessibilityLabel="Open FitBud on web, opens in your browser"
-              onPress={() => {
-                void Linking.openURL(trainerWebUrl());
-              }}
-            />
-            {dualRole ? (
-              <M2Row
-                tile="neutral"
-                icon={
-                  <ArrowLeftRight
-                    color={theme.colors.ink3}
-                    size={17}
-                    strokeWidth={1.75}
-                  />
-                }
-                label="Switch to client view"
-                hint="Follow your own plan"
-                onPress={requestRoleSelect}
-              />
-            ) : null}
-            <M2Row
-              tile="neutral"
-              icon={
-                <CircleHelp color={theme.colors.ink3} size={17} strokeWidth={1.75} />
-              }
-              label="Help"
-              hint="Email the FitBud team"
-              onPress={() => setHelpOpen(true)}
-            />
-          </M2Group>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Sign out"
-          onPress={() => setConfirmSignOut(true)}
-          style={styles.signOut}
-        >
-          <Text style={styles.signOutText}>Sign out</Text>
-        </Pressable>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>{versionLabel()} · </Text>
-          <FooterLink
-            label="Terms"
-            a11y="Terms of Service, opens in the app"
-            onPress={() => legal.open("/terms")}
-          />
-          <Text style={styles.footerText}> · </Text>
-          <FooterLink
-            label="Privacy"
-            a11y="Privacy Policy, opens in the app"
-            onPress={() => legal.open("/privacy")}
-          />
-          <Text style={styles.footerText}> · </Text>
-          <FooterLink
-            label="Legal"
-            a11y="All legal documents, opens in the app"
-            onPress={legal.openIndex}
-          />
-        </View>
+      <View style={styles.footer}>
+        <Text variant="caption">{versionLabel()} · </Text>
+        <FooterLink
+          label="Terms"
+          a11y="Terms of Service, opens in the app"
+          onPress={() => legal.open("/terms")}
+        />
+        <Text variant="caption"> · </Text>
+        <FooterLink
+          label="Privacy"
+          a11y="Privacy Policy, opens in the app"
+          onPress={() => legal.open("/privacy")}
+        />
+        <Text variant="caption"> · </Text>
+        <FooterLink
+          label="Legal"
+          a11y="All legal documents, opens in the app"
+          onPress={legal.openIndex}
+        />
       </View>
       {legal.modal}
       <HelpSheet
@@ -306,16 +252,20 @@ function FooterLink({
 }) {
   const styles = useStyles();
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={a11y} onPress={onPress}>
-      <Text style={styles.footerLink}>{label}</Text>
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={a11y}
+      onPress={onPress}
+      style={styles.footerLink}
+    >
+      <Text variant="caption" tone="brand">
+        {label}
+      </Text>
     </Pressable>
   );
 }
 
-/**
- * TM-07f: an action sheet with the question, the one destructive action and
- * Cancel. Copy matches the mock.
- */
+/** TM-07f: the question, the one destructive action and Cancel. */
 export function SignOutConfirm({
   visible,
   onCancel,
@@ -325,229 +275,45 @@ export function SignOutConfirm({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  return (
-    <ThemeScope scheme="system" drivesSystemBars={false}>
-      <SignOutConfirmBody
-        visible={visible}
-        onCancel={onCancel}
-        onConfirm={onConfirm}
-      />
-    </ThemeScope>
-  );
-}
-
-function SignOutConfirmBody({
-  visible,
-  onCancel,
-  onConfirm,
-}: {
-  visible: boolean;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  const theme = useTheme();
   const styles = useStyles();
   return (
-    <Modal
-      transparent
-      animationType="fade"
+    <BottomSheet
       visible={visible}
-      onRequestClose={onCancel}
+      onDismiss={onCancel}
+      title="Sign out of FitBud?"
+      subtitle="You'll need your password or an email code to sign back in."
     >
-      <View style={styles.confirmRoot}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Cancel"
-          style={styles.confirmScrim}
-          onPress={onCancel}
-        />
-        <View style={styles.confirmGroup}>
-          <View style={styles.confirmHead}>
-            <Text style={styles.confirmTitle} accessibilityRole="header">
-              Sign out of FitBud?
-            </Text>
-            <Text style={styles.confirmMsg}>
-              You'll need your password or an email code to sign back in.
-            </Text>
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Sign out"
-            onPress={onConfirm}
-            style={styles.confirmBtn}
-          >
-            <Text
-              style={[styles.confirmBtnText, { color: theme.colors.crit }]}
-            >
-              Sign out
-            </Text>
-          </Pressable>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Cancel"
-          onPress={onCancel}
-          style={[styles.confirmGroup, styles.confirmCancel]}
-        >
-          <Text style={[styles.confirmBtnText, { color: theme.colors.brand }]}>
-            Cancel
-          </Text>
-        </Pressable>
+      <View style={styles.confirm}>
+        <Button label="Sign out" variant="danger" onPress={onConfirm} />
+        <Button label="Cancel" variant="text" onPress={onCancel} />
       </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  confirmRoot: {
-    flex: 1,
-    gap: 8,
-    justifyContent: "flex-end",
-    padding: 8,
-    paddingBottom: spacing.lg,
-  },
-  confirmScrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(15, 17, 21, 0.45)",
-  },
-  confirmGroup: {
-    backgroundColor: t.colors.card,
-    borderRadius: 14,
-    overflow: "hidden",
-  },
-  confirmHead: {
-    borderBottomColor: t.colors.line,
-    borderBottomWidth: 1,
-    gap: 4,
-    paddingHorizontal: 15,
-    paddingVertical: 14,
-  },
-  confirmTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-    textAlign: "center",
-  },
-  confirmMsg: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
-    textAlign: "center",
-  },
-  confirmBtn: {
-    alignItems: "center",
+  pressed: { opacity: 0.8 },
+  profile: { alignItems: "center", flexDirection: "row", gap: 12 },
+  flex: { flex: 1, gap: 2, minWidth: 0 },
+  edit: {
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    borderColor: "rgba(255, 255, 255, 0.22)",
+    borderRadius: t.radii.button,
+    borderWidth: 1,
     justifyContent: "center",
-    minHeight: 56,
-  },
-  confirmCancel: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 56,
-  },
-  confirmBtnText: {
-    fontFamily: fontFamilySemiBold,
-    fontSize: 20,
-  },
-  heading: {
-    color: t.colors.ink,
-    fontFamily: fontFamilyBold,
-    fontSize: 27,
-    fontWeight: "700",
-    letterSpacing: -0.4,
-    marginBottom: spacing.xs,
-    marginLeft: -(spacing.xl - moreGutter - moreHeadingNudge),
-  },
-  stack: {
-    gap: spacing.lg,
-    marginHorizontal: -(spacing.xl - moreGutter),
-  },
-  offline: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 12,
-    flexDirection: "row",
-    gap: 10,
+    minHeight: 38,
     paddingHorizontal: 14,
-    paddingVertical: 12,
   },
-  offlineText: {
-    color: t.colors.ink3,
-    flex: 1,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  groupLabel: {
-    color: t.colors.ink3,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 12,
-    letterSpacing: 0.6,
-    marginBottom: 8,
-    marginLeft: 4,
-    textTransform: "uppercase",
-  },
-  prof: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 14,
-    minHeight: 84,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  avatarLg: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 28,
-    height: 56,
-    justifyContent: "center",
-    width: 56,
-  },
-  avatarLgText: {
-    color: t.colors.brand,
-    fontFamily: fontFamilyBold,
-    fontSize: 20,
-  },
-  profName: {
-    color: t.colors.ink,
-    fontFamily: fontFamilyBold,
-    fontSize: 20,
-    letterSpacing: -0.2,
-    lineHeight: 26,
-  },
-  profSub: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  flex: {
-    flex: 1,
-  },
-  signOut: {
-    backgroundColor: t.colors.card,
-    borderRadius: 16,
-    minHeight: 52,
-    justifyContent: "center",
-    paddingHorizontal: 16,
-  },
-  signOutText: {
-    color: t.colors.crit,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
+  editText: { fontWeight: "600" },
+  section: { marginTop: 20 },
+  signOut: { marginTop: 18 },
   footer: {
     alignItems: "center",
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
-    paddingBottom: spacing.xl,
-    paddingTop: spacing.sm,
+    marginTop: 8,
   },
-  footerText: {
-    color: t.colors.ink3,
-    fontSize: 12,
-  },
-  footerLink: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    textDecorationLine: "underline",
-  },
+  footerLink: { justifyContent: "center", minHeight: 44 },
+  confirm: { gap: 9 },
 }));

@@ -303,7 +303,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   waBtn: {
     alignItems: "center",
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
     borderRadius: 14,
     flex: 1,
     flexDirection: "row",
@@ -312,7 +312,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
   },
   waText: {
-    color: t.colors.onBrand,
+    color: t.colors.onSolid,
     fontFamily: fontFamilySemiBold,
     fontSize: 14,
   },

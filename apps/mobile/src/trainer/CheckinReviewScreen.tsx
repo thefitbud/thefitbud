@@ -1016,7 +1016,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   nudgeBtn: {
     alignItems: "center",
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
     borderRadius: 14,
     flexDirection: "row",
     gap: 8,

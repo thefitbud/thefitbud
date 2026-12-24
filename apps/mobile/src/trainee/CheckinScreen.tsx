@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { Pressable, TextInput, View } from "react-native";
+import { StatRow } from "../components/StatRow";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
@@ -181,7 +182,6 @@ function sentEntryText(
 
 /** Sent state (frame 100): weight and photo count from the real answers. */
 function SentTiles({ entries }: { entries: SentEntry[] }) {
-  const styles = useStyles();
   const weight = entries.find(
     (entry) =>
       entry.type === "measurement" &&
@@ -189,22 +189,19 @@ function SentTiles({ entries }: { entries: SentEntry[] }) {
       typeof entry.value === "number",
   );
   const photos = entries.filter((entry) => entry.type === "photo_intent").length;
-  if (!weight && photos === 0) return null;
+  const items = [
+    ...(weight
+      ? [{ label: "Weight", value: String(weight.value), unit: " kg" }]
+      : []),
+    ...(photos > 0
+      ? [{ label: photos === 1 ? "Photo" : "Photos", value: String(photos) }]
+      : []),
+  ];
+  if (items.length === 0) return null;
   return (
-    <View style={styles.sentTiles}>
-      {weight ? (
-        <View style={styles.sentTile}>
-          <Text style={styles.sentTileValue}>{String(weight.value)} kg</Text>
-          <Text style={styles.sentTileLabel}>Weight</Text>
-        </View>
-      ) : null}
-      {photos > 0 ? (
-        <View style={styles.sentTile}>
-          <Text style={styles.sentTileValue}>{photos}</Text>
-          <Text style={styles.sentTileLabel}>{photos === 1 ? "Photo" : "Photos"}</Text>
-        </View>
-      ) : null}
-    </View>
+    <Card>
+      <StatRow items={items} />
+    </Card>
   );
 }
 
@@ -1723,7 +1720,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 13,
   },
   scaleFill: { flex: 1 },
-  scaleChipOn: { backgroundColor: t.colors.brand },
+  scaleChipOn: { backgroundColor: t.colors.solid },
   reviewRow: { gap: 3, paddingVertical: 11 },
   reviewRule: { borderTopColor: t.colors.line, borderTopWidth: 1, marginTop: -1 },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
@@ -1798,23 +1795,6 @@ const useStyles = createThemedStyles((t) => ({
   },
   replyInitials: { color: t.colors.brandInk, fontSize: 14, fontWeight: "700" },
   replyWho: { flex: 1 },
-  sentTiles: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    flexDirection: "row",
-    marginBottom: spacing.lg,
-    overflow: "hidden",
-  },
-  sentTile: {
-    borderRightColor: t.colors.line,
-    borderRightWidth: 1,
-    flex: 1,
-    padding: spacing.md,
-  },
-  sentTileValue: { color: t.colors.ink, fontSize: 17 },
-  sentTileLabel: { color: t.colors.ink3, fontSize: 13, marginTop: 4 },
   rstp: {
     flexDirection: "row",
     gap: spacing.sm,
@@ -1832,7 +1812,7 @@ const useStyles = createThemedStyles((t) => ({
     gap: 10,
   },
   scaleChipText: { color: t.colors.brandInk, fontSize: 14, fontWeight: "600" },
-  scaleChipTextOn: { color: t.colors.onBrand, fontSize: 14, fontWeight: "600" },
+  scaleChipTextOn: { color: t.colors.onSolid, fontSize: 14, fontWeight: "600" },
   scaleAnch: { flexDirection: "row", justifyContent: "space-between", marginTop: -3 },
   abar: {
     gap: spacing.sm,

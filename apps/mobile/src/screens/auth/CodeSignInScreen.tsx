@@ -108,7 +108,7 @@ function CodeSignInScreenBody({
           <Button
             label="Send a new code"
             loading={loading}
-            icon={<RefreshCw color={theme.colors.onBrand} size={20} strokeWidth={2.25} />}
+            icon={<RefreshCw color={theme.colors.onSolid} size={20} strokeWidth={2.25} />}
             onPress={() => {
               setCode("");
               void onSendCode();

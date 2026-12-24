@@ -1774,7 +1774,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   remindBtn: {
     alignItems: "center",
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
     borderRadius: 14,
     flexDirection: "row",
     gap: 8,

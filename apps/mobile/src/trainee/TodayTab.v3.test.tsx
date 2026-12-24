@@ -590,7 +590,7 @@ describe("Today v3 done and rest states", () => {
     renderToday();
     const chip = await screen.findByLabelText("Steps: set up steps");
     fireEvent.click(chip);
-    expect(openOverlay).toHaveBeenCalledWith({ screen: "steps_settings" });
+    expect(openOverlay).toHaveBeenCalledWith({ screen: "steps_settings", from: "Today" });
   });
 
   it("scheduled workout keeps the hidden header text without the rest-day label", async () => {

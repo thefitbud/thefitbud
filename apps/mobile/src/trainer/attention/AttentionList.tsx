@@ -374,6 +374,6 @@ const useStyles = createThemedStyles((t) => ({
     backgroundColor: "transparent",
     paddingBottom: spacing.md,
     paddingHorizontal: 15,
-    paddingTop: 0,
+    paddingTop: 18,
   },
 }));

@@ -27,6 +27,10 @@ type Props = {
    * never shows there. No-op on Android/web.
    */
   onClosed?: () => void;
+  /** Stays above the scrolling content (a search box). */
+  pinned?: ReactNode;
+  /** Stays below the scrolling content (the sheet's buttons). */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
@@ -75,6 +79,8 @@ function Sheet({
   headerless = false,
   onDismiss,
   onClosed,
+  pinned,
+  footer,
   children,
 }: Props) {
   const styles = useStyles();
@@ -123,6 +129,7 @@ function Sheet({
               ) : null}
             </View>
           ) : null}
+          {pinned ? <View style={styles.pinned}>{pinned}</View> : null}
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
@@ -130,6 +137,7 @@ function Sheet({
           >
             {children}
           </ScrollView>
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </View>
         {Platform.OS === "android" ? <AndroidKeyboardSpacer active={visible} /> : null}
       </KeyboardAvoidingView>
@@ -178,7 +186,10 @@ const useStyles = createThemedStyles((t) => ({
   },
   scroll: {
     flexGrow: 0,
+    flexShrink: 1,
   },
+  pinned: { marginBottom: 10 },
+  footer: { gap: 9, paddingTop: 4 },
   scrollContent: {
     gap: spacing.md,
     paddingBottom: spacing.lg,

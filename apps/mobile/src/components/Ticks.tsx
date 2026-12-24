@@ -1,5 +1,5 @@
 import { View, type StyleProp, type ViewStyle } from "react-native";
-import { createThemedStyles } from "../providers/ThemeProvider";
+import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
 /**
  * One short bar per item, filled for the ones done ("2 of 4"). Decorative:
@@ -48,17 +48,23 @@ export function Ticks({
 /** A continuous progress track; `fraction` is 0 to 1. */
 export function Track({
   fraction,
+  color,
   style,
 }: {
   fraction: number;
+  /** One colour per macro; the name and grams are always written beside it. */
+  color?: "protein" | "carbs" | "fat";
   style?: StyleProp<ViewStyle>;
 }) {
+  const theme = useTheme();
   const styles = useStyles();
   const width = Math.max(0, Math.min(fraction, 1));
   return (
     <View style={[styles.track, style]}>
       {width > 0 ? (
-        <View style={[styles.fill, styles.brand, { width: `${width * 100}%` }]} />
+        <View style={[styles.fill, styles.brand,
+            color ? { backgroundColor: theme.colors[color] } : null,
+            { width: `${width * 100}%` }]} />
       ) : null}
     </View>
   );

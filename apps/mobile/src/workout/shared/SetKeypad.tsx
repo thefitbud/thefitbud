@@ -264,7 +264,7 @@ const useStyles = createThemedStyles((t) => ({
   keyTextStep: { color: t.colors.brand, fontSize: 20, fontWeight: "600" },
   primary: {
     alignItems: "center",
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
     borderRadius: 14,
     flex: 1,
     justifyContent: "center",
@@ -272,7 +272,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 6,
   },
   primaryText: {
-    color: t.colors.onBrand,
+    color: t.colors.onSolid,
     fontSize: 14,
     fontWeight: "600",
     textAlign: "center",

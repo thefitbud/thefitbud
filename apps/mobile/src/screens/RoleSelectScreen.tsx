@@ -111,7 +111,7 @@ function RoleSelectScreenBody() {
       >
         {/* Off: this session keeps the role; the next launch asks again. */}
         <View style={[styles.box, remember ? styles.boxOn : null]}>
-          {remember ? <Check size={16} color={theme.colors.onBrand} strokeWidth={3} /> : null}
+          {remember ? <Check size={16} color={theme.colors.onSolid} strokeWidth={3} /> : null}
         </View>
         <Text variant="body">Remember my choice</Text>
       </Pressable>
@@ -156,7 +156,7 @@ function RoleCard({
         </Text>
       </View>
       <View style={[styles.radio, selected ? styles.radioOn : null]}>
-        {selected ? <Check size={16} color={theme.colors.onBrand} strokeWidth={3} /> : null}
+        {selected ? <Check size={16} color={theme.colors.onSolid} strokeWidth={3} /> : null}
       </View>
     </>
   );
@@ -300,7 +300,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 26,
   },
-  radioOn: { backgroundColor: t.colors.brand, borderColor: t.colors.brand },
+  radioOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
   remember: {
     alignItems: "center",
     flexDirection: "row",
@@ -318,7 +318,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 26,
   },
-  boxOn: { backgroundColor: t.colors.brand, borderColor: t.colors.brand },
+  boxOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
 }));
 
 /** RoleSelectScreen in the system theme (Z12-49): its own styles read the scope. */

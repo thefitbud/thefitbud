@@ -9,6 +9,7 @@ import {
 type Props = {
   coachName: string;
   onBack: () => void;
+  backLabel?: string;
 };
 
 /**
@@ -46,7 +47,7 @@ function previewFromLocation() {
 }
 
 /** The steps setup: Apple Health permission on iOS, install or open Health Connect on Android. */
-export function StepsSetupScreen({ coachName, onBack }: Props) {
+export function StepsSetupScreen({ coachName, onBack, backLabel }: Props) {
   const model = useStepsSetup();
   const preview = previewFromLocation();
   return (
@@ -54,6 +55,7 @@ export function StepsSetupScreen({ coachName, onBack }: Props) {
       platform={preview?.platform ?? model.platform}
       state={preview?.state ?? model.state}
       coachName={coachName}
+      backLabel={backLabel}
       busy={model.busy}
       notice={model.notice}
       onBack={onBack}

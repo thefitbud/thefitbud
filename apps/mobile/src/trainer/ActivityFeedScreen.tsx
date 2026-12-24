@@ -5,32 +5,21 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
-import {
-  Check,
-  ClipboardCheck,
-  Eye,
-  Pencil,
-  RefreshCw,
-  Trash2,
-  Trophy,
-  UtensilsCrossed,
-} from "lucide-react-native";
+import { Pressable, View } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { isEndedClient } from "./clients";
 import { deviceTimeZone, formatLocalDate, formatPersonName } from "@fitbud/core";
 import type { ColorTokens } from "@fitbud/ui-mobile";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { stage1Api } from "../lib/stage1Api";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { Button } from "../components/Button";
+import { FilterRow } from "../components/FilterRow";
+import { Glyph, type GlyphName } from "../components/Glyph";
 import { CardRow, ListScreen, PagedListFooter } from "../components/ListScreen";
+import { SectionTitle } from "../components/Mast";
+import { StateHero } from "../components/StateHero";
 import { ClientAvatar, ClientNameLink } from "./ClientAvatar";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { reportError } from "../lib/reportError";
@@ -69,23 +58,6 @@ type ActivityFeedEvent = Awaited<
     ActivityEventLike,
     "entryId" | "mealDate" | "previousKcal" | "previousAteOut" | "unread" | "notificationId"
   >;
-
-function avatars(c: ColorTokens) {
-  return [
-    { backgroundColor: c.av1Bg, color: c.av1Fg },
-    { backgroundColor: c.av2Bg, color: c.av2Fg },
-    { backgroundColor: c.av3Bg, color: c.av3Fg },
-    { backgroundColor: c.av4Bg, color: c.av4Fg },
-    { backgroundColor: c.av5Bg, color: c.av5Fg },
-    { backgroundColor: c.av6Bg, color: c.av6Fg },
-  ] as const;
-}
-
-function avatarTone(name: string, c: ColorTokens) {
-  const list = avatars(c);
-  const code = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return list[code % list.length] ?? list[0]!;
-}
 
 type ActivitySnapshot = {
   events: ActivityFeedEvent[];
@@ -140,8 +112,7 @@ export function ActivityFeedScreen({
   onOpenAsk,
   onOpenSession,
 }: Props) {
-
-  const theme = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   const { api } = useAuth();
   const s1 = stage1Api(api);
@@ -345,94 +316,87 @@ export function ActivityFeedScreen({
   const listHeader = (
     <>
       {header}
-      <View style={styles.wrap}>
       {shownError ? <ErrorBanner message={shownError} /> : null}
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        {ACTIVITY_FILTERS.map((item) => {
-          const selected = filter === item.id;
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => setFilter(item.id)}
-              style={[styles.chip, selected ? styles.chipOn : null]}
-            >
-              <Text
-                style={[styles.chipText, selected ? styles.chipTextOn : null]}
-              >
-                {item.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-        {lockedRid ? null : (
+      {lockedRid ? null : (
+        <View style={styles.scope}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Filter by client"
             onPress={() => setPickerOpen(true)}
-            style={styles.chip}
+            style={({ pressed }) => [
+              styles.scopeOpen,
+              pressed ? styles.pressed : null,
+            ]}
           >
-            <Text style={styles.chipText}>Client</Text>
-          </Pressable>
-        )}
-      </ScrollView>
-
-      <UpdatingLine visible={paged.updating && !refreshing} />
-
-      {clientFilter && !lockedRid ? (
-        <View style={styles.clientChipRow}>
-          <View style={styles.clientChip}>
-            <Text style={styles.clientChipText}>
-              {formatPersonName(clientFilter.displayName).split(" ")[0]}
+            <Glyph name="people" size={18} color={colors.brandInk} />
+            <Text variant="body" style={styles.scopeText}>
+              {clientFilter
+                ? formatPersonName(clientFilter.displayName)
+                : "All clients"}
             </Text>
+            {clientFilter ? null : (
+              <Glyph name="down" size={18} color={colors.ink3} />
+            )}
+          </Pressable>
+          {clientFilter ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Clear client filter"
               onPress={() => setClientFilter(null)}
-              hitSlop={8}
+              style={({ pressed }) => [
+                styles.scopeClear,
+                pressed ? styles.pressed : null,
+              ]}
             >
-              <Text style={styles.clientChipX}>×</Text>
+              <Glyph name="close" size={18} color={colors.ink2} />
             </Pressable>
-          </View>
+          ) : null}
         </View>
-      ) : null}
-      </View>
+      )}
+      <FilterRow
+        options={ACTIVITY_FILTERS}
+        value={filter}
+        onChange={setFilter}
+      />
+      <UpdatingLine visible={paged.updating && !refreshing} />
     </>
   );
 
   const emptyState =
     loading && events.length === 0 ? (
-      <View style={styles.card}>
-        <View style={styles.skel} />
-        <View style={styles.skel} />
-        <View style={styles.skel} />
+      <View style={styles.card} accessibilityLabel="Loading activity">
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i}>
+            {i > 0 ? <View style={styles.divider} /> : null}
+            <View style={styles.row}>
+              <View style={[styles.block, styles.skelAvatar]} />
+              <View style={styles.skelLines}>
+                <View style={[styles.block, { height: 14, width: "74%" }]} />
+                <View style={[styles.block, { height: 12, width: "42%" }]} />
+              </View>
+            </View>
+          </View>
+        ))}
       </View>
     ) : filtered.length === 0 && !hasMore ? (
-      <View style={styles.empty}>
-        <View style={styles.emptyIcon}>
-          <ClipboardCheck color={theme.colors.ink} size={26} strokeWidth={2} />
-        </View>
-        <Text style={styles.emptyTitle}>{empty.title}</Text>
-        {empty.body ? <Text style={styles.emptyBody}>{empty.body}</Text> : null}
+      <StateHero
+        icon="clock"
+        title={empty.title}
+        body={empty.body ?? undefined}
+        style={styles.state}
+      >
         {filter !== "all" || clientFilter ? (
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            label="Clear filters"
+            variant="tint"
             onPress={() => {
               setFilter("all");
               setClientFilter(null);
             }}
-            style={styles.clearBtn}
-          >
-            <Text style={styles.clearText}>Clear filters</Text>
-          </Pressable>
+            style={styles.clear}
+          />
         ) : null}
-      </View>
+      </StateHero>
     ) : null;
 
   return (
@@ -456,9 +420,7 @@ export function ActivityFeedScreen({
         onEndReached={loadMore}
         renderSectionHeader={({ section }) => (
           <View style={styles.dayHeader}>
-            <Text style={styles.day}>
-              {activityDayLabel(section.day, today).toUpperCase()}
-            </Text>
+            <SectionTitle title={activityDayLabel(section.day, today)} first />
           </View>
         )}
         renderItem={({ item: event, index, section }) => (
@@ -542,29 +504,20 @@ function EventRow({
   onPress: () => void;
   onOpenProfile?: (() => void) | undefined;
 }) {
-
-  const theme = useTheme();
   const styles = useStyles();
   const name = formatPersonName(event.traineeDisplayName ?? "Client");
-  const tone = avatarTone(name, theme.colors);
   const tag = activityTag(event);
   return (
     <View style={styles.row}>
-      <ClientAvatar
-        name={name}
-        size={40}
-        fontSize={13}
-        tone={tone}
-        onPress={onOpenProfile}
-      />
+      <ClientAvatar name={name} size={38} onPress={onOpenProfile} />
       <View style={styles.body}>
         {onOpenProfile ? (
           // Z14-33: the name is its own link above the sentence, a sibling of
           // the event button (no button inside a button on web).
           <ClientNameLink
             name={name}
+            variant="bodyStrong"
             onPress={onOpenProfile}
-            style={styles.who}
           >
             {firstName(name)}
           </ClientNameLink>
@@ -572,14 +525,19 @@ function EventRow({
         <Pressable
           accessibilityRole="button"
           onPress={onPress}
+          style={({ pressed }) => (pressed ? styles.pressed : null)}
         >
-          <Text style={styles.summary}>
-            {onOpenProfile ? null : <Text style={styles.who}>{`${firstName(name)} · `}</Text>}
+          <Text variant="body" tone="ink2">
+            {onOpenProfile ? null : (
+              <Text variant="bodyStrong">{`${firstName(name)} · `}</Text>
+            )}
             {activitySentence(event)}
           </Text>
           <View style={styles.foot}>
-            <TagPill kind={tag.kind} label={tag.label} />
-            <Text style={styles.time}>{activityTimeLine(event)}</Text>
+            <ActivityTag kind={tag.kind} label={tag.label} />
+            <Text variant="caption" style={styles.time}>
+              {activityTimeLine(event)}
+            </Text>
           </View>
         </Pressable>
       </View>
@@ -594,15 +552,19 @@ function EventRow({
   );
 }
 
-function TagPill({ kind, label }: { kind: ActivityTagKind; label: string }) {
-
-  const theme = useTheme();
+export function ActivityTag({
+  kind,
+  label,
+}: {
+  kind: ActivityTagKind;
+  label: string;
+}) {
+  const { colors } = useTheme();
   const styles = useStyles();
-  const tone = tagTone(kind, theme.colors);
-  const Icon = tone.Icon;
+  const tone = tagTone(kind, colors);
   return (
     <View style={[styles.tag, { backgroundColor: tone.bg }]}>
-      <Icon color={tone.fg} size={12} strokeWidth={2.2} />
+      <Glyph name={tone.icon} color={tone.fg} size={13} />
       <Text style={[styles.tagText, { color: tone.fg }]}>{label}</Text>
     </View>
   );
@@ -611,118 +573,85 @@ function TagPill({ kind, label }: { kind: ActivityTagKind; label: string }) {
 function tagTone(
   kind: ActivityTagKind,
   c: ColorTokens,
-): {
-  bg: string;
-  fg: string;
-  Icon: typeof Trophy;
-} {
+): { bg: string; fg: string; icon: GlyphName } {
+  const quiet = { bg: c.fill, fg: c.ink2 };
   switch (kind) {
     case "new_best":
-      return { bg: c.prTint, fg: c.pr, Icon: Trophy };
+      return { bg: c.prTint, fg: c.pr, icon: "trophy" };
     case "ate_out":
-      return { bg: c.warnTint, fg: c.warn, Icon: UtensilsCrossed };
+      return { bg: c.warnTint, fg: c.warn, icon: "meal" };
     case "as_planned":
-      return { bg: c.doneTint, fg: c.done, Icon: UtensilsCrossed };
-    case "changed":
-      return { bg: c.fill, fg: c.ink2, Icon: RefreshCw };
+      return { bg: c.doneTint, fg: c.done, icon: "meal" };
     case "checkin":
-      return { bg: c.infoTint, fg: c.info, Icon: ClipboardCheck };
-    case "edited":
-      return { bg: c.fill, fg: c.ink2, Icon: Pencil };
-    case "removed":
-      return { bg: c.fill, fg: c.ink2, Icon: Trash2 };
-    case "note_seen":
-      return { bg: c.fill, fg: c.ink2, Icon: Eye };
-    case "change":
-      return { bg: c.fill, fg: c.ink2, Icon: RefreshCw };
+      return { bg: c.infoTint, fg: c.info, icon: "calendar" };
     case "ask":
-      return { bg: c.brandTint, fg: c.brand, Icon: Check };
+      return { bg: c.brandTint, fg: c.brandInk, icon: "message" };
+    case "changed":
+    case "change":
+      return { ...quiet, icon: "swap" };
+    case "edited":
+      return { ...quiet, icon: "edit" };
+    case "removed":
+      return { ...quiet, icon: "trash" };
+    case "note_seen":
+      return { ...quiet, icon: "note" };
     default:
-      return { bg: c.fill, fg: c.ink2, Icon: Check };
+      return { ...quiet, icon: "check" };
   }
 }
 
 const useStyles = createThemedStyles((t) => ({
-  wrap: { gap: 10, marginTop: 4 },
-  chips: { gap: 8, paddingVertical: 4 },
-  chip: {
+  scope: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 999,
-    height: 36,
-    justifyContent: "center",
-    paddingHorizontal: 14,
-  },
-  chipOn: { backgroundColor: t.colors.ink },
-  chipText: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 13,
-  },
-  chipTextOn: { color: t.colors.card },
-  clientChipRow: { flexDirection: "row" },
-  clientChip: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 999,
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.line2,
+    borderRadius: t.radii.button,
+    borderWidth: 1,
     flexDirection: "row",
-    gap: 6,
-    height: 32,
-    paddingHorizontal: 12,
+    marginBottom: 8,
+    minHeight: 48,
   },
-  clientChipText: {
-    color: t.colors.brand,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 13,
+  scopeOpen: {
+    alignItems: "center",
+    flex: 1,
+    flexDirection: "row",
+    gap: 9,
+    minHeight: 46,
+    paddingHorizontal: 13,
   },
-  clientChipX: {
-    color: t.colors.brand,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 17,
-    lineHeight: 24,
+  scopeText: { flex: 1, fontWeight: "600" },
+  scopeClear: {
+    alignItems: "center",
+    height: 46,
+    justifyContent: "center",
+    width: 46,
   },
-  feed: { gap: 16 },
-  group: { gap: 8 },
-  dayHeader: { backgroundColor: t.colors.bg, paddingBottom: 8, paddingTop: 16 },
-  day: {
-    color: t.colors.ink3,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 12,
-    letterSpacing: 0.6,
-  },
+  pressed: { opacity: 0.6 },
+  dayHeader: { backgroundColor: t.colors.bg, paddingTop: 10 },
   card: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     overflow: "hidden",
   },
   divider: {
     backgroundColor: t.colors.line,
-    height: StyleSheet.hairlineWidth,
+    height: 1,
+    marginHorizontal: 13,
   },
   row: {
     flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 14,
+    gap: 11,
+    paddingHorizontal: 13,
     paddingVertical: 12,
   },
-  avatar: {
-    alignItems: "center",
-    borderRadius: 20,
-    height: 40,
-    justifyContent: "center",
-    width: 40,
-  },
-  avatarText: { fontFamily: fontFamilySemiBold, fontSize: 13 },
   body: { flex: 1, minWidth: 0 },
-  summary: { color: t.colors.ink, fontSize: 14, lineHeight: 20 },
-  who: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 14, lineHeight: 20 },
   unreadDot: {
-    backgroundColor: t.colors.ink,
+    backgroundColor: t.colors.coral,
     borderRadius: 4,
     height: 8,
-    marginTop: 8,
+    marginTop: 7,
     width: 8,
   },
   foot: {
@@ -730,77 +659,21 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginTop: 8,
+    marginTop: 7,
   },
   tag: {
     alignItems: "center",
-    borderRadius: 999,
+    borderRadius: t.radii.tag,
     flexDirection: "row",
-    gap: 4,
+    gap: 5,
     paddingHorizontal: 8,
     paddingVertical: 3,
   },
-  tagText: { fontFamily: fontFamilySemiBold, fontSize: 12 },
-  time: { color: t.colors.ink3, flex: 1, fontSize: 12 },
-  empty: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 36,
-  },
-  emptyIcon: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 16,
-    height: 56,
-    justifyContent: "center",
-    marginBottom: 4,
-    width: 56,
-  },
-  emptyTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 17,
-    textAlign: "center",
-  },
-  emptyBody: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
-    textAlign: "center",
-  },
-  clearBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 14,
-    height: 44,
-    justifyContent: "center",
-    marginTop: 8,
-    minWidth: 160,
-    paddingHorizontal: 16,
-  },
-  clearText: {
-    color: t.colors.brand,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  moreBtn: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-  },
-  moreText: {
-    color: t.colors.brand,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  skel: {
-    backgroundColor: t.colors.skel1,
-    height: 64,
-    marginBottom: 1,
-  },
+  tagText: { fontSize: 12, fontWeight: "600", lineHeight: 17 },
+  time: { flex: 1 },
+  state: { paddingTop: 44 },
+  clear: { alignSelf: "stretch", marginTop: 18 },
+  block: { backgroundColor: t.colors.skel1, borderRadius: 8 },
+  skelAvatar: { borderRadius: 19, height: 38, width: 38 },
+  skelLines: { flex: 1, gap: 8, paddingVertical: 2 },
 }));

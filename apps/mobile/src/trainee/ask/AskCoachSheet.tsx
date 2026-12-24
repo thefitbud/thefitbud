@@ -307,9 +307,9 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 13,
     paddingVertical: spacing.sm,
   },
-  chipOn: { backgroundColor: t.colors.brand },
+  chipOn: { backgroundColor: t.colors.solid },
   chipLabel: { color: t.colors.brandInk, fontSize: 13, fontWeight: "600" },
-  chipLabelOn: { color: t.colors.onBrand },
+  chipLabelOn: { color: t.colors.onSolid },
   waprev: {
     backgroundColor: t.colors.waBubble,
     borderColor: t.colors.line,

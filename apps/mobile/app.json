@@ -23,7 +23,7 @@
       "backgroundColor": "#F6F6FB",
       "dark": {
         "image": "../../packages/brand/app/splash-dark.png",
-        "backgroundColor": "#100D1B"
+        "backgroundColor": "#111120"
       }
     }
   },
@@ -41,7 +41,7 @@
       "backgroundColor": "#F6F6FB",
       "dark": {
         "image": "../../packages/brand/app/splash-dark.png",
-        "backgroundColor": "#100D1B"
+        "backgroundColor": "#111120"
       }
     }
   },

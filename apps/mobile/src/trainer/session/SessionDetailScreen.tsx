@@ -809,7 +809,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   primaryBtn: {
     alignItems: "center",
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
     borderRadius: 14,
     flex: 1,
     justifyContent: "center",

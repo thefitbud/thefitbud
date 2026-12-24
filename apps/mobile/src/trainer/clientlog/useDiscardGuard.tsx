@@ -114,7 +114,7 @@ const useStyles = createThemedStyles((t) => ({
   title: { color: t.colors.ink, fontSize: 17, fontWeight: "600" },
   body: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginBottom: 8 },
   btn: { alignItems: "center", justifyContent: "center", minHeight: 48 },
-  keep: { backgroundColor: t.colors.brand, borderRadius: 12 },
+  keep: { backgroundColor: t.colors.solid, borderRadius: 12 },
   keepText: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
   discardText: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
 }));

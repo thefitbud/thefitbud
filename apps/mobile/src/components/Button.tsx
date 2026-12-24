@@ -66,6 +66,7 @@ function labelColor(theme: Theme, variant: Resolved): string {
   const c = theme.colors;
   switch (variant) {
     case "primary":
+      return c.onSolid;
     case "danger":
       return c.onBrand;
     case "secondary":
@@ -156,7 +157,7 @@ const useStyles = createThemedStyles((t) => ({
     gap: t.spacing.sm,
   },
   primary: {
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
   },
   secondary: {
     backgroundColor: t.colors.brandTint,

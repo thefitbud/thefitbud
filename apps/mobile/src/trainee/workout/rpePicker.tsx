@@ -98,9 +98,9 @@ const useStyles = createThemedStyles((t) => ({
     minHeight: 46,
     width: "17%",
   },
-  chipOn: { backgroundColor: t.colors.brand },
+  chipOn: { backgroundColor: t.colors.solid },
   chipText: { color: t.colors.brandInk },
-  chipTextOn: { color: t.colors.onBrand },
+  chipTextOn: { color: t.colors.onSolid },
   foot: {
     alignItems: "center",
     flexDirection: "row",

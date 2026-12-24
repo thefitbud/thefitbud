@@ -1048,7 +1048,7 @@ function TodayTabInner({
             // A day shown from the phone still knows its workout (TR-06e); only
             // a day with nothing cached does not.
             workoutUnknown={bundle === undefined}
-            onOpenSteps={() => onOpenOverlay({ screen: "steps_settings" })}
+            onOpenSteps={() => onOpenOverlay({ screen: "steps_settings", from: "Today" })}
             onOpenWorkout={onOpenWorkoutTab}
             onOpenMeals={onOpenDiet}
           />

@@ -377,7 +377,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 14,
   },
   dayPillOn: {
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
   },
   dayPillText: {
     color: t.colors.brandInk,
@@ -385,7 +385,7 @@ const useStyles = createThemedStyles((t) => ({
     fontWeight: "600",
   },
   dayPillTextOn: {
-    color: t.colors.onBrand,
+    color: t.colors.onSolid,
   },
   stepperCard: {
     alignItems: "center",
@@ -438,7 +438,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
   },
   ynBtnOn: {
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
   },
   ynText: {
     color: t.colors.brandInk,
@@ -446,7 +446,7 @@ const useStyles = createThemedStyles((t) => ({
     fontWeight: "600",
   },
   ynTextOn: {
-    color: t.colors.onBrand,
+    color: t.colors.onSolid,
   },
   qh: {
     color: t.colors.ink,

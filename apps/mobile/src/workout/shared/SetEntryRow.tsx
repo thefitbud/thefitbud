@@ -180,7 +180,11 @@ export function SetEntryRow({
         >
           <Check
             color={
-              isOk || isNow ? theme.colors.onBrand : theme.colors.ink3
+              isNow
+                ? theme.colors.onSolid
+                : isOk
+                  ? theme.colors.onBrand
+                  : theme.colors.ink3
             }
             size={22}
             strokeWidth={2.6}
@@ -308,11 +312,11 @@ const useStyles = createThemedStyles((t) => ({
     width: 48,
   },
   ckOk: {
-    backgroundColor: t.colors.ink,
-    borderColor: t.colors.ink,
+    backgroundColor: t.colors.done,
+    borderColor: t.colors.done,
   },
   ckNow: {
-    backgroundColor: t.colors.brand,
-    borderColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
+    borderColor: t.colors.solid,
   },
 }));

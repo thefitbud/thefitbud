@@ -337,7 +337,7 @@ function NudgeSheetBody({
           testID="nudge-preview"
         >
           <View style={styles.appIcon}>
-            <Dumbbell size={22} color={theme.colors.onBrand} />
+            <Dumbbell size={22} color={theme.colors.onSolid} />
           </View>
           <View style={styles.previewText}>
             <View style={styles.previewHead}>
@@ -380,7 +380,7 @@ function NudgeSheetBody({
         icon={
           <Bell
             size={22}
-            color={blocked || invalid ? theme.colors.ink4 : theme.colors.onBrand}
+            color={blocked || invalid ? theme.colors.ink4 : theme.colors.onSolid}
           />
         }
         disabled={invalid || blocked}
@@ -420,7 +420,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   appIcon: {
     alignItems: "center",
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
     borderRadius: 10,
     height: 40,
     justifyContent: "center",

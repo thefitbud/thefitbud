@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
-import { NotebookPen, Pencil, RefreshCw } from "lucide-react-native";
+import { View } from "react-native";
 import type { FitBudApiClient } from "@fitbud/api-client";
 import type { MealAssignment } from "@fitbud/contracts";
 import { formatCivilDate, formatClockTime, formatPersonName } from "@fitbud/core";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
+import { BottomSheet } from "../../components/BottomSheet";
+import { Button } from "../../components/Button";
+import { Glyph } from "../../components/Glyph";
+import { StatusChip } from "../../components/StatusChip";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
 import {
@@ -14,7 +16,7 @@ import {
   parseMealComplianceId,
   type ActivityEventLike,
 } from "./model";
-import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 
 type Props = {
   visible: boolean;
@@ -31,15 +33,7 @@ type Props = {
  * the event; food PLAN/ATE line items wait on richer feed payloads (recorded
  * departure — mock shows a food table).
  */
-export function ActivityMealSheet(props: Props) {
-  return (
-    <ThemeScope scheme="system" drivesSystemBars={false}>
-      <ActivityMealSheetBody {...props} />
-    </ThemeScope>
-  );
-}
-
-function ActivityMealSheetBody({
+export function ActivityMealSheet({
   visible,
   event,
   api,
@@ -48,8 +42,7 @@ function ActivityMealSheetBody({
   onOpenClient,
   onAddNote,
 }: Props) {
-
-  const theme = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
   const [assignment, setAssignment] = useState<MealAssignment | null>(null);
 
@@ -101,170 +94,82 @@ function ActivityMealSheetBody({
     assignment?.compliance?.outcome === "modified";
 
   return (
-    <Modal
+    <BottomSheet
       visible={visible}
-      transparent
-      animationType="slide"
-      onRequestClose={onDismiss}
-    >
-      <Pressable
-        style={styles.scrim}
-        onPress={onDismiss}
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss"
-      />
-      <View style={styles.sheet} accessibilityRole="summary">
-        <View style={styles.head}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.title}>{`${first} · ${mealName}`}</Text>
-            <Text style={styles.sub}>
-              {`${when}${changed ? " · changed from the plan" : ""}`}
-            </Text>
-          </View>
-          <View style={styles.badge}>
-            <RefreshCw color={theme.colors.ink2} size={13} strokeWidth={2.2} />
-            <Text style={styles.badgeText}>{edit ? "Edited" : tag.label}</Text>
-          </View>
-        </View>
-
-        {edit ? (
-          <View style={styles.editBox} testID="meal-sheet-client-edit">
-            <Pencil color={theme.colors.ink2} size={16} strokeWidth={2.2} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.editBy}>{edit.by}</Text>
-              {edit.was ? <Text style={styles.editWas}>{edit.was}</Text> : null}
-            </View>
-          </View>
-        ) : null}
-
-        <View style={styles.summaryBox}>
-          <Text style={styles.summary}>{event.summary}</Text>
-          {ateKcal != null ? (
-            <Text style={styles.kcal}>{`${ateKcal.toLocaleString("en-IN")} kcal logged`}</Text>
-          ) : null}
-          {foodCount > 0 ? (
-            <Text style={styles.meta}>
-              {`${foodCount} food${foodCount === 1 ? "" : "s"} on the plan`}
-            </Text>
-          ) : null}
-          <Text style={styles.meta}>
-            {`For ${formatPersonName(event.traineeDisplayName ?? "Client")}`}
-          </Text>
-        </View>
-
+      title={`${first} · ${mealName}`}
+      subtitle={`${when}${changed ? " · changed from the plan" : ""}`}
+      onDismiss={onDismiss}
+      footer={
         <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            label={`Open ${first}`}
+            variant="secondary"
             onPress={onOpenClient}
-            style={styles.openBtn}
-          >
-            <Text style={styles.openText}>{`Open ${first}`}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
+            style={styles.action}
+          />
+          <Button
+            label="Add note"
+            variant="tint"
+            icon={<Glyph name="note" size={17} color={colors.brandInk} />}
             onPress={onAddNote}
-            style={styles.noteBtn}
-          >
-            <NotebookPen color={theme.colors.brand} size={16} strokeWidth={2.2} />
-            <Text style={styles.noteText}>Add note</Text>
-          </Pressable>
+            style={styles.action}
+          />
         </View>
+      }
+    >
+      <View style={styles.box}>
+        <StatusChip
+          label={edit ? "Edited" : tag.label}
+          tone={tag.kind === "as_planned" && !edit ? "positive" : "neutral"}
+        />
+        <Text variant="body" style={styles.summary}>
+          {event.summary}
+        </Text>
+        {ateKcal != null ? (
+          <Text variant="bodyStrong" style={styles.kcal}>
+            {`${ateKcal.toLocaleString("en-IN")} kcal logged`}
+          </Text>
+        ) : null}
+        {foodCount > 0 ? (
+          <Text variant="caption">
+            {`${foodCount} food${foodCount === 1 ? "" : "s"} on the plan`}
+          </Text>
+        ) : null}
+        <Text variant="caption">
+          {`For ${formatPersonName(event.traineeDisplayName ?? "Client")}`}
+        </Text>
       </View>
-    </Modal>
+      {edit ? (
+        <View style={styles.editBox} testID="meal-sheet-client-edit">
+          <Glyph name="edit" size={18} color={colors.brandInk} />
+          <View style={styles.editText}>
+            <Text variant="bodyStrong">{edit.by}</Text>
+            {edit.was ? <Text variant="caption">{edit.was}</Text> : null}
+          </View>
+        </View>
+      ) : null}
+    </BottomSheet>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  scrim: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: t.colors.scrim,
+  box: {
+    backgroundColor: t.colors.fill2,
+    borderRadius: t.radii.button,
+    gap: 3,
+    padding: 14,
   },
-  sheet: {
-    backgroundColor: t.colors.card,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    bottom: 0,
-    left: 0,
-    paddingBottom: 28,
-    paddingHorizontal: 16,
-    paddingTop: 16,
-    position: "absolute",
-    right: 0,
-  },
-  head: { flexDirection: "row", gap: 12, marginBottom: 14 },
-  title: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 20,
-  },
-  sub: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
-  badge: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: t.colors.fill,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  badgeText: {
-    color: t.colors.ink2,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 12,
-  },
+  summary: { marginTop: 7 },
+  kcal: { marginTop: 5 },
   editBox: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 12,
-    marginBottom: 10,
-    padding: 14,
-  },
-  editBy: { color: t.colors.ink, fontFamily: fontFamilySemiBold, fontSize: 14 },
-  editWas: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
-  summaryBox: {
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    marginBottom: 8,
-    padding: 14,
-  },
-  summary: { color: t.colors.ink, fontSize: 14, lineHeight: 20 },
-  kcal: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-    marginTop: 8,
-  },
-  meta: { color: t.colors.ink3, fontSize: 12, marginTop: 4 },
-  actions: { flexDirection: "row", gap: 10, marginTop: 12 },
-  openBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 14,
-    flex: 1,
-    height: 48,
-    justifyContent: "center",
-  },
-  openText: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
-  noteBtn: {
-    alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 14,
-    flex: 1,
+    borderRadius: t.radii.button,
     flexDirection: "row",
-    gap: 6,
-    height: 48,
-    justifyContent: "center",
+    gap: 11,
+    padding: 14,
   },
-  noteText: {
-    color: t.colors.brand,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 14,
-  },
+  editText: { flex: 1, gap: 1 },
+  actions: { flexDirection: "row", gap: 9 },
+  action: { flex: 1 },
 }));
