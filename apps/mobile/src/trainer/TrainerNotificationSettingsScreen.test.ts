@@ -30,10 +30,6 @@ vi.mock("react-native", () => ({
   Pressable: "Pressable",
   Switch: "Switch",
 }));
-vi.mock("lucide-react-native", () => ({ CircleAlert: "CircleAlert", WifiOff: "WifiOff" }));
-vi.mock("@fitbud/tokens", () => ({
-  semantic: { attention: { fill: "", text: "" } },
-}));
 vi.mock("@fitbud/ui-mobile", () => ({
   colors: {},
   spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 },
@@ -77,7 +73,14 @@ vi.mock("../notifications/usePushPermission", () => ({
 }));
 vi.mock("../components/Text", () => ({ Text: "Text" }));
 vi.mock("../components/ErrorBanner", () => ({ ErrorBanner: "ErrorBanner" }));
-vi.mock("../components/PrimaryButton", () => ({ PrimaryButton: "PrimaryButton" }));
+vi.mock("../components/Card", () => ({ Card: "Card" }));
+vi.mock("../components/Glyph", () => ({ Glyph: "Glyph" }));
+vi.mock("../components/HeaderBack", () => ({ HeaderBack: "HeaderBack" }));
+vi.mock("../components/IconTile", () => ({ IconTile: "IconTile" }));
+vi.mock("../components/ListRow", () => ({ ListRow: "ListRow" }));
+vi.mock("../components/ListSkeleton", () => ({ ListSkeleton: "ListSkeleton" }));
+vi.mock("../components/Mast", () => ({ Mast: "Mast", SectionTitle: "SectionTitle" }));
+vi.mock("../components/Notice", () => ({ Notice: "Notice" }));
 vi.mock("../components/Screen", () => ({ Screen: "Screen" }));
 vi.mock("../components/Snackbar", () => ({ Snackbar: "Snackbar" }));
 vi.mock("../trainee/settings/QuietHoursScreen", () => ({ QuietHoursScreen: "QuietHoursScreen" }));
@@ -99,7 +102,7 @@ class ZodError extends Error {
 }
 import { reportError } from "../lib/reportError";
 import { requestPushPermission } from "../notifications/register";
-import { TrainerNotificationSettingsScreen } from "./TrainerNotificationSettingsScreen";
+import { NotificationSettings } from "./TrainerNotificationSettingsScreen";
 
 // useState call order in the screen.
 const PREFS = 0;
@@ -120,7 +123,7 @@ function flatten(node: unknown, out: El[] = []): El[] {
 }
 function render() {
   hooks.index = 0;
-  return TrainerNotificationSettingsScreen({ onBack: vi.fn() });
+  return NotificationSettings({ onBack: vi.fn() });
 }
 function firstSwitch(): El {
   return flatten(render()).find((el) => el.type === "Switch")!;

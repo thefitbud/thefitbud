@@ -60,6 +60,7 @@ type DiscardDialogProps = {
   title: string;
   body: string;
   keepLabel: string;
+  discardLabel?: string;
   visible: boolean;
   onKeep: () => void;
   onDiscard: () => void;
@@ -69,6 +70,7 @@ function DiscardDialogBody({
   title,
   body,
   keepLabel,
+  discardLabel = "Discard",
   visible,
   onKeep,
   onDiscard,
@@ -91,7 +93,7 @@ function DiscardDialogBody({
             {body}
           </Text>
           <Button label={keepLabel} onPress={onKeep} />
-          <Button label="Discard" variant="dangerQuiet" onPress={onDiscard} />
+          <Button label={discardLabel} variant="dangerQuiet" onPress={onDiscard} />
         </View>
       </View>
     </Modal>
