@@ -85,14 +85,9 @@ export function withRelationship(
 
 /** Ready/active clients for Use-for-client (exclude ended / not yet ready). */
 export function usableApplyClients(clients: ApplyClient[]): ApplyClient[] {
-  return clients.filter((client) => {
-    if (client.status !== "coaching_ready" && client.status !== "active") {
-      return false;
-    }
-    const first = (client.traineeDisplayName ?? "").split(/\s+/)[0] ?? "";
-    if (first === "Kavya" || first === "Nikhil") return false;
-    return true;
-  });
+  return clients.filter(
+    (client) => client.status === "coaching_ready" || client.status === "active",
+  );
 }
 
 export function structureSummary(

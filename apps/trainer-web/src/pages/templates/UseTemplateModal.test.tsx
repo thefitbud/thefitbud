@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("../../lib/api", () => ({ apiClient: api }));
 
+import { usableApplyClients } from "./shared";
 import { UseTemplateModal } from "./UseTemplateModal";
 
 const REL = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -77,6 +78,18 @@ afterEach(() => {
 });
 
 describe("UseTemplateModal", () => {
+  it("offers every ready or active client, whatever their name, and no ended ones", () => {
+    const client = (traineeDisplayName: string, status: string) =>
+      ({ relationshipId: traineeDisplayName, traineeDisplayName, status }) as never;
+    const names = usableApplyClients([
+      client("Kavya Rao", "active"),
+      client("Nikhil Shah", "coaching_ready"),
+      client("Meera Iyer", "ended"),
+      client("Vikram Rao", "onboarding_pending"),
+    ]).map((row) => row.traineeDisplayName);
+    expect(names).toEqual(["Kavya Rao", "Nikhil Shah"]);
+  });
+
   it("chooses no client, and will not open a draft until one is chosen", async () => {
     api.listPlans.mockResolvedValue({ items: [], nextCursor: null });
     renderModal();

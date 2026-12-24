@@ -5,6 +5,7 @@ import { Button } from "./Button";
 import { StatusChip } from "./StatusChip";
 import { clientTaskAction, directoryWorkspaceHref } from "../lib/clients";
 import { checkinDueText, localToday } from "../lib/checkinDue";
+import { lastLoggedText } from "../lib/lastLogged";
 import { clientToneClass } from "../lib/avatar";
 
 function initials(name: string): string {
@@ -81,6 +82,10 @@ export function ClientRow({
     ? checkinDueText(item.nextCheckin.localDate, localToday())
     : null;
 
+  // Only for active clients: before coaching starts there is nothing to log.
+  const loggedLabel =
+    item.status === "active" ? lastLoggedText(item.lastLoggedOn, localToday()) : null;
+
   // One next-step action per row at one fixed width (D-TWF1-4). A task that waits
   // for the trainer is tinted; plain "Open" is outlined, so a page of rows no
   // longer shows a wall of primary buttons (D-WEB-7).
@@ -144,6 +149,7 @@ export function ClientRow({
         ) : (
           <p className="client-card-meta">
             Check-in: {checkinLabel ?? "—"}
+            {loggedLabel ? <span className="client-logged">{loggedLabel}</span> : null}
           </p>
         )}
         <div className="client-card-action">{primaryAction}</div>
@@ -205,6 +211,7 @@ export function ClientRow({
         <>
           <td className="col-adherence">
             <StatusChip kind="adherence" value={item.adherenceState} />
+            {loggedLabel ? <span className="client-logged">{loggedLabel}</span> : null}
           </td>
           <td className="col-checkin">
             <span className={checkinLabel ? undefined : "muted-dash"}>

@@ -51,6 +51,7 @@ import {
   openForSentence,
   severityRank,
 } from "../lib/attentionRow";
+import { quietSinceText } from "../lib/lastLogged";
 import { createIdempotencyKey } from "../lib/idempotency";
 import {
   isEditableTarget,
@@ -1182,6 +1183,8 @@ export function HomePage() {
                   const issue = issueLine(group, primary);
                   const age = formatOpenFor(oldestOpenMinutes(group));
                   const openFor = openForSentence(oldestOpenMinutes(group));
+                  const quiet = quietSinceText(group.lastLoggedOn, todayLocal);
+                  const issueText = quiet ? `${issue.text} · ${quiet}` : issue.text;
                   return (
                     <div
                       key={group.relationshipId}
@@ -1192,7 +1195,7 @@ export function HomePage() {
                         if (el) rowRefs.current.set(group.relationshipId, el);
                         else rowRefs.current.delete(group.relationshipId);
                       }}
-                      aria-label={`${group.traineeDisplayName}. ${primary.severity === "critical" ? "Critical" : "Attention"}. ${issue.text}${issue.more ? `, plus ${issue.more} more` : ""}, ${openFor}.${panelDocked ? "" : " Review button."}`}
+                      aria-label={`${group.traineeDisplayName}. ${primary.severity === "critical" ? "Critical" : "Attention"}. ${issueText}${issue.more ? `, plus ${issue.more} more` : ""}, ${openFor}.${panelDocked ? "" : " Review button."}`}
                       onClick={(event) => {
                         if (event.button !== 0) return;
                         if (isRowControlTarget(event.target)) return;
@@ -1205,8 +1208,11 @@ export function HomePage() {
                         </span>
                         <div className="home-who-tx">
                           <b>{group.traineeDisplayName}</b>
-                          <div className="home-issue" title={issue.title}>
-                            <span className="home-issue-txt">{issue.text}</span>
+                          <div
+                            className="home-issue"
+                            title={quiet ? `${issue.title} · ${quiet}` : issue.title}
+                          >
+                            <span className="home-issue-txt">{issueText}</span>
                             {issue.more > 0 ? (
                               <span className="home-more">+{issue.more} more</span>
                             ) : null}

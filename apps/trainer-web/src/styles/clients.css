@@ -408,6 +408,14 @@
   font-weight: 500;
 }
 
+.client-logged {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--ink3);
+}
+
 .roster-person .client-name span,
 .roster-person .client-subtitle {
   overflow: hidden;

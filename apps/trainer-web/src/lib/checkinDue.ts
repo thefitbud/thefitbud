@@ -1,7 +1,7 @@
 import { formatCivilDate } from "@fitbud/core";
 
 /** Whole days from `today` to `localDate` (both civil dates); null if unreadable. */
-function daysUntil(localDate: string, today: string): number | null {
+export function daysUntil(localDate: string, today: string): number | null {
   const utc = (value: string) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : NaN;

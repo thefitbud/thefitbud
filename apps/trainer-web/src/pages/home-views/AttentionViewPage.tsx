@@ -25,6 +25,8 @@ import {
   openForSentence,
   severityRank,
 } from "../../lib/attentionRow";
+import { localToday } from "../../lib/checkinDue";
+import { quietSinceText } from "../../lib/lastLogged";
 import { stage1Api } from "../../lib/stage1-api";
 import { useRealtimeHints } from "../../realtime/useRealtimeHints";
 import "./home-views.css";
@@ -408,12 +410,14 @@ export function AttentionViewPage() {
                     const issue = issueLine(group, primary);
                     const since = formatOpenFor(row.ageMinutes);
                     const openFor = openForSentence(row.ageMinutes);
+                    const quiet = quietSinceText(group.lastLoggedOn, localToday());
+                    const issueText = quiet ? `${issue.text} · ${quiet}` : issue.text;
                     return (
                       <li key={group.relationshipId}>
                         <Link
                           className="hv-row"
                           to={`/?client=${encodeURIComponent(group.relationshipId)}`}
-                          aria-label={`${group.traineeDisplayName}. ${SEVERITY_HEADING[row.severity]}. ${issue.text}${issue.more ? `, plus ${issue.more} more` : ""}, ${openFor}. Open client panel.`}
+                          aria-label={`${group.traineeDisplayName}. ${SEVERITY_HEADING[row.severity]}. ${issueText}${issue.more ? `, plus ${issue.more} more` : ""}, ${openFor}. Open client panel.`}
                         >
                           <span className="hv-who">
                             <span
@@ -424,8 +428,11 @@ export function AttentionViewPage() {
                             </span>
                             <b>{group.traineeDisplayName}</b>
                           </span>
-                          <span className="hv-issue" title={issue.title}>
-                            <span className="hv-issue-txt">{issue.text}</span>
+                          <span
+                            className="hv-issue"
+                            title={quiet ? `${issue.title} · ${quiet}` : issue.title}
+                          >
+                            <span className="hv-issue-txt">{issueText}</span>
                             {issue.more > 0 ? (
                               <span className="hv-more">+{issue.more} more</span>
                             ) : null}
