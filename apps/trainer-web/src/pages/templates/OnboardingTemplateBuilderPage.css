@@ -303,7 +303,7 @@
   display: grid;
   place-items: center;
   padding: 1.5rem;
-  background: rgb(26 18 72 / 35%);
+  background: var(--scrim);
 }
 
 .intake-preview-card {

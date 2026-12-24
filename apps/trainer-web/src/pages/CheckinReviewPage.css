@@ -521,15 +521,59 @@ a.checkin-review-step:focus-visible {
     grid-template-columns: 1fr;
   }
 
+  /* Back and pager share the first line; the title gets its own. */
+  .checkin-review-back {
+    border-right: 0;
+  }
+
+  .checkin-review-title {
+    order: 3;
+    flex: 1 0 100%;
+  }
+
+  .checkin-week-table th,
+  .checkin-week-table td {
+    padding-inline: 8px;
+  }
+
+  .checkin-week-table td:not(:first-child) {
+    white-space: nowrap;
+  }
+
   .checkin-review-card {
     position: static;
   }
 
-  .checkin-review-pager {
-    margin-left: 0;
-  }
-
   .checkin-review-actions {
     flex-direction: column;
+  }
+}
+
+/* iPad portrait: the icon rail is replaced by the menu button, so the fixed
+   bar starts at the edge, and the narrower answers column keeps its table. */
+@media (max-width: 900px) and (min-width: 768px) {
+  .checkin-review-grid {
+    grid-template-columns: minmax(0, 1fr) 344px;
+  }
+
+  .checkin-review-footer {
+    left: 0;
+  }
+
+  .checkin-review-card .ui-seg button {
+    flex: 1 1 0;
+    white-space: normal;
+    line-height: 16px;
+  }
+
+  .checkin-week-table th,
+  .checkin-week-table td {
+    padding-inline: 6px;
+    white-space: nowrap;
+  }
+
+  .checkin-week-table th:first-child,
+  .checkin-week-table td:first-child {
+    white-space: normal;
   }
 }

@@ -185,10 +185,31 @@
     display: block;
   }
 
+  /* The page name keeps the room; search is an icon that opens the palette. */
+  .app-shell .shell-crumb {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .app-shell .shell-crumb b {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-shell .shell-crumb-link,
+  .app-shell .shell-crumb-link + svg {
+    display: none;
+  }
+
   .app-shell .shell-search {
-    flex: 1 1 auto !important;
-    min-width: 8rem !important;
-    width: auto !important;
+    flex: none !important;
+    justify-content: center;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    margin-left: 0 !important;
+    padding: 0;
   }
 }
 

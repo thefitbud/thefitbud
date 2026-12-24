@@ -8,7 +8,6 @@ import {
 } from "react-router-dom";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
-import { formatRelative } from "@fitbud/core";
 import { ErrorState, errorKindFromFailure } from "../../components/StatePanels";
 import type { ErrorKind } from "../../components/StatePanels";
 import { StatusChip } from "../../components/StatusChip";
@@ -18,6 +17,14 @@ import {
   type AttentionGroup,
   type AttentionItem,
 } from "../../lib/attentionIssueLine";
+import {
+  formatOpenFor,
+  isOpenAttention,
+  leadItem,
+  oldestOpenMinutes,
+  openForSentence,
+  severityRank,
+} from "../../lib/attentionRow";
 import { stage1Api } from "../../lib/stage1-api";
 import { useRealtimeHints } from "../../realtime/useRealtimeHints";
 import "./home-views.css";
@@ -44,36 +51,16 @@ const SEVERITY_HEADING: Record<Severity, string> = {
   attention: "Attention",
 };
 
-function isOpen(item: AttentionItem): boolean {
-  return item.status === "detected" || item.status === "active";
-}
-
-function severityRank(severity: Severity): number {
-  return severity === "critical" ? 0 : 1;
-}
-
-/** The row's lead item: most severe open item, then the oldest. Same as Home. */
 function toRow(group: AttentionGroup): Row | null {
-  const open = group.items.filter(isOpen);
-  if (open.length === 0) return null;
-  const primary = [...open].sort((a, b) => {
-    const sev = severityRank(a.severity) - severityRank(b.severity);
-    if (sev !== 0) return sev;
-    return b.ageMinutes - a.ageMinutes;
-  })[0]!;
+  if (!group.items.some(isOpenAttention)) return null;
+  const primary = leadItem(group);
+  if (!primary) return null;
   return {
     group,
     primary,
     severity: primary.severity,
-    ageMinutes: Math.max(...open.map((i) => i.ageMinutes)),
+    ageMinutes: oldestOpenMinutes(group),
   };
-}
-
-/** "since 12 min", "since 3 h", "since 2 d". */
-export function formatSince(ageMinutes: number): string {
-  if (ageMinutes < 60) return `since ${Math.max(0, ageMinutes)} min`;
-  if (ageMinutes < 24 * 60) return `since ${Math.round(ageMinutes / 60)} h`;
-  return `since ${Math.round(ageMinutes / (24 * 60))} d`;
 }
 
 function initials(name: string): string {
@@ -419,16 +406,14 @@ export function AttentionViewPage() {
                   {section.rows.map((row) => {
                     const { group, primary } = row;
                     const issue = issueLine(group, primary);
-                    const since = formatSince(row.ageMinutes);
-                    const opened = formatRelative(
-                      new Date(Date.now() - row.ageMinutes * 60_000).toISOString(),
-                    );
+                    const since = formatOpenFor(row.ageMinutes);
+                    const openFor = openForSentence(row.ageMinutes);
                     return (
                       <li key={group.relationshipId}>
                         <Link
                           className="hv-row"
                           to={`/?client=${encodeURIComponent(group.relationshipId)}`}
-                          aria-label={`${group.traineeDisplayName}. ${SEVERITY_HEADING[row.severity]}. ${issue.text}${issue.more ? `, plus ${issue.more} more` : ""}, ${since}. Open client panel.`}
+                          aria-label={`${group.traineeDisplayName}. ${SEVERITY_HEADING[row.severity]}. ${issue.text}${issue.more ? `, plus ${issue.more} more` : ""}, ${openFor}. Open client panel.`}
                         >
                           <span className="hv-who">
                             <span
@@ -448,7 +433,7 @@ export function AttentionViewPage() {
                           <span className="hv-sev">
                             <StatusChip kind="severity" value={row.severity} />
                           </span>
-                          <span className="hv-age" title={`Open since ${opened}`}>
+                          <span className="hv-age" title={`Oldest item ${openFor}`}>
                             {since}
                           </span>
                           <ChevronRight

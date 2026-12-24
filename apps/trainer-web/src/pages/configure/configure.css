@@ -402,7 +402,7 @@
   align-items: center;
   justify-content: center;
   padding: 1.5rem;
-  background: rgb(26 18 72 / 34%);
+  background: var(--scrim);
 }
 
 .cs-dialog {

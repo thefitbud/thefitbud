@@ -13,7 +13,7 @@ export function SpecimensPage() {
     <div className="specimens-page" data-testid="screen-B0-specimens">
       <section id="type" className="specimen-block">
         <h1 className="specimen-display">FitBud display 28</h1>
-        <p className="specimen-semi">Satoshi 600 · actions</p>
+        <p className="specimen-semi">DM Sans 600 · actions</p>
         <p className="specimen-body">Body 16 — Progress, guided.</p>
       </section>
 

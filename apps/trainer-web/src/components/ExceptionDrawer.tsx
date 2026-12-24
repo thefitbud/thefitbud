@@ -685,7 +685,11 @@ export function ExceptionDrawer({
         if (cancelled) return;
         const next = buildPanelList(res.items);
         setList(next);
-        setCurrentId((prev) => prev ?? next.items[0]?.id ?? null);
+        // Start on the item the row named: the first one not noted yet.
+        const first =
+          next.items.find((row) => row.status !== "acknowledged") ??
+          next.items[0];
+        setCurrentId((prev) => prev ?? first?.id ?? null);
         if (next.items.length === 0) setLoading(false);
       } catch (err) {
         if (cancelled) return;

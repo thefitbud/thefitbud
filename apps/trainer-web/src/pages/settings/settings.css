@@ -302,17 +302,48 @@ select.settings-native-select {
     grid-template-columns: 1fr;
   }
 
-  .settings-subnav {
-    position: static;
+  /* A strip above the page, so the settings themselves are on screen. */
+  .settings-wrap > * {
+    min-width: 0;
   }
 
-  .srow,
-  .srow-inline {
+  .settings-subnav {
+    position: static;
+    flex-direction: row;
+    gap: 4px;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .settings-subnav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .settings-subnav a {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .srow {
     grid-template-columns: 1fr;
   }
 
-  .srow-inline .srow-value,
+  /* A switch stays beside its label. */
+  .srow-inline {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
   .settings-photo {
     justify-content: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .settings-card-h {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
 }

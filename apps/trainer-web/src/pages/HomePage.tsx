@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
+  UserPlus,
   Wallet,
   ArrowUpRight,
   CircleCheck,
@@ -42,8 +43,14 @@ import { apiClient } from "../lib/api";
 import {
   issueLine,
   type AttentionGroup,
-  type AttentionItem,
 } from "../lib/attentionIssueLine";
+import {
+  formatOpenFor,
+  leadItem,
+  oldestOpenMinutes,
+  openForSentence,
+  severityRank,
+} from "../lib/attentionRow";
 import { createIdempotencyKey } from "../lib/idempotency";
 import {
   isEditableTarget,
@@ -80,44 +87,6 @@ function isRowControlTarget(target: EventTarget | null): boolean {
 function stopRowControl(event: ReactKeyboardEvent): void {
   if (event.key !== "Enter" && event.key !== " ") return;
   event.stopPropagation();
-}
-
-function severityRank(severity: "critical" | "attention"): number {
-  return severity === "critical" ? 0 : 1;
-}
-
-function pickPrimaryItem(group: AttentionGroup): AttentionItem | undefined {
-  const open = group.items.filter(
-    (i) => i.status === "detected" || i.status === "active",
-  );
-  const pool = open.length > 0 ? open : group.items;
-  return [...pool].sort((a, b) => {
-    const sev = severityRank(a.severity) - severityRank(b.severity);
-    if (sev !== 0) return sev;
-    return b.ageMinutes - a.ageMinutes;
-  })[0];
-}
-
-function oldestOpenAge(group: AttentionGroup): number {
-  const open = group.items.filter(
-    (i) => i.status === "detected" || i.status === "active",
-  );
-  if (open.length === 0) return group.items[0]?.ageMinutes ?? 0;
-  return Math.max(...open.map((i) => i.ageMinutes));
-}
-
-/** Short ages for Home rows: "since 1 d", "20 h", "12 min". */
-function formatAttentionAge(ageMinutes: number): string {
-  if (ageMinutes < 60) {
-    const mins = Math.max(0, ageMinutes);
-    return mins === 1 ? "since 1 min" : `since ${mins} min`;
-  }
-  if (ageMinutes < 24 * 60) {
-    const hours = Math.round(ageMinutes / 60);
-    return hours === 1 ? "1 h" : `${hours} h`;
-  }
-  const days = Math.round(ageMinutes / (24 * 60));
-  return days === 1 ? "since 1 d" : `since ${days} d`;
 }
 
 function initials(name: string): string {
@@ -389,7 +358,7 @@ export function HomePage() {
     return groups
       .map((g) => ({
         group: g,
-        primary: pickPrimaryItem(g),
+        primary: leadItem(g),
         openItems: g.items.filter(
           (i) => i.status === "detected" || i.status === "active",
         ),
@@ -399,7 +368,7 @@ export function HomePage() {
         const sev =
           severityRank(a.primary!.severity) - severityRank(b.primary!.severity);
         if (sev !== 0) return sev;
-        const age = oldestOpenAge(b.group) - oldestOpenAge(a.group);
+        const age = oldestOpenMinutes(b.group) - oldestOpenMinutes(a.group);
         if (age !== 0) return age;
         return a.group.traineeDisplayName.localeCompare(
           b.group.traineeDisplayName,
@@ -868,6 +837,13 @@ export function HomePage() {
     if (!allClear || directoryAt == null) return;
     if (Date.now() - directoryAt > NEXT_DUE_STALE_MS) loadDirectory();
   }, [allClear, directoryAt, loadDirectory]);
+  // A new trainer has nobody to be "all clear" about: show the first step.
+  const noClientsYet =
+    allClear &&
+    directory !== null &&
+    directory.complete &&
+    directory.items.length === 0 &&
+    gettingStarted.length === 0;
   const nextDue = directory
     ? nextCheckinDue(directory.items, todayLocal, directory.complete)
     : null;
@@ -883,6 +859,8 @@ export function HomePage() {
     ? null
     : loading || (listsLoading && attentionCount === 0)
       ? "Loading your day…"
+      : noClientsYet
+        ? "Your clients will show up here."
       : allClear
         ? "Nobody needs you right now."
         : attentionCount === 0
@@ -1089,7 +1067,30 @@ export function HomePage() {
         </div>
       ) : null}
 
-      {allClear ? (
+      {noClientsYet ? (
+        <section className="home-card home-first" aria-labelledby="first">
+          <span className="home-first-icon" aria-hidden>
+            <UserPlus size={26} strokeWidth={1.75} />
+          </span>
+          <div className="home-first-tx">
+            <h2 id="first">Add your first client</h2>
+            <p>
+              Send them a link on WhatsApp or email. They join, fill the intake,
+              and you take it from there.
+            </p>
+            <div className="home-first-acts">
+              <Link className="button-primary" to="/clients/add">
+                Add client
+              </Link>
+              <Link className="button-secondary" to="/templates">
+                Look at the templates
+              </Link>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {allClear && !noClientsYet ? (
         <div className="home-col home-clear-col">
           <section className="home-card" aria-labelledby="na">
             <div className="home-card-h">
@@ -1179,12 +1180,8 @@ export function HomePage() {
                   const { group, primary } = row;
                   if (!primary) return null;
                   const issue = issueLine(group, primary);
-                  const age = formatAttentionAge(oldestOpenAge(group));
-                  const absTitle = `Open since ${formatRelative(
-                    new Date(
-                      Date.now() - oldestOpenAge(group) * 60_000,
-                    ).toISOString(),
-                  )}`;
+                  const age = formatOpenFor(oldestOpenMinutes(group));
+                  const openFor = openForSentence(oldestOpenMinutes(group));
                   return (
                     <div
                       key={group.relationshipId}
@@ -1195,7 +1192,7 @@ export function HomePage() {
                         if (el) rowRefs.current.set(group.relationshipId, el);
                         else rowRefs.current.delete(group.relationshipId);
                       }}
-                      aria-label={`${group.traineeDisplayName}. ${primary.severity === "critical" ? "Critical" : "Attention"}. ${issue.text}${issue.more ? `, plus ${issue.more} more` : ""}, ${age}.${panelDocked ? "" : " Review button."}`}
+                      aria-label={`${group.traineeDisplayName}. ${primary.severity === "critical" ? "Critical" : "Attention"}. ${issue.text}${issue.more ? `, plus ${issue.more} more` : ""}, ${openFor}.${panelDocked ? "" : " Review button."}`}
                       onClick={(event) => {
                         if (event.button !== 0) return;
                         if (isRowControlTarget(event.target)) return;
@@ -1219,7 +1216,7 @@ export function HomePage() {
                       <div role="gridcell">
                         <StatusChip kind="severity" value={primary.severity} />
                       </div>
-                      <div className="home-age" role="gridcell" title={absTitle}>
+                      <div className="home-age" role="gridcell" title={`Oldest item ${openFor}`}>
                         {age}
                       </div>
                       <div className="home-review-cell" role="gridcell">

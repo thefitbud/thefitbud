@@ -73,7 +73,7 @@ import { ApiClientError } from "@fitbud/api-client";
 import { ConfigureCoachingPage } from "./ConfigureCoachingPage";
 
 type ConfigStatus = "draft" | "active";
-type Onboarding = "ended" | "active" | "coaching_ready";
+type Onboarding = "ended" | "active" | "coaching_ready" | "onboarding_pending";
 
 function configuration(status: ConfigStatus, goalShort: string | null = "Postpartum strength return") {
   return {
@@ -461,6 +461,31 @@ describe("ConfigureCoachingPage first activation (Z8-6, frame 148, DS3)", () => 
     expect(screen.getByTestId("configure-status-pill").textContent).toBe("Draft");
     expect(screen.getByTestId("configure-footer-hint").textContent).toBe(
       "Every section is done. Activate to start coaching.",
+    );
+  });
+
+  it("says a missing coaching mode is optional instead of calling every section done", async () => {
+    api.getClientSettings.mockResolvedValue(clientSettings(null));
+    renderPage("active", "draft");
+    await screen.findByRole("heading", { name: "Coaching setup" });
+    await waitFor(() =>
+      expect(screen.getByTestId("configure-footer-hint").textContent).toBe(
+        "Ready to activate. Coaching mode is optional and can be added later.",
+      ),
+    );
+    expect(
+      (screen.getByRole("button", { name: "Activate" }) as HTMLButtonElement).disabled,
+    ).toBe(false);
+  });
+
+  it("before intake is reviewed, points to the intake and keeps setup locked", async () => {
+    renderPage("onboarding_pending", "draft", null as never);
+    await screen.findByRole("heading", { name: "Coaching setup" });
+    expect(
+      screen.getByText(/Review Kavya's intake first\. Then you can set up coaching\./),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open intake" }).getAttribute("href")).toBe(
+      `/clients/${REL_ID}/settings#onboarding`,
     );
   });
 

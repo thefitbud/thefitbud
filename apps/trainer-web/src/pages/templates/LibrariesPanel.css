@@ -122,7 +122,7 @@
   z-index: 40;
   display: flex;
   justify-content: flex-end;
-  background: rgb(26 18 72 / 28%);
+  background: var(--scrim);
 }
 
 .libraries-drawer {

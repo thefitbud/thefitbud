@@ -28,6 +28,7 @@ import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
 import { TimezoneBadge } from "../components/workspace/TimezoneBadge";
 import { ErrorState, LoadingBlock } from "../components/StatePanels";
 import type { WorkspaceOutletContext } from "./workspaceContext";
+import { checkinDueText } from "../lib/checkinDue";
 import "./client-checkins.css";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -585,7 +586,10 @@ export function ClientCheckinsPage() {
             <dt>Next check-in</dt>
             <dd>
               {nextCheckin
-                ? formatCivilDate(nextCheckin.localDate, { now })
+                ? checkinDueText(
+                    nextCheckin.localDate,
+                    localDateIn(new Date(nowMs).toISOString(), clientTz),
+                  )
                 : "None scheduled"}
             </dd>
           </div>

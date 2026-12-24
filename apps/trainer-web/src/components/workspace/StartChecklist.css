@@ -1,0 +1,90 @@
+.start-list ol {
+  margin: 0;
+  padding: 0 20px 12px;
+  list-style: none;
+}
+
+.start-list li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  min-height: 60px;
+  padding: 10px 0;
+}
+
+.start-list li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: calc(50% + 18px);
+  height: calc(100% - 36px);
+  width: 2px;
+  background: var(--line);
+}
+
+.start-list li.is-done:not(:last-child)::after {
+  background: var(--brand);
+}
+
+.start-list-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  font: var(--t-cap);
+  color: var(--ink3);
+  background: var(--card);
+}
+
+.start-list .is-done .start-list-mark {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.start-list .is-now .start-list-mark {
+  border-color: var(--brand);
+  color: var(--brand);
+  box-shadow: 0 0 0 4px var(--brand-tint);
+}
+
+.start-list-title,
+.start-list-detail {
+  margin: 0;
+}
+
+.start-list-title {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.start-list .is-done .start-list-title,
+.start-list .is-later .start-list-title {
+  font-weight: 500;
+  color: var(--ink2);
+}
+
+.start-list-detail,
+.start-list-count {
+  font: var(--t-meta);
+  color: var(--ink3);
+}
+
+.start-list a {
+  min-height: 44px;
+}
+
+@media (max-width: 560px) {
+  .start-list li {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .start-list li a {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

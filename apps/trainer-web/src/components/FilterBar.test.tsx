@@ -43,7 +43,6 @@ function renderBar(showClear = false) {
       onSearchChange={fns.onSearchChange}
       showClear={showClear}
       onClear={fns.onClear}
-      trailing={<div role="tablist" aria-label="Client list segment" />}
       status={{
         label: "Status",
         options: status,
@@ -80,7 +79,7 @@ function renderBar(showClear = false) {
 afterEach(() => cleanup());
 
 describe("FilterBar", () => {
-  it("renders search, the four dropdowns in order, then the trailing switch in one row", () => {
+  it("renders search, the four dropdowns in order in one row", () => {
     renderBar();
     const row = screen.getByTestId("filter-bar").querySelector(".filter-bar-row")!;
     expect(screen.getByRole("searchbox")).toBeTruthy();
@@ -97,10 +96,6 @@ describe("FilterBar", () => {
     // No inline pills and no More button (D-W8-13).
     expect(row.querySelector(".filter-pill")).toBeNull();
     expect(screen.queryByRole("button", { name: /^More/ })).toBeNull();
-    expect(row.lastElementChild?.className).toBe("filter-bar-trailing");
-    expect(
-      row.lastElementChild?.querySelector("[role='tablist']"),
-    ).toBeTruthy();
   });
 
   it("routes each dropdown pick to its own handler", () => {
@@ -137,12 +132,11 @@ describe("FilterBar", () => {
 });
 
 describe("Clients toolbar and table styles", () => {
-  it("keeps the toolbar one wrapping row with the switch pushed right", () => {
+  it("keeps the toolbar one wrapping row", () => {
     const row = ruleBody(css, ".filter-bar-row {");
     expect(row).toMatch(/display:\s*flex/);
     expect(row).toMatch(/flex-wrap:\s*wrap/);
     expect(row).not.toMatch(/overflow-x:\s*(auto|hidden|scroll)/);
-    expect(ruleBody(css, ".filter-bar-trailing {")).toMatch(/margin-left:\s*auto/);
     expect(ruleBody(css, ".filter-bar-row > .filter-search {")).toMatch(
       /flex:\s*1 1 180px;[^}]*max-width:\s*280px/,
     );

@@ -559,3 +559,30 @@
   color: var(--ink2, inherit);
   overflow-wrap: anywhere;
 }
+
+/* Phones: the text keeps the full width and the buttons move under it. */
+@media (max-width: 767px) {
+  .activity-page .activity-feed-row {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+
+  .activity-page .activity-feed-row > .activity-tile {
+    grid-area: 1 / 1;
+  }
+
+  .activity-page .activity-feed-row > .activity-tile + * {
+    grid-area: 1 / 2;
+  }
+
+  .activity-page .activity-feed-row > .activity-feed-time {
+    grid-area: 1 / 3;
+    align-self: start;
+  }
+
+  .activity-page .activity-feed-row > .activity-feed-actions,
+  .activity-page .activity-feed-row > .activity-feed-trail,
+  .activity-page .activity-feed-row > .activity-feed-trail:last-child {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}

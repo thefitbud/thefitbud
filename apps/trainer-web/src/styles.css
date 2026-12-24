@@ -1817,6 +1817,14 @@ body.is-offline .button-destructive {
   height: 100%;
 }
 
+.field .input-shell input,
+.field .input-shell select {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
 .input-icon-btn {
   display: inline-flex;
   align-items: center;

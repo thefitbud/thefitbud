@@ -4,6 +4,7 @@ import { formatCivilDate, formatPersonName } from "@fitbud/core";
 import { Button } from "./Button";
 import { StatusChip } from "./StatusChip";
 import { clientTaskAction, directoryWorkspaceHref } from "../lib/clients";
+import { checkinDueText, localToday } from "../lib/checkinDue";
 import { clientToneClass } from "../lib/avatar";
 
 function initials(name: string): string {
@@ -21,24 +22,6 @@ function initials(name: string): string {
 }
 
 /** Relative-ish next check-in from a civil date (en-IN). */
-function nextCheckinLabel(localDate: string): string {
-  const parts = localDate.split("-").map(Number);
-  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
-    return formatCivilDate(localDate);
-  }
-  const [y, m, d] = parts as [number, number, number];
-  const target = Date.UTC(y, m - 1, d);
-  const now = new Date();
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((target - today) / 86_400_000);
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  if (days === -1) return "Yesterday";
-  if (days > 1 && days < 14) return `in ${days} d`;
-  if (days < -1 && days > -14) return `${Math.abs(days)} d ago`;
-  return formatCivilDate(localDate);
-}
-
 type Props = {
   item: ClientDirectoryItem;
   selected?: boolean;
@@ -95,7 +78,7 @@ export function ClientRow({
     </span>
   ) : null;
   const checkinLabel = item.nextCheckin
-    ? nextCheckinLabel(item.nextCheckin.localDate)
+    ? checkinDueText(item.nextCheckin.localDate, localToday())
     : null;
 
   // One next-step action per row at one fixed width (D-TWF1-4). A task that waits
@@ -160,7 +143,7 @@ export function ClientRow({
           <p className="client-card-meta">Last plan: {planTitle ?? "—"}</p>
         ) : (
           <p className="client-card-meta">
-            Next check-in: {checkinLabel ?? "—"}
+            Check-in: {checkinLabel ?? "—"}
           </p>
         )}
         <div className="client-card-action">{primaryAction}</div>

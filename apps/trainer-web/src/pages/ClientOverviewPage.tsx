@@ -62,6 +62,14 @@ import { createIdempotencyKey } from "../lib/idempotency";
 import { stage1Api } from "../lib/stage1-api";
 import { isWorkspaceReadOnly } from "../hooks/useWorkspaceReadOnly";
 import type { WorkspaceOutletContext } from "./workspaceContext";
+import {
+  StartChecklist,
+  isGettingStarted,
+} from "../components/workspace/StartChecklist";
+import {
+  checkinDueText,
+  isCheckinPastDue,
+} from "../lib/checkinDue";
 import "./ClientOverviewPage.css";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -424,6 +432,9 @@ export function ClientOverviewPage() {
 
   const { header, overview, plan } = workspace;
   const version = plan.version;
+  const planStartsLater =
+    version?.effectiveFrom != null &&
+    Date.parse(version.effectiveFrom) > Date.now();
   const ended = isWorkspaceReadOnly(workspace);
   const coachingReady =
     ended ||
@@ -434,18 +445,7 @@ export function ClientOverviewPage() {
   if (!coachingReady) {
     return (
       <div className="overview-guided" data-testid="screen-TW-09">
-        <h2>Next step</h2>
-        <p>
-          {header.onboardingStatus === "onboarding_submitted"
-            ? "Review intake answers, then configure coaching."
-            : "Waiting for the client to finish onboarding."}
-        </p>
-        <Link
-          className="ui-btn ui-btn-secondary"
-          to={`/clients/${relationshipId}/onboarding`}
-        >
-          Open onboarding
-        </Link>
+        <StartChecklist workspace={workspace} relationshipId={relationshipId} />
       </div>
     );
   }
@@ -538,11 +538,33 @@ export function ClientOverviewPage() {
   };
 
   const configured = workspace.configuration.configuration;
-  const sessionsPerWeek =
-    configured?.workout.sessionsPerWeek ?? plan.version?.content.workoutDays.length;
-  const mealsPerDay =
-    configured?.nutrition.mealsPerDay ??
-    plan.version?.content.mealPrescriptions.length;
+  // The Plan card describes the plan itself: the days it schedules, not the
+  // target typed in coaching setup, which can differ (D-WEB-13).
+  const planDays = plan.version?.content.workoutDays ?? [];
+  const scheduledDays = planDays.filter((day) => day.weekday != null).length;
+  const sessionsPerWeek = plan.version
+    ? scheduledDays || planDays.length
+    : configured?.workout.sessionsPerWeek;
+  const mealsPerDay = plan.version
+    ? plan.version.content.mealPrescriptions.length
+    : configured?.nutrition.mealsPerDay;
+  const gettingStarted = isGettingStarted(workspace);
+  // Before coaching is active there is no week to show, only the steps left.
+  const showWeek = header.onboardingStatus === "active" || plan.version != null;
+  // Both week totals stop at today (the API's workout total already does), so
+  // meals still to come are not read as meals not logged (D-WEB-13).
+  const mealsSoFar = (() => {
+    const total = week?.meals ?? { logged: 0, assigned: 0 };
+    if (!week || !isCurrentWeek) return total;
+    const soFar = { logged: 0, assigned: 0 };
+    for (const day of week.days) {
+      if (day.mealsLogged == null || day.mealsAssigned == null) return total;
+      if (day.date > todayDate) continue;
+      soFar.logged += day.mealsLogged;
+      soFar.assigned += day.mealsAssigned;
+    }
+    return soFar;
+  })();
   const planWorkoutsLabel =
     sessionsPerWeek != null && sessionsPerWeek > 0
       ? `${sessionsPerWeek} a week`
@@ -559,6 +581,12 @@ export function ClientOverviewPage() {
   return (
     <div className="overview-grid" data-testid="screen-TW-09">
       <div className="overview-main">
+        {gettingStarted ? (
+          <StartChecklist
+            workspace={workspace}
+            relationshipId={relationshipId}
+          />
+        ) : null}
         {topItem ? (
           <section className="ov-card ov-attention" data-testid="ov-attention">
             <div className="ov-card-h">
@@ -601,6 +629,7 @@ export function ClientOverviewPage() {
           </section>
         ) : null}
 
+        {showWeek ? (
         <section className="ov-card">
           <div className="ov-card-h">
             <div className="ov-week-head">
@@ -724,12 +753,14 @@ export function ClientOverviewPage() {
                     {week.workouts.completed}{" "}
                     <small>of {week.workouts.assigned}</small>
                   </div>
-                  <div className="ov-stat-l">Workouts done</div>
+                  <div className="ov-stat-l">
+                    {isCurrentWeek ? "Workouts done so far" : "Workouts done"}
+                  </div>
                 </div>
                 <div className="ov-stat">
                   <div className="ov-stat-v">
-                    {week.meals.logged}{" "}
-                    <small>of {week.meals.assigned}</small>
+                    {mealsSoFar.logged}{" "}
+                    <small>of {mealsSoFar.assigned}</small>
                   </div>
                   <div className="ov-stat-l">
                     {isCurrentWeek ? "Meals logged so far" : "Meals logged"}
@@ -752,7 +783,12 @@ export function ClientOverviewPage() {
                     {overview.pendingReviewCheckin
                       ? "Check-in submitted"
                       : overview.nextCheckin
-                        ? "Next check-in"
+                        ? isCheckinPastDue(
+                            overview.nextCheckin.localDate,
+                            todayDate,
+                          )
+                          ? "Check-in still due"
+                          : "Next check-in"
                         : "No check-in"}
                   </div>
                 </div>
@@ -773,8 +809,9 @@ export function ClientOverviewPage() {
             <p className="muted">Loading week…</p>
           )}
         </section>
+        ) : null}
 
-        {week ? (
+        {showWeek && week ? (
           <section className="ov-card ov-food" data-testid="ov-food">
             <div className="ov-card-h">
               <h2 className="t-h3">
@@ -964,7 +1001,12 @@ export function ClientOverviewPage() {
               return (
                 <>
                   <div className="ov-side-h">
-                    <h3>{overview.pendingReviewCheckin ? "Check-in" : "Next check-in"}</h3>
+                    <h3>
+                      {overview.pendingReviewCheckin ||
+                      isCheckinPastDue(checkin.localDate, todayDate)
+                        ? "Check-in"
+                        : "Next check-in"}
+                    </h3>
                     <Link
                       className="text-link"
                       to={`/clients/${relationshipId}/check-ins/${checkin.id}`}
@@ -976,7 +1018,9 @@ export function ClientOverviewPage() {
                     {labelFor("checkin_status", checkin.status)} check-in
                   </div>
                   <div className="ov-sub">
-                    {formatCivilDate(checkin.localDate)}
+                    {overview.pendingReviewCheckin
+                      ? formatCivilDate(checkin.localDate)
+                      : checkinDueText(checkin.localDate, todayDate)}
                     {checkin.status === "submitted"
                       ? " · waiting for your review"
                       : ""}
@@ -1000,7 +1044,7 @@ export function ClientOverviewPage() {
             </div>
             <div className="ov-big">{plan.plan.title}</div>
             <div className="ov-sub">
-              Effective since{" "}
+              {planStartsLater ? "Starts" : "Since"}{" "}
               {version.effectiveFrom
                 ? formatCivilDate(
                     formatLocalDate(
@@ -1280,12 +1324,12 @@ const endedRowStyle = {
 const endedLabelStyle = {
   margin: 0,
   fontSize: "0.875rem",
-  color: "var(--ink-500, #5b616b)",
+  color: "var(--ink-500)",
 } as const;
 const endedValueStyle = {
   margin: 0,
   fontSize: "0.875rem",
-  color: "var(--deep-navy, #1a1248)",
+  color: "var(--deep-navy)",
   fontVariantNumeric: "tabular-nums",
 } as const;
 

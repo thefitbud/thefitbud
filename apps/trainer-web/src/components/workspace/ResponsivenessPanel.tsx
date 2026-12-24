@@ -90,8 +90,8 @@ export function preferredWorkoutText(
 /* Frame 181 layout. No stylesheet is owned by this task, so the drawer's few
    rules live here next to the markup they style. */
 const SUMMARY_BOX: CSSProperties = {
-  border: "1px solid #dcd5ff",
-  background: "#f7f5ff",
+  border: "1px solid var(--border)",
+  background: "var(--brand-tint)",
   borderRadius: 12,
   padding: "12px 16px",
 };
@@ -102,20 +102,20 @@ const CAPTION: CSSProperties = {
   fontWeight: 600,
   letterSpacing: "0.04em",
   textTransform: "uppercase",
-  color: "var(--ink-500, #5b616b)",
+  color: "var(--ink-500)",
 };
 const SUMMARY_TITLE: CSSProperties = {
   margin: "2px 0 0",
   fontSize: "0.9375rem",
   lineHeight: "1.375rem",
   fontWeight: 600,
-  color: "var(--deep-navy, #1a1248)",
+  color: "var(--deep-navy)",
 };
 const SUMMARY_LINE: CSSProperties = {
   margin: 0,
   fontSize: "0.8125rem",
   lineHeight: "1.125rem",
-  color: "var(--ink-500, #5b616b)",
+  color: "var(--ink-500)",
 };
 const KV_LIST: CSSProperties = { margin: "4px 0 0", padding: 0 };
 const KV_ROW: CSSProperties = {
@@ -126,11 +126,11 @@ const KV_ROW: CSSProperties = {
   fontSize: "0.8125rem",
   lineHeight: "1.25rem",
 };
-const KV_KEY: CSSProperties = { margin: 0, color: "var(--ink-700, #25262b)" };
+const KV_KEY: CSSProperties = { margin: 0, color: "var(--ink-700)" };
 const KV_VALUE: CSSProperties = {
   margin: 0,
   fontWeight: 600,
-  color: "var(--deep-navy, #1a1248)",
+  color: "var(--deep-navy)",
   fontVariantNumeric: "tabular-nums",
 };
 const SR_ONLY: CSSProperties = {
@@ -145,7 +145,7 @@ const FOOTER_TEXT: CSSProperties = {
   margin: 0,
   fontSize: "0.75rem",
   lineHeight: "1rem",
-  color: "var(--ink-500, #5b616b)",
+  color: "var(--ink-500)",
 };
 
 function KvRow({ label, value }: { label: string; value: string }) {

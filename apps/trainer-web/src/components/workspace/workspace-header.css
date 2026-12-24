@@ -245,3 +245,29 @@
     gap: 0;
   }
 }
+
+/* Phones: the seven tabs scroll sideways instead of squeezing into each other. */
+@media (max-width: 767px) {
+  .wsh-v3 .wsh-tabs {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-inline: -16px;
+    padding-inline: 8px;
+  }
+
+  .wsh-v3 .wsh-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wsh-v3 .wsh-tab {
+    flex: none;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+
+  .wsh-v3 .wsh-tab.is-active::after {
+    left: 12px;
+    right: 12px;
+  }
+}

@@ -1398,7 +1398,7 @@
 }
 
 .text-link,
-.overview-grid a:not([class*="button"]),
+.overview-grid a:not([class*="button"], .ui-btn),
 .overview-grid .text-link {
   color: var(--brand);
   font: inherit;
@@ -1413,7 +1413,7 @@
 
 .text-link:hover,
 .text-link:focus-visible,
-.overview-grid a:not([class*="button"]):hover {
+.overview-grid a:not([class*="button"], .ui-btn):hover {
   color: var(--ink);
   text-decoration: none;
 }
@@ -1673,10 +1673,7 @@
 }
 
 .overview-guided {
-  background: var(--white);
-  border: 1px solid var(--border-default, var(--line));
-  border-radius: 16px;
-  padding: 1.5rem;
+  max-width: 760px;
 }
 
 @media (max-width: 1023px) {
@@ -1892,7 +1889,7 @@
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgb(26 18 72 / 35%);
+  background: var(--scrim);
 }
 
 .activity-drawer {

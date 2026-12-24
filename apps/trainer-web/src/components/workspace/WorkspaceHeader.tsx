@@ -1,5 +1,5 @@
 import { userFacingMessage } from "@fitbud/api-client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Ban,
   ChevronRight,
@@ -37,6 +37,7 @@ import {
   isClientWorkspaceTabActive,
 } from "./workspaceTabs";
 import "./workspace-header.css";
+import { isCheckinPastDue, localToday } from "../../lib/checkinDue";
 import { clientToneClass } from "../../lib/avatar";
 
 const WEEK_MS = 7 * 86_400_000;
@@ -92,6 +93,17 @@ export function WorkspaceHeader({
   const { me } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const tabsRef = useRef<HTMLElement>(null);
+  // On phones the tabs scroll sideways: keep the open one in view.
+  useEffect(() => {
+    const strip = tabsRef.current;
+    const active = strip?.querySelector<HTMLElement>("[aria-current='page']");
+    if (!strip || !active) return;
+    const from = strip.getBoundingClientRect();
+    const tab = active.getBoundingClientRect();
+    strip.scrollLeft +=
+      tab.left - from.left - (from.width - tab.width) / 2;
+  }, [pathname, submittedCheckinCount]);
   const header = workspace.header;
   const ended = header.onboardingStatus === "ended";
   const pendingReactivation = header.pendingReactivation ?? null;
@@ -220,7 +232,11 @@ export function WorkspaceHeader({
       ),
     });
   }
-  const weekNumber = ended ? null : relationshipWeek(header.startedAt);
+  // "Week 4" only means something once coaching runs.
+  const weekNumber =
+    header.onboardingStatus === "active"
+      ? relationshipWeek(header.startedAt)
+      : null;
   if (weekNumber != null) {
     metaNodes.push({ key: "week", node: <span>Week {weekNumber}</span> });
   }
@@ -235,7 +251,9 @@ export function WorkspaceHeader({
       key: "checkin",
       node: (
         <span>
-          Next check-in {formatCivilDate(nextScheduled.localDate)}
+          {isCheckinPastDue(nextScheduled.localDate, localToday())
+            ? `Check-in due since ${formatCivilDate(nextScheduled.localDate)}`
+            : `Next check-in ${formatCivilDate(nextScheduled.localDate)}`}
         </span>
       ),
     });
@@ -489,7 +507,7 @@ export function WorkspaceHeader({
             ) : null}
           </div>
         </div>
-        <nav className="wsh-tabs" aria-label="Client sections">
+        <nav className="wsh-tabs" aria-label="Client sections" ref={tabsRef}>
           {CLIENT_WORKSPACE_TABS.map((tab) => {
             const active = isClientWorkspaceTabActive(
               pathname,

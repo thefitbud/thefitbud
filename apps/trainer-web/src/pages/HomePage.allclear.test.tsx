@@ -131,6 +131,19 @@ describe("Home all clear (Z7-4, frame 135)", () => {
     vi.setSystemTime(new Date("2026-11-10T06:30:00.000Z"));
     seedAllClear();
   });
+
+  it("a trainer with no clients gets the first step, not an empty all-clear", async () => {
+    api.listClients.mockResolvedValue({ items: [], nextCursor: null });
+    renderHome();
+    expect(
+      await screen.findByRole("heading", { name: "Add your first client" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Add client" }).getAttribute("href"),
+    ).toBe("/clients/add");
+    expect(screen.queryByText("All clear")).toBeNull();
+    expect(screen.queryByText("Nobody needs you right now.")).toBeNull();
+  });
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();

@@ -95,13 +95,14 @@ afterEach(() => {
 });
 
 describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
-  it("shows '{n} clients · {m} active' and the switch with counts in the toolbar row", async () => {
+  it("shows '{n} clients · {m} active' and the switch with counts beside the title", async () => {
     renderAt("/clients");
     await screen.findByText("Rohan Mehta");
     expect(screen.getByText("18 clients · 15 active")).toBeTruthy();
 
-    const toolbar = screen.getByTestId("filter-bar");
-    const tablist = within(toolbar).getByRole("tablist", {
+    // The switch picks the whole list, so it sits above the filters (D-WEB-7).
+    const header = screen.getByRole("banner");
+    const tablist = within(header).getByRole("tablist", {
       name: "Client list segment",
     });
     const tabs = within(tablist).getAllByRole("tab");

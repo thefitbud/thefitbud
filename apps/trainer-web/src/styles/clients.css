@@ -647,8 +647,7 @@
 
 .filter-bar-row {
   display: flex;
-  /* Wraps only when the column cannot hold the row; the switch then drops to
-     the next line instead of overflowing. */
+  /* Wraps only when the column cannot hold the row. */
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 8px;
@@ -886,9 +885,11 @@
   color: var(--ink-500, var(--ink3));
 }
 
-.filter-bar-trailing {
-  margin-left: auto;
-  flex: 0 0 auto;
+.clients-header-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .clients-segment {
@@ -1033,7 +1034,7 @@
 .clients-table .col-client { width: auto; }
 .clients-table .col-status { width: 120px; }
 .clients-table .col-adherence { width: 172px; }
-.clients-table .col-checkin { width: 116px; }
+.clients-table .col-checkin { width: 156px; }
 .clients-table .col-plan { width: 13%; }
 .clients-table .col-renewal { width: 124px; }
 .clients-table .col-action {
@@ -1470,4 +1471,69 @@
   font-size: 14px;
   min-width: 0;
   height: 100%;
+}
+
+/* Check-ins cards: who and when on the left, status and the action on the right. */
+.checkins-page .inbox-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.checkins-page .inbox-card-top {
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.checkins-page .inbox-card .client-name,
+.checkins-page .inbox-card .roster-person p {
+  margin: 0;
+}
+
+.checkins-page .inbox-card .roster-person .muted {
+  font: var(--t-meta);
+}
+
+.checkins-page .inbox-card-when {
+  margin: 0;
+  padding-left: 42px;
+  font: var(--t-meta);
+}
+
+/* Client cards: two across on iPad, the action beside the check-in date. */
+.client-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+}
+
+.client-card > :not(.client-card-meta, .client-card-action) {
+  grid-column: 1 / -1;
+}
+
+.client-card-meta {
+  align-self: center;
+}
+
+@media (min-width: 700px) {
+  .client-card-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .client-card-stack > :not(.client-card) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .filter-bar-row > .filter-search {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+
+  .clients-header-acts {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
