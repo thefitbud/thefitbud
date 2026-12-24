@@ -203,6 +203,7 @@ function Editor({
   const [undo, setUndo] = useState<{ message: string; content: PlanContent } | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const gone = useRef(false);
+  const publishSent = useRef<{ from: string; key: string } | null>(null);
 
   const first = client ? formatPersonName(client.name).split(" ")[0] || "the client" : null;
   const stuck = draft.state === "conflict" || draft.state === "closed";
@@ -508,6 +509,7 @@ function Editor({
           title={title.trim()}
           content={content}
           client={{ ...client, name: formatPersonName(client.name) }}
+          sent={publishSent}
           onDismiss={() => setReviewing(false)}
           onPublished={() => {
             draft.stop();

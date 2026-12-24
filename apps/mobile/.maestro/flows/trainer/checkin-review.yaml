@@ -11,8 +11,9 @@ tags:
 #
 # Writes a check-in review; the nightly reset restores it (D-QA1-7).
 #
-# v3 Check-ins (TM-05a/TM-06a, Z12-53; trainer/checkinsList/List.tsx,
-# CheckinReviewScreen.tsx): segments To review / Overdue / Reviewed, and each
+# Check-ins (trainer/checkinsList/List.tsx, CheckinReviewScreen.tsx) is one page of
+# sections: waiting for a reply, due and overdue, coming up, reviewed. A long section
+# is folded behind "Show all n" / "Show more" (checkins-more-<section>), and each
 # submitted row is a button labelled "Review <name>'s check-in". The review screen's
 # footer is Reply / Mark reviewed (the old "Review check-in due …" rows and the
 # "Acknowledged" + "Save review" form are gone, which is why this flow failed
@@ -44,8 +45,27 @@ tags:
     visible:
       id: "checkins-screen"
     timeout: 30000
-- tapOn:
-    id: "checkins-segment-to-review"
+- extendedWaitUntil:
+    visible:
+      id: "checkins-section-to_review"
+    timeout: 60000
+# The newest check-in waits at the end of its section, which may be folded.
+- scrollUntilVisible:
+    element:
+      id: "checkins-section-open"
+    timeout: 60000
+- runFlow:
+    when:
+      visible:
+        id: "checkins-more-to_review"
+    commands:
+      - tapOn:
+          id: "checkins-more-to_review"
+- scrollUntilVisible:
+    element:
+      id: "checkins-section-to_review"
+    direction: UP
+    timeout: 30000
 - scrollUntilVisible:
     element: "Review ${output.checkinName}'s check-in"
     timeout: 60000

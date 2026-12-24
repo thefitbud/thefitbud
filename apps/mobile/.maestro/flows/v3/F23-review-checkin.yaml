@@ -28,18 +28,6 @@ tags:
 - takeScreenshot: TM-05a
 - runFlow: ../../common/assert-no-crash.yaml
 
-- runFlow:
-    when:
-      visible:
-        id: "checkins-segment-overdue"
-    commands:
-      - tapOn:
-          id: "checkins-segment-overdue"
-      - takeScreenshot: TM-05b
-      - runFlow: ../../common/assert-no-crash.yaml
-      - tapOn:
-          id: "checkins-segment-to-review"
-
 - extendedWaitUntil:
     visible:
       id: "checkin-row"
@@ -91,9 +79,16 @@ tags:
 - runFlow:
     when:
       visible:
-        id: "checkins-segment-reviewed"
+        id: "checkins-screen"
     commands:
-      - tapOn:
-          id: "checkins-segment-reviewed"
+      - scrollUntilVisible:
+          element:
+            id: "checkins-section-open"
+          timeout: 30000
+      - takeScreenshot: TM-05b
+      - scrollUntilVisible:
+          element:
+            id: "checkins-section-reviewed"
+          timeout: 30000
       - takeScreenshot: TM-05e
       - runFlow: ../../common/assert-no-crash.yaml

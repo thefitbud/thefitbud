@@ -54,6 +54,7 @@ export function PublishSheet({
   title,
   content,
   client,
+  sent,
   onDismiss,
   onPublished,
   onDone,
@@ -62,6 +63,11 @@ export function PublishSheet({
   title: string;
   content: PlanContent;
   client: PublishClient;
+  /**
+   * One key per start date: a retry after a lost answer never publishes twice,
+   * also when the sheet was closed in between.
+   */
+  sent: { current: { from: string; key: string } | null };
   onDismiss: () => void;
   /** The version is live or scheduled: nothing more can be saved to it. */
   onPublished: () => void;
@@ -80,9 +86,6 @@ export function PublishSheet({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<string | null>(null);
-  // One key per start date: a retry after a lost answer never publishes twice.
-  const sent = useRef<{ from: string; key: string } | null>(null);
-
   const checks = useMemo(
     () => publishChecks(title, content, client.expected),
     [title, content, client.expected],

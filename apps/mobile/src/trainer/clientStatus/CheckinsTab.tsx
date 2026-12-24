@@ -14,16 +14,12 @@ import { StatusChip } from "../../components/StatusChip";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
 import { createThemedStyles } from "../../providers/ThemeProvider";
+import { checkinQuote } from "./checkinQuote";
 import { SectionFailed, SectionLoading } from "./SectionState";
 import { useClientRead } from "./useClientRead";
 
 const PAGE = 12;
 type Page = { items: Checkin[]; nextCursor: string | null };
-
-/** The client's own words on a check-in, shortened by the row itself. */
-export function checkinQuote(checkin: Checkin): string | null {
-  return checkin.answers?.notes?.trim() || null;
-}
 
 function weightFor(checkin: Checkin, measurements: readonly Measurement[]): number | null {
   return (

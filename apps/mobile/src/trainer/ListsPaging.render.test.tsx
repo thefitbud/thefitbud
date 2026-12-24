@@ -307,7 +307,7 @@ describe("Activity pages by scrolling", () => {
 
 // -------------------------------------------------------------- Check-ins --
 
-function inboxItem(n: number, status: "submitted" | "overdue" | "reviewed") {
+function inboxItem(n: number, status: "submitted" | "overdue" | "scheduled" | "reviewed") {
   return trainerCheckinInboxItemSchema.parse({
     checkin: checkinSchema.parse({
       id: uuid(`1${status.length}${n}`),
@@ -346,17 +346,24 @@ function inboxItem(n: number, status: "submitted" | "overdue" | "reviewed") {
   });
 }
 
-/** Per-segment fake inbox: to_review 40 rows, overdue 3, reviewed 35. */
+/** Per-segment fake inbox: to_review 40 rows, overdue 3, upcoming 0, reviewed 35. */
 function inboxEndpoint() {
-  const sizes = { to_review: 40, overdue: 3, reviewed: 35 } as const;
-  const statusOf = { to_review: "submitted", overdue: "overdue", reviewed: "reviewed" } as const;
+  const sizes = { to_review: 40, overdue: 3, upcoming: 0, reviewed: 35 } as const;
+  const statusOf = {
+    to_review: "submitted",
+    overdue: "overdue",
+    upcoming: "scheduled",
+    reviewed: "reviewed",
+  } as const;
   return vi.fn(
     async (query?: {
       segment?: keyof typeof sizes;
       limit?: number;
       cursor?: string;
     }) => {
-      const segment = query?.segment ?? "to_review";
+      const segment = query?.segment;
+      // The whole inbox: here nothing in it is due and still open.
+      if (!segment) return { items: [inboxItem(1, "submitted")], nextCursor: null };
       const total = sizes[segment];
       const from = query?.cursor ? Number(query.cursor) : 0;
       const to = Math.min(from + (query?.limit ?? total), total);
@@ -370,55 +377,54 @@ function inboxEndpoint() {
   );
 }
 
-const traineeRows = () => screen.queryAllByText(/^Trainee \d{3}$/).map((el) => el.textContent);
+const reviewButtons = () => screen.queryAllByRole("button", { name: /^Review Trainee/ });
+const count = (section: string) =>
+  within(screen.getByTestId(`checkins-section-${section}`)).getByText(/^\d+\+?$/).textContent;
+const more = (section: string) => screen.getByTestId(`checkins-more-${section}`);
 
-describe("Check-ins page by scrolling, per segment", () => {
-  it("To review pages 30 then the rest; each segment reads its own segment", async () => {
+describe("Check-ins on one page, each section paged on its own", () => {
+  it("folds a long section, opens it, then loads the rest", async () => {
     api.listTrainerCheckinInbox = inboxEndpoint();
     render(<CheckinsTab onReviewCheckin={vi.fn()} />);
 
-    await waitFor(() => expect(traineeRows()).toHaveLength(30));
-    // Not the whole inbox, and not a partial total passed off as the full count.
-    expect(screen.getByRole("tab", { name: "To review · 30+" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Overdue · 3" })).toBeTruthy();
+    // The one that leads, and five more.
+    await waitFor(() => expect(reviewButtons()).toHaveLength(6));
+    // Never a partial total passed off as the full count.
+    expect(count("to_review")).toBe("30+");
+    expect(count("open")).toBe("3");
 
-    endReached();
-    await waitFor(() => expect(traineeRows()).toHaveLength(40));
-    expect(screen.getByRole("tab", { name: "To review · 40" })).toBeTruthy();
+    fireEvent.click(more("to_review"));
+    await waitFor(() => expect(reviewButtons()).toHaveLength(30));
+    fireEvent.click(more("to_review"));
+    await waitFor(() => expect(reviewButtons()).toHaveLength(40));
+    expect(count("to_review")).toBe("40");
+    expect(screen.queryByTestId("checkins-more-to_review")).toBeNull();
 
     const calls = api.listTrainerCheckinInbox.mock.calls.map((call) => call[0]);
-    expect(calls.every((query) => query?.limit === 30)).toBe(true);
-    expect(calls.filter((query) => query?.segment === "to_review").map((q) => q?.cursor)).toEqual([
-      undefined,
-      "30",
+    expect(calls.filter((query) => query?.segment === "to_review")).toEqual([
+      { segment: "to_review", limit: 30 },
+      { segment: "to_review", limit: 30, cursor: "30" },
     ]);
   });
 
-  it("Reviewed loads on first open and pages", async () => {
+  it("a section that is empty says so; the others are not held up by it", async () => {
     api.listTrainerCheckinInbox = inboxEndpoint();
     render(<CheckinsTab onReviewCheckin={vi.fn()} />);
-    await waitFor(() => expect(traineeRows()).toHaveLength(30));
-    expect(
-      api.listTrainerCheckinInbox.mock.calls.some((call) => call[0]?.segment === "reviewed"),
-    ).toBe(false);
-
-    fireEvent.click(screen.getByTestId("checkins-segment-reviewed"));
-    await waitFor(() => expect(traineeRows()).toHaveLength(30));
-    expect(screen.getAllByText("Reviewed").length).toBeGreaterThan(0);
-    endReached();
-    await waitFor(() => expect(traineeRows()).toHaveLength(35));
-    expect(within(screen.getByRole("main")).queryByTestId("paged-footer-loading")).toBeNull();
+    expect(await screen.findByText("Nothing scheduled.")).toBeTruthy();
+    await waitFor(() => expect(count("reviewed")).toBe("30+"));
   });
 
-  it("a failed page in a segment offers the inline retry", async () => {
+  it("a page that failed offers a retry in its own section", async () => {
     const endpoint = inboxEndpoint();
     api.listTrainerCheckinInbox = endpoint;
     render(<CheckinsTab onReviewCheckin={vi.fn()} />);
-    await waitFor(() => expect(traineeRows()).toHaveLength(30));
+    await waitFor(() => expect(reviewButtons()).toHaveLength(6));
+    fireEvent.click(more("to_review"));
 
     endpoint.mockRejectedValueOnce(Object.assign(new Error("HTTP 500"), { status: 500 }));
-    endReached();
-    fireEvent.click(await findRetry());
-    await waitFor(() => expect(traineeRows()).toHaveLength(40));
+    fireEvent.click(more("to_review"));
+    expect(await screen.findByText("Couldn’t load more. Try again")).toBeTruthy();
+    fireEvent.click(more("to_review"));
+    await waitFor(() => expect(reviewButtons()).toHaveLength(40));
   });
 });

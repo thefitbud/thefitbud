@@ -74,7 +74,8 @@ import {
   onboardingWaitingCopy,
 } from "./clientStatus/infoModel";
 import { weekDayCells } from "./clientStatus/model";
-import { CheckinsTab, checkinQuote } from "./clientStatus/CheckinsTab";
+import { CheckinsTab } from "./clientStatus/CheckinsTab";
+import { checkinQuote } from "./clientStatus/checkinQuote";
 import { ClientHeader, type ClientTab } from "./clientStatus/ClientHeader";
 import { GlanceCard } from "./clientStatus/GlanceCard";
 import {

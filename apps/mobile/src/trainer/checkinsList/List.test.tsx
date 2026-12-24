@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "../../test/render";
+import { fireEvent, render, screen, within } from "../../test/render";
 import { checkinSchema, trainerCheckinInboxItemSchema } from "@fitbud/contracts";
-import { CheckinsList } from "./List";
-import { buildCheckinListModel, civilDaysBetween } from "./model";
+import { CheckinsList, type SectionState } from "./List";
+import { buildCheckinListModel, civilDaysBetween, type CheckinSection } from "./model";
 
 vi.mock("react-native-gesture-handler", () => ({
   Swipeable: ({ children }: { children: unknown }) => children,
@@ -11,10 +11,12 @@ vi.mock("react-native-gesture-handler", () => ({
 function item(input: {
   id: string;
   name: string;
-  status: "submitted" | "overdue" | "due" | "reviewed";
+  status: "submitted" | "overdue" | "due" | "scheduled" | "reviewed";
   localDate: string;
   submittedAt?: string;
   reviewedAt?: string;
+  words?: string;
+  feedback?: string;
   tz?: string;
 }) {
   const uuid = (n: string) => `00000000-0000-4000-8000-${n.padStart(12, "0")}`;
@@ -30,7 +32,7 @@ function item(input: {
       recordVersion: 1,
       definitionVersion: 1,
       checkinFormVersionId: uuid("7"),
-      answers: null,
+      answers: input.words ? { notes: input.words } : null,
       submittedAt: input.submittedAt ?? input.reviewedAt ?? null,
       status: input.status,
       review:
@@ -41,7 +43,7 @@ function item(input: {
               coachingRelationshipId: uuid(`9${input.id}`),
               trainerUserId: uuid("6"),
               outcome: "acknowledged",
-              notes: null,
+              notes: input.feedback ?? null,
               createdAt: input.reviewedAt ?? "2026-10-18T04:00:00.000Z",
               updatedAt: input.reviewedAt ?? "2026-10-18T04:00:00.000Z",
             }
@@ -71,6 +73,7 @@ const ITEMS = [
     status: "submitted",
     localDate: "2026-10-16",
     submittedAt: "2026-10-16T16:00:00.000Z",
+    words: "Weight is stuck, what to do?",
   }),
   item({ id: "3", name: "Arjun Kapoor", status: "overdue", localDate: "2026-10-16" }),
   item({ id: "4", name: "Aarav Shah", status: "due", localDate: "2026-10-18" }),
@@ -81,26 +84,44 @@ const ITEMS = [
     localDate: "2026-10-08",
     reviewedAt: "2026-10-09T04:00:00.000Z",
   }),
+  item({
+    id: "6",
+    name: "Meera Iyer",
+    status: "reviewed",
+    localDate: "2026-10-08",
+    reviewedAt: "2026-10-09T20:00:00.000Z",
+    feedback: "Great week.",
+  }),
+  item({ id: "7", name: "Neha Reddy", status: "scheduled", localDate: "2026-10-21" }),
+  item({ id: "8", name: "Priya Nair", status: "scheduled", localDate: "2026-10-19" }),
 ];
 const model = buildCheckinListModel(ITEMS, {
   trainerZone: "Asia/Kolkata",
   today: "2026-10-18",
   nowIso: "2026-10-18T12:00:00.000Z",
-  weeksByRelationship: new Map([
-    [ITEMS[0]!.coachingRelationshipId, 8],
-    [ITEMS[1]!.coachingRelationshipId, 2],
-    [ITEMS[2]!.coachingRelationshipId, 5],
-    [ITEMS[4]!.coachingRelationshipId, 1],
-  ]),
-  repliedIds: new Set([ITEMS[4]!.checkin.id]),
 });
+const EMPTY = { to_review: [], open: [], upcoming: [], reviewed: [] };
+
+function state(over: Partial<SectionState> = {}): SectionState {
+  return {
+    loading: false,
+    error: null,
+    hasMore: false,
+    loadingMore: false,
+    moreError: null,
+    onMore: vi.fn(),
+    onRetry: vi.fn(),
+    ...over,
+  };
+}
 
 function renderList(over: Partial<Parameters<typeof CheckinsList>[0]> = {}) {
   const props = {
     loading: false,
     model,
-    segment: "to_review" as const,
-    onSegmentChange: vi.fn(),
+    sections: { to_review: state(), open: state(), upcoming: state(), reviewed: state() },
+    opened: new Set<CheckinSection>(),
+    onOpenSection: vi.fn(),
     onReview: vi.fn(),
     onNudge: vi.fn(),
     onMarkReviewed: vi.fn(),
@@ -110,24 +131,35 @@ function renderList(over: Partial<Parameters<typeof CheckinsList>[0]> = {}) {
   return props;
 }
 
+const section = (id: CheckinSection) => within(screen.getByTestId(`checkins-section-${id}`));
+
 describe("check-ins list model", () => {
-  it("splits submitted, overdue and reviewed; drops merely-due; oldest first", () => {
-    expect(model.toReview.map((r) => r.name)).toEqual(["Rohan Mehta", "Deepak Nair"]);
-    expect(model.overdue.map((r) => r.name)).toEqual(["Arjun Kapoor"]);
-    expect(model.reviewed.map((r) => r.name)).toEqual(["Sneha Kapoor"]);
+  it("puts each check-in in the section of its status, longest wait first", () => {
+    expect(model.to_review.map((r) => r.name)).toEqual(["Rohan Mehta", "Deepak Nair"]);
+    expect(model.open.map((r) => r.name)).toEqual(["Arjun Kapoor", "Aarav Shah"]);
+    expect(model.upcoming.map((r) => r.name)).toEqual(["Priya Nair", "Neha Reddy"]);
+    expect(model.reviewed.map((r) => r.name)).toEqual(["Meera Iyer", "Sneha Kapoor"]);
   });
 
-  it("words lines with week labels and overdue due dates", () => {
-    expect(model.toReview[0]!.line).toBe("Weekly check-in · week 2");
-    expect(model.toReview[1]!.line).toBe("Weekly check-in · week 8");
-    expect(model.overdue[0]!.line).toBe("Weekly check-in · week 5 · due Fri 16 Oct");
-    expect(model.reviewed[0]!.line).toBe("Week 1 · you replied");
+  it("quotes what the client wrote, else says which check-in it is", () => {
+    expect(model.to_review.map((r) => r.line)).toEqual([
+      "“Weight is stuck, what to do?”",
+      "Check-in for Sat 17 Oct",
+    ]);
   });
 
-  it("ages submitted relatively and overdue as days late", () => {
-    expect(model.toReview[0]!.age).toBe("2 d ago");
-    expect(model.overdue[0]!.age).toBe("2 d late");
-    expect(model.reviewed[0]!.age).toBe("Fri 9 Oct");
+  it("dates every row in the coach's words", () => {
+    expect(model.to_review[0]!.age).toBe("2 d ago");
+    expect(model.open.map((r) => [r.line, r.age])).toEqual([
+      ["Due Fri 16 Oct", "2 d late"],
+      ["Due today", null],
+    ]);
+    expect(model.upcoming.map((r) => r.line)).toEqual(["Tomorrow · Mon 19 Oct", "Wed 21 Oct"]);
+    // 20:00 UTC on 9 Oct is already the 10th for the coach.
+    expect(model.reviewed.map((r) => r.line)).toEqual([
+      "Feedback shared · Sat 10 Oct",
+      "Reviewed · Fri 9 Oct",
+    ]);
   });
 
   it("counts civil days and never goes negative", () => {
@@ -137,78 +169,78 @@ describe("check-ins list model", () => {
 });
 
 describe("CheckinsList", () => {
-  it("shows counts on tabs and opens a check-in from the row", () => {
+  it("shows every section with its count and opens a check-in from its row", () => {
     const props = renderList();
-    expect(screen.getByRole("tab", { name: "To review · 2" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Overdue · 1" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Reviewed" })).toBeTruthy();
+    expect(section("to_review").getByText("2")).toBeTruthy();
+    expect(section("open").getByText("Due and overdue")).toBeTruthy();
+    expect(section("upcoming").getByText("Coming up")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Review Deepak Nair's check-in" }));
-    expect(props.onReview).toHaveBeenCalledWith(model.toReview[1]);
+    expect(props.onReview).toHaveBeenCalledWith(model.to_review[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Open Meera Iyer's reviewed check-in" }));
+    expect(props.onReview).toHaveBeenCalledWith(model.reviewed[0]);
   });
 
-  it("the avatar opens the client's profile and does not open the check-in", () => {
+  it("the avatar and name open the client's profile, not the check-in (Z14-33)", () => {
     const onOpenClient = vi.fn();
     const props = renderList({ onOpenClient });
     const links = screen.getAllByRole("button", { name: "Open Deepak Nair's profile" });
-    fireEvent.click(links.find((el) => el.getAttribute("data-testid") === "client-avatar-link")!);
-    expect(onOpenClient).toHaveBeenCalledWith(model.toReview[1]!.item.coachingRelationshipId);
+    expect(links.map((el) => el.getAttribute("data-testid")).sort()).toEqual([
+      "client-avatar-link",
+      "client-name-link",
+    ]);
+    links.forEach((el) => fireEvent.click(el));
+    expect(onOpenClient).toHaveBeenCalledTimes(2);
+    expect(onOpenClient).toHaveBeenCalledWith(model.to_review[1]!.relationshipId);
     expect(props.onReview).not.toHaveBeenCalled();
   });
 
-  it("the name opens the client's profile and not the check-in (Z14-33)", () => {
+  it("a check-in not sent yet can be reminded or lead to the client, never reviewed", () => {
     const onOpenClient = vi.fn();
     const props = renderList({ onOpenClient });
-    const links = screen.getAllByRole("button", { name: "Open Deepak Nair's profile" });
-    const nameLink = links.find((el) => el.getAttribute("data-testid") === "client-name-link")!;
-    fireEvent.click(nameLink);
-    expect(onOpenClient).toHaveBeenCalledWith(model.toReview[1]!.item.coachingRelationshipId);
-    expect(props.onReview).not.toHaveBeenCalled();
-    // The rest of the row still opens the review.
-    fireEvent.click(screen.getByRole("button", { name: "Review Deepak Nair's check-in" }));
-    expect(props.onReview).toHaveBeenCalledWith(model.toReview[1]);
-  });
-
-  it("an overdue row's name opens the profile; the row itself opens nothing (Z14-33)", () => {
-    const onOpenClient = vi.fn();
-    const props = renderList({ onOpenClient, segment: "overdue" });
-    expect(screen.queryByRole("button", { name: /^Review/ })).toBeNull();
-    const links = screen.getAllByRole("button", { name: "Open Arjun Kapoor's profile" });
-    fireEvent.click(links.find((el) => el.getAttribute("data-testid") === "client-name-link")!);
-    expect(onOpenClient).toHaveBeenCalledWith(model.overdue[0]!.item.coachingRelationshipId);
-    expect(props.onReview).not.toHaveBeenCalled();
-  });
-
-  it("rows are plain avatars when no profile handler is given", () => {
-    renderList();
-    expect(screen.queryByRole("button", { name: /^Open .*'s profile$/ })).toBeNull();
-  });
-
-  it("Overdue tab offers Nudge, not Review", () => {
-    const props = renderList({ segment: "overdue" });
-    expect(screen.queryByRole("button", { name: /^Review/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Review Arjun Kapoor's check-in" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Remind Arjun Kapoor" }));
-    expect(props.onNudge).toHaveBeenCalledWith(model.overdue[0]);
+    expect(props.onNudge).toHaveBeenCalledWith(model.open[0]);
+    fireEvent.click(screen.getByRole("button", { name: "Open Neha Reddy, Wed 21 Oct" }));
+    expect(onOpenClient).toHaveBeenCalledWith(model.upcoming[1]!.relationshipId);
   });
 
-  it("switching tabs reports the segment", () => {
-    const props = renderList();
-    fireEvent.click(screen.getByRole("tab", { name: "Overdue · 1" }));
-    expect(props.onSegmentChange).toHaveBeenCalledWith("overdue");
-    fireEvent.click(screen.getByRole("tab", { name: "Reviewed" }));
-    expect(props.onSegmentChange).toHaveBeenCalledWith("reviewed");
+  const long = {
+    ...EMPTY,
+    upcoming: Array.from({ length: 9 }, (_, n) => ({
+      ...model.upcoming[0]!,
+      id: `up-${n}`,
+      name: `Client ${n + 1}`,
+    })),
+  };
+
+  it("folds a long section and asks to open it", () => {
+    const props = renderList({ model: long });
+    expect(screen.getAllByText(/^Client \d$/)).toHaveLength(5);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 9, Coming up" }));
+    expect(props.onOpenSection).toHaveBeenCalledWith("upcoming");
   });
 
-  it("empty state, with zero counts", () => {
-    renderList({ model: { toReview: [], overdue: [], reviewed: [] } });
+  it("an opened section shows every row", () => {
+    renderList({ model: long, opened: new Set<CheckinSection>(["upcoming"]) });
+    expect(screen.getAllByText(/^Client \d$/)).toHaveLength(9);
+    expect(screen.queryByText(/^Show/)).toBeNull();
+  });
+
+  it("says so when a section is empty, and offers a retry when it could not load", () => {
+    const upcoming = state({ error: "failed" });
+    renderList({
+      model: EMPTY,
+      sections: { to_review: state(), open: state(), upcoming, reviewed: state() },
+    });
     expect(screen.getByText("No check-ins waiting. Nice.")).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "To review · 0" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Overdue · 0" })).toBeTruthy();
+    expect(screen.getByText("Nothing due or overdue.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again, Coming up" }));
+    expect(upcoming.onRetry).toHaveBeenCalled();
   });
 
-  it("loading state hides counts and rows", () => {
-    renderList({ loading: true });
-    expect(screen.getByRole("tab", { name: "To review" })).toBeTruthy();
+  it("waits for the top of the page before showing any row", () => {
+    renderList({ loading: true, model: { ...EMPTY, reviewed: model.reviewed } });
     expect(screen.getByText("Loading check-ins…")).toBeTruthy();
-    expect(screen.queryByText("Rohan Mehta")).toBeNull();
+    expect(screen.queryByText("Sneha Kapoor")).toBeNull();
   });
 });
