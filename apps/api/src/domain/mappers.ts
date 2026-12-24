@@ -96,6 +96,7 @@ import type {
   foodLibraryItems,
   foodLibraryServings,
 } from "../db/schema";
+import { readableInterventionSummary } from "./intervention-summary";
 
 type InvitationRow = typeof clientInvitations.$inferSelect;
 type RelationshipRow = typeof coachingRelationships.$inferSelect;
@@ -1006,7 +1007,7 @@ export function mapIntervention(row: InterventionRow): Intervention {
     exceptionId: row.exceptionId,
     checkinId: row.checkinId,
     kind: row.kind,
-    summary: row.summary,
+    summary: readableInterventionSummary(row),
     resultingPlanVersionId: row.resultingPlanVersionId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

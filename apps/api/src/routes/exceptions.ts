@@ -34,6 +34,7 @@ import {
   exceptionEvaluationDedupeKey,
   listAttentionExceptionsForTrainer,
 } from "../domain/exceptions";
+import { resolveSummary } from "../domain/intervention-summary";
 import { lastLoggedOnQuery } from "../domain/last-logged";
 import {
   resolveClientDisplayName,
@@ -1205,7 +1206,7 @@ exceptionRoutes.post(
       exceptionId: row.id,
       checkinId: null,
       kind: "resolve",
-      summary: `Resolved (${outcome}): ${row.summary}`,
+      summary: resolveSummary(outcome, row.summary),
       resultingPlanVersionId: parsed.data.resultingPlanVersionId ?? null,
       createdAt: now,
       updatedAt: now,
