@@ -32,7 +32,12 @@ test.describe("TW-F templates, forms, libraries", () => {
     await page.goto("/templates/workouts");
     await expect(page.getByTestId("screen-TW-23")).toBeVisible();
     await page.getByRole("button", { name: "Use for client" }).first().click();
-    await expect(page.getByTestId("use-template-modal")).toBeVisible();
+    const modal = page.getByTestId("use-template-modal");
+    await expect(modal).toBeVisible();
+    // No client is preselected.
+    await expect(page.getByRole("button", { name: /Open draft/i })).toBeDisabled();
+    await modal.getByRole("combobox", { name: "Client" }).click();
+    await page.getByRole("option").first().click();
     await expect(page.getByText(/This opens a draft plan for/i)).toBeVisible();
     await expect(page.getByRole("button", { name: /Open draft/i })).toBeVisible();
     await expect(page.getByText("Kavya")).toHaveCount(0);
