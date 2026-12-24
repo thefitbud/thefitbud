@@ -13,6 +13,7 @@
 | [DPF/](DPF/README.md) | Device-pass and phone fixes (Wave 8) | Queued (10 Dec 2026) |
 | [LIB-MICRO/](LIB-MICRO/LIB-MICRO-1.md) | Micronutrients on food detail | Parked (pending Firoz) |
 | [AI-MCP/](AI-MCP/README.md) | Trainer Remote MCP server on Workers (read + bounded writes; no plan generation) | Post-MVP / Ready for pickup (24 Dec 2026). Not in PRIORITY.md |
+| [AI-SUM/](AI-SUM/README.md) | On-demand cached Needs You and client activity summaries (Workers AI) | Post-MVP. Ready for pickup (24 Dec 2026). Not in PRIORITY.md |
 | W14-build6/ | Build 6 fix batch | Done (record only) |
 
 The per-batch `RUN-*-prompt.md` files describe the old parallel coordinator runs. On Claude Pro, don't use them to start parallel waves; use PRIORITY.md. Their product and safety rules still apply.
