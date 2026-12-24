@@ -220,8 +220,8 @@ export function forkDefaultName(
 }
 
 export function clientStatusLabel(status: string): string {
-  // Use-modal clients are already coaching-ready; frame 174 reads "Ready to coach".
-  if (status === "active" || status === "coaching_ready") return "Ready to coach";
+  if (status === "active") return "Active";
+  if (status === "coaching_ready") return "Ready to coach";
   return labelFor("onboarding_status", status);
 }
 

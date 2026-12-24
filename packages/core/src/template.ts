@@ -79,6 +79,70 @@ export function copyPlanContent(
   };
 }
 
+export type PlanHalves = { workouts: boolean; meals: boolean };
+
+/**
+ * D-WEB-9: which half of a client's plan a template replaces. A workout template
+ * covers workouts only, a nutrition template meals only. A full plan covers the
+ * halves it actually has, so an empty half never deletes anything.
+ */
+export function templateCoverage(
+  templateType: PlanTemplateType,
+  counts: { workoutDays: number; meals: number },
+): PlanHalves {
+  return {
+    workouts: templateType !== "nutrition" && counts.workoutDays > 0,
+    meals: templateType !== "workout" && counts.meals > 0,
+  };
+}
+
+/**
+ * D-WEB-9: the draft that using a template produces. The covered half is a fresh
+ * copy of the template; the other half is the client's current content, untouched
+ * (same ids, references and per-day settings). `current` is null with no plan.
+ */
+export function applyTemplateToPlan(
+  current: PlanContent | null,
+  template: PlanContent,
+  templateType: PlanTemplateType,
+  newId: () => string,
+): PlanContent {
+  const covers = templateCoverage(templateType, {
+    workoutDays: template.workoutDays.length,
+    meals: template.mealPrescriptions.length,
+  });
+  const copy = copyPlanContent(
+    {
+      workoutDays: covers.workouts ? template.workoutDays : [],
+      mealPrescriptions: covers.meals ? template.mealPrescriptions : [],
+    },
+    newId,
+  );
+  return {
+    workoutDays: covers.workouts ? copy.workoutDays : (current?.workoutDays ?? []),
+    mealPrescriptions: covers.meals
+      ? copy.mealPrescriptions
+      : (current?.mealPrescriptions ?? []),
+  };
+}
+
+/**
+ * D-WEB-10: the half of a plan that would reach the client as nothing at all.
+ * Workouts need at least one weekday, meals at least one day.
+ */
+export function planScheduleGaps(content: PlanContent): PlanHalves {
+  return {
+    workouts:
+      content.workoutDays.length > 0 &&
+      content.workoutDays.every((day) => day.weekday == null),
+    meals:
+      content.mealPrescriptions.length > 0 &&
+      content.mealPrescriptions.every(
+        (meal) => (meal.applicableWeekdays?.length ?? 0) === 0,
+      ),
+  };
+}
+
 /** @deprecated Prefer copyPlanContent — same behavior. */
 export const copyPlanContentWithNewIds = copyPlanContent;
 

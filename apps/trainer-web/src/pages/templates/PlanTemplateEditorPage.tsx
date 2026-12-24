@@ -135,6 +135,8 @@ function TemplateBuilder({
       online={online}
       onPublish={() => navigate(hubPath)}
       publishLabel="Save"
+      // A template may be saved half-done; only a client plan must be schedulable.
+      checkSchedule={false}
       screenId={screenId}
     />
   );

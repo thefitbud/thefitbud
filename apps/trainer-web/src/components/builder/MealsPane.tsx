@@ -364,6 +364,7 @@ export function MealsPane({
                     <span className="meal-summary-top">
                       <span className="meal-summary-title">{meal.name}</span>
                       <span className="meal-summary-time">
+                        {meal.applicableWeekdays?.length === 0 ? "No days · " : null}
                         {time}
                         {" · "}
                         <span className="meal-summary-kcal">

@@ -24,6 +24,8 @@ const api = vi.hoisted(() => ({
   getPlanConsistency: vi.fn(),
   createPlanDraftFromVersion: vi.fn(),
   createPlan: vi.fn(),
+  getClientWorkspace: vi.fn(),
+  applyPlanTemplate: vi.fn(),
 }));
 
 vi.mock("../lib/api", () => ({ apiClient: api }));
@@ -437,5 +439,164 @@ describe("ClientPlanPage empty state (frame 151)", () => {
       expect(screen.queryByTestId("builder-probe")).toBeNull();
       expect(api.createPlanDraftFromVersion).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("a plan that starts later (Wed 21 Oct today)", () => {
+  function renderUpcoming() {
+    const upcoming = {
+      ...effective,
+      publishedAt: "2026-10-20T06:00:00.000Z",
+      // Mon 28 Dec, local midnight.
+      effectiveFrom: "2026-12-27T18:30:00.000Z",
+      effectiveTo: "2027-02-20T18:29:59.000Z",
+    };
+    api.listPlans.mockImplementation(async (_rel: string, query: { versionStatus?: string }) => {
+      if (query.versionStatus) return { nextCursor: null, items: [] };
+      return {
+        nextCursor: null,
+        items: [
+          {
+            plan: { id: PLAN, coachingRelationshipId: REL, title: "Fat loss · phase 2" },
+            versions: [upcoming],
+          },
+          {
+            plan: { id: NEXT_PLAN, coachingRelationshipId: REL, title: "Coaching plan" },
+            versions: [
+              version({
+                id: NEXT_V1,
+                planId: NEXT_PLAN,
+                versionNumber: 1,
+                status: "effective",
+                publishedAt: "2026-09-01T06:00:00.000Z",
+                effectiveFrom: "2026-09-01T18:30:00.000Z",
+                effectiveTo: null,
+              }),
+            ],
+          },
+        ],
+      };
+    });
+    const context = {
+      workspace: {
+        header: {
+          relationshipId: REL,
+          traineeDisplayName: "Rohan Mehta",
+          onboardingStatus: "active",
+          traineeTimezone: "Asia/Kolkata",
+          traineeProfile: { displayName: "Rohan Mehta", age: 29, gender: "male" },
+          mealTimeOverrides: [],
+        },
+        plan: {
+          plan: { id: PLAN, coachingRelationshipId: REL, title: "Fat loss · phase 2" },
+          version: { ...upcoming, content: content() },
+        },
+        configuration: { configuration: null, subscription: null },
+      },
+      workspaceLoading: false,
+      workspaceError: null,
+      online: true,
+      ended: false,
+    };
+    render(
+      <MemoryRouter initialEntries={[`/clients/${REL}/plan`]}>
+        <Routes>
+          <Route path="/clients/:relationshipId" element={<Outlet context={context} />}>
+            <Route path="plan" element={<ClientPlanPage />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+
+  it("reads Starts, not Active, and says what runs until then", async () => {
+    renderUpcoming();
+    const card = screen.getByRole("region", { name: "Fat loss · phase 2" });
+    expect(within(card).getByText("Starts Mon 28 Dec")).toBeTruthy();
+    expect(within(card).queryByText("Active")).toBeNull();
+    expect(card.textContent).not.toContain("sees in the app today");
+    expect(card.textContent).not.toContain("since");
+    await waitFor(() =>
+      expect(within(card).getByTestId("plan-starts-later").textContent).toBe(
+        "Rohan will see it in the app from Mon 28 Dec. Coaching plan runs until then.",
+      ),
+    );
+  });
+});
+
+describe("template picker on the plan page", () => {
+  const item = (
+    n: number,
+    title: string,
+    templateType: "workout" | "nutrition" | "combined",
+    summary: { workoutDays: number; exercises: number; meals: number },
+  ) => ({
+    id: uuid(500 + n),
+    title,
+    templateType,
+    ownership: n === 1 ? "trainer" : "global",
+    structureSummary: summary,
+  });
+
+  beforeEach(() => {
+    api.listPlanTemplates.mockResolvedValue({
+      nextCursor: null,
+      items: [
+        item(1, "Push pull legs", "workout", { workoutDays: 3, exercises: 12, meals: 0 }),
+        item(2, "Veg cut", "nutrition", { workoutDays: 0, exercises: 0, meals: 4 }),
+        item(3, "Untitled workout", "workout", { workoutDays: 1, exercises: 0, meals: 0 }),
+      ],
+    });
+    api.getClientWorkspace.mockResolvedValue({
+      plan: { version: { content: content() } },
+    });
+  });
+
+  async function open() {
+    renderPage({ plan: true });
+    const opener = screen.getByRole("button", { name: "Replace from template" });
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = await screen.findByRole("dialog", { name: "Replace from template" });
+    await within(dialog).findByRole("radio", { name: /Push pull legs/ });
+    return { dialog, opener };
+  }
+
+  it("starts with search focused, nothing chosen, and no empty template", async () => {
+    const { dialog } = await open();
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole("searchbox", { name: "Search templates" }),
+    );
+    const radios = within(dialog).getAllByRole("radio") as HTMLInputElement[];
+    expect(radios.map((radio) => radio.checked)).toEqual([false, false]);
+    expect(dialog.textContent).not.toContain("Untitled workout");
+    expect(dialog.textContent).toContain("Workout · 3 days a week");
+    expect(
+      (within(dialog).getByRole("button", { name: "Continue" }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    expect(within(dialog).getByRole("tab", { name: /^All/ }).textContent).toBe("All2");
+    expect(within(dialog).getByRole("tab", { name: /^Workouts/ }).textContent).toBe("Workouts1");
+  });
+
+  it("says what the chosen template replaces, filters, and returns focus on Escape", async () => {
+    const { dialog, opener } = await open();
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Push pull legs/ }));
+    await waitFor(() =>
+      expect(dialog.textContent).toContain(
+        "Replaces 4 workouts. Meals stay as they are (4 a day).",
+      ),
+    );
+    const confirm = within(dialog).getByRole("button", { name: "Continue" }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(false);
+
+    // A choice hidden by the filter cannot be confirmed.
+    fireEvent.click(within(dialog).getByRole("tab", { name: /^Nutrition/ }));
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByRole("searchbox"), { target: { value: "zzz" } });
+    expect(dialog.textContent).toContain("No templates match “zzz”.");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.activeElement).toBe(opener);
   });
 });

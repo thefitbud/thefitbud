@@ -14,6 +14,7 @@ import { createIdempotencyKey } from "../../lib/idempotency";
 import type { PublishIssues } from "../builder/validation";
 import { CivilDateField } from "./CivilDateField";
 import { DietScopePicker, type TodayMealsPreview } from "./DietScopePicker";
+import { replacementText } from "./replacement";
 import "./plan-modals.css";
 
 export type AssignActivePlan = {
@@ -209,6 +210,24 @@ export function AssignPlanModal({
     }
   }
 
+  const halvesText = activePlan
+    ? replacementText(
+        activePlan.content,
+        {
+          workouts:
+            JSON.stringify(activePlan.content.workoutDays) !==
+            JSON.stringify(content.workoutDays),
+          meals:
+            JSON.stringify(activePlan.content.mealPrescriptions) !==
+            JSON.stringify(content.mealPrescriptions),
+        },
+        {
+          workouts: content.workoutDays.length > 0,
+          meals: content.mealPrescriptions.length > 0,
+        },
+      )
+    : "";
+
   const mondayLabel = formatCivilDate(monday);
   const startOptions: Array<{ mode: StartMode; title: string; body: string }> = [
     {
@@ -360,7 +379,7 @@ export function AssignPlanModal({
               <em>
                 {activePlan.title} v{activePlan.versionNumber}
               </em>
-              . Anything already logged stays as it is.
+              . {halvesText} Anything already logged stays as it is.
             </p>
           ) : null}
         </div>
