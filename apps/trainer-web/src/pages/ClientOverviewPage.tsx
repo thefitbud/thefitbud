@@ -703,7 +703,7 @@ export function ClientOverviewPage() {
                         </div>
                         <div className="ov-dd">{dayNum(day.date)}</div>
                         {/* D-W7-10: the API day-state as is; a started past day is partial, unlogged today is To do. */}
-                        <WeekCircle state={day.state} className="ov-wk" />
+                        <WeekCircle state={day.state} skipped={day.workoutSkipped} className="ov-wk" />
                         <div className={`ov-wl${isRestLabel ? " is-muted" : ""}`}>
                           {label}
                         </div>

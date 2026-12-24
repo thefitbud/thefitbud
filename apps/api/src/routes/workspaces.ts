@@ -198,6 +198,7 @@ workspaceRoutes.get(
       start,
       timeZone,
       nowIso: nowIso(),
+      forCoach: true,
     });
     return ok(c, weekReadModelSchema.parse(model));
   },

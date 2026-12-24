@@ -68,6 +68,11 @@ export const weekDaySchema = z.object({
   state: weekDayStateSchema,
   /** Short workout label ("Upper A") or "Rest". */
   workoutLabel: z.string().optional(),
+  /**
+   * Coach week read only: the day's planned workout(s) were all skipped. `state`
+   * still rolls a skip into `done` (D-W6-10); the trainee read omits this.
+   */
+  workoutSkipped: z.boolean().optional(),
   mealsLogged: z.number().int().nonnegative().optional(),
   mealsAssigned: z.number().int().nonnegative().optional(),
   /** Per-slot meal dots for the day strip. */
