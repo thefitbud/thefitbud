@@ -124,7 +124,7 @@ export function attentionIssueLine(items: AttentionGroupItem[]): string {
     return parts.join(" · ");
   }
   if (meals.length > 0) {
-    const label = meals[0]!.summary.replace(/^Skipped required meal:\s*/i, "").replace(/^Required meal still unlogged:\s*/i, "");
+    const label = meals[0]!.summary.replace(/^Skipped required meal:\s*/i, "").replace(/^Required meal still unlogged:\s*/i, "").replace(/^Meal deviation:\s*(.+)$/i, "$1 changed");
     const headline = /breakfast/i.test(label)
       ? "Breakfast not logged"
       : label;

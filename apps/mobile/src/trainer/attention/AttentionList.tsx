@@ -90,6 +90,8 @@ type Props = {
   top: ReactNode;
   /** Skeleton, error or all-caught-up state: under the tiles, in place of sections. */
   state: ReactNode;
+  /** Under everything that needs the coach. */
+  after?: ReactNode;
   collapsed: ReadonlySet<NeedsYouSectionId>;
   onToggleSection: (id: NeedsYouSectionId) => void;
   onSeeAll: (id: NeedsYouSectionId) => void;
@@ -120,6 +122,7 @@ function AttentionListBody({
   showTiles,
   top,
   state,
+  after,
   collapsed,
   onToggleSection,
   onSeeAll,
@@ -284,7 +287,12 @@ function AttentionListBody({
               ) : null}
             </View>
           }
-          ListFooterComponent={state ? <View>{state}</View> : null}
+          ListFooterComponent={
+            <View>
+              {state}
+              {after}
+            </View>
+          }
           renderSectionHeader={({ section }) => (
             <NeedsYouSectionHeader
               section={section.section}

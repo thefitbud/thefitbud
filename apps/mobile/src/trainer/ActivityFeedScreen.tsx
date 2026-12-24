@@ -84,6 +84,7 @@ type Props = {
   clients?: ActivityClientOption[];
   /** Title row and segment bar of the Clients tab, scrolling with the feed. */
   header?: ReactNode;
+  initialFilter?: ActivityFilter | undefined;
   onOpenClient?: (relationshipId: string, displayName: string) => void;
   /** Avatar tap: opens the client's profile on top of this screen (Z14-19). */
   onOpenProfile?: (relationshipId: string) => void;
@@ -119,6 +120,7 @@ export function ActivityFeedScreen({
   clientName,
   clients = [],
   header,
+  initialFilter = "all",
   onOpenClient,
   onOpenProfile,
   onOpenAsk,
@@ -134,7 +136,9 @@ export function ActivityFeedScreen({
   // Z14-3: paint the last first page at once, refresh underneath.
   const [initialSnapshot] = useState(() =>
     // A client's own page opens on what differed from the plan.
-    readTrainerCache<ActivitySnapshot>(activityCacheKey(lockedRid, lockedRid != null)),
+    readTrainerCache<ActivitySnapshot>(
+      activityCacheKey(lockedRid, lockedRid != null || initialFilter === "changes"),
+    ),
   );
   const [log, setLog] = useState(false);
   const [change, setChange] = useState<{
@@ -143,7 +147,7 @@ export function ActivityFeedScreen({
     clientName: string;
   } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [filter, setFilter] = useState<ActivityFilter>("all");
+  const [filter, setFilter] = useState<ActivityFilter>(initialFilter);
   const [clientFilter, setClientFilter] = useState<ActivityClientOption | null>(
     null,
   );

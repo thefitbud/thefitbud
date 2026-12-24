@@ -9,14 +9,16 @@ import { Pressable, View, type TextInput } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError } from "@fitbud/api-client";
 import type { ClientDirectoryItem } from "@fitbud/contracts";
+import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import {
   deviceTimeZone,
+  formatCivilDate,
   formatClockTime,
   formatPersonName,
-  formatRelative,
 } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
+import { CountTile } from "../components/CountTile";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FilterRow } from "../components/FilterRow";
 import { Glyph, type GlyphName } from "../components/Glyph";
@@ -31,7 +33,9 @@ import { StatusChip } from "../components/StatusChip";
 import { reportError } from "../lib/reportError";
 import { trainerWebUrl } from "../lib/legalLinks";
 import { ActivityFeedScreen } from "./ActivityFeedScreen";
+import type { ActivityFilter } from "./activity/model";
 import { ClientAvatar } from "./ClientAvatar";
+import type { ClientTab } from "./clientStatus/ClientHeader";
 import {
   clientMetaFromDirectoryItem,
   readTrainerCache,
@@ -56,11 +60,21 @@ import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
 type Segment = "clients" | "activity";
 
+/** The three groups a coach looks at most, as numbers on top. */
+const TILES: Array<{
+  id: ClientListFilter;
+  label: string;
+  /** Read aloud when the label is cut short to fit three in a row. */
+  spoken: string;
+  icon: GlyphName;
+}> = [
+  { id: "all", label: "All", spoken: "All clients", icon: "people" },
+  { id: "needs_attention", label: "Attention", spoken: "Needs attention", icon: "alert" },
+  { id: "onboarding", label: "Onboarding", spoken: "Onboarding", icon: "user" },
+];
+
 const FILTERS: Array<{ id: ClientListFilter; label: string }> = [
-  { id: "all", label: "All" },
-  { id: "needs_attention", label: "Needs attention" },
   { id: "checkin_due", label: "Check-in due" },
-  { id: "onboarding", label: "Onboarding" },
   { id: "invites", label: "Invites" },
   { id: "ended", label: "Ended" },
 ];
@@ -70,10 +84,12 @@ type Props = {
   active?: boolean;
   /** Bumped when a detail screen closes: refresh underneath whatever the age. */
   returnNonce?: number;
-  onOpenClient: (row: ClientDirectoryRow) => void;
+  onOpenClient: (row: ClientDirectoryRow, tab?: ClientTab) => void;
   /** Activity avatar tap: pushes the client's profile over this tab (Z14-19). */
   onOpenClientProfile?: (relationshipId: string) => void;
   initialSegment?: Segment;
+  /** The filter Activity opens on. */
+  initialActivityFilter?: ActivityFilter;
   onOpenAsk?: (
     askId: string,
     relationshipId: string,
@@ -92,7 +108,22 @@ type RosterStatus = {
   label: string;
   tone: "critical" | "attention" | "positive" | "info" | "neutral";
 };
-type RosterSignal = { key: string; icon: GlyphName; label: string };
+type RosterSignal = {
+  key: string;
+  icon: GlyphName;
+  label: string;
+  /** Where the card's link leads for it. */
+  tab: ClientTab;
+};
+
+const TAB_LINK: Record<ClientTab, string> = {
+  overview: "View",
+  plan: "Plan",
+  activity: "Activity",
+  progress: "Progress",
+  checkins: "Check-ins",
+  notes: "Notes",
+};
 
 /** The one status on the right of the card, and what waits, on the line below it. */
 export function rowState(item: ClientDirectoryItem): {
@@ -110,7 +141,14 @@ export function rowState(item: ClientDirectoryItem): {
     item.status === "onboarding_pending" ||
     item.status === "onboarding_submitted"
   ) {
-    return { status: { label: "Onboarding", tone: "info" }, signals: [] };
+    return {
+      status: { label: "Onboarding", tone: "info" },
+      signals: [
+        item.status === "onboarding_submitted"
+          ? { key: "intake", icon: "note", label: "Intake to review", tab: "overview" }
+          : { key: "intake", icon: "clock", label: "Intake in progress", tab: "overview" },
+      ],
+    };
   }
 
   const summary = item.attention;
@@ -137,27 +175,38 @@ export function rowState(item: ClientDirectoryItem): {
   // client. It takes the status place unless something still needs a look.
   if (item.pausedAt) {
     if (status?.label === "Needs attention") {
-      signals.push({ key: "paused", icon: "pause", label: "Paused" });
+      signals.push({ key: "paused", icon: "pause", label: "Paused", tab: "overview" });
     } else {
       status = { label: "Paused", tone: "neutral" };
     }
   }
 
   if (summary?.hasOpenAsk) {
-    signals.push({ key: "ask", icon: "message", label: "Asked you" });
+    signals.push({ key: "ask", icon: "message", label: "Asked you", tab: "overview" });
   }
   if (summary?.hasOpenOffPlan) {
-    signals.push({ key: "off", icon: "meal", label: "Off plan" });
+    signals.push({ key: "off", icon: "meal", label: "Off plan", tab: "activity" });
   }
   const checkin = item.nextCheckin?.status;
   if (checkin === "submitted") {
-    signals.push({ key: "ci", icon: "calendar", label: "Check-in to review" });
+    signals.push({ key: "ci", icon: "calendar", label: "Check-in to review", tab: "checkins" });
   } else if (checkin === "overdue") {
-    signals.push({ key: "over", icon: "calendar", label: "Check-in overdue" });
+    signals.push({ key: "over", icon: "calendar", label: "Check-in overdue", tab: "checkins" });
   } else if (checkin === "due") {
-    signals.push({ key: "due", icon: "calendar", label: "Check-in due" });
+    signals.push({ key: "due", icon: "calendar", label: "Check-in due", tab: "checkins" });
   } else if (item.renewalState === "due" || item.renewalState === "expired") {
-    signals.push({ key: "renewal", icon: "clock", label: "Renewal due" });
+    signals.push({ key: "renewal", icon: "clock", label: "Renewal due", tab: "overview" });
+  }
+  // Nothing waits: what comes next for this client.
+  if (signals.length === 0 && !item.effectivePlan) {
+    signals.push({ key: "plan", icon: "book", label: "No plan running yet", tab: "plan" });
+  } else if (signals.length === 0 && item.nextCheckin && checkin === "scheduled") {
+    signals.push({
+      key: "next",
+      icon: "calendar",
+      label: `Next check-in · ${formatCivilDate(item.nextCheckin.localDate)}`,
+      tab: "checkins",
+    });
   }
   // Two at most, so the line stays readable on a small phone.
   return { status, signals: signals.slice(0, 2) };
@@ -207,6 +256,7 @@ export function ClientsTab({
   onOpenClient,
   onOpenClientProfile,
   initialSegment = "clients",
+  initialActivityFilter,
   onOpenAsk,
   onOpenSession,
   onEditPlan,
@@ -216,6 +266,12 @@ export function ClientsTab({
   const { api, me } = useAuth();
   const trainerZone = deviceTimeZone();
   const [segment, setSegment] = useState<Segment>(initialSegment);
+  // Only the visit that asked for it opens filtered; the switch starts plain.
+  const [activityFilter, setActivityFilter] = useState(initialActivityFilter);
+  const switchSegment = (next: Segment) => {
+    setActivityFilter("all");
+    setSegment(next);
+  };
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -370,14 +426,15 @@ export function ClientsTab({
   const offlineClock = offlineAt
     ? formatClockTime(offlineAt, trainerZone)
     : null;
+  const clientsText = `${counts.all} ${counts.all === 1 ? "client" : "clients"}`;
   const eyebrow = offlineClock
     ? `As of ${offlineClock}`
     : trainerName
       ? counts.all > 0
-        ? `${trainerName} · ${counts.all} active`
+        ? `${trainerName} · ${clientsText}`
         : trainerName
       : counts.all > 0
-        ? `${counts.all} active`
+        ? clientsText
         : null;
   // A first page that failed: the old copy, only when nothing else explains it.
   const error =
@@ -412,12 +469,13 @@ export function ClientsTab({
     return (
       <ActivityFeedScreen
         clients={activityClients}
+        initialFilter={activityFilter}
         header={
           <>
             <ClientsHeader
               eyebrow="Last 7 days"
             />
-            <SegmentBar segment={segment} onChange={setSegment} />
+            <SegmentBar segment={segment} onChange={switchSegment} />
           </>
         }
         onOpenAsk={onOpenAsk}
@@ -452,7 +510,7 @@ export function ClientsTab({
     <>
       {searchOpen ? null : <ClientsHeader eyebrow={eyebrow} />}
       {searchOpen ? null : (
-        <SegmentBar segment={segment} onChange={setSegment} />
+        <SegmentBar segment={segment} onChange={switchSegment} />
       )}
       <View
         key="search"
@@ -476,6 +534,26 @@ export function ClientsTab({
       </View>
 
       {searchOpen ? null : (
+        <View style={styles.tiles}>
+          {TILES.map(({ id, label, spoken, icon }) => {
+            // Zero counts before the first answer are not a fact yet.
+            const count = loading && counts.all === 0 ? null : countFor(id);
+            return (
+              <CountTile
+                key={id}
+                testID={`clients-filter-${id}`}
+                count={count}
+                label={label}
+                icon={icon}
+                selected={picked === id}
+                accessibilityLabel={count == null ? spoken : `${spoken}, ${count}`}
+                onPress={() => setChip(id)}
+              />
+            );
+          })}
+        </View>
+      )}
+      {searchOpen ? null : (
         <FilterRow
           options={FILTERS.map(({ id, label }) => {
             const count = countFor(id);
@@ -486,7 +564,8 @@ export function ClientsTab({
             };
           })}
           value={picked}
-          onChange={setChip}
+          // A second tap goes back to everyone.
+          onChange={(id) => setChip(id === picked ? "all" : id)}
         />
       )}
 
@@ -587,7 +666,7 @@ function ClientCard({
 }: {
   item: ClientDirectoryItem;
   row: ClientDirectoryRow;
-  onOpen: (row: ClientDirectoryRow) => void;
+  onOpen: (row: ClientDirectoryRow, tab?: ClientTab) => void;
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -600,17 +679,18 @@ function ClientCard({
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")}`;
+  const lead = canOpen ? signals[0] : undefined;
   return (
-    <Pressable
-      testID={rowId}
-      accessibilityRole={canOpen ? "button" : "text"}
-      disabled={!canOpen}
-      onPress={() => {
-        if (canOpen) onOpen(row);
-      }}
-      style={({ pressed }) => [styles.card, pressed ? styles.pressed : null]}
-    >
-      <View style={styles.rowMain}>
+    <View style={styles.card}>
+      <Pressable
+        testID={rowId}
+        accessibilityRole={canOpen ? "button" : "text"}
+        disabled={!canOpen}
+        onPress={() => {
+          if (canOpen) onOpen(row);
+        }}
+        style={({ pressed }) => [styles.rowMain, pressed ? styles.pressed : null]}
+      >
         <ClientAvatar
           name={row.name}
           size={38}
@@ -638,9 +718,14 @@ function ClientCard({
           ) : null}
         </View>
         {canOpen ? <Glyph name="next" size={18} color={colors.ink3} /> : null}
-      </View>
-      {signals.length > 0 ? (
-        <View style={styles.rowFoot}>
+      </Pressable>
+      {lead ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${name}: ${signals.map((s) => s.label).join(", ")}. ${TAB_LINK[lead.tab]}`}
+          onPress={() => onOpen(row, lead.tab)}
+          style={({ pressed }) => [styles.rowFoot, pressed ? styles.pressed : null]}
+        >
           <View style={styles.signals}>
             {signals.map(({ key, icon, label }) => (
               <View key={key} style={styles.signal}>
@@ -651,10 +736,11 @@ function ClientCard({
               </View>
             ))}
           </View>
-          <Text variant="caption">{formatRelative(item.updatedAt)}</Text>
-        </View>
+          <Text style={styles.link}>{TAB_LINK[lead.tab]}</Text>
+          <Glyph name="next" size={13} color={colors.brandInk} />
+        </Pressable>
       ) : null}
-    </Pressable>
+    </View>
   );
 }
 
@@ -723,13 +809,15 @@ function LoadingSkeleton() {
   return (
     <View accessibilityLabel="Loading clients">
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <View key={i} style={[styles.card, styles.rowMain]}>
-          <View style={[styles.skelBlock, styles.skelAvatar]} />
-          <View style={styles.skelLines}>
-            <View style={[styles.skelBlock, { width: "50%", height: 14 }]} />
-            <View style={[styles.skelBlock, { width: "35%", height: 11 }]} />
+        <View key={i} style={styles.card}>
+          <View style={styles.rowMain}>
+            <View style={[styles.skelBlock, styles.skelAvatar]} />
+            <View style={styles.skelLines}>
+              <View style={[styles.skelBlock, { width: "50%", height: 14 }]} />
+              <View style={[styles.skelBlock, { width: "35%", height: 11 }]} />
+            </View>
+            <View style={[styles.skelBlock, { width: 70, height: 24 }]} />
           </View>
-          <View style={[styles.skelBlock, { width: 70, height: 24 }]} />
         </View>
       ))}
     </View>
@@ -754,26 +842,38 @@ const useStyles = createThemedStyles((t) => ({
     borderWidth: 1,
     marginBottom: 10,
     paddingHorizontal: 13,
-    paddingVertical: 12,
   },
   pressed: { opacity: 0.7 },
-  rowMain: { alignItems: "center", flexDirection: "row", gap: 11 },
+  tiles: { flexDirection: "row", gap: 6, marginBottom: 6 },
+  rowMain: { alignItems: "center", flexDirection: "row", gap: 11, paddingVertical: 12 },
   rowBody: { flex: 1, gap: 1, minWidth: 0 },
-  nameLine: { alignItems: "center", flexDirection: "row", gap: 8 },
-  name: { flex: 1 },
+  // On a narrow phone the status drops under the name instead of squeezing it.
+  nameLine: {
+    alignItems: "center",
+    columnGap: 8,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    rowGap: 3,
+  },
+  name: { flexGrow: 1, flexShrink: 1 },
   rowFoot: {
     alignItems: "center",
     borderTopColor: t.colors.line,
     borderTopWidth: 1,
     flexDirection: "row",
-    gap: 10,
-    justifyContent: "space-between",
-    marginTop: 11,
-    paddingTop: 10,
+    gap: 4,
+    minHeight: 44,
+    paddingVertical: 8,
+  },
+  link: {
+    color: t.colors.brandInk,
+    fontFamily: fontFamilySemiBold,
+    fontSize: 12.5,
+    lineHeight: 18,
   },
   signals: { flex: 1, flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 },
-  signal: { alignItems: "center", flexDirection: "row", gap: 6 },
-  signalText: { fontWeight: "600" },
+  signal: { alignItems: "center", flexDirection: "row", flexShrink: 1, gap: 6 },
+  signalText: { flexShrink: 1, fontWeight: "600" },
   endedNote: { marginHorizontal: 2, marginTop: 4 },
   state: { paddingTop: 44 },
   copyBtn: { alignSelf: "stretch", marginTop: 18 },

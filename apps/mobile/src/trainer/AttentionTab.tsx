@@ -22,6 +22,7 @@ import {
   AttentionOfflineBanner,
 } from "./attention/states";
 import { AttentionList } from "./attention/AttentionList";
+import { RecentChanges } from "./attention/RecentChanges";
 import { SectionAllScreen } from "./attention/SectionAllScreen";
 import {
   NeedsYouHeader,
@@ -112,6 +113,10 @@ type Props = {
   onReviewException: (exceptionId: string) => void;
   onReviewCheckin: (item: TrainerCheckinInboxItem) => void;
   onOpenClients: () => void;
+  /** A recent change: that client's Activity. */
+  onOpenChange?: (relationshipId: string) => void;
+  /** Every client's changes. */
+  onOpenChanges?: () => void;
   /** The client's profile (status screen), from the review sheet's ⋯ menu. */
   onOpenClient?: (relationshipId: string) => void;
   /** TM-10 ask detail (Needs you Reply / card). */
@@ -155,6 +160,8 @@ export function AttentionTab({
   onReviewException,
   onReviewCheckin,
   onOpenClients,
+  onOpenChange,
+  onOpenChanges,
   onOpenClient,
   onOpenAsk,
   onFullScreenChange,
@@ -258,8 +265,10 @@ export function AttentionTab({
     setClientNames(snapshot.clientNames ?? {});
   }, []);
 
+  const [changesKey, setChangesKey] = useState(0);
   const load = useCallback(async () => {
     setError(null);
+    setChangesKey((n) => n + 1);
     if (hasData.current) setUpdating(true);
     // Captured before the fetch: if the trainer changes while it is in
     // flight, the late write is dropped (Z12-33).
@@ -909,6 +918,15 @@ export function AttentionTab({
             />
           ) : null}
         </>
+      }
+      after={
+        !loadFailed && !loading && onOpenChange && onOpenChanges ? (
+          <RecentChanges
+            refreshKey={changesKey}
+            onOpen={onOpenChange}
+            onViewAll={onOpenChanges}
+          />
+        ) : null
       }
       state={
         !loadFailed ? (

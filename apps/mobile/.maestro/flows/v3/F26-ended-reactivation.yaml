@@ -5,9 +5,9 @@ tags:
   - trainer
   - z12-53
 ---
-# F26 (Z12-53): Ended filter → Kavya → Reactivate. Ended sits off-screen to the
-# right of All / Needs attention / Check-in due — tap clients-filter-ended by id
-# (horizontal ScrollView still exposes the Pressable to Maestro by id).
+# F26 (Z12-53): Ended filter → Kavya → Reactivate. All / Attention / Onboarding are
+# number tiles; Ended is last in the row of filters under them, so on a narrow
+# phone it can sit off-screen to the right.
 - launchApp:
     clearState: true
     clearKeychain: true

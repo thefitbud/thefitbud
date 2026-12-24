@@ -38,6 +38,8 @@ export { DEFAULT_TRAINER_WEB_URL, trainerWebUrl };
 type Props = {
   onOpenNotifications: () => void;
   onOpenProfile: () => void;
+  /** The coach's exercises or foods, in Templates. */
+  onOpenLibrary: (segment: "exercises" | "foods") => void;
   /**
    * Z14-39: the shell keeps More mounted once visited. `active` is false while
    * it is hidden; on return after the stale window it refreshes quietly.
@@ -69,6 +71,7 @@ function isNetworkFailure(err: unknown): boolean {
 export function TrainerMoreScreen({
   onOpenNotifications,
   onOpenProfile,
+  onOpenLibrary,
   active = true,
 }: Props) {
 
@@ -116,8 +119,8 @@ export function TrainerMoreScreen({
     activeCount == null
       ? "Coach"
       : activeCount === 1
-        ? "Coach · 1 active client"
-        : `Coach · ${activeCount} active clients`;
+        ? "Coach · 1 client"
+        : `Coach · ${activeCount} clients`;
 
   return (
     <Screen
@@ -159,6 +162,23 @@ export function TrainerMoreScreen({
         </DarkCard>
       </Pressable>
 
+      <SectionTitle title="Library" style={styles.section} />
+      <Card flush>
+        <ListRow
+          icon={(color) => <Glyph name="lift" size={18} color={color} />}
+          title="Exercises"
+          subtitle="FitBud's and your own"
+          onPress={() => onOpenLibrary("exercises")}
+        />
+        <ListRow
+          divider
+          icon={(color) => <Glyph name="meal" size={18} color={color} />}
+          title="Foods"
+          subtitle="FitBud's and your own"
+          onPress={() => onOpenLibrary("foods")}
+        />
+      </Card>
+
       <SectionTitle title="Settings" style={styles.section} />
       <Card flush>
         <ListRow
@@ -171,7 +191,7 @@ export function TrainerMoreScreen({
           divider
           icon={(color) => <Glyph name="globe" size={18} color={color} />}
           title="Open FitBud on web"
-          subtitle="Plans, templates, invites"
+          subtitle="Invite clients, coaching defaults"
           accessibilityLabel="Open FitBud on web, opens in your browser"
           onPress={() => {
             void Linking.openURL(trainerWebUrl());

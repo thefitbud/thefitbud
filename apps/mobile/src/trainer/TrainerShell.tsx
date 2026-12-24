@@ -33,6 +33,7 @@ import { ExceptionReviewScreen } from "./ExceptionReviewScreen";
 import { AskDetailScreen } from "./ask/AskDetailScreen";
 import { DietDayReviewScreen } from "./diet/DietDayReviewScreen";
 import { SessionDetailScreen } from "./session/SessionDetailScreen";
+import type { ClientTab } from "./clientStatus/ClientHeader";
 import type { PlanEditorTarget } from "./plan/openPlan";
 import { PlanEditorScreen } from "./plan/PlanEditorScreen";
 import { TemplatesTab, type TemplatesSegment } from "./templates/TemplatesTab";
@@ -56,6 +57,8 @@ type Overlay =
       relationshipId: string;
       displayName: string;
       onboardingStatusLabelText: string;
+      /** The section to open on; Overview when none is named. */
+      tab?: ClientTab;
     }
   | {
       // Z14-16: a client's meal-log change opens their diet day, with the meal
@@ -188,6 +191,8 @@ function TrainerShellBody() {
     "clients",
   );
 
+  // Home's "View all" opens Activity on the changes, however Clients was left.
+  const [changesNonce, setChangesNonce] = useState(0);
   const [templatesSegment, setTemplatesSegment] = useState<TemplatesSegment>("plans");
 
   // Bumped per opened push so screens remount and refetch; the payload is
@@ -195,13 +200,14 @@ function TrainerShellBody() {
   const [refreshNonce, setRefreshNonce] = useState(0);
   const latestPushRef = useRef(0);
 
-  function openClientFromRow(row: ClientDirectoryRow) {
+  function openClientFromRow(row: ClientDirectoryRow, onTab?: ClientTab) {
     if (!row.relationshipId) return;
     startAt({
       kind: "client",
       relationshipId: row.relationshipId,
       displayName: row.name,
       onboardingStatusLabelText: onboardingStatusLabel(row.onboardingStatus),
+      ...(onTab ? { tab: onTab } : {}),
     });
   }
 
@@ -209,6 +215,7 @@ function TrainerShellBody() {
     relationshipId: string,
     push?: number,
     mode: "push" | "start" = "push",
+    onTab?: ClientTab,
   ) {
     let displayName = CLIENT_NAME_PLACEHOLDER;
     let statusLabelText = "Unknown";
@@ -255,6 +262,7 @@ function TrainerShellBody() {
       relationshipId,
       displayName,
       onboardingStatusLabelText: statusLabelText,
+      ...(onTab ? { tab: onTab } : {}),
     };
     if (mode === "start") startAt(next);
     else open(next);
@@ -465,6 +473,7 @@ function TrainerShellBody() {
         relationshipId={overlay.relationshipId}
         displayName={overlay.displayName}
         onboardingStatusLabelText={overlay.onboardingStatusLabelText}
+        initialTab={overlay.tab}
         backLabel={parentLabel(index)}
         active={index === overlays.length - 1}
         onBack={() => goBack()}
@@ -608,6 +617,14 @@ function TrainerShellBody() {
             }
             onReviewCheckin={openCheckin}
             onOpenClients={() => setTab("clients")}
+            onOpenChange={(relationshipId) => {
+              void openClientById(relationshipId, undefined, "start", "activity");
+            }}
+            onOpenChanges={() => {
+              setChangesNonce((n) => n + 1);
+              setClientsSegment("activity");
+              setTab("clients");
+            }}
             onFullScreenChange={setAttentionFullScreen}
             onOpenClient={(relationshipId) => {
               void openClientById(relationshipId, undefined, "start");
@@ -628,7 +645,7 @@ function TrainerShellBody() {
         {visited.has("clients") ? (
           <View style={tab === "clients" ? styles.content : styles.hidden}>
           <ClientsTab
-            key={`${refreshNonce}:${clientsSegment}`}
+            key={`${refreshNonce}:${clientsSegment}:${changesNonce}`}
             active={atTabs && tab === "clients"}
             returnNonce={returnNonce}
             onOpenClient={openClientFromRow}
@@ -636,6 +653,7 @@ function TrainerShellBody() {
               openClientById(relationshipId)
             }
             initialSegment={clientsSegment}
+            initialActivityFilter={changesNonce > 0 ? "changes" : "all"}
             onOpenAsk={(askId, relationshipId, displayName) =>
               startAt({
                 kind: "ask",
@@ -687,6 +705,10 @@ function TrainerShellBody() {
               active={atTabs && tab === "more"}
               onOpenNotifications={() => startAt({ kind: "notifications" })}
               onOpenProfile={() => startAt({ kind: "profile" })}
+              onOpenLibrary={(segment) => {
+                setTemplatesSegment(segment);
+                setTab("templates");
+              }}
             />
           </View>
         ) : null}

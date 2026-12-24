@@ -4,20 +4,9 @@
  */
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
-import {
-  ChevronDown,
-  ChevronUp,
-  CircleAlert,
-  ClipboardCheck,
-  Eye,
-  HeartPulse,
-  MessageCircleQuestionMark,
-  TriangleAlert,
-  UtensilsCrossed,
-  type LucideIcon,
-} from "lucide-react-native";
 import type { ColorTokens } from "@fitbud/ui-mobile";
 import { fontFamilyBold, fontFamilySemiBold } from "@fitbud/ui-mobile";
+import { CountTile } from "../../components/CountTile";
 import { Glyph, type GlyphName } from "../../components/Glyph";
 import { IconButton } from "../../components/IconTile";
 import { Mast } from "../../components/Mast";
@@ -47,40 +36,40 @@ const TILE_ICON: Record<NeedsYouTileId, GlyphName> = {
 
 function chipSpec(
   c: ColorTokens,
-): Record<NeedsYouChipKind, { Icon: LucideIcon; bg: string; fg: string }> {
+): Record<NeedsYouChipKind, { icon: GlyphName; bg: string; fg: string }> {
   return {
     critical: {
-      Icon: CircleAlert,
+      icon: "alert",
       bg: c.critTint,
       fg: c.crit,
     },
     attention: {
-      Icon: TriangleAlert,
+      icon: "alert",
       bg: c.warnTint,
       fg: c.warn,
     },
     pain: {
-      Icon: HeartPulse,
+      icon: "alert",
       bg: c.critTint,
       fg: c.crit,
     },
     ask: {
-      Icon: MessageCircleQuestionMark,
+      icon: "message",
       bg: c.brandTint,
       fg: c.brandInk,
     },
     checkin: {
-      Icon: ClipboardCheck,
+      icon: "calendar",
       bg: c.infoTint,
       fg: c.info,
     },
     off: {
-      Icon: UtensilsCrossed,
+      icon: "meal",
       bg: c.warnTint,
       fg: c.warn,
     },
     reviewed: {
-      Icon: Eye,
+      icon: "check",
       bg: c.fill,
       fg: c.ink2,
     },
@@ -131,15 +120,18 @@ export function NeedsYouSummaryGrid({
   /** Tap a tile: scroll to that section (D-W14-25). Zero tiles are not pressable. */
   onJump?: (id: NeedsYouTileId) => void;
 }) {
-  const { colors } = useTheme();
   const styles = useStyles();
   if (loading) {
     return (
       <View style={styles.grid} accessibilityLabel="Loading summary">
-        {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={[styles.tile, styles.skelTile]}>
-            <View style={[styles.skelBlock, { width: 34, height: 22 }]} />
-            <View style={[styles.skelBlock, { width: "60%", height: 12 }]} />
+        {[0, 1].map((row) => (
+          <View key={row} style={styles.gridRow}>
+            {[0, 1].map((i) => (
+              <View key={i} style={styles.skelTile}>
+                <View style={[styles.skelBlock, { width: 34, height: 22 }]} />
+                <View style={[styles.skelBlock, { width: "60%", height: 12 }]} />
+              </View>
+            ))}
           </View>
         ))}
       </View>
@@ -147,54 +139,30 @@ export function NeedsYouSummaryGrid({
   }
   return (
     <View style={styles.grid}>
-      {tiles.map((tile) => {
-        const zero = tile.count === 0;
-        const content = (
-          <>
-            <View style={styles.tileLine}>
-              <Text variant="title" tone={zero ? "ink3" : "ink"} style={styles.tileCount}>
-                {tile.count}
-              </Text>
-              <Glyph
-                name={TILE_ICON[tile.id]}
-                size={18}
-                color={zero ? colors.ink3 : colors.brandInk}
+      {[tiles.slice(0, 2), tiles.slice(2)].map((pair, i) => (
+        <View key={i} style={styles.gridRow}>
+          {pair.map((tile) => {
+            // Nothing to jump to: a plain number.
+            const jump = tile.count > 0 ? onJump : undefined;
+            return (
+              <CountTile
+                key={tile.id}
+                testID={`needs-you-tile-${tile.id}`}
+                count={tile.count}
+                label={tile.label}
+                sub={tile.sub}
+                icon={TILE_ICON[tile.id]}
+                accessibilityLabel={
+                  jump
+                    ? `Jump to ${tile.label}, ${tile.count}`
+                    : `${tile.count} ${tile.label}, ${tile.sub}`
+                }
+                onPress={jump ? () => jump(tile.id) : undefined}
               />
-            </View>
-            <Text style={styles.tileLabel} tone={zero ? "ink3" : "ink2"}>
-              {tile.label}
-            </Text>
-            <Text variant="caption" numberOfLines={1}>
-              {tile.sub}
-            </Text>
-          </>
-        );
-        if (zero || !onJump) {
-          return (
-            <View
-              key={tile.id}
-              testID={`needs-you-tile-${tile.id}`}
-              style={[styles.tile, zero ? styles.tileZero : null]}
-              accessibilityRole="summary"
-              accessibilityLabel={`${tile.count} ${tile.label}, ${tile.sub}`}
-            >
-              {content}
-            </View>
-          );
-        }
-        return (
-          <Pressable
-            key={tile.id}
-            testID={`needs-you-tile-${tile.id}`}
-            accessibilityRole="button"
-            accessibilityLabel={`Jump to ${tile.label}, ${tile.count}`}
-            onPress={() => onJump(tile.id)}
-            style={({ pressed }) => [styles.tile, pressed ? styles.pressed : null]}
-          >
-            {content}
-          </Pressable>
-        );
-      })}
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
@@ -271,7 +239,6 @@ export function NeedsYouSectionHeader({
 }) {
   const theme = useTheme();
   const styles = useStyles();
-  const Chevron = collapsed ? ChevronDown : ChevronUp;
   return (
     <Pressable
       testID={`needs-you-section-${section.id}`}
@@ -287,7 +254,7 @@ export function NeedsYouSectionHeader({
       <Text style={styles.sectionCount}>{section.count}</Text>
       <View style={styles.sectionSpacer} />
       {collapsed ? <Text style={styles.sectionShow}>Show</Text> : null}
-      <Chevron color={theme.colors.ink3} size={18} strokeWidth={2} />
+      <Glyph name={collapsed ? "down" : "up"} color={theme.colors.ink3} size={18} />
     </Pressable>
   );
 }
@@ -410,7 +377,7 @@ export function NeedsYouRow({
         <Text style={[styles.issue, dim ? styles.dimText : null]}>{card.issue}</Text>
         {card.chip && chip ? (
           <View style={[styles.chip, { backgroundColor: chip.bg }]}>
-            <chip.Icon color={chip.fg} size={13} strokeWidth={2} />
+            <Glyph name={chip.icon} color={chip.fg} size={13} />
             <Text style={[styles.chipText, { color: chip.fg }]}>
               {card.chip.label}
             </Text>
@@ -471,33 +438,9 @@ export function NeedsYouListSkeleton() {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-    marginBottom: 10,
-  },
-  tile: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    flexGrow: 1,
-    gap: 2,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-    width: "46%",
-  },
-  tileZero: { opacity: 0.7 },
-  pressed: { opacity: 0.7 },
+  grid: { gap: 8, marginBottom: 10 },
+  gridRow: { flexDirection: "row", gap: 8 },
   tileBody: { flex: 1, gap: 6, minWidth: 0 },
-  tileLine: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  tileCount: { fontVariant: ["tabular-nums"] },
-  tileLabel: { fontFamily: fontFamilySemiBold, fontSize: 13, lineHeight: 18 },
   sections: { gap: 0, marginTop: 14 },
   sectionHead: {
     alignItems: "center",
@@ -647,7 +590,17 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 13,
   },
   pillTextActive: { color: t.colors.brandInk },
-  skelTile: { gap: 10, minHeight: 78 },
+  skelTile: {
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
+    flex: 1,
+    gap: 10,
+    minHeight: 84,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+  },
   skelCard: {
     alignItems: "center",
     backgroundColor: t.colors.card,

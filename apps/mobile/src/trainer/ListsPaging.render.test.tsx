@@ -168,10 +168,8 @@ describe("Clients pages by scrolling", () => {
     render(<ClientsTab onOpenClient={vi.fn()} />);
     await waitFor(() => expect(shownNames()).toHaveLength(30));
     // 75 live clients and 3 ended; 15 need attention.
-    expect(screen.getByTestId("clients-filter-all").textContent).toBe("All 75");
-    expect(screen.getByTestId("clients-filter-needs_attention").textContent).toBe(
-      "Needs attention 15",
-    );
+    expect(screen.getByRole("button", { name: "All clients, 75" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Needs attention, 15" })).toBeTruthy();
     expect(screen.getByTestId("clients-filter-ended").textContent).toBe("Ended 3");
   });
 

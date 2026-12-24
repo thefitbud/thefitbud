@@ -111,6 +111,8 @@ type Props = {
   relationshipId: string;
   displayName: string;
   onboardingStatusLabelText?: string;
+  /** The section to open on; one this client does not have falls back to Overview. */
+  initialTab?: ClientTab;
   /** Short name of the screen below (BK-01), shown beside the iOS back chevron. */
   backLabel?: string;
   /**
@@ -182,6 +184,7 @@ export function ClientStatusScreen({
   relationshipId,
   displayName,
   onboardingStatusLabelText,
+  initialTab = "overview",
   backLabel,
   active = true,
   onBack,
@@ -216,7 +219,7 @@ export function ClientStatusScreen({
   >(null);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
-  const [tab, setTab] = useState<ClientTab>("overview");
+  const [tab, setTab] = useState<ClientTab>(initialTab);
   // Moves on when the sections' own reads should run again.
   const [refreshKey, setRefreshKey] = useState(0);
   // The kept header fields of this client (from the clients list or an earlier

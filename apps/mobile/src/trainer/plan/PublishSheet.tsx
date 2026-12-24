@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { AssignPlanVersionRequest, PlanContent } from "@fitbud/contracts";
