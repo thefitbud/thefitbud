@@ -147,7 +147,9 @@ authRoutes.post("/session",
       {
         userId,
         role: "trainer",
-        displayName: identity.email?.split("@")[0] || "Trainer",
+        // No name until they give one: an empty name is what opens Welcome on
+        // the web. Readers fall back to neutral wording meanwhile.
+        displayName: "",
       },
       identityCache,
     );

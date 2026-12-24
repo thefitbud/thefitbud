@@ -190,7 +190,9 @@ export function mapRelationship(
     pausedAt: row.pausedAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    trainerDisplayName: extras?.trainerDisplayName ?? null,
+    // A coach who has not finished Welcome has an empty name: send null, which
+    // every reader already turns into "Your coach" (the schema rejects "").
+    trainerDisplayName: extras?.trainerDisplayName || null,
     trainerWhatsappE164: extras?.trainerWhatsappE164 ?? null,
   };
 }
