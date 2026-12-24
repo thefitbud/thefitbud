@@ -130,6 +130,7 @@ function renderPage(
     endedAt?: string;
     configStatus?: "active" | "draft" | null;
     gender?: "male" | "female";
+    timeZone?: string;
   },
 ) {
   const configStatus = opts?.configStatus === undefined ? "active" : opts.configStatus;
@@ -145,7 +146,7 @@ function renderPage(
           age: null,
           gender: opts?.gender ?? (status === "ended" ? "female" : "male"),
         },
-        traineeTimezone: "Asia/Kolkata",
+        traineeTimezone: opts?.timeZone ?? "Asia/Kolkata",
         hasCustomMealTimes: false,
         trainerWhatsappE164: null,
         clientWhatsappE164: opts?.phone === undefined ? "919812345678" : opts.phone,
@@ -452,5 +453,20 @@ describe("ClientCheckinsPage paging", () => {
     expect(api.listCheckins).toHaveBeenCalledTimes(2);
     expect(api.listCheckins.mock.calls[1]?.[1]).toMatchObject({ cursor: "page-2" });
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+  });
+});
+
+describe("Schedule check-in preview", () => {
+  it.each([
+    ["Asia/Kolkata", "Opens Wed 21 Oct, closes Thu 22 Oct, 11:59 pm."],
+    [
+      "Asia/Dubai",
+      "Opens Wed 21 Oct, closes Thu 22 Oct, 11:59 pm for Arjun (Fri 23 Oct, 1:29 am for you).",
+    ],
+  ])("shows the real 48-hour window for a client in %s", async (timeZone, text) => {
+    renderPage("active", { timeZone });
+    fireEvent.click(await screen.findByRole("button", { name: "Schedule check-in" }));
+    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-10-21" } });
+    expect(screen.getByTestId("schedule-preview").textContent).toBe(text);
   });
 });

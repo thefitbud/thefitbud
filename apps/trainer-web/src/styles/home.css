@@ -1154,7 +1154,7 @@ a.home-tile:focus-visible {
   .home-triage.has-panel .home-ask-inline {
     display: flex;
     width: fit-content;
-    margin: 6px 0 0;
+    margin: 4px 0;
   }
 }
 

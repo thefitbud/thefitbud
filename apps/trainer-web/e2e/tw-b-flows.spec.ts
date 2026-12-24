@@ -335,7 +335,7 @@ test.describe("TW-B roster + invite", () => {
       timeout: 45_000,
     });
 
-    // Z8-19: the toolbar is one row (search, four dropdowns, the switch) and
+    // Z8-19: the toolbar is one row (search, dropdowns, toggles, sort) and
     // the table's Action cells sit fully inside the table. Wait for the counts
     // and rows first so the check runs against the loaded layout.
     async function assertToolbarAndActionUnclipped(width: number) {

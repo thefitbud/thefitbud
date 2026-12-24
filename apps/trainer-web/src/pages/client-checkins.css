@@ -306,6 +306,38 @@
   }
 }
 
+/* Schedule form: date and form side by side, no wider than they need. */
+.schedule-checkin-panel {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.schedule-checkin-panel > .workspace-card-title,
+.schedule-checkin-panel .field,
+.schedule-checkin-panel > .muted {
+  margin: 0;
+}
+
+.schedule-checkin-fields {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 320px);
+  gap: 16px;
+  max-width: 100%;
+}
+
+.schedule-checkin-fields .field :is(input, select) {
+  height: 44px;
+  padding-block: 0;
+}
+
+@media (max-width: 560px) {
+  .schedule-checkin-fields {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+}
+
 /* iPad portrait: status and aside drop under the detail */
 @media (max-width: 900px) {
 
