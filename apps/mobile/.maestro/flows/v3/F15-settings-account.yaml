@@ -115,11 +115,11 @@ tags:
     notVisible: "Current password"
     timeout: 10000
 - extendedWaitUntil:
-    visible: "SIGN-IN"
+    visible: "(?i)sign-in"
     timeout: 10000
 - tapOn: "Back"
 - extendedWaitUntil:
-    notVisible: "SIGN-IN"
+    notVisible: "(?i)sign-in"
     timeout: 10000
 - extendedWaitUntil:
     visible: "Coached by Rahul.*"

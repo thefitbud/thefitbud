@@ -140,7 +140,7 @@ env:
                 when:
                   visible: "Show activity for"
                 commands:
-                  - tapOn: "Clear"
+                  - tapOn: "Show all clients"
                   - extendedWaitUntil:
                       notVisible: "Show activity for"
                       timeout: 15000

@@ -471,7 +471,7 @@ test("the client-list steps match the client name inside the row's iOS label", (
   const status = clients.slice(clients.indexOf('id: "client-status"'));
   assert.match(status, /- assertVisible: \$\{output\.slippingName\}\n/, "the status header stays an exact match");
   assert.match(
-    fs.readFileSync(path.join(repo, "apps/mobile/src/trainer/ClientStatusScreen.tsx"), "utf8"),
+    fs.readFileSync(path.join(repo, "apps/mobile/src/trainer/clientStatus/ClientHeader.tsx"), "utf8"),
     /<Text variant="title" accessibilityRole="header">\s*\{name\}\s*<\/Text>/,
   );
 
