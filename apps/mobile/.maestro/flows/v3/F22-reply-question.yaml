@@ -5,8 +5,9 @@ tags:
   - trainer
   - z12-53
 ---
-# F22 (Z12-53): Asked-you card → Reply (TM-10). iOS merges "Reply {Name}" into one
-# a11y node, so tap needs-you-action by id after scrolling to it.
+# F22 (Z12-53): Asked-you card → Reply (TM-10) → Mark answered, which returns to
+# Attention with one fewer question. iOS merges "Reply {Name}" into one a11y node, so
+# tap needs-you-action by id after scrolling to it.
 - launchApp:
     clearState: true
     clearKeychain: true
@@ -19,6 +20,11 @@ tags:
 - runFlow: ../../common/wait-attention-loaded.yaml
 - takeScreenshot: TM-01a
 - runFlow: ../../common/assert-no-crash.yaml
+# The Asked tile reads "Jump to Asked, 5" (or "0 Asked, ..." at 0): work out how many
+# must be left after one answer.
+- copyTextFrom:
+    id: "needs-you-tile-asked"
+- evalScript: ${output.askedLeft = String(parseInt(maestro.copiedText.replace(/[^0-9]/g, ''), 10) - 1)}
 
 - scrollUntilVisible:
     element:
@@ -41,8 +47,18 @@ tags:
 - assertVisible: "Mark answered"
 - assertVisible: "Reply on WhatsApp"
 - tapOn: "Mark answered"
+# The question closes by itself (no toast, no Undo) and Attention counts one fewer. A
+# refused answer stays on the question with an error, and fails here. The question must
+# be gone first: Android still lists the Attention screen underneath it. The list is still
+# scrolled to the question, so its title (attention-screen) is off screen: check the list
+# itself. The count then reads from the sticky Asked pill, or the tile at the top.
 - extendedWaitUntil:
-    visible: "Answered|Undo|Needs you"
+    notVisible: "Reply on WhatsApp"
     timeout: 15000
+- assertVisible:
+    id: "attention-list"
+- extendedWaitUntil:
+    visible: "Jump to Asked, ${output.askedLeft}|${output.askedLeft} Asked, .*"
+    timeout: 30000
 - takeScreenshot: TM-10b
 - runFlow: ../../common/assert-no-crash.yaml

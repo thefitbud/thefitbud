@@ -55,8 +55,9 @@ tags:
       - takeScreenshot: TM-06b
       - tapOn:
           id: "checkin-reply-send"
+      # "Also mark reviewed" is on, so the check-in ends as reviewed.
       - extendedWaitUntil:
-          visible: "Reply sent|Undo|Mark reviewed|Check-ins"
+          visible: "Reply sent.*|Reviewed [A-Z].*"
           timeout: 20000
 
 - runFlow:
@@ -70,8 +71,10 @@ tags:
     commands:
       - tapOn: "Save review|Save"
 
+# The chip carries the date ("Reviewed Wed 23 Dec"). On Android the list underneath still
+# has a plain "Reviewed" and "Check-ins", which must not pass for it.
 - extendedWaitUntil:
-    visible: "Undo|Check-ins|Reviewed|Reply sent"
+    visible: "Reviewed [A-Z].*"
     timeout: 15000
 - takeScreenshot: TM-06c
 - runFlow: ../../common/assert-no-crash.yaml

@@ -8,7 +8,9 @@ tags:
 # F33 (Z14-42): the trainee's note for the coach on a finished workout (Z14-32).
 # Rohan Mehta (slipping, local demo seed) signs in. When today is not done yet,
 # the flow opens an open workout (today's, else the missed banner's, else last
-# Saturday's, so any weekday works; DPF-7), logs one set and finishes it. It then opens the day's
+# Saturday's, so any weekday works; DPF-7), logs one set and finishes it. Done returns to
+# the day the tab was on, which for a missed workout is today and not the day it was
+# logged for, so the flow selects the workout's own day. It then opens that day's
 # "View summary", taps "Change", types into `workout-note-input`, saves with
 # `workout-note-save`, and asserts the note is shown on the summary
 # (`workout-note-text`) with no error line.
@@ -125,11 +127,25 @@ tags:
       - extendedWaitUntil:
           visible: "Workout done"
           timeout: 30000
+      # The line above the title names the workout and its day ("LOWER BODY A · TUE 22 DEC").
+      - copyTextFrom:
+          text: ".+ · (mon|tue|wed|thu|fri|sat|sun) [0-9]+ .+"
+      - evalScript: ${output.loggedDay = maestro.copiedText.split(' · ').pop()}
       - tapOn: "Save and share with .*"
       - extendedWaitUntil:
           visible: "This week"
           timeout: 15000
       - tapOn: "Done"
+      - extendedWaitUntil:
+          visible: "Previous week"
+          timeout: 30000
+      - extendedWaitUntil:
+          notVisible: "Loading workouts…"
+          timeout: 30000
+      - runFlow:
+          file: ../../device/z12-44/select-day.yaml
+          env:
+            LABEL: ${output.loggedDay}
       - extendedWaitUntil:
           visible: "View summary"
           timeout: 30000

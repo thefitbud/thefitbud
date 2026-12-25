@@ -384,9 +384,12 @@ test("the real launch selection is the two launch smoke flows, and the sign-in w
   assert.match(email, /platform: Android\n\s+commands:\n\s+- extendedWaitUntil:\n\s+visible:\n\s+id: "sign-in-identifier"\n\s+focused: true/, "the focus wait is Android-only (iOS does not report focused)");
   assert.match(email, /copyTextFrom:\n\s+id: "sign-in-identifier"/);
   assert.match(password, /copyTextFrom:\n\s+id: "sign-in-identifier"/);
-  // QA-3: one retype, only when the read-back is the placeholder, and logged.
-  assert.equal((email.match(/inputText: \$\{SIGN_IN_EMAIL\}/g) ?? []).length, 2, "typed once, plus one conditional retype");
-  assert.match(email, /when:\n\s+true: \$\{maestro\.copiedText\.indexOf\(' or '\) > 0\}\n\s+commands:\n\s+- evalScript: \$\{console\.log\('retyped email after empty read-back'\)\}[\s\S]*?inputText: \$\{SIGN_IN_EMAIL\}/, "the retype is conditional on the placeholder read-back and logged");
+  // Retypes (QA-3; z12-40 read back "o"): at most two, only while the read-back is not
+  // the whole email, each clearing the field first, logged with what it held and read
+  // back again. A value that stays wrong still fails.
+  assert.equal((email.match(/inputText: \$\{SIGN_IN_EMAIL\}/g) ?? []).length, 2, "typed once, plus the one inside the bounded retype loop");
+  assert.match(email, /repeat:\n\s+times: 2\n\s+while:\n\s+true: \$\{maestro\.copiedText != SIGN_IN_EMAIL\}\n\s+commands:\n\s+- evalScript: \$\{console\.log\('retyped email after read-back \[' \+ maestro\.copiedText \+ '\]'\)\}[\s\S]*?eraseText: 80\n\s+- inputText: \$\{SIGN_IN_EMAIL\}\n\s+- copyTextFrom:\n\s+id: "sign-in-identifier"/, "the retype is conditional on a wrong read-back, bounded, logged and read back");
+  assert.match(email, /when:\n\s+true: \$\{maestro\.copiedText != SIGN_IN_EMAIL\}\n\s+commands:\n(?:\s+#.*\n)*\s+- assertVisible: "Email field holds \[/, "a value that is still wrong fails with what the field held");
   assert.equal(email.indexOf("inputText: ${SIGN_IN_EMAIL}"), email.indexOf("- inputText: ${SIGN_IN_EMAIL}") + 2, "first type is unconditional");
   assert.doesNotMatch(password, /inputText: \$\{SIGN_IN_EMAIL\}/, "submit-password never retypes the email");
 });

@@ -6,8 +6,9 @@ tags:
   - z12-53
 ---
 # F26 (Z12-53): Ended filter → Kavya → Reactivate. All / Attention / Onboarding are
-# number tiles; Ended is last in the row of filters under them, so on a narrow
-# phone it can sit off-screen to the right.
+# number tiles; Ended is the last chip of the horizontal filter row under them, so on a
+# narrow phone it can be off-screen to the right and not in Maestro's tree until the row
+# is scrolled to its end.
 - launchApp:
     clearState: true
     clearKeychain: true
@@ -24,23 +25,36 @@ tags:
     visible:
       id: "clients-filter-all"
     timeout: 30000
-# Nudge the chip row right if Ended is not yet hit-testable, then tap by id.
-- runFlow:
-    when:
+# Drag the row by its own chips: its height differs by platform, so a fixed point can
+# land on the Clients / Activity switch. The first drag brings Invites in, the next ones
+# go on from it, and the last leaves Ended fully on screen, not cut off at the edge.
+- swipe:
+    from:
+      id: "clients-filter-checkin_due"
+    direction: LEFT
+- repeat:
+    times: 5
+    while:
       notVisible:
         id: "clients-filter-ended"
     commands:
       - swipe:
-          start: "80%, 22%"
-          end: "20%, 22%"
-- extendedWaitUntil:
-    visible:
-      id: "clients-filter-ended"
-    timeout: 15000
+          from:
+            id: "clients-filter-invites"
+          direction: LEFT
+- swipe:
+    from:
+      id: "clients-filter-invites"
+    direction: LEFT
+- waitForAnimationToEnd:
+    timeout: 5000
+- assertVisible:
+    id: "clients-filter-ended"
 - tapOn:
     id: "clients-filter-ended"
+# The list's footer, only under the Ended filter (iOS merges each row into one label).
 - extendedWaitUntil:
-    visible: "Ended|Kavya|read only|No ended clients"
+    visible: "Ended clients are read only.*"
     timeout: 30000
 - takeScreenshot: TM-02c
 - runFlow: ../../common/assert-no-crash.yaml

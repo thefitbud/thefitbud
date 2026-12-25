@@ -26,16 +26,15 @@ env:
       - tapOn:
           id: "header-back"
 # Precondition: Rahul is the one signed in (his roster, loaded online in
-# 3-rahul-again.yaml, shows from the cache).
-- tapOn: "Clients"
+# 3-rahul-again.yaml, shows from the cache). Tabs are tapped by id: on iOS the text
+# "Clients" is also the whole list, and tapping its centre opens a client.
+- tapOn:
+    id: "tab-clients"
 - scrollUntilVisible:
     element: "[A-Z]{2},? ${RAHUL_CLIENT}.*|${RAHUL_CLIENT}"
     timeout: 20000
-# Reach the Attention tab through More: on Android a client row's status chip is its
-# own "Attention" text node, so a bare tap on "Attention" from Clients can open that
-# client instead of the tab (run 43642084004). The More screen has no other
-# "Attention" text; iOS merges each row into one element, so it never collided there.
-- tapOn: "More"
+# By id for the same reason: on Android a client row's status chip is its own
+# "Attention" text node (run 43642084004).
 - tapOn:
     id: "tab-attention"
 - swipe:
@@ -48,7 +47,8 @@ env:
 - assertNotVisible: ".*${PRIYA_OTHER_CLIENT}.*"
 - takeScreenshot: rahul-offline-attention
 - runFlow: ../../common/assert-no-crash.yaml
-- tapOn: "Clients"
+- tapOn:
+    id: "tab-clients"
 - swipe:
     start: "50%, 30%"
     end: "50%, 80%"
