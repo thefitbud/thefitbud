@@ -121,6 +121,51 @@ describe("saving a draft", () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it("recognises it with new ids, as a template comes back", async () => {
+    save.mockRejectedValueOnce(conflict());
+    const { result } = setup();
+    const mine = { ...initial.content, workoutDays: [{ ...initial.content.workoutDays[0]!, name: "Push" }] };
+    read.mockResolvedValue({
+      title: "Strength",
+      content: { ...mine, workoutDays: [{ ...mine.workoutDays[0]!, id: "00000000-0000-4000-8000-000000000077" }] },
+      recordVersion: 4,
+    });
+    act(() => result.current.change({ title: "Strength", content: mine }));
+    await settle();
+    expect(result.current.state).toBe("saved");
+  });
+
+  it("puts the next edit on top of a save whose answer was lost", async () => {
+    save.mockRejectedValueOnce(new TypeError("Network request failed")).mockRejectedValueOnce(conflict());
+    read.mockResolvedValue({ ...initial, title: "One", recordVersion: 4 });
+    const { result } = setup();
+    act(() => result.current.change({ ...initial, title: "One" }));
+    await settle();
+    expect(result.current.state).toBe("failed");
+    act(() => result.current.change({ ...initial, title: "Two" }));
+    await settle();
+    expect(save.mock.calls.map(([doc, version]) => [doc.title, version])).toEqual([
+      ["One", 3],
+      ["Two", 3],
+      ["Two", 4],
+    ]);
+    expect(result.current.state).toBe("saved");
+  });
+
+  it("asks when only a session note was changed elsewhere", async () => {
+    save.mockRejectedValueOnce(conflict());
+    const [day] = initial.content.workoutDays;
+    read.mockResolvedValue({
+      title: "Mine",
+      content: { ...initial.content, workoutDays: [{ ...day!, instructions: "Warm up first" }] },
+      recordVersion: 4,
+    });
+    const { result } = setup();
+    act(() => result.current.change({ ...initial, title: "Mine" }));
+    await settle();
+    expect(result.current.state).toBe("conflict");
+  });
+
   it("sends a new exercise's instructions again when the API filled in the library's", async () => {
     const day = initial.content.workoutDays[0]!;
     const exercise: WorkoutExercise = {
@@ -134,11 +179,15 @@ describe("saving a draft", () => {
       difficulty: null,
       setTargets: [],
     };
-    const withWords = (instructions: string): PlanContent => ({
+    const withWords = (instructions: string, id = exercise.id): PlanContent => ({
       ...initial.content,
-      workoutDays: [{ ...day, exercises: [{ ...exercise, instructions }] }],
+      workoutDays: [{ ...day, exercises: [{ ...exercise, id, instructions }] }],
     });
-    save.mockResolvedValueOnce({ recordVersion: 4, content: withWords("Library text") });
+    // A template comes back with new ids on every save.
+    save.mockResolvedValueOnce({
+      recordVersion: 4,
+      content: withWords("Library text", "00000000-0000-4000-8000-000000000099"),
+    });
     const { result } = setup();
     act(() => result.current.change({ title: "Strength", content: withWords("Slow on the way down") }));
     await settle();

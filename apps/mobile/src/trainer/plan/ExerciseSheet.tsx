@@ -453,6 +453,7 @@ function Form({
             label="Sets"
             value={sets.length}
             max={PLAN_LIMITS.sets}
+            required
             onChange={(count) =>
               onChange({ ...form, setTargets: withSetCount(sets, count ?? 1) })
             }

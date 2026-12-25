@@ -46,7 +46,24 @@ const versions = (items: ReturnType<typeof summary>[]) =>
     nextCursor: null,
   });
 
-const api = { listPlans: vi.fn() };
+const template = {
+  id: uuid(50),
+  ownership: "global",
+  trainerUserId: null,
+  title: "Beginner full body",
+  templateType: "workout",
+  createdAt: AT,
+  updatedAt: AT,
+};
+const api = {
+  listPlans: vi.fn(),
+  listPlanTemplates: vi.fn(async () => ({ items: [template], nextCursor: null })),
+  getPlanTemplate: vi.fn(async () => ({
+    ...template,
+    recordVersion: 1,
+    content: { workoutDays: [], mealPrescriptions: [] },
+  })),
+};
 const auth = mockAuth({ api });
 vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => auth }));
 vi.mock("../../lib/reportError", () => ({ reportError: vi.fn() }));
@@ -104,6 +121,21 @@ describe("PlanTab", () => {
     show({ plan: none, ended: true });
     expect(screen.getByText("No plan")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Build a plan" })).toBeNull();
+  });
+
+  it("asks before a template replaces a draft the page had not read", async () => {
+    api.listPlans.mockRejectedValueOnce(new TypeError("Network request failed"));
+    const onEditPlan = show({ plan: none });
+    fireEvent.click(button("Build a plan"));
+    fireEvent.click(await screen.findByRole("button", { name: /Beginner full body/ }));
+    api.listPlans.mockResolvedValue(versions([summary(uuid(903), "draft", 4)]));
+    fireEvent.click(button("Use for Kavya"));
+    fireEvent.click(await screen.findByRole("button", { name: "Replace draft" }));
+    expect(screen.getByText("This replaces Kavya’s unpublished draft, v4.")).toBeTruthy();
+    expect(onEditPlan).toHaveBeenCalledTimes(1);
+    expect(onEditPlan).toHaveBeenCalledWith(
+      expect.objectContaining({ start: { kind: "template", templateId: uuid(50), replaces: 2 } }),
+    );
   });
 
   it("disables editing offline", async () => {

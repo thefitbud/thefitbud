@@ -82,7 +82,7 @@ function clean(text: string, decimals: boolean): string {
   return rest.length > 0 ? `${whole}.${rest.join("").slice(0, 2)}` : whole;
 }
 
-/** The value box on its own: a number that can be typed. Empty means not set. */
+/** The value box on its own: a number that can be typed. Empty means not set, unless `required`. */
 export function NumberBox({
   label,
   value,
@@ -90,6 +90,7 @@ export function NumberBox({
   min,
   max,
   decimals = false,
+  required = false,
 }: {
   label: string;
   value: number | null;
@@ -97,13 +98,16 @@ export function NumberBox({
   min: number;
   max: number;
   decimals?: boolean;
+  /** Emptying the box keeps the value until another is typed. */
+  required?: boolean;
 }) {
   const theme = useTheme();
   const styles = useStyles();
-  // What is being typed ("12."), kept only while it still means `value`.
-  const [draft, setDraft] = useState<string | null>(null);
+  // What is being typed ("12.") and the value it stands for. A button or a
+  // limit that changes the value puts the real one back in the box.
+  const [draft, setDraft] = useState<{ text: string; value: number | null } | null>(null);
   const [focused, setFocused] = useState(false);
-  const shown = draft ?? (value == null ? "" : String(value));
+  const shown = draft && draft.value === value ? draft.text : value == null ? "" : String(value);
   return (
     <TextInput
       accessibilityLabel={label}
@@ -118,14 +122,14 @@ export function NumberBox({
       onFocus={() => setFocused(true)}
       onChangeText={(text) => {
         const next = clean(text, decimals);
-        setDraft(next);
-        const number = next === "" || next === "." ? null : Number(next);
-        onChange(number == null ? null : Math.min(max, number));
+        const typed = next === "" || next === "." ? null : Number(next);
+        const kept = typed == null ? (required ? value : null) : Math.min(max, Math.max(min, typed));
+        setDraft(typed != null && typed > max ? null : { text: next, value: kept });
+        if (kept !== value) onChange(kept);
       }}
       onBlur={() => {
         setDraft(null);
         setFocused(false);
-        if (value != null && value < min) onChange(min);
       }}
       style={[styles.box, styles.value, styles.input, focused ? styles.focused : null]}
     />
@@ -143,6 +147,7 @@ export function NumberRow({
   max,
   start = min,
   decimals = false,
+  required,
   divider,
 }: {
   label: string;
@@ -154,6 +159,7 @@ export function NumberRow({
   max: number;
   start?: number;
   decimals?: boolean;
+  required?: boolean;
   divider?: boolean;
 }) {
   return (
@@ -179,6 +185,7 @@ export function NumberRow({
         min={min}
         max={max}
         decimals={decimals}
+        required={required ?? false}
       />
     </StepperRow>
   );

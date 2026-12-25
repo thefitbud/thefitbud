@@ -192,7 +192,9 @@ function TrainerShellBody() {
   );
 
   // Home's "View all" opens Activity on the changes, however Clients was left.
+  // Counts the taps, and only until the next refresh remounts the tab.
   const [changesNonce, setChangesNonce] = useState(0);
+  const changesUntil = useRef<number | null>(null);
   const [templatesSegment, setTemplatesSegment] = useState<TemplatesSegment>("plans");
 
   // Bumped per opened push so screens remount and refetch; the payload is
@@ -621,6 +623,7 @@ function TrainerShellBody() {
               void openClientById(relationshipId, undefined, "start", "activity");
             }}
             onOpenChanges={() => {
+              changesUntil.current = refreshNonce;
               setChangesNonce((n) => n + 1);
               setClientsSegment("activity");
               setTab("clients");
@@ -653,7 +656,7 @@ function TrainerShellBody() {
               openClientById(relationshipId)
             }
             initialSegment={clientsSegment}
-            initialActivityFilter={changesNonce > 0 ? "changes" : "all"}
+            initialActivityFilter={changesUntil.current === refreshNonce ? "changes" : "all"}
             onOpenAsk={(askId, relationshipId, displayName) =>
               startAt({
                 kind: "ask",

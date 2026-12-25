@@ -32,18 +32,24 @@ export type SaveState =
 
 const TYPING_MS = 800;
 
-/** The content as text, whatever order its keys came in, without exercise instructions. */
+/**
+ * The content as text, whatever order its keys came in, without exercise
+ * instructions, and without ids: a saved template comes back with new ones.
+ */
 function print(content: PlanContent): string {
   return JSON.stringify(content, (key, value: unknown) => {
-    if (key === "instructions" || value === null) return undefined;
+    if (key === "id" || value === null) return undefined;
     if (typeof value !== "object" || Array.isArray(value)) return value;
+    const isExercise = "setTargets" in value;
     return Object.fromEntries(
-      Object.entries(value as object).sort(([a], [b]) => (a < b ? -1 : 1)),
+      Object.entries(value)
+        .filter(([name]) => !(isExercise && name === "instructions"))
+        .sort(([a], [b]) => (a < b ? -1 : 1)),
     );
   });
 }
 
-/** Instructions are left out: the API may have replaced those (see `lostInstructions`). */
+/** Exercise instructions are left out: the API may have replaced those (see `lostInstructions`). */
 function same(a: DraftDoc, b: DraftDoc): boolean {
   return a.title === b.title && print(a.content) === print(b.content);
 }
@@ -62,6 +68,8 @@ export function usePlanDraft(initial: StoredDraft, store: DraftStore) {
   const edits = useRef(0);
   const stored = useRef(0);
   const stopped = useRef(false);
+  /** The last copy sent whose answer never came: it may be the stored one. */
+  const unanswered = useRef<DraftDoc | null>(null);
   const running = useRef<Promise<boolean> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const live = useRef(true);
@@ -78,6 +86,7 @@ export function usePlanDraft(initial: StoredDraft, store: DraftStore) {
     let resent = -1;
     const landed = (at: number, sent: DraftDoc, now: { recordVersion: number; content: PlanContent }) => {
       version.current = now.recordVersion;
+      unanswered.current = null;
       // Once the exercise is in the stored copy, sending it again keeps the coach's words.
       if (resent !== at && lostInstructions(sent.content, now.content)) resent = at;
       else stored.current = at;
@@ -104,6 +113,12 @@ export function usePlanDraft(initial: StoredDraft, store: DraftStore) {
             landed(at, next, theirs);
             continue;
           }
+          if (theirs && unanswered.current && same(theirs, unanswered.current)) {
+            // An earlier save of ours: this edit goes on top of it.
+            unanswered.current = null;
+            version.current = theirs.recordVersion;
+            continue;
+          }
           stopped.current = true;
           show(theirs === null ? "closed" : "conflict");
           return false;
@@ -113,6 +128,7 @@ export function usePlanDraft(initial: StoredDraft, store: DraftStore) {
           show("closed");
           return false;
         }
+        unanswered.current = next;
         reportError("plan-editor.save", err);
         show("failed", userFacingMessage(err, { fallback: "Couldn't save the draft." }));
         return false;

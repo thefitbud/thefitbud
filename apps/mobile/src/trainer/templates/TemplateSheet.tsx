@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { ClientDirectoryItem } from "@fitbud/contracts";
@@ -75,6 +75,8 @@ function Sheet({
   const [checking, setChecking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<{ client: Picked; draft: ClientDraft } | null>(null);
+  const showing = useRef(visible);
+  showing.current = visible;
 
   function use(client: Picked, draft: ClientDraft | null) {
     onDismiss();
@@ -96,6 +98,7 @@ function Sheet({
     setError(null);
     try {
       const draft = await findClientDraft(api, client.relationshipId);
+      if (!showing.current) return; // Closed while it was looked up.
       // An unpublished draft would be written over: the coach decides first.
       if (draft) setReplacing({ client, draft });
       else use(client, null);

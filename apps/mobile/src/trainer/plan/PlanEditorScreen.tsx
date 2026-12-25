@@ -40,6 +40,7 @@ import { ExerciseSheet, type ExerciseTarget } from "./ExerciseSheet";
 import { MealSheet } from "./MealSheet";
 import {
   openPlan,
+  type OpenRequest,
   type EditorFocus,
   type OpenedPlan,
   type PlanEditorTarget,
@@ -94,13 +95,13 @@ export function PlanEditorScreen(props: Props) {
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   // Kept for retries: opening twice never makes two drafts.
-  const key = useRef(createIdempotencyKey());
+  const request = useRef<OpenRequest>({ key: createIdempotencyKey() });
   const targetRef = useRef(target);
 
   useEffect(() => {
     let live = true;
     setFailed(null);
-    openPlan(api, targetRef.current, key.current).then(
+    openPlan(api, targetRef.current, request.current).then(
       (plan) => {
         if (live) setOpened(plan);
       },
@@ -108,7 +109,7 @@ export function PlanEditorScreen(props: Props) {
         reportError("plan-editor.open", err);
         // A definite refusal: the next try is a new request.
         if (err instanceof ApiClientError && err.status >= 400 && err.status < 500) {
-          key.current = createIdempotencyKey();
+          request.current = { key: createIdempotencyKey() };
         }
         if (live) setFailed(userFacingMessage(err, { fallback: "Couldn't open the plan." }));
       },
@@ -285,7 +286,7 @@ function Editor({
       chrome="app"
       footer={
         <View style={styles.footer}>
-          {undo ? (
+          {undo && !stuck ? (
             <Snackbar
               message={undo.message}
               actionLabel="Undo"
@@ -336,7 +337,11 @@ function Editor({
           setProblem(null);
           void draft.flush();
         }}
-        onSettle={(keep) => void draft.settle(keep)}
+        onSettle={(keep) => {
+          // Undo would put back a plan from before the other copy.
+          setUndo(null);
+          void draft.settle(keep);
+        }}
         onLeave={onBack}
       />
 
@@ -457,8 +462,9 @@ function Editor({
         onCopy={
           content.workoutDays.length < PLAN_LIMITS.sessions
             ? (value) => {
-                const copy = copySession(content, value);
-                edit(putSession(content, copy));
+                const kept = putSession(content, value);
+                const copy = copySession(kept, value);
+                edit(putSession(kept, copy));
                 setOpenId(copy.id);
                 setSession(null);
               }

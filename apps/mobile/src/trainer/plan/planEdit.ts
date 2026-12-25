@@ -297,6 +297,13 @@ export function inServing(item: MealFoodItem, food: FoodLibraryItem, servingId: 
   return foodItem(food, servingId, Math.min(PLAN_LIMITS.servings, Math.max(rounded, 0.5)));
 }
 
+/** Whether the same amount of food can be planned in another serving: 300 g is over 100 × 1 g. */
+export function fitsServing(item: MealFoodItem, food: FoodLibraryItem, servingId: string): boolean {
+  const serving = food.servings.find((candidate) => candidate.id === servingId);
+  const [was, now] = [item.serving.conversionScaled, serving?.conversionScaled];
+  return !was || !now || (foodQuantity(item) * was) / now <= PLAN_LIMITS.servings;
+}
+
 export function foodItem(food: FoodLibraryItem, servingId: string, quantity: number): MealFoodItem {
   return foodSnapshotFromLibrary(food, servingId, Math.round(quantity * NUTRIENT_SCALE));
 }
@@ -392,16 +399,13 @@ export function publishChecks(
 /**
  * Whether the stored copy lost words the coach typed on an exercise: the API
  * fills a newly added exercise from the library, whatever was sent with it.
+ * Compared by place: a saved template comes back with new ids.
  */
 export function lostInstructions(sent: PlanContent, stored: PlanContent): boolean {
-  const kept = new Map(
-    stored.workoutDays.flatMap((day) =>
-      day.exercises.map((item) => [item.id, item.instructions ?? ""] as const),
-    ),
-  );
-  return sent.workoutDays.some((day) =>
-    day.exercises.some(
-      (item) => kept.has(item.id) && kept.get(item.id) !== (item.instructions ?? ""),
-    ),
+  return sent.workoutDays.some((day, d) =>
+    day.exercises.some((item, e) => {
+      const kept = stored.workoutDays[d]?.exercises[e];
+      return kept != null && (kept.instructions ?? "") !== (item.instructions ?? "");
+    }),
   );
 }

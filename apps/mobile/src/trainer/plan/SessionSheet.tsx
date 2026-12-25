@@ -26,7 +26,7 @@ export function SessionSheet({
   content: PlanContent;
   onDismiss: () => void;
   onSave: (next: WorkoutDay) => void;
-  /** Left out when the plan is full. */
+  /** Saves the session as it stands in the form, and a copy of it. Left out when the plan is full. */
   onCopy?: ((session: WorkoutDay) => void) | undefined;
   /** Left out when it is the last thing in the plan. */
   onRemove?: ((session: WorkoutDay) => void) | undefined;
@@ -80,6 +80,7 @@ function Sheet({
   }
   const other = form.weekday == null ? undefined : sessionOn(content, form.weekday, form.id);
   const name = form.name.trim();
+  const next: WorkoutDay = { ...form, name, instructions: form.instructions?.trim() || null };
   return (
     <BottomSheet
       visible={visible}
@@ -89,9 +90,7 @@ function Sheet({
         <EditFooter
           disabled={!name}
           problem={name ? null : "Give the session a name to save it."}
-          onSave={() =>
-            onSave({ ...form, name, instructions: form.instructions?.trim() || null })
-          }
+          onSave={() => onSave(next)}
           onCancel={onDismiss}
           removeLabel="Remove session"
           onRemove={!isNew && onRemove ? () => onRemove(session) : undefined}
@@ -133,7 +132,8 @@ function Sheet({
           <Button
             label="Copy to another day"
             variant="tint"
-            onPress={() => onCopy(session)}
+            disabled={!name}
+            onPress={() => onCopy(next)}
             style={styles.copy}
           />
         ) : null}

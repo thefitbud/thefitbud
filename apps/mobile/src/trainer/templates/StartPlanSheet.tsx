@@ -1,16 +1,17 @@
-import { useState } from "react";
-import { ApiClientError } from "@fitbud/api-client";
+import { useRef, useState } from "react";
+import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { PlanTemplateListItem } from "@fitbud/contracts";
 import { useAuth } from "../../auth/AuthProvider";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
+import { ErrorBanner } from "../../components/ErrorBanner";
 import { LinkButton } from "../../components/LinkButton";
 import { SearchField } from "../../components/SearchField";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
 import { createThemedStyles } from "../../providers/ThemeProvider";
 import { LibraryRow, LibraryRows } from "../plan/library";
-import type { ClientDraft, PlanEditorTarget } from "../plan/openPlan";
+import { findClientDraft, type ClientDraft, type PlanEditorTarget } from "../plan/openPlan";
 import { usePagedList } from "../usePagedList";
 import { NewPlanForm, type NewPlan } from "./NewPlanForm";
 import { TemplateContent } from "./TemplateContent";
@@ -31,7 +32,7 @@ export function StartPlanSheet({
   visible,
   client,
   hasPlan,
-  draft,
+  draft: known,
   onDismiss,
   onOpenEditor,
 }: {
@@ -39,7 +40,7 @@ export function StartPlanSheet({
   client: { relationshipId: string; name: string };
   /** A live plan: a template then becomes its next version. */
   hasPlan: boolean;
-  /** An unpublished draft the template would replace. */
+  /** The unpublished draft a template would replace, as far as the page knows. */
   draft: ClientDraft | null;
   onDismiss: () => void;
   onOpenEditor: (target: PlanEditorTarget) => void;
@@ -50,6 +51,12 @@ export function StartPlanSheet({
   const [view, setView] = useState<View_>({ kind: "list" });
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<NewPlan>({ title: "", templateType: "combined" });
+  const [found, setFound] = useState<ClientDraft | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const draft = known ?? found;
+  const showing = useRef(visible);
+  showing.current = visible;
   const [open, setOpen] = useState(visible);
   if (open !== visible) {
     setOpen(visible);
@@ -57,6 +64,8 @@ export function StartPlanSheet({
       setView({ kind: "list" });
       setQuery("");
       setForm({ title: "", templateType: "combined" });
+      setFound(null);
+      setError(null);
     }
   }
   const q = query.trim();
@@ -88,6 +97,27 @@ export function StartPlanSheet({
     });
   }
 
+  async function pickTemplate(templateId: string) {
+    if (draft) {
+      start({ kind: "template", templateId, replaces: draft.recordVersion });
+      return;
+    }
+    setChecking(true);
+    setError(null);
+    try {
+      // The page may not know of a draft yet: the coach is asked before it is replaced.
+      const waiting = await findClientDraft(api, client.relationshipId);
+      if (!showing.current) return; // Closed while it was looked up.
+      if (waiting) setFound(waiting);
+      else start({ kind: "template", templateId });
+    } catch (err) {
+      reportError("client-plan.draft", err);
+      setError(userFacingMessage(err, { fallback: "Couldn't open this client's plan. Try again." }));
+    } finally {
+      setChecking(false);
+    }
+  }
+
   if (view.kind === "template") {
     const { template } = view;
     return (
@@ -97,24 +127,26 @@ export function StartPlanSheet({
         onDismiss={onDismiss}
         footer={
           <>
-            <Text variant="caption" style={styles.center}>
-              {draft
-                ? `This replaces ${first}’s unpublished draft, v${draft.versionNumber}.`
-                : "Opens as a draft. Publish when ready."}
-            </Text>
+            {error ? (
+              <ErrorBanner message={error} />
+            ) : (
+              <Text variant="caption" style={styles.center} accessibilityLiveRegion="polite">
+                {draft
+                  ? `This replaces ${first}’s unpublished draft, v${draft.versionNumber}.`
+                  : "Opens as a draft. Publish when ready."}
+              </Text>
+            )}
             <Button
               label={draft ? "Replace draft" : `Use for ${first}`}
-              onPress={() =>
-                start({
-                  kind: "template",
-                  templateId: template.id,
-                  ...(draft ? { replaces: draft.recordVersion } : {}),
-                })
-              }
+              loading={checking}
+              onPress={() => void pickTemplate(template.id)}
             />
             <LinkButton
               label="All templates"
-              onPress={() => setView({ kind: "list" })}
+              onPress={() => {
+                setError(null);
+                setView({ kind: "list" });
+              }}
               style={styles.link}
             />
           </>

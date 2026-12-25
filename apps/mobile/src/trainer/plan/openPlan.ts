@@ -106,11 +106,18 @@ function clientOf(
   };
 }
 
+/**
+ * One request to open the editor, kept across retries: the key, and the empty
+ * plan sent with it, so a second try is the same request and not a new one.
+ */
+export type OpenRequest = { key: string; blank?: PlanContent };
+
 async function openClientPlan(
   api: FitBudApiClient,
   target: Extract<PlanEditorTarget, { owner: "client" }>,
-  key: string,
+  request: OpenRequest,
 ): Promise<OpenedPlan> {
+  const { key } = request;
   const { relationshipId, start } = target;
   const workspace = await api.getClientWorkspace(relationshipId);
   const live = workspace.plan;
@@ -126,7 +133,7 @@ async function openClientPlan(
   } else if (start.kind === "blank") {
     const made = await api.createPlan(
       relationshipId,
-      { title: start.title, content: blankContent(start.templateType) },
+      { title: start.title, content: (request.blank ??= blankContent(start.templateType)) },
       key,
     );
     title = made.plan.title;
@@ -196,8 +203,9 @@ async function openClientPlan(
 async function openTemplate(
   api: FitBudApiClient,
   target: Extract<PlanEditorTarget, { owner: "template" }>,
-  key: string,
+  request: OpenRequest,
 ): Promise<OpenedPlan> {
+  const { key } = request;
   const { start } = target;
   const template =
     start.kind === "edit"
@@ -208,7 +216,7 @@ async function openTemplate(
             {
               title: start.title,
               templateType: start.templateType,
-              content: blankContent(start.templateType),
+              content: (request.blank ??= blankContent(start.templateType)),
             },
             key,
           );
@@ -251,13 +259,13 @@ async function openTemplate(
   };
 }
 
-/** `key` is kept across retries, so a lost answer never makes a second draft. */
+/** Pass the same `request` again to retry: a lost answer never makes a second draft. */
 export function openPlan(
   api: FitBudApiClient,
   target: PlanEditorTarget,
-  key: string,
+  request: OpenRequest,
 ): Promise<OpenedPlan> {
   return target.owner === "client"
-    ? openClientPlan(api, target, key)
-    : openTemplate(api, target, key);
+    ? openClientPlan(api, target, request)
+    : openTemplate(api, target, request);
 }

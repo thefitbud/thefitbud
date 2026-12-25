@@ -117,7 +117,7 @@ beforeEach(() => {
 describe("openPlan for a client", () => {
   it("edit opens the draft already waiting and makes no second one", async () => {
     api.listPlans.mockResolvedValue(drafts(true));
-    const opened = await openPlan(client, target({ kind: "edit" }), "k1");
+    const opened = await openPlan(client, target({ kind: "edit" }), { key: "k1" });
     expect(api.getPlanVersion).toHaveBeenCalledWith(PLAN, DRAFT);
     expect(api.createPlanDraftFromVersion).not.toHaveBeenCalled();
     expect(api.createPlan).not.toHaveBeenCalled();
@@ -126,7 +126,7 @@ describe("openPlan for a client", () => {
   });
 
   it("without a draft, copies the live version as an adjustment", async () => {
-    const opened = await openPlan(client, target({ kind: "edit" }), "k1");
+    const opened = await openPlan(client, target({ kind: "edit" }), { key: "k1" });
     expect(api.createPlanDraftFromVersion).toHaveBeenCalledWith(
       PLAN,
       { sourceVersionId: LIVE, asAdjustment: true },
@@ -142,14 +142,14 @@ describe("openPlan for a client", () => {
     const opened = await openPlan(
       client,
       target({ kind: "blank", title: "New block", templateType: "combined" }),
-      "k1",
+      { key: "k1" },
     );
     expect(api.createPlan).not.toHaveBeenCalled();
     expect(opened.draft.title).toBe("Strength block");
   });
 
   it("a template that replaces a draft says which copy the coach saw", async () => {
-    await openPlan(client, target({ kind: "template", templateId: uuid(50), replaces: 7 }), "k1");
+    await openPlan(client, target({ kind: "template", templateId: uuid(50), replaces: 7 }), { key: "k1" });
     expect(api.applyPlanTemplate).toHaveBeenCalledWith(
       RID,
       { templateId: uuid(50), expectedRecordVersion: 7 },
@@ -159,9 +159,25 @@ describe("openPlan for a client", () => {
 
   it("a retry after a lost answer sends the same idempotency key", async () => {
     api.createPlanDraftFromVersion.mockRejectedValueOnce(new TypeError("Network request failed"));
-    await expect(openPlan(client, target({ kind: "edit" }), "k1")).rejects.toThrow();
-    await openPlan(client, target({ kind: "edit" }), "k1");
+    await expect(openPlan(client, target({ kind: "edit" }), { key: "k1" })).rejects.toThrow();
+    await openPlan(client, target({ kind: "edit" }), { key: "k1" });
     const keys = api.createPlanDraftFromVersion.mock.calls.map((call: unknown[]) => call[2]);
     expect(keys).toEqual(["k1", "k1"]);
+  });
+});
+
+describe("openPlan for a template", () => {
+  it("a retry after a lost answer is the same request, body and all", async () => {
+    const createPlanTemplate = vi.fn<(...args: unknown[]) => Promise<unknown>>();
+    createPlanTemplate
+      .mockRejectedValueOnce(new TypeError("Network request failed"))
+      .mockResolvedValueOnce({ id: uuid(60), title: "Push pull legs", content, recordVersion: 1 });
+    const templates = { createPlanTemplate } as unknown as FitBudApiClient;
+    const start = { kind: "blank", title: "Push pull legs", templateType: "combined" } as const;
+    const request = { key: "k1" };
+    await expect(openPlan(templates, { owner: "template", start }, request)).rejects.toThrow();
+    const opened = await openPlan(templates, { owner: "template", start }, request);
+    expect(opened.templateId).toBe(uuid(60));
+    expect(createPlanTemplate.mock.calls[1]).toEqual(createPlanTemplate.mock.calls[0]);
   });
 });

@@ -12,6 +12,7 @@ import {
   contentProblem,
   copySession,
   firstPortion,
+  fitsServing,
   inServing,
   isLastPart,
   kgLabel,
@@ -255,6 +256,14 @@ describe("food amounts", () => {
     const grams = inServing(half, rice, uuid(81));
     expect([foodPortion(grams), kcal(grams)]).toEqual(["75 g", 98]);
     expect(foodPortion(inServing(grams, rice, uuid(82)))).toBe("½ × 1 katori (150 g)");
+  });
+
+  it("knows a portion too big for plain grams", () => {
+    const [grams, katori] = [uuid(81), uuid(82)];
+    const one = firstPortion(rice)!;
+    expect(fitsServing(withQuantity(one, 0.5), rice, grams)).toBe(true);
+    expect(fitsServing(withQuantity(one, 2), rice, grams)).toBe(false);
+    expect(fitsServing(withQuantity(one, 2), rice, katori)).toBe(true);
   });
 
   it("starts at 100 g for a food that is only weighed", () => {

@@ -197,6 +197,17 @@ describe("PlanEditorScreen", () => {
     expect(api.assignPlanVersion.mock.calls[0]!.slice(0, 2)).toEqual([PLAN, DRAFT]);
   });
 
+  it("copies a session as it stands in the form, and keeps the changes", async () => {
+    open();
+    await ready();
+    press(/^Edit session|^Edit Upper body A/);
+    fireEvent.change(screen.getByLabelText("Session name"), { target: { value: "Push" } });
+    press("Copy to another day");
+    await waitFor(() => expect(api.updatePlanDraft).toHaveBeenCalled());
+    const [, , body] = api.updatePlanDraft.mock.calls[0]!;
+    expect(body.content.workoutDays.map((day) => day.name)).toEqual(["Push", "Push copy"]);
+  });
+
   it("publishing again after a failure reuses the idempotency key", async () => {
     api.assignPlanVersion.mockRejectedValueOnce(new TypeError("Network request failed"));
     open();

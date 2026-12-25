@@ -18,7 +18,7 @@ import { SearchField } from "../../components/SearchField";
 import { NumberRow, StepperRow } from "../../components/StepperRow";
 import { StatRow } from "../../components/StatRow";
 import { Text } from "../../components/Text";
-import { weighedServing } from "../../lib/foodServing";
+import { weighedServing, weightText } from "../../lib/foodServing";
 import { reportError } from "../../lib/reportError";
 import { stage1Api } from "../../lib/stage1Api";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
@@ -32,6 +32,7 @@ import {
   PLAN_LIMITS,
   putMeal,
   firstPortion,
+  fitsServing,
   inServing,
   usableServings,
   withQuantity,
@@ -356,6 +357,14 @@ function Foods({
   );
 }
 
+/** "100 g", or "100 × 1 katori (150 g)". */
+function mostOf(serving: FoodLibraryItem["servings"][number]): string {
+  return (
+    weightText(serving, PLAN_LIMITS.servings) ??
+    `${PLAN_LIMITS.servings} × ${cleanFoodLabel(serving.label)}`
+  );
+}
+
 function Portion({
   item,
   food,
@@ -391,6 +400,11 @@ function Portion({
   const servings = food ? usableServings(food) : [];
   const fixed = item.snapshotKind !== "calculated";
   const weighed = weighedServing(item.serving);
+  // A serving this portion is too big for: said, never quietly cut down.
+  const [over, setOver] = useState<string | null>(null);
+  const overServing = servings.find(
+    (serving) => serving.id === over && !fitsServing(item, food!, serving.id),
+  );
   return (
     <View>
       {servings.length > 1 && !fixed ? (
@@ -407,8 +421,17 @@ function Portion({
                 ? [item.sourceServingId]
                 : []
             }
-            onToggle={(id) => onChange(inServing(item, food!, id))}
+            onToggle={(id) => {
+              const fits = fitsServing(item, food!, id);
+              setOver(fits ? null : id);
+              if (fits) onChange(inServing(item, food!, id));
+            }}
           />
+          {overServing ? (
+            <Text variant="caption" style={styles.over} accessibilityLiveRegion="polite">
+              {`That serving goes up to ${mostOf(overServing)}. Lower the amount first.`}
+            </Text>
+          ) : null}
         </View>
       ) : null}
       {fixed ? (
@@ -423,7 +446,8 @@ function Portion({
           step={5}
           min={1}
           max={Math.round(PLAN_LIMITS.servings * weighed.amount)}
-          onChange={(next) => onChange(withQuantity(item, (next || 1) / weighed.amount))}
+          required
+          onChange={(next) => onChange(withQuantity(item, (next ?? 1) / weighed.amount))}
         />
       ) : (
         <NumberRow
@@ -434,7 +458,8 @@ function Portion({
           min={0.25}
           max={PLAN_LIMITS.servings}
           decimals
-          onChange={(next) => onChange(withQuantity(item, next || 0.25))}
+          required
+          onChange={(next) => onChange(withQuantity(item, next ?? 0.25))}
         />
       )}
       <View style={styles.gap} />
@@ -460,6 +485,7 @@ function itemTotals(item: MealFoodItem) {
 const useStyles = createThemedStyles((t) => ({
   kinds: { marginBottom: 14 },
   block: { marginTop: 12 },
+  over: { marginHorizontal: 2, marginTop: 8 },
   link: { minHeight: 44 },
   none: { paddingVertical: 10 },
   food: {
