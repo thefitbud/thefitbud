@@ -117,7 +117,14 @@ tags:
 - runFlow: ../../common/assert-no-crash.yaml
 
 # ---- Yesterday: past days stay loggable (TR-06c, TR-07f) --------------------
+# Today is still scrolled down to tomorrow's meals, with the strip above the screen.
+# Scroll back to it: the "This week" dots further down carry the same day labels and do
+# nothing when tapped (iOS lists only them while the strip is off screen).
 - tapOn: "Today"
+- scrollUntilVisible:
+    element: "Previous week"
+    direction: UP
+    timeout: 30000
 - runFlow:
     when:
       visible: "Go to today"
@@ -128,10 +135,15 @@ tags:
       notVisible: "${output.yesterday}, .*"
     commands:
       - tapOn: "Previous week"
-- tapOn: "${output.yesterday}, .*"
+# index 0 is the topmost match: the strip's day, never the "This week" dot below it.
+- tapOn:
+    text: "${output.yesterday}, .*"
+    index: 0
 - extendedWaitUntil:
-    notVisible: ".*Logging opens on the day\\..*"
+    visible:
+      id: "past-day-banner"
     timeout: 30000
+- assertNotVisible: ".*Logging opens on the day\\..*"
 - takeScreenshot: TR-06c-today-past-day
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Diet"
