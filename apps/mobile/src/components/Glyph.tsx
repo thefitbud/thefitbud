@@ -16,7 +16,8 @@ const PATHS = {
   back: "m15 6-6 6 6 6",
   down: "m6 9 6 6 6-6",
   run: "M2 13h5l3-9 4 16 3-7h5",
-  rest: "M21 13A9 9 0 0 1 11 3a9 9 0 0 0 10 10Z",
+  // The prototype's own path closes on itself and shows one curve: this is the moon it means.
+  rest: "M20.5 13.5A8.7 8.7 0 1 1 10.5 3.5a7 7 0 0 0 10 10Z",
   check: "m5 12 4 4L19 6",
   close: "M6 6l12 12M6 18 18 6",
   user: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-2c0-7 16-7 16 0v2",
