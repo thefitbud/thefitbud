@@ -2,7 +2,6 @@ import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProv
 import { useCallback, useEffect, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import * as Linking from "expo-linking";
-import { Lock } from "lucide-react-native";
 import { Text } from "../components/Text";
 import { ApiClientError } from "@fitbud/api-client";
 import { spacing } from "@fitbud/ui-mobile";
@@ -21,6 +20,7 @@ import {
 import { pickSessionRefresh } from "../lib/api";
 import { stage1Api } from "../lib/stage1Api";
 import { LegalEntryLinks, useLegalDocument } from "./LegalDocumentScreen";
+import { Glyph } from "../components/Glyph";
 
 function inviteParamsFromUrl(url: string | null): {
   token: string | null;
@@ -384,7 +384,7 @@ function AcceptInviteScreenBody({
               readOnly={emailLocked}
               suffix={
                 emailLocked ? (
-                  <Lock size={18} color={theme.colors.ink3} strokeWidth={1.75} />
+                  <Glyph name="lock" color={theme.colors.ink3} size={18} />
                 ) : null
               }
               inputProps={{
@@ -483,16 +483,16 @@ function AcceptInviteScreenBody({
 const useStyles = createThemedStyles((t) => ({
   prefix: {
     color: t.colors.ink3,
-    fontSize: 16,
+    fontSize: 14,
   },
   showPwd: {
     color: t.colors.brand,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   verified: {
     color: t.colors.ink,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
     marginTop: spacing.sm,
   },
@@ -501,7 +501,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   codeNote: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
     textAlign: "center",
   },
   codeLinkHit: {
@@ -511,7 +511,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   codeLink: {
     color: t.colors.brand,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
 }));

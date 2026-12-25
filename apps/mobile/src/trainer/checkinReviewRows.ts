@@ -26,6 +26,8 @@ export type ReviewMeasureTile = {
   unit: string;
   /** Change from the previous stored measurement; only weight and waist. */
   since: { delta: number; previousObservedAt: string } | null;
+  /** Stored values oldest to newest; empty without a `since`. */
+  series: number[];
 };
 
 export type ReviewTextRow = {
@@ -70,6 +72,19 @@ function sinceFor(
   };
 }
 
+/** The last few stored values of a type; the API sends newest first. */
+function seriesFor(
+  type: string | null,
+  stored: readonly StoredMeasurement[],
+): number[] {
+  return stored
+    .filter((item) => item.type === type)
+    .slice(0, 8)
+    .map((item) => Number(item.value))
+    .filter(Number.isFinite)
+    .reverse();
+}
+
 export function checkinReviewRows(input: {
   fields: readonly CheckinFieldDefinition[];
   answers: CheckinDraftAnswers | null | undefined;
@@ -85,12 +100,14 @@ export function checkinReviewRows(input: {
       }
     } else if (entry.type === "measurement") {
       if (typeof value === "number") {
+        const since = sinceFor(sinceType(field), value, input.measurements);
         rows.measures.push({
           fieldId: entry.fieldId,
           label: entry.label,
           value,
           unit: entry.unit ?? "",
-          since: sinceFor(sinceType(field), value, input.measurements),
+          since,
+          series: since ? seriesFor(sinceType(field), input.measurements) : [],
         });
       }
     } else if (entry.type === "photo_intent") {

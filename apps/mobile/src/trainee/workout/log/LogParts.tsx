@@ -1,26 +1,14 @@
 /**
  * The pieces of the active workout log (Z12-45): nav, stats strip, exercise
- * blocks, set rows, the rest bar and the banners. Layout and colour follow
- * the v3 kit (`docs/design/v3/kit-v3.css`: .wnav, .wstats, .ex, .sgrid, .sr,
- * .restbar); every colour is a theme token so the log follows light and dark.
+ * cards, set rows, the rest bar and the banners, in the prototype's style
+ * (D-MPX1-4 keeps the set table). Every colour is a theme token.
  */
 import { useRef, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Dumbbell,
-  EllipsisVertical,
-  Medal,
-  Pause,
-  SkipForward,
-  Target,
-  Timer,
-  Trophy,
-} from "lucide-react-native";
 import { formatNumber } from "@fitbud/core";
+import { Glyph } from "../../../components/Glyph";
+import { PAGE_PADDING } from "../../../components/pagePadding";
 import { Text } from "../../../components/Text";
 import {
   createThemedStyles,
@@ -73,7 +61,7 @@ export function LogNav({
           hitSlop={6}
           style={styles.circBtn}
         >
-          <ChevronDown color={theme.colors.ink} size={20} strokeWidth={2.2} />
+          <Glyph name="down" color={theme.colors.ink} />
         </Pressable>
         <View style={styles.navTitle}>
           <Text variant="headline" numberOfLines={1} accessibilityRole="header">
@@ -184,7 +172,7 @@ export function PausedBanner({
   const styles = useStyles();
   return (
     <View style={styles.pausedBanner} accessibilityRole="alert">
-      <Pause color={theme.colors.warn} size={18} strokeWidth={2.2} />
+      <Glyph name="pause" color={theme.colors.warn} size={18} />
       <Text style={styles.pausedText}>Paused. The timer stopped at {clock}.</Text>
       <Pressable
         accessibilityRole="button"
@@ -206,7 +194,7 @@ export function RecordBanner({ detail }: { detail: string }) {
   return (
     <View style={styles.record} accessibilityRole="alert">
       <View style={styles.recordIcon}>
-        <Trophy color={theme.colors.pr} size={21} strokeWidth={2.2} />
+        <Glyph name="trophy" color={theme.colors.pr} size={20} />
       </View>
       <View style={styles.flex1}>
         <Text variant="bodyStrong" tone="prInk">
@@ -247,22 +235,22 @@ export function CollapsedExercise({
     >
       <View style={[styles.tile, done && !skipped ? styles.tileDone : null]}>
         {skipped ? (
-          <SkipForward color={theme.colors.ink3} size={18} strokeWidth={2.2} />
+          <Glyph name="skip" color={theme.colors.ink3} size={18} />
         ) : done ? (
-          <Check color={theme.colors.done} size={20} strokeWidth={2.6} />
+          <Glyph name="check" color={theme.colors.done} size={18} />
         ) : (
-          <Dumbbell color={theme.colors.brand} size={20} strokeWidth={2} />
+          <Glyph name="lift" color={theme.colors.brandInk} size={18} />
         )}
       </View>
       <View style={styles.flex1}>
         <Text variant="bodyStrong" numberOfLines={1}>
           {name}
         </Text>
-        <Text variant="subhead" numberOfLines={1} style={styles.collapsedLine}>
+        <Text variant="caption" numberOfLines={1}>
           {line}
         </Text>
       </View>
-      <ChevronDown color={theme.colors.ink3} size={20} strokeWidth={2} />
+      <Glyph name="down" color={theme.colors.ink} size={20} />
     </Pressable>
   );
 }
@@ -294,7 +282,7 @@ export function ExerciseHead({
     <View>
       <View style={styles.exh}>
         <View style={styles.tile}>
-          <Dumbbell color={theme.colors.brand} size={20} strokeWidth={2} />
+          <Glyph name="lift" color={theme.colors.brandInk} size={18} />
         </View>
         <Text style={styles.exName} numberOfLines={2} accessibilityRole="header">
           {name}
@@ -306,7 +294,7 @@ export function ExerciseHead({
             onPress={onFold}
             style={styles.iconHit}
           >
-            <ChevronUp color={theme.colors.ink3} size={20} strokeWidth={2} />
+            <Glyph name="up" color={theme.colors.ink} size={20} />
           </Pressable>
         ) : null}
         <Pressable
@@ -315,19 +303,19 @@ export function ExerciseHead({
           onPress={onMenu}
           style={styles.iconHit}
         >
-          <EllipsisVertical color={theme.colors.ink2} size={20} strokeWidth={2.2} />
+          <Glyph name="more" color={theme.colors.ink} size={20} />
         </Pressable>
       </View>
       <View style={styles.chips}>
         {planLine ? (
           <View style={[styles.chip, styles.chipPlan]}>
-            <Target color={theme.colors.coachInk} size={15} strokeWidth={2.2} />
+            <Glyph name="target" color={theme.colors.brandInk} size={15} />
             <Text style={[styles.chipText, styles.chipPlanText]}>{planLine}</Text>
           </View>
         ) : null}
         {restLine ? (
           <View style={styles.chip} accessibilityLabel={`Rest ${restLine}`}>
-            <Timer color={theme.colors.ink} size={15} strokeWidth={2.2} />
+            <Glyph name="timer" color={theme.colors.ink2} size={15} />
             <Text style={styles.chipText}>{restLine}</Text>
           </View>
         ) : null}
@@ -368,7 +356,7 @@ export function SetTableHead({ bodyweight }: { bodyweight: boolean }) {
         Reps
       </Text>
       <View style={[styles.colCk, styles.centerBox]}>
-        <Check color={theme.colors.ink3} size={15} strokeWidth={2.6} />
+        <Glyph name="check" color={theme.colors.ink3} size={15} strokeWidth={2.6} />
       </View>
     </View>
   );
@@ -523,7 +511,7 @@ export function LogSetRow({
         </Text>
         {record ? (
           <View style={styles.prTag} accessibilityLabel="Personal record">
-            <Medal color={theme.colors.pr} size={12} strokeWidth={2.4} />
+            <Glyph name="trophy" color={theme.colors.pr} size={12} strokeWidth={2.4} />
             <Text style={styles.prTagText}>PR</Text>
           </View>
         ) : null}
@@ -541,11 +529,7 @@ export function LogSetRow({
             style={[styles.colCk, styles.ckHit]}
           >
             <View style={[styles.ck, state === "cur" ? styles.ckCur : styles.ckUp]}>
-              <Check
-                color={state === "cur" ? theme.colors.brand : theme.colors.ink4}
-                size={18}
-                strokeWidth={2.8}
-              />
+              <Glyph name="check" color={state === "cur" ? theme.colors.brand : theme.colors.ink4} size={18} strokeWidth={2.8} />
             </View>
           </Pressable>
         </>
@@ -582,9 +566,9 @@ export function LogSetRow({
           <View style={[styles.colCk, styles.ckHit]}>
             <View style={[styles.ck, state === "done" ? styles.ckDone : styles.ckUp]}>
               {state === "done" ? (
-                <Check color={theme.colors.onBrand} size={18} strokeWidth={2.8} />
+                <Glyph name="check" color={theme.colors.onBrand} size={18} strokeWidth={2.8} />
               ) : (
-                <SkipForward color={theme.colors.ink4} size={16} strokeWidth={2.4} />
+                <Glyph name="skip" color={theme.colors.ink4} size={16} strokeWidth={2.4} />
               )}
             </View>
           </View>
@@ -629,7 +613,7 @@ export function LogSetRow({
           }}
           style={styles.swipeSkip}
         >
-          <SkipForward color={theme.colors.onBrand} size={18} strokeWidth={2.2} />
+          <Glyph name="skip" color={theme.colors.onBrand} size={18} />
           <Text style={styles.swipeText}>Skip</Text>
         </Pressable>
       )}
@@ -651,12 +635,6 @@ export function TargetLegend({ coachFirst }: { coachFirst: string }) {
       </Text>
     </View>
   );
-}
-
-/** Kit `.wsep`: the band between two exercises. */
-export function ExerciseSeparator() {
-  const styles = useStyles();
-  return <View style={styles.wsep} />;
 }
 
 /* ------------------------------------------------------------- rest bar */
@@ -760,7 +738,7 @@ export function RestDoneBar({
   );
 }
 
-/** A plain row wrapper so callers can pad list content like the kit's `.ex`. */
+/** One exercise: a white card on the page. */
 export function ExercisePad({ children }: { children: ReactNode }) {
   const styles = useStyles();
   return <View style={styles.ex}>{children}</View>;
@@ -772,21 +750,21 @@ const useStyles = createThemedStyles((t) => ({
   center: { textAlign: "center" },
   centerBox: { alignItems: "center", justifyContent: "center" },
 
-  navBlock: { backgroundColor: t.colors.card },
+  navBlock: { backgroundColor: t.colors.mast },
   nav: {
     alignItems: "center",
     flexDirection: "row",
     gap: 10,
     minHeight: 52,
-    paddingHorizontal: 16,
+    paddingHorizontal: 17,
   },
   circBtn: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 18,
-    height: 36,
+    backgroundColor: t.colors.mastBtn,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 36,
+    width: 38,
   },
   navTitle: { flex: 1, minWidth: 0 },
   offlineLine: {
@@ -795,38 +773,39 @@ const useStyles = createThemedStyles((t) => ({
   },
   navPill: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 18,
-    height: 36,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.buttonSm,
+    height: 38,
     justifyContent: "center",
     paddingHorizontal: 14,
   },
   navPillText: {
     ...t.text.bodyStrong.style,
-    color: t.colors.ink,
-    fontSize: 15,
+    color: t.colors.brandInk,
+    fontSize: 14,
   },
-  navPillBrand: { backgroundColor: t.colors.brand },
-  navPillBrandText: { color: t.colors.onBrand },
+  navPillBrand: { backgroundColor: t.colors.solid },
+  navPillBrandText: { color: t.colors.onSolid },
 
   stats: {
-    backgroundColor: t.colors.card,
+    backgroundColor: t.colors.mast,
     flexDirection: "row",
-    paddingBottom: 8,
-    paddingHorizontal: 16,
+    paddingBottom: 11,
+    paddingHorizontal: 19,
+    paddingTop: 4,
   },
   stat: { flex: 1 },
   unit: {
     ...t.text.subhead.style,
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
   },
-  prog: { backgroundColor: t.colors.fill, height: 3 },
+  prog: { backgroundColor: t.colors.fill2, height: 4 },
   progFill: {
-    backgroundColor: t.colors.brand,
+    backgroundColor: t.colors.track,
     borderBottomRightRadius: 2,
     borderTopRightRadius: 2,
-    height: 3,
+    height: 4,
   },
 
   pausedBanner: {
@@ -835,8 +814,8 @@ const useStyles = createThemedStyles((t) => ({
     borderRadius: 14,
     flexDirection: "row",
     gap: 10,
-    marginHorizontal: 16,
-    marginTop: 10,
+    marginHorizontal: PAGE_PADDING,
+    marginTop: 12,
     minHeight: TARGET,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -850,19 +829,19 @@ const useStyles = createThemedStyles((t) => ({
   pausedActionText: {
     ...t.text.bodyStrong.style,
     color: t.colors.warnInk,
-    fontSize: 14,
+    fontSize: 13,
   },
 
   record: {
     alignItems: "center",
     backgroundColor: t.colors.prTint,
     borderColor: t.colors.prTint2,
-    borderRadius: 16,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
     gap: 12,
-    marginHorizontal: 16,
-    marginTop: 8,
+    marginHorizontal: PAGE_PADDING,
+    marginTop: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     shadowColor: shadowColor(t),
@@ -873,30 +852,44 @@ const useStyles = createThemedStyles((t) => ({
   recordIcon: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderRadius: 20,
-    height: 40,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 40,
+    width: 38,
   },
 
-  ex: { paddingHorizontal: 16 },
+  ex: {
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
+    marginHorizontal: PAGE_PADDING,
+    marginTop: 12,
+    overflow: "hidden",
+    paddingBottom: 14,
+    paddingHorizontal: 15,
+    paddingTop: 4,
+  },
   collapsed: {
     alignItems: "center",
-    borderBottomColor: t.colors.line,
-    borderBottomWidth: 0.5,
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
     flexDirection: "row",
     gap: 12,
-    minHeight: 62,
-    paddingHorizontal: 16,
+    marginHorizontal: PAGE_PADDING,
+    marginTop: 12,
+    minHeight: 66,
+    paddingHorizontal: 15,
   },
-  collapsedLine: { fontSize: 13.5 },
   tile: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 21,
-    height: 42,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 42,
+    width: 38,
   },
   tileDone: { backgroundColor: t.colors.doneTint },
   exh: {
@@ -908,7 +901,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   exName: {
     ...t.text.headline.style,
-    color: t.colors.brand,
+    color: t.colors.ink,
     flex: 1,
   },
   iconHit: {
@@ -922,20 +915,20 @@ const useStyles = createThemedStyles((t) => ({
   chip: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
-    borderRadius: 10,
+    borderRadius: t.radii.tag,
     flexDirection: "row",
     gap: 6,
-    height: 32,
-    paddingHorizontal: 11,
+    height: 29,
+    paddingHorizontal: 10,
   },
-  chipPlan: { backgroundColor: t.colors.coachTint },
+  chipPlan: { backgroundColor: t.colors.brandTint },
   chipText: {
     ...t.text.bodyStrong.style,
-    color: t.colors.ink,
-    fontSize: 14,
+    color: t.colors.ink2,
+    fontSize: 12,
     fontVariant: ["tabular-nums"],
   },
-  chipPlanText: { color: t.colors.coachInk },
+  chipPlanText: { color: t.colors.brandInk },
   cue: {
     alignItems: "flex-start",
     flexDirection: "row",
@@ -945,14 +938,14 @@ const useStyles = createThemedStyles((t) => ({
   },
   coachAv: {
     alignItems: "center",
-    backgroundColor: t.colors.coach,
+    backgroundColor: t.colors.solid,
     borderRadius: 12,
     height: 24,
     justifyContent: "center",
     width: 24,
   },
   coachAvText: {
-    color: t.colors.onCoach,
+    color: t.colors.onSolid,
     fontSize: 10,
     fontWeight: "700",
   },
@@ -960,8 +953,8 @@ const useStyles = createThemedStyles((t) => ({
     ...t.text.subhead.style,
     color: t.colors.ink,
     flex: 1,
-    fontSize: 14,
-    lineHeight: 19,
+    fontSize: 13,
+    lineHeight: 18,
   },
 
   sgridHead: {
@@ -977,8 +970,8 @@ const useStyles = createThemedStyles((t) => ({
     columnGap: 8,
     flexDirection: "row",
     height: 48,
-    marginHorizontal: -16,
-    paddingHorizontal: 16,
+    marginHorizontal: -15,
+    paddingHorizontal: 15,
   },
   srDone: { backgroundColor: t.colors.doneRow },
   srCur: { backgroundColor: t.colors.rowCur },
@@ -1006,7 +999,7 @@ const useStyles = createThemedStyles((t) => ({
   snDone: { backgroundColor: t.colors.snDone },
   snText: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontVariant: ["tabular-nums"],
     fontWeight: "700",
   },
@@ -1014,7 +1007,7 @@ const useStyles = createThemedStyles((t) => ({
   prevText: {
     color: t.colors.ink3,
     flexShrink: 1,
-    fontSize: 15,
+    fontSize: 13,
     fontVariant: ["tabular-nums"],
   },
   prTag: {
@@ -1037,21 +1030,21 @@ const useStyles = createThemedStyles((t) => ({
   },
   cellCur: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
+    borderColor: t.colors.currentEdge,
     borderWidth: 1,
   },
   cellFocus: { borderColor: t.colors.brand, borderWidth: 2 },
   cellUp: { backgroundColor: t.colors.fill },
   cellText: {
     color: t.colors.ink,
-    fontSize: 17,
+    fontSize: 14,
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
     letterSpacing: -0.25,
   },
   cellGhost: { color: t.colors.ghost },
   cellPlaceholder: { color: t.colors.ink4, fontWeight: "500" },
-  skipText: { color: t.colors.ink3, fontSize: 15, fontWeight: "500" },
+  skipText: { color: t.colors.ink3, fontSize: 13, fontWeight: "500" },
   ckHit: {
     alignItems: "center",
     height: 48,
@@ -1078,7 +1071,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 84,
   },
-  swipeText: { color: t.colors.onBrand, fontSize: 12.5, fontWeight: "600" },
+  swipeText: { color: t.colors.onBrand, fontSize: 12, fontWeight: "600" },
   legend: {
     alignItems: "center",
     flexDirection: "row",
@@ -1091,19 +1084,11 @@ const useStyles = createThemedStyles((t) => ({
     height: 8,
     width: 8,
   },
-  wsep: {
-    backgroundColor: t.colors.bg,
-    borderBottomWidth: 0.5,
-    borderColor: t.colors.line,
-    borderTopWidth: 0.5,
-    height: 8,
-    marginTop: 18,
-  },
 
   restbar: {
     alignItems: "center",
     backgroundColor: t.colors.navy,
-    borderRadius: 20,
+    borderRadius: t.radii.card,
     flexDirection: "row",
     gap: 12,
     height: 60,
@@ -1132,11 +1117,11 @@ const useStyles = createThemedStyles((t) => ({
   },
   restClock: {
     color: t.colors.white,
-    fontSize: 22,
+    fontSize: 20,
     fontVariant: ["tabular-nums"],
     fontWeight: "700",
     letterSpacing: -0.4,
-    lineHeight: 26,
+    lineHeight: 24,
   },
   rb: {
     alignItems: "center",
@@ -1149,7 +1134,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   rbText: {
     color: t.colors.white,
-    fontSize: 14.5,
+    fontSize: 14,
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
   },

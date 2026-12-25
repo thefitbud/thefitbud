@@ -1,33 +1,17 @@
-import { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
-import { Platform, Pressable, TextInput, View } from "react-native";
-import Svg, {
-  Circle,
-  Defs,
-  Line,
-  LinearGradient,
-  Path,
-  Polyline,
-  Stop,
-  Text as SvgText,
-} from "react-native-svg";
-import {
-  CheckCircle2,
-  ChevronRight,
-  MessageCircle,
-  Plus,
-  Ruler,
-} from "lucide-react-native";
+import { useCallback, useEffect, useState, type ComponentProps } from "react";
+import { TextInput, View } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
   Checkin,
   CoachingRelationship,
-  Measurement,
   MeasurementType,
   ProgressSummary,
+  StepsTodayResponse,
+  WorkoutAssignment,
 } from "@fitbud/contracts";
-import { formatCivilDate, formatClockTime } from "@fitbud/core";
-import { spacing, touchTargetMin } from "@fitbud/ui-mobile";
+import { formatCivilDate, formatClockTime, formatNumber } from "@fitbud/core";
+import { weekRangeLabel } from "@fitbud/ui-mobile";
 import {
   ThemeScope,
   createThemedStyles,
@@ -38,10 +22,21 @@ import { inputSelectionProps } from "../components/Field";
 import { BellButton } from "../components/BellButton";
 import { BottomSheet } from "../components/BottomSheet";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { PrimaryButton } from "../components/PrimaryButton";
+import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { Glyph } from "../components/Glyph";
+import { IconTile } from "../components/IconTile";
+import { LinkButton } from "../components/LinkButton";
+import { ListRow } from "../components/ListRow";
+import { Mast, SectionTitle } from "../components/Mast";
+import { WeekCard } from "./today/WeekCard";
+import { scheduledAssignments } from "./scheduledAssignments";
+import { useTraineeWeek } from "./useTraineeDayCache";
+import { isWorkoutDone } from "./workoutHeroState";
+import { stage1Api } from "../lib/stage1Api";
 import { Screen } from "../components/Screen";
 import { createIdempotencyKey } from "../lib/idempotency";
-import { localDateInTimezone } from "../lib/dates";
+import { addDays, localDateInTimezone, startOfWeekMonday } from "../lib/dates";
 import type { TraineeOverlayOpener } from "../navigation/TraineeOverlay";
 import { enqueueAndPush } from "../sync/actions";
 import { useSyncEngine } from "../sync/SyncProvider";
@@ -50,18 +45,27 @@ import { cleanMeasureInput } from "./checkin/MeasureRow";
 import { reportError } from "../lib/reportError";
 import { isNetworkFailure } from "./checkinAnswers";
 import {
+  cacheKey as weekCacheKey,
   getCached,
   messageFromSyncResults,
   setCached,
   subscribe,
 } from "./dataCache";
 import { CoachLogBadge } from "./coach-log/CoachLogBadge";
-const BODY_TYPES: MeasurementType[] = [
-  "body_weight_kg",
-  "waist_cm",
-  "hip_cm",
-  "chest_cm",
-];
+import {
+  MeasurementTrendCard,
+  civilFromObservedAt,
+  formatKg,
+  latestOfType,
+  measurementLabel,
+} from "../components/MeasurementTrend";
+
+export {
+  clampMarkerLeft,
+  formatChartTick,
+  weightChartBox,
+  weightSeriesLast12Weeks,
+} from "../components/MeasurementTrend";
 
 const PROGRESS_CACHE_PREFIX = "progress";
 const CHECKINS_CACHE_PREFIX = "progress-checkins";
@@ -74,50 +78,10 @@ function checkinsCacheKey(relationshipId: string): string {
   return `${CHECKINS_CACHE_PREFIX}:${relationshipId}`;
 }
 
-function civilFromObservedAt(iso: string, timeZone: string): string {
-  return localDateInTimezone(timeZone, new Date(iso));
-}
-
-function formatKg(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-}
-
-function formatDeltaKg(delta: number): string {
-  const abs = formatKg(Math.abs(delta));
-  if (delta > 0) return `+${abs} kg`;
-  if (delta < 0) return `−${abs} kg`;
-  return "0 kg";
-}
-
-function formatDeltaCm(delta: number): string {
-  const abs = formatKg(Math.abs(delta));
-  if (delta > 0) return `+${abs} cm`;
-  if (delta < 0) return `−${abs} cm`;
-  return "0 cm";
-}
-
 function coachFirstName(relationship: CoachingRelationship): string {
   const raw = relationship.trainerDisplayName?.trim();
   if (!raw) return "your coach";
   return raw.split(/\s+/)[0] ?? raw;
-}
-
-function weeksBetween(startIso: string, endIso: string): number {
-  const start = new Date(startIso).getTime();
-  const end = new Date(endIso).getTime();
-  if (Number.isNaN(start) || Number.isNaN(end)) return 0;
-  return Math.max(1, Math.round(Math.abs(end - start) / (7 * 86_400_000)));
-}
-
-function latestOfType(
-  measurements: Measurement[],
-  type: MeasurementType,
-): Measurement | null {
-  const rows = measurements
-    .filter((m) => m.type === type)
-    .sort((a, b) => b.observedAt.localeCompare(a.observedAt));
-  return rows[0] ?? null;
 }
 
 export type MeasurementCheck =
@@ -162,288 +126,6 @@ export function checkMeasurementValue(
   return { kind: "ok" };
 }
 
-function earliestOfType(
-  measurements: Measurement[],
-  type: MeasurementType,
-): Measurement | null {
-  const rows = measurements
-    .filter((m) => m.type === type)
-    .sort((a, b) => a.observedAt.localeCompare(b.observedAt));
-  return rows[0] ?? null;
-}
-
-/**
- * One point per civil day: the last reading of the day wins. Two weigh-ins on
- * one day would otherwise draw two dots on one date and collide as React keys.
- */
-export function weightSeriesLast12Weeks(
-  measurements: Measurement[],
-  timeZone: string,
-): Array<{ date: string; value: number }> {
-  const cutoff = new Date();
-  cutoff.setUTCDate(cutoff.getUTCDate() - 84);
-  const cutoffIso = cutoff.toISOString();
-  return measurements
-    .filter(
-      (m) => m.type === "body_weight_kg" && m.observedAt >= cutoffIso,
-    )
-    .sort((a, b) => a.observedAt.localeCompare(b.observedAt))
-    .reduce<Array<{ date: string; value: number }>>((days, m) => {
-      const date = civilFromObservedAt(m.observedAt, timeZone);
-      const last = days[days.length - 1];
-      if (last && last.date === date) last.value = m.value;
-      else days.push({ date, value: m.value });
-      return days;
-    }, []);
-}
-
-/** Minimum distance in px between two month labels on the x-axis. */
-const MONTH_TICK_MIN_GAP = 36;
-
-/** The first point of each distinct month, in order. */
-export function monthTickPoints<T extends { date: string }>(points: T[]): T[] {
-  const seen = new Set<string>();
-  const ticks: T[] = [];
-  for (const p of points) {
-    const month = p.date.slice(0, 7);
-    if (seen.has(month)) continue;
-    seen.add(month);
-    ticks.push(p);
-  }
-  return ticks;
-}
-
-/**
- * Left edge of the start-marker pill: centred on the marker, then clamped so
- * the pill stays inside [0, chartWidth - pillWidth]. Before the pill has been
- * measured (pillWidth 0) it is only kept off the left edge.
- */
-/** Anchor for month labels so the first/last are not clipped at the chart edge. */
-export function monthTickTextAnchor(
-  index: number,
-  count: number,
-): "start" | "middle" | "end" {
-  if (index === 0) return "start";
-  if (index === count - 1) return "end";
-  return "middle";
-}
-
-export function clampMarkerLeft(
-  markerX: number,
-  pillWidth: number,
-  chartWidth: number,
-): number {
-  const centred = markerX - pillWidth / 2;
-  const max = Math.max(0, chartWidth - pillWidth);
-  return Math.min(Math.max(0, centred), max);
-}
-
-function monthLabel(civilDate: string): string {
-  const d = new Date(`${civilDate}T12:00:00`);
-  return new Intl.DateTimeFormat("en-IN", { month: "short" }).format(d);
-}
-
-const CHART_PAD_LEFT = 8;
-const CHART_LABEL_CHAR = 6.4;
-const CHART_LABEL_GAP = 10;
-
-/** "77", "76.5": one decimal at most, no trailing ".0" (never rounds 76.5 to 77). */
-export function formatChartTick(value: number): string {
-  const rounded = Math.round(value * 10) / 10;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
-}
-
-/**
- * The plot's horizontal box inside a measured container. The right gutter is
- * sized from the widest y label so the labels sit inside the SVG at any
- * width (320 to 430 pt) and are never clipped.
- */
-export function weightChartBox(width: number, labels: string[]) {
-  const widest = Math.max(1, ...labels.map((l) => l.length));
-  const padRight = Math.ceil(widest * CHART_LABEL_CHAR) + CHART_LABEL_GAP;
-  const padLeft = CHART_PAD_LEFT;
-  const labelX = width - 2;
-  return {
-    padLeft,
-    padRight,
-    plotWidth: Math.max(1, width - padLeft - padRight),
-    labelX,
-    /** Left edge of the widest label's text. */
-    labelLeft: labelX - Math.ceil(widest * CHART_LABEL_CHAR),
-    plotRight: width - padRight,
-  };
-}
-
-function WeightTrendChart({
-  series,
-  coachName,
-  startedAt,
-  timeZone,
-}: {
-  series: Array<{ date: string; value: number }>;
-  coachName: string;
-  startedAt: string;
-  timeZone: string;
-}) {
-  const theme = useTheme();
-  const styles = useStyles();
-  const [pillWidth, setPillWidth] = useState(0);
-  const [measured, setMeasured] = useState(0);
-  // Until the first layout pass, draw at a typical phone width; it is replaced
-  // by the measured width straight away.
-  const width = measured > 0 ? measured : 329;
-  const height = 150;
-  const chartBottom = 126;
-  const chartTop = 12;
-
-  if (series.length < 2) {
-    return (
-      <View style={[styles.chartEmpty, { height }]}>
-        <Text style={styles.muted}>Log another weigh-in to see a trend.</Text>
-      </View>
-    );
-  }
-
-  const values = series.map((p) => p.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min || 1;
-  const tickValues = [max, (max + min) / 2, min];
-  const box = weightChartBox(width, tickValues.map(formatChartTick));
-  const { padLeft, plotWidth } = box;
-
-  const points = series.map((p, i) => {
-    const x = padLeft + (i / (series.length - 1)) * plotWidth;
-    const y =
-      chartBottom -
-      ((p.value - min) / range) * (chartBottom - chartTop);
-    return { x, y, ...p };
-  });
-
-  const linePath = points
-    .map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-    .join(" ");
-  const areaPath = `${linePath} L${points[points.length - 1]!.x.toFixed(1)},${chartBottom} L${points[0]!.x.toFixed(1)},${chartBottom} Z`;
-
-  const startCivil = civilFromObservedAt(startedAt, timeZone);
-  // A start date before the 12-week window pins the marker to the first
-  // point; the pill then sits on the left edge with the same copy.
-  const startIndex = points.findIndex((p) => p.date >= startCivil);
-  const markerIndex = startIndex >= 0 ? startIndex : 0;
-  const marker = points[markerIndex]!;
-
-  const yTicks = tickValues.map((v) => ({
-    value: v,
-    y: chartBottom - ((v - min) / range) * (chartBottom - chartTop),
-  }));
-
-  // One tick per month, and a tick that would sit on top of the previous label
-  // is left out rather than overprinted.
-  const monthTicks = monthTickPoints(points).reduce<typeof points>(
-    (kept, p) => {
-      const last = kept[kept.length - 1];
-      if (!last || p.x - last.x >= MONTH_TICK_MIN_GAP) kept.push(p);
-      return kept;
-    },
-    [],
-  );
-
-  const markerLeft = clampMarkerLeft(marker.x, pillWidth, width);
-
-  return (
-    <View
-      style={styles.chartWrap}
-      onLayout={(e) => setMeasured(Math.floor(e.nativeEvent.layout.width))}
-    >
-      <View
-        style={[styles.chartMarker, { left: markerLeft }]}
-        onLayout={(e) => setPillWidth(e.nativeEvent.layout.width)}
-        accessibilityLabel={`Started with ${coachName}`}
-      >
-        <Text style={styles.chartMarkerText}>
-          Started with {coachName} ·{" "}
-          {formatCivilDate(startCivil, { includeWeekday: true })}
-        </Text>
-      </View>
-      <Svg width={width} height={height} accessibilityLabel="Weight trend">
-        <Defs>
-          <LinearGradient id="weightArea" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={theme.colors.brandTint2} stopOpacity={0.9} />
-            <Stop offset="1" stopColor={theme.colors.brandTint} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        {yTicks.map((tick, i) => (
-          <Line
-            key={`grid-${i}`}
-            x1={padLeft}
-            x2={box.plotRight}
-            y1={tick.y}
-            y2={tick.y}
-            stroke={theme.colors.fill2}
-            strokeWidth={1}
-          />
-        ))}
-        {yTicks.map((tick, i) => (
-          <SvgText
-            key={`lbl-${i}`}
-            x={box.labelX}
-            y={tick.y + 4}
-            fontSize={11}
-            fill={theme.colors.ink3}
-            fontWeight="500"
-            textAnchor="end"
-          >
-            {formatChartTick(tick.value)}
-          </SvgText>
-        ))}
-        <Path d={areaPath} fill="url(#weightArea)" />
-        <Line
-          x1={marker.x}
-          x2={marker.x}
-          y1={chartTop - 4}
-          y2={chartBottom}
-          stroke={theme.colors.coach}
-          strokeWidth={1.5}
-          strokeDasharray="3 3"
-        />
-        <Polyline
-          points={points.map((p) => `${p.x},${p.y}`).join(" ")}
-          fill="none"
-          stroke={theme.colors.brand}
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {points.map((p, i) => (
-          <Circle
-            key={`pt-${i}-${p.date}`}
-            cx={p.x}
-            cy={p.y}
-            r={i === points.length - 1 ? 5 : 3}
-            fill={i === points.length - 1 ? theme.colors.brand : theme.colors.card}
-            stroke={theme.colors.brand}
-            strokeWidth={i === points.length - 1 ? 2.5 : 1.5}
-            opacity={i === points.length - 1 ? 1 : 0.55}
-          />
-        ))}
-        {monthTicks.map((p, i) => (
-          <SvgText
-            key={`m-${i}-${p.date}`}
-            x={p.x}
-            y={height - 6}
-            fontSize={11}
-            fill={theme.colors.ink3}
-            fontWeight="500"
-            textAnchor={monthTickTextAnchor(i, monthTicks.length)}
-          >
-            {monthLabel(p.date)}
-          </SvgText>
-        ))}
-      </Svg>
-    </View>
-  );
-}
-
 export function ProgressTab(props: ComponentProps<typeof ProgressTabInner>) {
   return (
     <ThemeScope scheme="system">
@@ -457,11 +139,17 @@ function ProgressTabInner({
   unreadNotifications = 0,
   onOpenOverlay,
   onOpenCheckin,
+  onOpenWorkoutDay,
+  active,
 }: {
   relationship: CoachingRelationship;
   unreadNotifications?: number;
   onOpenOverlay?: TraineeOverlayOpener;
   onOpenCheckin?: (checkin: Checkin) => void;
+  /** Opens a day on the Workout tab, from the training log. */
+  onOpenWorkoutDay?: (localDate: string) => void;
+  /** False while Progress is a kept tab off screen (Z14-2). */
+  active?: boolean;
 }) {
   const theme = useTheme();
   const styles = useStyles();
@@ -471,6 +159,22 @@ function ProgressTabInner({
   const cacheKey = progressCacheKey(relationship.id);
   const checkinsKey = checkinsCacheKey(relationship.id);
   const coach = coachFirstName(relationship);
+
+  const today = localDateInTimezone(timeZone);
+  const s1 = stage1Api(api);
+  const { weekState, refresh: refreshWeek } = useTraineeWeek({
+    relationshipId: relationship.id,
+    selectedDate: today,
+    getMeWeek: (start) => s1.getMeWeek(start),
+    where: "ProgressTab.getMeWeek",
+    active,
+  });
+  const training = useWeekTraining(relationship.id, today);
+  /** Ended coaching is read-only: history stays, nothing new is logged. */
+  const ended = relationship.status === "ended";
+  const steps = useStepsToday(!ended && active !== false);
+  /** The measurement on the chart. */
+  const [metric, setMetric] = useState<MeasurementType>("body_weight_kg");
 
   const [summary, setSummary] = useState<ProgressSummary | null>(
     () => getCached<ProgressSummary>(cacheKey) ?? null,
@@ -483,6 +187,8 @@ function ProgressTabInner({
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
+  /** The check-in list was never answered, so it can't claim there are none. */
+  const [checkinsFailed, setCheckinsFailed] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [logType, setLogType] = useState<MeasurementType>("body_weight_kg");
   /** What the trainee has typed on the keypad (TR-13c). */
@@ -585,11 +291,13 @@ function ProgressTabInner({
         .sort((a, b) => b.localDate.localeCompare(a.localDate))
         .slice(0, 5);
       setCheckins(rows);
+      setCheckinsFailed(false);
       setCached(checkinsKey, rows);
     } catch (err) {
       reportError("ProgressTab.loadCheckins", err);
       const cached = getCached<Checkin[]>(checkinsKey);
       if (cached) setCheckins(cached);
+      else setCheckinsFailed(true);
     }
   }, [api, checkinsKey, relationship.id]);
 
@@ -611,51 +319,18 @@ function ProgressTabInner({
 
   const measurements = summary?.measurements ?? [];
   const media = summary?.media ?? [];
-  const weights = useMemo(
-    () =>
-      measurements
-        .filter((m) => m.type === "body_weight_kg")
-        .sort((a, b) => a.observedAt.localeCompare(b.observedAt)),
-    [measurements],
-  );
-  const latestWeight = weights.length > 0 ? weights[weights.length - 1]! : null;
-  const firstWeight = weights[0] ?? null;
-  const series = useMemo(
-    () => weightSeriesLast12Weeks(measurements, timeZone),
-    [measurements, timeZone],
-  );
-
+  const latestWeight = latestOfType(measurements, "body_weight_kg");
+  /** Nothing to show because the load failed, which is not the same as no data. */
+  const failed = !loading && !summary;
   const empty =
     !loading &&
     measurements.length === 0 &&
     (summary?.entries.length ?? 0) === 0 &&
     media.length === 0;
 
-  const changeCopy = useMemo(() => {
-    if (!latestWeight || !firstWeight || latestWeight.id === firstWeight.id) {
-      return null;
-    }
-    const delta = latestWeight.value - firstWeight.value;
-    const since = formatCivilDate(
-      civilFromObservedAt(firstWeight.observedAt, timeZone),
-      { includeWeekday: true },
-    );
-    const weeks = weeksBetween(firstWeight.observedAt, latestWeight.observedAt);
-    return {
-      deltaText: formatDeltaKg(delta),
-      since,
-      weeks,
-    };
-  }, [firstWeight, latestWeight, timeZone]);
-
-  const lastWeighInTip = useMemo(() => {
-    if (!latestWeight) return null;
-    const when = formatCivilDate(
-      civilFromObservedAt(latestWeight.observedAt, timeZone),
-      { includeWeekday: true },
-    );
-    return `Last weigh-in ${when}. Weigh in at the same time each week for a clearer trend.`;
-  }, [latestWeight, timeZone]);
+  const lastWeighIn = latestWeight
+    ? `Last weigh-in ${formatCivilDate(civilFromObservedAt(latestWeight.observedAt, timeZone), { includeWeekday: true })}`
+    : "Weight, measurements and check-ins";
 
   function openLog(type: MeasurementType) {
     const last = latestOfType(measurements, type);
@@ -764,13 +439,8 @@ function ProgressTabInner({
     }
   }
 
-  const bodyMeasurements = BODY_TYPES.filter((t) => t !== "body_weight_kg")
-    .map((type) => ({
-      type,
-      latest: latestOfType(measurements, type),
-      first: earliestOfType(measurements, type),
-    }))
-    .filter((row) => row.latest != null);
+  /** The second button logs the measurement on the chart, or waist. */
+  const otherMetric: MeasurementType = metric === "body_weight_kg" ? "waist_cm" : metric;
 
   const logUnit = logType === "body_weight_kg" ? "kg" : "cm";
   const lastLogged = (() => {
@@ -797,254 +467,234 @@ function ProgressTabInner({
             ? "Log chest"
             : "Log measurement";
 
-  const measurementLabel = (type: MeasurementType) =>
-    type === "waist_cm"
-      ? "Waist"
-      : type === "hip_cm"
-        ? "Hip"
-        : type === "chest_cm"
-          ? "Chest"
-          : "Measurement";
+  // Logging works offline, so it stays when the history can't be read.
+  const logButtons = ended ? null : (
+    <View style={styles.pair}>
+      <Button
+        variant="tint"
+        label="Log weight"
+        onPress={() => openLog("body_weight_kg")}
+        style={styles.flex}
+      />
+      <Button
+        variant="tint"
+        label={`Log ${measurementLabel(otherMetric).toLowerCase()}`}
+        onPress={() => openLog(otherMetric)}
+        style={styles.flex}
+      />
+    </View>
+  );
 
   return (
     <Screen
       v3
       chrome="app"
       title="Progress"
-      showHeader={false}
+      mast={
+        <Mast
+          title="Progress"
+          subtitle={lastWeighIn}
+          actions={
+            onOpenOverlay ? (
+              <BellButton
+                unread={unreadNotifications}
+                onPress={() => onOpenOverlay({ screen: "notifications" })}
+              />
+            ) : null
+          }
+        />
+      }
       refreshing={refreshing}
       onRefresh={() => {
         setRefreshing(true);
         void refreshSession?.();
         void load({ soft: true });
         void loadCheckins();
+        void refreshWeek();
+        void training.refresh();
+        void steps.refresh();
       }}
     >
-      <View style={styles.ttlrow}>
-        <Text style={styles.h1} accessibilityRole="header">
-          Progress
-        </Text>
-        {onOpenOverlay ? (
-          <BellButton
-            unread={unreadNotifications}
-            onPress={() => onOpenOverlay({ screen: "notifications" })}
-          />
+      <View style={styles.stack}>
+        {error ? <ErrorBanner message={error} /> : null}
+        {offline ? (
+          <Text variant="caption">Saved on phone · showing last sync</Text>
         ) : null}
-      </View>
 
-      {error ? <ErrorBanner message={error} /> : null}
-      {offline ? (
-        <Text style={styles.offline}>Saved on phone · showing last sync</Text>
-      ) : null}
-
-      {loading && !summary ? (
-        <Text style={styles.muted} accessibilityLabel="Loading progress">
-          Loading progress…
-        </Text>
-      ) : null}
-
-      {empty ? (
-        <View style={styles.cardPad}>
-          <Text style={styles.emptyTitle} accessibilityRole="header">
-            Your progress will show here. Start with your weight today.
-          </Text>
-          <PrimaryButton label="Log weight" onPress={() => openLog("body_weight_kg")} />
-        </View>
-      ) : null}
-
-      {!empty && latestWeight ? (
-        <View style={styles.cardPad}>
-          <View style={styles.weightTop}>
-            <View>
-              <Text style={styles.ov}>Weight</Text>
-              <Text style={styles.weightBig}>
-                {formatKg(latestWeight.value)}
-                <Text style={styles.weightUnit}>kg</Text>
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Log weight"
-              onPress={() => openLog("body_weight_kg")}
-              style={styles.logWeightBtn}
-            >
-              <Plus size={18} color={theme.colors.brandInk} strokeWidth={2} />
-              <Text style={styles.logWeightLabel}>Log weight</Text>
-            </Pressable>
-          </View>
-          {changeCopy ? (
-            <Text style={styles.chg}>
-              <Text style={styles.chgBold}>{changeCopy.deltaText}</Text>
-              {" since "}
-              {changeCopy.since}
-              <Text style={styles.chgMuted}> · {changeCopy.weeks} weeks</Text>
+        {loading && !summary ? (
+          <Card style={styles.chartCard}>
+            <Text style={styles.srOnly} accessibilityLabel="Loading progress">
+              Loading progress…
             </Text>
-          ) : (
-            <Text style={styles.muted}>First weigh-in logged</Text>
-          )}
-          <CoachLogBadge
-            loggedByRole={latestWeight.loggedByRole}
-            lastEditedByRole={latestWeight.lastEditedByRole}
-            editedAt={latestWeight.updatedAt}
-            timeZone={timeZone}
-          />
-          <WeightTrendChart
-            series={series}
-            coachName={coach}
-            startedAt={relationship.startedAt}
-            timeZone={timeZone}
-          />
-          {lastWeighInTip ? <Text style={styles.tip}>{lastWeighInTip}</Text> : null}
-        </View>
-      ) : null}
-
-      {!empty && !latestWeight ? (
-        <View style={styles.cardPad}>
-          <Text style={styles.ov}>Weight</Text>
-          <PrimaryButton label="Log weight" onPress={() => openLog("body_weight_kg")} />
-        </View>
-      ) : null}
-
-      <View style={styles.sh}>
-        <Text style={styles.shTitle}>Measurements</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => openLog("waist_cm")}
-        >
-          <Text style={styles.shLink}>Add other</Text>
-        </Pressable>
-      </View>
-      <View style={styles.listCard}>
-        {bodyMeasurements.length === 0 ? (
-          <View style={styles.lrow}>
-            <View style={styles.tile}>
-              <Ruler size={19} color={theme.colors.coachInk} strokeWidth={1.75} />
-            </View>
-            <View style={styles.lrowText}>
-              <Text style={styles.rowTitle}>Waist</Text>
-              <Text style={styles.rowMeta}>Log waist to track shape</Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => openLog("waist_cm")}
-            >
-              <Text style={styles.logLink}>Log</Text>
-            </Pressable>
-          </View>
+            <View style={[styles.bone, styles.boneSeg]} />
+            <View style={[styles.bone, styles.boneValue]} />
+            <View style={[styles.bone, styles.boneChart]} />
+          </Card>
+        ) : failed ? (
+          <>
+            <Card style={styles.emptyCard}>
+              <IconTile icon="chart" />
+              <Text variant="headline" style={styles.center} accessibilityRole="header">
+                Couldn&apos;t load your progress
+              </Text>
+              <Button
+                label="Try again"
+                variant="tint"
+                onPress={() => {
+                  void load();
+                  void loadCheckins();
+                }}
+                style={styles.emptyBtn}
+              />
+            </Card>
+            {logButtons}
+          </>
+        ) : empty ? (
+          <Card style={styles.emptyCard}>
+            <IconTile icon="chart" />
+            <Text variant="headline" style={styles.center} accessibilityRole="header">
+              {ended
+                ? "No measurements were logged."
+                : "Your progress will show here. Start with your weight today."}
+            </Text>
+            {ended ? null : (
+              <Button
+                label="Log weight"
+                onPress={() => openLog("body_weight_kg")}
+                style={styles.emptyBtn}
+              />
+            )}
+          </Card>
         ) : (
-          bodyMeasurements.map(({ type, latest, first }, index) => {
-            const delta =
-              latest && first && latest.id !== first.id
-                ? latest.value - first.value
-                : null;
-            const since =
-              first && delta != null
-                ? formatCivilDate(
-                    civilFromObservedAt(first.observedAt, timeZone),
-                    { includeWeekday: true },
-                  )
-                : null;
-            return (
-              <View
-                key={type}
-                style={[styles.lrow, index === 0 && styles.lrowFirst]}
-              >
-                <View style={styles.tile}>
-                  <Ruler size={19} color={theme.colors.coachInk} strokeWidth={1.75} />
-                </View>
-                <View style={styles.lrowText}>
-                  <Text style={styles.rowTitle}>
-                    {measurementLabel(type)} · {formatKg(latest!.value)} cm
-                  </Text>
-                  {delta != null && since ? (
-                    <Text style={styles.rowMeta}>
-                      {formatDeltaCm(delta)} since {since}
-                    </Text>
-                  ) : null}
-                  <CoachLogBadge
-                    loggedByRole={latest!.loggedByRole}
-                    lastEditedByRole={latest!.lastEditedByRole}
-                    editedAt={latest!.updatedAt}
-                    timeZone={timeZone}
-                  />
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Log ${measurementLabel(type)}`}
-                  onPress={() => openLog(type)}
-                >
-                  <Text style={styles.logLink}>Log</Text>
-                </Pressable>
-              </View>
-            );
-          })
+          <>
+            <MeasurementTrendCard
+              measurements={measurements}
+              metric={metric}
+              onMetricChange={setMetric}
+              timeZone={timeZone}
+              today={today}
+              started={{ at: relationship.startedAt, label: `Started with ${coach}` }}
+              badge={(entry) => (
+                <CoachLogBadge
+                  loggedByRole={entry.loggedByRole}
+                  lastEditedByRole={entry.lastEditedByRole}
+                  editedAt={entry.updatedAt}
+                  timeZone={timeZone}
+                />
+              )}
+            />
+            {logButtons}
+          </>
         )}
-      </View>
 
-      <View style={styles.sh}>
-        <Text style={styles.shTitle}>Check-ins</Text>
-        {checkins.length > 0 && onOpenCheckin ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onOpenCheckin(checkins[0]!)}
-          >
-            <Text style={styles.shLink}>See all</Text>
-          </Pressable>
+        {weekState.status === "loaded" ? (
+          <WeekCard
+            workoutCompleted={weekState.week.workouts.completed}
+            workoutAssigned={weekState.week.workouts.assigned}
+            mealsLogged={weekState.week.meals.logged}
+            mealsAssigned={weekState.week.meals.assigned}
+            range={
+              weekState.week.days.length > 0
+                ? weekRangeLabel(
+                    weekState.week.days[0]!.date,
+                    weekState.week.days[weekState.week.days.length - 1]!.date,
+                  )
+                : undefined
+            }
+          />
+        ) : null}
+
+        {steps.today && onOpenOverlay ? (
+          <Card flush>
+            <ListRow
+              title="Daily steps"
+              subtitle={
+                steps.today.steps == null
+                  ? "Nothing saved today"
+                  : `${formatNumber(steps.today.steps)} of ${formatNumber(steps.today.target)} today`
+              }
+              icon={(color) => <Glyph name="run" size={18} color={color} />}
+              onPress={() => onOpenOverlay({ screen: "steps_settings", from: "Progress" })}
+            />
+          </Card>
+        ) : null}
+
+        <View>
+          <SectionTitle
+            title="Check-ins"
+            right={
+              checkins.length > 0 && onOpenCheckin ? (
+                <LinkButton
+                  arrow
+                  label="See all"
+                  accessibilityLabel="See all check-ins"
+                  onPress={() => onOpenCheckin(checkins[0]!)}
+                />
+              ) : null
+            }
+          />
+          <Card flush>
+            {checkins.length > 0 ? (
+              checkins.slice(0, 3).map((item, index) => {
+                const weight = item.answers?.bodyWeightKg;
+                const title = `${formatCivilDate(item.localDate, {
+                  includeWeekday: true,
+                })}${weight != null ? ` · ${formatKg(weight)} kg` : ""}`;
+                const subtitle = item.review
+                  ? item.review.notes
+                    ? `${outcomeCopy(item.review.outcome, coach)} · reviewed`
+                    : outcomeCopy(item.review.outcome, coach)
+                  : item.status === "submitted"
+                    ? `${coach} will review`
+                    : "";
+                return (
+                  <ListRow
+                    key={item.id}
+                    divider={index > 0}
+                    title={title}
+                    subtitle={subtitle || undefined}
+                    icon={(color) => (
+                      <Glyph
+                        name={item.review ? "check" : "calendar"}
+                        size={18}
+                        color={color}
+                      />
+                    )}
+                    onPress={() => onOpenCheckin?.(item)}
+                  />
+                );
+              })
+            ) : (
+              <Text variant="caption" style={styles.emptyRow}>
+                {checkinsFailed
+                  ? "Couldn\u2019t load check-ins. Pull down to try again."
+                  : "Check-ins appear here after you submit."}
+              </Text>
+            )}
+          </Card>
+        </View>
+
+        {training.items.length > 0 && !ended ? (
+          <View>
+            <SectionTitle title="Training log" right="This week" />
+            <Card flush>
+              {training.items.map((item, index) => (
+                <ListRow
+                  key={item.id}
+                  divider={index > 0}
+                  title={item.workoutDayName}
+                  subtitle={`${formatCivilDate(item.localDate)} · ${trainingStatus(item, today)}`}
+                  icon={(color) => <Glyph name="lift" size={18} color={color} />}
+                  accessibilityLabel={`${item.workoutDayName}, ${formatCivilDate(item.localDate)}, ${trainingStatus(item, today)}`}
+                  onPress={
+                    onOpenWorkoutDay ? () => onOpenWorkoutDay(item.localDate) : undefined
+                  }
+                />
+              ))}
+            </Card>
+          </View>
         ) : null}
       </View>
-      {checkins.length > 0 ? (
-        <View style={styles.listCard}>
-          {checkins.slice(0, 3).map((item, index) => {
-            const weight = item.answers?.bodyWeightKg;
-            const title = `${formatCivilDate(item.localDate, {
-              includeWeekday: true,
-            })}${weight != null ? ` · ${formatKg(weight)} kg` : ""}`;
-            const subtitle = item.review
-              ? item.review.notes
-                ? `${outcomeCopy(item.review.outcome, coach)} · reviewed`
-                : outcomeCopy(item.review.outcome, coach)
-              : item.status === "submitted"
-                ? `${coach} will review`
-                : "";
-            const tileStyle = item.review
-              ? styles.tilePos
-              : styles.tileInfo;
-            return (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                style={[styles.lrow, index === 0 && styles.lrowFirst]}
-                onPress={() => onOpenCheckin?.(item)}
-              >
-                <View style={[styles.tile, tileStyle]}>
-                  {item.review ? (
-                    <CheckCircle2
-                      size={19}
-                      color={theme.colors.done}
-                      strokeWidth={1.75}
-                    />
-                  ) : (
-                    <MessageCircle
-                      size={19}
-                      color={theme.colors.info}
-                      strokeWidth={1.75}
-                    />
-                  )}
-                </View>
-                <View style={styles.lrowText}>
-                  <Text style={styles.rowTitle}>{title}</Text>
-                  {subtitle ? (
-                    <Text style={styles.rowMeta}>{subtitle}</Text>
-                  ) : null}
-                </View>
-                <ChevronRight size={18} color={theme.colors.ink3} strokeWidth={2} />
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : (
-        <Text style={styles.muted}>Check-ins appear here after you submit.</Text>
-      )}
 
       <BottomSheet
         visible={logOpen}
@@ -1094,7 +744,7 @@ function ProgressTabInner({
             {formatKg(confirmOdd)} {logUnit} looks unusual. Tap Save again to confirm.
           </Text>
         ) : null}
-        <PrimaryButton
+        <Button
           label={
             acting
               ? "Saving…"
@@ -1107,7 +757,7 @@ function ProgressTabInner({
             void saveMeasurement(parseFloat(logText));
           }}
         />
-        <PrimaryButton
+        <Button
           label="Cancel"
           variant="text"
           onPress={() => setLogOpen(false)}
@@ -1117,281 +767,109 @@ function ProgressTabInner({
   );
 }
 
-const cardShadow = Platform.select({
-  ios: {
-    shadowColor: "#1A1248",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 3,
-  },
-  default: { elevation: 1 },
-});
+/** A session's place in the training log, in words. */
+function trainingStatus(item: WorkoutAssignment, today: string): string {
+  if (isWorkoutDone(item)) return "Completed";
+  if (item.status === "skipped") return "Skipped";
+  const execution = item.execution?.status;
+  if (execution === "started" || execution === "paused") return "In progress";
+  return item.localDate < today ? "Missed" : "Planned";
+}
+
+/** Today's step total, as Today shows it. No row until the server has answered. */
+function useStepsToday(enabled: boolean) {
+  const { api } = useAuth();
+  const [today, setToday] = useState<StepsTodayResponse | null>(null);
+  const refresh = useCallback(async () => {
+    if (!enabled) return;
+    try {
+      setToday(await api.getStepsToday());
+    } catch (err) {
+      reportError("ProgressTab.stepsToday", err);
+    }
+  }, [api, enabled]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  return { today, refresh };
+}
+
+/** This week's sessions, from the same read the Workout tab makes. */
+function useWeekTraining(relationshipId: string, today: string) {
+  const { api } = useAuth();
+  const start = startOfWeekMonday(today);
+  const end = addDays(start, 7);
+  const key = weekCacheKey("workouts", relationshipId, start, end);
+  const [items, setItems] = useState<WorkoutAssignment[]>(
+    () => getCached<WorkoutAssignment[]>(key) ?? [],
+  );
+  const refresh = useCallback(async () => {
+    try {
+      const listed = await api.listWorkoutAssignments(relationshipId, {
+        fromDate: start,
+        toDate: end,
+      });
+      setItems(
+        scheduledAssignments(listed.items)
+          .filter((item) => item.localDate < end)
+          .sort((a, b) => a.localDate.localeCompare(b.localDate)),
+      );
+    } catch (err) {
+      // The log is a shortcut to days the Workout tab owns: without an answer
+      // the section stays as it was, and Workout says what went wrong.
+      reportError("ProgressTab.weekTraining", err);
+    }
+  }, [api, end, relationshipId, start]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  return { items, refresh };
+}
 
 const useStyles = createThemedStyles((t) => ({
-  ttlrow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 6,
-    paddingHorizontal: 4,
-  },
-  h1: {
-    color: t.colors.ink,
-    fontSize: 30,
-    fontWeight: "700",
-    letterSpacing: -0.66,
-    lineHeight: 36,
-  },
-  cardPad: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-    padding: spacing.lg,
-    ...cardShadow,
-  },
-  listCard: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    marginBottom: spacing.md,
-    overflow: "hidden",
-    ...cardShadow,
-  },
-  sh: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 10,
-    marginTop: 6,
-    paddingHorizontal: 4,
-  },
-  shTitle: {
-    color: t.colors.ink,
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  shLink: {
-    color: t.colors.coachInk,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  ov: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    textTransform: "uppercase",
-  },
-  weightTop: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  weightBig: {
-    color: t.colors.ink,
-    fontSize: 40,
-    fontWeight: "700",
-    letterSpacing: -1.2,
-    lineHeight: 44,
-  },
-  weightUnit: {
-    color: t.colors.ink3,
-    fontSize: 18,
-    fontWeight: "600",
-  },
-  logWeightBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 14,
-    flexDirection: "row",
-    gap: 6,
-    height: 44,
-    justifyContent: "center",
-    marginTop: 2,
-    paddingHorizontal: spacing.md,
-  },
-  logWeightLabel: {
-    color: t.colors.brandInk,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  chg: {
-    color: t.colors.ink2,
-    fontSize: 15,
-    lineHeight: 21,
-  },
-  chgBold: {
-    color: t.colors.ink,
-    fontWeight: "700",
-  },
-  chgMuted: {
-    color: t.colors.ink3,
-  },
-  chartWrap: {
-    marginBottom: spacing.sm,
-    marginTop: spacing.lg,
-    position: "relative",
-  },
-  chartMarker: {
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 11,
-    height: 22,
-    justifyContent: "center",
-    paddingHorizontal: 8,
-    position: "absolute",
-    top: -24,
-    zIndex: 1,
-  },
-  chartMarkerText: {
-    color: t.colors.coachInk,
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  chartEmpty: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  tip: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: spacing.xs,
-  },
-  lrowFirst: {
-    borderTopWidth: 0,
-  },
-  lrow: {
-    alignItems: "center",
-    borderTopColor: t.colors.line,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 56,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: 10,
-  },
-  lrowText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  tile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 11,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  tilePos: {
-    backgroundColor: t.colors.doneTint,
-  },
-  tileInfo: {
-    backgroundColor: t.colors.infoTint,
-  },
-  rowTitle: {
-    color: t.colors.ink,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  rowMeta: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 19,
-  },
-  logLink: {
-    color: t.colors.coachInk,
-    fontSize: 15,
-    fontWeight: "600",
-    minHeight: touchTargetMin,
-    lineHeight: touchTargetMin,
-    textAlign: "center",
-  },
-  ph3: {
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: spacing.lg,
-  },
-  phDone: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint2,
-    borderRadius: 18,
-    flex: 1,
-    height: 128,
-    justifyContent: "flex-end",
-    overflow: "hidden",
-    paddingBottom: 10,
-  },
-  phLabel: {
-    color: t.colors.ink,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  phEmpty: {
-    alignItems: "center",
-    borderColor: t.colors.line2,
-    borderRadius: 18,
-    borderStyle: "dashed",
-    borderWidth: 1.5,
-    flex: 1,
-    gap: 6,
-    height: 128,
-    justifyContent: "center",
-  },
-  phEmptyTitle: {
-    color: t.colors.coachInk,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  emptyTitle: {
-    color: t.colors.ink,
-    fontSize: 16,
-    fontWeight: "600",
-  },
+  stack: { gap: 12 },
+  flex: { flex: 1, minWidth: 0 },
+  center: { textAlign: "center" },
+  srOnly: { height: 1, overflow: "hidden", position: "absolute", width: 1 },
+  chartCard: { gap: 12 },
+  pair: { flexDirection: "row", gap: 10 },
+  emptyCard: { alignItems: "center", gap: 12, paddingVertical: 32 },
+  emptyBtn: { alignSelf: "stretch", marginTop: 4 },
+  emptyRow: { padding: 16 },
+  bone: { backgroundColor: t.colors.fill, borderRadius: 8 },
+  boneSeg: { borderRadius: t.radii.segment, height: 44 },
+  boneValue: { height: 32, width: 110 },
+  boneChart: { height: 120 },
   keypadValue: {
     alignItems: "baseline",
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
+    borderRadius: 16,
+    borderWidth: 1,
     flexDirection: "row",
-    gap: spacing.sm,
+    gap: 8,
     justifyContent: "center",
-    marginTop: spacing.md,
+    marginBottom: 12,
+    paddingVertical: 10,
   },
   keypadInput: {
     color: t.colors.ink,
-    fontSize: 56,
+    fontSize: 44,
     fontWeight: "700",
     minWidth: 120,
     padding: 0,
     textAlign: "center",
     ...({ fontVariant: ["tabular-nums"] } as object),
   },
-  keypadLast: { marginBottom: spacing.md, textAlign: "center" },
+  keypadLast: { marginBottom: 12, textAlign: "center" },
   dateRow: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: t.radii.group,
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: spacing.md,
-    minHeight: touchTargetMin,
-    paddingHorizontal: spacing.lg,
+    marginBottom: 8,
+    minHeight: 48,
   },
-  confirmOdd: {
-    color: t.colors.ink2,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  muted: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: spacing.md,
-  },
-  offline: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    marginBottom: spacing.sm,
-  },
+  confirmOdd: { color: t.colors.ink2, fontSize: 13, lineHeight: 18, marginBottom: 10 },
 }));

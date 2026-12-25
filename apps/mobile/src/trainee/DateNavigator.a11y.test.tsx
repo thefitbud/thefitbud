@@ -57,20 +57,22 @@ function rgba(hex: string): string {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, 1.00)`;
 }
 
+/** The day's mark: a filled dot, or a ring for partial and to do. */
 function dotColourOf(button: HTMLElement): string {
   for (const node of button.querySelectorAll("div")) {
-    const bg = (node as HTMLElement).style.backgroundColor;
-    if (bg) return bg;
+    const { backgroundColor, borderColor, borderTopColor } = (node as HTMLElement).style;
+    const colour = backgroundColor || borderColor || borderTopColor;
+    if (colour) return colour;
   }
   return "";
 }
 
 describe("DateNavigator dot colours", () => {
-  it("paints due neutral grey, never the partial colour (D-W6-10)", () => {
+  it("draws a day still to do in neutral grey, never the partial colour (D-W6-10)", () => {
     render(
       <DateNavigator
         days={[day("due", 0), day("partial", 1)]}
-        selectedDate="2026-10-12"
+        selectedDate="2026-10-14"
         todayDate="2026-10-12"
         onSelect={() => {}}
         onToday={() => {}}
@@ -87,7 +89,7 @@ describe("DateNavigator dot colours", () => {
       }),
     );
     expect(due).toBe(rgba(themes.light.colors.ink3));
-    expect(partial).toBe(rgba(themes.light.colors.warn));
+    expect(partial).toBe(rgba(themes.light.colors.tickDone));
     expect(due).not.toBe(partial);
   });
 });
@@ -108,7 +110,7 @@ describe("DateNavigator strip (Z10-20, frame 04)", () => {
     expect(onSelect).toHaveBeenLastCalledWith("2026-10-05");
   });
 
-  it("draws one weekday letter per day, as in TR-06a; the date is in the spoken label", () => {
+  it("draws the short weekday over each date; the date is in the spoken label", () => {
     render(
       <DateNavigator
         {...props}
@@ -122,14 +124,14 @@ describe("DateNavigator strip (Z10-20, frame 04)", () => {
     expect(
       screen.getByRole("button", { name: /^Mon 12 Oct, Done$/ }),
     ).toBeTruthy();
-    expect(screen.getAllByText("W").length).toBe(2);
+    expect(screen.getAllByText("Wed").length).toBe(2);
   });
 
   it("follows the host's theme (dark)", () => {
     render(
       <DateNavigator
         {...props}
-        selectedDate="2026-10-12"
+        selectedDate="2026-10-13"
         onSelect={() => {}}
         theme={themes.dark}
       />,
@@ -137,7 +139,7 @@ describe("DateNavigator strip (Z10-20, frame 04)", () => {
     const done = dotColourOf(
       screen.getByRole("button", { name: /^Mon 12 Oct, Done$/ }),
     );
-    expect(done).toBe(rgba(themes.dark.colors.done));
+    expect(done).toBe(rgba(themes.dark.colors.tickDone));
   });
 
   it("hides its own Today pill when the host has another way back", () => {

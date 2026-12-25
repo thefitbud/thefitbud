@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Linking, View } from "react-native";
-import { Mail, MessageCircle } from "lucide-react-native";
 import { whatsappHref } from "@fitbud/core";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
@@ -10,6 +9,7 @@ import { ThemeScope, useTheme } from "../../providers/ThemeProvider";
 import { reportError } from "../../lib/reportError";
 import { buildSupportMailto, DEFAULT_SUPPORT_EMAIL } from "../../lib/support";
 import { M2Group, M2Page, M2Row } from "./m2";
+import { Glyph } from "../../components/Glyph";
 
 type Props = {
   onBack: () => void;
@@ -59,7 +59,7 @@ function HelpScreenBody({ onBack, coachName, coachWhatsappE164, coachingActive }
     <M2Page title="Help" onBack={onBack} testID="help">
       <M2Group>
         <M2Row
-          icon={<Mail color={theme.colors.ink2} size={20} strokeWidth={1.9} />}
+          icon={<Glyph name="mail" color={theme.colors.ink2} size={20} />}
           label="Email the FitBud team"
           hint={`${supportEmail} · replies in 1 day`}
           onPress={() => {
@@ -68,7 +68,7 @@ function HelpScreenBody({ onBack, coachName, coachWhatsappE164, coachingActive }
         />
         {showCoach ? (
           <M2Row
-            icon={<MessageCircle color={theme.colors.ink2} size={20} strokeWidth={1.9} />}
+            icon={<Glyph name="message" color={theme.colors.ink2} size={20} />}
             label={`Message ${coachFirst}`}
             hint="For your plan, food or workouts"
             accessibilityLabel={`Message ${coachFirst} on WhatsApp`}

@@ -16,9 +16,9 @@ function mountNote(onSave = vi.fn(), onDismiss = vi.fn()) {
 }
 
 describe("NoteSheet (TM-04k, Z14-24)", () => {
-  it("shows Cancel, the title, Save, Only me by default and its consequence", () => {
+  it("shows Close, the title, Save, Only me by default and its consequence", () => {
     mountNote();
-    expect(screen.getByText("Cancel")).toBeTruthy();
+    expect(screen.getByLabelText("Close")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Note for Rohan" })).toBeTruthy();
     expect(screen.getByLabelText("Save")).toBeTruthy();
     expect(screen.getByLabelText("Only me")).toBeTruthy();
@@ -49,11 +49,11 @@ describe("NoteSheet (TM-04k, Z14-24)", () => {
     expect(onSave).toHaveBeenCalledWith({ body: "Hi", visibility: "client" });
   });
 
-  it("does not save an empty note, and Cancel closes without asking", () => {
+  it("does not save an empty note, and Close closes without asking", () => {
     const { onSave, onDismiss } = mountNote();
     fireEvent.click(screen.getByLabelText("Save"));
     expect(onSave).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByLabelText("Close"));
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Discard this note?")).toBeNull();
   });
@@ -61,12 +61,12 @@ describe("NoteSheet (TM-04k, Z14-24)", () => {
   it("asks before closing a typed note: Keep writing stays, Discard closes", () => {
     const { onDismiss } = mountNote();
     fireEvent.change(screen.getByLabelText("Note"), { target: { value: "Hi" } });
-    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByLabelText("Close"));
     expect(screen.getByText("Discard this note?")).toBeTruthy();
     expect(onDismiss).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("Keep writing"));
     expect(onDismiss).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByLabelText("Close"));
     fireEvent.click(screen.getByText("Discard"));
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });

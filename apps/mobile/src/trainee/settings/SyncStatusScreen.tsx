@@ -1,24 +1,13 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import {
-  Modal,
-  Pressable,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
-import {
-  ChevronLeft,
-  CircleCheck,
-  CloudAlert,
-  CloudOff,
-  CloudUpload,
-  GitCompareArrows,
-  RefreshCw,
-} from "lucide-react-native";
-import type { ColorToken } from "@fitbud/tokens";
+import { ScrollView, View } from "react-native";
+import { HeaderBack } from "../../components/HeaderBack";
+import { Mast } from "../../components/Mast";
+import { SafeArea } from "../../components/SafeArea";
+import type { ColorToken } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
+import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
+import { Glyph } from "../../components/Glyph";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
 import { liveActivityKeptRows } from "../../notifications/liveActivityOutbox";
@@ -99,25 +88,14 @@ export function SyncStatusScreen({ onBack, coachName, onSeeChange }: Props) {
 }
 
 function ScreenBody({ onBack, coachName, onSeeChange }: Props) {
-  const theme = useTheme();
   const styles = useStyles();
   return (
-    <SafeAreaView style={styles.page}>
-      <ScrollView contentContainerStyle={styles.pageContent}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={onBack}
-          style={styles.back}
-        >
-          <ChevronLeft color={theme.colors.ink2} size={20} strokeWidth={1.75} />
-          <Text variant="body" tone="ink2">
-            Back
-          </Text>
-        </Pressable>
+    <SafeArea style={styles.page}>
+      <Mast title="Sync" leading={<HeaderBack onPress={onBack} />} />
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.pageContent}>
         <SyncStatusContent coachName={coachName} onSeeChange={onSeeChange} />
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -202,15 +180,10 @@ function StateChip({ item }: { item: SheetItem }) {
   const chip = CHIPS[item.state];
   const label = item.conflict && item.kept ? "Kept on phone" : chip.label;
   const color = theme.colors[chip.ink];
-  const Icon =
-    item.state === "sending"
-      ? CloudUpload
-      : item.state === "failed"
-        ? CloudAlert
-        : CloudOff;
+  const icon = item.state === "failed" ? "cloudAlert" : "cloud";
   return (
     <View style={[styles.chip, { backgroundColor: theme.colors[chip.fill] }]}>
-      <Icon color={color} size={15} strokeWidth={2} />
+      <Glyph name={icon} color={color} size={15} />
       <Text variant="caption" style={[styles.chipLabel, { color }]}>
         {label}
       </Text>
@@ -297,17 +270,13 @@ export function SyncStatusContent({
   const quiet = items.length === 0;
   const resultLine = outcome ? sendOutcomeLine(outcome) : null;
   const lastSent = lastSentLabel(view.status.lastSentAt, timeZone);
-  const HeaderIcon = quiet ? CloudUpload : open > 0 ? CloudOff : CloudAlert;
+  const headerIcon = quiet ? "cloudCheck" : open > 0 ? "cloud" : "cloudAlert";
   const headerTone: ColorToken = quiet ? "done" : open > 0 ? "warn" : "crit";
 
   return (
     <View style={styles.content}>
       <View style={styles.header}>
-        <HeaderIcon
-          color={theme.colors[headerTone]}
-          size={26}
-          strokeWidth={2}
-        />
+        <Glyph name={headerIcon} color={theme.colors[headerTone]} size={26} />
         <Text variant="title" accessibilityRole="header" style={styles.title}>
           {sheetTitle(items)}
         </Text>
@@ -335,7 +304,7 @@ export function SyncStatusContent({
           accessibilityLiveRegion="polite"
           style={[styles.note, styles.settledNote]}
         >
-          <CircleCheck color={theme.colors.done} size={18} strokeWidth={2} />
+          <Glyph name="check" color={theme.colors.done} size={18} />
           <Text variant="subhead" style={styles.settledText}>
             {line}
           </Text>
@@ -416,10 +385,10 @@ export function SyncStatusContent({
         loading={sending}
         disabled={open === 0}
         icon={
-          <RefreshCw
+          <Glyph
+            name="swap"
             color={open === 0 ? theme.colors.ink4 : theme.colors.brandInk}
             size={18}
-            strokeWidth={2}
           />
         }
         onPress={() => {
@@ -453,6 +422,7 @@ export function SyncStatusContent({
             closeConflict(conflict);
             onSeeChange?.();
           }}
+          onClose={() => closeConflict(conflict)}
         />
       ) : null}
     </View>
@@ -465,13 +435,14 @@ function ConflictDialog({
   coachFirstName,
   onKeep,
   onSee,
+  onClose,
 }: {
   item: SheetItem;
   coachFirstName: string;
   onKeep: () => void;
   onSee: () => void;
+  onClose: () => void;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   const named = item.title !== "Meal" && item.title !== "Workout";
   const copy = conflictSheetCopy({
@@ -480,54 +451,25 @@ function ConflictDialog({
     subject: item.kind === "meal" && named ? item.title.toLowerCase() : null,
   });
   return (
-    <Modal
-      transparent
-      visible
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={onSee}
-    >
-      <View style={styles.scrim} accessibilityViewIsModal>
-        <View style={styles.dialog} accessibilityRole="alert">
-          <View style={styles.dialogIcon}>
-            <GitCompareArrows
-              color={theme.colors.info}
-              size={26}
-              strokeWidth={2}
-            />
-          </View>
-          <Text variant="headline" accessibilityRole="header" style={styles.center}>
-            {copy.title}
-          </Text>
-          <Text variant="body" tone="ink2" style={styles.center}>
-            {copy.body}
-          </Text>
-          <View style={styles.dialogActions}>
-            <Button label={copy.keep} onPress={onKeep} />
-            <Button variant="secondary" label={copy.see} onPress={onSee} />
-          </View>
-        </View>
+    <BottomSheet visible title={copy.title} onDismiss={onClose}>
+      <Text variant="body" tone="ink2">
+        {copy.body}
+      </Text>
+      <View style={styles.dialogActions}>
+        <Button label={copy.keep} onPress={onKeep} />
+        <Button variant="tint" label={copy.see} onPress={onSee} />
       </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  page: {
-    backgroundColor: t.colors.bg,
-    flex: 1,
-  },
+  page: { backgroundColor: t.colors.mast, flex: 1 },
+  scroll: { backgroundColor: t.colors.bg },
   pageContent: {
-    gap: t.spacing.md,
-    padding: t.spacing.lg,
-    paddingBottom: t.spacing.xxl,
-  },
-  back: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    flexDirection: "row",
-    gap: 2,
-    minHeight: t.touchTarget,
+    paddingBottom: 26,
+    paddingHorizontal: 15,
+    paddingTop: 16,
   },
   content: {
     gap: t.spacing.md,
@@ -554,9 +496,11 @@ const useStyles = createThemedStyles((t) => ({
     flex: 1,
   },
   group: {
-    backgroundColor: t.scheme === "dark" ? t.colors.card : t.colors.fill,
-    borderRadius: t.radii.group,
-    paddingHorizontal: t.spacing.lg,
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
+    paddingHorizontal: 15,
   },
   row: {
     gap: t.spacing.sm,
@@ -564,7 +508,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   rowDivider: {
     borderTopColor: t.colors.line,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopWidth: 1,
   },
   rowTop: {
     alignItems: "center",
@@ -577,11 +521,11 @@ const useStyles = createThemedStyles((t) => ({
   },
   chip: {
     alignItems: "center",
-    borderRadius: t.radii.pill,
+    borderRadius: t.radii.tag,
     flexDirection: "row",
     gap: 5,
-    height: 30,
-    paddingHorizontal: 10,
+    height: 28,
+    paddingHorizontal: 9,
   },
   chipLabel: {
     fontWeight: "600",
@@ -600,35 +544,8 @@ const useStyles = createThemedStyles((t) => ({
   center: {
     textAlign: "center",
   },
-  scrim: {
-    alignItems: "center",
-    backgroundColor: t.colors.scrim,
-    flex: 1,
-    justifyContent: "center",
-    padding: t.spacing.xl,
-  },
-  dialog: {
-    alignItems: "stretch",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderRadius: t.radii.dialog,
-    borderWidth: t.scheme === "dark" ? 1 : 0,
-    gap: t.spacing.md,
-    maxWidth: 420,
-    padding: t.spacing.xl,
-    width: "100%",
-  },
-  dialogIcon: {
-    alignItems: "center",
-    alignSelf: "center",
-    backgroundColor: t.colors.infoTint,
-    borderRadius: 28,
-    height: 56,
-    justifyContent: "center",
-    width: 56,
-  },
   dialogActions: {
     gap: t.spacing.sm,
-    marginTop: t.spacing.xs,
+    marginTop: t.spacing.lg,
   },
 }));

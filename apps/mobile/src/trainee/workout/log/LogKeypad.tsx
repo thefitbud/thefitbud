@@ -5,10 +5,11 @@
  */
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { Check, Delete } from "lucide-react-native";
+import { Delete } from "lucide-react-native";
 import { Text } from "../../../components/Text";
 import { createThemedStyles, useTheme } from "../../../providers/ThemeProvider";
 import type { KeypadField } from "../../../workout/shared";
+import { Glyph } from "../../../components/Glyph";
 
 type Props = {
   field: KeypadField;
@@ -133,7 +134,7 @@ export function LogKeypad({
           accessibilityLabel={`${primaryLabel} set ${setNumber}`}
           tone="pri"
           onPress={onLog}
-          icon={<Check color={theme.colors.onBrand} size={18} strokeWidth={2.8} />}
+          icon={<Glyph name="check" color={theme.colors.onSolid} size={18} strokeWidth={2.8} />}
         />
       </View>
     </View>
@@ -205,7 +206,7 @@ const useStyles = createThemedStyles((t) => ({
   headText: { flex: 1 },
   headLink: { justifyContent: "center", minHeight: 24 },
   strong: { fontWeight: "700" },
-  link: { color: t.colors.brand, fontSize: 14, fontWeight: "600" },
+  link: { color: t.colors.brand, fontSize: 13, fontWeight: "600" },
   row: { flexDirection: "row", gap: 6 },
   key: {
     alignItems: "center",
@@ -218,15 +219,15 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
   },
   keyFn: { backgroundColor: t.colors.kbdFn },
-  keyPri: { backgroundColor: t.colors.brand },
+  keyPri: { backgroundColor: t.colors.solid },
   keyOff: { opacity: 0.4 },
   keyPressed: { opacity: 0.7 },
   keyText: {
     color: t.colors.ink,
-    fontSize: 22,
+    fontSize: 20,
     fontVariant: ["tabular-nums"],
     fontWeight: "500",
   },
-  keyTextFn: { fontSize: 15, fontWeight: "600" },
-  keyTextPri: { color: t.colors.onBrand },
+  keyTextFn: { fontSize: 14, fontWeight: "600" },
+  keyTextPri: { color: t.colors.onSolid },
 }));

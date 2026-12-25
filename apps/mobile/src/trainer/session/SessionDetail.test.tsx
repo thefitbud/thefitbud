@@ -137,7 +137,7 @@ describe("SessionDetailScreen TM-11", () => {
       />,
     );
     expect(await screen.findByText("Note from Rohan")).toBeTruthy();
-    expect(screen.getByText("Left knee felt tight on lunges.")).toBeTruthy();
+    expect(screen.getByText("“Left knee felt tight on lunges.”")).toBeTruthy();
   });
 
   it("shows no note card for an empty note", async () => {

@@ -128,7 +128,7 @@ describe("TimeZoneScreen theme scope", () => {
     const style = (el: HTMLElement, prop: string) =>
       window.getComputedStyle(el).getPropertyValue(prop);
     expect(style(screen.getByTestId("time-zone"), "background-color")).toBe(
-      rgb(themes.dark.colors.bg),
+      rgb(themes.dark.colors.mast),
     );
     expect(style(screen.getByText("Kolkata"), "color")).toBe(rgb(themes.dark.colors.ink));
   });

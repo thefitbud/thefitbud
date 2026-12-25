@@ -1,7 +1,7 @@
 import { isNetworkFailure, userFacingMessage } from "@fitbud/api-client";
 import { mealTimeLabel } from "./today/mealTime";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { Text } from "../components/Text";
 import type {
@@ -15,20 +15,15 @@ import {
   formatCivilDate,
   formatClockTime,
   formatKcal,
-  formatNumber,
-  whatsappHref,
+    whatsappHref,
 } from "@fitbud/core";
-import { spacing } from "@fitbud/ui-mobile";
-import {
-  Check,
-  ClipboardCheck,
-  Clock,
-  CloudUpload,
-  List,
-  MessageCircle,
-  Moon,
-} from "lucide-react-native";
+import { weekRangeLabel } from "@fitbud/ui-mobile";
 import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { HeroButton, HeroCard } from "../components/HeroCard";
+import { IconTile } from "../components/IconTile";
+import { LinkButton } from "../components/LinkButton";
+import { SectionTitle } from "../components/Mast";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { OfflineBanner, offlineSavedAtText } from "../components/OfflineBanner";
@@ -49,7 +44,8 @@ import { stage1Api } from "../lib/stage1Api";
 import type { TraineeOverlayOpener } from "../navigation/TraineeOverlay";
 import { useSyncEngine } from "../sync/SyncProvider";
 import { useApiReachable } from "../sync/useSyncStatus";
-import { TodayCheckinCard } from "./CheckinScreen";
+import { useTodayCheckinCard } from "./CheckinScreen";
+import { useTraineeFirstName } from "./useTraineeName";
 import {
   TraineeDateNavigator,
   WEEK_UNAVAILABLE_MESSAGE,
@@ -89,7 +85,7 @@ import {
   scheduledAssignments,
   sortMealsByTime,
 } from "./scheduledAssignments";
-import { StepsCard } from "./steps/StepsCard";
+import { useStepsSync } from "./steps/useStepsSync";
 import {
   TodaySummaryCard,
   type StepsChipState,
@@ -97,6 +93,7 @@ import {
 import { PastDayBanner } from "./today/PastDayBanner";
 import { WeekCard } from "./today/WeekCard";
 import { workoutTimeLabel } from "./today/workoutTime";
+import { coachInitials } from "./workoutDisplay";
 import { TodayHeader } from "./today/TodayHeader";
 import { TodaySkeleton } from "./today/TodaySkeleton";
 import {
@@ -106,6 +103,7 @@ import {
   useDeviceOffline,
   useOutboxOverlay,
 } from "./today/queuedLogs";
+import { Glyph } from "../components/Glyph";
 
 function mealItemLine(meal: MealAssignment): string {
   const items = meal.prescription.items
@@ -250,7 +248,7 @@ function UpNextChip({ label }: { label: string }) {
   const palette = { fill: theme.colors.brandTint, text: theme.colors.brandInk };
   return (
     <View style={[styles.upNextChip, { backgroundColor: palette.fill }]}>
-      <Clock size={14} color={palette.text} strokeWidth={1.75} />
+      <Glyph name="clock" color={palette.text} size={14} />
       <Text style={[styles.upNextLabel, { color: palette.text }]}>{label}</Text>
     </View>
   );
@@ -266,7 +264,7 @@ function WaitingChip() {
       style={[styles.upNextChip, { backgroundColor: palette.fill }]}
       accessibilityLabel="Waiting to send"
     >
-      <CloudUpload size={14} color={palette.text} strokeWidth={1.75} />
+      <Glyph name="cloud" color={palette.text} size={14} />
       <Text style={[styles.upNextLabel, { color: palette.text }]}>
         Waiting to send
       </Text>
@@ -360,6 +358,7 @@ function TodayTabInner({
   const theme = useTheme();
   const styles = useStyles();
   const { api, me } = useAuth();
+  const firstName = useTraineeFirstName();
   const sync = useSyncEngine();
   const s1 = stage1Api(api);
   const timeZone = me?.timezone ?? "UTC";
@@ -528,6 +527,10 @@ function TodayTabInner({
   const [stepsChip, setStepsChip] = useState<StepsChipState>({
     status: "loading",
   });
+  const { status: stepsSync, sync: syncSteps } = useStepsSync();
+  // A run that may have saved steps; a new object per run, so each one re-reads.
+  const stepsSaved =
+    stepsSync.kind === "synced" || stepsSync.kind === "error" ? stepsSync : null;
   // Rest-day card: the next scheduled workout, from the same assignments
   // endpoint. Null when none is scheduled or the read failed (line omitted).
   const [nextWorkout, setNextWorkout] = useState<WorkoutAssignment | null>(
@@ -565,10 +568,11 @@ function TodayTabInner({
     setRefreshing(true);
     setActionError(null);
     onRefreshPlan();
+    syncSteps();
     setRefreshNonce((value) => value + 1);
     await Promise.all([refreshDay(), refreshWeek()]);
     setRefreshing(false);
-  }, [refreshDay, refreshWeek, onRefreshPlan]);
+  }, [refreshDay, refreshWeek, onRefreshPlan, syncSteps]);
 
   useEffect(() => {
     if (!isToday) return;
@@ -591,7 +595,7 @@ function TodayTabInner({
     return () => {
       cancelled = true;
     };
-  }, [api, isToday, refreshNonce]);
+  }, [api, isToday, refreshNonce, stepsSaved]);
 
   // Rest only from a day the server answered (now or in a saved snapshot): a
   // failed load with nothing cached also leaves `workout` null, and must not
@@ -772,6 +776,39 @@ function TodayTabInner({
     ? estimateDurationMinutesFromDay(workout.workoutDay)
     : null;
 
+  const workoutDetail = workout
+    ? [
+        exerciseCountLabel(workout.workoutDay.exercises.length),
+        workoutMins != null ? `about ${workoutMins} min` : null,
+        workoutSets > 0 ? `${workoutSets} ${workoutSets === 1 ? "set" : "sets"}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
+
+  // The next meal still to log leads the Meals section with its own card.
+  const nextMeal =
+    isToday &&
+    nextOpenMeal &&
+    !queued?.mealAssignmentIds.has(nextOpenMeal.id) &&
+    canShowMealLogActions({
+      lockStateKnown,
+      selectedDate,
+      today,
+      meal: nextOpenMeal,
+      unresolvedExceptionCount: unresolvedExceptions,
+    })
+      ? nextOpenMeal
+      : null;
+  const listedMeals = nextMeal ? meals.filter((meal) => meal.id !== nextMeal.id) : meals;
+
+  const checkinCard = useTodayCheckinCard({
+    relationship,
+    onOpen: onOpenCheckin,
+    noPlan: planState.status === "none",
+    planLoading: planState.status === "loading",
+  });
+
   return (
     <>
       {/* In-app banners wait for Today's first paint (Z14-2). */}
@@ -786,19 +823,32 @@ function TodayTabInner({
       v3
       chrome="app"
       title="Today"
-      showHeader={false}
+      mast={
+        <TodayHeader
+          title={firstName ? `Hi, ${firstName}` : "Today"}
+          eyebrow={dayEyebrow(selectedDate, dayState.kind)}
+          unreadNotifications={unreadNotifications}
+          onOpenSync={() => onOpenOverlay({ screen: "sync" })}
+          onOpenNotifications={() => onOpenOverlay({ screen: "notifications" })}
+        >
+          {/* One week load for the strip and the "This week" card, so they
+              cannot disagree and one retry covers both (CU23). */}
+          <TraineeDateNavigator
+            selectedDate={selectedDate}
+            onSelectDate={onSelectDate}
+            weekState={weekState}
+            day={dayTotals ?? stripDay}
+            // The future-day banner below says what the "Preview" line did.
+            showPreviewBanner={false}
+          />
+        </TodayHeader>
+      }
       refreshing={refreshing}
       onRefresh={() => {
         void onRefresh();
       }}
     >
       <View style={styles.stack} testID="trainee-today">
-        <TodayHeader
-          eyebrow={dayEyebrow(selectedDate, dayState.kind)}
-          unreadNotifications={unreadNotifications}
-          onOpenSync={() => onOpenOverlay({ screen: "sync" })}
-          onOpenNotifications={() => onOpenOverlay({ screen: "notifications" })}
-        />
         {/*
           TR-06g: the refresh failed while the API was reachable. Crit, with
           Retry, above the strip; what shows below is the last answer. A
@@ -814,22 +864,6 @@ function TodayTabInner({
             }}
           />
         ) : null}
-        {/*
-          The strip renders this screen's own week state (CU23 review fix).
-          It used to fetch `GET /me/week` a second time for the same week and
-          could never re-fetch, so it kept telling the trainee to pull down —
-          which did nothing for it — while the "This week" card below showed
-          the real rollup. One load, one state, one retry.
-        */}
-        <TraineeDateNavigator
-          selectedDate={selectedDate}
-          onSelectDate={onSelectDate}
-          weekState={weekState}
-          day={dayTotals ?? stripDay}
-          // The future-day banner below says what the "Preview" line did (TR-06d has no such line).
-          showPreviewBanner={false}
-        />
-
         {/* TR-06e: offline is neutral, with when the shown day was saved. */}
         {offline ? <OfflineBanner message={offlineText} /> : null}
         {/*
@@ -838,7 +872,7 @@ function TodayTabInner({
           never disagree. Not shown when the outbox could not be read.
         */}
         {offline && queued && queued.count > 0 ? (
-          <Text style={styles.offlineHint} accessibilityRole="text">
+          <Text variant="caption" style={styles.offlineHint} accessibilityRole="text">
             {queuedLogsLabel(queued.count)}
           </Text>
         ) : null}
@@ -863,20 +897,19 @@ function TodayTabInner({
           static and the retry is the same action as pull-to-refresh.
         */}
         {planState.status === "unavailable" ? (
-          <View style={styles.card} accessibilityLabel={PLAN_UNAVAILABLE_MESSAGE}>
-            <Text style={styles.cardTitle}>Couldn&apos;t load your plan</Text>
-            <Text style={styles.body}>{PLAN_UNAVAILABLE_MESSAGE}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Try again"
-              style={styles.retry}
+          <Card accessibilityLabel={PLAN_UNAVAILABLE_MESSAGE} style={styles.message}>
+            <Text variant="headline">Couldn&apos;t load your plan</Text>
+            <Text variant="body" tone="ink3">
+              {PLAN_UNAVAILABLE_MESSAGE}
+            </Text>
+            <Button
+              label="Try again"
+              variant="tint"
               onPress={() => {
                 void onRefresh();
               }}
-            >
-              <Text style={styles.retryLabel}>Try again</Text>
-            </Pressable>
-          </View>
+            />
+          </Card>
         ) : null}
 
         {/*
@@ -886,17 +919,11 @@ function TodayTabInner({
           prefill the trainee sends (AGENTS.md: no auto-send).
         */}
         {planState.status === "none" ? (
-          <View
-            style={[styles.card, styles.noPlanCard]}
+          <Card
+            style={styles.noPlanCard}
             accessibilityLabel="Your coach is preparing your plan"
           >
-            <View style={styles.bigTile}>
-              <ClipboardCheck
-                size={30}
-                color={theme.colors.ink}
-                strokeWidth={1.75}
-              />
-            </View>
+            <IconTile icon="book" />
             <Text
               variant="headline"
               style={styles.noPlanText}
@@ -904,7 +931,7 @@ function TodayTabInner({
             >
               Your coach is preparing your plan
             </Text>
-            <Text variant="body" tone="ink2" style={styles.noPlanText}>
+            <Text variant="body" tone="ink3" style={styles.noPlanText}>
               {`${coachName} will publish your meals and workouts soon. You'll get a notification when they're ready.`}
             </Text>
             {relationship.trainerWhatsappE164 &&
@@ -913,11 +940,7 @@ function TodayTabInner({
                 label={`Message ${coachName} on WhatsApp`}
                 variant="outline"
                 icon={
-                  <MessageCircle
-                    size={20}
-                    color={theme.colors.ink}
-                    strokeWidth={1.75}
-                  />
+                  <Glyph name="message" color={theme.colors.brandInk} size={20} />
                 }
                 onPress={() => {
                   void Linking.openURL(
@@ -932,7 +955,7 @@ function TodayTabInner({
                 style={styles.noPlanButton}
               />
             ) : null}
-          </View>
+          </Card>
         ) : null}
 
         {!isToday && !isFuture && !loading ? (
@@ -955,48 +978,31 @@ function TodayTabInner({
         ) : null}
 
         {isFuture && planState.status === "loaded" && !loading && workout ? (
-          <View
-            style={styles.hero}
-            accessibilityLabel={`${workout.workoutDayName}, planned for ${formatCivilDate(selectedDate)}`}
+          <HeroCard
             testID="future-day-workout"
+            // "Mon 16 · 6:30 pm": a workout with no clock time of its own shows
+            // the day alone (its window opens at midnight, which is not a time).
+            eyebrow={[
+              formatCivilDate(selectedDate).split(" ").slice(0, 2).join(" "),
+              workoutTimeLabel(workout.windowStartsAt, timeZone),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+            title={workout.workoutDayName}
+            detail={workoutDetail}
+            accessibilityLabel={`${workout.workoutDayName}, planned for ${formatCivilDate(selectedDate)}`}
           >
-            <Text style={styles.heroEyebrow}>
-              {/* "Mon 16 · 6:30 pm": the day without its month, as in TR-06d. A
-                  workout has no clock time of its own: its window opens at
-                  local midnight, which is not a time (no "12:00 am"). */}
-              {[
-                formatCivilDate(selectedDate).split(" ").slice(0, 2).join(" "),
-                workoutTimeLabel(workout.windowStartsAt, timeZone),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </Text>
-            <Text style={styles.heroTitle}>{workout.workoutDayName}</Text>
-            <Text style={styles.heroItems}>
-              {exerciseCountLabel(workout.workoutDay.exercises.length)}
-              {workoutMins != null ? ` · about ${workoutMins} min` : ""}
-              {workoutSets > 0
-                ? ` · ${workoutSets} ${workoutSets === 1 ? "set" : "sets"}`
-                : ""}
-            </Text>
-            <View style={styles.heroBtns}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Preview exercises"
-                onPress={() =>
-                  onOpenOverlay({
-                    screen: "workout_overview",
-                    assignmentId: workout.id,
-                    viewOnly: true,
-                  })
-                }
-                style={[styles.heroPrimary, styles.heroPreview]}
-              >
-                <List size={20} color={theme.colors.heroBtnFg} strokeWidth={2} />
-                <Text style={styles.heroPrimaryLabel}>Preview exercises</Text>
-              </Pressable>
-            </View>
-          </View>
+            <HeroButton
+              label="Preview exercises"
+              onPress={() =>
+                onOpenOverlay({
+                  screen: "workout_overview",
+                  assignmentId: workout.id,
+                  viewOnly: true,
+                })
+              }
+            />
+          </HeroCard>
         ) : null}
 
         {/*
@@ -1019,6 +1025,8 @@ function TodayTabInner({
           </Text>
         ) : null}
 
+        {checkinCard.due ? checkinCard.node : null}
+
         {planState.status === "loaded" && !loading ? (
           <TodaySummaryCard
             rings={rings}
@@ -1026,11 +1034,18 @@ function TodayTabInner({
             workoutTotal={workout ? 1 : 0}
             mealsDone={mealsDone}
             mealsTotal={meals.length}
-            steps={isToday ? stepsChip : { status: "unavailable" }}
+            steps={
+              !isToday
+                ? { status: "unavailable" }
+                : // Nothing for today yet, but the phone is being read: not "Set up".
+                  stepsChip.status === "not_synced" && stepsSync.kind === "syncing"
+                  ? { status: "loading" }
+                  : stepsChip
+            }
             // A day shown from the phone still knows its workout (TR-06e); only
             // a day with nothing cached does not.
             workoutUnknown={bundle === undefined}
-            onOpenSteps={() => onOpenOverlay({ screen: "steps_settings" })}
+            onOpenSteps={() => onOpenOverlay({ screen: "steps_settings", from: "Today" })}
             onOpenWorkout={onOpenWorkoutTab}
             onOpenMeals={onOpenDiet}
           />
@@ -1040,247 +1055,143 @@ function TodayTabInner({
         !loading &&
         workout &&
         workoutShowsDone ? (
-          // Label lives on an inner wrapper, not this hero: a parent
-          // accessibilityLabel on iOS collapses children, so Maestro could not
-          // see "View summary" after finish (FitBud #485 run 44484383185).
-          <View style={styles.hero}>
-            <View
-              accessibilityLabel={`Workout done: ${workout.workoutDayName}`}
-            >
-              <View style={styles.doneChip}>
-                <Check
-                  size={16}
-                  color={theme.colors.heroFg}
-                  strokeWidth={2.25}
-                />
-                <Text style={styles.doneChipLabel}>
-                  {workout.execution?.completedAt
-                    ? `Done · ${formatClockTime(workout.execution.completedAt, timeZone)}`
-                    : "Done"}
-                </Text>
-              </View>
-              <Text style={styles.heroTitle}>{workout.workoutDayName}</Text>
-              <Text style={styles.heroItems}>
-                {doneExecuted != null
-                  ? `${doneExecuted} of ${workout.workoutDay.exercises.length} exercises`
-                  : exerciseCountLabel(workout.workoutDay.exercises.length)}
-                {doneMinutes != null ? ` · ${doneMinutes} min` : ""}
-              </Text>
-            </View>
+          // The card's copy carries the spoken label, not the card itself: a
+          // label on the parent hides "View summary" from iOS (FitBud #485).
+          <HeroCard
+            eyebrow={
+              workout.execution?.completedAt
+                ? `Done · ${formatClockTime(workout.execution.completedAt, timeZone)}`
+                : "Done"
+            }
+            title={workout.workoutDayName}
+            detail={`${
+              doneExecuted != null
+                ? `${doneExecuted} of ${workout.workoutDay.exercises.length} exercises`
+                : exerciseCountLabel(workout.workoutDay.exercises.length)
+            }${doneMinutes != null ? ` · ${doneMinutes} min` : ""}`}
+            accessibilityLabel={`Workout done: ${workout.workoutDayName}`}
+          >
             {workout.execution && onViewSummary ? (
-              <View style={styles.heroBtns}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="View summary"
-                  onPress={() => onViewSummary(workout.execution!.id)}
-                  style={styles.heroPrimary}
-                >
-                  <Text style={styles.heroPrimaryLabel}>View summary</Text>
-                </Pressable>
-              </View>
+              <HeroButton
+                label="View summary"
+                onPress={() => onViewSummary(workout.execution!.id)}
+              />
             ) : null}
-          </View>
+          </HeroCard>
         ) : null}
 
         {restDay ? (
-          <View
-            style={styles.restCard}
+          <Card
             testID="today-rest-day"
+            style={styles.restCard}
             accessibilityLabel="Rest day. Recovery is part of the plan"
           >
-            <View style={styles.restChip}>
-              <Moon size={16} color={theme.colors.ink2} strokeWidth={1.75} />
-              <Text style={styles.restChipLabel}>Rest day</Text>
+            <IconTile icon="rest" />
+            <View style={styles.restCopy}>
+              <Text variant="label">Rest day</Text>
+              <Text variant="headline">Recovery is part of the plan</Text>
+              {nextWorkout && isToday ? (
+                <Text variant="caption">
+                  {`Next: ${nextWorkout.workoutDayName} · ${formatCivilDate(nextWorkout.localDate)}${
+                    workoutTimeLabel(nextWorkout.windowStartsAt, timeZone)
+                      ? `, ${workoutTimeLabel(nextWorkout.windowStartsAt, timeZone)}`
+                      : ""
+                  }`}
+                </Text>
+              ) : null}
             </View>
-            <Text style={styles.restTitle}>Recovery is part of the plan</Text>
-            {nextWorkout && isToday ? (
-              <Text style={styles.restNext}>
-                {`Next: ${nextWorkout.workoutDayName} · ${formatCivilDate(nextWorkout.localDate)}${
-                  workoutTimeLabel(nextWorkout.windowStartsAt, timeZone)
-                    ? `, ${workoutTimeLabel(nextWorkout.windowStartsAt, timeZone)}`
-                    : ""
-                }`}
-              </Text>
-            ) : null}
-          </View>
+          </Card>
         ) : null}
 
-        {planState.status === "loaded" && hero && !loading ? (
-          <View style={styles.hero} accessibilityLabel={nextUpEyebrow(hero, undefined, timeZone)}>
-            <Text style={styles.heroEyebrow}>
-              {hero.kind === "workout" &&
-              hero.workout.status !== "in_progress" &&
-              hero.workout.status !== "paused"
+        {planState.status === "loaded" && hero?.kind === "workout" && !loading ? (
+          <HeroCard
+            eyebrow={
+              hero.workout.status !== "in_progress" && hero.workout.status !== "paused"
                 ? ["Today", workoutTimeLabel(hero.workout.windowStartsAt, timeZone)]
                     .filter(Boolean)
                     .join(" · ")
-                : nextUpEyebrow(hero, undefined, timeZone)}
-            </Text>
-            {hero.kind === "meal" ? (
-              <>
-                <Text style={styles.heroTitle}>
-                  {hero.meal.mealName}
-                  {mealTimeLabel(hero.meal)
-                    ? ` · ${mealTimeLabel(hero.meal)}`
-                    : ""}
-                </Text>
-                {mealItemLine(hero.meal) ? (
-                  <Text style={styles.heroItems}>{mealItemLine(hero.meal)}</Text>
-                ) : null}
-                {(() => {
-                  const macros = nutrientsFromMealPrescription(hero.meal);
-                  return (
-                    <Text style={styles.heroMacros}>
-                      <Text style={styles.heroMacroBold}>
-                        {formatNumber(macros.kcal)}
-                      </Text>{" "}
-                      kcal{"  "}P{" "}
-                      <Text style={styles.heroMacroBold}>{macros.protein}</Text> g
-                      {"  "}C{" "}
-                      <Text style={styles.heroMacroBold}>{macros.carbs}</Text> g
-                      {"  "}F{" "}
-                      <Text style={styles.heroMacroBold}>{macros.fat}</Text> g
-                    </Text>
-                  );
-                })()}
-                {(() => {
-                  if (!lockStateKnown) {
-                    return null;
-                  }
-                  const lockCopy = mealLockCopy(hero.meal, coachName);
-                  if (lockCopy) {
-                    return (
-                      <Text style={styles.heroItems}>{lockCopy}</Text>
-                    );
-                  }
-                  if (
-                    !canShowMealLogActions({
-                      lockStateKnown,
-                      selectedDate,
-                      today,
-                      meal: hero.meal,
-                      unresolvedExceptionCount: unresolvedExceptions,
-                    })
-                  ) {
-                    return null;
-                  }
-                  return (
-                    <View style={styles.heroBtns}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Eaten as planned"
-                        disabled={mealActingId === hero.meal.id}
-                        onPress={() => {
-                          void handleConfirmMeal(hero.meal);
-                        }}
-                        style={styles.heroPrimary}
-                      >
-                        <Text style={styles.heroPrimaryLabel}>
-                          {mealActingId === hero.meal.id
-                            ? "Saving…"
-                            : "Eaten as planned"}
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Something different"
-                        onPress={() =>
-                          onOpenOverlay({
-                            screen: "something_different",
-                            assignmentId: hero.meal.id,
-                          })
-                        }
-                        style={styles.heroSecondary}
-                      >
-                        <Text style={styles.heroSecondaryLabel}>
-                          Something different
-                        </Text>
-                      </Pressable>
-                    </View>
-                  );
-                })()}
-              </>
-            ) : null}
-            {hero.kind === "workout" ? (
-              <>
-                <Text style={styles.heroTitle}>
-                  {hero.workout.workoutDayName}
-                </Text>
-                <Text style={styles.heroItems}>
-                  {exerciseCountLabel(hero.workout.workoutDay.exercises.length)}
-                  {workoutMins != null ? ` · about ${workoutMins} min` : ""}
-                  {workoutSets > 0
-                    ? ` · ${workoutSets} ${workoutSets === 1 ? "set" : "sets"}`
-                    : ""}
-                </Text>
-                <View style={styles.heroBtns}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={workoutHeroLabel}
-                    onPress={onStartWorkout}
-                    style={styles.heroPrimary}
-                  >
-                    <Text style={styles.heroPrimaryLabel}>
-                      {workoutHeroLabel}
-                    </Text>
-                  </Pressable>
-                </View>
-              </>
-            ) : null}
-            {hero.kind === "checkin" ? (
-              <>
-                <Text style={styles.heroTitle}>Weekly check-in</Text>
-                <Text style={styles.heroItems}>
-                  Due · keep your coach in the loop
-                </Text>
-                <View style={styles.heroBtns}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Start check-in"
-                    onPress={() => onOpenCheckin(hero.checkin)}
-                    style={styles.heroPrimary}
-                  >
-                    <Text style={styles.heroPrimaryLabel}>Start check-in</Text>
-                  </Pressable>
-                </View>
-              </>
-            ) : null}
-          </View>
+                : nextUpEyebrow(hero, undefined, timeZone)
+            }
+            title={hero.workout.workoutDayName}
+            detail={workoutDetail}
+          >
+            <HeroButton label={workoutHeroLabel} onPress={onStartWorkout} />
+          </HeroCard>
         ) : null}
 
         {isToday ? <RemindersPausedCard /> : null}
 
         {planState.status === "loaded" && !loading ? (
-          <View style={styles.mealsSection}>
-            <View style={styles.mealsHead}>
-              <Text style={styles.mealsLabel} accessibilityRole="header">
-                Meals
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open diet"
-                onPress={onOpenDiet}
-                style={styles.secLink}
-              >
-                <Text style={styles.mealsCount}>
-                  {meals.length === 0
-                    ? "Diet ›"
-                    : `${mealsDone} of ${meals.length} logged ›`}
-                </Text>
-              </Pressable>
-            </View>
+          <View>
+            <SectionTitle
+              title="Meals"
+              right={
+                <LinkButton
+                  arrow
+                  label={
+                    meals.length === 0 ? "Diet" : `${mealsDone} of ${meals.length} logged`
+                  }
+                  accessibilityLabel="Open diet"
+                  onPress={onOpenDiet}
+                />
+              }
+            />
             {rings.some((r) => r.unknown) ? (
-              <Text style={styles.footnote}>
+              <Text variant="caption" style={styles.footnote}>
                 Some foods have no nutrition data. Totals show ≥ when unknown.
               </Text>
             ) : null}
-            {meals.length === 0 && !loading ? (
-              <Text style={styles.body}>
-                {isFuture ? "No meals planned" : "No meals planned today."}
-              </Text>
-            ) : (
-              <View style={styles.mealsList}>
-                {meals.map((meal, index) => {
+            {nextMeal ? (
+              <Card style={styles.nextMeal} testID="today-next-meal">
+                <View style={styles.nextMealTop}>
+                  <View style={styles.mealMain}>
+                    <Text variant="label">
+                      {[cleanFoodLabel(nextMeal.mealName), mealTimeLabel(nextMeal)]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </Text>
+                    <Text variant="bodyStrong">
+                      {mealItemLine(nextMeal) || cleanFoodLabel(nextMeal.mealName)}
+                    </Text>
+                    <Text variant="caption">
+                      {formatKcal(
+                        nutrientsFromMealPrescription(nextMeal).kcal,
+                        false,
+                      )}
+                    </Text>
+                  </View>
+                  <IconTile icon="meal" tone="good" />
+                </View>
+                <Button
+                  label={`Log ${cleanFoodLabel(nextMeal.mealName).toLowerCase()}`}
+                  accessibilityHint="Logs it eaten as planned"
+                  loading={mealActingId === nextMeal.id}
+                  onPress={() => {
+                    void handleConfirmMeal(nextMeal);
+                  }}
+                />
+                <LinkButton
+                  label="Change or skip"
+                  accessibilityLabel={`Change or skip ${cleanFoodLabel(nextMeal.mealName).toLowerCase()}`}
+                  style={styles.nextMealLink}
+                  onPress={() =>
+                    onOpenOverlay({
+                      screen: "something_different",
+                      assignmentId: nextMeal.id,
+                    })
+                  }
+                />
+              </Card>
+            ) : null}
+            {meals.length === 0 ? (
+              <Card>
+                <Text variant="body" tone="ink3">
+                  {isFuture ? "No meals planned" : "No meals planned today."}
+                </Text>
+              </Card>
+            ) : listedMeals.length > 0 ? (
+              <Card flush style={styles.mealsList}>
+                {listedMeals.map((meal, index) => {
                   const chip = mealStatusChip(meal, nextOpenMeal?.id);
                   const kcalRow = kcalRowById.get(meal.id);
                   const kcal =
@@ -1289,9 +1200,7 @@ function TodayTabInner({
                   // A logged meal is "Logged" whatever the lock says; the lock
                   // only closes meals that were never logged.
                   const lockCopy =
-                    lockStateKnown && !logged
-                      ? mealLockCopy(meal, coachName)
-                      : null;
+                    lockStateKnown && !logged ? mealLockCopy(meal, coachName) : null;
                   // A log still on the phone reads "Not sent yet · eaten as
                   // planned" (TR-06e) and counts everywhere as logged.
                   const queuedLog = overlay.meals.get(meal.id);
@@ -1312,6 +1221,20 @@ function TodayTabInner({
                       ]
                         .filter(Boolean)
                         .join(" · ");
+                  const copy = (
+                    <View style={styles.mealMain}>
+                      <Text variant="bodyStrong">
+                        {[cleanFoodLabel(meal.mealName), mealTimeLabel(meal)]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </Text>
+                      {sub ? (
+                        <Text variant="caption" numberOfLines={2}>
+                          {sub}
+                        </Text>
+                      ) : null}
+                    </View>
+                  );
                   if (isFuture) {
                     // D-W12-7: a planned meal on a future day opens the
                     // read-only planned meal; the row has no log action.
@@ -1328,17 +1251,7 @@ function TodayTabInner({
                           pressed && styles.mealRowPressed,
                         ]}
                       >
-                        <Text style={styles.mealTime}>
-                          {mealTimeLabel(meal) ?? ""}
-                        </Text>
-                        <View style={styles.mealMain}>
-                          <Text style={styles.mealName}>
-                            {cleanFoodLabel(meal.mealName)}
-                          </Text>
-                          <Text style={styles.mealMeta} numberOfLines={1}>
-                            {sub}
-                          </Text>
-                        </View>
+                        {copy}
                         <StatusChip label="Planned" tone="neutral" />
                       </Pressable>
                     );
@@ -1348,43 +1261,25 @@ function TodayTabInner({
                       key={meal.id}
                       style={[styles.mealRow, index > 0 && styles.mealRowRule]}
                     >
-                      <Text style={styles.mealTime}>
-                        {mealTimeLabel(meal) ?? ""}
-                      </Text>
-                      <View style={styles.mealMain}>
-                        <Text style={styles.mealName}>
-                          {cleanFoodLabel(meal.mealName)}
-                        </Text>
-                        <Text style={styles.mealMeta} numberOfLines={1}>
-                          {sub}
-                        </Text>
-                      </View>
+                      {copy}
                       {waitingToSend ||
-                      (!lockCopy &&
-                        !isMealLoggedForCount(meal.status) &&
-                        queued?.mealAssignmentIds.has(meal.id)) ? (
+                      (!lockCopy && !logged && queued?.mealAssignmentIds.has(meal.id)) ? (
                         <WaitingChip />
                       ) : !lockCopy && chip.tone === "info" ? (
                         <UpNextChip label={chip.label} />
                       ) : (
                         <StatusChip
                           label={lockCopy ? "Closed" : chip.label}
-                          tone={
-                            lockCopy || chip.tone === "info"
-                              ? "neutral"
-                              : chip.tone
-                          }
+                          tone={lockCopy || chip.tone === "info" ? "neutral" : chip.tone}
                         />
                       )}
                     </View>
                   );
                 })}
-              </View>
-            )}
+              </Card>
+            ) : null}
           </View>
         ) : null}
-
-        <StepsCard />
 
         {/*
           "This week" renders only from a loaded week read model. On failure
@@ -1394,92 +1289,95 @@ function TodayTabInner({
           retired by D-W3b-37; this is the real endpoint's failure state.
         */}
         {weekState.status === "loaded" && planState.status === "loaded" ? (
-          <>
-            <View style={styles.secHead}>
-              <Text style={styles.secTitle}>This week</Text>
-            </View>
-            <View>
-              <WeekCard
-                workoutCompleted={weekState.week.workouts.completed}
-                workoutAssigned={weekState.week.workouts.assigned}
-                mealsLogged={weekState.week.meals.logged}
-                mealsAssigned={weekState.week.meals.assigned}
-                days={weekState.week.days}
-                encouragement={
-                  isToday
-                    ? "Yesterday got away from you? Today's a fresh start."
-                    : null
-                }
-              />
-            </View>
-          </>
+          <WeekCard
+            workoutCompleted={weekState.week.workouts.completed}
+            workoutAssigned={weekState.week.workouts.assigned}
+            mealsLogged={weekState.week.meals.logged}
+            mealsAssigned={weekState.week.meals.assigned}
+            range={
+              weekState.week.days.length > 0
+                ? weekRangeLabel(
+                    weekState.week.days[0]!.date,
+                    weekState.week.days[weekState.week.days.length - 1]!.date,
+                  )
+                : undefined
+            }
+          />
         ) : null}
 
         {weekState.status === "unavailable" ? (
-          <>
-            <View style={styles.secHead}>
-              <Text style={styles.secTitle}>This week</Text>
-            </View>
-            <View style={styles.card} accessibilityLabel={WEEK_UNAVAILABLE_MESSAGE}>
-              <Text style={styles.body}>{WEEK_UNAVAILABLE_MESSAGE}</Text>
-              {/*
-                Distinct from the plan card's "Try again" label so each
-                control names what it reloads: this screen can show both
-                cards at once (CU24's plan state and CU23's week state are
-                independent loads).
-              */}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Reload this week"
-                style={styles.retry}
-                onPress={() => {
-                  void onRefresh();
-                }}
-              >
-                <Text style={styles.retryLabel}>Try again</Text>
-              </Pressable>
-            </View>
-          </>
+          <Card accessibilityLabel={WEEK_UNAVAILABLE_MESSAGE} style={styles.message}>
+            <SectionTitle title="This week" first style={styles.messageTitle} />
+            <Text variant="body" tone="ink3">
+              {WEEK_UNAVAILABLE_MESSAGE}
+            </Text>
+            {/* Named apart from the plan card's "Try again": both can show at once. */}
+            <Button
+              label="Try again"
+              accessibilityLabel="Reload this week"
+              variant="tint"
+              onPress={() => {
+                void onRefresh();
+              }}
+            />
+          </Card>
         ) : null}
 
         {coachNotes.length > 0 ? (
-          <>
-            <View style={styles.secHead}>
-              <Text style={styles.secTitle}>From your coach</Text>
+          <Card>
+            <SectionTitle
+              title="From your coach"
+              first
+              style={styles.messageTitle}
+              right={
+                <LinkButton
+                  arrow
+                  label="Updates"
+                  accessibilityLabel="Coach updates"
+                  onPress={() => onOpenOverlay({ screen: "notifications" })}
+                />
+              }
+            />
+            <View style={styles.coach}>
+              <View
+                style={styles.coachAvatar}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <Text variant="bodyStrong" tone="brandInk">
+                  {coachInitials(relationship.trainerDisplayName ?? coachName)}
+                </Text>
+              </View>
+              <Text variant="bodyStrong" style={styles.coachName}>
+                {relationship.trainerDisplayName?.trim() || coachName}
+              </Text>
             </View>
-            <View style={styles.card}>
-              {coachNotes.map((note, index) => (
-                <View
-                  key={note.id}
-                  testID={index === 0 ? "coach-note-first" : `coach-note-${index}`}
-                  style={[styles.note, index === 0 ? styles.noteFirst : null]}
-                >
-                  <Text style={styles.noteBody}>{note.body}</Text>
-                  <Text style={styles.noteMeta}>
-                    {note.seenAt ? "Read" : "New"} ·{" "}
-                    {formatInstant(note.sharedAt ?? note.createdAt, timeZone)}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </>
+            {coachNotes.map((note, index) => (
+              <View
+                key={note.id}
+                testID={index === 0 ? "coach-note-first" : `coach-note-${index}`}
+                style={[styles.note, index === 0 ? null : styles.mealRowRule]}
+              >
+                <Text variant="body">{note.body}</Text>
+                <Text variant="caption">
+                  {note.seenAt ? "Read" : "New"} ·{" "}
+                  {formatInstant(note.sharedAt ?? note.createdAt, timeZone)}
+                </Text>
+              </View>
+            ))}
+          </Card>
         ) : null}
 
-        <TodayCheckinCard
-          relationship={relationship}
-          onOpen={onOpenCheckin}
-          noPlan={planState.status === "none"}
-          planLoading={planState.status === "loading"}
-        />
+        {checkinCard.due ? null : checkinCard.node}
 
         {planState.status === "loaded" ? (
-          <Pressable
-            accessibilityRole="button"
+          <LinkButton
+            arrow
+            label="View assigned meal plan"
             accessibilityLabel="View meal plan"
+            style={styles.planLink}
             onPress={() => onOpenOverlay({ screen: "meal_plan" })}
-          >
-            <Text style={styles.planLink}>View assigned meal plan ›</Text>
-          </Pressable>
+          />
         ) : null}
         </>
         ) : null}
@@ -1500,317 +1398,64 @@ function TodayTabInner({
 
 const useStyles = createThemedStyles((t) => ({
   stack: {
-    gap: spacing.md,
-    paddingTop: spacing.sm,
+    gap: 12,
   },
   offlineHint: {
-    color: t.colors.ink3,
-    fontSize: 13,
     fontWeight: "600",
   },
-  hero: {
-    backgroundColor: t.colors.heroB,
-    borderRadius: 22,
-    gap: spacing.sm,
-    padding: spacing.xl,
-  },
-  heroEyebrow: {
-    alignSelf: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 13,
-    color: t.colors.heroFg,
-    fontSize: 13,
-    fontWeight: "600",
-    overflow: "hidden",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  heroTitle: {
-    color: t.colors.heroFg,
-    fontSize: 24,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    marginTop: spacing.xs,
-  },
-  heroItems: {
-    color: "rgba(255,255,255,0.84)",
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  heroMacros: {
-    color: "rgba(255,255,255,0.72)",
-    fontSize: 14,
-    marginTop: spacing.xs,
-  },
-  heroMacroBold: {
-    color: t.colors.heroFg,
-    fontWeight: "700",
-  },
-  heroBtns: {
-    gap: 4,
-    marginTop: spacing.md,
-  },
-  heroPrimary: {
+  message: { gap: 10 },
+  messageTitle: { marginBottom: 6 },
+  coach: { alignItems: "center", flexDirection: "row", gap: 10, marginBottom: 2 },
+  coachAvatar: {
     alignItems: "center",
-    backgroundColor: t.colors.heroBtn,
-    borderRadius: t.radii.button,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: 20,
+    height: 40,
     justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    width: 40,
   },
-  heroPrimaryLabel: {
-    color: t.colors.heroBtnFg,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  heroPreview: {
-    flexDirection: "row",
-    gap: spacing.sm,
-  },
-  mealRowPressed: {
-    opacity: 0.6,
-  },
-  heroSecondary: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-    paddingVertical: spacing.sm,
-  },
-  heroSecondaryLabel: {
-    color: t.colors.heroFg,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  secHead: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: spacing.sm,
-  },
-  secTitle: {
-    color: t.colors.ink,
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  secLink: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: spacing.xs,
-  },
-  secLinkText: {
-    color: t.colors.coachInk,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  retry: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    borderColor: t.colors.coachInk,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    justifyContent: "center",
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-  },
-  retryLabel: {
-    color: t.colors.coachInk,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  card: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    gap: spacing.sm,
-    padding: spacing.xl,
-  },
-  cardTitle: {
-    color: t.colors.ink,
-    fontSize: 20,
-    fontWeight: "700",
-  },
-  body: {
-    color: t.colors.ink3,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  footnote: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  woTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  exRow: {
-    color: t.colors.ink2,
-    fontSize: 15,
-    lineHeight: 22,
-  },
+  coachName: { flex: 1 },
+  footnote: { marginBottom: 10, marginHorizontal: 2 },
   srOnly: {
     height: 1,
     overflow: "hidden",
     position: "absolute",
     width: 1,
   },
-  mealsSection: { gap: spacing.xs, marginTop: spacing.sm },
-  mealsList: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  mealRowRule: {
-    borderTopColor: t.colors.line,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  mealTime: {
-    color: t.colors.ink2,
-    fontSize: 14,
-    minWidth: 64,
-    ...({ fontVariant: ["tabular-nums"] } as object),
-  },
-  mealsHead: {
+  nextMeal: { gap: 12, marginBottom: 12, paddingBottom: 10 },
+  nextMealTop: { alignItems: "center", flexDirection: "row", gap: 10 },
+  nextMealLink: { alignSelf: "center" },
+  mealsList: { paddingHorizontal: 15 },
+  mealRow: {
     alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: spacing.sm,
+    gap: 10,
+    minHeight: 64,
+    paddingVertical: 12,
   },
-  mealsLabel: {
-    color: t.colors.ink,
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  mealsCount: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    fontWeight: "500",
-  },
+  mealRowRule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
+  mealRowPressed: { opacity: 0.6 },
+  mealMain: { flex: 1, gap: 3, minWidth: 0 },
   upNextChip: {
     alignItems: "center",
-    alignSelf: "flex-start",
-    borderRadius: t.radii.pill,
+    alignSelf: "center",
+    borderRadius: t.radii.tag,
     flexDirection: "row",
     gap: 4,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    minHeight: 26,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
   },
   upNextLabel: {
     fontSize: 12,
     fontWeight: "600",
+    lineHeight: 17,
   },
-  doneChip: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 16,
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  doneChipLabel: { color: t.colors.heroFg, fontSize: 14, fontWeight: "600" },
-  restCard: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: 22,
-    borderWidth: 1,
-    gap: spacing.sm,
-    padding: spacing.xl,
-  },
-  restChip: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: t.colors.fill,
-    borderRadius: 16,
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  restChipLabel: {
-    color: t.colors.ink2,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  restTitle: {
-    color: t.colors.ink,
-    fontSize: 24,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    marginTop: spacing.xs,
-  },
-  restNext: { color: t.colors.ink2, fontSize: 15 },
-  mealRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.md,
-    padding: spacing.md,
-  },
-  mealMain: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0,
-  },
-  mealName: {
-    color: t.colors.ink,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  mealMeta: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  mealRight: {
-    alignItems: "flex-end",
-    gap: 4,
-  },
-  mealKcal: {
-    color: t.colors.ink,
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  note: {
-    borderTopColor: t.colors.line,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    gap: spacing.xs,
-    paddingTop: spacing.sm,
-  },
-  noteFirst: {
-    borderTopWidth: 0,
-    paddingTop: 0,
-  },
-  noteBody: {
-    color: t.colors.ink2,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  noteMeta: {
-    color: t.colors.ink3,
-    fontSize: 12,
-  },
-  noPlanCard: { alignItems: "center", paddingVertical: 28 },
-  bigTile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 22,
-    height: 76,
-    justifyContent: "center",
-    marginBottom: spacing.sm,
-    width: 76,
-  },
+  restCard: { alignItems: "center", flexDirection: "row", gap: 12 },
+  restCopy: { flex: 1, gap: 3 },
+  note: { gap: 3, paddingVertical: 10 },
+  noPlanCard: { alignItems: "center", gap: 10, paddingVertical: 32 },
   noPlanText: { textAlign: "center" },
-  noPlanButton: { alignSelf: "stretch", marginTop: spacing.md },
-  planLink: {
-    color: t.colors.coachInk,
-    fontSize: 15,
-    fontWeight: "600",
-    paddingVertical: spacing.md,
-    textAlign: "center",
-  },
+  noPlanButton: { alignSelf: "stretch", marginTop: 8 },
+  planLink: { alignSelf: "center", paddingVertical: 8 },
 }));

@@ -1,13 +1,7 @@
-import { Pressable, View } from "react-native";
-import {
-  CloudAlert,
-  CloudCheck,
-  CloudUpload,
-} from "lucide-react-native";
-import { spacing } from "@fitbud/ui-mobile";
+import type { ReactNode } from "react";
 import { BellButton } from "../../components/BellButton";
-import { Text } from "../../components/Text";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { IconButton } from "../../components/IconTile";
+import { Mast } from "../../components/Mast";
 import { pillFromStatus, type IndicatorKind } from "../../sync/outboxCopy";
 import { useApiReachable, useSyncView } from "../../sync/useSyncStatus";
 
@@ -30,87 +24,52 @@ export function useSyncButtonState(): { kind: IndicatorKind; label: string } {
   return { kind: "synced", label: "Synced" };
 }
 
+/** The sync button in the header block; its spoken name carries the state. */
+export function SyncButton({ onPress }: { onPress: () => void }) {
+  const syncState = useSyncButtonState();
+  return (
+    <IconButton
+      round
+      icon={syncState.kind === "synced" ? "cloudCheck" : syncState.kind === "problem" ? "cloudAlert" : "cloud"}
+      accessibilityLabel={`Sync status, ${syncState.label}`}
+      onPress={onPress}
+    />
+  );
+}
+
 /**
- * Today's own title row (TR-06a/c/d): the day as an eyebrow ("Thursday,
- * 12 Nov · past day", "Monday, 16 Nov · planned", from `dayEyebrow`), the
- * title "Today" on every day as in the mocks, and the two controls
- * `AppTopBar` used to give this tab, the sync (cloud) button and the bell,
- * each 44 pt and labelled.
+ * Today's header block: a greeting, the day shown, sync and notifications,
+ * and the week strip (`children`).
  */
 export function TodayHeader({
+  title,
   eyebrow,
   unreadNotifications,
   onOpenSync,
   onOpenNotifications,
+  children,
 }: {
+  title: string;
   /** `dayEyebrow(selectedDate, kind)` (`useDayState.ts`). */
   eyebrow: string;
   unreadNotifications: number;
   onOpenSync: () => void;
   onOpenNotifications: () => void;
+  children?: ReactNode;
 }) {
-  const styles = useStyles();
-  const theme = useTheme();
-  const syncState = useSyncButtonState();
-  const SyncIcon =
-    syncState.kind === "problem"
-      ? CloudAlert
-      : syncState.kind === "waiting" || syncState.kind === "syncing"
-        ? CloudUpload
-        : CloudCheck;
   return (
-    <View style={styles.row}>
-      <View style={styles.titles}>
-        <Text variant="subhead" tone="ink3" testID="day-eyebrow">
-          {eyebrow}
-        </Text>
-        <Text
-          variant="largeTitle"
-          style={styles.title}
-          accessibilityRole="header"
-        >
-          Today
-        </Text>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Sync status, ${syncState.label}`}
-        onPress={onOpenSync}
-        style={styles.iconBtn}
-      >
-        <SyncIcon size={22} color={theme.colors.ink} strokeWidth={1.75} />
-      </Pressable>
-      <BellButton
-        unread={unreadNotifications}
-        onPress={onOpenNotifications}
-        style={styles.iconBtn}
-      />
-    </View>
+    <Mast
+      title={title}
+      subtitle={eyebrow}
+      subtitleTestID="day-eyebrow"
+      actions={
+        <>
+          <SyncButton onPress={onOpenSync} />
+          <BellButton unread={unreadNotifications} onPress={onOpenNotifications} />
+        </>
+      }
+    >
+      {children}
+    </Mast>
   );
 }
-
-const useStyles = createThemedStyles((t) => ({
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-  },
-  titles: {
-    flex: 1,
-  },
-  // No ad-hoc offset: "Today" uses the largeTitle metrics and the block is
-  // centred against the 44 pt buttons (D-MFX1-5).
-  title: {
-    marginTop: 0,
-  },
-  iconBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: 22,
-    borderWidth: 1,
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
-}));

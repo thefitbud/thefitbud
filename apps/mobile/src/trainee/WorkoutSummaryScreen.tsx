@@ -1,10 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
-import { ArrowLeft, ArrowUpRight, Check, Minus, Send, SkipForward } from "lucide-react-native";
+import { View } from "react-native";
 import { Text } from "../components/Text";
 import type { WorkoutAssignment, WorkoutExecution } from "@fitbud/contracts";
 import { formatClockTime, formatInstant, formatNumber } from "@fitbud/core";
 import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { Glyph } from "../components/Glyph";
+import { HeaderBack } from "../components/HeaderBack";
+import { IconTile } from "../components/IconTile";
+import { LinkButton } from "../components/LinkButton";
+import { Mast, SectionTitle } from "../components/Mast";
+import { StatRow } from "../components/StatRow";
+import { StatusChip } from "../components/StatusChip";
 import { Field } from "../components/Field";
 import { BottomSheet } from "../components/BottomSheet";
 import { OfflineBanner } from "../components/OfflineBanner";
@@ -250,6 +257,10 @@ export function WorkoutSummaryScreen({
       ? "your coach"
       : trimmedCoach.split(/\s+/)[0]!;
 
+  const sessionTitle = assignment?.workoutDayName ?? "Workout";
+  const dateShort =
+    assignment?.localDate != null ? formatCivilDateShort(assignment.localDate) : null;
+
   const rpeBlocked = execution.requireSessionRpe && rpe == null;
   const saving = rating.kind === "saving";
   const footer =
@@ -267,7 +278,19 @@ export function WorkoutSummaryScreen({
 
   if (mode === "view") {
     return (
-      <Screen v3 chrome="app" title="Workout summary" showHeader={false} footer={footer}>
+      <Screen
+        v3
+        chrome="app"
+        title="Workout summary"
+        mast={
+          <Mast
+            title={sessionTitle}
+            subtitle={dateShort}
+            leading={<HeaderBack label="Workout" onPress={onDone} />}
+          />
+        }
+        footer={footer}
+      >
         <ViewBody
           execution={execution}
           assignment={assignment}
@@ -278,7 +301,6 @@ export function WorkoutSummaryScreen({
           rating={rating}
           windowClosed={windowClosed}
           now={now}
-          onBack={onDone}
           onSave={saveFromSheet}
           onRetry={retry}
           draftStore={feedbackDraft}
@@ -293,6 +315,14 @@ export function WorkoutSummaryScreen({
       chrome="app"
       title={shared ? `Shared with ${coachFirst}` : "Workout done"}
       showHeader={false}
+      mast={
+        shared ? undefined : (
+          <Mast
+            title="Workout done"
+            subtitle={dateShort ? `${sessionTitle} · ${dateShort}` : sessionTitle}
+          />
+        )
+      }
       footer={footer}
     >
       {shared ? (
@@ -310,7 +340,6 @@ export function WorkoutSummaryScreen({
       ) : (
         <SummaryBody
           execution={execution}
-          assignment={assignment}
           coachName={trimmedCoach}
           coachFirst={coachFirst}
           timeZone={timeZone}
@@ -358,19 +387,14 @@ function RatingLine({
         : rating.message;
   return (
     <View style={styles.ratingNotice} accessibilityLiveRegion="polite">
-      <Text variant="subhead" tone={rating.kind === "refused" ? "crit" : "ink2"}>
+      <Text variant="caption" tone={rating.kind === "refused" ? "crit" : "ink3"}>
         {text}
       </Text>
       {rating.kind === "refused" && rating.retryChange !== undefined ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Try again"
+        <LinkButton
+          label="Try again"
           onPress={() => onRetry(rating.retryChange ?? {})}
-          hitSlop={12}
-          style={styles.changeHit}
-        >
-          <Text variant="bodyStrong">Try again</Text>
-        </Pressable>
+        />
       ) : null}
     </View>
   );
@@ -389,23 +413,17 @@ function SummaryFooter({
   hint?: string;
   onPress: () => void;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   return (
-    <View style={styles.abar}>
+    <View>
       <Button
         label={label}
-        icon={
-          share ? (
-            <Send size={20} color={theme.colors.onBrand} strokeWidth={1.75} />
-          ) : undefined
-        }
+        arrow={share}
         disabled={disabled}
         onPress={onPress}
-        style={styles.footerBtn}
       />
       {hint ? (
-        <Text variant="subhead" tone="ink2" style={styles.footerHint}>
+        <Text variant="caption" style={styles.footerHint}>
           {hint}
         </Text>
       ) : null}
@@ -415,7 +433,6 @@ function SummaryFooter({
 
 function SummaryBody({
   execution,
-  assignment,
   coachName,
   coachFirst,
   timeZone,
@@ -430,7 +447,6 @@ function SummaryBody({
   onRetry,
 }: {
   execution: WorkoutExecution;
-  assignment: WorkoutAssignment | null;
   coachName: string;
   coachFirst: string;
   timeZone: string;
@@ -444,38 +460,17 @@ function SummaryBody({
   onChangeNote: (next: string) => void;
   onRetry: (change: FeedbackChange) => void;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
-  const counts = sessionSetCounts(execution);
-  const volume = sessionVolumeKg(execution);
-  const minutes = durationMinutesFromExecution(execution);
-  const changeRows = useMemo(() => planChangeRows(execution), [execution]);
-  const sessionTitle = assignment?.workoutDayName ?? "Workout";
-  const eyebrow = (
-    assignment?.localDate != null
-      ? `${sessionTitle} · ${formatCivilDateShort(assignment.localDate)}`
-      : sessionTitle
-  ).toUpperCase();
 
   return (
-    <View>
+    <View style={styles.stack}>
       {offline ? (
         <OfflineBanner
-          style={styles.offlineBanner}
           message={`You're offline. Your workout is saved on your phone and sends to ${coachFirst} when you're back.`}
         />
       ) : null}
-      <View style={styles.head}>
-        <Text variant="label" tone="ink">
-          {eyebrow}
-        </Text>
-        <Text variant="largeTitle" accessibilityRole="header">
-          Workout done
-        </Text>
-      </View>
-
       {coachLogState(execution) === "edited" ? (
-        <View style={styles.banner}>
+        <View>
           <CoachLogBanner
             state="edited"
             execution={execution}
@@ -485,67 +480,20 @@ function SummaryBody({
         </View>
       ) : null}
 
-      <View style={styles.stats}>
-        <Stat label="Duration" value={minutes != null ? String(minutes) : "—"} unit={minutes != null ? " min" : ""} />
-        <Stat
-          label="Volume"
-          value={volume != null ? formatNumber(volume) : "—"}
-          unit={volume != null ? " kg" : ""}
-        />
-        <Stat label="Sets" value={String(counts.done)} unit={` / ${counts.total}`} />
-      </View>
+      <SessionStats execution={execution} />
 
-      {changeRows.length > 0 ? (
-        <>
-          <Text variant="label" tone="ink2" style={styles.section}>
-            {`CHANGED FROM THE PLAN · ${coachFirst.toUpperCase()} SEES THIS`}
-          </Text>
-          <View style={styles.card}>
-            {changeRows.map((row, index) => (
-              <View
-                key={row.id}
-                style={[styles.changeRow, index > 0 ? styles.changeBorder : null]}
-              >
-                <View
-                  style={[
-                    styles.changeTile,
-                    row.skipped ? styles.changeTileNeutral : styles.changeTileUp,
-                  ]}
-                >
-                  {row.skipped ? (
-                    <SkipForward size={18} color={theme.colors.ink2} strokeWidth={1.75} />
-                  ) : (
-                    <ArrowUpRight size={18} color={theme.colors.done} strokeWidth={2} />
-                  )}
-                </View>
-                <View style={styles.flex}>
-                  <Text variant="body">{row.exerciseName}</Text>
-                  <Text variant="subhead" tone="ink2">
-                    {row.detail}
-                  </Text>
-                </View>
-                <Text variant="body" tone={row.skipped ? "ink3" : "ink"}>
-                  {row.value}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </>
-      ) : null}
+      <PlanChanges execution={execution} coachFirst={coachFirst} />
 
       <View style={styles.rpeBlock}>
         {windowClosed ? (
-          <View
-            accessible
+          <Card
             accessibilityLabel={`Your rating ${confirmedRpe != null ? `${confirmedRpe} of 10` : "not rated"}`}
           >
-            <Text variant="label" tone="ink2">
-              YOUR RATING
-            </Text>
+            <Text variant="bodyStrong">Your rating</Text>
             <Text variant="body">
               {confirmedRpe != null ? `${confirmedRpe} of 10` : "Not rated"}
             </Text>
-          </View>
+          </Card>
         ) : (
           <RpePicker
             value={rpe}
@@ -591,29 +539,85 @@ function NoteField({
   );
 }
 
-function Stat({
-  label,
-  value,
-  unit,
-}: {
-  label: string;
-  value: string;
-  unit: string;
-}) {
-  const styles = useStyles();
+function SessionStats({ execution }: { execution: WorkoutExecution }) {
+  const counts = sessionSetCounts(execution);
+  const volume = sessionVolumeKg(execution);
+  const minutes = durationMinutesFromExecution(execution);
   return (
-    <View style={styles.stat} accessible accessibilityLabel={`${label} ${value}${unit}`}>
-      <Text variant="subhead" tone="ink2">
-        {label}
-      </Text>
-      <Text variant="numberLg">
-        {value}
-        {unit ? (
-          <Text variant="body" tone="ink2">
-            {unit}
+    <Card>
+      <StatRow
+        items={[
+          {
+            label: "Duration",
+            value: minutes != null ? String(minutes) : "—",
+            unit: minutes != null ? " min" : "",
+          },
+          {
+            label: "Volume",
+            value: volume != null ? formatNumber(volume) : "—",
+            unit: volume != null ? " kg" : "",
+          },
+          { label: "Sets", value: String(counts.done), unit: ` / ${counts.total}` },
+        ]}
+      />
+    </Card>
+  );
+}
+
+/** What differed from the plan; `asPlannedLine` says so when nothing did. */
+function PlanChanges({
+  execution,
+  coachFirst,
+  asPlannedLine = false,
+}: {
+  execution: WorkoutExecution;
+  coachFirst: string;
+  asPlannedLine?: boolean;
+}) {
+  const theme = useTheme();
+  const styles = useStyles();
+  const rows = useMemo(() => planChangeRows(execution), [execution]);
+  const coach = coachFirst === "your coach" ? "Your coach" : coachFirst;
+  if (rows.length === 0) {
+    if (!asPlannedLine) return null;
+    const count = execution.exercises.length;
+    return (
+      <Card style={styles.rowCard}>
+        <IconTile icon="check" tone="good" />
+        <View style={styles.flex}>
+          <Text variant="bodyStrong">Done as planned</Text>
+          <Text variant="caption">
+            {`${count > 0 ? `All ${count} exercises` : "All exercises"} · no changes from ${coachFirst}\u2019s plan`}
           </Text>
-        ) : null}
-      </Text>
+        </View>
+      </Card>
+    );
+  }
+  return (
+    <View>
+      <SectionTitle title="Changed from the plan" right={`${coach} sees this`} />
+      <Card style={styles.listCard}>
+        {rows.map((row, index) => (
+          <View key={row.id} style={[styles.changeRow, index > 0 ? styles.rule : null]}>
+            <View
+              style={[styles.changeTile, row.skipped ? null : styles.changeTileUp]}
+            >
+              {row.skipped ? (
+                <Glyph name="skip" size={18} color={theme.colors.ink2} />
+              ) : (
+                <Glyph name="arrow" color={theme.colors.done} size={18} />
+              )}
+            </View>
+            <View style={styles.flex}>
+              <Text variant="bodyStrong">{row.exerciseName}</Text>
+              <Text variant="caption">{row.detail}</Text>
+            </View>
+            <Text variant="bodyStrong" tone={row.skipped ? "ink3" : "ink"}>
+              {row.value}
+            </Text>
+          </View>
+        ))}
+      </Card>
     </View>
   );
 }
@@ -634,7 +638,6 @@ function ViewBody({
   rating,
   windowClosed,
   now,
-  onBack,
   onSave,
   onRetry,
   draftStore,
@@ -648,7 +651,6 @@ function ViewBody({
   rating: RatingNotice;
   windowClosed: boolean;
   now?: Date;
-  onBack: () => void;
   onSave: (next: { rpe: number | null; note: string }) => void;
   onRetry: (change: FeedbackChange) => void;
   draftStore: FeedbackDraftHandle;
@@ -677,132 +679,43 @@ function ViewBody({
     setEditing(false);
   }
   const shownNote = normalizeNote(note);
-  const counts = sessionSetCounts(execution);
-  const volume = sessionVolumeKg(execution);
-  const minutes = durationMinutesFromExecution(execution);
-  const changeRows = useMemo(() => planChangeRows(execution), [execution]);
   const sessionTitle = assignment?.workoutDayName ?? "Workout";
   const dateShort =
     assignment?.localDate != null ? formatCivilDateShort(assignment.localDate) : null;
-  const eyebrow = (dateShort ? `${sessionTitle} · ${dateShort}` : sessionTitle).toUpperCase();
   const until = execution.feedbackEditableUntil ?? null;
   const editable =
     !windowClosed &&
     until != null &&
     (now ?? new Date()).getTime() < new Date(until).getTime();
-  const exerciseCount = execution.exercises.length;
   const sharedLine = execution.completedAt
     ? `Shared ${weekdayInstant(execution.completedAt, timeZone)}`
     : null;
 
   return (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        onPress={onBack}
-        hitSlop={8}
-        style={styles.backBtn}
-      >
-        <ArrowLeft size={24} color={theme.colors.ink} strokeWidth={1.75} />
-      </Pressable>
-      <View style={styles.head}>
-        <Text variant="label" tone="ink">
-          {eyebrow}
-        </Text>
-        <Text variant="largeTitle" accessibilityRole="header">
-          {sessionTitle}
-        </Text>
-      </View>
+    <View style={styles.stack}>
       <View style={styles.sentRow}>
-        <View style={styles.sentChip}>
-          <Check size={18} color={theme.colors.done} strokeWidth={2} />
-          <Text variant="subhead" style={styles.sentText}>
-            {`Sent to ${coachFirst === "your coach" ? "your coach" : coachFirst}`}
-          </Text>
-        </View>
+        <StatusChip
+          label={`✓ Sent to ${coachFirst}`}
+          tone="positive"
+        />
         {sharedLine ? (
-          <Text variant="subhead" tone="ink2" style={styles.flex}>
+          <Text variant="caption" style={styles.flex}>
             {sharedLine}
           </Text>
         ) : null}
       </View>
 
-      <View style={styles.stats}>
-        <Stat label="Duration" value={minutes != null ? String(minutes) : "—"} unit={minutes != null ? " min" : ""} />
-        <Stat
-          label="Volume"
-          value={volume != null ? formatNumber(volume) : "—"}
-          unit={volume != null ? " kg" : ""}
-        />
-        <Stat label="Sets" value={String(counts.done)} unit={` / ${counts.total}`} />
-      </View>
+      <SessionStats execution={execution} />
 
-      {changeRows.length > 0 ? (
-        <>
-          <Text variant="label" tone="ink2" style={styles.section}>
-            {`CHANGED FROM THE PLAN · ${coachFirst.toUpperCase()} SEES THIS`}
-          </Text>
-          <View style={styles.card}>
-            {changeRows.map((row, index) => (
-              <View
-                key={row.id}
-                style={[styles.changeRow, index > 0 ? styles.changeBorder : null]}
-              >
-                <View
-                  style={[
-                    styles.changeTile,
-                    row.skipped ? styles.changeTileNeutral : styles.changeTileUp,
-                  ]}
-                >
-                  {row.skipped ? (
-                    <SkipForward size={18} color={theme.colors.ink2} strokeWidth={1.75} />
-                  ) : (
-                    <ArrowUpRight size={18} color={theme.colors.done} strokeWidth={2} />
-                  )}
-                </View>
-                <View style={styles.flex}>
-                  <Text variant="body">{row.exerciseName}</Text>
-                  <Text variant="subhead" tone="ink2">
-                    {row.detail}
-                  </Text>
-                </View>
-                <Text variant="body" tone={row.skipped ? "ink3" : "ink"}>
-                  {row.value}
-                </Text>
-              </View>
-            ))}
-          </View>
-        </>
-      ) : (
-        <>
-          <Text variant="label" tone="ink2" style={styles.section}>
-            DONE AS PLANNED
-          </Text>
-          <View style={[styles.card, styles.changeRow]}>
-            <View style={[styles.changeTile, styles.changeTileUp]}>
-              <Check size={18} color={theme.colors.done} strokeWidth={2} />
-            </View>
-            <View style={styles.flex}>
-              <Text variant="body">
-                {exerciseCount > 0 ? `All ${exerciseCount} exercises` : "All exercises"}
-              </Text>
-              <Text variant="subhead" tone="ink2">
-                {`No changes from ${coachFirst === "your coach" ? "your coach" : coachFirst}\u2019s plan`}
-              </Text>
-            </View>
-          </View>
-        </>
-      )}
+      <PlanChanges execution={execution} coachFirst={coachFirst} asPlannedLine />
 
-      <View style={styles.ratingHead}>
-        <Text variant="label" tone="ink2">
-          YOUR RATING AND NOTE
-        </Text>
-        {editable ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Change your rating and note"
+      <SectionTitle
+        title="Your rating and note"
+        right={
+          editable ? (
+            <LinkButton
+              label="Change"
+              accessibilityLabel="Change your rating and note"
             onPress={() => {
               setDraft(rpe);
               setDraftNote(note);
@@ -815,41 +728,36 @@ function ViewBody({
                 setDraftNote(saved.note);
               });
             }}
-            hitSlop={12}
-            style={styles.changeHit}
-          >
-            <Text variant="bodyStrong">Change</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      <View style={styles.card}>
+            />
+          ) : null
+        }
+      />
+      <Card style={styles.ratingCard}>
         <View style={styles.changeRow}>
-          <View style={[styles.changeTile, styles.changeTileNeutral]}>
+          <View style={styles.changeTile}>
             {rpe != null ? (
-              <Text variant="headline">{String(rpe)}</Text>
+              <Text variant="bodyStrong" tone="brandInk">
+                {String(rpe)}
+              </Text>
             ) : (
-              <Minus size={18} color={theme.colors.ink2} strokeWidth={2} />
+              <Glyph name="minus" size={18} color={theme.colors.ink3} />
             )}
           </View>
           <View style={styles.flex}>
-            <Text variant="subhead" tone="ink2">
-              How hard was it
-            </Text>
-            <Text variant="body">{rpe != null ? `${rpe} of 10` : "Not rated"}</Text>
+            <Text variant="bodyStrong">{rpe != null ? `${rpe} of 10` : "Not rated"}</Text>
+            <Text variant="caption">How hard was it</Text>
           </View>
         </View>
         {shownNote != null ? (
-          <View style={[styles.noteRead, styles.changeBorder]}>
-            <Text variant="subhead" tone="ink2">
-              {`Note for ${coachFirst}`}
-            </Text>
+          <View style={[styles.noteRead, styles.rule]}>
+            <Text variant="caption">{`Note for ${coachFirst}`}</Text>
             <Text variant="body" selectable testID="workout-note-text">
               {shownNote}
             </Text>
           </View>
         ) : null}
-      </View>
-      <Text variant="subhead" tone="ink2" style={styles.viewHint}>
+      </Card>
+      <Text variant="caption">
         {editable && until
           ? `You can change this until ${weekdayInstant(until, timeZone)}.`
           : RATING_NOTE_WINDOW_CLOSED_MESSAGE}
@@ -879,7 +787,7 @@ function ViewBody({
               closeSheet();
             }}
           />
-          <Button label="Cancel" variant="secondary" onPress={closeSheet} />
+          <Button label="Cancel" variant="text" onPress={closeSheet} />
         </View>
       </BottomSheet>
     </View>
@@ -932,7 +840,7 @@ function SharedBody({
   return (
     <View style={styles.sharedWrap}>
       <View style={styles.bigCheck}>
-        <Check size={40} color={theme.colors.done} strokeWidth={2.5} />
+        <Glyph name="check" size={40} color={theme.colors.done} strokeWidth={2.4} />
       </View>
       <Text variant="largeTitle" style={styles.center} accessibilityRole="header">
         {offline ? "Saved on your phone" : `Shared with ${coachFirst}`}
@@ -945,13 +853,12 @@ function SharedBody({
       <RatingLine rating={rating} onRetry={onRetry} />
 
       {week.total > 0 ? (
-        <View style={[styles.card, styles.weekCard]}>
-          <View style={styles.weekHead}>
-            <Text variant="headline">This week</Text>
-            <Text variant="body" tone="ink2">
-              {`${week.completed} of ${week.total} done`}
-            </Text>
-          </View>
+        <Card style={styles.weekCard}>
+          <SectionTitle
+            first
+            title="This week"
+            right={`${week.completed} of ${week.total} done`}
+          />
           <View style={styles.weekRow}>
             {week.dates.map((date) => {
               const done = doneDates.has(date);
@@ -962,9 +869,7 @@ function SharedBody({
                   accessible
                   accessibilityLabel={`${weekdayShort(timeZone, date)}, ${done ? "done" : "not done"}`}
                 >
-                  <Text variant="subhead" tone="ink3">
-                    {weekdayShort(timeZone, date).charAt(0)}
-                  </Text>
+                  <Text variant="caption">{weekdayShort(timeZone, date)}</Text>
                   <View
                     style={[
                       styles.weekDot,
@@ -973,205 +878,73 @@ function SharedBody({
                     ]}
                   >
                     {done ? (
-                      <Check size={18} color={theme.colors.onBrand} strokeWidth={2.5} />
+                      <Glyph name="check" size={18} color={theme.colors.done} strokeWidth={2.2} />
                     ) : null}
                   </View>
                 </View>
               );
             })}
           </View>
-        </View>
+        </Card>
       ) : null}
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  head: {
-    gap: t.spacing.xs,
-    paddingTop: t.spacing.xl,
-  },
-  banner: {
-    marginTop: t.spacing.lg,
-  },
-  stats: {
-    flexDirection: "row",
-    gap: t.spacing.md,
-    marginTop: t.spacing.xl,
-    paddingHorizontal: t.spacing.xs,
-  },
-  stat: {
-    flex: 1,
-    gap: 2,
-  },
-  section: {
-    marginBottom: t.spacing.sm,
-    marginTop: t.spacing.xl,
-    paddingHorizontal: t.spacing.xs,
-  },
-  card: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-  },
+  stack: { gap: 12 },
+  flex: { flex: 1, minWidth: 0 },
+  rowCard: { alignItems: "center", flexDirection: "row", gap: 10, padding: 13 },
+  listCard: { paddingVertical: 2 },
+  rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   changeRow: {
     alignItems: "center",
     flexDirection: "row",
-    gap: t.spacing.md,
-    minHeight: 64,
-    paddingHorizontal: t.spacing.lg,
-    paddingVertical: t.spacing.md,
-  },
-  changeBorder: {
-    borderTopColor: t.colors.line,
-    borderTopWidth: 1,
+    gap: 10,
+    minHeight: 62,
+    paddingVertical: 11,
   },
   changeTile: {
     alignItems: "center",
-    borderRadius: 12,
-    height: 40,
-    justifyContent: "center",
-    width: 40,
-  },
-  changeTileUp: {
-    backgroundColor: t.colors.doneTint,
-  },
-  changeTileNeutral: {
     backgroundColor: t.colors.fill,
-  },
-  flex: {
-    flex: 1,
-    minWidth: 0,
-  },
-  offlineBanner: {
-    marginTop: t.spacing.md,
-  },
-  rpeBlock: {
-    marginTop: t.spacing.xl,
-    paddingBottom: t.spacing.lg,
-  },
-  footerHint: {
-    paddingTop: t.spacing.sm,
-    textAlign: "center",
-  },
-  backBtn: {
-    alignItems: "flex-start",
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
-    paddingTop: t.spacing.sm,
+    width: 38,
   },
-  sentRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: t.spacing.sm,
-    marginTop: t.spacing.sm,
-  },
-  sentChip: {
-    alignItems: "center",
-    backgroundColor: t.colors.doneTint,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: t.spacing.md,
-    paddingVertical: 6,
-  },
-  sentText: { color: t.colors.done, fontWeight: "600" },
-  ratingHead: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: t.spacing.sm,
-    marginTop: t.spacing.xl,
-    paddingHorizontal: t.spacing.xs,
-  },
-  changeHit: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
-  },
-  noteWrap: {
-    marginTop: t.spacing.lg,
-  },
-  noteRead: {
-    gap: 2,
-    paddingBottom: t.spacing.md,
-    paddingHorizontal: t.spacing.md,
-    paddingTop: t.spacing.md,
-  },
-  ratingNotice: {
-    gap: t.spacing.xs,
-    marginTop: t.spacing.md,
-    paddingHorizontal: t.spacing.xs,
-  },
-  viewHint: {
-    marginTop: t.spacing.md,
-    paddingHorizontal: t.spacing.xs,
-  },
-  sheetActions: {
-    gap: t.spacing.sm,
-    marginTop: t.spacing.lg,
-  },
-  // The Screen's footer bar already draws the edge and the background.
-  abar: {
-    paddingTop: t.spacing.xs,
-  },
-  footerBtn: {
-    minHeight: 56,
-  },
-  sharedWrap: {
-    alignItems: "stretch",
-    paddingTop: 48,
-  },
+  changeTileUp: { backgroundColor: t.colors.doneTint },
+  ratingCard: { marginTop: -4, paddingVertical: 2 },
+  rpeBlock: { gap: 4, paddingTop: 4 },
+  footerHint: { paddingTop: t.spacing.sm, textAlign: "center" },
+  sentRow: { alignItems: "center", flexDirection: "row", gap: t.spacing.sm },
+  noteWrap: { marginTop: t.spacing.lg },
+  noteRead: { gap: 3, paddingVertical: 12 },
+  ratingNotice: { gap: t.spacing.xs, paddingHorizontal: 2 },
+  sheetActions: { gap: t.spacing.sm },
+  sharedWrap: { alignItems: "stretch", paddingTop: 48 },
   bigCheck: {
     alignItems: "center",
     alignSelf: "center",
     backgroundColor: t.colors.doneTint,
-    borderRadius: 48,
-    height: 96,
+    borderRadius: 30,
+    height: 88,
     justifyContent: "center",
     marginBottom: t.spacing.xl,
-    width: 96,
+    width: 88,
   },
-  center: {
-    textAlign: "center",
-  },
-  sharedBody: {
-    marginTop: t.spacing.sm,
-  },
-  weekCard: {
-    marginTop: t.spacing.xxl,
-    padding: 20,
-  },
-  weekHead: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: t.spacing.lg,
-  },
-  weekRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  weekDay: {
-    alignItems: "center",
-    gap: t.spacing.sm,
-  },
+  center: { textAlign: "center" },
+  sharedBody: { marginTop: t.spacing.sm },
+  weekCard: { marginTop: t.spacing.xxl },
+  weekRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 10 },
+  weekDay: { alignItems: "center", gap: 7 },
   weekDot: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
-    borderRadius: 18,
+    borderRadius: 12,
     height: 36,
     justifyContent: "center",
     width: 36,
   },
-  weekDotDone: {
-    backgroundColor: t.colors.done,
-  },
-  weekDotNew: {
-    borderColor: t.colors.doneTint,
-    borderWidth: 3,
-  },
+  weekDotDone: { backgroundColor: t.colors.doneTint },
+  weekDotNew: { borderColor: t.colors.tickDone, borderWidth: 2 },
 }));

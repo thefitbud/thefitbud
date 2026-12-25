@@ -31,7 +31,10 @@ export type StepsSyncRequest = {
   trigger: "auto" | "user";
 };
 
-/** Survives app restarts: set once a sync saved steps, cleared on a definite denial (D-MFX1-8). */
+/**
+ * Survives app restarts: set once the store returned steps, cleared on a
+ * definite denial or when the store returns nothing at all (D-MFX1-8).
+ */
 export type ConnectedMemory = {
   isConnected(): Promise<boolean>;
   setConnected(connected: boolean): Promise<void>;
@@ -121,9 +124,13 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
           now: deps.now,
           memory: deps.memory,
           trigger: request.trigger,
+          onStepsRead: () => connected.setConnected(true),
         });
+        // HealthKit hides a denial: a week without one step is what it looks like.
         if (result.kind === "synced") await connected.setConnected(true);
-        else if (result.kind === "denied") await connected.setConnected(false);
+        else if (result.kind === "denied" || result.kind === "no_data") {
+          await connected.setConnected(false);
+        }
         set({
           status: result,
           syncedAt: result.kind === "synced" ? result.syncedAt : snapshot.syncedAt,
@@ -145,7 +152,7 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
       return sync({ ...request, trigger: "auto" });
     },
     getSnapshot: (): StepsSyncSnapshot => snapshot,
-    /** True when a sync saved steps on an earlier launch (or this one) and nothing denied since. */
+    /** True when the store returned steps on an earlier launch (or this one) and nothing denied since. */
     isConnected: (): Promise<boolean> => connected.isConnected(),
     subscribe(listener: () => void): () => void {
       listeners.add(listener);

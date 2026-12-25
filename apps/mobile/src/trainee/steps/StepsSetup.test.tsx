@@ -85,12 +85,15 @@ describe("steps setup", () => {
     expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
   });
 
-  it("iOS: no steps after the prompt stays Not connected with a settings hint, never claims Connected", async () => {
+  it("iOS: no steps after the prompt says so with the way to turn them on, never claims Connected or asks to connect again", async () => {
     setup({ source: "apple_health", permission: () => "not_requested", afterPrompt: "requested", totals: {} });
     renderScreen();
     fireEvent.click(await screen.findByRole("button", { name: "Connect" }));
-    await screen.findByText(/turn on Steps for FitBud in Settings/);
+    await screen.findByText(/In the Health app, tap your picture/);
     expect(screen.queryByText("Connected")).toBeNull();
+    // iOS shows its prompt once, so another "Connect" would do nothing.
+    expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
+    screen.getByRole("button", { name: "Check again" });
   });
 
   it("Android: a missing Health Connect shows the install screen and opens the Play Store listing", async () => {
@@ -128,7 +131,7 @@ describe("steps setup", () => {
   it("iOS: turns Connected when a sync finishes after the check, without a refresh", async () => {
     setup({ source: "apple_health", permission: () => "requested", totals: { "2026-11-11": 3100 } });
     renderScreen();
-    await screen.findByRole("button", { name: "Connect" });
+    await screen.findByRole("button", { name: "Check again" });
     expect(screen.queryByText("Connected")).toBeNull();
     await act(async () => {
       const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
@@ -148,7 +151,7 @@ describe("steps setup", () => {
     const script = { source: "apple_health" as const, permission: (): "requested" => "requested", totals: { "2026-11-11": 3100 } };
     setup(script, connected);
     renderScreen();
-    await screen.findByRole("button", { name: "Connect" });
+    await screen.findByRole("button", { name: "Check again" });
     await act(async () => {
       const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
       await c.sync({ api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "auto" });
@@ -160,6 +163,32 @@ describe("steps setup", () => {
     renderScreen();
     await waitFor(() => expect(screen.getAllByText("Connected").length).toBeGreaterThan(0));
     expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
+  });
+
+  it("iOS: opened while the launch sync is still reading, it checks instead of asking to connect", async () => {
+    const { fake } = setup({ source: "apple_health", permission: () => "requested", totals: { "2026-11-11": 3100 } });
+    const read = fake.provider.readDailyTotals;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fake.provider.readDailyTotals = async (windows) => {
+      await gate;
+      return read(windows);
+    };
+    const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
+    const launch = c.syncOnLaunch({ api: hoisted.api as never, timeZone: "Asia/Kolkata" });
+    renderScreen();
+    await act(async () => {
+      for (let n = 0; n < 20; n += 1) await Promise.resolve();
+    });
+    expect(screen.getByLabelText("Checking steps setup")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
+    await act(async () => {
+      release();
+      await launch;
+    });
+    await waitFor(() => expect(screen.getAllByText("Connected").length).toBeGreaterThan(0));
   });
 
   it("iOS: a stale flag with not_requested (reinstall) shows Connect, not Connected", async () => {

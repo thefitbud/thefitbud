@@ -73,8 +73,18 @@ const api = { listMealAssignments: vi.fn(), request: vi.fn() };
 const auth = mockAuth({ api, me: { timezone: "Asia/Kolkata" } });
 vi.mock("../../../auth/AuthProvider", () => ({ useAuth: () => auth }));
 vi.mock("../../../components/Screen", () => ({
-  Screen: ({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) => (
+  PAGE_PADDING: 15,
+  Screen: ({
+    mast,
+    children,
+    footer,
+  }: {
+    mast?: React.ReactNode;
+    children: React.ReactNode;
+    footer?: React.ReactNode;
+  }) => (
     <div>
+      {mast}
       {children}
       {footer}
     </div>

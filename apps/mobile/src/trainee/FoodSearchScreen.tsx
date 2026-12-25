@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, SafeAreaView, ScrollView, TextInput, View } from "react-native";
-import { Check, Plus, Search, WifiOff, X } from "lucide-react-native";
+import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { SafeArea } from "../components/SafeArea";
+import { defaultTextStyle } from "@fitbud/ui-mobile";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { MealAssignment, MealComplianceLoggedItem } from "@fitbud/contracts";
 import { NUTRIENT_SCALE } from "@fitbud/contracts";
 import { formatNumber } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
+import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { Screen } from "../components/Screen";
+import { Glyph } from "../components/Glyph";
 import { Snackbar } from "../components/Snackbar";
 import { Text } from "../components/Text";
 import { fetchMeFoodRecent } from "../lib/meFoodsApi";
@@ -423,13 +425,11 @@ function FoodSearchBody({
     }
   }
 
-  // Picker / custom / ate-out use Screen so FoodSearchScreen.tsx keeps a
-  // `<Screen` for the Maestro harness (scripts/qa/mobile-build.test.mjs).
-  // The search list keeps its own sticky FoodNavHeader + tray outside Screen's
-  // ScrollView; Results stays a plain Text for the meal-log keyboard dismiss.
+  // Each view draws its own header block and scroll area; Results stays a
+  // plain Text for the meal-log keyboard dismiss (scripts/qa/mobile-build.test.mjs).
   if (mode.kind === "picker") {
     return (
-      <Screen v3 chrome="app" showHeader={false} title={mealName}>
+      <SafeArea style={styles.safe}>
         <FoodAmountPicker
           api={api}
           item={mode.item}
@@ -438,13 +438,13 @@ function FoodSearchBody({
           onBack={() => setMode({ kind: "search" })}
           onAdd={addFromPicker}
         />
-      </Screen>
+      </SafeArea>
     );
   }
 
   if (mode.kind === "custom") {
     return (
-      <Screen v3 chrome="app" showHeader={false} title={mealName}>
+      <SafeArea style={styles.safe}>
         <CustomFoodScreen
           mealName={mealName}
           coachName={coachName ?? "Your coach"}
@@ -459,13 +459,13 @@ function FoodSearchBody({
             <ErrorBanner message={error} />
           </View>
         ) : null}
-      </Screen>
+      </SafeArea>
     );
   }
 
   if (mode.kind === "ate_out") {
     return (
-      <Screen v3 chrome="app" showHeader={false} title={mealName}>
+      <SafeArea style={styles.safe}>
         <AteOutForm
           assignment={assignment}
           relationshipId={relationshipId}
@@ -478,7 +478,7 @@ function FoodSearchBody({
           clientName={clientName}
           onCoachSave={onCoachSave}
         />
-      </Screen>
+      </SafeArea>
     );
   }
 
@@ -502,8 +502,8 @@ function FoodSearchBody({
           style={({ pressed }) => [styles.foodMain, pressed ? styles.pressed : null]}
         >
           <View style={styles.flex}>
-            <Text variant="body">{opts.name}</Text>
-            <Text variant="subhead" style={styles.rowSub}>
+            <Text variant="bodyStrong">{opts.name}</Text>
+            <Text variant="caption">
               {opts.subtitle}
             </Text>
           </View>
@@ -525,9 +525,9 @@ function FoodSearchBody({
         >
           <View style={[styles.addCircle, inLog ? styles.addCircleDone : null]}>
             {inLog ? (
-              <Check size={18} strokeWidth={2.6} color={theme.colors.onBrand} />
+              <Glyph name="check" size={18} color={theme.colors.done} />
             ) : (
-              <Plus size={18} strokeWidth={2.6} color={theme.colors.brand} />
+              <Glyph name="plus" size={18} color={theme.colors.brandInk} />
             )}
           </View>
         </Pressable>
@@ -568,7 +568,7 @@ function FoodSearchBody({
   const offline = search.kind === "offline" || (deviceOffline && typing);
 
   return (
-    <SafeAreaView style={styles.safe} testID="food-search-screen">
+    <SafeArea style={styles.safe} testID="food-search-screen">
       <FoodNavHeader
         title={mealName}
         subtitle={planKcal > 0 ? `Plan ${formatNumber(planKcal)} kcal` : undefined}
@@ -577,13 +577,9 @@ function FoodSearchBody({
         onRight={() => void save(lines)}
         rightDisabled={lines.length === 0}
         busy={saving}
-      />
-      <ScrollView
-        contentContainerStyle={styles.body}
-        keyboardShouldPersistTaps="handled"
       >
         <View style={styles.searchBox}>
-          <Search size={18} strokeWidth={2} color={theme.colors.ink3} />
+          <Glyph name="search" size={18} color={theme.colors.ink3} />
           <TextInput
             value={query}
             onChangeText={setQuery}
@@ -602,14 +598,19 @@ function FoodSearchBody({
               onPress={() => setQuery("")}
               style={styles.clearHit}
             >
-              <X size={16} strokeWidth={2.4} color={theme.colors.ink4} />
+              <Glyph name="close" size={16} color={theme.colors.ink3} />
             </Pressable>
           ) : null}
         </View>
-
+      </FoodNavHeader>
+      <ScrollView
+        style={styles.page}
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled"
+      >
         {offline ? (
           <View style={styles.offlineBanner} accessibilityRole="alert">
-            <WifiOff size={20} color={theme.colors.ink2} strokeWidth={1.9} />
+            <Glyph name="cloudAlert" color={theme.colors.ink2} size={20} />
             <Text variant="body" tone="ink2" style={styles.flex}>
               Offline. Showing foods saved on your phone.
             </Text>
@@ -621,7 +622,7 @@ function FoodSearchBody({
           <>
             {planRows.length > 0 ? (
               <>
-                <Text variant="label" style={styles.groupLabel}>
+                <Text variant="headline" style={styles.groupLabel} accessibilityRole="header">
                   From your plan
                 </Text>
                 <View style={styles.group}>{planRows.map(renderPlanRow)}</View>
@@ -629,7 +630,7 @@ function FoodSearchBody({
             ) : null}
             {recent.length > 0 ? (
               <>
-                <Text variant="label" style={styles.groupLabel}>
+                <Text variant="headline" style={styles.groupLabel} accessibilityRole="header">
                   Recently logged
                 </Text>
                 <View style={styles.group}>{recent.map(renderItemRow)}</View>
@@ -644,33 +645,24 @@ function FoodSearchBody({
         ) : noMatch ? (
           <View style={styles.empty} testID="food-search-no-match">
             <View style={styles.emptyIcon}>
-              <Search size={26} strokeWidth={2} color={theme.colors.ink3} />
+              <Glyph name="search" size={24} color={theme.colors.brandInk} />
             </View>
             <Text variant="title" style={styles.center}>
               No foods match “{trimmed}”
             </Text>
-            <Text variant="subhead" style={styles.center}>
+            <Text variant="body" tone="ink2" style={styles.center}>
               {noMatchBody(trimmed)}
             </Text>
-            <Pressable
-              accessibilityRole="button"
+            <Button
+              label={`Create “${capitalise(trimmed)}”`}
               onPress={() => setMode({ kind: "custom", name: capitalise(trimmed) })}
-              style={styles.tintBtn}
-            >
-              <Plus size={18} strokeWidth={2.4} color={theme.colors.brandInk} />
-              <Text variant="bodyStrong" tone="brandInk">
-                Create “{capitalise(trimmed)}”
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
+              style={styles.create}
+            />
+            <Button
+              label="Log as Ate out"
+              variant="text"
               onPress={() => setMode({ kind: "ate_out" })}
-              style={styles.textBtn}
-            >
-              <Text variant="bodyStrong" tone="brand">
-                Log as Ate out
-              </Text>
-            </Pressable>
+            />
           </View>
         ) : results.length > 0 ? (
           <>
@@ -706,7 +698,7 @@ function FoodSearchBody({
         <View style={styles.tray} testID="food-log-tray">
           <View style={styles.trayHead}>
             <Text variant="bodyStrong">In this log · {lines.length}</Text>
-            <Text variant="subhead">
+            <Text variant="bodyStrong">
               {totals.unknown ? "at least " : ""}
               {formatNumber(totals.kcal)} kcal
             </Text>
@@ -727,51 +719,49 @@ function FoodSearchBody({
                 hitSlop={4}
                 style={styles.chip}
               >
-                <Text variant="subhead" tone="brandInk" style={styles.strong}>
+                <Text variant="caption" tone="brandInk" style={styles.strong}>
                   {lineChipLabel(line)}
                 </Text>
-                <X size={14} strokeWidth={2.4} color={theme.colors.brandInk} />
+                <Glyph name="close" size={14} color={theme.colors.brandInk} />
               </Pressable>
             ))}
           </ScrollView>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: saving, busy: saving }}
-            disabled={saving}
+          <Button
+            label={edit ? "Save changes" : `Save ${mealLower}`}
+            loading={saving}
             onPress={() => void save(lines)}
-            style={[styles.primary, saving ? styles.busy : null]}
             testID="food-log-save"
-          >
-            <Text variant="bodyStrong" tone="onBrand">
-              {edit ? "Save changes" : `Save ${mealLower}`}
-            </Text>
-          </Pressable>
+          />
         </View>
       ) : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  safe: { backgroundColor: t.colors.bgPlain, flex: 1 },
-  body: { paddingBottom: 32, paddingHorizontal: 16, paddingTop: 4 },
+  safe: { backgroundColor: t.colors.mast, flex: 1 },
+  page: { backgroundColor: t.colors.bg },
+  body: { paddingBottom: 32, paddingHorizontal: 15, paddingTop: 0 },
   flex: { flex: 1, minWidth: 0 },
   strong: { fontWeight: "600" },
   center: { textAlign: "center" },
   searchBox: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 12,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
+    borderRadius: t.radii.input,
+    borderWidth: 1,
     flexDirection: "row",
     gap: 8,
-    marginBottom: 4,
+    marginTop: 11,
     minHeight: t.touchTarget,
     paddingLeft: 12,
   },
   searchInput: {
+    ...defaultTextStyle,
     color: t.colors.ink,
     flex: 1,
-    fontSize: 17,
+    fontSize: 16,
     minHeight: t.touchTarget,
     minWidth: 0,
     paddingVertical: 0,
@@ -791,29 +781,29 @@ const useStyles = createThemedStyles((t) => ({
     marginTop: 12,
     padding: 14,
   },
-  groupLabel: { marginBottom: 6, marginLeft: 2, marginTop: 18 },
+  groupLabel: { marginBottom: 9, marginLeft: 2, marginTop: 18 },
   // Inert label Maestro taps to dismiss the keyboard (must stay a plain RN Text).
   sml: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    fontWeight: "600",
-    letterSpacing: 0.4,
-    marginBottom: 6,
+    ...defaultTextStyle,
+    ...t.text.headline.style,
+    color: t.colors.ink,
+    marginBottom: 9,
     marginLeft: 2,
     marginTop: 18,
-    textTransform: "uppercase",
   },
   group: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: t.radii.group,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     overflow: "hidden",
   },
   foodRow: {
     alignItems: "center",
-    borderBottomColor: t.colors.line,
-    borderBottomWidth: 1,
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
+    // The first row's rule sits under the group's own edge.
+    marginTop: -1,
     flexDirection: "row",
     minHeight: 60,
   },
@@ -828,7 +818,6 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 10,
   },
   pressed: { backgroundColor: t.colors.fill },
-  rowSub: { fontSize: 13 },
   addedTag: {
     backgroundColor: t.colors.doneTint,
     borderRadius: 8,
@@ -846,49 +835,32 @@ const useStyles = createThemedStyles((t) => ({
   addCircle: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 17,
-    height: 34,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 34,
+    width: 38,
   },
-  addCircleDone: { backgroundColor: t.colors.done },
+  addCircleDone: { backgroundColor: t.colors.doneTint },
   hint: { marginHorizontal: 2, marginVertical: 12 },
   searching: { marginTop: 24, textAlign: "center" },
   empty: { alignItems: "center", gap: 8, marginTop: 48, paddingHorizontal: 12 },
   emptyIcon: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 28,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: 18,
     height: 56,
     justifyContent: "center",
     marginBottom: 4,
     width: 56,
   },
-  tintBtn: {
-    alignItems: "center",
-    alignSelf: "stretch",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: t.radii.button,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 12,
-    minHeight: 50,
-    paddingHorizontal: 16,
-  },
-  textBtn: {
-    alignItems: "center",
-    alignSelf: "stretch",
-    justifyContent: "center",
-    minHeight: t.touchTarget,
-  },
+  create: { alignSelf: "stretch", marginTop: 12 },
   toastSlot: { paddingHorizontal: 16, paddingBottom: 8 },
   tray: {
-    backgroundColor: t.colors.card,
-    borderTopColor: t.colors.line2,
+    backgroundColor: t.colors.mast,
+    borderTopColor: t.colors.line,
     borderTopWidth: 1,
     paddingBottom: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 15,
     paddingTop: 12,
   },
   trayHead: {
@@ -901,20 +873,11 @@ const useStyles = createThemedStyles((t) => ({
   chip: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 18,
+    borderRadius: 11,
     flexDirection: "row",
     gap: 6,
     minHeight: 36,
     paddingHorizontal: 12,
   },
-  primary: {
-    alignItems: "center",
-    backgroundColor: t.colors.brand,
-    borderRadius: t.radii.button,
-    justifyContent: "center",
-    minHeight: 52,
-    paddingHorizontal: 16,
-  },
-  busy: { opacity: 0.6 },
-  floatingError: { paddingHorizontal: 20 },
+  floatingError: { paddingHorizontal: 16 },
 }));

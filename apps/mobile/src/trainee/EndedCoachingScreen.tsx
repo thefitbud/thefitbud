@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  Modal,
-  Pressable,
-  RefreshControl,
-  SafeAreaView,
-  ScrollView,
-  View,
-} from "react-native";
-import { Clock, Info, Mail } from "lucide-react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
+import { Card } from "../components/Card";
+import { IconTile } from "../components/IconTile";
+import { LinkButton } from "../components/LinkButton";
+import { Mast } from "../components/Mast";
+import { PAGE_PADDING } from "../components/pagePadding";
+import { StateHero } from "../components/StateHero";
+import { SafeArea } from "../components/SafeArea";
 import type {
   CoachingRelationship,
   PendingReactivation,
@@ -29,10 +28,9 @@ import {
   createThemedStyles,
   useTheme,
 } from "../providers/ThemeProvider";
-import { androidTopInset } from "../screens/auth/authParts";
-import { initials } from "./MoreScreen";
 import { TodayHeader } from "./today/TodayHeader";
 import { dayEyebrow } from "./useDayState";
+import { Glyph } from "../components/Glyph";
 
 type Props = {
   relationship: CoachingRelationship;
@@ -193,18 +191,15 @@ function EndedBody({
       testID="ended-coaching"
     >
       {embedded ? null : (
-        <View style={styles.head}>
-          <Text tone="ink2" style={styles.date}>
-            {formatCivilDate(localDateInTimezone(zone))}
-          </Text>
-          <Text variant="largeTitle" accessibilityRole="header">
-            Today
-          </Text>
-        </View>
+        <Mast
+          title="Today"
+          subtitle={formatCivilDate(localDateInTimezone(zone))}
+          style={styles.mast}
+        />
       )}
 
       <View style={styles.banner} accessibilityRole="text">
-        <Info color={theme.colors.ink2} size={22} strokeWidth={1.9} />
+        <Glyph name="alert" color={theme.colors.ink2} size={19} />
         <Text tone="ink2" style={styles.bannerText}>
           {when
             ? `Coaching with ${coachFirst} ended on ${when}.`
@@ -225,52 +220,30 @@ function EndedBody({
         </Text>
       ) : null}
 
-      <View style={[styles.card, styles.center]}>
-        <View style={styles.tileLg}>
-          <Clock color={theme.colors.brandInk} size={30} strokeWidth={1.9} />
-        </View>
-        <Text
-          variant="title"
-          style={styles.cardTitle}
-          accessibilityRole="header"
-        >
-          Your history is safe
-        </Text>
-        <Text tone="ink2" style={styles.cardBody}>
-          Workouts, meals and check-ins from your time with {coachFirst} stay
-          here.
-        </Text>
-        <View style={styles.cardAction}>
-          <Button
-            label="View past coaching"
-            variant="secondary"
-            onPress={onOpenHistory}
-          />
-        </View>
-      </View>
+      <Card style={styles.history}>
+        <StateHero
+          icon="clock"
+          title="Your history is safe"
+          body={`Workouts, meals and check-ins from your time with ${coachFirst} stay here.`}
+        />
+        <Button label="View past coaching" variant="tint" onPress={onOpenHistory} />
+      </Card>
 
-      <View style={[styles.card, styles.row]}>
-        <View style={styles.tile}>
-          <Mail color={theme.colors.brandInk} size={24} strokeWidth={1.9} />
-        </View>
+      <Card style={styles.row}>
+        <IconTile icon="mail" />
         <View style={styles.flex}>
-          <Text style={styles.rowTitle}>New coach?</Text>
-          <Text tone="ink2" style={styles.rowBody}>
-            Open their invite link, or enter a code.
-          </Text>
+          <Text variant="bodyStrong">New coach?</Text>
+          <Text variant="caption">Open their invite link, or enter a code.</Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Enter code"
+        <LinkButton
+          label="Enter code"
           onPress={() => {
             setCodeError(null);
             setCodeOpen(true);
           }}
           style={styles.link}
-        >
-          <Text style={styles.linkText}>Enter code</Text>
-        </Pressable>
-      </View>
+        />
+      </Card>
 
       {embedded ? null : (
         <Button label="Sign out" variant="text" onPress={onSignOut} />
@@ -318,9 +291,10 @@ function EndedBody({
   if (embedded) {
     if (!showEmbeddedChrome) return body;
     return (
-      <SafeAreaView style={styles.safe} testID="ended-coaching-embedded">
+      <SafeArea style={styles.safe} testID="ended-coaching-embedded">
         <View style={styles.embeddedHead}>
           <TodayHeader
+            title="Today"
             eyebrow={dayEyebrow(localDateInTimezone(zone), "today")}
             unreadNotifications={unreadNotifications}
             onOpenSync={onOpenSync ?? (() => {})}
@@ -328,10 +302,10 @@ function EndedBody({
           />
         </View>
         {body}
-      </SafeAreaView>
+      </SafeArea>
     );
   }
-  return <SafeAreaView style={styles.safe}>{body}</SafeAreaView>;
+  return <SafeArea style={styles.safe}>{body}</SafeArea>;
 }
 
 /** TR-22b: the coach wants to restart. */
@@ -350,159 +324,53 @@ function RestartSheet({
   onRestart: () => void;
   onNotNow: () => void;
 }) {
-  const styles = useStyles();
   const first = coach.split(/\s+/)[0] || coach;
   return (
-    <Modal
-      transparent
-      animationType="slide"
+    <BottomSheet
       visible={visible}
-      onRequestClose={onNotNow}
+      title={`${first} wants to coach you again`}
+      subtitle={`Your history with ${first} stays. ${first} will send your plan when coaching picks up again.${
+        intakeUpdateRequested
+          ? " You may be asked to refresh your intake answers first."
+          : ""
+      }`}
+      onDismiss={onNotNow}
     >
-      <ThemeScope scheme="system" drivesSystemBars={false}>
-        <View style={styles.sheetWrap}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Dismiss sheet"
-            style={styles.scrim}
-            onPress={onNotNow}
-          />
-          <View
-            style={styles.sheet}
-            accessibilityViewIsModal
-            testID="restart-coaching-sheet"
-          >
-            <View style={styles.handle} accessibilityElementsHidden />
-            <View style={styles.coachAvatar}>
-              <Text style={styles.coachAvatarText}>{initials(coach)}</Text>
-            </View>
-            <Text
-              variant="title"
-              style={styles.sheetTitle}
-              accessibilityRole="header"
-            >
-              {first} wants to coach you again
-            </Text>
-            <Text tone="ink2" style={styles.sheetBody}>
-              Your history with {first} stays. {first} will send your plan when
-              coaching picks up again.
-              {intakeUpdateRequested
-                ? " You may be asked to refresh your intake answers first."
-                : ""}
-            </Text>
-            <View style={styles.sheetActions}>
-              <Button
-                label={`Restart with ${first}`}
-                loading={confirming}
-                onPress={onRestart}
-              />
-              <Button label="Not now" variant="secondary" onPress={onNotNow} />
-            </View>
-          </View>
-        </View>
-      </ThemeScope>
-    </Modal>
+      <View testID="restart-coaching-sheet">
+        <Button
+          label={`Restart with ${first}`}
+          loading={confirming}
+          onPress={onRestart}
+        />
+      </View>
+      <LinkButton
+        label="Not now"
+        onPress={onNotNow}
+        style={{ alignSelf: "center", minHeight: 44 }}
+      />
+    </BottomSheet>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  safe: { flex: 1, backgroundColor: t.colors.bg, paddingTop: androidTopInset },
-  embeddedHead: {
-    paddingBottom: 4,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-  },
+  safe: { flex: 1, backgroundColor: t.colors.mast },
+  embeddedHead: { backgroundColor: t.colors.mast },
   scroll: { flex: 1, backgroundColor: t.colors.bg },
-  content: { gap: 16, paddingBottom: 32, paddingHorizontal: 20, paddingTop: 8 },
-  head: { gap: 2, marginBottom: 4 },
-  date: { fontSize: 16 },
-  flex: { flex: 1 },
+  content: { gap: 12, paddingBottom: 32, paddingHorizontal: PAGE_PADDING, paddingTop: 12 },
+  mast: { marginHorizontal: -PAGE_PADDING, marginTop: -12 },
+  history: { gap: 18, paddingVertical: 20 },
+  flex: { flex: 1, gap: 2 },
   banner: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
-    borderRadius: 18,
+    borderRadius: t.radii.tile,
     flexDirection: "row",
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    gap: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
   },
-  bannerText: { flex: 1, fontSize: 16, lineHeight: 22 },
-  note: { fontSize: 15, lineHeight: 21, paddingHorizontal: 4 },
-  card: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderRadius: 24,
-    borderWidth: t.scheme === "dark" ? 1 : 0.5,
-    padding: 20,
-  },
-  center: { alignItems: "center" },
-  tileLg: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 24,
-    height: 76,
-    justifyContent: "center",
-    marginBottom: 16,
-    marginTop: 8,
-    width: 76,
-  },
-  cardTitle: { fontSize: 22, marginBottom: 6, textAlign: "center" },
-  cardBody: { fontSize: 16, lineHeight: 22, textAlign: "center" },
-  cardAction: { alignSelf: "stretch", marginTop: 20, paddingHorizontal: 16 },
-  row: { alignItems: "center", flexDirection: "row", gap: 14 },
-  tile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 16,
-    height: 56,
-    justifyContent: "center",
-    width: 56,
-  },
-  rowTitle: { color: t.colors.ink, fontSize: 18, fontWeight: "700" },
-  rowBody: { fontSize: 16, lineHeight: 21 },
+  bannerText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  note: { fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
+  row: { alignItems: "center", flexDirection: "row", gap: 11 },
   link: { justifyContent: "center", minHeight: 44 },
-  linkText: { color: t.colors.ink, fontSize: 16, fontWeight: "600" },
-  sheetWrap: { flex: 1, justifyContent: "flex-end" },
-  scrim: {
-    backgroundColor: t.colors.scrim,
-    bottom: 0,
-    left: 0,
-    position: "absolute",
-    right: 0,
-    top: 0,
-  },
-  sheet: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingBottom: 34,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-  },
-  handle: {
-    backgroundColor: t.colors.line2,
-    borderRadius: 3,
-    height: 5,
-    marginBottom: 20,
-    width: 36,
-  },
-  coachAvatar: {
-    alignItems: "center",
-    backgroundColor: t.colors.coach,
-    borderRadius: 26,
-    height: 52,
-    justifyContent: "center",
-    marginBottom: 12,
-    width: 52,
-  },
-  coachAvatarText: { color: t.colors.onCoach, fontSize: 18, fontWeight: "700" },
-  sheetTitle: { fontSize: 24, marginBottom: 8, textAlign: "center" },
-  sheetBody: {
-    fontSize: 16,
-    lineHeight: 23,
-    marginBottom: 20,
-    textAlign: "center",
-  },
-  sheetActions: { alignSelf: "stretch", gap: 10 },
 }));

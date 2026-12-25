@@ -70,14 +70,14 @@ env:
 - extendedWaitUntil:
     visible: ".* is building your plan"
     timeout: 60000
-- assertVisible: "WHILE YOU WAIT"
+- assertVisible: "While you wait"
 - assertVisible: "Intake form"
 - assertNotVisible: "Pull to refresh for updates"
 - takeScreenshot: TR-04
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Reminders"
 - extendedWaitUntil:
-    visible: "REMIND ME ABOUT"
+    visible: "(?i)remind me about"
     timeout: 20000
 - tapOn: "Back"
 - extendedWaitUntil:

@@ -27,7 +27,7 @@ const useStyles = createThemedStyles((t) => ({
   soon: {
     color: t.colors.ink3,
     fontFamily: fontFamilySemiBold,
-    fontSize: 14,
+    fontSize: 13,
   },
 }));
 

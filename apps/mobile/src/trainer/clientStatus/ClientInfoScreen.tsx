@@ -2,22 +2,22 @@
  * TM-03f: Goal, intake and limitations (read-only summary; full answers on web).
  */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
-import {
-  ChevronRight,
-  FileText,
-  TriangleAlert,
-} from "lucide-react-native";
-import { ApiClientError } from "@fitbud/api-client";
+import { Linking, View } from "react-native";
+import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
   ClientWorkspace,
   OnboardingFormResponse,
 } from "@fitbud/contracts";
 import { formatPersonName } from "@fitbud/core";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
+import { Card } from "../../components/Card";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Glyph } from "../../components/Glyph";
+import { HeaderBack } from "../../components/HeaderBack";
+import { ListRow } from "../../components/ListRow";
+import { Mast, SectionTitle } from "../../components/Mast";
 import { Screen } from "../../components/Screen";
+import { StatusChip } from "../../components/StatusChip";
 import { Text } from "../../components/Text";
 import { trainerWebUrl } from "../../lib/legalLinks";
 import { reportError } from "../../lib/reportError";
@@ -30,7 +30,7 @@ import {
   limitationBlock,
   type InfoRow,
 } from "./infoModel";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 
 type Props = {
   relationshipId: string;
@@ -45,8 +45,6 @@ export function ClientInfoScreen({
   workspace: workspaceProp = null,
   onBack,
 }: Props) {
-
-  const theme = useTheme();
   const styles = useStyles();
   const { api } = useAuth();
   const [workspace, setWorkspace] = useState<ClientWorkspace | null>(
@@ -91,9 +89,7 @@ export function ClientInfoScreen({
       setStartWeightKg(start);
     } catch (err) {
       setError(
-        err instanceof ApiClientError
-          ? err.message
-          : "Couldn't load client info.",
+        userFacingMessage(err, { fallback: "Couldn't load client info." }),
       );
     } finally {
       setLoading(false);
@@ -134,20 +130,12 @@ export function ClientInfoScreen({
         void load();
       }}
     >
-      <View style={styles.nav}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          onPress={onBack}
-          style={styles.navBtn}
-        >
-          <Text style={styles.navChevron}>‹</Text>
-        </Pressable>
-        <Text style={styles.navTitle} accessibilityRole="header">
-          {`${first} · info`}
-        </Text>
-        <View style={styles.navBtn} />
-      </View>
+      <Mast
+        plain
+        title="Goal and intake"
+        subtitle={name}
+        leading={<HeaderBack onPage onPress={onBack} label={first} />}
+      />
 
       {error ? <ErrorBanner message={error} /> : null}
       {loading && !workspace ? (
@@ -160,64 +148,42 @@ export function ClientInfoScreen({
       {workspace ? (
         <>
           <Section title="Coaching">
-            {coaching.map((row) => (
-              <InfoLine key={row.label} row={row} />
+            {coaching.map((row, index) => (
+              <InfoLine key={row.label} row={row} divider={index > 0} />
             ))}
           </Section>
 
           {limitation ? (
             <Section title="Limitations and injuries">
-              <View style={styles.limitChip}>
-                <TriangleAlert
-                  color={theme.colors.warn}
-                  size={12}
-                  strokeWidth={2.2}
-                />
-                <Text style={styles.limitChipText}>Limitation</Text>
+              <View style={styles.limit}>
+                <StatusChip label="Limitation" tone="attention" />
+                <Text variant="body">{limitation.body}</Text>
+                <Text variant="caption">{limitation.footer}</Text>
               </View>
-              <Text style={styles.limitBody}>{limitation.body}</Text>
-              <Text style={styles.limitFooter}>{limitation.footer}</Text>
             </Section>
           ) : null}
 
           <Section title="Intake">
-            {intakeSummary.map((row) => (
-              <InfoLine key={row.label} row={row} />
+            {intakeSummary.map((row, index) => (
+              <InfoLine key={row.label} row={row} divider={index > 0} />
             ))}
-            <Pressable
-              accessibilityRole="button"
+            <ListRow
+              divider={intakeSummary.length > 0}
+              icon={(color) => <Glyph name="book" size={18} color={color} />}
+              title="Intake answers"
+              subtitle={submitted ?? "Open on FitBud web"}
               accessibilityLabel="Intake answers on FitBud web"
               onPress={() =>
                 void Linking.openURL(
                   `${trainerWebUrl()}/clients/${relationshipId}`,
                 )
               }
-              style={styles.intakeRow}
-            >
-              <View style={styles.intakeIcon}>
-                <FileText
-                  color={theme.colors.ink2}
-                  size={18}
-                  strokeWidth={2}
-                />
-              </View>
-              <View style={styles.intakeBody}>
-                <Text style={styles.intakeTitle}>Intake answers</Text>
-                <Text style={styles.intakeSub}>
-                  {submitted ?? "Open on FitBud web"}
-                </Text>
-              </View>
-              <ChevronRight
-                color={theme.colors.ink3}
-                size={18}
-                strokeWidth={2}
-              />
-            </Pressable>
+            />
           </Section>
 
           <Section title="Contact">
-            {contact.map((row) => (
-              <InfoLine key={row.label} row={row} />
+            {contact.map((row, index) => (
+              <InfoLine key={row.label} row={row} divider={index > 0} />
             ))}
           </Section>
         </>
@@ -233,144 +199,48 @@ function Section({
   title: string;
   children: ReactNode;
 }) {
-
-  const styles = useStyles();
   return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title.toUpperCase()}</Text>
-      <View style={styles.card}>{children}</View>
+    <View>
+      <SectionTitle title={title} />
+      <Card flush>{children}</Card>
     </View>
   );
 }
 
-function InfoLine({ row }: { row: InfoRow }) {
-
+function InfoLine({ row, divider }: { row: InfoRow; divider: boolean }) {
   const styles = useStyles();
   return (
-    <View style={styles.line}>
-      <Text style={styles.lineLabel}>{row.label}</Text>
-      <Text style={styles.lineValue}>{row.value}</Text>
+    <View>
+      {divider ? <View style={styles.divider} /> : null}
+      <View style={styles.line}>
+        <Text variant="body" tone="ink3" style={styles.lineLabel}>
+          {row.label}
+        </Text>
+        <Text variant="bodyStrong" style={styles.lineValue}>
+          {row.value}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  nav: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  navBtn: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    width: 44,
-  },
-  navChevron: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 28,
-    lineHeight: 32,
-    marginTop: -2,
-  },
-  navTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  section: { marginBottom: 16 },
-  sectionTitle: {
-    color: t.colors.ink3,
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.6,
-    marginBottom: 8,
-    marginLeft: 4,
-  },
-  card: {
-    backgroundColor: t.colors.card,
-    borderRadius: 16,
-    overflow: "hidden",
-    paddingHorizontal: 14,
-    paddingVertical: 4,
-  },
+  divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 13 },
   line: {
-    borderBottomColor: t.colors.line,
-    borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: 12,
     justifyContent: "space-between",
-    paddingVertical: 14,
+    minHeight: 48,
+    paddingHorizontal: 13,
+    paddingVertical: 13,
   },
-  lineLabel: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 15,
-    fontWeight: "600",
-    maxWidth: "42%",
-  },
-  lineValue: {
-    color: t.colors.ink2,
-    flex: 1,
-    fontSize: 15,
-    textAlign: "right",
-  },
-  limitChip: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: t.colors.warnTint,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 5,
-    marginTop: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  limitChipText: {
-    color: t.colors.warnInk,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  limitBody: {
-    color: t.colors.ink,
-    fontSize: 16,
-    lineHeight: 22,
-    marginTop: 10,
-    paddingBottom: 6,
-  },
-  limitFooter: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    marginBottom: 12,
-  },
-  intakeRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    paddingVertical: 12,
-  },
-  intakeIcon: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 10,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  intakeBody: { flex: 1, minWidth: 0 },
-  intakeTitle: {
-    color: t.colors.ink,
-    fontFamily: fontFamilySemiBold,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  intakeSub: { color: t.colors.ink3, fontSize: 13, marginTop: 2 },
+  lineLabel: { maxWidth: "42%" },
+  lineValue: { flex: 1, textAlign: "right" },
+  limit: { gap: 9, padding: 13 },
   skel: { gap: 10, marginTop: 12 },
   skelBar: {
     backgroundColor: t.colors.skel1,
-    borderRadius: 8,
-    height: 48,
+    borderRadius: t.radii.card,
+    height: 120,
   },
 }));

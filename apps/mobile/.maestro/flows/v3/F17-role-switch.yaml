@@ -75,7 +75,7 @@ tags:
     timeout: 10000
 - tapOn: "Switch to coach"
 - extendedWaitUntil:
-    visible: "Needs you.*"
+    visible: "Needs you.*|All caught up"
     timeout: 60000
 - runFlow: ../../common/assert-no-crash.yaml
 
@@ -97,6 +97,6 @@ tags:
     timeout: 20000
 # The coach shell opens again on its first tab, still in the coach role.
 - extendedWaitUntil:
-    visible: "Needs you.*"
+    visible: "Needs you.*|All caught up"
     timeout: 30000
 - runFlow: ../../common/assert-no-crash.yaml

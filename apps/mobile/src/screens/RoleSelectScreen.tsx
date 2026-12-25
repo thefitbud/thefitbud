@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { Modal, Pressable, View } from "react-native";
-import { Check, Dumbbell, Users } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+import { BottomSheet } from "../components/BottomSheet";
+import { Glyph } from "../components/Glyph";
+import { LinkButton } from "../components/LinkButton";
 import type { Role } from "@fitbud/contracts";
 import { formatPersonName } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
@@ -108,7 +110,7 @@ function RoleSelectScreenBody() {
       >
         {/* Off: this session keeps the role; the next launch asks again. */}
         <View style={[styles.box, remember ? styles.boxOn : null]}>
-          {remember ? <Check size={16} color={theme.colors.onBrand} strokeWidth={3} /> : null}
+          {remember ? <Glyph name="check" color={theme.colors.onSolid} size={16} strokeWidth={3} /> : null}
         </View>
         <Text variant="body">Remember my choice</Text>
       </Pressable>
@@ -132,14 +134,16 @@ function RoleCard({
 }) {
   const theme = useTheme();
   const styles = useStyles();
-  const Icon = role === "trainer" ? Users : Dumbbell;
   const body = (
     <>
-      <View style={[styles.tile, role === "trainee" ? styles.tileClient : styles.tileCoach]}>
-        <Icon
-          size={26}
-          color={role === "trainee" ? theme.colors.done : theme.colors.ink}
-          strokeWidth={1.9}
+      <View style={[
+          styles.tile,
+          role === "trainee" ? styles.tileClient : styles.tileCoach,
+          selected ? styles.tileSelected : null,
+        ]}>
+        <Glyph
+          name={role === "trainer" ? "people" : "lift"}
+          color={role === "trainee" ? theme.colors.done : theme.colors.brandInk}
         />
       </View>
       <View style={styles.optionText}>
@@ -151,7 +155,7 @@ function RoleCard({
         </Text>
       </View>
       <View style={[styles.radio, selected ? styles.radioOn : null]}>
-        {selected ? <Check size={16} color={theme.colors.onBrand} strokeWidth={3} /> : null}
+        {selected ? <Glyph name="check" color={theme.colors.onSolid} size={16} strokeWidth={3} /> : null}
       </View>
     </>
   );
@@ -203,30 +207,27 @@ export function SwitchRoleSheet({
   busy = false,
 }: SwitchRoleSheetProps) {
   return (
-    <Modal transparent animationType="slide" visible={visible} onRequestClose={onCancel}>
-      <ThemeScope scheme="system" drivesSystemBars={false}>
-        <SwitchRoleSheetBody
-          targetRole={targetRole}
-          subject={subject}
-          cardHint={cardHint}
-          onCancel={onCancel}
-          onSwitch={onSwitch}
-          busy={busy}
-        />
-      </ThemeScope>
-    </Modal>
+    <SwitchRoleSheetBody
+      visible={visible}
+      targetRole={targetRole}
+      subject={subject}
+      cardHint={cardHint}
+      onCancel={onCancel}
+      onSwitch={onSwitch}
+      busy={busy}
+    />
   );
 }
 
 function SwitchRoleSheetBody({
+  visible,
   targetRole,
   subject,
   cardHint,
   onCancel,
   onSwitch,
   busy,
-}: Omit<SwitchRoleSheetProps, "visible">) {
-  const styles = useStyles();
+}: SwitchRoleSheetProps) {
   const coach = targetRole === "trainer";
   const title = subject
     ? "Switch to coach view to open this?"
@@ -239,37 +240,22 @@ function SwitchRoleSheetBody({
       ? "You'll see your clients. Your own plan stays as it is."
       : "You'll see your own plan. Coach notifications keep coming.";
   return (
-    <View style={styles.scrimWrap}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Dismiss sheet"
-        style={styles.scrim}
-        onPress={onCancel}
-      />
-      <View style={styles.sheet} accessibilityViewIsModal testID="switch-role-sheet">
-        <View style={styles.handle} accessibilityElementsHidden />
-        <Text variant="title" style={styles.sheetTitle} accessibilityRole="header">
-          {title}
-        </Text>
-        <Text variant="body" tone="ink2" style={styles.sheetBody}>
-          {body}
-        </Text>
+    <BottomSheet visible={visible} title={title} subtitle={body} onDismiss={onCancel}>
+      <View testID="switch-role-sheet">
         <RoleCard
           role={targetRole}
           title={coach ? "Coach" : "Client"}
           hint={cardHint ?? (coach ? "Manage your clients" : "Follow your plan")}
           selected
         />
-        <View style={styles.sheetActions}>
-          <Button
-            label={coach ? "Switch to coach" : "Switch to client"}
-            loading={busy}
-            onPress={onSwitch}
-          />
-          <Button label="Cancel" variant="secondary" onPress={onCancel} />
-        </View>
       </View>
-    </View>
+      <Button
+        label={coach ? "Switch to coach" : "Switch to client"}
+        loading={busy}
+        onPress={onSwitch}
+      />
+      <LinkButton label="Cancel" onPress={onCancel} style={{ alignSelf: "center", minHeight: 44 }} />
+    </BottomSheet>
   );
 }
 
@@ -278,38 +264,42 @@ const useStyles = createThemedStyles((t) => ({
   option: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: 22,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
-    gap: 18,
-    minHeight: 104,
-    paddingHorizontal: 20,
-    paddingVertical: 18,
+    gap: 13,
+    minHeight: 84,
+    padding: 15,
   },
-  optionSelected: { borderColor: t.colors.brand, borderWidth: 2, paddingHorizontal: 19 },
+  optionSelected: {
+    backgroundColor: t.colors.current,
+    borderColor: t.colors.currentEdge,
+  },
   tile: {
     alignItems: "center",
-    borderRadius: 16,
-    height: 56,
+    borderRadius: 14,
+    height: 48,
     justifyContent: "center",
-    width: 56,
+    width: 48,
   },
   tileCoach: { backgroundColor: t.colors.brandTint },
   tileClient: { backgroundColor: t.colors.doneTint },
+  /** The selected card is violet too, so its tile turns to the card colour. */
+  tileSelected: { backgroundColor: t.colors.card },
   optionText: { flex: 1, gap: 2 },
-  optionTitle: { fontSize: 20 },
-  optionHint: { fontSize: 16, lineHeight: 21 },
+  optionTitle: { fontSize: 16 },
+  optionHint: { fontSize: 13, lineHeight: 18 },
   radio: {
     alignItems: "center",
     borderColor: t.colors.ink4,
-    borderRadius: 14,
+    borderRadius: 13,
     borderWidth: 1.5,
-    height: 28,
+    height: 26,
     justifyContent: "center",
-    width: 28,
+    width: 26,
   },
-  radioOn: { backgroundColor: t.colors.brand, borderColor: t.colors.brand },
+  radioOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
   remember: {
     alignItems: "center",
     flexDirection: "row",
@@ -327,37 +317,8 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 26,
   },
-  boxOn: { backgroundColor: t.colors.brand, borderColor: t.colors.brand },
-  scrimWrap: { flex: 1, justifyContent: "flex-end" },
-  scrim: { ...absoluteFill, backgroundColor: t.colors.scrim },
-  sheet: {
-    backgroundColor: t.colors.card,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingBottom: 34,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-  },
-  handle: {
-    alignSelf: "center",
-    backgroundColor: t.colors.line2,
-    borderRadius: 3,
-    height: 5,
-    marginBottom: t.spacing.lg,
-    width: 36,
-  },
-  sheetTitle: { fontSize: 24, marginBottom: 6 },
-  sheetBody: { lineHeight: 22, marginBottom: t.spacing.lg },
-  sheetActions: { gap: 10, marginTop: t.spacing.lg },
+  boxOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
 }));
-
-const absoluteFill = {
-  position: "absolute" as const,
-  top: 0,
-  right: 0,
-  bottom: 0,
-  left: 0,
-};
 
 /** RoleSelectScreen in the system theme (Z12-49): its own styles read the scope. */
 export function RoleSelectScreen() {

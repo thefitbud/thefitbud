@@ -40,7 +40,7 @@ const baseProps = {
   name: "Romanian deadlift",
   onTabChange: () => undefined,
   onBack: () => undefined,
-  coachInitials: "RV",
+  coachName: "Rahul",
   best: null,
   sessions: [] as const,
   historyLoading: false,

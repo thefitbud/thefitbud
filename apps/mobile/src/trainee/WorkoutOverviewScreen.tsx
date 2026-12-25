@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { ChevronLeft, MessageSquare, Play, Timer } from "lucide-react-native";
+import { View } from "react-native";
+import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { CoachNoteCard } from "../components/CoachNoteCard";
+import { Glyph } from "../components/Glyph";
+import { HeaderBack } from "../components/HeaderBack";
+import { Mast, SectionTitle } from "../components/Mast";
+import { StatRow } from "../components/StatRow";
 import { Text } from "../components/Text";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { WorkoutAssignment } from "@fitbud/contracts";
@@ -12,8 +18,6 @@ import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProv
 import { localDateInTimezone } from "../lib/dates";
 import { estimateDurationMinutesFromDay } from "./workoutDuration";
 import { assignmentDayEyebrow } from "./workoutDisplay";
-
-const TARGET = 44;
 
 type Props = {
   assignmentId: string;
@@ -33,7 +37,7 @@ function formatRepsLabel(
 ): string {
   const sets = exercise.setTargets.length;
   const first = exercise.setTargets[0];
-  if (first?.reps == null) return `${sets} sets`;
+  if (first?.reps == null) return `${sets} ${sets === 1 ? "set" : "sets"}`;
   const reps = first.reps;
   const name = exercise.name.toLowerCase();
   if (name.includes("each leg") || name.includes("per leg")) {
@@ -156,8 +160,8 @@ function WorkoutOverviewBody({
       ? assignmentDayEyebrow(assignment, timeZone, today)
       : null;
 
-  // Always pin a bottom bar on the day detail: Start/Continue when actionable,
-  // otherwise a muted Done so the layout matches mockup 10b (not a blank footer).
+  // The bottom bar always stands: Start or Continue when the day can be
+  // logged, otherwise the way back to the week.
   const showStart =
     assignment != null && onStart != null && canStartWorkout(assignment);
   const showFooterBar = assignment != null && onStart != null;
@@ -174,34 +178,21 @@ function WorkoutOverviewBody({
       : [];
 
   const footer = showFooterBar ? (
-    <View style={styles.abar}>
-      {showStart ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={startButtonLabel(assignment!)}
-          disabled={startLoading}
-          onPress={() => onStart!(assignment!)}
-          style={[
-            styles.startBtn,
-            startLoading ? styles.startBtnDisabled : null,
-          ]}
-        >
-          <Play color={theme.colors.onCoach} size={20} fill={theme.colors.onCoach} />
-          <Text style={styles.startBtnText}>
-            {startButtonLabel(assignment!)}
-          </Text>
-        </Pressable>
-      ) : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back to workout week"
-          onPress={onBack}
-          style={styles.startBtn}
-        >
-          <Text style={styles.startBtnText}>Back to week</Text>
-        </Pressable>
-      )}
-    </View>
+    showStart ? (
+      <Button
+        arrow
+        label={startButtonLabel(assignment!)}
+        loading={startLoading}
+        onPress={() => onStart!(assignment!)}
+      />
+    ) : (
+      <Button
+        label="Back to week"
+        accessibilityLabel="Back to workout week"
+        variant="tint"
+        onPress={onBack}
+      />
+    )
   ) : null;
 
   return (
@@ -210,135 +201,99 @@ function WorkoutOverviewBody({
         v3
         chrome="app"
         title="Workout"
-        showHeader={false}
+        mast={
+          <Mast
+            title={assignment?.workoutDayName ?? "Workout"}
+            subtitle={dateEyebrow}
+            leading={
+              <HeaderBack
+                label="Workout"
+                accessibilityLabel="Back to workout"
+                onPress={onBack}
+              />
+            }
+            actions={
+              menuItems.length > 0 ? (
+                <OverflowMenu label="Workout day options" items={menuItems} />
+              ) : null
+            }
+          />
+        }
         refreshing={refreshing}
         onRefresh={() => {
           void onRefresh();
         }}
         footer={footer}
       >
-        <View style={styles.topnav}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to workout"
-            onPress={onBack}
-            style={styles.topnavBack}
-          >
-            <ChevronLeft color={theme.colors.coach} size={24} />
-            <Text style={styles.topnavLabel}>Workout</Text>
-          </Pressable>
-          {menuItems.length > 0 ? (
-            <OverflowMenu label="Workout day options" items={menuItems} />
-          ) : (
-            <View style={styles.topnavSpacer} />
-          )}
-        </View>
-
         {error ? <ErrorBanner message={error} /> : null}
         {offline ? (
-          <Text style={styles.offline}>Saved on phone · Not sent yet</Text>
+          <Text variant="caption" style={styles.offline}>
+            Saved on phone · Not sent yet
+          </Text>
         ) : null}
         {loading && !assignment ? (
-          <Text style={styles.muted}>Loading workout…</Text>
+          <Text variant="caption">Loading workout…</Text>
         ) : null}
 
         {assignment ? (
           <View style={styles.stack}>
-            <View style={styles.dayh}>
-              {dateEyebrow ? (
-                <Text style={styles.eyebrow}>{dateEyebrow}</Text>
-              ) : null}
-              <Text style={styles.h1} accessibilityRole="header">
-                {assignment.workoutDayName}
-              </Text>
-            </View>
-
-            <View style={styles.dstats}>
-              <View style={styles.dstat}>
-                <Text style={styles.dstatB}>{exerciseCount}</Text>
-                <Text style={styles.dstatS}>
-                  {exerciseCount === 1 ? "exercise" : "Exercises"}
-                </Text>
-              </View>
-              <View style={styles.dstat}>
-                <Text style={styles.dstatB}>{setCount}</Text>
-                <Text style={styles.dstatS}>
-                  {setCount === 1 ? "set" : "Sets"}
-                </Text>
-              </View>
-              <View style={styles.dstat}>
-                <Text style={styles.dstatB}>
-                  {duration != null ? `~${duration} min` : "—"}
-                </Text>
-                <Text style={styles.dstatS}>Estimated</Text>
-              </View>
-            </View>
+            <Card>
+              <StatRow
+                items={[
+                  {
+                    label: "Time",
+                    value: duration != null ? `~${duration}` : "—",
+                    unit: duration != null ? " min" : "",
+                  },
+                  {
+                    label: exerciseCount === 1 ? "Exercise" : "Exercises",
+                    value: String(exerciseCount),
+                  },
+                  { label: setCount === 1 ? "Set" : "Sets", value: String(setCount) },
+                ]}
+              />
+            </Card>
 
             {assignment.workoutDay.instructions?.trim() ? (
-              <View style={styles.note}>
-                <MessageSquare color={theme.colors.coach} size={18} />
-                <Text style={styles.noteBody}>
-                  {/* First name only, as on every v3 screen ("Rahul:"), whatever the caller passes (Z12-23 → Z12-44). */}
-                  <Text style={styles.noteBold}>
-                    {coachName.trim().split(/\s+/)[0] || "Your coach"}:
-                  </Text>{" "}
-                  {assignment.workoutDay.instructions.trim()}
-                </Text>
-              </View>
+              // First name only, as on every screen, whatever the caller passes (Z12-23 → Z12-44).
+              <CoachNoteCard
+                coachName={coachName.trim().split(/\s+/)[0] || "Your coach"}
+                note={assignment.workoutDay.instructions.trim()}
+              />
             ) : null}
 
-            <View style={styles.excCard}>
+            <SectionTitle title="Exercises" right={`${exerciseCount} planned`} />
+            <View style={styles.list}>
               {assignment.workoutDay.exercises.map((exercise, index) => {
-                const reps = formatRepsLabel(exercise);
-                const load = loadChip(exercise);
-                const rest = restLabel(exercise);
                 const note = exercise.instructions?.trim();
+                const facts = [
+                  formatRepsLabel(exercise),
+                  loadChip(exercise),
+                  restLabel(exercise),
+                ].filter(Boolean);
                 return (
-                  <View
-                    key={exercise.id}
-                    style={[
-                      styles.exc,
-                      index > 0 ? styles.excBorder : null,
-                    ]}
-                  >
-                    <View style={styles.excRow}>
-                      <View style={styles.exn}>
-                        <Text style={styles.exnText}>{index + 1}</Text>
-                      </View>
-                      <View style={styles.excTx}>
-                        <Text style={styles.excName}>{exercise.name}</Text>
-                        <View style={styles.pres}>
-                          <Text style={styles.presChip}>{reps}</Text>
-                          {load ? (
-                            <Text style={styles.presChip}>{load}</Text>
-                          ) : null}
-                          {rest ? (
-                            <View style={styles.presChipRow}>
-                              <Timer
-                                color={theme.colors.ink3}
-                                size={13}
-                              />
-                              <Text style={styles.presChipText}>{rest}</Text>
-                            </View>
-                          ) : null}
-                        </View>
-                      </View>
+                  <Card key={exercise.id} style={styles.exercise}>
+                    <View style={styles.number}>
+                      <Text variant="bodyStrong" tone="brandInk">
+                        {String(index + 1).padStart(2, "0")}
+                      </Text>
                     </View>
-                    {note ? (
-                      <View style={styles.cn}>
-                        <MessageSquare
-                          color={theme.colors.coach}
-                          size={15}
-                        />
-                        <Text style={styles.cnText}>{note}</Text>
-                      </View>
-                    ) : null}
-                  </View>
+                    <View style={styles.copy}>
+                      <Text variant="bodyStrong">{exercise.name}</Text>
+                      <Text variant="caption">{facts.join(" · ")}</Text>
+                      {note ? (
+                        <View style={styles.note}>
+                          <Glyph name="note" size={15} color={theme.colors.brandInk} />
+                          <Text variant="caption" tone="brandInk" style={styles.copy}>
+                            {note}
+                          </Text>
+                        </View>
+                      ) : null}
+                    </View>
+                  </Card>
                 );
               })}
             </View>
-
-            {showStart ? <View style={styles.abarSpacer} /> : null}
           </View>
         ) : null}
       </Screen>
@@ -347,221 +302,19 @@ function WorkoutOverviewBody({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  root: {
-    flex: 1,
-  },
-  topnav: {
+  root: { flex: 1 },
+  stack: { gap: 12 },
+  list: { gap: 9, marginTop: -4 },
+  exercise: { flexDirection: "row", gap: 10, padding: 13 },
+  number: {
     alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: t.spacing.md,
-    minHeight: TARGET,
-  },
-  topnavBack: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 2,
-    marginLeft: -t.spacing.xs,
-    minHeight: TARGET,
-  },
-  topnavSpacer: {
-    width: TARGET,
-  },
-  topnavLabel: {
-    color: t.colors.coach,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  stack: {
-    gap: t.spacing.md,
-  },
-  dayh: {
-    paddingHorizontal: 4,
-  },
-  eyebrow: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  h1: {
-    color: t.colors.ink,
-    fontSize: 30,
-    fontWeight: "700",
-    letterSpacing: -0.5,
-    lineHeight: 36,
-    marginTop: 4,
-  },
-  dstats: {
-    flexDirection: "row",
-    gap: t.spacing.sm,
-    marginTop: t.spacing.sm,
-  },
-  dstat: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: 16,
-    borderWidth: 1,
-    flex: 1,
-    paddingHorizontal: t.spacing.md,
-    paddingVertical: 10,
-  },
-  dstatB: {
-    color: t.colors.ink,
-    fontSize: 20,
-    fontWeight: "700",
-    lineHeight: 24,
-  },
-  dstatS: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    fontWeight: "600",
-  },
-  note: {
-    backgroundColor: t.colors.coachTint,
-    borderColor: t.colors.line,
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  noteBody: {
-    color: t.colors.ink2,
-    flex: 1,
-    fontSize: 15,
-    lineHeight: 21,
-  },
-  noteBold: {
-    color: t.colors.ink,
-    fontWeight: "700",
-  },
-  excCard: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    marginTop: t.spacing.sm,
-    overflow: "hidden",
-  },
-  exc: {
-    paddingHorizontal: t.spacing.lg,
-    paddingVertical: 14,
-  },
-  excBorder: {
-    borderTopColor: t.colors.line,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  excRow: {
-    flexDirection: "row",
-    gap: t.spacing.md,
-  },
-  exn: {
-    alignItems: "center",
-    backgroundColor: t.colors.coachTint,
-    borderColor: t.colors.line,
-    borderRadius: 12,
-    borderWidth: 1,
-    height: 40,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 40,
+    width: 38,
   },
-  exnText: {
-    color: t.colors.coach,
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  excTx: {
-    flex: 1,
-    minWidth: 0,
-  },
-  excName: {
-    color: t.colors.ink,
-    fontSize: 17,
-    fontWeight: "700",
-    lineHeight: 22,
-  },
-  pres: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-    marginTop: 7,
-  },
-  presChip: {
-    backgroundColor: t.colors.bg,
-    borderColor: t.colors.line,
-    borderRadius: 8,
-    borderWidth: 1,
-    color: t.colors.ink2,
-    fontSize: 13,
-    fontWeight: "600",
-    overflow: "hidden",
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  presChipRow: {
-    alignItems: "center",
-    backgroundColor: t.colors.bg,
-    borderColor: t.colors.line,
-    borderRadius: 8,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-  },
-  presChipText: {
-    color: t.colors.ink2,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  cn: {
-    flexDirection: "row",
-    gap: 6,
-    marginLeft: 52,
-    marginTop: 8,
-  },
-  cnText: {
-    color: t.colors.coach,
-    flex: 1,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  abar: {
-    backgroundColor: t.colors.glass,
-    borderTopColor: t.colors.line,
-    borderTopWidth: 1,
-    paddingBottom: t.spacing.xl,
-    paddingHorizontal: t.spacing.lg,
-    paddingTop: 12,
-  },
-  startBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.coach,
-    borderRadius: t.radii.button,
-    flexDirection: "row",
-    gap: t.spacing.sm,
-    height: 56,
-    justifyContent: "center",
-  },
-  startBtnDisabled: {
-    opacity: 0.6,
-  },
-  startBtnText: {
-    color: t.colors.onCoach,
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  abarSpacer: {
-    height: 72,
-  },
-  muted: {
-    color: t.colors.ink3,
-    fontSize: 15,
-  },
-  offline: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    marginBottom: t.spacing.sm,
-  },
+  copy: { flex: 1, gap: 3, minWidth: 0 },
+  note: { flexDirection: "row", gap: 6, marginTop: 4 },
+  offline: { marginBottom: t.spacing.sm },
 }));

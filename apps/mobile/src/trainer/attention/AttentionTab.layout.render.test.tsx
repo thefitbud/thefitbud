@@ -229,7 +229,7 @@ describe("Attention layout (Z14-22)", () => {
     expect(slots.length).toBeGreaterThan(3);
     expect(new Set(slots)).toEqual(new Set(["84px"]));
     const avatars = screen.getAllByTestId("needs-you-avatar-slot").map(widthOf);
-    expect(new Set(avatars)).toEqual(new Set(["44px"]));
+    expect(new Set(avatars)).toEqual(new Set(["38px"]));
     // Noted rows end in a chevron button, the others in Review: same slot.
     expect(screen.getAllByTestId("needs-you-action").length).toBe(slots.length);
   });

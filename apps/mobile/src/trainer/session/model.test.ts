@@ -3,6 +3,7 @@ import type { WorkoutExecution } from "@fitbud/contracts";
 import {
   earlyFinishBanner,
   finishedEarly,
+  sessionExerciseCards,
   sessionMetrics,
   sessionNoteText,
   sessionStatus,
@@ -92,5 +93,17 @@ describe("session detail model", () => {
     expect(sessionNoteText({ ...base, sessionNote: "   " })).toBeNull();
     expect(sessionNoteText({ ...base, sessionNote: null })).toBeNull();
     expect(sessionNoteText(base)).toBeNull();
+  });
+
+  it("lines each set up as planned beside logged", () => {
+    const base = execution({ sets: ["completed", "completed", "skipped"] });
+    base.exercises[0]!.sets[1]!.actualReps = 5;
+    const [card] = sessionExerciseCards(base, null);
+    expect(card!.sets).toEqual([
+      { order: 1, planned: "6 × 60 kg", logged: "6 × 60 kg", kind: "as_planned" },
+      { order: 2, planned: "6 × 60 kg", logged: "5 × 60 kg", kind: "changed" },
+      { order: 3, planned: "6 × 60 kg", logged: "Skipped", kind: "skipped" },
+    ]);
+    expect([card!.done, card!.total]).toEqual([2, 3]);
   });
 });

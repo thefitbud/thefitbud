@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
-import { createThemedStyles, shadowColor } from "../providers/ThemeProvider";
+import { createThemedStyles } from "../providers/ThemeProvider";
 
 type Props = {
   children: ReactNode;
@@ -15,6 +15,7 @@ type Props = {
   flush?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  accessibilityLabel?: string;
 };
 
 /**
@@ -29,11 +30,13 @@ export function Card({
   flush = false,
   style,
   testID,
+  accessibilityLabel,
 }: Props) {
   const styles = useStyles();
   return (
     <View
       testID={testID}
+      accessibilityLabel={accessibilityLabel}
       style={[
         styles.base,
         variant === "group" ? styles.group : styles.card,
@@ -50,13 +53,8 @@ export function Card({
 const useStyles = createThemedStyles((t) => ({
   base: {
     backgroundColor: t.colors.card,
-    borderWidth: t.scheme === "dark" ? 1 : 0.5,
+    borderWidth: 1,
     borderColor: t.colors.edge,
-    shadowColor: shadowColor(t),
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: t.scheme === "dark" ? 0 : 0.04,
-    shadowRadius: 2,
-    elevation: t.scheme === "dark" ? 0 : 1,
   },
   card: {
     borderRadius: t.radii.card,

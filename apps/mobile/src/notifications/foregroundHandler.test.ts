@@ -3,9 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 const setNotificationHandler = vi.fn();
 vi.mock("expo-notifications", () => ({ setNotificationHandler }));
 
-const { foregroundPresentation, installForegroundNotificationHandler } = await import(
-  "./foregroundHandler"
-);
+const { foregroundPresentation, installForegroundNotificationHandler, setInAppBannerRole } =
+  await import("./foregroundHandler");
 
 describe("foreground notification handler (Z14-6)", () => {
   it("shows a banner and a sound for a reminder pushed while the app is open", () => {
@@ -34,6 +33,30 @@ describe("foreground notification handler (Z14-6)", () => {
       shouldShowBanner: true,
       shouldPlaySound: true,
     });
+  });
+
+  it("a push the app shows as its own banner gets no system banner as well", () => {
+    const push = {
+      notificationId: "11111111-1111-4111-8111-111111111111",
+      notificationType: "meal_reminder",
+      domainEntityType: "meal_assignment",
+      domainEntityId: "22222222-2222-4222-8222-222222222222",
+      createdAt: "2026-12-24T08:00:00.000Z",
+    };
+    // No in-app banner bound yet (signed out, role not picked): the system one shows.
+    expect(foregroundPresentation(push).shouldShowAlert).toBe(true);
+    setInAppBannerRole("trainee");
+    expect(foregroundPresentation(push)).toMatchObject({
+      shouldShowAlert: false,
+      shouldShowBanner: false,
+      shouldPlaySound: true,
+    });
+    // The other role's push, and the phone's own reminder, are not shown in the app.
+    expect(
+      foregroundPresentation({ ...push, notificationType: "trainer_ask_coach" }).shouldShowAlert,
+    ).toBe(true);
+    expect(foregroundPresentation({ mealAssignmentId: "m-1" }).shouldShowAlert).toBe(true);
+    setInAppBannerRole(null);
   });
 
   it("installs once and answers through the same rule", async () => {

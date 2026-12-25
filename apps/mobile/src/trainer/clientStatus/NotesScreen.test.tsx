@@ -1,5 +1,5 @@
 /**
- * See all notes (Z14-24, TM-03k): newest first, 30 per page by cursor (Z14-20),
+ * The client page's Notes tab (Z14-24, TM-03k): newest first, 30 per page by cursor (Z14-20),
  * who can see each note, the Z14-21 footer states. Real screen and
  * `usePagedList`; only the API and the list container are replaced.
  */
@@ -61,9 +61,17 @@ function serve(failSecond = false) {
 
 beforeEach(() => api.listTrainerNotes.mockReset());
 
-function renderNotes(onBack = vi.fn()) {
-  render(<NotesScreen relationshipId={RID} displayName="Aarav Sharma" onBack={onBack} />);
-  return { onBack };
+function renderNotes() {
+  const page = (refreshKey: number) => (
+    <NotesScreen
+      relationshipId={RID}
+      displayName="Aarav Sharma"
+      header={<span>Client header</span>}
+      refreshKey={refreshKey}
+    />
+  );
+  const { rerender } = render(page(0));
+  return { reload: () => rerender(page(1)) };
 }
 
 describe("NotesScreen", () => {
@@ -110,15 +118,18 @@ describe("NotesScreen", () => {
       throw new ApiClientError({ status: 500, code: "INTERNAL_ERROR", message: "boom", requestId: "r" });
     });
     renderNotes();
-    expect(await screen.findByText("Couldn't load the notes. Pull down to try again.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load the notes")).toBeTruthy();
+    expect(screen.getByText("Pull down to try again.")).toBeTruthy();
     expect(screen.queryByText(/boom|INTERNAL/)).toBeNull();
   });
 
-  it("Back goes to the profile", async () => {
+  it("sits under the client's own header and reads again after a note is saved", async () => {
     serve();
-    const { onBack } = renderNotes();
+    const { reload } = renderNotes();
     await screen.findByText("Note 001");
-    fireEvent.click(screen.getByTestId("header-back"));
-    expect(onBack).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Client header")).toBeTruthy();
+    const before = api.listTrainerNotes.mock.calls.length;
+    reload();
+    await waitFor(() => expect(api.listTrainerNotes.mock.calls.length).toBe(before + 1));
   });
 });

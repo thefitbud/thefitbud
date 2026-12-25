@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { Linking, View } from "react-native";
-import { CircleAlert } from "lucide-react-native";
 import { ApiClientError, type FitBudApiClient, userFacingMessage } from "@fitbud/api-client";
 import { accountArchivedErrorDetailsSchema, type Role } from "@fitbud/contracts";
 import {
@@ -28,6 +27,7 @@ import {
 import { verifyCodeError } from "../../screens/auth/verifyCodeError";
 import { CURRENT_WRONG_COPY } from "./PasswordScreen";
 import { M2Page } from "./m2";
+import { Glyph } from "../../components/Glyph";
 
 type Props = {
   onBack: () => void;
@@ -396,7 +396,7 @@ function DeleteAccountBody({ onBack }: Props) {
       <View style={styles.card}>
         <View style={styles.heading}>
           <View style={styles.alertTile}>
-            <CircleAlert color={theme.colors.crit} size={26} strokeWidth={2.25} />
+            <Glyph name="alert" color={theme.colors.crit} size={26} />
           </View>
           <Text style={styles.cardTitle} accessibilityRole="header">
             {copy.title}
@@ -443,7 +443,7 @@ const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.line,
-    borderRadius: 22,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     gap: 12,
     marginBottom: 14,
@@ -458,9 +458,9 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 48,
   },
-  cardTitle: { color: t.colors.ink, fontSize: 19, fontWeight: "600" },
-  cardBody: { color: t.colors.ink, fontSize: 16, lineHeight: 23 },
-  emailBody: { color: t.colors.ink, fontSize: 15, lineHeight: 21 },
+  cardTitle: { color: t.colors.ink, fontSize: 20, fontWeight: "600" },
+  cardBody: { color: t.colors.ink, fontSize: 14, lineHeight: 20 },
+  emailBody: { color: t.colors.ink, fontSize: 14, lineHeight: 20 },
   emailLink: { color: t.colors.brand, fontWeight: "500", textDecorationLine: "underline" },
   hint: { lineHeight: 22, marginTop: -4 },
   lead: { lineHeight: 22, marginBottom: 14 },
@@ -471,5 +471,5 @@ const useStyles = createThemedStyles((t) => ({
     marginBottom: 14,
     padding: 16,
   },
-  blockedText: { color: t.colors.critInk, fontSize: 15, lineHeight: 21 },
+  blockedText: { color: t.colors.critInk, fontSize: 14, lineHeight: 20 },
 }));

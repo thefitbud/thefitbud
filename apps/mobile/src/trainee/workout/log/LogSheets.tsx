@@ -3,22 +3,16 @@
  * the set sheet (W-13), "Finish early?" (W-16) and the confirm dialog used by
  * Discard (W-15) and "Pick up where you left off?" (W-18).
  */
-import { useEffect, useState, type ReactNode } from "react";
-import { Modal, Pressable, TextInput, View } from "react-native";
-import {
-  ChevronRight,
-  CirclePlay,
-  Clock,
-  Dumbbell,
-  MessageCircle,
-  SkipForward,
-} from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Pressable, TextInput, View } from "react-native";
 import { BottomSheet } from "../../../components/BottomSheet";
 import { Button, type ButtonVariant } from "../../../components/Button";
+import { Glyph, type GlyphName } from "../../../components/Glyph";
+import { LinkButton } from "../../../components/LinkButton";
+import { ListRow } from "../../../components/ListRow";
 import { Text } from "../../../components/Text";
 import {
   createThemedStyles,
-  shadowColor,
   useTheme,
 } from "../../../providers/ThemeProvider";
 import {
@@ -70,104 +64,64 @@ export function ExerciseMenuSheet({
   /** iOS: Modal finished leaving — see `useModalCloseGate`. */
   onClosed?: () => void;
 }) {
-  const theme = useTheme();
-  const styles = useStyles();
   const coach = coachFirst === "your coach" ? "Your coach" : coachFirst;
-  const icon = (node: ReactNode) => <View style={styles.menuIcon}>{node}</View>;
+  const rows: Array<{
+    icon: GlyphName;
+    title: string;
+    subtitle?: string;
+    chevron?: boolean;
+    onPress: () => void;
+  }> = [
+    ...(showHowTo
+      ? [{ icon: "play" as const, title: "How to do it", onPress: onHowTo }]
+      : []),
+    { icon: "clock", title: "History and records", onPress: onHistory },
+    ...(onAskCoach
+      ? [
+          {
+            icon: "message" as const,
+            title: `Ask ${coachFirst === "your coach" ? "your coach" : coachFirst} about this`,
+            subtitle: "Opens a WhatsApp message you send",
+            onPress: onAskCoach,
+          },
+        ]
+      : []),
+    ...(canSkip
+      ? [
+          {
+            icon: "skip" as const,
+            title: "Skip exercise",
+            subtitle: `${coach} sees it as skipped`,
+            chevron: false,
+            onPress: onSkip,
+          },
+        ]
+      : []),
+  ];
   return (
     <BottomSheet
       visible={visible}
-      headerless
+      title={name}
+      subtitle={planLine || undefined}
       onDismiss={onDismiss}
       onClosed={onClosed}
     >
-      <View style={styles.menuHead}>
-        <View style={styles.tile}>
-          <Dumbbell color={theme.colors.brand} size={20} strokeWidth={2} />
-        </View>
-        <View style={styles.flex1}>
-          <Text variant="headline" accessibilityRole="header">
-            {name}
-          </Text>
-          {planLine ? <Text variant="subhead">{planLine}</Text> : null}
-        </View>
-      </View>
-      <View style={styles.group}>
-        {showHowTo ? (
-          <MenuRow
-            icon={icon(<CirclePlay color={theme.colors.ink2} size={18} strokeWidth={2} />)}
-            title="How to do it"
-            chevron
-            onPress={onHowTo}
+      <View>
+        {rows.map((row, index) => (
+          <ListRow
+            key={row.title}
+            flush
+            divider={index > 0}
+            icon={(color) => <Glyph name={row.icon} color={color} size={18} />}
+            title={row.title}
+            subtitle={row.subtitle}
+            chevron={row.chevron ?? true}
+            accessibilityLabel={row.subtitle ? `${row.title}. ${row.subtitle}` : row.title}
+            onPress={row.onPress}
           />
-        ) : null}
-        <MenuRow
-          icon={icon(<Clock color={theme.colors.ink2} size={18} strokeWidth={2} />)}
-          title="History and records"
-          chevron
-          onPress={onHistory}
-        />
-        {onAskCoach ? (
-          <MenuRow
-            icon={icon(
-              <MessageCircle color={theme.colors.ink2} size={18} strokeWidth={2} />,
-            )}
-            title={`Ask ${coachFirst === "your coach" ? "your coach" : coachFirst} about this`}
-            subtitle="Opens a WhatsApp message you send"
-            chevron
-            onPress={onAskCoach}
-          />
-        ) : null}
-        {canSkip ? (
-          <MenuRow
-            icon={icon(
-              <SkipForward color={theme.colors.ink2} size={18} strokeWidth={2} />,
-            )}
-            title="Skip exercise"
-            subtitle={`${coach} sees it as skipped`}
-            onPress={onSkip}
-          />
-        ) : null}
+        ))}
       </View>
     </BottomSheet>
-  );
-}
-
-function MenuRow({
-  icon,
-  title,
-  subtitle,
-  chevron = false,
-  onPress,
-}: {
-  icon: ReactNode;
-  title: string;
-  subtitle?: string;
-  chevron?: boolean;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
-      onPress={onPress}
-      style={styles.menuRow}
-    >
-      {icon}
-      <View style={styles.flex1}>
-        <Text variant="body">{title}</Text>
-        {subtitle ? (
-          <Text variant="subhead" style={styles.small}>
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-      {chevron ? (
-        <ChevronRight color={theme.colors.ink4} size={18} strokeWidth={2.2} />
-      ) : null}
-    </Pressable>
   );
 }
 
@@ -257,23 +211,18 @@ export function SetSheet({
   return (
     <BottomSheet
       visible={visible}
-      headerless
+      title={title}
+      subtitle={detail}
       onDismiss={onDismiss}
       onClosed={onClosed}
     >
-      <View>
-        <Text variant="headline" accessibilityRole="header">
-          {title}
-        </Text>
-        <Text variant="subhead">{detail}</Text>
-      </View>
       {mode !== "pending" ? (
         <>
           <View style={styles.fields}>
             {kgEditable ? (
               <View style={styles.flex1}>
-                <Text variant="label" style={styles.fieldLabel}>
-                  kg
+                <Text variant="bodyStrong" style={styles.fieldLabel}>
+                  Weight · kg
                 </Text>
                 <TextInput
                   accessibilityLabel="Weight you used, in kg"
@@ -291,7 +240,7 @@ export function SetSheet({
               </View>
             ) : null}
             <View style={styles.flex1}>
-              <Text variant="label" style={styles.fieldLabel}>
+              <Text variant="bodyStrong" style={styles.fieldLabel}>
                 Reps
               </Text>
               <TextInput
@@ -379,48 +328,42 @@ export function FinishSheet({
   return (
     <BottomSheet
       visible={visible}
-      headerless
+      title={early ? "Finish early?" : "Finish workout?"}
+      subtitle={
+        early
+          ? `${notLogged} of ${total} sets aren’t logged. ${coach} will see which sets you did.`
+          : undefined
+      }
       onDismiss={onDismiss}
       onClosed={onClosed}
     >
-      <View>
-        <Text variant="title" accessibilityRole="header">
-          {early ? "Finish early?" : "Finish workout?"}
-        </Text>
-        {early ? (
-          <Text variant="subhead" style={styles.topGap}>
-            {notLogged} of {total} sets aren’t logged. {coach} will see which sets you did.
-          </Text>
-        ) : null}
-      </View>
       {early ? (
         <View style={styles.group}>
-          {unlogged.map((row) => (
-            <View key={row.exerciseExecutionId} style={styles.feRow}>
+          {unlogged.map((row, index) => (
+            <View
+              key={row.exerciseExecutionId}
+              style={[styles.feRow, index > 0 ? styles.rule : null]}
+            >
               <View style={styles.flex1}>
-                <Text variant="body" style={styles.feName} numberOfLines={1}>
+                <Text variant="bodyStrong" numberOfLines={1}>
                   {row.name}
                 </Text>
-                <Text variant="subhead" style={styles.small}>
+                <Text variant="caption">
                   {row.detail}
                 </Text>
               </View>
-              <Pressable
-                accessibilityRole="button"
+              <LinkButton
+                label="Go to"
                 accessibilityLabel={`Go to ${row.name}`}
                 onPress={() => onGoTo(row)}
-                hitSlop={12}
-                style={styles.linkHit}
-              >
-                <Text style={styles.link}>Go to</Text>
-              </Pressable>
+              />
             </View>
           ))}
         </View>
       ) : null}
       {requireRpe ? (
         <View>
-          <Text variant="label" style={styles.fieldLabel}>
+          <Text variant="bodyStrong" style={styles.fieldLabel}>
             How hard was the session?
           </Text>
           <View style={styles.rpeRow}>
@@ -469,11 +412,9 @@ export type DialogAction = {
   onPress: () => void;
 };
 
-/** Kit `.dialog`: a centred card over the scrim (W-15, W-18). */
+/** A question with its answers (W-15, W-18), drawn as the prototype's sheet. */
 export function ConfirmDialog({
   visible,
-  icon,
-  tone = "brand",
   title,
   body,
   actions,
@@ -481,104 +422,51 @@ export function ConfirmDialog({
   onClosed,
 }: {
   visible: boolean;
-  icon: ReactNode;
-  tone?: "brand" | "crit";
   title: string;
   body: string;
   actions: readonly DialogAction[];
-  /** Hardware back and a tap outside. */
+  /** Hardware back, Close and a tap outside. */
   onDismiss: () => void;
   /** iOS: Modal finished leaving — see `useModalCloseGate`. */
   onClosed?: () => void;
 }) {
   const styles = useStyles();
   return (
-    <Modal
-      animationType="fade"
-      transparent
-      statusBarTranslucent
-      visible={visible}
-      onRequestClose={onDismiss}
-      onDismiss={onClosed}
-    >
-      <View style={styles.dialogRoot} accessibilityViewIsModal>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss"
-          style={styles.dialogScrim}
-          onPress={onDismiss}
-        />
-        <View style={styles.dialog} accessibilityRole="alert">
-          <View
-            style={[styles.dialogIcon, tone === "crit" ? styles.dialogIconCrit : null]}
-          >
-            {icon}
-          </View>
-          <Text variant="headline" style={styles.center} accessibilityRole="header">
-            {title}
-          </Text>
-          <Text variant="subhead" style={[styles.center, styles.dialogBody]}>
-            {body}
-          </Text>
-          <View style={styles.dialogActions}>
-            {actions.map((action) => (
-              <Button
-                key={action.label}
-                label={action.label}
-                variant={action.variant ?? "primary"}
-                onPress={action.onPress}
-              />
-            ))}
-          </View>
-        </View>
+    <BottomSheet visible={visible} title={title} onDismiss={onDismiss} onClosed={onClosed}>
+      <Text variant="body" tone="ink2">
+        {body}
+      </Text>
+      <View style={styles.actions}>
+        {actions.map((action) => (
+          <Button
+            key={action.label}
+            label={action.label}
+            variant={action.variant ?? "primary"}
+            onPress={action.onPress}
+          />
+        ))}
       </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
   flex1: { flex: 1, minWidth: 0 },
-  center: { textAlign: "center" },
-  small: { fontSize: 13 },
   topGap: { marginTop: 4 },
-  tile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 21,
-    height: 42,
-    justifyContent: "center",
-    width: 42,
-  },
-  menuHead: { alignItems: "center", flexDirection: "row", gap: 12 },
   group: {
-    backgroundColor: t.colors.bg,
-    borderRadius: 16,
-    overflow: "hidden",
+    backgroundColor: t.colors.inset,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
+    paddingHorizontal: 15,
   },
-  menuRow: {
-    alignItems: "center",
-    borderTopColor: t.colors.line,
-    borderTopWidth: 0.5,
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 52,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  menuIcon: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 9,
-    height: 32,
-    justifyContent: "center",
-    width: 32,
-  },
+  rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   fields: { flexDirection: "row", gap: 10 },
-  fieldLabel: { marginBottom: 6 },
+  fieldLabel: { fontSize: 13, marginBottom: 6 },
   input: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: 12,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
+    borderRadius: t.radii.input,
     borderWidth: 1,
     color: t.colors.ink,
     fontSize: 20,
@@ -592,74 +480,26 @@ const useStyles = createThemedStyles((t) => ({
   actions: { gap: 8, marginTop: 4 },
   feRow: {
     alignItems: "center",
-    borderTopColor: t.colors.line,
-    borderTopWidth: 0.5,
     flexDirection: "row",
     gap: 12,
-    minHeight: 52,
-    paddingHorizontal: 14,
+    minHeight: 60,
     paddingVertical: 10,
   },
-  feName: { fontSize: 15 },
-  linkHit: { justifyContent: "center", minHeight: 28 },
-  link: { color: t.colors.brand, fontSize: 14, fontWeight: "600" },
   rpeRow: { flexDirection: "row", gap: 4 },
   rpeChip: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 9,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: 11,
     flex: 1,
     height: t.touchTarget,
     justifyContent: "center",
   },
-  rpeChipOn: { backgroundColor: t.colors.brand },
+  rpeChipOn: { backgroundColor: t.colors.solid },
   rpeText: {
-    color: t.colors.ink2,
-    fontSize: 14,
+    color: t.colors.brandInk,
+    fontSize: 13,
     fontVariant: ["tabular-nums"],
     fontWeight: "600",
   },
-  rpeTextOn: { color: t.colors.onBrand },
-
-  dialogRoot: {
-    alignItems: "center",
-    flex: 1,
-    justifyContent: "center",
-    paddingHorizontal: 36,
-  },
-  dialogScrim: {
-    backgroundColor: t.colors.scrim,
-    bottom: 0,
-    left: 0,
-    position: "absolute",
-    right: 0,
-    top: 0,
-  },
-  dialog: {
-    alignSelf: "stretch",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderRadius: 20,
-    borderWidth: t.scheme === "dark" ? 1 : 0,
-    paddingBottom: 16,
-    paddingHorizontal: 20,
-    paddingTop: 22,
-    shadowColor: shadowColor(t),
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: t.scheme === "dark" ? 0 : 0.3,
-    shadowRadius: 50,
-  },
-  dialogIcon: {
-    alignItems: "center",
-    alignSelf: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 22,
-    height: 44,
-    justifyContent: "center",
-    marginBottom: 12,
-    width: 44,
-  },
-  dialogIconCrit: { backgroundColor: t.colors.critTint },
-  dialogBody: { marginTop: 6 },
-  dialogActions: { gap: 8, marginTop: 16 },
+  rpeTextOn: { color: t.colors.onSolid },
 }));

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { ActivityIndicator, Image, Pressable, View } from "react-native";
-import { Camera } from "lucide-react-native";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { Glyph } from "../../components/Glyph";
+import { LinkButton } from "../../components/LinkButton";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
@@ -71,19 +72,16 @@ export function AteOutPhotoRow({
             accessibilityLabel={`Photo of ${mealName}`}
           />
           <View style={styles.text}>
-            <Text variant="body">Photo added</Text>
-            <Text variant="subhead" tone="ink2">
+            <Text variant="bodyStrong">Photo added</Text>
+            <Text variant="caption">
               Sends with your meal
             </Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
+          <LinkButton
+            label="Remove"
             accessibilityLabel="Remove photo"
             onPress={() => onChange(null)}
-            style={styles.remove}
-          >
-            <Text variant="bodyStrong">Remove</Text>
-          </Pressable>
+          />
         </View>
       ) : (
         <Pressable
@@ -100,12 +98,12 @@ export function AteOutPhotoRow({
             {busy ? (
               <ActivityIndicator color={theme.colors.brandInk} />
             ) : (
-              <Camera size={20} strokeWidth={1.9} color={theme.colors.ink} />
+              <Glyph name="camera" size={18} color={theme.colors.brandInk} />
             )}
           </View>
           <View style={styles.text}>
-            <Text variant="body">Add a photo</Text>
-            <Text variant="subhead" tone="ink2">
+            <Text variant="bodyStrong">Add a photo</Text>
+            <Text variant="caption">
               Optional · the menu or your plate
             </Text>
           </View>
@@ -131,29 +129,22 @@ const useStyles = createThemedStyles((t) => ({
   row: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: t.radii.card,
+    borderColor: t.colors.edge,
+    borderRadius: 16,
     borderWidth: 1,
     flexDirection: "row",
-    gap: 14,
-    minHeight: 72,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    gap: 11,
+    minHeight: 68,
+    padding: 13,
   },
   tile: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 12,
-    height: 44,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 44,
+    width: 38,
   },
   thumb: { borderRadius: 10, height: 44, width: 44 },
-  text: { flex: 1, minWidth: 0 },
-  remove: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: t.touchTarget,
-    paddingHorizontal: 8,
-  },
+  text: { flex: 1, gap: 3, minWidth: 0 },
 }));

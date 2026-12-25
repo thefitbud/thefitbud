@@ -163,12 +163,12 @@ describe("client page back", () => {
     expect(press()).toBe(false);
   });
 
-  it("the note sheet's Cancel asks only when text was typed (Android back is the sheet's own)", async () => {
+  it("the note sheet's Close asks only when text was typed (Android back is the sheet's own)", async () => {
     renderScreen();
     fireEvent.click((await screen.findAllByRole("button", { name: /Add note/ }))[0]!);
     await screen.findByLabelText("Note");
-    // Nothing typed: Cancel closes without a question.
-    fireEvent.click(screen.getByText("Cancel"));
+    // Nothing typed: Close closes without a question.
+    fireEvent.click(screen.getByLabelText("Close"));
     expect(screen.queryByText("Discard this note?")).toBeNull();
     // (A closed web Modal stays in the DOM until its animation ends, so the
     // sheet is reopened rather than checked for removal.)
@@ -176,13 +176,13 @@ describe("client page back", () => {
     fireEvent.change(await screen.findByLabelText("Note"), {
       target: { value: "Knee felt better" },
     });
-    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByLabelText("Close"));
     expect(await screen.findByText("Discard this note?")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep writing" }));
     expect((screen.getByLabelText("Note") as HTMLTextAreaElement).value).toBe(
       "Knee felt better",
     );
-    fireEvent.click(screen.getByText("Cancel"));
+    fireEvent.click(screen.getByLabelText("Close"));
     fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
     fireEvent.click((await screen.findAllByRole("button", { name: /Add note/ }))[0]!);
     await waitFor(() =>

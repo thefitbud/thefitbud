@@ -132,7 +132,7 @@ describe("DietTab meal logged offline (TR-07d)", () => {
     await waitFor(() => expect(screen.getByText("Waiting to send 1")).toBeTruthy());
     // The row says it is not sent yet (TR-07d); the other logged meal is not.
     expect(screen.getAllByText(/Eaten as planned · not sent yet/).length).toBe(1);
-    expect(screen.getByLabelText("Not sent yet")).toBeTruthy();
+    expect(screen.getByText("Not sent yet")).toBeTruthy();
     expect(screen.getByText("2 of 3 logged")).toBeTruthy();
   });
 });

@@ -1,6 +1,8 @@
 import { ThemeScope, createThemedStyles } from "../../providers/ThemeProvider";
 import { useMemo, useState } from "react";
-import { Linking, Modal, Pressable, ScrollView, View } from "react-native";
+import { Linking, Pressable, ScrollView, View } from "react-native";
+import { BottomSheet } from "../../components/BottomSheet";
+import { Button } from "../../components/Button";
 import { Text } from "../../components/Text";
 import type {
   CoachingRelationship,
@@ -17,7 +19,6 @@ import { reportError } from "../../lib/reportError";
 import { stage1Api } from "../../lib/stage1Api";
 import { useAuth } from "../../auth/AuthProvider";
 import { ErrorBanner } from "../../components/ErrorBanner";
-import { M2CloseButton } from "../../components/m2";
 import { WhatsAppGlyph } from "../../components/m2/WhatsAppGlyph";
 
 type CoachAskItemType = CreateCoachAskRequest["itemType"];
@@ -199,38 +200,17 @@ function AskCoachSheetBody({
   }
 
   return (
-    <Modal
-      animationType="slide"
-      transparent
+    <BottomSheet
       visible
-      onRequestClose={onCancel}
-      statusBarTranslucent
+      title={`Ask ${coachShort}`}
+      subtitle={`About: ${itemLabel} · ${dateLabel}`}
+      onDismiss={onCancel}
     >
-      <View style={styles.root}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Dismiss"
-          style={styles.scrim}
-          onPress={onCancel}
-        />
-        <View style={styles.sheet}>
-          <View style={styles.grab} />
-          <View style={styles.sheetHead}>
-            <View style={styles.sheetTitles}>
-              <Text style={styles.sheetTitle} accessibilityRole="header">
-                Ask {coachShort}
-              </Text>
-              <Text style={styles.sheetSub}>
-                About: {itemLabel} · {dateLabel}
-              </Text>
-            </View>
-            <M2CloseButton onPress={onCancel} />
-          </View>
-
-          <ScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.sheetScroll}
-          >
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        style={styles.scroll}
+        contentContainerStyle={styles.sheetScroll}
+      >
             {error ? <ErrorBanner message={error} /> : null}
 
             <View style={styles.chips}>
@@ -257,7 +237,7 @@ function AskCoachSheetBody({
               })}
             </View>
 
-            <Text style={styles.previewLabel}>Message preview</Text>
+            <Text variant="bodyStrong">Message preview</Text>
             <View style={styles.waprev}>
               <Text style={styles.waprevText} numberOfLines={4}>
                 {preview.plainText}
@@ -282,125 +262,54 @@ function AskCoachSheetBody({
               </Text>
             ) : null}
 
-            <Pressable
-              accessibilityRole="button"
-              disabled={!hasNumber || loading || !resolvedRelationshipId}
+            <Button
+              label={isPain && !painAck ? "Continue" : "Open in WhatsApp"}
+              loading={loading}
+              disabled={!hasNumber || !resolvedRelationshipId}
+              icon={isPain && !painAck ? undefined : <WhatsAppGlyph size={20} />}
               onPress={() => void openWhatsApp()}
-              style={[
-                styles.waBtn,
-                (!hasNumber || loading) && styles.waBtnDisabled,
-              ]}
-            >
-              {loading ? (
-                <Text style={styles.waBtnLabel}>Opening…</Text>
-              ) : (
-                <>
-                  <WhatsAppGlyph size={22} />
-                  <Text style={styles.waBtnLabel}>
-                    {isPain && !painAck ? "Continue" : "Open in WhatsApp"}
-                  </Text>
-                </>
-              )}
-            </Pressable>
+            />
             <Text style={styles.caption}>
               Your message is sent from your WhatsApp. FitBud only notes that you
               asked.
             </Text>
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
+      </ScrollView>
+    </BottomSheet>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  root: {
-    flex: 1,
-    justifyContent: "flex-end",
-  },
-  scrim: {
-    ...absoluteFill,
-    backgroundColor: t.colors.scrim,
-  },
   sheet: {
     backgroundColor: t.colors.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: "88%",
     paddingBottom: spacing.xl,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 16,
     paddingTop: spacing.sm,
     shadowColor: t.colors.fixedNavy,
     shadowOffset: { width: 0, height: -10 },
     shadowOpacity: 0.22,
     shadowRadius: 40,
   },
-  grab: {
-    alignSelf: "center",
-    backgroundColor: t.colors.line2,
-    borderRadius: 3,
-    height: 5,
-    marginBottom: 10,
-    width: 36,
-  },
-  sheetHead: {
-    alignItems: "flex-start",
-    flexDirection: "row",
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  sheetTitles: {
-    flex: 1,
-  },
-  sheetTitle: {
-    color: t.colors.ink,
-    fontSize: 22,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    lineHeight: 28,
-  },
-  sheetSub: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
-    marginTop: 2,
-  },
-  sheetScroll: {
-    gap: spacing.md,
-    paddingBottom: spacing.lg,
-  },
+  scroll: { maxHeight: 520 },
+  sheetScroll: { gap: spacing.md },
   chips: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: spacing.sm,
   },
   chip: {
-    borderColor: t.colors.line2,
-    borderRadius: 14,
-    borderWidth: 1,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.button,
     justifyContent: "center",
     minHeight: touchTargetMin,
-    paddingHorizontal: 14,
+    paddingHorizontal: 13,
     paddingVertical: spacing.sm,
   },
-  chipOn: {
-    backgroundColor: t.colors.brandTint,
-    borderColor: t.colors.brand,
-  },
-  chipLabel: {
-    color: t.colors.ink,
-    fontSize: 15,
-    fontWeight: "600",
-  },
-  chipLabelOn: {
-    color: t.colors.brand,
-  },
-  previewLabel: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    fontWeight: "600",
-    marginTop: spacing.sm,
-  },
+  chipOn: { backgroundColor: t.colors.solid },
+  chipLabel: { color: t.colors.brandInk, fontSize: 13, fontWeight: "600" },
+  chipLabelOn: { color: t.colors.onSolid },
   waprev: {
     backgroundColor: t.colors.waBubble,
     borderColor: t.colors.line,
@@ -415,56 +324,30 @@ const useStyles = createThemedStyles((t) => ({
   },
   waprevText: {
     color: t.colors.ink,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 14,
+    lineHeight: 20,
   },
   waprevLink: {
     color: t.colors.waInk,
-    fontSize: 13,
+    fontSize: 12,
     marginTop: 4,
   },
   safety: {
     color: t.colors.ink2,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
   },
   fallback: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
   },
   caption: {
     color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     textAlign: "center",
   },
-  waBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.brand,
-    borderRadius: 16,
-    flexDirection: "row",
-    gap: spacing.sm,
-    justifyContent: "center",
-    minHeight: 56,
-    paddingHorizontal: spacing.lg,
-  },
-  waBtnDisabled: {
-    opacity: 0.5,
-  },
-  waBtnLabel: {
-    color: t.colors.card,
-    fontSize: 17,
-    fontWeight: "700",
-  },
 }));
-
-const absoluteFill = {
-  position: "absolute" as const,
-  top: 0,
-  right: 0,
-  bottom: 0,
-  left: 0,
-};
 
 /** AskCoachSheet in the system theme (Z12-49): its own styles read the scope. */
 export function AskCoachSheet(props: Parameters<typeof AskCoachSheetBody>[0]) {

@@ -1,36 +1,43 @@
 import { useCallback, useEffect, useState } from "react";
-import { Linking, Pressable, Switch, View } from "react-native";
-import { Text } from "../components/Text";
-import { CircleAlert, WifiOff } from "lucide-react-native";
+import { Linking, Switch, View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { NotificationPreferences } from "@fitbud/contracts";
-import { semantic } from "@fitbud/tokens";
-import { colors, spacing } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
+import { Card } from "../components/Card";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { Glyph, type GlyphName } from "../components/Glyph";
+import { HeaderBack } from "../components/HeaderBack";
+import { IconTile } from "../components/IconTile";
+import { ListRow } from "../components/ListRow";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { Mast, SectionTitle } from "../components/Mast";
+import { Notice } from "../components/Notice";
+import { Screen } from "../components/Screen";
 import { Snackbar } from "../components/Snackbar";
+import { Text } from "../components/Text";
 import { reportError } from "../lib/reportError";
 import { requestPushPermission } from "../notifications/register";
 import { usePushPermission } from "../notifications/usePushPermission";
-import { PrimaryButton } from "../components/PrimaryButton";
-import { Screen } from "../components/Screen";
 import { QuietHoursScreen } from "../trainee/settings/QuietHoursScreen";
-import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
 type CategoryKey = keyof NotificationPreferences["trainerCategories"];
 
 const TRAINER_CATEGORY_ROWS: Array<{
   key: CategoryKey;
+  icon: GlyphName;
   label: string;
   description: string;
 }> = [
   {
     key: "askCoach",
+    icon: "message",
     label: "Clients asked you on WhatsApp",
     description: "Merged when several ask within 15 min",
   },
   {
     key: "checkinSubmitted",
+    icon: "calendar",
     label: "Check-ins submitted",
     description: "One push per check-in, merged within 15 min",
   },
@@ -38,31 +45,37 @@ const TRAINER_CATEGORY_ROWS: Array<{
     // Z14-16 (D-W14-23 c, TM-07b2): on by default; off means no push and no
     // inbox row, and the Edited/Removed tags still show.
     key: "clientLogEdits",
+    icon: "edit",
     label: "Client log edits",
     description: "When a client edits or removes a meal log",
   },
   {
     key: "criticalDigest",
+    icon: "alert",
     label: "Critical items",
     description: "At most one summary an hour",
   },
   {
     key: "intakeSubmitted",
+    icon: "note",
     label: "Intake submitted",
     description: "When a new client finishes their intake",
   },
   {
     key: "renewalsDue",
+    icon: "clock",
     label: "Renewals due",
     description: "When coaching renews today or has lapsed",
   },
   {
     key: "mealTimesChanged",
+    icon: "meal",
     label: "Client changed meal times",
     description: "Added to the 15-minute batch",
   },
   {
     key: "morningSummary",
+    icon: "bell",
     label: "Morning summary at 8:00 am",
     description: "Who needs you and check-ins to review",
   },
@@ -100,7 +113,14 @@ type Props = {
 };
 
 export function TrainerNotificationSettingsScreen({ onBack }: Props) {
+  return (
+    <ThemeScope scheme="system">
+      <NotificationSettings onBack={onBack} />
+    </ThemeScope>
+  );
+}
 
+export function NotificationSettings({ onBack }: Props) {
   const theme = useTheme();
   const styles = useStyles();
   const { api } = useAuth();
@@ -189,68 +209,58 @@ export function TrainerNotificationSettingsScreen({ onBack }: Props) {
       v3
       title="Notifications"
       chrome="app"
+      showHeader={false}
       footerVariant="toast"
       footer={
         snack ? (
-          <Snackbar
-            message={snack}
-            leading={<CircleAlert color={theme.colors.card} size={18} strokeWidth={2} />}
-          />
+          <Snackbar message={snack} leading={<Glyph name="alert" color={theme.colors.white} size={18} />} />
         ) : undefined
       }
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Back to More"
-        onPress={onBack}
-        style={styles.back}
-      >
-        <Text style={styles.backText}>‹ More</Text>
-      </Pressable>
+      <Mast
+        plain
+        title="Notifications"
+        leading={<HeaderBack onPage label="More" accessibilityLabel="Back to More" onPress={onBack} />}
+      />
       {offline ? (
-        <View style={styles.offline} accessibilityRole="alert">
-          <WifiOff color={semantic.attention.text} size={20} strokeWidth={1.75} />
-          <Text style={styles.offlineText}>
-            You're offline. Changes can't be saved right now.
-          </Text>
-        </View>
+        <Notice
+          icon="cloudAlert"
+          tone="attention"
+          text="You're offline. Changes can't be saved right now."
+          style={styles.gap}
+        />
       ) : null}
-      {error ? <ErrorBanner message={error} /> : null}
-      {loading || !prefs ? (
-        <Text style={styles.muted}>Loading…</Text>
-      ) : (
-        <View style={styles.stack}>
+      {error ? <ErrorBanner message={error} onRetry={() => void load()} retryLabel="Try again" /> : null}
+      {loading ? (
+        <ListSkeleton label="Loading notification settings" rows={5} />
+      ) : !prefs ? null : (
+        <View>
           {osPermission === "denied" || osPermission === "undetermined" ? (
-            <View style={styles.statusCard}>
-              <Text style={styles.statusTitle}>
-                Notifications: Off in phone settings
-              </Text>
-              <PrimaryButton
-                label="Open phone settings"
-                variant="secondary"
-                onPress={() => {
-                  void Linking.openSettings();
-                }}
-              />
-            </View>
+            <Notice
+              icon="bell"
+              tone="attention"
+              text="Notifications: Off in phone settings"
+              actionLabel="Open phone settings"
+              onAction={() => {
+                void Linking.openSettings();
+              }}
+              style={styles.gap}
+            />
           ) : null}
-          <Text style={styles.section} accessibilityRole="header">
-            Send me a push when
-          </Text>
-          <View style={styles.group}>
+          <SectionTitle title="Send me a push when" right={saving ? "Saving…" : undefined} />
+          <Card flush>
             {TRAINER_CATEGORY_ROWS.map((row, index) => (
-              <View
-                key={String(row.key)}
-                style={[styles.row, index > 0 ? styles.sep : null]}
-              >
+              <View key={String(row.key)} style={[styles.row, index > 0 ? styles.rule : null]}>
+                <IconTile icon={row.icon} />
                 <View style={styles.rowText}>
-                  <Text style={styles.rowLabel}>{row.label}</Text>
-                  <Text style={styles.hint}>{row.description}</Text>
+                  <Text variant="bodyStrong">{row.label}</Text>
+                  <Text variant="caption">{row.description}</Text>
                 </View>
                 <Switch
                   accessibilityLabel={row.label}
-                  trackColor={{ true: theme.colors.brand, false: "#E5E7EB" }}
-                  thumbColor={theme.colors.card}
+                  trackColor={{ true: theme.colors.done, false: theme.colors.fill2 }}
+                  thumbColor={theme.colors.white}
+                  ios_backgroundColor={theme.colors.fill2}
                   value={prefs.trainerCategories[row.key] ?? true}
                   disabled={saving}
                   onValueChange={(value) => {
@@ -259,20 +269,18 @@ export function TrainerNotificationSettingsScreen({ onBack }: Props) {
                 />
               </View>
             ))}
-          </View>
-          <Text style={styles.section} accessibilityRole="header">
-            Quiet hours
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Quiet hours, no pushes ${quietLabel}`}
-            onPress={() => setQuietOpen(true)}
-            style={[styles.group, styles.quietRow]}
-          >
-            <Text style={styles.rowLabel}>No pushes</Text>
-            <Text style={styles.hint}>{quietLabel} ›</Text>
-          </Pressable>
-          <Text style={styles.hint}>
+          </Card>
+          <SectionTitle title="Quiet hours" style={styles.section} />
+          <Card flush>
+            <ListRow
+              icon={(color) => <Glyph name="moon" size={18} color={color} />}
+              title="No pushes"
+              subtitle={quietLabel}
+              accessibilityLabel={`Quiet hours, no pushes ${quietLabel}`}
+              onPress={() => setQuietOpen(true)}
+            />
+          </Card>
+          <Text variant="caption" style={styles.foot}>
             The web bell always shows everything. At most one push every 15 min.
           </Text>
         </View>
@@ -282,92 +290,17 @@ export function TrainerNotificationSettingsScreen({ onBack }: Props) {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  stack: {
-    gap: spacing.md,
-  },
-  muted: {
-    color: t.colors.ink3,
-    fontSize: 15,
-  },
-  statusCard: {
-    backgroundColor: colors.paleLavender,
-    borderRadius: 12,
-    gap: spacing.sm,
-    padding: spacing.lg,
-  },
-  statusTitle: {
-    color: t.colors.ink,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  back: {
-    justifyContent: "center",
-    minHeight: 44,
-  },
-  backText: {
-    color: t.colors.brand,
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  offline: {
-    alignItems: "center",
-    backgroundColor: semantic.attention.fill,
-    borderColor: "#FDE68A",
-    borderRadius: 16,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: spacing.md,
-    marginBottom: spacing.lg,
-    padding: spacing.md,
-  },
-  offlineText: {
-    color: semantic.attention.text,
-    flex: 1,
-    fontSize: 16,
-    lineHeight: 22,
-  },
-  section: {
-    color: t.colors.ink,
-    fontSize: 17,
-    marginTop: spacing.sm,
-  },
-  group: {
-    backgroundColor: t.colors.card,
-    borderRadius: 16,
-    overflow: "hidden",
-  },
-  sep: {
-    borderTopColor: "#E5E7EB",
-    borderTopWidth: 1,
-  },
+  gap: { marginBottom: 12 },
+  section: { marginTop: 18 },
   row: {
     alignItems: "center",
     flexDirection: "row",
-    justifyContent: "space-between",
+    gap: 12,
     minHeight: 64,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
   },
-  rowText: {
-    flex: 1,
-    gap: 2,
-    paddingRight: spacing.md,
-  },
-  rowLabel: {
-    color: t.colors.ink,
-    fontSize: 17,
-    fontWeight: "600",
-  },
-  hint: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 19,
-  },
-  quietRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 56,
-    paddingHorizontal: spacing.lg,
-  },
+  rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
+  rowText: { flex: 1, gap: 2, minWidth: 0 },
+  foot: { marginHorizontal: 2, marginTop: 10 },
 }));

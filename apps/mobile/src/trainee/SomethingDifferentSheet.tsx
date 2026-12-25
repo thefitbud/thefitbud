@@ -1,24 +1,17 @@
 import { useMemo, useState } from "react";
 import { mealTimeLabel } from "./today/mealTime";
 import { Modal, Pressable, View } from "react-native";
-import {
-  ChevronRight,
-  MessageCircle,
-  Minus,
-  Plus,
-  RotateCcw,
-  Search,
-  SlidersHorizontal,
-  Store,
-  X,
-  type LucideIcon,
-} from "lucide-react-native";
+import { ModalPages } from "../components/SafeArea";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { LoggedFoodItem, MealAssignment } from "@fitbud/contracts";
 import { formatNumber } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
+import { Glyph, type GlyphName } from "../components/Glyph";
+import { IconButton, IconTile } from "../components/IconTile";
+import { LinkButton } from "../components/LinkButton";
 import { ErrorBanner } from "../components/ErrorBanner";
-import { PrimaryButton } from "../components/PrimaryButton";
+import { HeaderBack } from "../components/HeaderBack";
+import { Mast } from "../components/Mast";
 import { Screen } from "../components/Screen";
 import { Text } from "../components/Text";
 import { plannedRowsFromAssignment, type PlannedRow } from "../lib/plannedMealItems";
@@ -179,7 +172,14 @@ function SomethingDifferentSheetBody({
     }
     return { kcal, unknown };
   }, [portionRows]);
-  const diff = portionTotal.unknown || planKcal <= 0 ? null : portionTotal.kcal - planKcal;
+  // Rows are whole kcal, so compare like with like: an unchanged portion is no difference.
+  const plannedRowsKcal = useMemo(
+    () =>
+      initialRows(assignment).reduce((sum, row) => sum + (rowKcal(row) ?? 0), 0),
+    [assignment],
+  );
+  const diff =
+    portionTotal.unknown || planKcal <= 0 ? null : portionTotal.kcal - plannedRowsKcal;
 
   function adjustPortion(index: number, delta: number) {
     setPortionRows((prev) =>
@@ -270,12 +270,11 @@ function SomethingDifferentSheetBody({
   }
 
   function option(opts: {
-    icon: LucideIcon;
+    icon: GlyphName;
     title: string;
     subtitle: string;
     onPress: () => void;
   }) {
-    const Icon = opts.icon;
     return (
       <Pressable
         accessibilityRole="button"
@@ -284,16 +283,12 @@ function SomethingDifferentSheetBody({
         onPress={opts.onPress}
         style={({ pressed }) => [styles.opt, pressed ? styles.optPressed : null]}
       >
-        <View style={styles.optIcon}>
-          <Icon size={20} strokeWidth={2} color={theme.colors.brand} />
-        </View>
-        <View style={styles.flex}>
+        <IconTile icon={opts.icon} />
+        <View style={styles.optCopy}>
           <Text variant="bodyStrong">{opts.title}</Text>
-          <Text variant="subhead" style={styles.optSub}>
-            {opts.subtitle}
-          </Text>
+          <Text variant="caption">{opts.subtitle}</Text>
         </View>
-        <ChevronRight size={18} strokeWidth={2.2} color={theme.colors.ink4} />
+        <Glyph name="next" size={18} color={theme.colors.ink} />
       </Pressable>
     );
   }
@@ -303,27 +298,24 @@ function SomethingDifferentSheetBody({
       {variant === "sheet" ? (
         <View style={styles.menuHead}>
           <View style={styles.flex}>
-            <Text variant="title">
+            <Text variant="title" accessibilityRole="header">
               {edit ? "Change this log" : "What did you have instead?"}
             </Text>
-            <Text variant="subhead">{mealSubtitle}</Text>
+            <Text variant="caption">{mealSubtitle}</Text>
           </View>
-          <Pressable
-            accessibilityRole="button"
+          <IconButton
+            icon="close"
+            tone="brand"
             accessibilityLabel="Close"
             onPress={onCancel}
             style={styles.closeHit}
-          >
-            <View style={styles.closeCircle}>
-              <X size={17} strokeWidth={2.4} color={theme.colors.ink3} />
-            </View>
-          </Pressable>
+          />
         </View>
       ) : null}
       {edit ? <OfflineSaveBanner /> : null}
       <View style={styles.options}>
         {option({
-          icon: SlidersHorizontal,
+          icon: "sliders",
           title: "Changed the portion",
           subtitle: "Same foods, more or less of each",
           onPress: () => {
@@ -332,13 +324,13 @@ function SomethingDifferentSheetBody({
           },
         })}
         {option({
-          icon: Search,
+          icon: "search",
           title: "Log it myself",
           subtitle: "Search foods and set amounts",
           onPress: () => onOpenFoodSearch?.(),
         })}
         {option({
-          icon: Store,
+          icon: "store",
           title: "Ate out",
           subtitle: "Enter the kcal from the menu or label",
           onPress: () => {
@@ -349,12 +341,11 @@ function SomethingDifferentSheetBody({
       </View>
       {edit?.canRemove ? <RemoveLogButton onPress={edit.onRemove} /> : null}
       {!isCoach && onAskCoach && !edit ? (
-        <Pressable accessibilityRole="button" onPress={onAskCoach} style={styles.askCoach}>
-          <MessageCircle size={16} strokeWidth={2.2} color={theme.colors.brand} />
-          <Text variant="bodyStrong" tone="brand">
-            Ask {coachShort} about this meal
-          </Text>
-        </Pressable>
+        <LinkButton
+          label={`Ask ${coachShort} about this meal`}
+          onPress={onAskCoach}
+          style={styles.askCoach}
+        />
       ) : null}
     </>
   );
@@ -390,7 +381,7 @@ function SomethingDifferentSheetBody({
       footer={
         <>
           <View style={styles.totalRow}>
-            <Text variant="subhead">Total</Text>
+            <Text variant="bodyStrong">Total</Text>
             <View style={styles.totalRight}>
               <Text variant="numberMd">
                 {portionTotal.unknown ? "at least " : ""}
@@ -414,22 +405,25 @@ function SomethingDifferentSheetBody({
         </>
       }
     >
-        <Text variant="subhead" style={styles.portionIntro}>
+        <Text variant="caption" style={styles.portionIntro}>
           Change how much you had. Steps are ½.
         </Text>
         <View style={styles.group}>
           {portionRows.map((row, index) => {
             const kcal = rowKcal(row);
             return (
-              <View key={`${row.label}-${index}`} style={styles.prow}>
+              <View
+                key={`${row.label}-${index}`}
+                style={[styles.prow, index > 0 ? styles.prowRule : null]}
+              >
                 <View style={styles.flex}>
-                  <Text variant="body">{row.label}</Text>
-                  <Text variant="subhead" style={styles.prowMeta}>
+                  <Text variant="bodyStrong">{row.label}</Text>
+                  <Text variant="caption">
                     Plan {amountLabel(row.plannedQuantity, row.unitLabel)}
                     {kcal != null ? (
                       <>
                         {" · "}
-                        <Text variant="subhead" style={styles.strong}>
+                        <Text variant="caption" style={styles.strong}>
                           {formatNumber(kcal)} kcal
                         </Text>
                       </>
@@ -445,7 +439,9 @@ function SomethingDifferentSheetBody({
                       onPress={() => adjustPortion(index, -PORTION_STEP)}
                       style={styles.stepBtn}
                     >
-                      <Minus size={18} strokeWidth={2.4} color={theme.colors.ink} />
+                      <View style={styles.stepTile}>
+                        <Glyph name="minus" size={18} color={theme.colors.onStepper} />
+                      </View>
                     </Pressable>
                     <Text
                       variant="numberSm"
@@ -460,7 +456,9 @@ function SomethingDifferentSheetBody({
                       onPress={() => adjustPortion(index, PORTION_STEP)}
                       style={styles.stepBtn}
                     >
-                      <Plus size={18} strokeWidth={2.4} color={theme.colors.ink} />
+                      <View style={styles.stepTile}>
+                        <Glyph name="plus" size={18} color={theme.colors.onStepper} />
+                      </View>
                     </Pressable>
                   </View>
                   <Text variant="caption" style={styles.stepUnit}>
@@ -472,17 +470,11 @@ function SomethingDifferentSheetBody({
           })}
         </View>
         <View style={styles.portionMeta}>
-          <Pressable
-            accessibilityRole="button"
+          <LinkButton
+            label="Reset to plan"
             onPress={() => setPortionRows(initialRows(assignment))}
-            style={styles.resetHit}
-          >
-            <RotateCcw size={15} strokeWidth={2.2} color={theme.colors.brand} />
-            <Text variant="bodyStrong" tone="brand">
-              Reset to plan
-            </Text>
-          </Pressable>
-          <Text variant="subhead">
+          />
+          <Text variant="caption">
             {isCoach ? `${clientShort} sees this` : `${coachShort} sees the difference`}
           </Text>
         </View>
@@ -504,7 +496,7 @@ function SomethingDifferentSheetBody({
           animationType="slide"
           onRequestClose={backToMenu}
         >
-          {subScreen}
+          <ModalPages>{subScreen}</ModalPages>
         </Modal>
       </View>
     );
@@ -515,11 +507,19 @@ function SomethingDifferentSheetBody({
   return (
     <Screen
       v3
+      chrome="app"
       title={edit ? "Change this log" : "What did you have instead?"}
-      subtitle={mealSubtitle}
+      mast={
+        <Mast
+          title={edit ? "Change this log" : "What did you have instead?"}
+          subtitle={mealSubtitle}
+          leading={
+            <HeaderBack label="Cancel" accessibilityLabel="Cancel" onPress={onCancel} />
+          }
+        />
+      }
     >
       {menuBody}
-      <PrimaryButton label="Cancel" variant="ghost" onPress={onCancel} />
     </Screen>
   );
 }
@@ -530,79 +530,53 @@ const useStyles = createThemedStyles((t) => ({
   flexFill: { flex: 1 },
   strong: { fontWeight: "600" },
   menuHead: { alignItems: "flex-start", flexDirection: "row", gap: 12 },
-  closeHit: {
-    alignItems: "center",
-    height: t.touchTarget,
-    justifyContent: "center",
-    marginRight: -6,
-    marginTop: -6,
-    width: t.touchTarget,
-  },
-  closeCircle: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 16,
-    height: 32,
-    justifyContent: "center",
-    width: 32,
-  },
-  options: { gap: 8, marginTop: 4 },
+  closeHit: { marginRight: -3, marginTop: -3 },
+  options: { gap: 9 },
   opt: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: t.radii.card,
+    borderColor: t.colors.edge,
+    borderRadius: 16,
     borderWidth: 1,
     flexDirection: "row",
-    gap: 12,
-    minHeight: 72,
-    padding: 14,
+    gap: 11,
+    minHeight: 68,
+    padding: 13,
   },
   optPressed: { backgroundColor: t.colors.fill },
-  optIcon: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 12,
-    height: 40,
-    justifyContent: "center",
-    width: 40,
-  },
-  optSub: { fontSize: 13.5 },
-  askCoach: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 6,
-    justifyContent: "center",
-    marginTop: 8,
-    minHeight: t.touchTarget,
-  },
-  subScreen: { flex: 1, maxHeight: 520 },
-  portionContent: { gap: 8, paddingBottom: 12 },
+  optCopy: { flex: 1, gap: 3, minWidth: 0 },
+  askCoach: { alignSelf: "center" },
   portionIntro: { marginHorizontal: 2, marginTop: 8 },
   group: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: t.radii.group,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     overflow: "hidden",
   },
   prow: {
     alignItems: "center",
-    borderBottomColor: t.colors.line,
-    borderBottomWidth: 1,
     flexDirection: "row",
     gap: 10,
     minHeight: 64,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  prowMeta: { fontSize: 13 },
+  prowRule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   stepCol: { alignItems: "center", flexShrink: 0, gap: 3 },
   stepper: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 12,
+    backgroundColor: t.colors.stepper,
+    borderRadius: 14,
     flexDirection: "row",
+  },
+  stepTile: {
+    alignItems: "center",
+    backgroundColor: t.colors.stepperBtn,
+    borderRadius: t.radii.tile,
+    height: 34,
+    justifyContent: "center",
+    width: 34,
   },
   stepBtn: {
     alignItems: "center",
@@ -621,29 +595,9 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "space-between",
     marginTop: 8,
   },
-  resetHit: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 5,
-    minHeight: t.touchTarget,
-  },
-  footer: {
-    borderTopColor: t.colors.line2,
-    borderTopWidth: 1,
-    gap: 10,
-    paddingTop: 10,
-  },
   totalRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   totalRight: { alignItems: "center", flexDirection: "row", gap: 8 },
   diffTag: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
   diffUnder: { backgroundColor: t.colors.doneTint },
   diffOver: { backgroundColor: t.colors.warnTint },
-  primary: {
-    alignItems: "center",
-    backgroundColor: t.colors.brand,
-    borderRadius: t.radii.button,
-    justifyContent: "center",
-    minHeight: 52,
-  },
-  busy: { opacity: 0.6 },
 }));

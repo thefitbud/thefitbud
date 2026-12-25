@@ -1,19 +1,35 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { View } from "react-native";
 import { ApiClientError } from "@fitbud/api-client";
 import { useDiscardGuard } from "../useDiscardGuard";
 import type { MealAssignment } from "@fitbud/contracts";
 import { formatCivilDate, formatPersonName, labelFor } from "@fitbud/core";
-import { colors } from "@fitbud/ui-mobile";
 import { useAuth } from "../../../auth/AuthProvider";
+import { Button } from "../../../components/Button";
+import { Field } from "../../../components/Field";
+import { ListSkeleton } from "../../../components/ListSkeleton";
+import { SectionTitle } from "../../../components/Mast";
 import { Screen } from "../../../components/Screen";
 import { Text } from "../../../components/Text";
 import { localDateInTimezone } from "../../../lib/dates";
 import { reportError } from "../../../lib/reportError";
+import { createThemedStyles } from "../../../providers/ThemeProvider";
 import { FoodSearchScreen } from "../../../trainee/FoodSearchScreen";
 import { SomethingDifferentSheet } from "../../../trainee/SomethingDifferentSheet";
+import { MealLogBody } from "../../diet/MealLogBody";
 import { dateStrip } from "../model";
-import { DateStrip, EndedView, ErrorBox, LogHeader, ReloadButton, SaveButton, shared, useLogSave } from "./LogShell";
+import {
+  DateStrip,
+  EndedView,
+  ErrorBox,
+  LogHeader,
+  LogScope,
+  MessageCard,
+  Pill,
+  ReloadButton,
+  SaveButton,
+  useLogSave,
+} from "./LogShell";
 import {
   NOTE_MAX,
   OUTCOMES,
@@ -45,8 +61,17 @@ type Props = {
 
 type DifferentView = "closed" | "menu" | "food_search";
 
-export function ClientLogMealScreen({ relationshipId, displayName, ended, clientZone, onBack, onSaved }: Props) {
+export function ClientLogMealScreen(props: Props) {
+  return (
+    <LogScope>
+      <MealLog {...props} />
+    </LogScope>
+  );
+}
+
+function MealLog({ relationshipId, displayName, ended, clientZone, onBack, onSaved }: Props) {
   const { api } = useAuth();
+  const styles = useStyles();
   const name = formatPersonName(displayName);
   const first = name.split(" ")[0] || name;
   const today = localDateInTimezone(clientZone);
@@ -172,10 +197,10 @@ export function ClientLogMealScreen({ relationshipId, displayName, ended, client
     }
     return false;
   });
-  const header = <LogHeader title="Log meal" name={name} onBack={requestBack} />;
+  const header = <LogHeader title="Log meal" name={name} ended={ended} onBack={requestBack} />;
   if (ended) {
     return (
-      <Screen title="" showHeader={false} chrome="app">
+      <Screen v3 title="" showHeader={false} chrome="app">
         <EndedView header={header} first={first} noun="meals" onBack={onBack} />
       </Screen>
     );
@@ -225,7 +250,7 @@ export function ClientLogMealScreen({ relationshipId, displayName, ended, client
   ) : undefined;
 
   return (
-    <Screen title="" showHeader={false} chrome="app" footer={footer}>
+    <Screen v3 title="" showHeader={false} chrome="app" footer={footer}>
       {header}
       {dialog}
       {save.state === "failed" ? <ErrorBox message={save.message} /> : null}
@@ -240,99 +265,88 @@ export function ClientLogMealScreen({ relationshipId, displayName, ended, client
           setDifferent("closed");
         }}
       />
-      <Text style={[shared.label, shared.labelGap]}>Meal</Text>
+      <SectionTitle title="Meal" style={styles.section} />
       {loadFailed ? (
-        <View style={shared.card}>
-          <Text style={shared.cardTitle}>Couldn’t load the meals</Text>
-          <Pressable accessibilityRole="button" onPress={() => void load()} style={shared.pill}>
-            <Text style={shared.pillText}>Try again</Text>
-          </Pressable>
-        </View>
+        <MessageCard title="Couldn’t load the meals">
+          <Button label="Try again" variant="tint" onPress={() => void load()} />
+        </MessageCard>
       ) : meals == null ? (
-        <View style={[shared.card, { minHeight: 80 }]} />
+        <ListSkeleton label="Loading the meals" rows={2} />
       ) : offered.length === 0 ? (
-        <View style={shared.card}>
-          <Text style={shared.cardTitle}>Nothing planned on {formatCivilDate(date)}</Text>
-          <Text style={shared.cardSub}>There is no meal to log on this day.</Text>
-        </View>
+        <MessageCard
+          title={`Nothing planned on ${formatCivilDate(date)}`}
+          body="There is no meal to log on this day."
+        />
       ) : (
         <>
-          <View style={shared.chips}>
-            {offered.map((m) => {
-              const on = m.id === meal?.id;
-              return (
-                <Pressable
-                  key={m.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => {
-                    setPickedId(m.id);
-                    setDifferent("closed");
-                  }}
-                  style={[shared.pill, on ? shared.pillOn : null]}
-                >
-                  <Text style={shared.pillText}>{m.mealName}</Text>
-                </Pressable>
-              );
-            })}
+          <View style={styles.pills}>
+            {offered.map((m) => (
+              <Pill
+                key={m.id}
+                label={m.mealName}
+                selected={m.id === meal?.id}
+                onPress={() => {
+                  setPickedId(m.id);
+                  setDifferent("closed");
+                }}
+              />
+            ))}
           </View>
           {meal ? (
-            <View style={shared.card}>
-              <Text style={shared.cardTitle}>{meal.mealName}</Text>
-              <Text style={shared.cardSub}>
-                Planned for {formatCivilDate(meal.localDate)}
-                {existing ? ` · ${labelFor("meal_compliance_outcome", existing.outcome)}` : ""}
-                {authorship ? ` · ${authorship}` : ""}
-              </Text>
+            <View style={styles.card}>
+              <View>
+                <Text variant="title">{meal.mealName}</Text>
+                <Text variant="caption">
+                  Planned for {formatCivilDate(meal.localDate)}
+                  {existing ? ` · ${labelFor("meal_compliance_outcome", existing.outcome)}` : ""}
+                  {authorship ? ` · ${authorship}` : ""}
+                </Text>
+              </View>
+              {/* A note the coach wrote is in the Note field, never shown as the client's words. */}
+              <MealLogBody
+                meal={authorship ? withoutNote(meal) : meal}
+                displayName={name}
+                first={first}
+                zone={clientZone}
+              />
             </View>
           ) : null}
-          <Text style={[shared.label, shared.labelGap]}>Outcome</Text>
-          <View style={shared.chips}>
-            {OUTCOMES.map((o) => {
-              const on = draft.outcome === o;
-              const locked = foodList && o !== "modified";
-              return (
-                <Pressable
-                  key={o}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on, disabled: locked || foodList }}
-                  disabled={foodList}
-                  onPress={() => pickOutcome(o)}
-                  style={[shared.pill, on ? shared.pillOn : null, locked ? shared.pillOff : null]}
-                >
-                  <Text style={shared.pillText}>{labelFor("meal_compliance_outcome", o)}</Text>
-                </Pressable>
-              );
-            })}
+          <SectionTitle title="Outcome" style={styles.section} />
+          <View style={styles.pills}>
+            {OUTCOMES.map((o) => (
+              <Pill
+                key={o}
+                label={labelFor("meal_compliance_outcome", o)}
+                selected={draft.outcome === o}
+                disabled={foodList}
+                dimmed={foodList && o !== "modified"}
+                onPress={() => pickOutcome(o)}
+              />
+            ))}
           </View>
           {draft.outcome === "modified" && foodList ? (
-            <Text style={shared.cardSub}>
+            <Text variant="subhead" style={styles.line}>
               {first} logged the foods for this meal, so only the note can be changed.
             </Text>
           ) : null}
           {draft.outcome === "modified" && !foodList ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Something different"
+            <Button
+              label="Something different"
+              variant="tint"
               onPress={() => setDifferent("menu")}
-              style={[shared.pill, shared.pillOn, { alignSelf: "flex-start", marginTop: 8 }]}
-            >
-              <Text style={shared.pillText}>Something different</Text>
-            </Pressable>
+              style={styles.line}
+            />
           ) : null}
           {draft.outcome !== "modified" || foodList ? (
-            <>
-              <Text style={[shared.label, shared.labelGap]}>Note</Text>
-              <TextInput
-                accessibilityLabel="Note"
+            <View style={styles.note}>
+              <Field
+                label="Note"
                 value={draft.notes}
                 onChangeText={(notes) => change({ ...draft, notes })}
                 maxLength={NOTE_MAX}
                 multiline
-                placeholderTextColor={colors.midGrey}
-                style={[shared.input, shared.inputMulti]}
               />
-            </>
+            </View>
           ) : null}
         </>
       )}
@@ -347,3 +361,22 @@ export function ClientLogMealScreen({ relationshipId, displayName, ended, client
     </Screen>
   );
 }
+
+function withoutNote(meal: MealAssignment): MealAssignment {
+  return meal.compliance ? { ...meal, compliance: { ...meal.compliance, notes: null } } : meal;
+}
+
+const useStyles = createThemedStyles((t) => ({
+  section: { marginTop: 16 },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
+  card: {
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
+    gap: 13,
+    padding: t.spacing.lg,
+  },
+  line: { marginTop: 4 },
+  note: { marginTop: 14 },
+}));

@@ -79,6 +79,7 @@ vi.mock("../providers/ThemeProvider", () => {
     touchTarget: 44,
   };
   return {
+    withAlpha: (hex: string) => hex,
     ThemeScope: ({ children }: { children: unknown }) => children,
     useTheme: () => theme,
     createThemedStyles: (factory: (t: typeof theme) => unknown) => {
@@ -164,7 +165,8 @@ function find(
 }
 
 function byLabelProp(label: string) {
-  return (element: Element) => element.props.label === label;
+  return (element: Element) =>
+    element.props.label === label || element.props.title === label;
 }
 
 function byA11y(label: string) {
@@ -267,6 +269,7 @@ describe("trainer More legal rows", () => {
     return TrainerMoreScreen({
       onOpenNotifications: () => undefined,
       onOpenProfile: () => undefined,
+      onOpenLibrary: () => undefined,
     });
   }
 

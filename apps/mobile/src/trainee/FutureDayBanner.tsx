@@ -1,7 +1,7 @@
 import { View } from "react-native";
-import { CalendarDays } from "lucide-react-native";
 import { Text } from "../components/Text";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { Glyph } from "../components/Glyph";
 
 /**
  * The future-day notice (D-W12-7, Z12-39): kit `.banner` with the
@@ -25,7 +25,7 @@ export function FutureDayBanner({
       accessibilityLabel={text}
       testID="future-day-banner"
     >
-      <CalendarDays size={18} strokeWidth={2.2} color={theme.colors[tone]} />
+      <Glyph name="calendar" color={theme.colors[tone]} size={18} />
       <Text variant="subhead" tone={tone} style={styles.text}>
         {text}
       </Text>
@@ -55,7 +55,7 @@ export function FutureDayOpensNote({
       accessibilityLabel={text}
       testID="future-day-opens-note"
     >
-      <CalendarDays size={16} strokeWidth={2.2} color={theme.colors[tone]} />
+      <Glyph name="calendar" color={theme.colors[tone]} size={16} />
       <Text variant="subhead" tone={tone}>
         {text}
       </Text>

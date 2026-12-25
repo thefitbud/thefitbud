@@ -98,7 +98,7 @@ describe("ErrorBanner offline vs crit (Z14-2, D-W14-9)", () => {
       expect(screen.queryByRole("alert")).toBeNull();
       const banner = screen.getByTestId("offline-banner");
       expect(window.getComputedStyle(banner).backgroundColor).toBe(
-        rgb(themes[scheme].colors.fill),
+        rgb(themes[scheme].colors.brandTint),
       );
     });
 

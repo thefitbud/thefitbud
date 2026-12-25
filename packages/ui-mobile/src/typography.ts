@@ -1,5 +1,6 @@
 import { Platform, type TextStyle } from "react-native";
-import { v3FontFamily, v3TypeScale, type ColorToken } from "@fitbud/tokens";
+import { v3FontFamily } from "@fitbud/tokens";
+import { mobileTypeScale, type ColorToken } from "./palette.js";
 
 /**
  * Font family names registered by the app's `FontsProvider` through expo-font
@@ -45,55 +46,24 @@ export function interFamilyForWeight(weight: TextStyle["fontWeight"]): string {
   return registeredFonts.bold;
 }
 
-/**
- * v3 text variants (DESIGN-SYSTEM-v3 §4), named for use in code and mapped to
- * the generated kit classes (`.t-*`, `.n-*`).
- */
-const VARIANT_SOURCE = {
-  largeTitle: "tLarge",
-  title: "tTitle",
-  headline: "tHead",
-  body: "tBody",
-  bodyStrong: "tBodym",
-  subhead: "tSub",
-  caption: "tCap",
-  label: "tLabel",
-  tab: "tTab",
-  numberXl: "nXl",
-  numberHero: "nHero",
-  numberLg: "nLg",
-  numberMd: "nMd",
-  numberSm: "nSm",
-} as const satisfies Record<string, keyof typeof v3TypeScale>;
-
-export type TextVariant = keyof typeof VARIANT_SOURCE;
+export type TextVariant = keyof typeof mobileTypeScale;
 
 export type VariantStyle = {
   /** Size, line height, weight, tracking; no colour and no family (Text maps weight → Inter face). */
   style: TextStyle;
-  /** Default colour token for the variant (ink unless the kit says otherwise). */
+  /** Default colour token for the variant (ink unless the scale says otherwise). */
   color: ColorToken;
 };
 
-function buildVariant(source: keyof typeof v3TypeScale): VariantStyle {
-  const spec = v3TypeScale[source] as (typeof v3TypeScale)[keyof typeof v3TypeScale] & {
-    textTransform?: "uppercase";
-    color?: string;
-  };
-  const style: TextStyle = {
-    fontSize: spec.fontSize,
-    lineHeight: spec.lineHeight,
-    fontWeight: String(spec.fontWeight) as TextStyle["fontWeight"],
-    letterSpacing: spec.letterSpacing,
-  };
-  if (spec.textTransform) style.textTransform = spec.textTransform;
-  // "Every number tabular" (kit-v3.css header): number classes get tnum.
-  if (source.startsWith("n")) style.fontVariant = ["tabular-nums"];
-  return { style, color: (spec.color ?? "ink") as ColorToken };
-}
-
+/** The prototype's text variants (`mobileTypeScale`); number variants use tabular digits. */
 export const textVariants: Readonly<Record<TextVariant, VariantStyle>> = Object.fromEntries(
-  Object.entries(VARIANT_SOURCE).map(([name, source]) => [name, buildVariant(source)]),
+  Object.entries(mobileTypeScale).map(([name, spec]) => {
+    const { color, ...style } = { color: "ink" as ColorToken, ...spec };
+    const text: TextStyle = name.startsWith("number")
+      ? { ...style, fontVariant: ["tabular-nums"] }
+      : style;
+    return [name, { style: text, color }];
+  }),
 ) as Record<TextVariant, VariantStyle>;
 
 /**
@@ -102,11 +72,11 @@ export const textVariants: Readonly<Record<TextVariant, VariantStyle>> = Object.
  */
 export const typeScale = {
   caption: 12,
-  body: 16,
-  bodyLarge: 16,
-  title: 18,
-  headline: 24,
-  display: 28,
+  body: 14,
+  bodyLarge: 14,
+  title: 17,
+  headline: 20,
+  display: 27,
 } as const;
 
 /** @deprecated v2 text styles (now in Inter), kept for unmigrated screens. */

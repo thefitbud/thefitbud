@@ -7,10 +7,11 @@ import {
   Pressable,
   View,
 } from "react-native";
-import { Camera, Image as ImageIcon, Trash2, X } from "lucide-react-native";
 import { isNetworkFailure, userFacingMessage } from "@fitbud/api-client";
 import { touchTargetMin } from "@fitbud/ui-mobile";
 import { BottomSheet } from "../../components/BottomSheet";
+import { Glyph } from "../../components/Glyph";
+import { ListRow } from "../../components/ListRow";
 import { Text } from "../../components/Text";
 import { useAuth } from "../../auth/AuthProvider";
 import { reportError } from "../../lib/reportError";
@@ -180,62 +181,38 @@ export function CheckinPhotoTile({
             onPress={remove}
             style={styles.remove}
           >
-            <X size={16} color={theme.colors.ink} strokeWidth={2.5} />
+            <Glyph name="close" color={theme.colors.ink} size={16} strokeWidth={2.5} />
           </Pressable>
         ) : null}
       </View>
       <BottomSheet
         visible={menuOpen}
-        headerless
+        title={`${slot} photo`}
         onDismiss={() => setMenuOpen(false)}
       >
-        <View style={styles.menu}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Take photo"
-            style={styles.menuRow}
-            onPress={choose(() => void run("camera"))}
-          >
-            <Camera size={20} strokeWidth={1.9} color={theme.colors.brandInk} />
-            <Text variant="body">Take photo</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Choose from library"
-            style={styles.menuRow}
-            onPress={choose(() => void run("gallery"))}
-          >
-            <ImageIcon
-              size={20}
-              strokeWidth={1.9}
-              color={theme.colors.brandInk}
-            />
-            <Text variant="body">Choose from library</Text>
-          </Pressable>
-          {added ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Remove photo"
-              style={styles.menuRow}
-              onPress={choose(remove)}
-            >
-              <Trash2
-                size={20}
-                strokeWidth={1.9}
-                color={theme.colors.brandInk}
-              />
-              <Text variant="body">Remove photo</Text>
-            </Pressable>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cancel"
-            style={styles.menuRow}
-            onPress={() => setMenuOpen(false)}
-          >
-            <Text variant="bodyStrong">Cancel</Text>
-          </Pressable>
-        </View>
+        <ListRow
+          flush
+          title="Take photo"
+          icon={(color) => <Glyph name="camera" size={18} color={color} />}
+          onPress={choose(() => void run("camera"))}
+        />
+        <ListRow
+          flush
+          divider
+          title="Choose from library"
+          icon={(color) => <Glyph name="photo" size={18} color={color} />}
+          onPress={choose(() => void run("gallery"))}
+        />
+        {added ? (
+          <ListRow
+            flush
+            divider
+            danger
+            title="Remove photo"
+            icon={(color) => <Glyph name="trash" size={18} color={color} />}
+            onPress={choose(remove)}
+          />
+        ) : null}
       </BottomSheet>
     </>
   );
@@ -265,7 +242,7 @@ const useStyles = createThemedStyles((t) => ({
   wrap: { flex: 1 },
   tile: {
     alignItems: "center",
-    borderRadius: 18,
+    borderRadius: t.radii.card,
     gap: 6,
     height: 128,
     justifyContent: "center",
@@ -273,8 +250,8 @@ const useStyles = createThemedStyles((t) => ({
   },
   tileDone: { backgroundColor: t.colors.brandTint2 },
   tileEmpty: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
     borderStyle: "dashed",
     borderWidth: 1.5,
   },
@@ -287,7 +264,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 2,
     position: "absolute",
   },
-  label: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
+  label: { color: t.colors.ink, fontSize: 13, fontWeight: "600" },
   sub: { color: t.colors.ink3, fontSize: 12, fontWeight: "500" },
   remove: {
     alignItems: "center",

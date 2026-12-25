@@ -1,21 +1,5 @@
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
-import { Pressable, View } from "react-native";
-import {
-  Ban,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  CircleCheck,
-  Minus,
-  WifiOff,
-  X,
-} from "lucide-react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
   ExceptionDetail,
@@ -25,11 +9,17 @@ import type {
 import { deviceTimeZone, formatPersonName } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
+import { Card } from "../components/Card";
 import { ErrorBanner } from "../components/ErrorBanner";
+import { Glyph } from "../components/Glyph";
+import { HeaderBack } from "../components/HeaderBack";
+import { Mast, SectionTitle } from "../components/Mast";
+import { Notice } from "../components/Notice";
 import { Screen } from "../components/Screen";
 import { Snackbar } from "../components/Snackbar";
+import { StateHero } from "../components/StateHero";
+import { StatRow } from "../components/StatRow";
 import { Text } from "../components/Text";
-import { ClientAvatar, ClientNameLink } from "./ClientAvatar";
 import { createIdempotencyKey } from "../lib/idempotency";
 import {
   addDays,
@@ -54,6 +44,7 @@ import {
 } from "./reviewSheetContent";
 import { ReviewActions, type ReviewActionsState } from "./review/ReviewActions";
 import { ReviewCard } from "./review/ReviewCard";
+import { ItemStepper, ReviewIdentity } from "./review/ReviewHeader";
 import { NoteSheet, type NoteSaveInput } from "./sheets/NoteSheet";
 import { NudgeSheet } from "./sheets/NudgeSheet";
 import { ResolveSheet, type ResolveOutcome } from "./sheets/ResolveSheet";
@@ -188,7 +179,6 @@ function ExceptionReviewBody({
   onStep,
 }: BodyProps) {
   const { api, me } = useAuth();
-  const theme = useTheme();
   const styles = useStyles();
   const trainerZone = deviceTimeZone();
   // Z14-3: an item the review sheet already loaded, and its client's header
@@ -573,31 +563,22 @@ function ExceptionReviewBody({
   if (notFound) {
     return (
       <Screen v3 chrome="app" title="Exception" showHeader={false}>
-        <TopBar title={null} onBack={onBack} />
-        <View style={styles.gone} testID="exception-not-found">
-          <View style={styles.goneIcon}>
-            <CircleCheck
-              size={32}
-              color={theme.colors.ink}
-              strokeWidth={1.75}
-            />
-          </View>
-          <Text
-            variant="title"
-            style={styles.center}
-            accessibilityRole="header"
+        <HeaderBack onPage onPress={onBack} testID="exception-back" />
+        <View testID="exception-not-found">
+          <StateHero
+            icon="check"
+            tone="good"
+            title={NOT_FOUND_TITLE}
+            body={NOT_FOUND_BODY}
+            style={styles.gone}
           >
-            {NOT_FOUND_TITLE}
-          </Text>
-          <Text variant="body" tone="ink2" style={styles.center}>
-            {NOT_FOUND_BODY}
-          </Text>
-          <Button
-            label={BACK_TO_NEEDS_YOU}
-            variant="tint"
-            onPress={onBack}
-            style={styles.goneAction}
-          />
+            <Button
+              label={BACK_TO_NEEDS_YOU}
+              variant="tint"
+              onPress={onBack}
+              style={styles.goneAction}
+            />
+          </StateHero>
         </View>
       </Screen>
     );
@@ -659,24 +640,30 @@ function ExceptionReviewBody({
   return (
     <Screen v3 chrome="app" title={title ?? "Exception"} showHeader={false}>
       <View testID="exception-review">
-        <TopBar title={title} onBack={onBack} />
+        <Mast
+          plain
+          title={title ?? "Exception"}
+          leading={
+            <HeaderBack onPage onPress={onBack} testID="exception-back" />
+          }
+        />
 
         {offline ? (
-          <StateBanner
-            tone="neutral"
-            icon={(c) => <WifiOff size={20} color={c} strokeWidth={1.75} />}
+          <Notice
+            icon="cloudAlert"
             text={offlineBannerText(Boolean(detail))}
             actionLabel="Try again"
             onAction={() => {
               void load();
             }}
+            style={styles.notice}
           />
         ) : null}
         {detail && status === "ended" ? (
-          <StateBanner
-            tone="neutral"
-            icon={(c) => <Ban size={20} color={c} strokeWidth={1.75} />}
+          <Notice
+            icon="lock"
             text={endedBannerText(first, client?.endedAt ?? null, trainerZone)}
+            style={styles.notice}
           />
         ) : null}
         {error ? <ErrorBanner message={error} /> : null}
@@ -704,17 +691,9 @@ function ExceptionReviewBody({
           ) : null
         ) : (
           <View style={styles.stack}>
-            {pagerTotal > 1 ? (
-              <ItemPager
-                index={queueIndex}
-                total={pagerTotal}
-                disabled={acting}
-                onPrev={() => stepTo(-1)}
-                onNext={() => stepTo(1)}
-              />
-            ) : null}
-            <Identity
+            <ReviewIdentity
               name={name}
+              muted={ended}
               onOpenProfile={
                 detail.coachingRelationshipId
                   ? () => onOpenClient(detail.coachingRelationshipId)
@@ -729,8 +708,26 @@ function ExceptionReviewBody({
                     ? civilDayLine(client.endedAt, trainerZone)
                     : null,
               })}
-              severity={detail.severity}
-              status={status!}
+              right={
+                pagerTotal > 1 ? (
+                  <ItemStepper
+                    tone="card"
+                    label={reviewSheetItemLabel(queueIndex, pagerTotal)}
+                    canPrev={!acting && canGoPrevReviewSheet(queueIndex)}
+                    canNext={
+                      !acting && canGoNextReviewSheet(queueIndex, pagerTotal)
+                    }
+                    onPrev={() => stepTo(-1)}
+                    onNext={() => stepTo(1)}
+                    testIDs={{
+                      root: "exception-pager",
+                      prev: "exception-prev-item",
+                      label: "exception-pager-label",
+                      next: "exception-next-item",
+                    }}
+                  />
+                ) : undefined
+              }
             />
 
             {card ? (
@@ -837,253 +834,69 @@ function ExceptionReviewBody({
   );
 }
 
-function TopBar({
-  title,
-  onBack,
-}: {
-  title: string | null;
-  onBack: () => void;
-}) {
-  const theme = useTheme();
-  const styles = useStyles();
-  return (
-    <View style={styles.topBar}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        onPress={onBack}
-        style={styles.topBtn}
-        testID="exception-back"
-      >
-        <ChevronLeft size={26} color={theme.colors.ink} strokeWidth={2} />
-      </Pressable>
-      <Text
-        variant="headline"
-        style={styles.topTitle}
-        numberOfLines={1}
-        accessibilityRole="header"
-      >
-        {title ?? ""}
-      </Text>
-      <View style={styles.topBtn} />
-    </View>
-  );
-}
-
-function ItemPager({
-  index,
-  total,
-  disabled,
-  onPrev,
-  onNext,
-}: {
-  index: number;
-  total: number;
-  disabled: boolean;
-  onPrev: () => void;
-  onNext: () => void;
-}) {
-  const theme = useTheme();
-  const styles = useStyles();
-  const canPrev = canGoPrevReviewSheet(index);
-  const canNext = canGoNextReviewSheet(index, total);
-  const label = reviewSheetItemLabel(index, total);
-  return (
-    <View style={styles.pager} testID="exception-pager">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Previous item"
-        accessibilityState={{ disabled: disabled || !canPrev }}
-        disabled={disabled || !canPrev}
-        onPress={onPrev}
-        style={[styles.topBtn, !canPrev ? styles.pagerOff : null]}
-        testID="exception-prev-item"
-      >
-        <ChevronLeft size={22} color={theme.colors.ink} strokeWidth={2} />
-      </Pressable>
-      <Text
-        variant="caption"
-        tone="ink2"
-        accessibilityLabel={`Item ${label}`}
-        testID="exception-pager-label"
-      >
-        {label}
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Next item"
-        accessibilityState={{ disabled: disabled || !canNext }}
-        disabled={disabled || !canNext}
-        onPress={onNext}
-        style={[styles.topBtn, !canNext ? styles.pagerOff : null]}
-        testID="exception-next-item"
-      >
-        <ChevronRight size={22} color={theme.colors.ink} strokeWidth={2} />
-      </Pressable>
-    </View>
-  );
-}
-
-function Identity({
-  name,
-  subtitle,
-  severity,
-  status,
-  onOpenProfile,
-}: {
-  name: string;
-  onOpenProfile?: (() => void) | undefined;
-  subtitle: string;
-  severity: ExceptionDetail["severity"];
-  status: ExceptionReviewStatus;
-}) {
-  const theme = useTheme();
-  const styles = useStyles();
-  const c = theme.colors;
-  const avatar =
-    status === "ended"
-      ? { bg: c.fill, ink: c.ink3 }
-      : severity === "critical"
-        ? { bg: c.critTint, ink: c.crit }
-        : { bg: c.warnTint, ink: c.warn };
-  return (
-    <View style={styles.identity}>
-      <ClientAvatar
-        name={name}
-        size={40}
-        fontSize={13}
-        fontWeight="600"
-        tone={{ backgroundColor: avatar.bg, color: avatar.ink }}
-        onPress={onOpenProfile}
-      />
-      <View style={styles.identityText}>
-        <View style={styles.nameRow}>
-          <ClientNameLink
-            name={name}
-            variant="headline"
-            onPress={onOpenProfile}
-          >
-            {name}
-          </ClientNameLink>
-          {onOpenProfile ? (
-            <ChevronRight size={16} color={c.ink3} strokeWidth={2} />
-          ) : null}
-        </View>
-        {subtitle ? <Text variant="caption">{subtitle}</Text> : null}
-      </View>
-    </View>
-  );
-}
+const DAY_SPOKEN = {
+  done: "done",
+  missed: "missed",
+  today: "today",
+  upcoming: "planned",
+  rest: "nothing planned",
+} as const;
 
 function WeekCard({ week }: { week: ExceptionWeekModel }) {
-  const theme = useTheme();
+  const { colors } = useTheme();
   const styles = useStyles();
-  const c = theme.colors;
   return (
-    <View style={styles.card} testID="exception-week">
-      <View style={styles.weekHead}>
-        <Text variant="headline">This week</Text>
-        <Text variant="caption">{week.range}</Text>
-      </View>
-      <View style={styles.weekDays}>
-        {week.days.map((day) => (
-          <View
-            key={day.date}
-            style={styles.weekDay}
-            accessible
-            accessibilityLabel={`${day.letter}: ${
-              day.mark === "done"
-                ? "done"
-                : day.mark === "missed"
-                  ? "missed"
-                  : day.mark === "today"
-                    ? "today"
-                    : day.mark === "upcoming"
-                      ? "planned"
-                      : "nothing planned"
-            }`}
-          >
-            <Text variant="caption">{day.letter}</Text>
+    <View testID="exception-week" style={styles.week}>
+      <SectionTitle title="This week" right={week.range} />
+      <Card>
+        <View style={styles.weekDays}>
+          {week.days.map((day) => (
             <View
-              style={[
-                styles.dot,
-                day.mark === "done"
-                  ? { backgroundColor: c.doneTint }
-                  : day.mark === "missed"
-                    ? { backgroundColor: c.critTint }
-                    : day.mark === "today"
-                      ? { borderColor: c.coral, borderWidth: 2.5 }
-                      : day.mark === "upcoming"
-                        ? { borderColor: c.line2, borderWidth: 1.5 }
-                        : { backgroundColor: c.fill },
-              ]}
+              key={day.date}
+              style={styles.weekDay}
+              accessible
+              accessibilityLabel={`${day.letter}: ${DAY_SPOKEN[day.mark]}`}
             >
-              {day.mark === "done" ? (
-                <Check size={18} color={c.done} strokeWidth={2.25} />
-              ) : day.mark === "missed" ? (
-                <X size={18} color={c.crit} strokeWidth={2.25} />
-              ) : day.mark === "rest" ? (
-                <Minus size={16} color={c.ink4} strokeWidth={2} />
-              ) : null}
+              <Text variant="caption">{day.letter}</Text>
+              <View
+                style={[
+                  styles.mark,
+                  day.mark === "done"
+                    ? styles.markDone
+                    : day.mark === "missed"
+                      ? styles.markMissed
+                      : day.mark === "today"
+                        ? styles.markToday
+                        : day.mark === "upcoming"
+                          ? styles.markUpcoming
+                          : null,
+                ]}
+              >
+                {day.mark === "done" ? (
+                  <Glyph name="check" size={16} color={colors.onSolid} />
+                ) : day.mark === "missed" ? (
+                  <Glyph name="close" size={16} color={colors.crit} />
+                ) : day.mark === "rest" ? (
+                  <Glyph name="minus" size={14} color={colors.ink3} />
+                ) : null}
+              </View>
             </View>
-          </View>
-        ))}
-      </View>
-      <View style={styles.weekTotals}>
-        <Text variant="body" tone="ink2">
-          <Text variant="bodyStrong">{`${week.workoutsDone} of ${week.workoutsPlanned}`}</Text>
-          {" workouts"}
-        </Text>
-        <Text variant="body" tone="ink2">
-          <Text variant="bodyStrong">{`${week.mealsLogged} of ${week.mealsPlanned}`}</Text>
-          {" meals"}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-type BannerTone = "neutral" | "done";
-
-function StateBanner({
-  tone,
-  icon,
-  text,
-  actionLabel,
-  onAction,
-}: {
-  tone: BannerTone;
-  icon: (color: string) => ReactNode;
-  text: string;
-  actionLabel?: string;
-  onAction?: () => void;
-}) {
-  const theme = useTheme();
-  const styles = useStyles();
-  const bg = tone === "done" ? theme.colors.doneTint : theme.colors.fill;
-  const ink = tone === "done" ? theme.colors.done : theme.colors.ink2;
-  return (
-    <View
-      accessibilityRole="alert"
-      style={[styles.stateBanner, { backgroundColor: bg }]}
-    >
-      {icon(ink)}
-      <View style={styles.stateBannerBody}>
-        <Text variant="body" style={{ color: ink }}>
-          {text}
-        </Text>
-        {actionLabel && onAction ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={onAction}
-            style={styles.stateBannerAction}
-          >
-            <Text variant="bodyStrong" style={{ color: ink }}>
-              {actionLabel}
-            </Text>
-          </Pressable>
-        ) : null}
-      </View>
+          ))}
+        </View>
+        <StatRow
+          style={styles.weekTotals}
+          items={[
+            {
+              label: "workouts",
+              value: `${week.workoutsDone} of ${week.workoutsPlanned}`,
+            },
+            {
+              label: "meals",
+              value: `${week.mealsLogged} of ${week.mealsPlanned}`,
+            },
+          ]}
+        />
+      </Card>
     </View>
   );
 }
@@ -1097,148 +910,58 @@ function LoadingSkeleton() {
       accessibilityLabel="Loading exception"
       style={styles.stack}
     >
-      <View style={styles.card}>
-        <View style={[styles.skelBar, { width: "45%" }]} />
-        <View style={[styles.skelBar, { width: "80%" }]} />
+      <View style={styles.skelHead}>
+        <View style={styles.skelAvatar} />
+        <View style={styles.skelLines}>
+          <View style={[styles.skelBar, { width: "45%" }]} />
+          <View style={[styles.skelBar, { width: "65%" }]} />
+        </View>
       </View>
-      <View style={styles.card}>
+      <Card style={styles.skelLines}>
         <View style={[styles.skelBar, { width: "70%" }]} />
         <View style={[styles.skelBar, { width: "90%" }]} />
         <View style={[styles.skelBar, { width: "60%" }]} />
-      </View>
+      </Card>
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  topBar: {
+  stack: { gap: 14 },
+  notice: { marginBottom: 14 },
+  week: { marginTop: 4 },
+  weekDays: { flexDirection: "row" },
+  weekDay: { alignItems: "center", flex: 1, gap: 6 },
+  mark: {
     alignItems: "center",
-    flexDirection: "row",
-    gap: t.spacing.sm,
-    marginBottom: t.spacing.lg,
-    marginTop: -t.spacing.md,
-  },
-  topBtn: {
-    alignItems: "center",
-    height: t.touchTarget,
+    backgroundColor: t.colors.fill,
+    borderRadius: 11,
+    height: 34,
     justifyContent: "center",
-    width: t.touchTarget,
+    width: 34,
   },
-  pager: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  pagerOff: { opacity: 0.35 },
-  moreBtn: { backgroundColor: t.colors.fill, borderRadius: 999 },
-  topTitle: { flex: 1, textAlign: "center" },
-  stateBanner: {
-    alignItems: "center",
-    borderRadius: t.radii.card,
-    flexDirection: "row",
-    gap: t.spacing.md,
-    marginBottom: t.spacing.lg,
-    padding: t.spacing.lg,
-  },
-  stateBannerBody: { flex: 1, gap: t.spacing.xs },
-  stateBannerAction: { justifyContent: "center", minHeight: t.touchTarget },
-  stack: { gap: t.spacing.md },
-  identity: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: t.spacing.lg,
-    marginBottom: t.spacing.xs,
-  },
-  avatar: {
-    alignItems: "center",
-    borderRadius: 34,
-    height: 68,
-    justifyContent: "center",
-    width: 68,
-  },
-  avatarText: { fontSize: 24, fontWeight: "700" },
-  identityText: { flex: 1, gap: 2 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  tags: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: t.spacing.sm,
-    marginTop: t.spacing.xs,
-  },
-  tag: {
-    alignItems: "center",
-    borderRadius: t.radii.tag,
-    flexDirection: "row",
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  tagText: { fontSize: 14 },
-  card: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    gap: t.spacing.sm,
-    padding: t.spacing.lg,
-  },
-  cardMuted: { opacity: 0.75 },
-  cardTitle: { marginTop: 2 },
-  kv: { marginTop: t.spacing.xs },
-  kvRow: {
-    alignItems: "center",
-    borderTopColor: t.colors.line,
-    borderTopWidth: 1,
-    flexDirection: "row",
-    gap: t.spacing.md,
-    justifyContent: "space-between",
-    paddingVertical: t.spacing.md,
-  },
-  kvValue: { flexShrink: 1, textAlign: "right" },
-  weekHead: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  weekDays: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: t.spacing.sm,
-  },
-  weekDay: { alignItems: "center", gap: t.spacing.sm },
-  dot: {
-    alignItems: "center",
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  weekTotals: {
-    flexDirection: "row",
-    gap: t.spacing.xl,
-    marginTop: t.spacing.sm,
-  },
-  footerRow: { flexDirection: "row", gap: t.spacing.md },
-  footerSecondary: { flex: 1 },
-  footerPrimary: { flex: 1.25 },
-  gone: {
-    alignItems: "center",
-    gap: t.spacing.lg,
-    paddingTop: t.spacing.xxxl * 2,
-  },
-  goneIcon: {
-    alignItems: "center",
+  markDone: { backgroundColor: t.colors.solid },
+  markMissed: { backgroundColor: t.colors.critTint },
+  markToday: {
     backgroundColor: t.colors.brandTint,
-    borderRadius: 24,
-    height: 76,
-    justifyContent: "center",
-    width: 76,
+    borderColor: t.colors.currentEdge,
+    borderWidth: 1.5,
   },
-  center: { textAlign: "center" },
-  goneAction: { alignSelf: "stretch", marginHorizontal: t.spacing.xl },
-  skelBar: {
-    backgroundColor: t.colors.fill2,
-    borderRadius: 7,
-    height: 14,
+  markUpcoming: {
+    backgroundColor: "transparent",
+    borderColor: t.colors.inputEdge,
+    borderWidth: 1.5,
   },
+  weekTotals: { marginTop: 15 },
+  gone: { paddingTop: 72 },
+  goneAction: { alignSelf: "stretch", marginTop: 18 },
+  skelHead: { alignItems: "center", flexDirection: "row", gap: 12 },
+  skelAvatar: {
+    backgroundColor: t.colors.skel1,
+    borderRadius: 21,
+    height: 42,
+    width: 42,
+  },
+  skelLines: { flex: 1, gap: 10 },
+  skelBar: { backgroundColor: t.colors.skel1, borderRadius: 7, height: 14 },
 }));

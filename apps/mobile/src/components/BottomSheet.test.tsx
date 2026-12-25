@@ -27,10 +27,25 @@ vi.mock("../providers/ThemeProvider", () => {
   };
   return {
     createThemedStyles: (factory: (t: unknown) => unknown) => () => factory(theme),
+    useTheme: () => theme,
+    ThemeScope: "ThemeScope",
   };
 });
 
-import { BottomSheet } from "./BottomSheet";
+import { BottomSheet as ThemedBottomSheet } from "./BottomSheet";
+
+/** The sheet inside its ThemeScope, called as a plain function. */
+function BottomSheet(props: Parameters<typeof ThemedBottomSheet>[0]) {
+  const scope = ThemedBottomSheet(props) as ReactElement<{
+    scheme: string;
+    children: ReactElement<typeof props>;
+  }>;
+  // The system theme, so a sheet opened from the shell is dark in dark mode.
+  expect(scope.type).toBe("ThemeScope");
+  expect(scope.props.scheme).toBe("system");
+  const sheet = scope.props.children;
+  return (sheet.type as (p: typeof props) => ReactNode)(sheet.props);
+}
 
 function modalProps(): Record<string, unknown> {
   const el = BottomSheet({

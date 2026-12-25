@@ -1,6 +1,10 @@
-import { ActivityIndicator, Pressable, View } from "react-native";
+import type { ReactNode } from "react";
+import { View } from "react-native";
+import { Button } from "../../components/Button";
+import { HeaderBack } from "../../components/HeaderBack";
+import { PAGE_PADDING } from "../../components/pagePadding";
 import { Text } from "../../components/Text";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 
 type Props = {
   title: string;
@@ -11,12 +15,14 @@ type Props = {
   onRight: () => void;
   rightDisabled?: boolean;
   busy?: boolean;
+  /** Sits under the title inside the header block (the search field). */
+  children?: ReactNode;
 };
 
 /**
- * The kit's modal nav bar (TR-26a–e, TR-08b/c): Cancel, a two-line title, and
- * the screen's own action on the right (Save, Add). A disabled action reads
- * in ink4 and is announced as disabled, not shown by colour alone.
+ * The header block of a food screen (TR-26a–e, TR-08b/c): the way out, a
+ * title with one line under it, and the screen's own action (Save, Add). A
+ * disabled action is announced as disabled, not shown by colour alone.
  */
 export function FoodNavHeader({
   title,
@@ -27,66 +33,39 @@ export function FoodNavHeader({
   onRight,
   rightDisabled = false,
   busy = false,
+  children,
 }: Props) {
   const styles = useStyles();
-  const theme = useTheme();
-  const disabled = rightDisabled || busy;
   return (
     <View style={styles.bar}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={leftLabel}
-        onPress={onLeft}
-        style={styles.side}
-      >
-        <Text variant="body" numberOfLines={1}>
-          {leftLabel}
-        </Text>
-      </Pressable>
-      <View style={styles.center}>
-        <Text variant="headline" style={styles.centerText} numberOfLines={1}>
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text variant="caption" tone="ink2" style={styles.centerText} numberOfLines={1}>
-            {subtitle}
+      <HeaderBack onPress={onLeft} label={leftLabel} accessibilityLabel={leftLabel} />
+      <View style={styles.row}>
+        <View style={styles.titles}>
+          <Text variant="largeTitle" accessibilityRole="header">
+            {title}
           </Text>
-        ) : null}
+          {subtitle ? <Text variant="caption">{subtitle}</Text> : null}
+        </View>
+        <Button
+          label={rightLabel}
+          size="sm"
+          disabled={rightDisabled}
+          loading={busy}
+          onPress={onRight}
+        />
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={rightLabel}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={onRight}
-        style={[styles.side, styles.sideRight]}
-      >
-        {busy ? (
-          <ActivityIndicator color={theme.colors.ink} />
-        ) : (
-          <Text variant="bodyStrong" tone={disabled ? "ink4" : "ink"} numberOfLines={1}>
-            {rightLabel}
-          </Text>
-        )}
-      </Pressable>
+      {children}
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
   bar: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 8,
-    minHeight: 52,
-    paddingHorizontal: 16,
+    backgroundColor: t.colors.mast,
+    paddingBottom: 13,
+    paddingHorizontal: PAGE_PADDING,
+    paddingTop: 4,
   },
-  side: {
-    justifyContent: "center",
-    minHeight: t.touchTarget,
-    minWidth: 64,
-  },
-  sideRight: { alignItems: "flex-end" },
-  center: { alignItems: "center", flex: 1, minWidth: 0 },
-  centerText: { textAlign: "center" },
+  row: { alignItems: "center", flexDirection: "row", gap: 12, marginTop: 4 },
+  titles: { flex: 1, gap: 3, minWidth: 0 },
 }));

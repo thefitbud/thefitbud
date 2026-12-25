@@ -5,7 +5,6 @@
  */
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { ChevronUp } from "lucide-react-native";
 import { Text } from "../../components/Text";
 import {
   ThemeScope,
@@ -16,6 +15,7 @@ import {
 import { elapsedSeconds, formatElapsedClock } from "../workoutDuration";
 import { minimisedLine } from "../workoutSession";
 import { useActiveSession } from "./activeSession";
+import { Glyph } from "../../components/Glyph";
 
 /** The bar itself, given what to show. */
 export function MinimisedWorkoutBarView({
@@ -41,7 +41,7 @@ export function MinimisedWorkoutBarView({
       style={styles.bar}
     >
       <View style={styles.up}>
-        <ChevronUp color={theme.colors.ink} size={18} strokeWidth={2.2} />
+        <Glyph name="up" color={theme.colors.ink} size={18} />
       </View>
       <View style={styles.flex1}>
         <View style={styles.titleRow}>
@@ -105,11 +105,11 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
-    borderRadius: 18,
-    borderWidth: t.scheme === "dark" ? 1 : 0.5,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
     flexDirection: "row",
     gap: 10,
-    height: 56,
+    minHeight: 58,
     paddingLeft: 10,
     paddingRight: 8,
     shadowColor: shadowColor(t),
@@ -120,24 +120,24 @@ const useStyles = createThemedStyles((t) => ({
   up: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
-    borderRadius: 16,
-    height: 32,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 32,
+    width: 38,
   },
   titleRow: { alignItems: "center", flexDirection: "row", gap: 6 },
-  title: { flexShrink: 1, fontSize: 15 },
+  title: { flexShrink: 1, fontSize: 14 },
   pill: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 18,
-    height: 36,
+    borderRadius: t.radii.button,
+    height: 38,
     justifyContent: "center",
     paddingHorizontal: 14,
   },
   pillText: {
     ...t.text.bodyStrong.style,
     color: t.colors.brandInk,
-    fontSize: 15,
+    fontSize: 14,
   },
 }));

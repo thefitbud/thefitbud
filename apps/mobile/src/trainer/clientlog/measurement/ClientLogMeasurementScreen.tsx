@@ -2,15 +2,32 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import type { Measurement } from "@fitbud/contracts";
 import { formatCivilDate, formatPersonName, labelFor } from "@fitbud/core";
-import { colors } from "@fitbud/ui-mobile";
 import { useAuth } from "../../../auth/AuthProvider";
+import { Button } from "../../../components/Button";
+import { Field, inputSelectionProps } from "../../../components/Field";
+import { Glyph } from "../../../components/Glyph";
+import { IconButton } from "../../../components/IconTile";
+import { ListSkeleton } from "../../../components/ListSkeleton";
+import { SectionTitle } from "../../../components/Mast";
 import { Screen } from "../../../components/Screen";
 import { Text } from "../../../components/Text";
 import { localDateInTimezone } from "../../../lib/dates";
 import { reportError } from "../../../lib/reportError";
+import { createThemedStyles, useTheme } from "../../../providers/ThemeProvider";
 import { dateStrip, performedAtFor } from "../model";
 import { useDiscardGuard } from "../useDiscardGuard";
-import { DateStrip, EndedView, ErrorBox, LogHeader, ReloadButton, SaveButton, shared, useLogSave } from "../meal/LogShell";
+import {
+  DateStrip,
+  EndedView,
+  ErrorBox,
+  LogHeader,
+  LogScope,
+  MessageCard,
+  Pill,
+  ReloadButton,
+  SaveButton,
+  useLogSave,
+} from "../meal/LogShell";
 import {
   TYPES,
   authorshipLabel,
@@ -19,9 +36,12 @@ import {
   draftFor,
   fixedUnit,
   isComplete,
+  lastOfType,
   measurementsOn,
   newDraft,
   patchCoachMeasurement,
+  stepFor,
+  steppedValue,
   type MeasurementDraft,
 } from "./model";
 
@@ -34,8 +54,18 @@ type Props = {
   onSaved: (message: string) => void;
 };
 
-export function ClientLogMeasurementScreen({ relationshipId, displayName, ended, clientZone, onBack, onSaved }: Props) {
+export function ClientLogMeasurementScreen(props: Props) {
+  return (
+    <LogScope>
+      <MeasurementLog {...props} />
+    </LogScope>
+  );
+}
+
+function MeasurementLog({ relationshipId, displayName, ended, clientZone, onBack, onSaved }: Props) {
   const { api } = useAuth();
+  const theme = useTheme();
+  const styles = useStyles();
   const name = formatPersonName(displayName);
   const first = name.split(" ")[0] || name;
   const today = localDateInTimezone(clientZone);
@@ -113,22 +143,25 @@ export function ClientLogMeasurementScreen({ relationshipId, displayName, ended,
     save.state !== "saving" &&
     JSON.stringify(draft) !== JSON.stringify(editing ? draftFor(editing) : newDraft());
   const { requestBack, dialog } = useDiscardGuard(dirty, onBack);
-  const header = <LogHeader title="Log measurement" name={name} onBack={requestBack} />;
+  const header = <LogHeader title="Log measurement" name={name} ended={ended} onBack={requestBack} />;
   if (ended) {
     return (
-      <Screen title="" showHeader={false} chrome="app">
+      <Screen v3 title="" showHeader={false} chrome="app">
         <EndedView header={header} first={first} noun="measurements" onBack={onBack} />
       </Screen>
     );
   }
 
   const fixed = fixedUnit(draft.type);
+  const last = lastOfType(items ?? [], draft.type, editId);
+  const step = stepFor(draft.type);
+  const stepped = (direction: 1 | -1) => steppedValue(draft, last, direction);
   const footer = (
     <SaveButton save={save} canSave={canSave} idleLabel={editing ? "Save changes" : "Save measurement"} onPress={() => void doSave()} />
   );
 
   return (
-    <Screen title="" showHeader={false} chrome="app" footer={footer}>
+    <Screen v3 title="" showHeader={false} chrome="app" footer={footer}>
       {header}
       {dialog}
       {save.state === "failed" ? <ErrorBox message={save.message} /> : null}
@@ -145,83 +178,111 @@ export function ClientLogMeasurementScreen({ relationshipId, displayName, ended,
         }}
       />
       {loadFailed ? (
-        <View style={[shared.card, { marginTop: 16 }]}>
-          <Text style={shared.cardTitle}>Couldn’t load the measurements</Text>
-          <Pressable accessibilityRole="button" onPress={() => void load()} style={shared.pill}>
-            <Text style={shared.pillText}>Try again</Text>
-          </Pressable>
+        <View style={styles.gap}>
+          <MessageCard title="Couldn’t load the measurements">
+            <Button label="Try again" variant="tint" onPress={() => void load()} />
+          </MessageCard>
         </View>
       ) : null}
-      {items == null && !loadFailed ? <View style={[shared.card, { marginTop: 16, minHeight: 80 }]} /> : null}
+      {items == null && !loadFailed ? (
+        <View style={styles.gap}>
+          <ListSkeleton label="Loading the measurements" rows={1} />
+        </View>
+      ) : null}
       {onDate.length > 0 ? (
         <>
-          <Text style={[shared.label, shared.labelGap]}>Logged on {formatCivilDate(date)}</Text>
-          {onDate.map((m) => {
-            const on = m.id === editId;
-            const who = authorshipLabel(m);
-            return (
-              <Pressable
-                key={m.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                accessibilityLabel={`${labelFor("measurement_type", m.type)} ${m.value} ${m.unit}`}
-                onPress={() => pick(on ? null : m.id)}
-                style={[shared.card, shared.rowCard, on ? shared.pillOn : null]}
-              >
-                <View style={shared.flex}>
-                  <Text style={shared.cardTitle}>{labelFor("measurement_type", m.type)}</Text>
-                  <Text style={shared.cardSub}>
-                    {m.value} {m.unit}
-                    {who ? ` · ${who}` : ""}
+          <SectionTitle title={`Logged on ${formatCivilDate(date)}`} style={styles.section} />
+          <View style={styles.list}>
+            {onDate.map((m, index) => {
+              const on = m.id === editId;
+              const who = authorshipLabel(m);
+              return (
+                <Pressable
+                  key={m.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${labelFor("measurement_type", m.type)} ${m.value} ${m.unit}`}
+                  onPress={() => pick(on ? null : m.id)}
+                  style={[styles.row, index > 0 ? styles.rule : null, on ? styles.rowOn : null]}
+                >
+                  <View style={styles.flex}>
+                    <Text variant="bodyStrong">{labelFor("measurement_type", m.type)}</Text>
+                    <Text variant="caption">
+                      {m.value} {m.unit}
+                      {who ? ` · ${who}` : ""}
+                    </Text>
+                  </View>
+                  <Text variant="caption" tone="brandInk">
+                    {on ? "Editing" : "Edit"}
                   </Text>
-                </View>
-              </Pressable>
-            );
-          })}
+                  <Glyph name={on ? "check" : "edit"} size={18} color={theme.colors.brandInk} />
+                </Pressable>
+              );
+            })}
+          </View>
         </>
       ) : null}
-      <Text style={[shared.label, shared.labelGap]}>{editing ? "Change value" : "Measurement"}</Text>
+      <SectionTitle title={editing ? "Change value" : "Measurement"} style={styles.section} />
       {!editing ? (
-        <View style={shared.chips}>
-          {TYPES.map((t) => {
-            const on = draft.type === t;
-            return (
-              <Pressable
-                key={t}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                onPress={() => change({ ...draft, type: t })}
-                style={[shared.pill, on ? shared.pillOn : null]}
-              >
-                <Text style={shared.pillText}>{labelFor("measurement_type", t)}</Text>
-              </Pressable>
-            );
-          })}
+        <View style={styles.pills}>
+          {TYPES.map((t) => (
+            <Pill
+              key={t}
+              label={labelFor("measurement_type", t)}
+              selected={draft.type === t}
+              onPress={() => change({ ...draft, type: t })}
+            />
+          ))}
         </View>
-      ) : (
-        <Text style={shared.cardSub}>{labelFor("measurement_type", draft.type)}</Text>
-      )}
-      <Text style={[shared.label, shared.labelGap]}>Value{fixed ? ` (${fixed})` : ""}</Text>
-      <TextInput
-        accessibilityLabel="Value"
-        value={draft.value}
-        onChangeText={(value) => change({ ...draft, value })}
-        keyboardType="decimal-pad"
-        placeholderTextColor={colors.midGrey}
-        style={shared.input}
-      />
-      {fixed == null ? (
-        <>
-          <Text style={[shared.label, shared.labelGap]}>Unit</Text>
+      ) : null}
+      <View style={styles.valueCard}>
+        <Text variant="caption" style={styles.center}>
+          {editing ? `${labelFor("measurement_type", draft.type)} · ` : ""}
+          Value{fixed ? ` (${fixed})` : ""}
+        </Text>
+        <View style={styles.valueRow}>
+          <IconButton
+            icon="minus"
+            tone="brand"
+            accessibilityLabel={`Minus ${step}`}
+            disabled={stepped(-1) == null}
+            onPress={() => change({ ...draft, value: stepped(-1)! })}
+          />
           <TextInput
-            accessibilityLabel="Unit"
+            accessibilityLabel="Value"
+            value={draft.value}
+            onChangeText={(value) => change({ ...draft, value })}
+            keyboardType="decimal-pad"
+            keyboardAppearance={theme.scheme}
+            placeholder="0"
+            placeholderTextColor={theme.colors.ink4}
+            {...inputSelectionProps(theme.colors)}
+            style={styles.valueInput}
+          />
+          <IconButton
+            icon="plus"
+            tone="brand"
+            accessibilityLabel={`Plus ${step}`}
+            disabled={stepped(1) == null}
+            onPress={() => change({ ...draft, value: stepped(1)! })}
+          />
+        </View>
+        {last ? (
+          <Text variant="subhead" tone="ink3" style={styles.center}>
+            Last: {last.value} {last.unit} on{" "}
+            {formatCivilDate(localDateInTimezone(clientZone, new Date(last.observedAt)))}
+          </Text>
+        ) : null}
+      </View>
+      {fixed == null ? (
+        <View style={styles.gap}>
+          <Field
+            label="Unit"
             value={draft.unit}
             onChangeText={(unit) => change({ ...draft, unit })}
             maxLength={32}
-            placeholderTextColor={colors.midGrey}
-            style={shared.input}
           />
-        </>
+        </View>
       ) : null}
       {save.state === "failed" && save.stale ? (
         <ReloadButton
@@ -236,3 +297,40 @@ export function ClientLogMeasurementScreen({ relationshipId, displayName, ended,
     </Screen>
   );
 }
+
+const useStyles = createThemedStyles((t) => ({
+  flex: { flex: 1, minWidth: 0 },
+  center: { textAlign: "center" },
+  gap: { marginTop: 14 },
+  section: { marginTop: 16 },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
+  list: {
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  row: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 64, paddingHorizontal: 15, paddingVertical: 10 },
+  rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
+  rowOn: { backgroundColor: t.colors.brandTint },
+  valueCard: {
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
+    gap: 6,
+    padding: t.spacing.lg,
+  },
+  valueRow: { alignItems: "center", flexDirection: "row", gap: 8 },
+  valueInput: {
+    color: t.colors.ink,
+    flex: 1,
+    fontSize: 40,
+    fontWeight: "700",
+    minHeight: 64,
+    minWidth: 0,
+    paddingVertical: 4,
+    textAlign: "center",
+  },
+}));

@@ -135,8 +135,8 @@ const styles = StyleSheet.create({
   },
   lead: {
     color: colors.midGrey,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     marginBottom: spacing.sm,
   },
   option: {
@@ -153,13 +153,13 @@ const styles = StyleSheet.create({
   },
   optionTitle: {
     color: colors.nearBlack,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   optionBody: {
     color: colors.midGrey,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
   },
   label: {
     color: colors.deepNavy,

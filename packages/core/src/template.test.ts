@@ -105,6 +105,43 @@ describe("copyPlanContent", () => {
   });
 });
 
+describe("copyPlanContent, what the coach wrote", () => {
+  it("keeps session notes, rest times and set notes", () => {
+    const [day] = sampleContent.workoutDays;
+    const [exercise] = day!.exercises;
+    const copied = copyPlanContent(
+      {
+        ...sampleContent,
+        workoutDays: [
+          {
+            ...day!,
+            instructions: "Warm up first",
+            exercises: [
+              {
+                ...exercise!,
+                setTargets: [
+                  { ...exercise!.setTargets[0]!, restSeconds: 90, notes: "Slow down" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      () => "00000000-0000-4000-8000-000000000001",
+    );
+    expect(copied.workoutDays[0]).toMatchObject({
+      instructions: "Warm up first",
+      exercises: [{ setTargets: [{ restSeconds: 90, notes: "Slow down" }] }],
+    });
+  });
+
+  it("leaves them out when they were never set", () => {
+    const copied = copyPlanContent(sampleContent, () => "00000000-0000-4000-8000-000000000001");
+    expect(copied.workoutDays[0]).not.toHaveProperty("instructions");
+    expect(copied.workoutDays[0]?.exercises[0]?.setTargets[0]).not.toHaveProperty("restSeconds");
+  });
+});
+
 describe("planContentMatchesTemplateType", () => {
   it("validates workout, nutrition, and combined shapes", () => {
     expect(planContentMatchesTemplateType(sampleContent, "combined")).toBe(

@@ -20,7 +20,7 @@ describe("attention states", () => {
   it("renders the error state and Try again refetches (TM-01g)", () => {
     const onRetry = vi.fn();
     render(<AttentionErrorState onRetry={onRetry} />);
-    expect(screen.getByText("Couldn't load Needs you")).toBeTruthy();
+    expect(screen.getByText("Couldn't load your clients")).toBeTruthy();
     expect(screen.getByText(ATTENTION_ERROR_BODY)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(onRetry).toHaveBeenCalledTimes(1);

@@ -1,8 +1,7 @@
 import { View } from "react-native";
-import { Eye } from "lucide-react-native";
 import { StatusChip } from "../../components/StatusChip";
 import { Text } from "../../components/Text";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 import { formatAttentionAge } from "../attentionCards";
 import type { ReviewSheetCardModel } from "../reviewSheetContent";
 
@@ -47,7 +46,6 @@ export function ReviewCard({
   resolved = false,
   muted,
 }: Props) {
-  const theme = useTheme();
   const styles = useStyles();
   const rows = reviewCardRows(card);
   return (
@@ -58,20 +56,15 @@ export function ReviewCard({
       {!resolved ? (
         <View style={styles.meta}>
           <StatusChip kind="severity" value={card.severity} />
-          {noted ? (
-            <View style={styles.notedChip} accessibilityLabel="Noted">
-              <Eye size={14} color={theme.colors.ink2} strokeWidth={2} />
-              <Text variant="caption" tone="ink2">
-                Noted
-              </Text>
-            </View>
-          ) : null}
-          <Text variant="caption">{formatAttentionAge(card.ageMinutes)}</Text>
+          {noted ? <StatusChip label="Noted" tone="neutral" /> : null}
+          <Text variant="caption" style={styles.age}>
+            {formatAttentionAge(card.ageMinutes)}
+          </Text>
         </View>
       ) : null}
       <Text variant="headline">{card.title}</Text>
       {card.body ? (
-        <Text variant="subhead" tone="ink2">
+        <Text variant="body" tone="ink2">
           {card.body}
         </Text>
       ) : null}
@@ -79,10 +72,10 @@ export function ReviewCard({
         <View style={styles.kv}>
           {rows.map((row) => (
             <View key={row.label} style={styles.kvRow}>
-              <Text variant="subhead" tone="ink3" style={styles.kvLabel}>
+              <Text variant="caption" style={styles.kvLabel}>
                 {row.label}
               </Text>
-              <Text variant="subhead" tone="ink" style={styles.kvValue}>
+              <Text variant="body" style={styles.kvValue}>
                 {row.value}
               </Text>
             </View>
@@ -96,26 +89,24 @@ export function ReviewCard({
 const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
-    borderWidth: 1,
     borderColor: t.colors.line2,
     borderRadius: t.radii.card,
-    padding: t.spacing.md,
-    gap: t.spacing.sm,
-    marginBottom: t.spacing.sm,
+    borderWidth: 1,
+    gap: 6,
+    padding: 15,
   },
   muted: { opacity: 0.8 },
-  meta: { flexDirection: "row", alignItems: "center", gap: t.spacing.sm },
-  notedChip: {
+  meta: { alignItems: "center", flexDirection: "row", gap: 7, marginBottom: 4 },
+  age: { flex: 1, textAlign: "right" },
+  kv: { marginBottom: -4, marginTop: 5 },
+  kvRow: {
+    alignItems: "baseline",
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
     flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: t.colors.fill,
-    borderRadius: 999,
-    paddingHorizontal: t.spacing.sm,
-    paddingVertical: 4,
+    gap: 12,
+    paddingVertical: 10,
   },
-  kv: { marginTop: t.spacing.xs, gap: 6 },
-  kvRow: { flexDirection: "row", gap: t.spacing.md },
-  kvLabel: { width: 96 },
-  kvValue: { flex: 1 },
+  kvLabel: { width: 72 },
+  kvValue: { flex: 1, fontWeight: "600" },
 }));

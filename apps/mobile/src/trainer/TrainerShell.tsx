@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { Text } from "../components/Text";
+import { StyleSheet, View } from "react-native";
+import { Glyph, type GlyphName } from "../components/Glyph";
+import { TabBar } from "../components/TabBar";
 import type {
   CoachAsk,
   OnboardingStatus,
@@ -24,6 +25,7 @@ import {
   trainerCacheEpoch,
   writeClientMeta,
 } from "./cache";
+import { createIdempotencyKey } from "../lib/idempotency";
 import { reportError } from "../lib/reportError";
 import { ClientsTab } from "./ClientsTab";
 import { ClientStatusScreen } from "./ClientStatusScreen";
@@ -31,6 +33,10 @@ import { ExceptionReviewScreen } from "./ExceptionReviewScreen";
 import { AskDetailScreen } from "./ask/AskDetailScreen";
 import { DietDayReviewScreen } from "./diet/DietDayReviewScreen";
 import { SessionDetailScreen } from "./session/SessionDetailScreen";
+import type { ClientTab } from "./clientStatus/ClientHeader";
+import type { PlanEditorTarget } from "./plan/openPlan";
+import { PlanEditorScreen } from "./plan/PlanEditorScreen";
+import { TemplatesTab, type TemplatesSegment } from "./templates/TemplatesTab";
 import { isCaptureModeEnabled,
   registerTrainerCaptureNav,
 } from "../dev/captureBridge";
@@ -42,7 +48,7 @@ import { HIDDEN_FROM_READERS, PushedScreen } from "../components/PushedScreen";
 import { useHardwareBack } from "../lib/useHardwareBack";
 import { ThemeScope, createThemedStyles } from "../providers/ThemeProvider";
 
-type TrainerTab = "attention" | "clients" | "checkins" | "more";
+type TrainerTab = "attention" | "clients" | "checkins" | "templates" | "more";
 
 type Overlay =
   | { kind: "exception"; exceptionId: string; displayName?: string }
@@ -51,6 +57,8 @@ type Overlay =
       relationshipId: string;
       displayName: string;
       onboardingStatusLabelText: string;
+      /** The section to open on; Overview when none is named. */
+      tab?: ClientTab;
     }
   | {
       // Z14-16: a client's meal-log change opens their diet day, with the meal
@@ -83,14 +91,17 @@ type Overlay =
       relationshipId: string;
       displayName: string;
     }
+  // Each opening is its own screen: a template's editor can open a client's.
+  | { kind: "planEditor"; id: string; target: PlanEditorTarget }
   | { kind: "notifications" }
   | { kind: "profile" };
 
-const TABS: Array<{ id: TrainerTab; label: string }> = [
-  { id: "attention", label: "Attention" },
-  { id: "clients", label: "Clients" },
-  { id: "checkins", label: "Check-ins" },
-  { id: "more", label: "More" },
+const TABS: Array<{ id: TrainerTab; label: string; icon: GlyphName }> = [
+  { id: "attention", label: "Home", icon: "home" },
+  { id: "clients", label: "Clients", icon: "people" },
+  { id: "checkins", label: "Check-ins", icon: "calendar" },
+  { id: "templates", label: "Templates", icon: "book" },
+  { id: "more", label: "More", icon: "more" },
 ];
 
 // Shown on the client page only when no name could be loaded; never a real name.
@@ -129,6 +140,8 @@ function TrainerShellBody() {
   const open = (next: Overlay) => setOverlays((stack) => pushOverlay(stack, next));
   const startAt = (next: Overlay) => setOverlays(startOverlays(next));
   const closeAll = () => setOverlays([]);
+  const openEditor = (target: PlanEditorTarget) =>
+    open({ kind: "planEditor", id: createIdempotencyKey(), target });
   // Z14-3: bumped when the detail stack empties, so the tab underneath
   // refreshes in the background (the trainer may have written something).
   const [returnNonce, setReturnNonce] = useState(0);
@@ -150,6 +163,7 @@ function TrainerShellBody() {
   // screen's own back all land here. A cold check-in (opened from a push, with
   // nothing below it) goes to its client's page, so the client is looked up
   // the way the review screen itself reads it.
+  const editorBack = useRef<(() => void) | null>(null);
   const overlaysRef = useRef(overlays);
   overlaysRef.current = overlays;
   const backFromTop = () => {
@@ -177,18 +191,25 @@ function TrainerShellBody() {
     "clients",
   );
 
+  // Home's "View all" opens Activity on the changes, however Clients was left.
+  // Counts the taps, and only until the next refresh remounts the tab.
+  const [changesNonce, setChangesNonce] = useState(0);
+  const changesUntil = useRef<number | null>(null);
+  const [templatesSegment, setTemplatesSegment] = useState<TemplatesSegment>("plans");
+
   // Bumped per opened push so screens remount and refetch; the payload is
   // routing only and never rendered.
   const [refreshNonce, setRefreshNonce] = useState(0);
   const latestPushRef = useRef(0);
 
-  function openClientFromRow(row: ClientDirectoryRow) {
+  function openClientFromRow(row: ClientDirectoryRow, onTab?: ClientTab) {
     if (!row.relationshipId) return;
     startAt({
       kind: "client",
       relationshipId: row.relationshipId,
       displayName: row.name,
       onboardingStatusLabelText: onboardingStatusLabel(row.onboardingStatus),
+      ...(onTab ? { tab: onTab } : {}),
     });
   }
 
@@ -196,6 +217,7 @@ function TrainerShellBody() {
     relationshipId: string,
     push?: number,
     mode: "push" | "start" = "push",
+    onTab?: ClientTab,
   ) {
     let displayName = CLIENT_NAME_PLACEHOLDER;
     let statusLabelText = "Unknown";
@@ -242,6 +264,7 @@ function TrainerShellBody() {
       relationshipId,
       displayName,
       onboardingStatusLabelText: statusLabelText,
+      ...(onTab ? { tab: onTab } : {}),
     };
     if (mode === "start") startAt(next);
     else open(next);
@@ -424,6 +447,8 @@ function TrainerShellBody() {
         return "Ask";
       case "session":
         return "Session";
+      case "planEditor":
+        return below.target.owner === "template" ? "Template" : "Plan";
       case "notifications":
         return "Notifications";
       default:
@@ -450,6 +475,7 @@ function TrainerShellBody() {
         relationshipId={overlay.relationshipId}
         displayName={overlay.displayName}
         onboardingStatusLabelText={overlay.onboardingStatusLabelText}
+        initialTab={overlay.tab}
         backLabel={parentLabel(index)}
         active={index === overlays.length - 1}
         onBack={() => goBack()}
@@ -472,6 +498,23 @@ function TrainerShellBody() {
             relationshipId: overlay.relationshipId,
           })
         }
+        onOpenSession={(executionId, displayName) =>
+          open({
+            kind: "session",
+            executionId,
+            relationshipId: overlay.relationshipId,
+            displayName,
+          })
+        }
+        onOpenAsk={(askId, displayName) =>
+          open({
+            kind: "ask",
+            askId,
+            relationshipId: overlay.relationshipId,
+            displayName,
+          })
+        }
+        onEditPlan={openEditor}
       />
     );
   } else if (overlay?.kind === "clientDiet") {
@@ -521,6 +564,17 @@ function TrainerShellBody() {
         onOpenClient={(relationshipId) => openClientById(relationshipId)}
       />
     );
+  } else if (overlay?.kind === "planEditor") {
+    overlayNode = (
+      <PlanEditorScreen
+        target={overlay.target}
+        backLabel={parentLabel(index)}
+        active={index === overlays.length - 1}
+        onBack={() => goBack()}
+        onOpenEditor={openEditor}
+        backRef={editorBack}
+      />
+    );
   } else if (overlay?.kind === "notifications") {
     overlayNode = (
       <TrainerNotificationSettingsScreen onBack={() => goBack()} />
@@ -565,6 +619,15 @@ function TrainerShellBody() {
             }
             onReviewCheckin={openCheckin}
             onOpenClients={() => setTab("clients")}
+            onOpenChange={(relationshipId) => {
+              void openClientById(relationshipId, undefined, "start", "activity");
+            }}
+            onOpenChanges={() => {
+              changesUntil.current = refreshNonce;
+              setChangesNonce((n) => n + 1);
+              setClientsSegment("activity");
+              setTab("clients");
+            }}
             onFullScreenChange={setAttentionFullScreen}
             onOpenClient={(relationshipId) => {
               void openClientById(relationshipId, undefined, "start");
@@ -585,7 +648,7 @@ function TrainerShellBody() {
         {visited.has("clients") ? (
           <View style={tab === "clients" ? styles.content : styles.hidden}>
           <ClientsTab
-            key={`${refreshNonce}:${clientsSegment}`}
+            key={`${refreshNonce}:${clientsSegment}:${changesNonce}`}
             active={atTabs && tab === "clients"}
             returnNonce={returnNonce}
             onOpenClient={openClientFromRow}
@@ -593,6 +656,7 @@ function TrainerShellBody() {
               openClientById(relationshipId)
             }
             initialSegment={clientsSegment}
+            initialActivityFilter={changesUntil.current === refreshNonce ? "changes" : "all"}
             onOpenAsk={(askId, relationshipId, displayName) =>
               startAt({
                 kind: "ask",
@@ -609,6 +673,7 @@ function TrainerShellBody() {
                 displayName,
               })
             }
+            onEditPlan={openEditor}
           />
           </View>
         ) : null}
@@ -625,45 +690,44 @@ function TrainerShellBody() {
           </View>
         ) : null}
 
+        {visited.has("templates") ? (
+          <View style={tab === "templates" ? styles.content : styles.hidden}>
+            <TemplatesTab
+              active={atTabs && tab === "templates"}
+              returnNonce={returnNonce}
+              segment={templatesSegment}
+              onSegment={setTemplatesSegment}
+              onOpenEditor={openEditor}
+            />
+          </View>
+        ) : null}
+
         {visited.has("more") ? (
           <View style={tab === "more" ? styles.content : styles.hidden}>
             <TrainerMoreScreen
               active={atTabs && tab === "more"}
               onOpenNotifications={() => startAt({ kind: "notifications" })}
               onOpenProfile={() => startAt({ kind: "profile" })}
+              onOpenLibrary={(segment) => {
+                setTemplatesSegment(segment);
+                setTab("templates");
+              }}
             />
           </View>
         ) : null}
       </View>
 
       {attentionFullScreen && tab === "attention" ? null : (
-      <View accessibilityRole="tablist" style={styles.tabBar}>
-        {TABS.map((item) => {
-          const selected = item.id === tab;
-          return (
-            <Pressable
-              key={item.id}
-              testID={`tab-${item.id}`}
-              accessibilityRole="tab"
-              accessibilityLabel={item.label}
-              accessibilityState={{ selected }}
-              aria-selected={selected}
-              onPress={() => setTab(item.id)}
-              style={styles.tab}
-            >
-              <Text
-                style={[
-                  styles.tabLabel,
-                  selected ? styles.tabLabelSelected : null,
-                ]}
-              >
-                {item.label}
-              </Text>
-              {selected ? <View style={styles.tabIndicator} /> : null}
-            </Pressable>
-          );
-        })}
-      </View>
+      <TabBar
+        items={TABS.map(({ id, label, icon }) => ({
+          key: id,
+          label,
+          icon: (color) => <Glyph name={icon} color={color} />,
+          testID: `tab-${id}`,
+        }))}
+        activeKey={tab}
+        onSelect={setTab}
+      />
       )}
       </View>
       {overlays.map((item, index) => {
@@ -674,7 +738,14 @@ function TrainerShellBody() {
             style={[StyleSheet.absoluteFill, { pointerEvents: isTop ? "auto" : "none" }]}
             {...(isTop ? {} : HIDDEN_FROM_READERS)}
           >
-            <PushedScreen onBack={backFromTop}>{renderOverlay(item, index)}</PushedScreen>
+            {item.kind === "planEditor" ? (
+              // Leaving saves the draft first, so the screen decides when.
+              <PushedScreen swipe={false} onBack={() => editorBack.current?.()}>
+                {renderOverlay(item, index)}
+              </PushedScreen>
+            ) : (
+              <PushedScreen onBack={backFromTop}>{renderOverlay(item, index)}</PushedScreen>
+            )}
           </View>
         );
       })}
@@ -694,6 +765,8 @@ function overlayKey(item: Overlay): string {
       return `ask:${item.askId}`;
     case "session":
       return `session:${item.executionId}`;
+    case "planEditor":
+      return `planEditor:${item.id}`;
     default:
       return item.kind;
   }
@@ -719,42 +792,12 @@ const useStyles = createThemedStyles((t) => ({
   },
   bannerTitle: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   bannerBody: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  tabBar: {
-    flexDirection: "row",
-    borderTopWidth: 1,
-    borderTopColor: t.colors.line,
-    backgroundColor: t.colors.card,
-    paddingBottom: spacing.sm,
-    paddingTop: spacing.sm,
-  },
-  tab: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48,
-    gap: spacing.xs,
-  },
-  tabLabel: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    fontWeight: "500",
-  },
-  tabLabelSelected: {
-    color: t.colors.brand,
-    fontWeight: "600",
-  },
-  tabIndicator: {
-    width: 16,
-    height: 3,
-    borderRadius: 999,
-    backgroundColor: t.colors.brand,
+    fontSize: 13,
+    lineHeight: 18,
   },
 }));

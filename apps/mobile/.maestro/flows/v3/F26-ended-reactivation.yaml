@@ -5,8 +5,9 @@ tags:
   - trainer
   - z12-53
 ---
-# F26 (Z12-53): Ended filter → Kavya → Reactivate. Ended is the last chip of the
-# horizontal filter row, off-screen to the right and not in Maestro's tree until the row
+# F26 (Z12-53): Ended filter → Kavya → Reactivate. All / Attention / Onboarding are
+# number tiles; Ended is the last chip of the horizontal filter row under them, so on a
+# narrow phone it can be off-screen to the right and not in Maestro's tree until the row
 # is scrolled to its end.
 - launchApp:
     clearState: true

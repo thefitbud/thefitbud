@@ -14,7 +14,7 @@ import {
 } from "@fitbud/ui-mobile";
 import { Text } from "../Text";
 import { inputSelectionProps } from "../Field";
-import { createThemedStyles, shadowColor, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 
 export function M2Field({
   label,
@@ -186,7 +186,7 @@ export function NumberStepper({
           onPress={() => onChange(Math.max(min, value - step))}
           style={styles.stepperBtn}
         >
-          <Minus size={18} color={theme.colors.ink} strokeWidth={2.2} />
+          <Minus size={18} color={theme.colors.onStepper} strokeWidth={2.2} />
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -195,7 +195,7 @@ export function NumberStepper({
           onPress={() => onChange(Math.min(max, value + step))}
           style={styles.stepperBtn}
         >
-          <Plus size={18} color={theme.colors.ink} strokeWidth={2.2} />
+          <Plus size={18} color={theme.colors.onStepper} strokeWidth={2.2} />
         </Pressable>
       </View>
     </View>
@@ -279,36 +279,36 @@ const useStyles = createThemedStyles((t) => ({
   fieldLabel: {
     color: t.colors.ink,
     fontFamily: fontFamilyMedium,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
-    marginBottom: 6,
+    marginBottom: 5,
     marginHorizontal: 2,
   },
   fieldHelp: {
     color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
+    fontSize: 12,
+    lineHeight: 17,
     marginHorizontal: 2,
     marginTop: 6,
   },
   inputRow: {
     alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: 16,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
+    borderRadius: t.radii.input,
     borderWidth: 1,
     flexDirection: "row",
     gap: spacing.sm,
-    minHeight: 52,
-    paddingHorizontal: 14,
+    minHeight: 46,
+    paddingHorizontal: 12,
   },
   inputRowRo: {
     backgroundColor: t.colors.fill,
     color: t.colors.ink3,
   },
   inputRowFocus: {
-    borderColor: t.colors.brand,
-    borderWidth: 1.5,
+    borderColor: t.colors.currentEdge,
+    borderWidth: 2,
   },
   inputText: {
     ...defaultTextStyle,
@@ -320,8 +320,8 @@ const useStyles = createThemedStyles((t) => ({
   radc: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: 16,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.tile,
     borderWidth: 1,
     flexDirection: "row",
     gap: spacing.md,
@@ -330,9 +330,9 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 14,
   },
   radcOn: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.brand,
-    borderWidth: 2,
+    backgroundColor: t.colors.current,
+    borderColor: t.colors.currentEdge,
+    borderWidth: 1,
   },
   radioDot: {
     borderColor: t.colors.line2,
@@ -350,16 +350,16 @@ const useStyles = createThemedStyles((t) => ({
   },
   radcTitle: {
     color: t.colors.ink,
-    fontSize: 16,
-    fontWeight: "600",
+    fontSize: 14,
+    fontWeight: "700",
   },
   radcTitleOn: {
     color: t.colors.ink,
   },
   radcSub: {
     color: t.colors.ink3,
-    fontSize: 13,
-    fontWeight: "500",
+    fontSize: 12,
+    lineHeight: 17,
     marginTop: 1,
   },
   dayRow: {
@@ -370,32 +370,28 @@ const useStyles = createThemedStyles((t) => ({
   },
   dayPill: {
     alignItems: "center",
-    borderColor: t.colors.line2,
-    borderRadius: 14,
-    borderWidth: 1,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.button,
     height: 44,
     justifyContent: "center",
     paddingHorizontal: 14,
   },
   dayPillOn: {
-    // v3: a selected chip is an ink fill with on-brand text.
-    backgroundColor: t.colors.ink,
-    borderColor: t.colors.ink,
-    borderWidth: 1,
+    backgroundColor: t.colors.solid,
   },
   dayPillText: {
-    color: t.colors.ink,
-    fontSize: 15,
+    color: t.colors.brandInk,
+    fontSize: 13,
     fontWeight: "600",
   },
   dayPillTextOn: {
-    color: t.colors.onBrand,
+    color: t.colors.onSolid,
   },
   stepperCard: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: 20,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
     justifyContent: "space-between",
@@ -405,23 +401,25 @@ const useStyles = createThemedStyles((t) => ({
   },
   stepperValue: {
     color: t.colors.ink,
-    fontSize: 22,
+    fontSize: 21,
     fontWeight: "700",
   },
   stepperUnit: {
     color: t.colors.ink3,
-    fontSize: 14,
-    fontWeight: "600",
+    fontSize: 13,
+    fontWeight: "500",
   },
   stepper: {
-    borderColor: t.colors.line,
+    backgroundColor: t.colors.stepper,
     borderRadius: 14,
-    borderWidth: 1,
     flexDirection: "row",
-    overflow: "hidden",
+    gap: 6,
+    padding: 4,
   },
   stepperBtn: {
     alignItems: "center",
+    backgroundColor: t.colors.stepperBtn,
+    borderRadius: 10,
     height: 44,
     justifyContent: "center",
     width: 44,
@@ -433,44 +431,43 @@ const useStyles = createThemedStyles((t) => ({
   },
   ynBtn: {
     alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: 16,
-    borderWidth: 1,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.button,
     flex: 1,
-    height: 52,
+    height: 46,
     justifyContent: "center",
   },
   ynBtnOn: {
-    backgroundColor: t.colors.ink,
-    borderColor: t.colors.ink,
+    backgroundColor: t.colors.solid,
   },
   ynText: {
-    color: t.colors.ink,
-    fontSize: 16,
-    fontWeight: "700",
+    color: t.colors.brandInk,
+    fontSize: 14,
+    fontWeight: "600",
   },
   ynTextOn: {
-    color: t.colors.onBrand,
+    color: t.colors.onSolid,
   },
   qh: {
     color: t.colors.ink,
     fontFamily: fontFamilySemiBold,
     fontSize: 17,
     fontWeight: "700",
-    lineHeight: 23,
+    letterSpacing: -0.45,
+    lineHeight: 22,
     marginBottom: spacing.sm,
     marginTop: spacing.lg,
   },
   qhHint: {
     color: t.colors.ink3,
-    fontSize: 13,
-    fontWeight: "500",
+    fontSize: 12,
+    fontWeight: "400",
+    letterSpacing: 0,
   },
   note: {
     backgroundColor: t.colors.brandTint,
     borderColor: t.colors.brandTint,
-    borderRadius: 16,
+    borderRadius: 14,
     borderWidth: 1,
     flexDirection: "row",
     gap: spacing.sm,
@@ -481,18 +478,14 @@ const useStyles = createThemedStyles((t) => ({
   noteText: {
     color: t.colors.ink,
     flex: 1,
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 14,
+    lineHeight: 20,
   },
   c2: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: 20,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     padding: spacing.lg,
-    shadowColor: shadowColor(t),
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: t.scheme === "dark" ? 0 : 0.06,
-    shadowRadius: 3,
   },
 }));

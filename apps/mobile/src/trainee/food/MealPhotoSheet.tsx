@@ -1,8 +1,10 @@
-import { Pressable, View } from "react-native";
-import { Camera, CircleCheck, Image as ImageIcon } from "lucide-react-native";
+import { View } from "react-native";
 import { BottomSheet } from "../../components/BottomSheet";
+import { Button } from "../../components/Button";
+import { Glyph } from "../../components/Glyph";
+import { ListRow } from "../../components/ListRow";
 import { Text } from "../../components/Text";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 
 type Props = {
   visible: boolean;
@@ -33,62 +35,39 @@ export function MealPhotoSheet({
   onNotNow,
 }: Props) {
   const styles = useStyles();
-  const theme = useTheme();
   const asked = Boolean(coachAsks);
   return (
-    <BottomSheet visible={visible} headerless onDismiss={onNotNow}>
-      <View style={styles.body} testID="meal-photo-sheet">
-        <View style={styles.head}>
-          {asked ? (
-            <CircleCheck size={28} strokeWidth={2} color={theme.colors.done} />
-          ) : null}
-          <View style={styles.headText}>
-            <Text variant="title" accessibilityRole="header">
-              {asked ? `${mealName} logged` : "Add a photo"}
-            </Text>
-            <Text variant="subhead">
-              {asked ? `${coachAsks} asks for a photo of this meal.` : mealName}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.group}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Take photo"
-            onPress={onTakePhoto}
-            style={styles.row}
-            testID="meal-photo-take"
-          >
-            <View style={styles.tile}>
-              <Camera size={20} strokeWidth={1.9} color={theme.colors.brandInk} />
-            </View>
-            <Text variant="body">Take photo</Text>
-          </Pressable>
-          <View style={styles.divider} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Choose from gallery"
-            onPress={onChooseFromGallery}
-            style={styles.row}
-            testID="meal-photo-gallery"
-          >
-            <View style={styles.tile}>
-              <ImageIcon size={20} strokeWidth={1.9} color={theme.colors.brandInk} />
-            </View>
-            <Text variant="body">Choose from gallery</Text>
-          </Pressable>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Not now"
+    <BottomSheet
+      visible={visible}
+      title={asked ? `${mealName} logged` : "Add a photo"}
+      subtitle={asked ? `${coachAsks} asks for a photo of this meal.` : mealName}
+      onDismiss={onNotNow}
+    >
+      <View testID="meal-photo-sheet">
+        <ListRow
+          flush
+          title="Take photo"
+          icon={(color) => <Glyph name="camera" size={18} color={color} />}
+          onPress={onTakePhoto}
+          testID="meal-photo-take"
+        />
+        <ListRow
+          flush
+          divider
+          title="Choose from gallery"
+          icon={(color) => <Glyph name="photo" size={18} color={color} />}
+          onPress={onChooseFromGallery}
+          testID="meal-photo-gallery"
+        />
+        <Button
+          label="Not now"
+          variant="tint"
           onPress={onNotNow}
           style={styles.notNow}
           testID="meal-photo-not-now"
-        >
-          <Text variant="bodyStrong">Not now</Text>
-        </Pressable>
+        />
         {asked ? (
-          <Text variant="caption" tone="ink2" style={styles.foot}>
+          <Text variant="caption" style={styles.foot}>
             You can add it from the meal for 24 hours.
           </Text>
         ) : null}
@@ -97,44 +76,7 @@ export function MealPhotoSheet({
   );
 }
 
-const useStyles = createThemedStyles((t) => ({
-  body: { gap: 12 },
-  head: { alignItems: "center", flexDirection: "row", gap: 12 },
-  headText: { flex: 1, minWidth: 0 },
-  group: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: t.radii.group,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  row: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 12,
-    minHeight: 64,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  tile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 12,
-    height: 40,
-    justifyContent: "center",
-    width: 40,
-  },
-  divider: {
-    backgroundColor: t.colors.line,
-    height: 1,
-    marginLeft: 66,
-  },
-  notNow: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: t.radii.button,
-    justifyContent: "center",
-    minHeight: 52,
-  },
-  foot: { textAlign: "center" },
+const useStyles = createThemedStyles(() => ({
+  notNow: { marginTop: 12 },
+  foot: { marginTop: 10, textAlign: "center" },
 }));

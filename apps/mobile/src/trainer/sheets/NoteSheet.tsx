@@ -1,15 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PanResponder, Pressable, TextInput, View } from "react-native";
-import { Lock, Eye } from "lucide-react-native";
+import { PanResponder, Pressable, View } from "react-native";
 import type { CreateTrainerNoteRequest } from "@fitbud/contracts";
 import { BottomSheet } from "../../components/BottomSheet";
+import { Button } from "../../components/Button";
+import { Field } from "../../components/Field";
+import { Glyph } from "../../components/Glyph";
+import { IconButton } from "../../components/IconTile";
 import { Text } from "../../components/Text";
 import { useHardwareBack } from "../../lib/useHardwareBack";
-import {
-  ThemeScope,
-  createThemedStyles,
-  useTheme,
-} from "../../providers/ThemeProvider";
+import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { DiscardDialog } from "../clientlog/useDiscardGuard";
 import { NOTE_MAX_LENGTH, firstNameOf } from "./exceptionSheetContent";
 
@@ -54,20 +53,12 @@ export function noteConsequenceLine(
 }
 
 /**
- * TM-04k (Z14-24): one note composer for every Add note. Cancel and Save in
- * the header; a two-option control, "Only me" (default, `visibility` private)
- * or "{first} too" (client); Cancel, swipe down, tapping outside and Android
+ * TM-04k (Z14-24): one note composer for every Add note: a title with Close, a
+ * two-option control, "Only me" (default, `visibility` private)
+ * or "{first} too" (client), then Save; Close, swipe down, tapping outside and Android
  * back all ask "Discard this note?" only when something was typed.
  */
-export function NoteSheet(props: Props) {
-  return (
-    <ThemeScope scheme="system" drivesSystemBars={false}>
-      <NoteSheetBody {...props} />
-    </ThemeScope>
-  );
-}
-
-function NoteSheetBody({
+export function NoteSheet({
   visible,
   traineeDisplayName,
   acting = false,
@@ -76,7 +67,6 @@ function NoteSheetBody({
   onDismiss,
   onSave,
 }: Props) {
-  const theme = useTheme();
   const styles = useStyles();
   const [body, setBody] = useState("");
   const [shared, setShared] = useState(false);
@@ -129,34 +119,41 @@ function NoteSheetBody({
   );
 
   return (
-    <BottomSheet visible={visible} headerless onDismiss={requestClose}>
+    <BottomSheet
+      visible={visible}
+      headerless
+      onDismiss={requestClose}
+      footer={
+        <>
+          {errorMessage ? (
+            <Text variant="subhead" tone="crit" accessibilityRole="alert">
+              {errorMessage}
+            </Text>
+          ) : null}
+          <Button
+            label="Save note"
+            accessibilityLabel="Save"
+            disabled={!canSave && !acting}
+            loading={acting}
+            onPress={() => onSave({ body: trimmed, visibility })}
+            testID="note-save"
+          />
+        </>
+      }
+    >
       <View style={styles.header} {...pan.panHandlers}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={requestClose}
-          style={styles.headerBtn}
-        >
-          <Text variant="body">Cancel</Text>
-        </Pressable>
-        <Text variant="headline" accessibilityRole="header" style={styles.title} numberOfLines={1}>
+        <Text variant="title" accessibilityRole="header" style={styles.title}>
           {first ? `Note for ${first}` : "Note"}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Save"
-          accessibilityState={{ disabled: !canSave, busy: acting }}
-          disabled={!canSave}
-          onPress={() => onSave({ body: trimmed, visibility })}
-          style={[styles.headerBtn, styles.headerBtnEnd]}
-          testID="note-save"
-        >
-          <Text variant="bodyStrong" tone={canSave ? "ink" : "ink4"}>
-            Save
-          </Text>
-        </Pressable>
+        <IconButton
+          icon="close"
+          tone="brand"
+          accessibilityLabel="Close"
+          onPress={requestClose}
+        />
       </View>
 
-      <TextInput
+      <Field
         accessibilityLabel="Note"
         placeholder={first ? `Write a note for ${first}` : "Write a note"}
         multiline
@@ -164,48 +161,32 @@ function NoteSheetBody({
         value={body}
         onChangeText={setBody}
         maxLength={NOTE_MAX_LENGTH}
-        placeholderTextColor={theme.colors.ink4}
-        style={styles.input}
       />
 
       <View style={styles.who}>
-        <Text variant="caption" tone="ink3" accessibilityRole="header">
-          WHO CAN SEE IT
+        <Text style={styles.label} accessibilityRole="header">
+          Who can see it
         </Text>
         <View accessibilityRole="radiogroup" style={styles.seg}>
-          <Pressable
-            accessibilityRole="radio"
-            accessibilityLabel={labels.only}
-            accessibilityState={{ checked: !shared }}
+          <VisibilityOption
+            label={labels.only}
+            icon="lock"
+            selected={!shared}
             onPress={() => setShared(false)}
-            style={[styles.segment, !shared ? styles.segmentOn : null]}
             testID="note-vis-private"
-          >
-            <Lock color={theme.colors.ink} size={14} strokeWidth={2.2} />
-            <Text style={styles.segText}>{labels.only}</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="radio"
-            accessibilityLabel={labels.also}
-            accessibilityState={{ checked: shared }}
+          />
+          <VisibilityOption
+            label={labels.also}
+            icon="people"
+            selected={shared}
             onPress={() => setShared(true)}
-            style={[styles.segment, shared ? styles.segmentOn : null]}
             testID="note-vis-client"
-          >
-            <Eye color={theme.colors.ink} size={14} strokeWidth={2.2} />
-            <Text style={styles.segText}>{labels.also}</Text>
-          </Pressable>
+          />
         </View>
-        <Text variant="subhead" testID="note-consequence">
+        <Text variant="caption" testID="note-consequence">
           {noteConsequenceLine(visibility, first)}
         </Text>
       </View>
-
-      {errorMessage ? (
-        <Text style={styles.error} accessibilityRole="alert">
-          {errorMessage}
-        </Text>
-      ) : null}
 
       <DiscardDialog
         title="Discard this note?"
@@ -223,48 +204,65 @@ function NoteSheetBody({
   );
 }
 
+function VisibilityOption({
+  label,
+  icon,
+  selected,
+  onPress,
+  testID,
+}: {
+  label: string;
+  icon: "lock" | "people";
+  selected: boolean;
+  onPress: () => void;
+  testID: string;
+}) {
+  const { colors } = useTheme();
+  const styles = useStyles();
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={[styles.segment, selected ? styles.segmentOn : null]}
+      testID={testID}
+    >
+      <Glyph
+        name={icon}
+        size={16}
+        color={selected ? colors.brandInk : colors.ink3}
+      />
+      <Text style={styles.segText} tone={selected ? "brandInk" : "ink3"}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 const useStyles = createThemedStyles((t) => ({
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: t.spacing.sm,
-  },
-  headerBtn: {
-    justifyContent: "center",
-    minHeight: t.touchTarget,
-    minWidth: 64,
-  },
-  headerBtnEnd: { alignItems: "flex-end" },
-  title: { flex: 1, textAlign: "center" },
-  input: {
-    ...t.text.body.style,
-    color: t.colors.ink,
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.ink,
-    borderRadius: t.radii.input,
-    borderWidth: 2,
-    minHeight: 120,
-    padding: t.spacing.md,
-    textAlignVertical: "top",
-  },
-  who: { gap: t.spacing.sm },
+  header: { alignItems: "center", flexDirection: "row", gap: 10, marginRight: -3 },
+  title: { flex: 1 },
+  who: { gap: 7 },
+  label: { color: t.colors.ink2, fontSize: 13, fontWeight: "600", lineHeight: 18 },
   seg: {
-    backgroundColor: t.colors.fill,
+    backgroundColor: t.colors.fill2,
     borderRadius: t.radii.segment,
     flexDirection: "row",
     gap: 2,
-    padding: 2,
+    padding: 4,
   },
   segment: {
     alignItems: "center",
-    borderRadius: t.radii.segment - 2,
+    borderRadius: t.radii.segment - 3,
     flex: 1,
     flexDirection: "row",
-    gap: 6,
+    gap: 7,
     justifyContent: "center",
     minHeight: 44,
   },
-  segmentOn: { backgroundColor: t.colors.card },
-  segText: { color: t.colors.ink, fontSize: 14, fontWeight: "600" },
-  error: { color: t.colors.crit, fontSize: 14 },
+  segmentOn: {
+    backgroundColor: t.scheme === "dark" ? t.colors.brandTint2 : t.colors.card,
+  },
+  segText: { fontSize: 13, fontWeight: "600", lineHeight: 18 },
 }));

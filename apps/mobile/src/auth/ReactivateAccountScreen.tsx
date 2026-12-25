@@ -1,5 +1,5 @@
-import { SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
-import { CircleAlert, Info, UserRound } from "lucide-react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
+import { SafeArea } from "../components/SafeArea";
 import {
   accountDeletionCopy,
   accountReactivationCopy as copy,
@@ -9,6 +9,7 @@ import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Text } from "../components/Text";
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { Glyph } from "../components/Glyph";
 
 /**
  * The phone's time zone, for when the account's own (`me.timezone`) was not
@@ -61,10 +62,10 @@ function ReactivateBody({
   const styles = useStyles();
   const date = formatPurgeDate(purgeAfter, timeZone);
   return (
-    <SafeAreaView style={styles.page} testID="reactivate-account">
+    <SafeArea style={styles.page} testID="reactivate-account">
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.avatar}>
-          <UserRound color={theme.colors.brand} size={34} strokeWidth={2} />
+          <Glyph name="user" color={theme.colors.brandInk} size={30} />
         </View>
         <Text variant="largeTitle" style={styles.title} accessibilityRole="header">
           {copy.title}
@@ -72,7 +73,7 @@ function ReactivateBody({
         <Text style={styles.body}>{copy.body(date)}</Text>
         {error ? <ErrorBanner message={error} /> : null}
         <View style={styles.note}>
-          <Info color={theme.colors.ink2} size={20} strokeWidth={2} />
+          <Glyph name="alert" color={theme.colors.ink2} size={20} />
           <Text style={styles.noteText}>
             {role === "trainer" ? copy.trainerNote : copy.traineeNote}
           </Text>
@@ -88,7 +89,7 @@ function ReactivateBody({
         />
         <Button
           label={copy.signOut}
-          variant="outline"
+          variant="tint"
           disabled={busy}
           onPress={onSignOut}
           testID="reactivate-account-sign-out"
@@ -97,7 +98,7 @@ function ReactivateBody({
           {copy.signOutNote}
         </Text>
       </View>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -134,10 +135,10 @@ function ArchivedNoticeBody({
   const styles = useStyles();
   const date = formatPurgeDate(purgeAfter, timeZone);
   return (
-    <SafeAreaView style={styles.page} testID="account-archived">
+    <SafeArea style={styles.page} testID="account-archived">
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.avatar, styles.avatarCrit]}>
-          <CircleAlert color={theme.colors.crit} size={34} strokeWidth={2} />
+          <Glyph name="alert" color={theme.colors.crit} size={30} />
         </View>
         <Text style={styles.body} accessibilityRole="alert">
           {accountDeletionCopy.archived(date)}
@@ -146,7 +147,7 @@ function ArchivedNoticeBody({
       <View style={styles.footer}>
         <Button label={accountDeletionCopy.archivedOk} onPress={onDone} testID="account-archived-ok" />
       </View>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -188,39 +189,47 @@ const useStyles = createThemedStyles((t) => ({
   content: {
     alignItems: "stretch",
     flexGrow: 1,
-    paddingHorizontal: 22,
-    paddingTop: 96,
+    paddingHorizontal: 15,
+    paddingTop: 72,
   },
   avatar: {
     alignItems: "center",
     alignSelf: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 44,
-    height: 88,
+    borderRadius: 22,
+    height: 72,
     justifyContent: "center",
-    marginBottom: 22,
-    width: 88,
+    marginBottom: 20,
+    width: 72,
   },
   avatarCrit: { backgroundColor: t.colors.critTint },
   title: { marginBottom: 12, textAlign: "center" },
   body: {
-    color: t.colors.ink,
-    fontSize: 17,
-    lineHeight: 26,
+    color: t.colors.ink2,
+    fontSize: 14,
+    lineHeight: 20,
     marginBottom: 20,
     textAlign: "center",
   },
   note: {
     alignItems: "flex-start",
-    backgroundColor: t.colors.fill,
-    borderColor: t.colors.line,
-    borderRadius: 18,
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
     gap: 12,
     padding: 16,
   },
-  noteText: { color: t.colors.ink2, flex: 1, fontSize: 15, lineHeight: 21 },
-  footer: { gap: 10, paddingBottom: 18, paddingHorizontal: 18, paddingTop: 12 },
-  footnote: { fontSize: 14, textAlign: "center" },
+  noteText: { color: t.colors.ink2, flex: 1, fontSize: 14, lineHeight: 20 },
+  footer: {
+    backgroundColor: t.colors.mast,
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
+    gap: 10,
+    paddingBottom: 16,
+    paddingHorizontal: 15,
+    paddingTop: 10,
+  },
+  footnote: { fontSize: 12, textAlign: "center" },
 }));

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
-import { Mail } from "lucide-react-native";
+import { View } from "react-native";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
+import { LinkButton } from "../../components/LinkButton";
 import { Field } from "../../components/Field";
 import { Text } from "../../components/Text";
 import { wrongPasswordCopy, type AuthErrorKind } from "../../lib/authErrors";
@@ -15,6 +15,7 @@ import {
   PasswordInput,
   WaitBanner,
 } from "./authParts";
+import { Glyph } from "../../components/Glyph";
 
 type Props = {
   loading: boolean;
@@ -122,16 +123,14 @@ export function SignInScreen({
         <InlineError message={wrongPasswordCopy(identifier)} testID="sign-in-wrong-password" />
       ) : null}
 
-      <Pressable
-        accessibilityRole="button"
+      <LinkButton
+        label="Forgot password?"
         accessibilityLabel="Forgot password"
         onPress={onForgotPassword}
-        style={{ alignSelf: "flex-end", justifyContent: "center", marginTop: -8, minHeight: 44 }}
-      >
-        <Text tone="ink" style={{ fontSize: 16, fontWeight: "600" }}>Forgot password?</Text>
-      </Pressable>
+        style={{ alignSelf: "flex-end", marginTop: -8, minHeight: 44 }}
+      />
 
-      <View style={{ marginTop: 16 }}>
+      <View style={{ marginTop: 8 }}>
         <Button
           label="Sign in"
           loading={loading}
@@ -155,7 +154,7 @@ function CodeInsteadButton({ onPress }: { onPress: () => void }) {
     <Button
       label="Sign in with a code instead"
       variant="outline"
-      icon={<Mail color={theme.colors.ink} size={22} strokeWidth={2} />}
+      icon={<Glyph name="mail" color={theme.colors.brandInk} size={19} />}
       onPress={onPress}
     />
   );
@@ -177,5 +176,5 @@ function SignInFooter() {
 
 const useStyles = createThemedStyles(() => ({
   footer: { alignItems: "center", gap: 0 },
-  footerText: { fontSize: 14, lineHeight: 19, textAlign: "center" },
+  footerText: { fontSize: 13, lineHeight: 18, textAlign: "center" },
 }));

@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { ChevronLeft, Minus, Plus } from "lucide-react-native";
 import type { FitBudApiClient } from "@fitbud/api-client";
 import type { TraineeFoodDetail } from "@fitbud/contracts";
 import { formatNumber } from "@fitbud/core";
+import { Button } from "../../components/Button";
+import { Glyph } from "../../components/Glyph";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { cleanFoodLabel } from "../mealHelpers";
+import { FoodNavHeader } from "./FoodNavHeader";
 import { FoodServingChips } from "./FoodServingChips";
 import { fetchTraineeFoodDetail } from "./foodServingsApi";
 import {
@@ -180,34 +182,21 @@ export function FoodAmountPicker({ api, item, mealName, existing, onBack, onAdd 
 
   return (
     <View style={styles.root} testID="food-amount-picker">
-      <View style={styles.nav}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Results"
-          onPress={onBack}
-          style={styles.navBack}
-        >
-          <ChevronLeft size={24} color={theme.colors.ink} strokeWidth={2} />
-          <Text variant="body">Results</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Add"
-          disabled={amount <= 0}
-          onPress={add}
-          style={styles.navBtn}
-        >
-          <Text variant="bodyStrong">Add</Text>
-        </Pressable>
-      </View>
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        <Text variant="largeTitle" accessibilityRole="header">
-          {cleanFoodLabel(item.name)}
-        </Text>
-
-        <Text variant="label" style={styles.section}>
-          Unit
-        </Text>
+      <FoodNavHeader
+        title={cleanFoodLabel(item.name)}
+        subtitle={mealName}
+        leftLabel="Results"
+        onLeft={onBack}
+        rightLabel="Add"
+        rightDisabled={amount <= 0}
+        onRight={add}
+      />
+      <ScrollView
+        style={styles.page}
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled"
+      >
+        <Text variant="headline">Unit</Text>
         <FoodServingChips
           groupLabel="Unit"
           options={units.map((u) => ({ id: u.id, label: u.label }))}
@@ -226,7 +215,9 @@ export function FoodAmountPicker({ api, item, mealName, existing, onBack, onAdd 
               onPress={() => setAmount((a) => Math.max(step, a - step))}
               style={styles.stepBtn}
             >
-              <Minus size={20} color={theme.colors.ink} strokeWidth={2.2} />
+              <View style={styles.stepTile}>
+                <Glyph name="minus" size={18} color={theme.colors.onStepper} />
+              </View>
             </Pressable>
             <Text variant="numberMd" style={styles.stepValue} testID="amount-value">
               {grams ? `${formatAmount(amount)} g` : formatAmount(amount)}
@@ -237,7 +228,9 @@ export function FoodAmountPicker({ api, item, mealName, existing, onBack, onAdd 
               onPress={() => setAmount((a) => a + step)}
               style={styles.stepBtn}
             >
-              <Plus size={20} color={theme.colors.ink} strokeWidth={2.2} />
+              <View style={styles.stepTile}>
+                <Glyph name="plus" size={18} color={theme.colors.onStepper} />
+              </View>
             </Pressable>
           </View>
         </View>
@@ -283,58 +276,28 @@ export function FoodAmountPicker({ api, item, mealName, existing, onBack, onAdd 
               return (
                 <View key={key} style={styles.macroRow}>
                   <View style={[styles.macroDot, { backgroundColor: color }]} />
-                  <Text variant="body" style={styles.macroLabel}>
+                  <Text variant="bodyStrong" style={styles.macroLabel}>
                     {label}
                   </Text>
-                  <Text variant="bodyStrong">{value != null ? `${value} g` : "—"}</Text>
+                  <Text variant="body">{value != null ? `${value} g` : "—"}</Text>
                 </View>
               );
             })}
           </View>
         </View>
 
-        <View style={styles.mealRow}>
-          <Text variant="body">Meal</Text>
-          <Text variant="body" tone="ink3">
-            {mealName}
-          </Text>
-        </View>
       </ScrollView>
       <View style={styles.footer}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={addLabel}
-          disabled={amount <= 0}
-          onPress={add}
-          style={styles.primary}
-        >
-          <Text variant="bodyStrong" tone="onBrand">
-            {addLabel}
-          </Text>
-        </Pressable>
+        <Button label={addLabel} disabled={amount <= 0} onPress={add} />
       </View>
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  root: { backgroundColor: t.colors.bgPlain, flex: 1 },
-  nav: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 48,
-    paddingHorizontal: 12,
-  },
-  navBack: { alignItems: "center", flexDirection: "row", minHeight: t.touchTarget },
-  navBtn: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: t.touchTarget,
-    minWidth: t.touchTarget,
-  },
-  body: { gap: 12, paddingBottom: 24, paddingHorizontal: 20 },
-  section: { marginTop: 12 },
+  root: { backgroundColor: t.colors.mast, flex: 1 },
+  page: { backgroundColor: t.colors.bg, flex: 1 },
+  body: { gap: 11, paddingBottom: 24, paddingHorizontal: 15, paddingTop: 18 },
   amountRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -343,21 +306,29 @@ const useStyles = createThemedStyles((t) => ({
   },
   stepper: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: t.radii.button,
+    backgroundColor: t.colors.stepper,
+    borderRadius: 14,
     flexDirection: "row",
+  },
+  stepTile: {
+    alignItems: "center",
+    backgroundColor: t.colors.stepperBtn,
+    borderRadius: t.radii.tile,
+    height: 38,
+    justifyContent: "center",
+    width: 38,
   },
   stepBtn: {
     alignItems: "center",
-    height: 48,
+    height: 46,
     justifyContent: "center",
-    width: 52,
+    width: 48,
   },
   stepValue: { minWidth: 64, textAlign: "center" },
   card: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
@@ -378,31 +349,12 @@ const useStyles = createThemedStyles((t) => ({
   macroRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   macroDot: { borderRadius: 2, height: 10, width: 10 },
   macroLabel: { flex: 1 },
-  mealRow: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.group,
-    borderWidth: 1,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    minHeight: 56,
-    paddingHorizontal: 16,
-  },
   footer: {
-    backgroundColor: t.colors.bgPlain,
+    backgroundColor: t.colors.mast,
     borderTopColor: t.colors.line,
     borderTopWidth: 1,
     paddingBottom: 28,
-    paddingHorizontal: 20,
+    paddingHorizontal: 15,
     paddingTop: 12,
-  },
-  primary: {
-    alignItems: "center",
-    backgroundColor: t.colors.brand,
-    borderRadius: t.radii.button,
-    justifyContent: "center",
-    minHeight: 56,
-    paddingHorizontal: 16,
   },
 }));

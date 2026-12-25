@@ -267,6 +267,8 @@ describe("foreground push → notice queue (Z12-38, TR-06h, TM-13b)", () => {
   it("the same note from a push and from Today is one banner", () => {
     const note = record("trainer_note_shared", { type: "coaching_relationship", id: NOTE_ID });
     expect(pushNoticeKey(note.routing)).toBe(`note:${NOTE_ID}`);
+    const review = record("checkin_reviewed", { type: "checkin", id: NOTE_ID });
+    expect(pushNoticeKey(review.routing)).toBe(`checkin-reviewed:${review.id}`);
   });
 
   it("stops listening on cleanup", async () => {

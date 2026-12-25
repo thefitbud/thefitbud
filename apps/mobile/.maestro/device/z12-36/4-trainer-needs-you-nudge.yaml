@@ -48,13 +48,13 @@ env:
 - tapOn:
     id: "exception-remind"
 - extendedWaitUntil:
-    visible: "PREVIEW · TAP TO EDIT"
+    visible: "Preview · tap to edit"
     timeout: 20000
 - takeScreenshot: TM-04b
 - runFlow: ../../common/assert-no-crash.yaml
 - tapOn: "Close"
 - extendedWaitUntil:
-    notVisible: "PREVIEW · TAP TO EDIT"
+    notVisible: "Preview · tap to edit"
     timeout: 10000
 
 - runFlow: open-gallery.yaml

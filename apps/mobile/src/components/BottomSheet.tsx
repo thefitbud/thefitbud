@@ -9,15 +9,16 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import { IconButton } from "./IconTile";
 import { Text } from "./Text";
 import { spacing } from "@fitbud/ui-mobile";
-import { createThemedStyles } from "../providers/ThemeProvider";
+import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
 type Props = {
   visible: boolean;
   title?: string;
   subtitle?: string;
-  /** When true, only the grab handle and children are shown (child owns the title). */
+  /** The child draws its own title and close button. */
   headerless?: boolean;
   onDismiss: () => void;
   /**
@@ -26,6 +27,10 @@ type Props = {
    * never shows there. No-op on Android/web.
    */
   onClosed?: () => void;
+  /** Stays above the scrolling content (a search box). */
+  pinned?: ReactNode;
+  /** Stays below the scrolling content (the sheet's buttons). */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
@@ -53,13 +58,29 @@ function AndroidKeyboardSpacer({ active }: { active: boolean }) {
   return height > 0 ? <View style={{ height }} testID="sheet-keyboard-spacer" /> : null;
 }
 
-export function BottomSheet({
+/**
+ * Every sheet follows the system theme itself: some are opened from the app
+ * shell, outside any page's ThemeScope, and drew a white sheet in dark mode.
+ */
+export function BottomSheet(props: Props) {
+  // A forced dark parent (the gallery and its tests) stays dark.
+  const forcedDark = useTheme().scheme === "dark";
+  return (
+    <ThemeScope scheme={forcedDark ? "dark" : "system"} drivesSystemBars={false}>
+      <Sheet {...props} />
+    </ThemeScope>
+  );
+}
+
+function Sheet({
   visible,
   title,
   subtitle,
   headerless = false,
   onDismiss,
   onClosed,
+  pinned,
+  footer,
   children,
 }: Props) {
   const styles = useStyles();
@@ -88,13 +109,27 @@ export function BottomSheet({
           onPress={onDismiss}
         />
         <View style={[styles.sheet, !isWeb ? styles.sheetNative : null]}>
-          <View style={styles.handle} accessibilityElementsHidden />
-          {!headerless && title ? (
-            <Text variant="title" style={styles.title}>{title}</Text>
+          {!headerless && (title || subtitle) ? (
+            <View style={styles.headBlock}>
+              {title ? (
+                <View style={styles.head}>
+                  <Text variant="title" accessibilityRole="header" style={styles.title}>
+                    {title}
+                  </Text>
+                  <IconButton
+                    icon="close"
+                    tone="brand"
+                    accessibilityLabel="Close"
+                    onPress={onDismiss}
+                  />
+                </View>
+              ) : null}
+              {subtitle ? (
+                <Text variant="subhead" style={styles.subtitle}>{subtitle}</Text>
+              ) : null}
+            </View>
           ) : null}
-          {!headerless && subtitle ? (
-            <Text variant="subhead" style={styles.subtitle}>{subtitle}</Text>
-          ) : null}
+          {pinned ? <View style={styles.pinned}>{pinned}</View> : null}
           <ScrollView
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
@@ -102,6 +137,7 @@ export function BottomSheet({
           >
             {children}
           </ScrollView>
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </View>
         {Platform.OS === "android" ? <AndroidKeyboardSpacer active={visible} /> : null}
       </KeyboardAvoidingView>
@@ -109,7 +145,7 @@ export function BottomSheet({
   );
 }
 
-/** Kit `.sheet`: card over the scrim, 22 pt top corners, a fill2 grab handle. */
+/** The prototype's `.sheet`: title and close on one line, as tall as its content. */
 const useStyles = createThemedStyles((t) => ({
   root: {
     flex: 1,
@@ -131,29 +167,29 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: t.colors.edge,
     maxHeight: "92%",
     paddingBottom: spacing.xl,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingHorizontal: 21,
+    paddingTop: 18,
   },
   sheetNative: {
     maxHeight: "88%",
-    minHeight: "42%",
   },
-  handle: {
-    alignSelf: "center",
-    backgroundColor: t.colors.fill2,
-    borderRadius: 3,
-    height: 5,
-    marginBottom: 10,
-    width: 36,
+  title: { flex: 1 },
+  head: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 10,
+    marginRight: -3,
   },
-  title: {},
+  headBlock: { marginBottom: 14 },
   subtitle: {
-    marginBottom: spacing.md,
-    marginTop: spacing.xs,
+    marginTop: 3,
   },
   scroll: {
     flexGrow: 0,
+    flexShrink: 1,
   },
+  pinned: { marginBottom: 10 },
+  footer: { gap: 9, paddingTop: 4 },
   scrollContent: {
     gap: spacing.md,
     paddingBottom: spacing.lg,

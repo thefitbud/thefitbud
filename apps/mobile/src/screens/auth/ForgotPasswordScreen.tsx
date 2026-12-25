@@ -164,5 +164,5 @@ function Check({ ok, label }: { ok: boolean; label: string }) {
 
 const useStyles = createThemedStyles(() => ({
   check: { alignItems: "center", flexDirection: "row", gap: 8 },
-  checkText: { fontSize: 16 },
+  checkText: { fontSize: 14 },
 }));

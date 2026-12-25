@@ -262,7 +262,7 @@ describe("TrainerShell hardware back (Android)", () => {
     tab("Clients");
     expect(selected("Clients")).toBe(true);
     expect(press()).toBe(true);
-    expect(selected("Attention")).toBe(true);
+    expect(selected("Home")).toBe(true);
     expect(screen.getByTestId("clients-tab")).toBeTruthy();
     expect(press()).toBe(false);
   });
@@ -271,14 +271,14 @@ describe("TrainerShell hardware back (Android)", () => {
     render(<TrainerShell />);
     tab("More");
     expect(press()).toBe(true);
-    expect(selected("Attention")).toBe(true);
+    expect(selected("Home")).toBe(true);
   });
 
   it("Check-ins tab -> Attention", () => {
     render(<TrainerShell />);
     tab("Check-ins");
     expect(press()).toBe(true);
-    expect(selected("Attention")).toBe(true);
+    expect(selected("Home")).toBe(true);
   });
 
   it("client page opened from Clients -> back shows Clients, never leaves", () => {
@@ -308,7 +308,7 @@ describe("TrainerShell hardware back (Android)", () => {
     click("open-exception");
     expect(press()).toBe(true);
     expect(screen.queryByTestId("exception-screen")).toBeNull();
-    expect(selected("Attention")).toBe(true);
+    expect(selected("Home")).toBe(true);
   });
 
   it("cold check-in -> its client's page", async () => {
@@ -331,7 +331,7 @@ describe("TrainerShell hardware back (Android)", () => {
     render(<TrainerShell />);
     expect(press()).toBe(true);
     await waitFor(() => expect(screen.queryByTestId("checkin-screen")).toBeNull());
-    expect(selected("Attention")).toBe(true);
+    expect(selected("Home")).toBe(true);
   });
 
   it("client page opened by a push -> Attention, never leaves the app", async () => {
@@ -342,7 +342,7 @@ describe("TrainerShell hardware back (Android)", () => {
     await waitFor(() => expect(screen.getByTestId("client-screen")).toBeTruthy());
     expect(press()).toBe(true);
     expect(screen.queryByTestId("client-screen")).toBeNull();
-    expect(selected("Attention")).toBe(true);
+    expect(selected("Home")).toBe(true);
   });
 
   it("an open screen stays mounted under the one on top", () => {

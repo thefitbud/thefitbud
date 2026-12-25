@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { Bell, Utensils } from "lucide-react-native";
+import { Glyph } from "../Glyph";
 import { Text } from "../Text";
 import { createThemedStyles, shadowColor, useTheme } from "../../providers/ThemeProvider";
 import type { NoticeLeading } from "./noticeQueue";
@@ -16,10 +16,9 @@ function Leading({ leading }: { leading: NoticeLeading }) {
   const styles = useStyles();
   const theme = useTheme();
   if (leading.kind === "meal" || leading.kind === "app") {
-    const Icon = leading.kind === "meal" ? Utensils : Bell;
-    return (
+        return (
       <View style={[styles.avatar, styles.avatarClient]}>
-        <Icon color={theme.colors.brandInk} size={20} strokeWidth={2} />
+        <Glyph name={leading.kind === "meal" ? "meal" : "bell"} color={theme.colors.brandInk} size={19} />
       </View>
     );
   }
@@ -62,7 +61,7 @@ export function NoticeBannerView({
           <Text variant="caption">now</Text>
         </View>
         {body ? (
-          <Text variant="subhead" tone="ink" numberOfLines={2} style={styles.body}>
+          <Text variant="subhead" tone="ink2" numberOfLines={2} style={styles.body}>
             {body}
           </Text>
         ) : null}
@@ -76,8 +75,8 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "flex-start",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
-    borderRadius: 20,
-    borderWidth: t.scheme === "dark" ? 1 : 0,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
     flexDirection: "row",
     gap: 12,
     minHeight: 64,
@@ -85,22 +84,22 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 12,
     shadowColor: shadowColor(t),
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: t.scheme === "dark" ? 0 : 0.22,
+    shadowOpacity: t.scheme === "dark" ? 0 : 0.14,
     shadowRadius: 17,
     elevation: t.scheme === "dark" ? 0 : 10,
   },
   avatar: {
     alignItems: "center",
-    borderRadius: 20,
-    height: 40,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
     overflow: "hidden",
-    width: 40,
+    width: 38,
   },
-  avatarCoach: { backgroundColor: t.colors.coach },
+  avatarCoach: { backgroundColor: t.colors.solid },
   avatarClient: { backgroundColor: t.colors.brandTint },
   initials: { fontSize: 14, fontWeight: "700" },
-  initialsCoach: { color: t.colors.onBrand },
+  initialsCoach: { color: t.colors.onSolid },
   initialsClient: { color: t.colors.brandInk },
   main: { flex: 1, minWidth: 0 },
   top: {
@@ -109,6 +108,6 @@ const useStyles = createThemedStyles((t) => ({
     gap: 8,
     justifyContent: "space-between",
   },
-  title: { flexShrink: 1, fontSize: 15, lineHeight: 20 },
+  title: { flexShrink: 1, fontSize: 14, lineHeight: 20 },
   body: { marginTop: 2 },
 }));

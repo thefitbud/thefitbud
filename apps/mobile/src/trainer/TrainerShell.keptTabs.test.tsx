@@ -125,10 +125,10 @@ describe("TrainerShell keeps visited tabs mounted", () => {
     expect(counts.mount).toEqual({ attention: 1, clients: 1, checkins: 0, more: 0 });
     expect(counts.active).toMatchObject({ attention: false, clients: true });
 
-    tab("Attention");
+    tab("Home");
     tab("Clients");
     tab("Check-ins");
-    tab("Attention");
+    tab("Home");
     expect(counts.mount).toEqual({ attention: 1, clients: 1, checkins: 1, more: 0 });
     expect(counts.unmount).toEqual({ attention: 0, clients: 0, checkins: 0, more: 0 });
     expect(counts.active).toMatchObject({ attention: true, clients: false, checkins: false });
@@ -182,7 +182,7 @@ describe("TrainerShell keeps visited tabs mounted", () => {
     expect(counts.reload.clients).toBe(1);
     // Nothing else was woken, and a plain tab switch inside 30 s reloads nothing.
     expect(counts.reload.checkins).toBe(0);
-    tab("Attention");
+    tab("Home");
     tab("Clients");
     expect(counts.reload.clients).toBe(1);
   });
@@ -195,7 +195,7 @@ describe("TrainerShell keeps visited tabs mounted", () => {
     );
     fireEvent.click(screen.getByText("back"));
     expect(counts.reload.attention).toBe(0);
-    tab("Attention");
+    tab("Home");
     expect(counts.reload.attention).toBe(1);
   });
 });

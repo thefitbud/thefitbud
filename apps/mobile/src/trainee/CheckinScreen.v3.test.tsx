@@ -365,13 +365,13 @@ describe("photo tiles (D-DPF-12: a real photo, optional)", () => {
     return screen.findByRole("button", { name: "Front photo: Add photo" });
   };
 
-  it("offers Add photo and a Take photo / Choose from library / Cancel choice", async () => {
+  it("offers Add photo and a Take photo / Choose from library choice", async () => {
     const tile = await open();
     expect(screen.queryByText("I'll add a photo")).toBeNull();
     fireEvent.click(tile);
     await screen.findByRole("button", { name: "Take photo" });
     screen.getByRole("button", { name: "Choose from library" });
-    screen.getByRole("button", { name: "Cancel" });
+    expect(screen.getAllByRole("button", { name: "Close" }).length).toBeGreaterThan(0);
   });
 
   it("uploads the picked photo to this check-in, then removes it", async () => {

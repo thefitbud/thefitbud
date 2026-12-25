@@ -9,7 +9,7 @@ const SEVERITY_RANK: Record<AttentionGroupItem["severity"], number> = {
   attention: 1,
 };
 
-export type ReviewSheetDashState = "ok" | "on" | "idle";
+export type ReviewSheetDashState = "on" | "ok" | "seen" | "idle";
 
 const OPEN_FOR_SHEET = new Set(["detected", "active", "acknowledged"]);
 
@@ -43,8 +43,8 @@ export function reviewSheetItemLabel(index: number, total: number): string {
 /**
  * Progress dashes under the sheet header.
  * Acknowledged items are ok (green) even when they are current — frame 31
- * resolved. Otherwise visited (before current) → ok; current → on (indigo);
- * upcoming → idle.
+ * resolved. Otherwise passed but still open → seen (never green: stepping past
+ * an item doesn't handle it); current → on (indigo); upcoming → idle.
  */
 export function reviewSheetDashStates(
   index: number,
@@ -55,7 +55,7 @@ export function reviewSheetDashStates(
   const safe = clampReviewSheetIndex(index, total);
   return Array.from({ length: total }, (_, i) => {
     if (reviewed?.[i]) return "ok";
-    if (i < safe) return "ok";
+    if (i < safe) return "seen";
     if (i === safe) return "on";
     return "idle";
   });

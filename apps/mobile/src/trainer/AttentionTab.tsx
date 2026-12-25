@@ -11,6 +11,7 @@ import {
   deviceTimeZone,
   formatCivilDate,
   formatClockTime,
+  zonedDateTimeFormat,
 } from "@fitbud/core";
 import { stage1Api } from "../lib/stage1Api";
 import { useAuth } from "../auth/AuthProvider";
@@ -22,9 +23,11 @@ import {
   AttentionOfflineBanner,
 } from "./attention/states";
 import { AttentionList } from "./attention/AttentionList";
+import { RecentChanges } from "./attention/RecentChanges";
 import { SectionAllScreen } from "./attention/SectionAllScreen";
 import {
   NeedsYouHeader,
+  homeGreeting,
   NeedsYouListSkeleton,
 } from "./attention/NeedsYouView";
 import {
@@ -66,6 +69,7 @@ import {
 import { localDateInTimezone } from "../lib/dates";
 import { openContextualWhatsApp } from "./whatsapp";
 import {
+  readClientMeta,
   readTrainerCache,
   trainerCacheEpoch,
   writeTrainerCache,
@@ -110,6 +114,10 @@ type Props = {
   onReviewException: (exceptionId: string) => void;
   onReviewCheckin: (item: TrainerCheckinInboxItem) => void;
   onOpenClients: () => void;
+  /** A recent change: that client's Activity. */
+  onOpenChange?: (relationshipId: string) => void;
+  /** Every client's changes. */
+  onOpenChanges?: () => void;
   /** The client's profile (status screen), from the review sheet's ⋯ menu. */
   onOpenClient?: (relationshipId: string) => void;
   /** TM-10 ask detail (Needs you Reply / card). */
@@ -153,6 +161,8 @@ export function AttentionTab({
   onReviewException,
   onReviewCheckin,
   onOpenClients,
+  onOpenChange,
+  onOpenChanges,
   onOpenClient,
   onOpenAsk,
   onFullScreenChange,
@@ -256,8 +266,10 @@ export function AttentionTab({
     setClientNames(snapshot.clientNames ?? {});
   }, []);
 
+  const [changesKey, setChangesKey] = useState(0);
   const load = useCallback(async () => {
     setError(null);
+    setChangesKey((n) => n + 1);
     if (hasData.current) setUpdating(true);
     // Captured before the fetch: if the trainer changes while it is in
     // flight, the late write is dropped (Z12-33).
@@ -279,6 +291,24 @@ export function AttentionTab({
       for (const group of attentionGroups.groups) {
         names[group.relationshipId] = group.traineeDisplayName;
       }
+      // A client who only asked a question is in neither answer: their name
+      // comes from the client cache, else from that one client's page header.
+      await Promise.all(
+        [...new Set(coachAsks.items.map((ask) => ask.relationshipId))]
+          .filter((id) => !names[id])
+          .map(async (id) => {
+            const known = readClientMeta(id)?.name;
+            if (known) {
+              names[id] = known;
+              return;
+            }
+            try {
+              names[id] = (await api.getClientWorkspace(id)).header.traineeDisplayName;
+            } catch (err) {
+              reportError("attention.ask-name", err);
+            }
+          }),
+      );
       const nextCheckins = inbox.items.filter(
         (item: TrainerCheckinInboxItem) => item.checkin.status === "submitted",
       );
@@ -862,7 +892,22 @@ export function AttentionTab({
               updatedAt={formatClockTime(offlineAt!, trainerZone)}
             />
           ) : null}
-          <NeedsYouHeader eyebrow={screenModel.eyebrow} onSearch={onOpenClients} />
+          <NeedsYouHeader
+            title={homeGreeting(
+              me?.trainerProfile?.displayName
+                ? firstNameOf(me.trainerProfile.displayName)
+                : null,
+              Number(
+                zonedDateTimeFormat("en-GB", {
+                  hour: "2-digit",
+                  hourCycle: "h23",
+                  timeZone: trainerZone,
+                }).format(new Date()),
+              ),
+            )}
+            eyebrow={screenModel.eyebrow}
+            onSearch={onOpenClients}
+          />
           <UpdatingLine visible={updating && !refreshing && !offline} />
           {error ? <ErrorBanner message={error} /> : null}
           {loadFailed && !loading ? (
@@ -874,6 +919,15 @@ export function AttentionTab({
             />
           ) : null}
         </>
+      }
+      after={
+        !loadFailed && !loading && onOpenChange && onOpenChanges ? (
+          <RecentChanges
+            refreshKey={changesKey}
+            onOpen={onOpenChange}
+            onViewAll={onOpenChanges}
+          />
+        ) : null
       }
       state={
         !loadFailed ? (

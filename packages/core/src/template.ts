@@ -42,6 +42,7 @@ export function copyPlanContent(
       name: day.name,
       weekday: day.weekday ?? null,
       required: day.required ?? true,
+      ...(day.instructions === undefined ? {} : { instructions: day.instructions }),
       exercises: day.exercises.map((exercise) => ({
         id: newId(),
         order: exercise.order,
@@ -60,6 +61,8 @@ export function copyPlanContent(
           reps: set.reps,
           loadLabel: set.loadLabel,
           rpe: set.rpe,
+          ...(set.restSeconds === undefined ? {} : { restSeconds: set.restSeconds }),
+          ...(set.notes === undefined ? {} : { notes: set.notes }),
         })),
       })),
     })),

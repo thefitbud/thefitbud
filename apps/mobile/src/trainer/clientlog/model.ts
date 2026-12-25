@@ -178,6 +178,24 @@ export function exerciseSummary(sets: FormSet[]): string {
   return reps.size === 1 && first != null ? `${sets.length} × ${first}` : `${sets.length} sets`;
 }
 
+/** "3 sets × 10 reps · 12 kg": only what every set shares. */
+export function plannedLine(sets: FormSet[]): string {
+  const count = `${sets.length} ${sets.length === 1 ? "set" : "sets"}`;
+  const reps = new Set(sets.map((s) => s.prescribedReps));
+  const first = sets[0]?.prescribedReps;
+  const repsText = reps.size === 1 && first != null ? ` × ${first} ${first === 1 ? "rep" : "reps"}` : "";
+  const loads = new Set(sets.map((s) => displayLoad(s.prescribedLoadLabel)));
+  const load = loads.size === 1 ? displayLoad(sets[0]?.prescribedLoadLabel) : "";
+  const loadText =
+    load === "BW" ? "Bodyweight" : /^\d+(\.\d+)?$/.test(load) ? `${load} kg` : load;
+  return `${count}${repsText}${loadText ? ` · ${loadText}` : ""}`;
+}
+
+/** Sets that will be saved with a rep count: the ones filled in. */
+export function filledSets(sets: FormSet[], drafts: Record<string, SetDraft>): number {
+  return sets.filter((s) => isEditableSet(s) && (drafts[s.id]?.reps.trim() ?? "") !== "").length;
+}
+
 function setBody(draft: SetDraft, prescribedLoadLabel: string | null) {
   const reps = Number.parseInt(draft.reps.trim(), 10);
   const load = loadBody(draft, prescribedLoadLabel);

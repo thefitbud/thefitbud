@@ -1,11 +1,16 @@
-import { ThemeScope, createThemedStyles } from "../../providers/ThemeProvider";
-import { useCallback, useEffect, useState } from "react";
+import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { View } from "react-native";
 import type { MealAssignment, WorkoutAssignment } from "@fitbud/contracts";
 import { formatCivilDate, formatLocalDate, formatPersonName, labelFor } from "@fitbud/core";
+import { Button } from "../../components/Button";
+import { Glyph } from "../../components/Glyph";
+import { ListSkeleton } from "../../components/ListSkeleton";
 import { Text } from "../../components/Text";
 import { useAuth } from "../../auth/AuthProvider";
 import { addDays } from "../../lib/dates";
-import { M2Group, M2Page, M2Row } from "./m2";
+import { reportError } from "../../lib/reportError";
+import { M2Group, M2Page, M2Row, M2Section } from "./m2";
 
 type Props = {
   onBack: () => void;
@@ -16,9 +21,16 @@ type Props = {
 
 type LogRow = {
   id: string;
+  localDate: string;
+  kind: "meal" | "workout";
   label: string;
-  hint: string;
+  status: string;
 };
+
+type CoachRow = { id: string; label: string; hint: string };
+
+/** Days shown at first and added by each "Show earlier days". */
+const DAYS_STEP = 14;
 
 function civilFromIso(iso: string | null | undefined): string {
   if (!iso) return "Date unknown";
@@ -30,6 +42,8 @@ function mealStatus(status: MealAssignment["status"]): string {
   if (status === "confirmed" || status === "logged_later") return "Logged";
   if (status === "skipped") return "Skipped";
   if (status === "modified") return "Changed";
+  // Nothing is due any more once coaching has ended.
+  if (status === "pending" || status === "overdue") return "Not logged";
   return labelFor("meal_assignment_status", status);
 }
 
@@ -47,10 +61,14 @@ function PastCoachingScreenBody({
   endedAt,
 }: Props) {
   const styles = useStyles();
+  const theme = useTheme();
   const { api } = useAuth();
+  const [coaches, setCoaches] = useState<CoachRow[]>([]);
   const [rows, setRows] = useState<LogRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [shown, setShown] = useState(DAYS_STEP);
+  const days = useMemo(() => byDay(rows), [rows]);
 
   const load = useCallback(async () => {
     setError(null);
@@ -63,38 +81,42 @@ function PastCoachingScreenBody({
         ? formatLocalDate(new Date(focus.endedAt), "Asia/Kolkata")
         : formatLocalDate(new Date(), "Asia/Kolkata");
       const fromDate = addDays(endDate, -90);
-      const logs: LogRow[] = ended.map((item) => ({
-        id: `rel-${item.id}`,
-        label: formatPersonName(item.trainerDisplayName) || coachName,
-        hint: civilFromIso(item.endedAt),
-      }));
+      setCoaches(
+        ended.map((item) => ({
+          id: item.id,
+          label: formatPersonName(item.trainerDisplayName) || coachName,
+          hint: item.endedAt ? `Ended ${civilFromIso(item.endedAt)}` : "Ended",
+        })),
+      );
+      const logs: LogRow[] = [];
       if (focus) {
         const [meals, workouts] = await Promise.all([
-          api
-            .listMealAssignments(focus.id, { fromDate, toDate: endDate })
-            .catch(() => ({ items: [] as MealAssignment[] })),
-          api
-            .listWorkoutAssignments(focus.id, { fromDate, toDate: endDate })
-            .catch(() => ({ items: [] as WorkoutAssignment[] })),
+          api.listMealAssignments(focus.id, { fromDate, toDate: endDate }),
+          api.listWorkoutAssignments(focus.id, { fromDate, toDate: endDate }),
         ]);
         for (const meal of meals.items) {
           logs.push({
             id: `meal-${meal.id}`,
+            localDate: meal.localDate,
+            kind: "meal",
             label: meal.mealName,
-            hint: `${civilFromIso(meal.localDate)} · ${mealStatus(meal.status)}`,
+            status: mealStatus(meal.status),
           });
         }
         for (const workout of workouts.items) {
           logs.push({
             id: `workout-${workout.id}`,
+            localDate: workout.localDate,
+            kind: "workout",
             label: workout.workoutDayName,
-            hint: `${civilFromIso(workout.localDate)} · ${workoutStatus(workout.status)}`,
+            status: workoutStatus(workout.status),
           });
         }
       }
       setRows(logs);
-    } catch {
-      setError("Could not load past coaching.");
+    } catch (err) {
+      reportError("PastCoaching.load", err);
+      setError("Couldn\u2019t load past coaching. Pull down to try again.");
     } finally {
       setLoading(false);
     }
@@ -120,32 +142,66 @@ function PastCoachingScreenBody({
       }}
     >
       {error ? <Text style={styles.muted}>{error}</Text> : null}
-      {loading ? (
-        <Text accessibilityLabel="Loading past coaching" style={styles.muted}>
-          Loading…
-        </Text>
-      ) : null}
-      {!loading && rows.length === 0 ? (
+      {!loading && !error && coaches.length === 0 ? (
         <Text style={styles.muted}>No ended coaching yet.</Text>
       ) : null}
-      {rows.length > 0 ? (
+      {coaches.length > 0 ? (
         <M2Group>
-          {rows.slice(0, 40).map((row) => (
+          {coaches.map((coach) => (
             <M2Row
-              key={row.id}
-              label={row.label}
-              hint={row.hint}
+              key={coach.id}
+              icon={<Glyph name="user" color={theme.colors.brandInk} size={18} />}
+              label={coach.label}
+              hint={coach.hint}
               showChevron={false}
             />
           ))}
         </M2Group>
       ) : null}
+      {loading && rows.length === 0 ? <ListSkeleton label="Loading past coaching" /> : null}
+      {days.slice(0, shown).map(([localDate, day]) => (
+        <View key={localDate} style={styles.day}>
+          <M2Section label={formatCivilDate(localDate, { includeWeekday: true })} />
+          <M2Group>
+            {day.map((row) => (
+              <M2Row
+                key={row.id}
+                icon={
+                  <Glyph
+                    name={row.kind === "meal" ? "meal" : "lift"}
+                    color={theme.colors.brandInk}
+                    size={18}
+                  />
+                }
+                label={row.label}
+                value={row.status}
+                showChevron={false}
+              />
+            ))}
+          </M2Group>
+        </View>
+      ))}
+      {days.length > shown ? (
+        <Button
+          label="Show earlier days"
+          variant="tint"
+          onPress={() => setShown((count) => count + DAYS_STEP)}
+        />
+      ) : null}
     </M2Page>
   );
 }
 
+/** Newest day first. */
+function byDay(rows: LogRow[]): Array<[string, LogRow[]]> {
+  const byDate = new Map<string, LogRow[]>();
+  for (const row of rows) byDate.set(row.localDate, [...(byDate.get(row.localDate) ?? []), row]);
+  return [...byDate].sort(([a], [b]) => b.localeCompare(a));
+}
+
 const useStyles = createThemedStyles((t) => ({
-  muted: { color: t.colors.ink3, fontSize: 15, lineHeight: 21 },
+  day: { gap: 12 },
+  muted: { color: t.colors.ink3, fontSize: 13, lineHeight: 18 },
 }));
 
 /** PastCoachingScreen in the system theme (Z12-49): its own styles read the scope. */

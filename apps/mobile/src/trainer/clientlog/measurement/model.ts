@@ -68,6 +68,29 @@ export function buildCreateBody(d: MeasurementDraft, observedAt: string): Create
   });
 }
 
+/** The newest logged value of a type, leaving out the one being edited. */
+export function lastOfType(items: Measurement[], type: MeasurementType, excludeId: string | null): Measurement | null {
+  let last: Measurement | null = null;
+  for (const m of items) {
+    if (m.type !== type || m.id === excludeId) continue;
+    if (!last || m.observedAt > last.observedAt) last = m;
+  }
+  return last;
+}
+
+export function stepFor(type: MeasurementType): number {
+  if (type === "body_weight_kg") return 0.1;
+  return type === "other" ? 1 : 0.5;
+}
+
+/** One step from the typed value, or from the last one when nothing is typed yet. */
+export function steppedValue(d: MeasurementDraft, last: Measurement | null, direction: 1 | -1): string | null {
+  const from = parseValue(d.value) ?? (d.value.trim() === "" ? (last?.value ?? null) : null);
+  if (from == null) return null;
+  const next = Math.round((from + direction * stepFor(d.type)) * 100) / 100;
+  return next > 0 && next <= 1000 ? valueText(next) : null;
+}
+
 /** Only what changed; null when nothing did. */
 export function buildEditBody(d: MeasurementDraft, m: Measurement): CoachEditMeasurementRequest | null {
   const value = parseValue(d.value);

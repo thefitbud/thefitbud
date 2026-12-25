@@ -295,7 +295,7 @@ describe("DietTab edit a logged meal for 24 hours (Z14-13b, D-W14-22)", () => {
     // TR-07n6: the toast and the Edited tag, from the outbox, before any server answer.
     expect(await screen.findByText("Lunch updated · Rahul sees the change")).toBeTruthy();
     expect(await screen.findByTestId("meal-edited-tag")).toBeTruthy();
-    expect(screen.getAllByText("900").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/900 kcal/).length).toBeGreaterThan(0);
   });
 
   it("hides Add photo while an edit of the entry is queued (the attach would bump its version)", async () => {

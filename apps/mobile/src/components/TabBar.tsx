@@ -1,17 +1,22 @@
 import type { ReactNode } from "react";
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import {
+  Pressable,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp, 
+  type ViewStyle,
+} from "react-native";
 import { Badge } from "./Badge";
 import { Text } from "./Text";
 import {
   createThemedStyles,
-  shadowColor,
   useTheme,
 } from "../providers/ThemeProvider";
 
 export type TabBarItem<K extends string> = {
   key: K;
   label: string;
-  /** Icon; receives the tab's colour (brand when active, ink2 otherwise). */
+  /** Icon; receives the tab's colour (violet when active, grey otherwise). */
   icon: (color: string) => ReactNode;
   /** Unread count, or "dot" for a plain notification dot. */
   badge?: number | "dot";
@@ -22,28 +27,28 @@ type Props<K extends string> = {
   items: ReadonlyArray<TabBarItem<K>>;
   activeKey: K;
   onSelect: (key: K) => void;
-  /** The shell positions the bar (the kit floats it 16 pt from the sides, 22 pt from the bottom). */
   style?: StyleProp<ViewStyle>;
+  onLayout?: (event: LayoutChangeEvent) => void;
 };
 
 /**
- * Kit `.tabbar`: a 62 pt glass capsule. The active tab is a brand-tint pill
- * with a brand icon and label; inactive tabs are ink2. Badges are coral with
- * a navy numeral. Each tab announces its name, selection and unread count.
+ * The bottom tab bar both shells use: a white bar with a hairline on top. The
+ * active tab is a violet-tint pill. Badges are coral with a navy numeral.
  */
 export function TabBar<K extends string>({
   items,
   activeKey,
   onSelect,
   style,
+  onLayout,
 }: Props<K>) {
   const theme = useTheme();
   const styles = useStyles();
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, style]}>
+    <View accessibilityRole="tablist" style={[styles.bar, style]} onLayout={onLayout}>
       {items.map((item) => {
         const active = item.key === activeKey;
-        const color = active ? theme.colors.brand : theme.colors.ink2;
+        const color = active ? theme.colors.brandInk : theme.colors.ink3;
         const unread =
           typeof item.badge === "number" && item.badge > 0
             ? `, ${item.badge} unread`
@@ -57,6 +62,7 @@ export function TabBar<K extends string>({
             accessibilityRole="tab"
             accessibilityLabel={`${item.label}${unread}`}
             accessibilityState={{ selected: active }}
+            aria-selected={active}
             onPress={() => onSelect(item.key)}
             style={[styles.tab, active ? styles.tabActive : null]}
           >
@@ -80,31 +86,22 @@ export function TabBar<K extends string>({
 
 const useStyles = createThemedStyles((t) => ({
   bar: {
-    // Light: opaque card under the level-3 shadow. The kit's 90% --glass relies on a
-    // backdrop blur React Native core does not have, and iOS cannot draw a shadow
-    // efficiently over a translucent fill (RCTView "cannot calculate shadow
-    // efficiently" advice, which fails the device gate). Dark has no shadow, so it
-    // keeps --glass.
-    backgroundColor: t.scheme === "dark" ? t.colors.glass : t.colors.card,
-    borderRadius: t.radii.tabCapsule,
-    borderWidth: t.scheme === "dark" ? 1 : 0.5,
-    borderColor: t.scheme === "dark" ? t.colors.edge : t.colors.line,
+    backgroundColor: t.colors.mast,
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
     flexDirection: "row",
-    height: 62,
-    marginHorizontal: 16,
-    padding: 5,
-    shadowColor: shadowColor(t),
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: t.scheme === "dark" ? 0 : 0.14,
-    shadowRadius: 14,
-    elevation: t.scheme === "dark" ? 0 : 8,
+    paddingBottom: 10,
+    paddingHorizontal: 6,
+    paddingTop: 8,
   },
   tab: {
     alignItems: "center",
     borderRadius: t.radii.tab,
     flex: 1,
-    gap: 3,
+    gap: 5,
     justifyContent: "center",
+    minHeight: 54,
+    paddingVertical: 7,
   },
   tabActive: {
     backgroundColor: t.colors.brandTint,

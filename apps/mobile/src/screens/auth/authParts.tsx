@@ -3,14 +3,16 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
-  StatusBar,
   TextInput,
   View,
   type TextInputProps,
 } from "react-native";
-import { ChevronLeft, CircleAlert, Clock, Eye, EyeOff } from "lucide-react-native";
+import { SafeArea } from "../../components/SafeArea";
+import { HeaderBack } from "../../components/HeaderBack";
+import { Mast } from "../../components/Mast";
+import { PAGE_PADDING } from "../../components/pagePadding";
+import { Eye, EyeOff } from "lucide-react-native";
 import { defaultTextStyle } from "@fitbud/ui-mobile";
 import { BrandMark } from "../../components/BrandMark";
 import { Button } from "../../components/Button";
@@ -21,13 +23,7 @@ import {
   createThemedStyles,
   useTheme,
 } from "../../providers/ThemeProvider";
-
-/**
- * Top inset for Android, which draws the app edge to edge (under the status
- * bar); iOS gets its inset from SafeAreaView. Same rule as the notice host.
- */
-export const androidTopInset =
-  Platform.OS === "android" ? (StatusBar.currentHeight ?? 24) : 0;
+import { Glyph } from "../../components/Glyph";
 
 /**
  * Shared v3 pieces for the sign-in, onboarding and system screens (TR-01*,
@@ -89,83 +85,84 @@ function AuthPageBody({
   testID,
 }: PageProps) {
   const styles = usePageStyles();
-  const theme = useTheme();
   return (
-    <SafeAreaView style={styles.safe} testID={testID}>
+    <SafeArea style={[styles.safe, onBack ? styles.safeMast : null]} testID={testID}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={styles.content}
+          style={styles.scroll}
+          contentContainerStyle={[styles.content, onBack ? styles.contentMast : null]}
           keyboardShouldPersistTaps="handled"
         >
           <View role="main" style={styles.main}>
             {onBack ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={backLabel}
-                testID="auth-back"
-                onPress={onBack}
-                style={styles.back}
-                hitSlop={8}
+              <Mast
+                title={title ?? ""}
+                subtitle={typeof subtitle === "string" ? subtitle : undefined}
+                leading={
+                  <HeaderBack
+                    label="Back"
+                    accessibilityLabel={backLabel}
+                    testID="auth-back"
+                    onPress={onBack}
+                  />
+                }
+                style={styles.mast}
               >
-                <ChevronLeft color={theme.colors.ink} size={26} strokeWidth={2.25} />
-              </Pressable>
-            ) : null}
-            {brand ? (
-              <View style={styles.brandRow}>
-                <BrandMark wordmark size={40} />
-              </View>
-            ) : null}
-            {title ? (
-              <Text variant="largeTitle" style={styles.title} accessibilityRole="header">
-                {title}
-              </Text>
-            ) : null}
-            {subtitle ? (
-              typeof subtitle === "string" ? (
-                <Text variant="body" tone="ink2" style={styles.subtitle}>
-                  {subtitle}
-                </Text>
-              ) : (
-                <View style={styles.subtitleWrap}>{subtitle}</View>
-              )
-            ) : null}
+                {subtitle && typeof subtitle !== "string" ? subtitle : null}
+              </Mast>
+            ) : (
+              <>
+                {brand ? (
+                  <View style={styles.brandRow}>
+                    <BrandMark wordmark size={40} />
+                  </View>
+                ) : null}
+                {title ? (
+                  <Text variant="largeTitle" style={styles.title} accessibilityRole="header">
+                    {title}
+                  </Text>
+                ) : null}
+                {typeof subtitle === "string" ? (
+                  <Text variant="body" tone="ink2" style={styles.subtitle}>
+                    {subtitle}
+                  </Text>
+                ) : (
+                  subtitle
+                )}
+              </>
+            )}
             {children}
           </View>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
 const usePageStyles = createThemedStyles((t) => ({
-  safe: { flex: 1, backgroundColor: t.colors.bg, paddingTop: androidTopInset },
+  safe: { flex: 1, backgroundColor: t.colors.bg },
+  safeMast: { backgroundColor: t.colors.mast },
+  scroll: { backgroundColor: t.colors.bg, flex: 1 },
   flex: { flex: 1 },
   content: {
     flexGrow: 1,
-    paddingHorizontal: 20,
+    paddingHorizontal: PAGE_PADDING,
     paddingTop: t.spacing.lg,
     paddingBottom: t.spacing.xl,
   },
   main: { flexGrow: 1 },
-  back: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    marginBottom: t.spacing.lg,
-    marginLeft: -10,
-    width: 44,
-  },
+  contentMast: { paddingTop: 0 },
+  mast: { marginBottom: 18, marginHorizontal: -PAGE_PADDING },
   brandRow: {
     marginBottom: 36,
     marginTop: t.spacing.md,
   },
   title: { marginBottom: t.spacing.sm },
   subtitle: { lineHeight: 22, marginBottom: t.spacing.lg },
-  subtitleWrap: { marginBottom: t.spacing.lg },
   footer: { marginTop: t.spacing.xl },
 }));
 
@@ -180,7 +177,7 @@ export function InlineError({ message, testID }: { message: string; testID?: str
       accessibilityLiveRegion="polite"
       testID={testID}
     >
-      <CircleAlert color={theme.colors.crit} size={16} strokeWidth={2} />
+      <Glyph name="alert" color={theme.colors.crit} size={16} />
       <Text tone="crit" style={styles.text}>
         {message}
       </Text>
@@ -194,7 +191,7 @@ export function WaitBanner({ message }: { message: string }) {
   const styles = useInlineStyles();
   return (
     <View style={styles.banner} accessibilityRole="alert" accessibilityLiveRegion="polite">
-      <Clock color={theme.colors.critInk} size={20} strokeWidth={2} />
+      <Glyph name="clock" color={theme.colors.critInk} size={20} />
       <Text style={styles.bannerText}>{message}</Text>
     </View>
   );
@@ -209,17 +206,17 @@ const useInlineStyles = createThemedStyles((t) => ({
     marginTop: -t.spacing.sm,
     marginBottom: t.spacing.md,
   },
-  text: { flex: 1, fontSize: 14, lineHeight: 19 },
+  text: { flex: 1, fontSize: 13, lineHeight: 18 },
   banner: {
     alignItems: "center",
     backgroundColor: t.colors.critTint,
-    borderRadius: 16,
+    borderRadius: t.radii.tile,
     flexDirection: "row",
-    gap: 12,
+    gap: 11,
     marginBottom: t.spacing.lg,
-    padding: t.spacing.lg,
+    padding: 14,
   },
-  bannerText: { color: t.colors.critInk, flex: 1, fontSize: 15, lineHeight: 21 },
+  bannerText: { color: t.colors.critInk, flex: 1, fontSize: 14, lineHeight: 20 },
 }));
 
 type PasswordProps = Omit<TextInputProps, "secureTextEntry"> & {
@@ -270,7 +267,7 @@ export function PasswordInput({ label, invalid = false, onFocus, onBlur, ...rest
           onPress={() => setShown((value) => !value)}
           style={styles.eye}
         >
-          <Icon color={theme.colors.ink2} size={22} strokeWidth={1.75} />
+          <Icon color={theme.colors.ink3} size={20} strokeWidth={1.8} />
         </Pressable>
       </View>
     </View>
@@ -280,34 +277,34 @@ export function PasswordInput({ label, invalid = false, onFocus, onBlur, ...rest
 const useFieldStyles = createThemedStyles((t) => ({
   wrap: { marginBottom: t.spacing.lg },
   label: {
-    color: t.colors.ink2,
+    color: t.colors.ink,
     fontSize: 13,
     fontWeight: "600",
-    marginBottom: 6,
+    marginBottom: 5,
     marginHorizontal: 2,
   },
   box: {
     alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.inputEdge,
     borderRadius: t.radii.input,
     borderWidth: 1,
     flexDirection: "row",
-    minHeight: 50,
-    paddingLeft: 14,
+    minHeight: 46,
+    paddingLeft: 12,
   },
-  boxFocused: { borderColor: t.colors.brand, borderWidth: 2, paddingLeft: 13 },
-  boxInvalid: { borderColor: t.colors.crit, borderWidth: 2, paddingLeft: 13 },
+  boxFocused: { borderColor: t.colors.currentEdge, borderWidth: 2, paddingLeft: 11 },
+  boxInvalid: { borderColor: t.colors.crit, borderWidth: 2, paddingLeft: 11 },
   input: {
     ...defaultTextStyle,
     color: t.colors.ink,
     flex: 1,
     fontSize: 16,
-    paddingVertical: t.spacing.md,
+    paddingVertical: 11,
     // The box draws the focus edge; no second browser outline on web.
     outlineWidth: 0,
   },
-  eye: { alignItems: "center", height: 48, justifyContent: "center", width: 48 },
+  eye: { alignItems: "center", height: 44, justifyContent: "center", width: 46 },
 }));
 
 type CodeBoxesProps = {
@@ -379,15 +376,15 @@ const useCodeStyles = createThemedStyles((t) => ({
     alignItems: "center",
     aspectRatio: 0.95,
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: 14,
+    borderColor: t.colors.inputEdge,
+    borderRadius: t.radii.input,
     borderWidth: 1,
     flex: 1,
     justifyContent: "center",
   },
-  boxActive: { borderColor: t.colors.brand, borderWidth: 2 },
+  boxActive: { borderColor: t.colors.currentEdge, borderWidth: 2 },
   boxInvalid: { borderColor: t.colors.crit, borderWidth: 2 },
-  digit: { color: t.colors.ink, fontSize: 26 },
+  digit: { color: t.colors.ink, fontSize: 24 },
   hidden: {
     height: "100%",
     left: 0,
@@ -414,8 +411,8 @@ export function OrDivider() {
 
 const useOrStyles = createThemedStyles((t) => ({
   row: { alignItems: "center", flexDirection: "row", gap: 16, marginVertical: 20 },
-  line: { backgroundColor: t.colors.line2, flex: 1, height: 1 },
-  or: { fontSize: 15 },
+  line: { backgroundColor: t.colors.line, flex: 1, height: 1 },
+  or: { fontSize: 13 },
 }));
 
 /** A text button in the brand colour (kit `.btn.text`), 44 pt tall. */
@@ -444,7 +441,7 @@ export function TextLink({
       onPress={onPress}
       style={[styles.wrap, { alignSelf: align }]}
     >
-      <Text tone={disabled || muted ? "ink4" : "brand"} style={styles.label}>
+      <Text tone={disabled || muted ? "ink3" : "brandInk"} style={styles.label}>
         {label}
       </Text>
     </Pressable>
@@ -453,7 +450,7 @@ export function TextLink({
 
 const useLinkStyles = createThemedStyles(() => ({
   wrap: { justifyContent: "center", minHeight: 44 },
-  label: { fontSize: 16, fontWeight: "600" },
+  label: { fontSize: 13, fontWeight: "600" },
 }));
 
 type StateProps = {
@@ -469,8 +466,6 @@ type StateProps = {
   onBack?: () => void;
   /** Header title next to Back (TR-23). */
   navTitle?: string;
-  /** `plain` is the kit's white page (TR-21, TR-24, TM-08b); `canvas` the grey one (TR-23). */
-  surface?: "plain" | "canvas";
   testID?: string;
 };
 
@@ -496,42 +491,23 @@ function CenteredStateBody({
   link,
   onBack,
   navTitle,
-  surface = "plain",
   testID,
 }: StateProps) {
   const theme = useTheme();
   const styles = useStateStyles();
-  const actionColor = actionTint ? theme.colors.brandInk : theme.colors.onBrand;
+  const actionColor = actionTint ? theme.colors.brandInk : theme.colors.onSolid;
   return (
-    <SafeAreaView
-      style={[styles.safe, surface === "canvas" ? styles.canvas : null]}
+    <SafeArea
+      style={[styles.safe, onBack || navTitle ? styles.safeMast : null]}
       testID={testID}
     >
       {onBack || navTitle ? (
-        <View style={styles.nav}>
-          {onBack ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-              onPress={onBack}
-              style={styles.back}
-            >
-              <ChevronLeft color={theme.colors.ink} size={26} strokeWidth={2.25} />
-            </Pressable>
-          ) : (
-            <View style={styles.back} />
-          )}
-          {navTitle ? (
-            <Text variant="headline" style={styles.navTitle} accessibilityRole="header">
-              {navTitle}
-            </Text>
-          ) : (
-            <View style={styles.flex} />
-          )}
-          <View style={styles.back} />
-        </View>
+        <Mast
+          title={navTitle ?? ""}
+          leading={onBack ? <HeaderBack onPress={onBack} /> : undefined}
+        />
       ) : null}
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View role="main" style={styles.center}>
           <View style={styles.tile}>{icon(theme.colors.brandInk)}</View>
           <Text variant="title" style={styles.title} accessibilityRole="header">
@@ -554,34 +530,26 @@ function CenteredStateBody({
           {link ? <TextLink label={link.label} onPress={link.onPress} /> : null}
         </View>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
 const useStateStyles = createThemedStyles((t) => ({
-  safe: { flex: 1, backgroundColor: t.colors.bgPlain, paddingTop: androidTopInset },
-  canvas: { backgroundColor: t.colors.bg },
-  flex: { flex: 1 },
-  nav: {
-    alignItems: "center",
-    flexDirection: "row",
-    paddingHorizontal: 10,
-    paddingTop: t.spacing.sm,
-  },
-  back: { alignItems: "center", height: 44, justifyContent: "center", width: 44 },
-  navTitle: { flex: 1, fontSize: 18, textAlign: "center" },
+  safe: { flex: 1, backgroundColor: t.colors.bg },
+  safeMast: { backgroundColor: t.colors.mast },
+  scroll: { backgroundColor: t.colors.bg, flex: 1 },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 40, paddingBottom: 80 },
   center: { alignItems: "center" },
   tile: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
-    borderRadius: 24,
-    height: 76,
+    borderRadius: 22,
+    height: 72,
     justifyContent: "center",
     marginBottom: 20,
-    width: 76,
+    width: 72,
   },
-  title: { fontSize: 22, marginBottom: t.spacing.sm, textAlign: "center" },
+  title: { fontSize: 20, marginBottom: t.spacing.sm, textAlign: "center" },
   body: { lineHeight: 23, marginBottom: 24, textAlign: "center" },
   actionWrap: { alignSelf: "stretch", marginBottom: t.spacing.sm },
 }));

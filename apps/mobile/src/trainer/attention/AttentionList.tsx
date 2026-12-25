@@ -18,7 +18,6 @@ import {
 } from "react";
 import {
   RefreshControl,
-  SafeAreaView,
   SectionList,
   StyleSheet,
   View,
@@ -26,6 +25,8 @@ import {
   type NativeSyntheticEvent,
   type ViewToken,
 } from "react-native";
+import { SectionTitle } from "../../components/Mast";
+import { SafeArea } from "../../components/SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
 import {
   ThemeScope,
@@ -89,6 +90,8 @@ type Props = {
   top: ReactNode;
   /** Skeleton, error or all-caught-up state: under the tiles, in place of sections. */
   state: ReactNode;
+  /** Under everything that needs the coach. */
+  after?: ReactNode;
   collapsed: ReadonlySet<NeedsYouSectionId>;
   onToggleSection: (id: NeedsYouSectionId) => void;
   onSeeAll: (id: NeedsYouSectionId) => void;
@@ -119,6 +122,7 @@ function AttentionListBody({
   showTiles,
   top,
   state,
+  after,
   collapsed,
   onToggleSection,
   onSeeAll,
@@ -212,8 +216,8 @@ function AttentionListBody({
   const showBar = showTiles && !tilesLoading && model.sections.length > 0;
 
   return (
-    <SafeAreaView style={styles.safe} accessibilityRole="summary">
-      <View role="main" aria-label="Attention" style={styles.main}>
+    <SafeArea style={styles.safe} accessibilityRole="summary">
+      <View role="main" aria-label="Home" style={styles.main}>
         <SectionList<AttentionListItem, ListSection>
           ref={list}
           testID="attention-list"
@@ -263,7 +267,7 @@ function AttentionListBody({
               testID="attention-list-header"
               onLayout={(e) => {
                 headerHeight.current =
-                  e.nativeEvent.layout.height + spacing.xxl - barHeight;
+                  e.nativeEvent.layout.height - barHeight;
               }}
             >
               <View testID="attention-screen">{top}</View>
@@ -274,9 +278,21 @@ function AttentionListBody({
                   onJump={jump}
                 />
               ) : null}
+              {showTiles && !tilesLoading && model.sections.length > 0 ? (
+                <SectionTitle
+                  title="Needs you"
+                  right={`${model.clientCount} ${model.clientCount === 1 ? "client" : "clients"}`}
+                  style={styles.listTitle}
+                />
+              ) : null}
             </View>
           }
-          ListFooterComponent={state ? <View>{state}</View> : null}
+          ListFooterComponent={
+            <View>
+              {state}
+              {after}
+            </View>
+          }
           renderSectionHeader={({ section }) => (
             <NeedsYouSectionHeader
               section={section.section}
@@ -284,7 +300,7 @@ function AttentionListBody({
               onToggle={() => onToggleSection(section.key)}
             />
           )}
-          renderItem={({ item }) => {
+          renderItem={({ item, index, section }) => {
             if (item.kind === "seeAll") {
               return (
                 <NeedsYouSeeAllRow
@@ -299,6 +315,8 @@ function AttentionListBody({
                 offline={offline}
                 swipeable={SWIPE_SECTIONS.has(item.sectionId)}
                 onMarkReviewed={onMarkReviewed}
+                first={index === 0}
+                last={index === section.data.length - 1}
               >
                 <NeedsYouRow
                   card={item.card}
@@ -337,7 +355,7 @@ function AttentionListBody({
           {footer}
         </View>
       ) : null}
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
@@ -345,14 +363,15 @@ const useStyles = createThemedStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.bg },
   main: { flex: 1 },
   content: {
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.xxl,
+    paddingHorizontal: 15,
+
     paddingBottom: spacing.xxxl,
   },
+  listTitle: { marginBottom: 0, marginTop: 10 },
   bar: { left: 0, position: "absolute", right: 0, top: 0 },
   barHidden: { opacity: 0 },
   footer: {
-    paddingHorizontal: spacing.xl,
+    paddingHorizontal: 15,
     paddingBottom: spacing.xl,
     paddingTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -362,7 +381,7 @@ const useStyles = createThemedStyles((t) => ({
   toastFooter: {
     backgroundColor: "transparent",
     paddingBottom: spacing.md,
-    paddingHorizontal: 16,
-    paddingTop: 0,
+    paddingHorizontal: 15,
+    paddingTop: 18,
   },
 }));

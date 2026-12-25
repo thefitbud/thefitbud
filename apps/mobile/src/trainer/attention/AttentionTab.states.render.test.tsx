@@ -113,12 +113,12 @@ describe("AttentionTab load states", () => {
     api.getAttentionGroups.mockRejectedValue(new TypeError("Failed to fetch"));
     mount();
 
-    expect(await screen.findByText("Couldn't load Needs you")).toBeTruthy();
+    expect(await screen.findByText("Couldn't load your clients")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
     expect(screen.queryByText("All caught up")).toBeNull();
     expect(screen.queryByText(/You're offline/)).toBeNull();
-    // Title only — the old Needs you / Asked / Check-ins chips are gone (TM-01a).
-    expect(screen.getAllByText("Needs you")).toHaveLength(1);
+    // "Needs you" heads the list, so it never shows without one.
+    expect(screen.queryByText("Needs you")).toBeNull();
   });
 
   it("network failure after a good load shows the offline line over the cached rows", async () => {
@@ -133,7 +133,7 @@ describe("AttentionTab load states", () => {
       await screen.findByText(/You're offline\. Showing the last update from /),
     ).toBeTruthy();
     expect(screen.getByText("Rohan Mehta")).toBeTruthy();
-    expect(screen.queryByText("Couldn't load Needs you")).toBeNull();
+    expect(screen.queryByText("Couldn't load your clients")).toBeNull();
   });
 
   it("a server error with a cache keeps the snapshot on screen with a retry banner, reported, no offline line (Z14-3)", async () => {
@@ -154,7 +154,7 @@ describe("AttentionTab load states", () => {
     expect(screen.getByText("Rohan Mehta")).toBeTruthy();
     expect(await screen.findByText("Couldn't load. Pull to try again.")).toBeTruthy();
     expect(screen.getByText("Rohan Mehta")).toBeTruthy();
-    expect(screen.queryByText("Couldn't load Needs you")).toBeNull();
+    expect(screen.queryByText("Couldn't load your clients")).toBeNull();
     expect(screen.queryByText(/You're offline/)).toBeNull();
     expect(reportError).toHaveBeenCalledWith("attention.load", failure);
   });
@@ -170,7 +170,7 @@ describe("AttentionTab load states", () => {
     expect(await screen.findByText("Rohan Mehta")).toBeTruthy();
     expect(api.getAttentionGroups).toHaveBeenCalledTimes(2);
     await waitFor(() =>
-      expect(screen.queryByText("Couldn't load Needs you")).toBeNull(),
+      expect(screen.queryByText("Couldn't load your clients")).toBeNull(),
     );
   });
   it("a load started for trainer A that resolves after B signs in writes nothing under B (Z12-33)", async () => {

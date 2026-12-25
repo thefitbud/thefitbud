@@ -2,35 +2,23 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { mealTimeLabel } from "./today/mealTime";
 import { ActivityIndicator, Image, Platform, Pressable, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
-import Svg, { Circle } from "react-native-svg";
-import {
-  BookOpen,
-  Camera,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  CloudOff,
-  Cookie,
-  Coffee,
-  Clock,
-  Ellipsis,
-  Lock,
-  MessageCircle,
-  Pencil,
-  Pizza,
-  RefreshCw,
-  Soup,
-  Sunrise,
-  Utensils,
-  UtensilsCrossed,
-  type LucideIcon,
-} from "lucide-react-native";
 import { Text } from "../components/Text";
 import { isNetworkFailure, userFacingMessage } from "@fitbud/api-client";
 import type { CoachingRelationship, MealAssignment } from "@fitbud/contracts";
 import { formatCivilDate, formatNumber } from "@fitbud/core";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { BellButton } from "../components/BellButton";
+import { Button } from "../components/Button";
+import { Card } from "../components/Card";
+import { Glyph, type GlyphName } from "../components/Glyph";
+import { IconButton, IconTile } from "../components/IconTile";
+import { LinkButton } from "../components/LinkButton";
+import { Mast, SectionTitle } from "../components/Mast";
+import { SegmentedControl } from "../components/SegmentedControl";
+import { StatusChip } from "../components/StatusChip";
+import { MealPlanContent } from "./AssignedMealPlanScreen";
+import { NutritionPanel } from "./today/TodaySummaryCard";
+import { EFFECTIVE_PLAN_LOADING, type EffectivePlanState } from "./TodayTab";
 import { OfflineBanner } from "../components/OfflineBanner";
 import { Screen } from "../components/Screen";
 import { Snackbar } from "../components/Snackbar";
@@ -112,284 +100,81 @@ import {
   type MealSavedNotice,
 } from "./food/mealSavedNotice";
 
-/** Meal-type glyph by the meal's name (TR-07a): the plan carries no meal type. */
-function mealGlyph(name: string): LucideIcon {
-  const n = name.toLowerCase();
-  if (/early|morning|wake|pre.?workout/.test(n)) return Sunrise;
-  if (/breakfast/.test(n)) return Coffee;
-  if (/lunch/.test(n)) return Soup;
-  if (/snack|tea|evening/.test(n)) return Cookie;
-  if (/dinner|supper/.test(n)) return Pizza;
-  return Utensils;
-}
-
-type MacroRowProps = {
-  label: string;
-  logged: number;
-  assigned: number;
-  color: string;
-};
-
-/**
- * One macro: label, then "104 / 102 g" on one line, then a bar (TR-07a).
- * Over the goal the logged number turns critical and the bar stays full;
- * the figure is never the only signal, the "/ goal" reads next to it.
- */
-function MacroRow({ label, logged, assigned, color }: MacroRowProps) {
-  const styles = useStyles();
-  const over = assigned > 0 && logged > assigned;
-  const pct = assigned > 0 ? Math.min(100, (logged / assigned) * 100) : 0;
-  return (
-    <View style={styles.macroRow} testID={`macro-${label.toLowerCase()}`}>
-      <View style={styles.macroHead}>
-        <Text variant="body">{label}</Text>
-        <Text
-          variant="body"
-          style={styles.macroNums}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-          maxFontSizeMultiplier={1.2}
-        >
-          <Text variant="bodyStrong" tone={over ? "crit" : "ink"}>
-            {formatNumber(logged)}
-          </Text>
-          <Text variant="body" tone="ink3">
-            {` / ${formatNumber(assigned)} g`}
-          </Text>
-        </Text>
-      </View>
-      <View style={styles.macroTrack}>
-        <View
-          style={[
-            styles.macroFill,
-            { width: `${pct}%`, backgroundColor: color },
-          ]}
-        />
-      </View>
-    </View>
-  );
-}
-
-/**
- * How the ring number is fitted: one line, shrinking to the ring's inner slot,
- * and never scaled past 1.2 by the system font size. Native only; Expo web
- * ignores `adjustsFontSizeToFit`, so a test reads these props from here.
- */
-export const RING_NUMBER_FIT = {
-  numberOfLines: 1,
-  adjustsFontSizeToFit: true,
-  minimumFontScale: 0.5,
-  maxFontSizeMultiplier: 1.2,
-} as const;
-
-/**
- * The kcal ring (TR-07a, TR-07e). The number sits in a fixed-width slot and
- * shrinks to fit on one line, so 12,345 and large system fonts never spill
- * across the ring (`maxFontSizeMultiplier` 1.2). Over the goal the ring stays
- * full and the overshoot shows as a critical arc.
- */
-export function KcalRing({
-  logged,
-  assigned,
-}: {
-  logged: number;
-  assigned: number;
-}) {
-  const theme = useTheme();
-  const styles = useStyles();
-  const size = 120;
-  const stroke = 12;
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const progress = assigned > 0 ? Math.min(logged / assigned, 1) : 0;
-  const overshoot =
-    assigned > 0 && logged > assigned
-      ? Math.min((logged - assigned) / assigned, 1)
-      : 0;
-  const mid = size / 2;
-  const slot = size - stroke * 2 - 6;
-  return (
-    <View
-      style={{ width: size, height: size }}
-      accessible
-      accessibilityLabel={`${formatNumber(logged)} kcal eaten${
-        assigned > 0 ? ` of ${formatNumber(assigned)}` : ""
-      }`}
-      testID="kcal-ring"
-    >
-      <Svg width={size} height={size}>
-        <Circle
-          cx={mid}
-          cy={mid}
-          r={radius}
-          stroke={theme.colors.fill}
-          strokeWidth={stroke}
-          fill="none"
-        />
-        {progress > 0 ? (
-          <Circle
-            cx={mid}
-            cy={mid}
-            r={radius}
-            stroke={theme.colors.brand}
-            strokeWidth={stroke}
-            fill="none"
-            strokeDasharray={`${circumference * progress} ${circumference}`}
-            strokeLinecap="round"
-            transform={`rotate(-90 ${mid} ${mid})`}
-          />
-        ) : null}
-        {overshoot > 0 ? (
-          <Circle
-            cx={mid}
-            cy={mid}
-            r={radius}
-            stroke={theme.colors.crit}
-            strokeWidth={stroke}
-            fill="none"
-            strokeDasharray={`${circumference * overshoot} ${circumference}`}
-            strokeLinecap="round"
-            transform={`rotate(-90 ${mid} ${mid})`}
-          />
-        ) : null}
-      </Svg>
-      <View style={styles.ringCenter} pointerEvents="none">
-        <View style={{ width: slot, alignItems: "center" }}>
-          <Text
-            variant="numberXl"
-            style={styles.ringNumber}
-            {...RING_NUMBER_FIT}
-            testID="kcal-ring-number"
-          >
-            {formatNumber(logged)}
-          </Text>
-        </View>
-        <Text variant="subhead" maxFontSizeMultiplier={1.2}>
-          kcal eaten
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-/** The ring card: ring, "left" or "over", the goal, and the three macros (TR-07a/e). */
-function DaySummaryCard({
-  logged,
-  planned,
-  protein,
-  carbs,
-  fat,
-}: {
-  logged: number;
-  planned: number;
-  protein: { logged: number; assigned: number };
-  carbs: { logged: number; assigned: number };
-  fat: { logged: number; assigned: number };
-}) {
-  const styles = useStyles();
-  const theme = useTheme();
-  const over = planned > 0 && logged > planned;
-  const diff = Math.abs(planned - logged);
-  return (
-    <View style={styles.summary} testID="diet-summary">
-      <KcalRing logged={logged} assigned={planned} />
-      <View style={styles.summaryBody}>
-        {planned > 0 ? (
-          <View style={styles.leftRow}>
-            <View style={styles.leftNums}>
-              <Text
-                variant="numberLg"
-                tone={over ? "crit" : "ink"}
-                maxFontSizeMultiplier={1.2}
-              >
-                {formatNumber(diff)}
-              </Text>
-              <Text
-                variant="subhead"
-                tone={over ? "crit" : "ink"}
-                maxFontSizeMultiplier={1.2}
-              >
-                {over ? "kcal over" : "kcal left"}
-              </Text>
-            </View>
-            <Text variant="caption" maxFontSizeMultiplier={1.2}>
-              Goal {formatNumber(planned)}
-            </Text>
-          </View>
-        ) : null}
-        <View style={styles.macros}>
-          <MacroRow label="Protein" {...protein} color={theme.colors.protein} />
-          <MacroRow label="Carbs" {...carbs} color={theme.colors.carbs} />
-          <MacroRow label="Fat" {...fat} color={theme.colors.fat} />
-        </View>
-      </View>
-    </View>
-  );
-}
-
 /** A centred card state: icon tile, title, body and buttons (TR-07c, TR-07i). */
 function StateCard({
-  icon: Icon,
+  icon,
   title,
   body,
   primary,
   secondary,
   testID,
 }: {
-  icon: LucideIcon;
+  icon: GlyphName;
   title: string;
   body?: string;
-  primary?: { label: string; icon?: LucideIcon; onPress: () => void };
+  primary?: { label: string; onPress: () => void };
   secondary?: { label: string; onPress: () => void };
   testID: string;
 }) {
   const styles = useStyles();
-  const theme = useTheme();
-  const PrimaryIcon = primary?.icon;
   return (
-    <View style={styles.stateCard} testID={testID}>
-      <View style={styles.stateTile}>
-        <Icon size={30} strokeWidth={2} color={theme.colors.ink} />
-      </View>
-      <Text
-        variant="title"
-        style={styles.stateTitle}
-        accessibilityRole="header"
-      >
+    <Card style={styles.stateCard} testID={testID}>
+      <IconTile icon={icon} />
+      <Text variant="headline" style={styles.center} accessibilityRole="header">
         {title}
       </Text>
       {body ? (
-        <Text variant="body" tone="ink2" style={styles.stateBody}>
+        <Text variant="body" tone="ink3" style={styles.center}>
           {body}
         </Text>
       ) : null}
       {primary ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={primary.label}
+        <Button
+          label={primary.label}
+          variant="tint"
           onPress={primary.onPress}
           style={styles.stateBtn}
-        >
-          {PrimaryIcon ? (
-            <PrimaryIcon size={20} strokeWidth={2.2} color={theme.colors.ink} />
-          ) : null}
-          <Text variant="bodyStrong">{primary.label}</Text>
-        </Pressable>
+        />
       ) : null}
       {secondary ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={secondary.label}
+        <LinkButton
+          label={secondary.label}
           onPress={secondary.onPress}
           style={styles.stateLink}
-        >
-          <Text variant="bodyStrong">{secondary.label}</Text>
-        </Pressable>
+        />
       ) : null}
+    </Card>
+  );
+}
+
+/** The day's cards while the meals load; the words are for screen readers. */
+function DietSkeleton() {
+  const styles = useStyles();
+  return (
+    <View style={styles.stack}>
+      <Text style={styles.srOnly}>Loading meals…</Text>
+      <Card style={styles.skeletonTop}>
+        <View style={[styles.bone, styles.boneRing]} />
+        <View style={styles.boneLines}>
+          <View style={[styles.bone, styles.boneLine]} />
+          <View style={[styles.bone, styles.boneLine]} />
+          <View style={[styles.bone, styles.boneLine]} />
+        </View>
+      </Card>
+      <Card flush style={styles.list}>
+        {[0, 1, 2, 3].map((key) => (
+          <View key={key} style={[styles.row, key > 0 ? styles.rule : null]}>
+            <View style={styles.boneLines}>
+              <View style={[styles.bone, styles.boneTitle]} />
+              <View style={[styles.bone, styles.boneLine]} />
+            </View>
+          </View>
+        ))}
+      </Card>
     </View>
   );
 }
+
 type MeDay = Awaited<ReturnType<ReturnType<typeof stage1Api>["getMeDay"]>>;
 
 type EditRowLike = {
@@ -490,6 +275,9 @@ type DietTabProps = {
   onSelectDate: (localDate: string) => void;
   onOpenOverlay: TraineeOverlayOpener;
   unreadNotifications?: number;
+  /** The published plan, for the "Assigned plan" view. */
+  planState?: EffectivePlanState;
+  onRefreshPlan?: () => void;
   /**
    * False while Diet is a kept tab off screen (Z14-2); shown again, it
    * refreshes a day older than 30 s underneath what it shows.
@@ -515,6 +303,8 @@ function DietTabBody({
   onSelectDate,
   onOpenOverlay,
   unreadNotifications = 0,
+  planState = EFFECTIVE_PLAN_LOADING,
+  onRefreshPlan,
   active: onScreen = true,
 }: DietTabProps) {
   const styles = useStyles();
@@ -528,7 +318,8 @@ function DietTabBody({
   const dayState = useDayState({ selectedDate, onSelectDate, timeZone });
   const { today } = dayState;
   /** D-W12-7: a future day shows the plan with no way to log it. */
-  const isFuture = dayState.isFuture;
+  const { isFuture, isToday } = dayState;
+  const [view, setView] = useState<"day" | "plan">("day");
   /** A planned meal opened read-only on a future day (TR-07j without actions). */
   const [plannedMeal, setPlannedMeal] = useState<MealAssignment | null>(null);
 
@@ -805,10 +596,15 @@ function DietTabBody({
     () => new Map(kcalSummary.rows.map((row) => [row.id, row])),
     [kcalSummary],
   );
-  const ringOf = (key: "protein" | "carbs" | "fat") => {
-    const ring = nutritionRings.find((r) => r.key === key);
-    return { logged: ring?.logged ?? 0, assigned: ring?.assigned ?? 0 };
-  };
+  const rings = nutritionRings.map((ring) =>
+    ring.key === "kcal"
+      ? {
+          ...ring,
+          logged: kcalSummary.loggedTotal,
+          assigned: kcalSummary.plannedTotal,
+        }
+      : ring,
+  );
   const now = new Date();
 
   const focusMealId = useMemo(() => {
@@ -1028,11 +824,9 @@ function DietTabBody({
    * D-W12-7 (TR-07k): on a future day a meal is a planned row. Tapping it
    * opens the read-only planned meal; there is no log action anywhere on it.
    */
-  function renderPlannedRow(meal: MealAssignment) {
+  function renderPlannedRow(meal: MealAssignment, index: number) {
     const planKcal = nutrientsFromMealPrescription(meal).kcal;
-    const timeLabel = mealTimeLabel(meal);
     const name = cleanFoodLabel(meal.mealName);
-    const Glyph = mealGlyph(name);
     return (
       <Pressable
         key={meal.id}
@@ -1040,26 +834,21 @@ function DietTabBody({
         accessibilityLabel={`${name}, planned`}
         accessibilityHint="Shows the planned meal"
         onPress={() => setPlannedMeal(meal)}
-        style={styles.row}
+        style={({ pressed }) => [
+          styles.row,
+          index > 0 ? styles.rule : null,
+          pressed ? styles.pressed : null,
+        ]}
       >
-        <View style={[styles.tile, styles.tileNeutral]}>
-          <Glyph size={22} strokeWidth={1.9} color={theme.colors.ink2} />
-        </View>
         <View style={styles.rowText}>
-          <Text variant="headline" numberOfLines={1}>
-            {name}
-            {timeLabel ? <Text variant="caption"> {timeLabel}</Text> : null}
-          </Text>
-          <Text variant="subhead" numberOfLines={1}>
-            {plannedSummaryLine(meal)}
+          <Text variant="bodyStrong">{mealHeading(meal)}</Text>
+          <Text variant="caption" numberOfLines={2}>
+            {[planKcal > 0 ? `${formatNumber(planKcal)} kcal` : null, plannedSummaryLine(meal)]
+              .filter(Boolean)
+              .join(" · ")}
           </Text>
         </View>
-        {planKcal > 0 ? (
-          <View style={styles.kcalCol}>
-            <Text variant="numberMd">{formatNumber(planKcal)}</Text>
-            <Text variant="caption">planned</Text>
-          </View>
-        ) : null}
+        <StatusChip label="Planned" tone="neutral" />
       </Pressable>
     );
   }
@@ -1108,10 +897,7 @@ function DietTabBody({
               accessibilityLabel={`Photo of ${ctx.name}`}
             />
             <View style={styles.photoStatusText}>
-              <Text
-                variant="subhead"
-                tone={failed ? "crit" : "ink2"}
-              >
+              <Text variant="caption" tone={failed ? "crit" : "ink3"}>
                 {text}
               </Text>
             </View>
@@ -1121,25 +907,22 @@ function DietTabBody({
           </View>
           {failed ? (
             <View style={styles.photoButtons}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Try again"
+              <Button
+                size="sm"
+                variant="tint"
+                label="Try again"
                 onPress={() => photoRunner?.retry(meal.id)}
-                style={styles.photoBtn}
+                style={styles.flexBtn}
                 testID="meal-photo-retry"
-              >
-                <RefreshCw size={18} strokeWidth={2} color={theme.colors.ink} />
-                <Text variant="bodyStrong">Try again</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Remove photo"
+              />
+              <Button
+                size="sm"
+                variant="tint"
+                label="Remove photo"
                 onPress={() => void photoRunner?.remove(meal.id)}
-                style={styles.photoBtn}
+                style={styles.flexBtn}
                 testID="meal-photo-remove"
-              >
-                <Text variant="bodyStrong">Remove photo</Text>
-              </Pressable>
+              />
             </View>
           ) : null}
         </View>
@@ -1157,10 +940,10 @@ function DietTabBody({
                 accessibilityLabel={`Photo of ${ctx.name}`}
               />
             ) : (
-              <Check size={20} strokeWidth={2.4} color={theme.colors.done} />
+              <Glyph name="check" size={20} color={theme.colors.done} />
             )}
             <View style={styles.photoStatusText}>
-              <Text variant="subhead">Photo added for {coachName}</Text>
+              <Text variant="caption">Photo added for {coachName}</Text>
             </View>
           </View>
         </View>
@@ -1174,20 +957,14 @@ function DietTabBody({
     const coachFirst = coachName.split(" ")[0] ?? coachName;
     return (
       <View style={styles.photoArea} testID="meal-lock-actions">
-        <View style={styles.editHint}>
-          <Lock size={16} strokeWidth={1.9} color={theme.colors.ink3} />
-          <Text variant="subhead">Logged entries can be changed for 24 hours.</Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Ask ${coachFirst} to fix it`}
+        <Text variant="caption">Logged entries can be changed for 24 hours.</Text>
+        <Button
+          size="sm"
+          variant="tint"
+          label={`Ask ${coachFirst} to fix it`}
           onPress={() => askCoachAbout(meal)}
-          style={styles.photoBtn}
           testID="meal-ask-coach"
-        >
-          <MessageCircle size={18} strokeWidth={2} color={theme.colors.ink} />
-          <Text variant="bodyStrong">Ask {coachFirst} to fix it</Text>
-        </Pressable>
+        />
       </View>
     );
   }
@@ -1221,42 +998,37 @@ function DietTabBody({
       <View style={styles.photoArea} testID="meal-edit-actions">
         <View style={styles.photoButtons}>
           {photoOnLog || editQueued ? null : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add photo"
+            <Button
+              size="sm"
+              variant="tint"
+              label="Add photo"
+              icon={<Glyph name="camera" size={16} color={theme.colors.brandInk} />}
               onPress={() => setPhotoSheet({ id: meal.id, coachAsks: false })}
-              style={styles.photoBtn}
+              style={styles.flexBtn}
               testID="meal-add-photo"
-            >
-              <Camera size={18} strokeWidth={2} color={theme.colors.ink} />
-              <Text variant="bodyStrong">Add photo</Text>
-            </Pressable>
+            />
           )}
           {photoBusy ? null : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Edit"
+            <Button
+              size="sm"
+              variant="tint"
+              label="Edit"
+              icon={<Glyph name="edit" size={16} color={theme.colors.brandInk} />}
               onPress={() => setEditMealId(meal.id)}
-              style={styles.photoBtn}
+              style={styles.flexBtn}
               testID="meal-edit"
-            >
-              <Pencil size={18} strokeWidth={2} color={theme.colors.ink} />
-              <Text variant="bodyStrong">Edit</Text>
-            </Pressable>
+            />
           )}
         </View>
-        <View style={styles.editHint}>
-          <Clock size={16} strokeWidth={2} color={theme.colors.ink3} />
-          <Text variant="subhead">
-            Editable until {mealEditUntilLabel(state.until, timeZone, now)}
-          </Text>
-        </View>
+        <Text variant="caption">
+          Editable until {mealEditUntilLabel(state.until, timeZone, now)}
+        </Text>
       </View>
     );
   }
 
-  function renderRow(meal: MealAssignment) {
-    if (isFuture) return renderPlannedRow(meal);
+  function renderRow(meal: MealAssignment, index: number) {
+    if (isFuture) return renderPlannedRow(meal, index);
     const lockCopy = lockStateKnown ? mealLockCopy(meal, coachName) : null;
     const isLocked = Boolean(lockCopy);
     const isLogged = isMealLoggedForCount(meal.status);
@@ -1271,8 +1043,6 @@ function DietTabBody({
       : planKcal;
     const missed = !isLogged && !isLocked && windowClosed(meal, now);
     const name = cleanFoodLabel(meal.mealName);
-    const timeLabel = mealTimeLabel(meal);
-    const Glyph = mealGlyph(name);
     const canLogNow =
       !isLogged &&
       canShowMealLogActions({
@@ -1294,29 +1064,27 @@ function DietTabBody({
     const cardOpen = opensLogged && isOpenCard(meal.id, false);
     const summary = plannedSummaryLine(meal);
 
-    const tileStyle = waiting
-      ? styles.tileWarn
-      : isLogged
-        ? styles.tileDone
-        : isLocked
-          ? styles.tileNeutral
-          : missed
-            ? styles.tileCrit
-            : styles.tileNeutral;
-    const iconColor = waiting
-      ? theme.colors.warn
-      : isLogged
-        ? theme.colors.done
-        : isLocked
-          ? theme.colors.ink3
-          : missed
-            ? theme.colors.crit
-            : theme.colors.ink2;
+    const statusLine = isLocked
+      ? lockCopy
+      : waiting
+        ? meal.status === "modified"
+          ? `${deviationLabel(meal.compliance?.deviationKind)} · not sent yet`
+          : "Eaten as planned · not sent yet"
+        : null;
+    // What was eaten or planned, with its kcal, on one or two lines.
+    const detail = isSkipped
+      ? null
+      : [
+          shownKcal != null ? `${formatNumber(shownKcal)} kcal` : null,
+          (meal.status === "modified" ? changedMealSummary(meal) : null) ?? summary,
+        ]
+          .filter(Boolean)
+          .join(" · ");
 
     // An unlogged, unlocked row opens its planned meal (TR-07j).
     const opensDetail = !isLogged && !isLocked;
     return (
-      <View key={meal.id} style={styles.rowCard}>
+      <View key={meal.id} style={index > 0 ? styles.rule : null}>
         <View style={styles.row}>
           <Pressable
             disabled={!opensDetail && !opensLogged}
@@ -1340,54 +1108,34 @@ function DietTabBody({
             }
             style={styles.rowMain}
           >
-            <View style={[styles.tile, tileStyle]}>
-              <Glyph size={22} strokeWidth={1.9} color={iconColor} />
-            </View>
             <View style={styles.rowText}>
-              <Text
-                variant="headline"
-                numberOfLines={1}
-                style={isLocked ? styles.muted : null}
-              >
-                {name}
-                {timeLabel ? <Text variant="caption"> {timeLabel}</Text> : null}
+              <Text variant="bodyStrong" tone={isLocked ? "ink3" : "ink"}>
+                {mealHeading(meal)}
               </Text>
-              {isLocked ? (
-                <Text variant="subhead" numberOfLines={1}>
-                  {lockCopy}
-                </Text>
-              ) : waiting ? (
-                <Text variant="subhead" numberOfLines={1}>
-                  {meal.status === "modified"
-                    ? `${deviationLabel(meal.compliance?.deviationKind)} · not sent yet`
-                    : "Eaten as planned · not sent yet"}
-                </Text>
-              ) : isSkipped ? (
-                <Text variant="subhead" numberOfLines={1}>
-                  Skipped
-                </Text>
-              ) : (
-                <Text variant="subhead" numberOfLines={1}>
-                  {meal.status === "modified" ? (
-                    <Text variant="subhead" tone="warn" style={styles.strong}>
-                      {deviationLabel(meal.compliance?.deviationKind)}
+              {statusLine ? <Text variant="caption">{statusLine}</Text> : null}
+              {!isLocked && detail ? (
+                <Text variant="caption" numberOfLines={2}>
+                  {meal.status === "modified" && !waiting ? (
+                    <Text variant="caption" tone="warn" style={styles.strong}>
+                      {`${deviationLabel(meal.compliance?.deviationKind)} · `}
                     </Text>
                   ) : missed ? (
-                    <Text variant="subhead" tone="crit" style={styles.strong}>
-                      Not logged yet
+                    <Text variant="caption" tone="crit" style={styles.strong}>
+                      {"Not logged yet · "}
                     </Text>
                   ) : null}
-                  {meal.status === "modified" || missed ? " · " : ""}
-                  {(meal.status === "modified" ? changedMealSummary(meal) : null) ??
-                    summary}
+                  {detail}
                 </Text>
-              )}
+              ) : null}
               {isLogged && !isSkipped && meal.compliance?.lastEditedByRole === "trainee" ? (
-                <View style={styles.editedTag} testID="meal-edited-tag">
-                  <Text variant="caption" tone="ink2" style={styles.strong}>
-                    Edited
-                  </Text>
-                </View>
+                <Text
+                  variant="caption"
+                  tone="brandInk"
+                  style={styles.strong}
+                  testID="meal-edited-tag"
+                >
+                  Edited
+                </Text>
               ) : null}
               {isLogged ? (
                 <CoachLogBadge
@@ -1398,47 +1146,33 @@ function DietTabBody({
                 />
               ) : null}
             </View>
-            {shownKcal != null && !isSkipped ? (
-              <View style={styles.kcalCol}>
-                <Text variant="numberMd">{formatNumber(shownKcal)}</Text>
-                <Text variant="caption">{isLogged ? "kcal" : "planned"}</Text>
+            {waiting ? (
+              <StatusChip label="Not sent yet" tone="neutral" />
+            ) : isSkipped ? (
+              <StatusChip label="Skipped" tone="neutral" />
+            ) : isLogged ? (
+              <StatusChip label="✓ Logged" tone="positive" />
+            ) : isLocked ? (
+              <StatusChip label="Closed" tone="neutral" />
+            ) : null}
+            {opensLogged || (opensDetail && !(missed && canLogNow)) ? (
+              <View style={cardOpen ? styles.turned : null}>
+                <Glyph
+                  name={opensLogged ? "down" : "next"}
+                  size={18}
+                  color={theme.colors.ink3}
+                />
               </View>
             ) : null}
-            {opensLogged ? (
-              cardOpen ? (
-                <ChevronUp size={20} strokeWidth={2} color={theme.colors.ink3} />
-              ) : (
-                <ChevronDown size={20} strokeWidth={2} color={theme.colors.ink3} />
-              )
-            ) : null}
           </Pressable>
-          {waiting ? (
-            <View
-              style={[styles.badge, styles.tileWarn]}
-              accessibilityLabel="Not sent yet"
-            >
-              <CloudOff size={18} strokeWidth={2} color={theme.colors.warn} />
-            </View>
-          ) : isLogged && !isSkipped ? (
-            <View
-              style={[styles.badge, styles.badgeDone]}
-              accessibilityLabel="Logged"
-            >
-              <Check size={18} strokeWidth={2.6} color={theme.colors.onBrand} />
-            </View>
-          ) : isLocked ? (
-            <View style={styles.badge} accessibilityLabel="Closed">
-              <Lock size={20} strokeWidth={1.9} color={theme.colors.ink3} />
-            </View>
-          ) : missed && canLogNow ? (
-            <Pressable
-              accessibilityRole="button"
+          {missed && canLogNow ? (
+            <Button
+              size="sm"
+              variant="tint"
+              label="Log"
               accessibilityLabel={`Log ${name}`}
               onPress={() => openSomethingDifferent(meal)}
-              style={[styles.badge, styles.badgeTap]}
-            >
-              <Ellipsis size={22} color={theme.colors.ink2} />
-            </Pressable>
+            />
           ) : null}
         </View>
         {renderPhotoArea(meal, {
@@ -1454,23 +1188,20 @@ function DietTabBody({
             : renderLockActions(meal)
           : null}
         {cardOpen ? (
-          <Pressable
-            accessibilityRole="button"
+          <LinkButton
+            arrow
+            label="See what you logged"
             accessibilityLabel={`See what you logged for ${name}`}
             onPress={() => setViewMealId(meal.id)}
             style={styles.detailsLink}
             testID="meal-details"
-          >
-            <Text variant="bodyStrong" tone="ink2">
-              See what you logged
-            </Text>
-          </Pressable>
+          />
         ) : null}
       </View>
     );
   }
 
-  function renderFocusMeal(meal: MealAssignment) {
+  function renderFocusMeal(meal: MealAssignment, index: number) {
     const canLog = canShowMealLogActions({
       lockStateKnown,
       selectedDate,
@@ -1479,9 +1210,7 @@ function DietTabBody({
       unresolvedExceptionCount: unresolvedExceptions,
     });
     const kcal = kcalRowById.get(meal.id)?.kcal ?? null;
-    const dueNow = canLog;
     const name = cleanFoodLabel(meal.mealName);
-    const Glyph = mealGlyph(name);
     const due = mealDueStatusLabel(meal, timeZone, now);
     const overdue = due === "Overdue";
     const cardOpen = isOpenCard(meal.id, true);
@@ -1489,7 +1218,7 @@ function DietTabBody({
     return (
       <View
         key={meal.id}
-        style={[styles.rowCard, dueNow && styles.focusCard]}
+        style={index > 0 ? styles.rule : null}
         testID="diet-focus-meal"
       >
         <Pressable
@@ -1500,83 +1229,35 @@ function DietTabBody({
           onPress={() => toggleCard(meal.id, true)}
           style={styles.row}
         >
-          <View
-            style={[
-              styles.tile,
-              styles.tileBrand,
-            ]}
-          >
-            <Glyph size={22} strokeWidth={1.9} color={theme.colors.brandInk} />
-          </View>
           <View style={styles.rowText}>
-            <Text variant="headline" numberOfLines={1}>
-              {name}
-              <Text variant="caption">
-                {mealTimeLabel(meal) ? ` ${mealTimeLabel(meal)}` : ""}
-              </Text>
-              <Text
-                variant="caption"
-                tone={overdue ? "crit" : "coralInk"}
-                style={styles.strong}
-              >
-                {"  "}
-                {overdue ? "Overdue" : due === "due now" ? "Due now" : due}
-              </Text>
-            </Text>
-            <Text variant="subhead" numberOfLines={1}>
-              {plannedSummaryLine(meal)}
+            <Text variant="bodyStrong">{mealHeading(meal)}</Text>
+            <Text variant="caption" numberOfLines={2}>
+              {[kcal != null ? `${formatNumber(kcal)} kcal` : null, plannedSummaryLine(meal)]
+                .filter(Boolean)
+                .join(" · ")}
             </Text>
           </View>
-          {kcal != null ? (
-            <View style={styles.kcalCol}>
-              <Text variant="numberMd">{formatNumber(kcal)}</Text>
-              <Text variant="caption">kcal</Text>
-            </View>
-          ) : null}
-          {cardOpen ? (
-            <ChevronUp size={20} strokeWidth={2} color={theme.colors.ink3} />
-          ) : (
-            <ChevronDown size={20} strokeWidth={2} color={theme.colors.ink3} />
-          )}
+          <StatusChip
+            label={overdue ? "Overdue" : due === "due now" ? "Due now" : due}
+            tone={overdue ? "critical" : "info"}
+          />
+          <View style={cardOpen ? styles.turned : null}>
+            <Glyph name="down" size={18} color={theme.colors.ink3} />
+          </View>
         </Pressable>
         {cardOpen && canLog ? (
           <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Eaten as planned"
-              disabled={actingId === meal.id}
+            <Button
+              label="Eaten as planned"
+              loading={actingId === meal.id}
               onPress={() => void confirmMeal(meal)}
-              style={[
-                styles.primaryBtn,
-                actingId === meal.id && styles.btnDisabled,
-              ]}
-            >
-              {actingId === meal.id ? (
-                <ActivityIndicator color={theme.colors.onBrand} />
-              ) : (
-                <>
-                  <Check
-                    size={18}
-                    color={theme.colors.onBrand}
-                    strokeWidth={2.2}
-                  />
-                  <Text variant="bodyStrong" tone="onBrand" style={styles.btnLabel}>
-                    Eaten as planned
-                  </Text>
-                </>
-              )}
-            </Pressable>
-            <Pressable
+            />
+            <Button
               testID="diet-something-different"
-              accessibilityRole="button"
-              accessibilityLabel="Something different"
+              label="Something different"
+              variant="tint"
               onPress={() => openSomethingDifferent(meal)}
-              style={styles.secondaryBtn}
-            >
-              <Text variant="bodyStrong" style={styles.btnLabel}>
-                Something different
-              </Text>
-            </Pressable>
+            />
           </View>
         ) : null}
       </View>
@@ -1639,7 +1320,40 @@ function DietTabBody({
         v3
         chrome="app"
         title="Diet"
-        showHeader={false}
+        mast={
+          <Mast
+            title="Diet"
+            subtitle={dayEyebrow(selectedDate, dayState.kind, `${coachName}’s plan`)}
+            subtitleTestID="day-eyebrow"
+            actions={
+              <>
+                <IconButton
+                  icon="book"
+                  accessibilityLabel="Meal plan"
+                  onPress={() => onOpenOverlay({ screen: "meal_plan" })}
+                />
+                <BellButton
+                  unread={unreadNotifications}
+                  onPress={() => onOpenOverlay({ screen: "notifications" })}
+                  testID="diet-bell"
+                />
+              </>
+            }
+          >
+            {/*
+              The shared v3 strip (Z12-40): the same control, day states and
+              moves as Today and Workout. Its states come from `GET /me/week`
+              and the day's own `GET /me/day` (Z5-8), so the tabs never disagree.
+            */}
+            <TraineeDateNavigator
+              selectedDate={selectedDate}
+              onSelectDate={onSelectDate}
+              weekState={weekState}
+              day={dayTotals ?? stripDay}
+              showPreviewBanner={false}
+            />
+          </Mast>
+        }
         refreshing={refreshing}
         onRefresh={() => void onRefresh()}
         footerVariant="toast"
@@ -1668,64 +1382,15 @@ function DietTabBody({
         }
       >
         <View style={styles.swipeBody}>
-          <View style={styles.ttlrow}>
-            <View style={styles.titles}>
-              <Text variant="subhead" testID="day-eyebrow">
-                {dayEyebrow(selectedDate, dayState.kind, `${coachName}’s plan`)}
-              </Text>
-              <Text variant="largeTitle" accessibilityRole="header">
-                Diet
-              </Text>
-            </View>
-            <View style={styles.headerActions}>
-              {!showOffline && sentCount > 0 ? (
-                <View
-                  style={styles.chip}
-                  accessibilityLabel={`Waiting to send ${sentCount}`}
-                >
-                  <CloudOff
-                    size={16}
-                    strokeWidth={2}
-                    color={theme.colors.warn}
-                  />
-                  <Text variant="bodyStrong" tone="ink2">
-                    Waiting to send {sentCount}
-                  </Text>
-                </View>
-              ) : null}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Meal plan"
-                onPress={() => onOpenOverlay({ screen: "meal_plan" })}
-                style={styles.iconBtn}
-              >
-                <BookOpen
-                  size={22}
-                  color={theme.colors.ink2}
-                  strokeWidth={1.9}
-                />
-              </Pressable>
-              <BellButton
-                unread={unreadNotifications}
-                onPress={() => onOpenOverlay({ screen: "notifications" })}
-                testID="diet-bell"
-              />
-            </View>
-          </View>
-
-          {/*
-            The shared v3 strip (Z12-40): the same control, day states and
-            moves as Today and Workout. Its states come from `GET /me/week`
-            and the day's own `GET /me/day` (Z5-8), so the tabs never disagree.
-          */}
-          <TraineeDateNavigator
-            selectedDate={selectedDate}
-            onSelectDate={onSelectDate}
-            weekState={weekState}
-            day={dayTotals ?? stripDay}
-            showPreviewBanner={false}
-          />
-
+          {!showOffline && sentCount > 0 ? (
+            <Text
+              variant="caption"
+              style={styles.strong}
+              accessibilityLabel={`Waiting to send ${sentCount}`}
+            >
+              Waiting to send {sentCount}
+            </Text>
+          ) : null}
           {actionError ? <ErrorBanner message={actionError} /> : null}
           {staleError ? (
             <ErrorBanner message="Couldn’t refresh your meals. Pull down to try again." />
@@ -1739,12 +1404,10 @@ function DietTabBody({
             <ErrorBanner message={WEEK_UNAVAILABLE_MESSAGE} />
           ) : null}
           {isFuture ? (
-            <View style={styles.gap}>
-              <FutureDayBanner
-                kind="neutral"
-                text={dietFutureBannerText(coachName, selectedDate)}
-              />
-            </View>
+            <FutureDayBanner
+              kind="neutral"
+              text={dietFutureBannerText(coachName, selectedDate)}
+            />
           ) : null}
           {/* TR-07d: offline is neutral, never an alert (D-W14-9). */}
           {showOffline && !showLoadError ? (
@@ -1754,30 +1417,27 @@ function DietTabBody({
           {showLoadError ? (
             <StateCard
               testID="diet-load-error"
-              icon={CloudOff}
+              icon="cloudAlert"
               title="Couldn’t load your meals"
               body={loadErrorBody}
               primary={{
                 label: "Try again",
-                icon: RefreshCw,
                 onPress: () => void onRefresh(),
               }}
             />
           ) : loading ? (
-            <Text variant="subhead" style={styles.loadingText}>
-              Loading meals…
-            </Text>
+            <DietSkeleton />
           ) : assignments.length === 0 ? (
             isFuture ? (
               <StateCard
                 testID="diet-no-meals"
-                icon={Utensils}
+                icon="meal"
                 title="No meals planned"
               />
             ) : (
               <StateCard
                 testID="diet-no-meals"
-                icon={UtensilsCrossed}
+                icon="meal"
                 title="No meals planned today"
                 body={`${coachName} hasn’t set meals for today.`}
                 secondary={{
@@ -1795,30 +1455,54 @@ function DietTabBody({
             )
           ) : (
             <>
-              <DaySummaryCard
-                logged={kcalSummary.loggedTotal}
-                planned={kcalSummary.plannedTotal}
-                protein={ringOf("protein")}
-                carbs={ringOf("carbs")}
-                fat={ringOf("fat")}
+              <NutritionPanel rings={rings} testID="diet-summary" />
+              <SegmentedControl
+                options={[
+                  { id: "day", label: isToday ? "Today" : "This day" },
+                  { id: "plan", label: "Assigned plan" },
+                ]}
+                value={view}
+                onChange={setView}
               />
-              <View style={styles.sectionHead}>
-                <Text variant="title" accessibilityRole="header">
-                  Meals
-                </Text>
-                {isFuture ? null : (
-                  <Text variant="subhead" testID="meals-logged">
-                    {loggedCount} of {assignments.length} logged
+              {view === "plan" ? (
+                <MealPlanContent
+                  planState={planState}
+                  coachName={coachName}
+                  onRetryPlan={onRefreshPlan}
+                />
+              ) : (
+                <View>
+                  <SectionTitle
+                    title={isToday ? "Today’s meals" : "Meals"}
+                    right={
+                      isFuture ? null : (
+                        <View style={styles.countTag}>
+                          <Text
+                            variant="caption"
+                            tone="brandInk"
+                            style={styles.strong}
+                            testID="meals-logged"
+                          >
+                            {loggedCount} of {assignments.length} logged
+                          </Text>
+                        </View>
+                      )
+                    }
+                  />
+                  <Card flush style={styles.list}>
+                    {assignments.map((meal, index) =>
+                      meal.id === focusMealId
+                        ? renderFocusMeal(meal, index)
+                        : renderRow(meal, index),
+                    )}
+                  </Card>
+                  <Text variant="caption" style={styles.hint}>
+                    {isFuture
+                      ? "Tap a meal to see what’s planned."
+                      : "Tap a meal to see it, change it or add a photo."}
                   </Text>
-                )}
-              </View>
-              <View style={styles.list}>
-                {assignments.map((meal) =>
-                  meal.id === focusMealId
-                    ? renderFocusMeal(meal)
-                    : renderRow(meal),
-                )}
-              </View>
+                </View>
+              )}
             </>
           )}
 
@@ -1940,195 +1624,52 @@ function DietTabBody({
   );
 }
 
+/** "Breakfast · 8:00 am" */
+function mealHeading(meal: MealAssignment): string {
+  return [cleanFoodLabel(meal.mealName), mealTimeLabel(meal)]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 const useStyles = createThemedStyles((t) => ({
-  swipeBody: { flexGrow: 1 },
-  ttlrow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 6,
-    paddingHorizontal: 4,
+  swipeBody: { flexGrow: 1, gap: 12 },
+  stack: { gap: 12 },
+  center: { textAlign: "center" },
+  strong: { fontWeight: "600" },
+  countTag: {
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.tag,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
   },
-  titles: { flex: 1 },
-  headerActions: { alignItems: "center", flexDirection: "row", gap: 4 },
-  iconBtn: {
-    alignItems: "center",
-    height: 44,
-    justifyContent: "center",
-    position: "relative",
-    width: 44,
-  },
-  chip: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 999,
-    flexDirection: "row",
-    gap: 6,
-    minHeight: 36,
-    paddingHorizontal: 12,
-  },
-  gap: { marginBottom: 12 },
-  loadingText: { paddingVertical: 24, textAlign: "center" },
-  summary: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card + 4,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 14,
-    marginTop: 4,
-    padding: 14,
-  },
-  summaryBody: { flex: 1, minWidth: 0 },
-  leftRow: {
-    alignItems: "baseline",
-    borderBottomColor: t.colors.line,
-    borderBottomWidth: 1,
-    columnGap: 8,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    paddingBottom: 8,
-  },
-  leftNums: {
-    alignItems: "baseline",
-    columnGap: 4,
-    flexDirection: "row",
-    flexShrink: 0,
-  },
-  macros: { gap: 8, paddingTop: 8 },
-  macroRow: { gap: 4 },
-  macroHead: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "space-between",
-  },
-  macroNums: { flexShrink: 1, textAlign: "right" },
-  macroTrack: {
-    backgroundColor: t.colors.fill,
-    borderRadius: 4,
-    height: 8,
-    overflow: "hidden",
-  },
-  macroFill: { borderRadius: 4, height: 8 },
-  ringCenter: {
-    alignItems: "center",
-    bottom: 0,
-    justifyContent: "center",
-    left: 0,
-    position: "absolute",
-    right: 0,
-    top: 0,
-  },
-  ringNumber: { fontSize: 28, lineHeight: 32, textAlign: "center" },
-  sectionHead: {
-    alignItems: "baseline",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: 10,
-    marginTop: 22,
-    paddingHorizontal: 4,
-  },
-  list: { gap: 10 },
-  rowCard: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.meal,
-    borderWidth: 1,
-    overflow: "hidden",
-  },
-  focusCard: { borderColor: t.colors.coral, borderWidth: 2 },
+  list: { paddingHorizontal: 15 },
+  rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   row: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 12,
-    minHeight: 72,
-    padding: 12,
+    gap: 10,
+    minHeight: 66,
+    paddingVertical: 12,
   },
   rowMain: {
     alignItems: "center",
     flex: 1,
     flexDirection: "row",
-    gap: 12,
+    gap: 10,
+    minHeight: 44,
     minWidth: 0,
   },
-  rowText: { flex: 1, gap: 2, minWidth: 0 },
-  muted: { color: t.colors.ink3 },
-  strong: { fontWeight: "700" },
-  tile: {
-    alignItems: "center",
-    borderRadius: 14,
-    height: 48,
-    justifyContent: "center",
-    width: 48,
-  },
-  tileNeutral: { backgroundColor: t.colors.fill },
-  tileBrand: { backgroundColor: t.colors.brandTint },
-  tileDone: { backgroundColor: t.colors.doneTint },
-  tileWarn: { backgroundColor: t.colors.warnTint },
-  tileCrit: { backgroundColor: t.colors.critTint },
-  kcalCol: { alignItems: "flex-end", minWidth: 44 },
-  badge: {
-    alignItems: "center",
-    borderRadius: 18,
-    height: 36,
-    justifyContent: "center",
-    width: 36,
-  },
-  /** 44 pt touch target for the "Log {meal}" ellipsis (AGENTS.md). */
-  badgeTap: { borderRadius: 22, height: 44, width: 44 },
-  badgeDone: { backgroundColor: t.colors.done },
-  detailsLink: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-    paddingBottom: 4,
-  },
-  editHint: { alignItems: "center", flexDirection: "row", gap: 8, paddingHorizontal: 4 },
-  editedTag: {
-    alignSelf: "flex-start",
-    backgroundColor: t.colors.fill,
-    borderRadius: 8,
-    marginTop: 2,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  actions: {
-    flexDirection: "column",
-    gap: 8,
-    paddingBottom: 12,
-    paddingHorizontal: 12,
-  },
-  btnLabel: { flexShrink: 1, textAlign: "center" },
-  primaryBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.brand,
-    borderRadius: t.radii.button,
-    flexDirection: "row",
-    gap: 6,
-    justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  secondaryBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line2,
-    borderRadius: t.radii.button,
-    borderWidth: 1,
-    justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  photoArea: { gap: 8, paddingBottom: 12, paddingHorizontal: 12 },
+  rowText: { flex: 1, gap: 3, minWidth: 0 },
+  pressed: { opacity: 0.6 },
+  turned: { transform: [{ rotate: "180deg" }] },
+  hint: { marginHorizontal: 2, marginTop: 10 },
+  detailsLink: { alignSelf: "center", marginBottom: 12, minHeight: 32 },
+  actions: { gap: 8, paddingBottom: 14 },
+  photoArea: { gap: 8, paddingBottom: 14 },
   photoStatus: {
     alignItems: "center",
     backgroundColor: t.colors.fill,
-    borderRadius: t.radii.card,
+    borderRadius: 14,
     flexDirection: "row",
     gap: 12,
     padding: 10,
@@ -2136,54 +1677,15 @@ const useStyles = createThemedStyles((t) => ({
   photoThumb: { borderRadius: 10, height: 52, width: 52 },
   photoStatusText: { flex: 1, minWidth: 0 },
   photoButtons: { flexDirection: "row", gap: 8 },
-  photoBtn: {
-    alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: t.radii.button,
-    flex: 1,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: 12,
-  },
-  btnDisabled: { opacity: 0.6 },
-  stateCard: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: t.radii.card + 4,
-    borderWidth: 1,
-    marginTop: 4,
-    paddingBottom: 24,
-    paddingHorizontal: 24,
-    paddingTop: 28,
-  },
-  stateTile: {
-    alignItems: "center",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: 24,
-    height: 80,
-    justifyContent: "center",
-    width: 80,
-  },
-  stateTitle: { marginTop: 16, textAlign: "center" },
-  stateBody: { marginTop: 8, textAlign: "center" },
-  stateBtn: {
-    alignItems: "center",
-    alignSelf: "stretch",
-    backgroundColor: t.colors.brandTint,
-    borderRadius: t.radii.button,
-    flexDirection: "row",
-    gap: 8,
-    justifyContent: "center",
-    marginTop: 20,
-    minHeight: 52,
-  },
-  stateLink: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
-    minHeight: 48,
-  },
+  flexBtn: { flex: 1 },
+  stateCard: { alignItems: "center", gap: 10, paddingVertical: 32 },
+  stateBtn: { alignSelf: "stretch", marginTop: 8 },
+  stateLink: { marginTop: 4, minHeight: 44 },
+  srOnly: { height: 1, overflow: "hidden", position: "absolute", width: 1 },
+  skeletonTop: { alignItems: "center", flexDirection: "row", gap: 16 },
+  bone: { backgroundColor: t.colors.fill, borderRadius: 6 },
+  boneRing: { borderRadius: 56, height: 112, width: 112 },
+  boneLines: { flex: 1, gap: 12 },
+  boneTitle: { height: 14, width: 130 },
+  boneLine: { height: 11 },
 }));

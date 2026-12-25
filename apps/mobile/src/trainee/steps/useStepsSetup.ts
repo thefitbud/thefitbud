@@ -21,6 +21,11 @@ export type StepsSetupState =
   | { kind: "install"; reason: "not_installed" | "needs_update" }
   /** Available, not connected yet. `denied` is true only when the platform says so (Android). */
   | { kind: "connect"; denied: boolean }
+  /**
+   * iOS: access was asked for, but Apple Health returned no steps. iOS shows
+   * its prompt only once, so asking to connect again would do nothing.
+   */
+  | { kind: "no_steps" }
   | { kind: "connected" };
 
 export type StepsSetupModel = {
@@ -56,8 +61,9 @@ export function noticeForResult(result: StepsSyncResult, platform: StepsSetupPla
     case "not_requested":
       return "Steps access was not given. Try again when you're ready.";
     case "no_data":
+      // iOS: the screen's own "no steps" text is already showing.
       return platform === "ios"
-        ? "No steps yet. If they don't appear, turn on Steps for FitBud in Settings, Health, Data Access."
+        ? null
         : "No steps yet. They'll show once your phone has counted some.";
     case "ended":
       return "Your coaching has ended, so steps can't be saved.";
@@ -94,13 +100,16 @@ export function useStepsSetup(): StepsSetupModel {
         const permission = await loaded.permission(asked);
         const syncedNow = stepsSyncController.getSnapshot().status.kind === "synced";
         // HealthKit hides read denial, so "connected" there means steps arrived,
-        // now or on an earlier launch (persisted flag, D-MFX1-8).
+        // now or on an earlier launch (persisted flag, D-MFX1-8). Asked and
+        // no steps is its own state: the prompt will not come up again.
         // Only "requested" counts: after a reinstall the Keychain flag can outlive
         // the grant, and HealthKit then reports "not_requested".
         const wasConnected = permission === "requested" && (await stepsSyncController.isConnected());
         next =
           permission === "granted" || (permission === "requested" && syncedNow) || wasConnected
             ? { kind: "connected" }
+            : permission === "requested"
+            ? { kind: "no_steps" }
             : { kind: "connect", denied: permission === "denied" };
       }
       if (!mounted.current) return;
@@ -126,6 +135,12 @@ export function useStepsSetup(): StepsSetupModel {
       subscription.remove();
     };
   }, [refresh]);
+
+  // A sync that ends while the screen is open may have changed the answer.
+  const { status } = snapshot;
+  useEffect(() => {
+    if (status.kind !== "idle" && status.kind !== "syncing") void refresh();
+  }, [refresh, status]);
 
   const install = useCallback(() => {
     void (async () => {
@@ -156,12 +171,11 @@ export function useStepsSetup(): StepsSetupModel {
     })();
   }, [api, timeZone, busy, provider, refresh]);
 
-  // HealthKit hides denial, so on iOS "connected" follows the subscribed sync
-  // status: it turns on as soon as a sync has saved steps, even after the check ran.
+  // "No steps" waits for the phone's answer: not while the launch sync reads.
   const platform = platformOf(provider);
   const effective: StepsSetupState =
-    platform === "ios" && state.kind === "connect" && snapshot.syncedAt !== null
-      ? { kind: "connected" }
+    state.kind === "no_steps" && !busy && status.kind === "syncing"
+      ? { kind: "checking" }
       : state;
 
   return { platform, state: effective, busy, notice, install, connect };

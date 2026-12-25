@@ -1,35 +1,24 @@
-import type { Checkin, TrainerCheckinInboxItem } from "@fitbud/contracts";
-import {
-  formatCivilDate,
-  formatPersonName,
-  formatRelative,
-} from "@fitbud/core";
+import type { TrainerCheckinInboxItem } from "@fitbud/contracts";
+import { formatCivilDate, formatPersonName, formatRelative } from "@fitbud/core";
+import { localDateInTimezone } from "../../lib/dates";
+import { checkinQuote } from "../clientStatus/checkinQuote";
 
-export type CheckinListSegment = "to_review" | "overdue" | "reviewed";
+/** The page's sections, top to bottom: what waits for the coach comes first. */
+export type CheckinSection = "to_review" | "open" | "upcoming" | "reviewed";
 
-export type CheckinListRow = {
+export type CheckinRow = {
   id: string;
   relationshipId: string;
   name: string;
   firstName: string;
-  /** Secondary line under the name (TM-05a/b/e). */
+  /** Under the name: the client's own words, or the date it is about. */
   line: string;
-  /** Chip + age footer (e.g. "1 d ago", "1 d late", "Sun 8 Nov"). */
+  /** To review: how long it has waited. Overdue: "4 d late". */
   age: string | null;
   item: TrainerCheckinInboxItem;
-  /** True when the trainer left a client-visible reply note. */
-  replied?: boolean;
 };
 
-export type CheckinListModel = {
-  toReview: CheckinListRow[];
-  overdue: CheckinListRow[];
-  reviewed: CheckinListRow[];
-};
-
-function nameOf(item: TrainerCheckinInboxItem): string {
-  return formatPersonName(item.traineeDisplayName ?? "Client") || "Client";
-}
+export type CheckinListModel = Record<CheckinSection, CheckinRow[]>;
 
 /** Whole civil days from `from` to `to` ("YYYY-MM-DD"), never negative. */
 export function civilDaysBetween(from: string, to: string): number {
@@ -39,150 +28,106 @@ export function civilDaysBetween(from: string, to: string): number {
   return Math.max(0, Math.round((b - a) / 86_400_000));
 }
 
-/**
- * Age label next to the status chip. Submitted uses relative time; overdue uses
- * "N d late". Reviewed uses the review civil date.
- */
-export function ageLabel(
-  item: TrainerCheckinInboxItem,
-  today: string,
-  nowIso = new Date().toISOString(),
-): string | null {
-  const { checkin } = item;
-  if (checkin.status === "reviewed" && checkin.review?.createdAt) {
-    return formatCivilDate(checkin.review.createdAt.slice(0, 10));
-  }
-  if (checkin.status === "overdue") {
-    const days = civilDaysBetween(checkin.localDate, today);
-    return days > 0 ? `${days} d late` : "due today";
-  }
-  if (checkin.status === "submitted" && checkin.submittedAt) {
-    const relative = formatRelative(checkin.submittedAt, nowIso);
-    if (relative === "yesterday") return "1 d ago";
-    if (relative === "just now") return "just now";
-    return relative;
-  }
-  return null;
+function sentAgo(submittedAt: string | null, nowIso: string): string | null {
+  if (!submittedAt) return null;
+  const relative = formatRelative(submittedAt, nowIso);
+  return relative === "yesterday" ? "1 d ago" : relative;
 }
 
-/** TM-05a: "Weekly check-in · week 2 · 2 photos" — week/photos when known. */
-export function toReviewLine(item: TrainerCheckinInboxItem, week?: number | null): string {
-  const parts = ["Weekly check-in"];
-  if (week != null && week > 0) parts.push(`week ${week}`);
-  return parts.join(" · ");
+function dueLine(localDate: string, today: string): string {
+  return localDate === today ? "Due today" : `Due ${formatCivilDate(localDate)}`;
 }
 
-/** TM-05b: "Weekly check-in · week 5 · due Fri 13 Nov". */
-export function overdueLine(
-  item: TrainerCheckinInboxItem,
-  week?: number | null,
-): string {
-  const parts = ["Weekly check-in"];
-  if (week != null && week > 0) parts.push(`week ${week}`);
-  parts.push(`due ${formatCivilDate(item.checkin.localDate)}`);
-  return parts.join(" · ");
+function upcomingLine(localDate: string, today: string): string {
+  const day = formatCivilDate(localDate);
+  return civilDaysBetween(today, localDate) === 1 ? `Tomorrow · ${day}` : day;
 }
 
-/** TM-05e: "Week 1 · you replied" or "Week 7". */
-export function reviewedLine(
-  item: TrainerCheckinInboxItem,
-  input: { week?: number | null; replied?: boolean },
-): string {
-  const week =
-    input.week != null && input.week > 0 ? `Week ${input.week}` : "Check-in";
-  return input.replied ? `${week} · you replied` : week;
-}
-
-function byAscending(a: string, b: string): number {
+function byText(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-function byDescending(a: string, b: string): number {
-  return a > b ? -1 : a < b ? 1 : 0;
-}
-
-export type WeekLookup = ReadonlyMap<string, number>;
-
 /**
- * Submitted → To review; overdue → Overdue; reviewed → Reviewed (last 30 days
- * supplied by the caller). Merely-due check-ins stay out of every list.
+ * Sorts each check-in into its section by its own status: a submitted one
+ * waits for the coach, a due or overdue one waits for the client.
  */
 export function buildCheckinListModel(
-  items: TrainerCheckinInboxItem[],
-  input: {
-    trainerZone: string;
-    today: string;
-    nowIso?: string;
-    weeksByRelationship?: WeekLookup;
-    repliedIds?: ReadonlySet<string>;
-  },
+  items: readonly TrainerCheckinInboxItem[],
+  {
+    trainerZone,
+    today,
+    nowIso = new Date().toISOString(),
+  }: { trainerZone: string; today: string; nowIso?: string },
 ): CheckinListModel {
-  const nowIso = input.nowIso ?? new Date().toISOString();
-  const weeks = input.weeksByRelationship;
-  const replied = input.repliedIds;
+  const of = (...statuses: string[]) =>
+    items.filter((item) => statuses.includes(item.checkin.status));
+  const row = (
+    item: TrainerCheckinInboxItem,
+    line: string,
+    age: string | null = null,
+  ): CheckinRow => {
+    const name = formatPersonName(item.traineeDisplayName ?? "Client") || "Client";
+    return {
+      id: item.checkin.id,
+      relationshipId: item.coachingRelationshipId,
+      name,
+      firstName: name.split(" ")[0] ?? name,
+      line,
+      age,
+      item,
+    };
+  };
 
-  const toReview = items
-    .filter((item) => item.checkin.status === "submitted")
-    .sort((a, b) =>
-      byAscending(
-        a.checkin.submittedAt ?? a.checkin.localDate,
-        b.checkin.submittedAt ?? b.checkin.localDate,
-      ),
-    )
-    .map((item) =>
-      rowOf(item, {
-        line: toReviewLine(item, weeks?.get(item.coachingRelationshipId)),
-        age: ageLabel(item, input.today, nowIso),
-      }),
-    );
-
-  const overdue = items
-    .filter((item) => item.checkin.status === "overdue")
-    .sort((a, b) => byAscending(a.checkin.localDate, b.checkin.localDate))
-    .map((item) =>
-      rowOf(item, {
-        line: overdueLine(item, weeks?.get(item.coachingRelationshipId)),
-        age: ageLabel(item, input.today, nowIso),
-      }),
-    );
-
-  const reviewed = items
-    .filter((item) => item.checkin.status === "reviewed")
-    .sort((a, b) =>
-      byDescending(
-        a.checkin.review?.createdAt ?? a.checkin.localDate,
-        b.checkin.review?.createdAt ?? b.checkin.localDate,
-      ),
-    )
-    .map((item) => {
-      const didReply = replied?.has(item.checkin.id) ?? false;
-      return rowOf(item, {
-        line: reviewedLine(item, {
-          week: weeks?.get(item.coachingRelationshipId),
-          replied: didReply,
-        }),
-        age: ageLabel(item, input.today, nowIso),
-        replied: didReply,
-      });
-    });
-
-  return { toReview, overdue, reviewed };
-}
-
-function rowOf(
-  item: TrainerCheckinInboxItem,
-  over: { line: string; age: string | null; replied?: boolean },
-): CheckinListRow {
-  const name = nameOf(item);
   return {
-    id: item.checkin.id,
-    relationshipId: item.coachingRelationshipId,
-    name,
-    firstName: name.split(" ")[0] ?? name,
-    line: over.line,
-    age: over.age,
-    item,
-    replied: over.replied,
+    // The one that has waited longest leads.
+    to_review: of("submitted")
+      .sort((a, b) =>
+        byText(
+          a.checkin.submittedAt ?? a.checkin.localDate,
+          b.checkin.submittedAt ?? b.checkin.localDate,
+        ),
+      )
+      .map((item) => {
+        const quote = checkinQuote(item.checkin);
+        return row(
+          item,
+          quote ? `“${quote}”` : `Check-in for ${formatCivilDate(item.checkin.localDate)}`,
+          sentAgo(item.checkin.submittedAt, nowIso),
+        );
+      }),
+    open: of("overdue", "due")
+      .sort((a, b) => byText(a.checkin.localDate, b.checkin.localDate))
+      .map((item) => {
+        const late =
+          item.checkin.status === "overdue"
+            ? civilDaysBetween(item.checkin.localDate, today)
+            : null;
+        return row(
+          item,
+          dueLine(item.checkin.localDate, today),
+          late == null ? null : late > 0 ? `${late} d late` : "Late",
+        );
+      }),
+    upcoming: of("scheduled")
+      .sort((a, b) => byText(a.checkin.localDate, b.checkin.localDate))
+      .map((item) => row(item, upcomingLine(item.checkin.localDate, today))),
+    reviewed: of("reviewed")
+      .sort((a, b) =>
+        byText(
+          b.checkin.review?.createdAt ?? b.checkin.localDate,
+          a.checkin.review?.createdAt ?? a.checkin.localDate,
+        ),
+      )
+      .map((item) => {
+        const { review } = item.checkin;
+        const day = formatCivilDate(
+          review
+            ? localDateInTimezone(trainerZone, new Date(review.createdAt))
+            : item.checkin.localDate,
+        );
+        // The client reads the review's words, so they count as shared.
+        return row(item, `${review?.notes?.trim() ? "Feedback shared" : "Reviewed"} · ${day}`);
+      }),
   };
 }
 
@@ -195,41 +140,4 @@ export function coachingWeekAt(
   const elapsed = untilMs - Date.parse(startedAt);
   if (!Number.isFinite(elapsed) || elapsed < 0) return 1;
   return Math.max(1, Math.floor(elapsed / (7 * 24 * 60 * 60 * 1000)) + 1);
-}
-
-export function emptyCopy(segment: CheckinListSegment): {
-  title: string;
-  body: string | null;
-} {
-  if (segment === "to_review") {
-    return {
-      title: "No check-ins waiting. Nice.",
-      body: "New check-ins show up here when clients send them.",
-    };
-  }
-  if (segment === "overdue") {
-    return { title: "No overdue check-ins", body: null };
-  }
-  return {
-    title: "No reviewed check-ins yet",
-    body: "Reviewed check-ins from the last 30 days show up here.",
-  };
-}
-
-/** Wrap a lone Checkin into an inbox-shaped row for the Reviewed list. */
-export function inboxItemFromCheckin(
-  checkin: Checkin,
-  meta: {
-    relationshipId: string;
-    traineeDisplayName: string;
-    traineeTimezone?: string;
-  },
-): TrainerCheckinInboxItem {
-  return {
-    checkin,
-    coachingRelationshipId: meta.relationshipId,
-    traineeUserId: checkin.coachingRelationshipId,
-    traineeDisplayName: meta.traineeDisplayName,
-    traineeTimezone: meta.traineeTimezone,
-  };
 }

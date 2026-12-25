@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { ChevronRight } from "lucide-react-native";
+import { Glyph } from "./Glyph";
 import { Text } from "./Text";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
 type Props = {
   title: string;
   subtitle?: string;
-  /** Leading icon in a 32 pt fill tile; receives the icon colour (ink2). */
+  /** Leading icon in a 38 pt violet tile; receives the icon colour. */
   icon?: (color: string) => ReactNode;
   /** Trailing value text (ink3), e.g. "On" or "Wed 21 Oct". */
   value?: string;
@@ -19,6 +19,8 @@ type Props = {
   danger?: boolean;
   /** Hairline above the row, inset past the icon (kit `.li + .li`). Set on every row but the first. */
   divider?: boolean;
+  /** No side padding: the row sits straight on a sheet or a padded card. */
+  flush?: boolean;
   onPress?: () => void;
   disabled?: boolean;
   accessibilityLabel?: string;
@@ -39,6 +41,7 @@ export function ListRow({
   chevron,
   danger = false,
   divider = false,
+  flush = false,
   onPress,
   disabled = false,
   accessibilityLabel,
@@ -50,14 +53,14 @@ export function ListRow({
   const content = (
     <>
       {divider ? (
-        <View style={[styles.divider, icon ? styles.dividerInset : null]} />
+        <View style={[styles.divider, flush ? styles.dividerFlush : null]} />
       ) : null}
       {icon ? (
-        <View style={styles.iconTile}>{icon(theme.colors.ink2)}</View>
+        <View style={[styles.iconTile, danger ? styles.iconTileDanger : null]}>{icon(danger ? theme.colors.crit : theme.colors.brandInk)}</View>
       ) : null}
       <View style={styles.text}>
         <Text
-          variant="body"
+          variant="bodyStrong"
           tone={danger ? "crit" : disabled ? "ink4" : "ink"}
           numberOfLines={2}
         >
@@ -78,7 +81,7 @@ export function ListRow({
           ) : null}
           {trailing}
           {showChevron ? (
-            <ChevronRight size={18} color={theme.colors.ink4} strokeWidth={2} />
+            <Glyph name="next" size={20} color={disabled ? theme.colors.ink4 : theme.colors.ink} />
           ) : null}
         </View>
       ) : null}
@@ -87,7 +90,7 @@ export function ListRow({
 
   if (!onPress) {
     return (
-      <View testID={testID} style={styles.row}>
+      <View testID={testID} style={[styles.row, flush ? styles.flush : null]}>
         {content}
       </View>
     );
@@ -104,6 +107,7 @@ export function ListRow({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        flush ? styles.flush : null,
         pressed && !disabled ? styles.pressed : null,
       ]}
     >
@@ -117,9 +121,9 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     flexDirection: "row",
     gap: 12,
-    minHeight: 52,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    minHeight: 64,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
     position: "relative",
   },
   pressed: {
@@ -127,23 +131,23 @@ const useStyles = createThemedStyles((t) => ({
   },
   divider: {
     backgroundColor: t.colors.line,
-    height: 0.5,
-    left: 14,
+    height: 1,
+    left: 15,
     position: "absolute",
-    right: 0,
+    right: 15,
     top: 0,
   },
-  dividerInset: {
-    left: 58,
-  },
+  flush: { paddingHorizontal: 0 },
+  dividerFlush: { left: 0, right: 0 },
   iconTile: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
-    borderRadius: 9,
-    height: 32,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.tile,
+    height: 38,
     justifyContent: "center",
-    width: 32,
+    width: 38,
   },
+  iconTileDanger: { backgroundColor: t.colors.critTint },
   text: {
     flex: 1,
     gap: 2,
@@ -155,6 +159,6 @@ const useStyles = createThemedStyles((t) => ({
     gap: 6,
   },
   value: {
-    fontSize: 15,
+    fontSize: 13,
   },
 }));

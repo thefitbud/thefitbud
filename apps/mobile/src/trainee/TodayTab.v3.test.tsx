@@ -233,6 +233,11 @@ vi.mock("../sync/SyncProvider", async () => {
   };
 });
 
+let stepsSync: { kind: string } = { kind: "idle" };
+vi.mock("./steps/useStepsSync", () => ({
+  useStepsSync: () => ({ status: stepsSync, sync: () => undefined }),
+}));
+
 vi.mock("../providers/ConfigProvider", async () => {
   const actual = await vi.importActual<Record<string, unknown>>(
     "../providers/ConfigProvider",
@@ -246,6 +251,7 @@ vi.mock("../providers/ConfigProvider", async () => {
 const { TodayTab, effectivePlanStateFor } = await import("./TodayTab");
 const fgModule = await import("./notifications/ForegroundBanner");
 const { setForegroundBannerActive } = await import("./today/bannerSlot");
+const { markAppOpened } = await import("../lib/appSession");
 
 const completedWorkout = workoutAssignmentSchema.parse({
   ...workoutAssignment,
@@ -312,6 +318,9 @@ beforeEach(() => {
   meals = [];
   workouts = [];
   stepsToday = { localDate: TODAY, steps: null, target: 8000 };
+  stepsSync = { kind: "idle" };
+  // The app has been open since before anything here arrived.
+  markAppOpened(0);
 });
 
 describe("Today v3 summary", () => {
@@ -331,7 +340,7 @@ describe("Today v3 summary", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Steps: set up steps")).toBeTruthy();
     });
-    expect(view.container.textContent).not.toMatch(/%|\bleft\b/);
+    expect(view.container.textContent).not.toMatch(/%/);
   });
 
   it("partial day: logged kcal and macros against the plan, server steps", async () => {
@@ -349,7 +358,33 @@ describe("Today v3 summary", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Steps 6,240 of 8,000")).toBeTruthy();
     });
-    expect(view.container.textContent).not.toMatch(/%|\bleft\b/);
+    expect(view.container.textContent).not.toMatch(/%/);
+  });
+
+  it("reads steps again once the phone has sent them, and never says 'set up' while it is reading", async () => {
+    meals = [meal(1, "Early morning", "pending")];
+    stepsSync = { kind: "syncing" };
+    const props: React.ComponentProps<typeof TodayTab> = {
+      relationship,
+      planState: effectivePlanStateFor(livePlan),
+      planCacheError: null,
+      selectedDate: TODAY,
+      onSelectDate,
+      onStartWorkout: () => undefined,
+      onOpenDiet: () => undefined,
+      onOpenCheckin: () => undefined,
+      onRefreshPlan: () => undefined,
+      onOpenOverlay: openOverlay,
+    };
+    const view = render(<TodayTab {...props} />);
+    await waitFor(() => expect(screen.getByTestId("today-summary")).toBeTruthy());
+    expect(screen.getByLabelText("Steps loading")).toBeTruthy();
+    expect(screen.queryByLabelText("Steps: set up steps")).toBeNull();
+    // The upload lands after Today asked the server.
+    stepsToday = { localDate: TODAY, steps: 4200, target: 8000 };
+    stepsSync = { kind: "synced" };
+    view.rerender(<TodayTab {...props} />);
+    await waitFor(() => expect(screen.getByLabelText("Steps 4,200 of 8,000")).toBeTruthy());
   });
 
   it("a failed steps read says unavailable, not 'set up steps'", async () => {
@@ -464,7 +499,7 @@ describe("Today v3 done and rest states", () => {
     expect(screen.getByText("2 exercises · 52 min")).toBeTruthy();
     expect(screen.queryByLabelText("Start workout")).toBeNull();
     expect(screen.queryByText(/Rest day/)).toBeNull();
-    expect(view.container.textContent).not.toMatch(/%|\bleft\b/);
+    expect(view.container.textContent).not.toMatch(/%/);
   });
 
   it("lagging assignment status with a completed execution: Done card, no Start workout, due check-in still shows (MFX-2)", async () => {
@@ -483,7 +518,7 @@ describe("Today v3 done and rest states", () => {
       },
     ];
     renderToday(TODAY, { onViewSummary: () => undefined });
-    await screen.findByText("Weekly check-in");
+    await screen.findByText(/^Weekly check-in · Due /);
     expect(screen.getByLabelText("Start check-in")).toBeTruthy();
     expect(screen.getByText("Lower body B")).toBeTruthy();
     expect(screen.getByLabelText("View summary")).toBeTruthy();
@@ -529,7 +564,7 @@ describe("Today v3 done and rest states", () => {
     // The plan-loaded marker stays; on a rest day it announces the rest day.
     const header = screen.getByText("Today's workout");
     expect(header.getAttribute("aria-label")).toBe("Today's workout: rest day");
-    expect(view.container.textContent).not.toMatch(/%|\bleft\b|\d{4}-\d{2}-\d{2}/);
+    expect(view.container.textContent).not.toMatch(/%|\d{4}-\d{2}-\d{2}/);
   });
 
   it("rest day leads with the rest card even with a meal due; no meal hero", async () => {
@@ -555,7 +590,7 @@ describe("Today v3 done and rest states", () => {
     renderToday();
     const chip = await screen.findByLabelText("Steps: set up steps");
     fireEvent.click(chip);
-    expect(openOverlay).toHaveBeenCalledWith({ screen: "steps_settings" });
+    expect(openOverlay).toHaveBeenCalledWith({ screen: "steps_settings", from: "Today" });
   });
 
   it("scheduled workout keeps the hidden header text without the rest-day label", async () => {
@@ -739,6 +774,7 @@ describe("Today v3 past day, loading and offline", () => {
       type,
       notificationType: type,
       domainEntityId: "00000000-0000-4000-8000-0000000a0002",
+      createdAt: `${TODAY}T08:00:00.000Z`,
       readAt: null,
       route: "/today",
       ...extra,
@@ -884,6 +920,7 @@ describe("Today v3 past day, loading and offline", () => {
         {
           id: "00000000-0000-4000-8000-0000000c0001",
           type: "trainer_note_shared",
+          createdAt: `${TODAY}T08:00:00.000Z`,
           domainEntityId: "00000000-0000-4000-8000-0000000c0002",
           readAt: null,
         },
@@ -902,6 +939,7 @@ describe("Today v3 past day, loading and offline", () => {
         {
           id: "00000000-0000-4000-8000-0000000c0001",
           type: "trainer_note_shared",
+          createdAt: `${TODAY}T08:00:00.000Z`,
           domainEntityId: "00000000-0000-4000-8000-0000000c0002",
           readAt: null,
         },

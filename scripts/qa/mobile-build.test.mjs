@@ -356,10 +356,10 @@ test("the password button's anchor matches the Forgot password label on iOS and 
     "utf8",
   );
   const link = screen.match(
-    /accessibilityLabel="([^"]+)"\s+onPress=\{onForgotPassword\}[\s\S]*?<Text[^>]*>([^<]+)<\/Text>/,
+    /label="([^"]+)"\s+accessibilityLabel="([^"]+)"\s+onPress=\{onForgotPassword\}/,
   );
   assert.ok(link, "SignInScreen has the Forgot password link");
-  const [, label, text] = link;
+  const [, text, label] = link;
   assert.match(label, anchor, `iOS exposes the accessibilityLabel "${label}"`);
   assert.match(text, anchor, `Android also exposes the text "${text}"`);
   assert.doesNotMatch("Sign in with a code instead", anchor);
@@ -401,15 +401,16 @@ test("no flow dismisses the keyboard with hideKeyboard; the full-tag flows tap i
   }
   const src = (rel) => fs.readFileSync(path.join(repo, rel), "utf8");
   const cases = [
-    // flows/trainer/notes-more.yaml (Z14-24) taps the note sheet's "WHO CAN SEE IT"
-    // heading (optional) before note-save: the nightly Android run could not find the
-    // header Save with the keyboard up.
+    // flows/trainer/notes-more.yaml (Z14-24) taps the note sheet's "Who can see it"
+    // heading (optional) before note-save: the nightly Android run could not find
+    // Save with the keyboard up.
     {
       flow: "flows/trainee/checkin.yaml",
       after: '- inputText: "Solid week, one session missed."',
       tap: "Weekly check-in",
       screen: "apps/mobile/src/trainee/CheckinScreen.tsx",
-      text: /<Text style=\{styles\.topTitle\}>Weekly check-in<\/Text>/,
+      // The header block draws its title as a plain Text (components/Mast.tsx).
+      text: /<Mast\s+title="Weekly check-in"/,
     },
     {
       flow: "flows/trainee/meal-log.yaml",
@@ -436,7 +437,11 @@ test("no flow dismisses the keyboard with hideKeyboard; the full-tag flows tap i
     assert.equal(next?.trim(), `- tapOn: "${c.tap}"`, `${c.flow} dismisses the keyboard with a tap on "${c.tap}"`);
     const screen = src(c.screen);
     assert.match(screen, c.text, `"${c.tap}" is a plain Text on ${c.screen}`);
-    assert.match(screen, /<Screen\b/, `${c.screen} renders inside Screen's handled ScrollView`);
+    assert.match(
+      screen,
+      /<(Screen|ScrollView)\b/,
+      `${c.screen} renders inside a ScrollView that keeps taps (Screen's, or its own checked above)`,
+    );
   }
 });
 
@@ -446,11 +451,12 @@ test("no flow dismisses the keyboard with hideKeyboard; the full-tag flows tap i
 // status screen, where the name is a plain Text header, it stays exact.
 test("the client-list steps match the client name inside the row's iOS label", () => {
   const tab = fs.readFileSync(path.join(repo, "apps/mobile/src/trainer/ClientsTab.tsx"), "utf8");
-  // Z14-3 and later: a CardRow wraps one Pressable whose testID is the row id.
+  // Z14-3 and later: each client is one Pressable card whose testID is the row id.
   const row = tab.match(/<Pressable\s+testID=\{rowId\}[^>]*>/);
   assert.ok(row, "ClientsTab renders each client row as a Pressable");
   assert.doesNotMatch(row[0], /accessibilityLabel/, "the row has no label of its own");
-  assert.match(tab, /<Text style=\{styles\.name\}>\{formatPersonName\(row\.name\)\}<\/Text>/);
+  assert.match(tab, /const name = formatPersonName\(row\.name\);/);
+  assert.match(tab, /style=\{styles\.name\}\s*>\s*\{name\}\s*<\/Text>/);
 
   const clients = fs.readFileSync(path.join(maestroDir, "flows/trainer/clients.yaml"), "utf8");
   // The list runs from the Clients tab to the client page (testID client-status).
@@ -465,8 +471,8 @@ test("the client-list steps match the client name inside the row's iOS label", (
   const status = clients.slice(clients.indexOf('id: "client-status"'));
   assert.match(status, /- assertVisible: \$\{output\.slippingName\}\n/, "the status header stays an exact match");
   assert.match(
-    fs.readFileSync(path.join(repo, "apps/mobile/src/trainer/ClientStatusScreen.tsx"), "utf8"),
-    /<Text style=\{styles\.h1\}>\{name\}<\/Text>/,
+    fs.readFileSync(path.join(repo, "apps/mobile/src/trainer/clientStatus/ClientHeader.tsx"), "utf8"),
+    /<Text variant="title" accessibilityRole="header">\s*\{name\}\s*<\/Text>/,
   );
 
   const notes = fs.readFileSync(path.join(maestroDir, "flows/trainer/notes-more.yaml"), "utf8");

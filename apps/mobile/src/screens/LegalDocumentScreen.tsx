@@ -1,6 +1,6 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { Linking, Modal, Pressable, View } from "react-native";
-import { ExternalLink, TriangleAlert } from "lucide-react-native";
+import { ModalPages } from "../components/SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
 import {
   LEGAL_BANNER,
@@ -23,6 +23,7 @@ import {
 import { reportError } from "../lib/reportError";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { M2Group, M2Page, M2Row } from "../trainee/settings/m2";
+import { Glyph } from "../components/Glyph";
 
 /**
  * In-app legal documents (Z14-27, D-W14-31): the same published text as the
@@ -168,7 +169,7 @@ function Banner() {
       style={styles.banner}
       testID="legal-draft-notice"
     >
-      <TriangleAlert color={theme.colors.warn} size={20} strokeWidth={2} />
+      <Glyph name="alert" color={theme.colors.warn} size={20} />
       <Text style={styles.bannerText}>
         <Text style={styles.strong}>{LEGAL_BANNER.title}. </Text>
         {LEGAL_BANNER.text}
@@ -208,7 +209,7 @@ export function LegalDocumentScreen({
         style={styles.browser}
         testID="legal-open-in-browser"
       >
-        <ExternalLink color={theme.colors.coachInk} size={18} strokeWidth={2} />
+        <Glyph name="arrow" color={theme.colors.coachInk} size={18} />
         <Text style={styles.link}>Open in browser</Text>
       </Pressable>
     </M2Page>
@@ -287,6 +288,7 @@ export function useLegalDocument(): {
         else close();
       }}
     >
+      <ModalPages>
       {view.kind === "index" ? (
         <LegalIndexScreen
           onOpen={(path) => setView({ kind: "doc", path, fromIndex: true })}
@@ -298,6 +300,7 @@ export function useLegalDocument(): {
           onBack={() => (view.fromIndex ? setView({ kind: "index" }) : close())}
         />
       ) : null}
+      </ModalPages>
     </Modal>
   );
   return { open, openIndex, modal };
@@ -354,7 +357,7 @@ export function LegalEntryLinks({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  dates: { color: t.colors.ink3, fontSize: 14, lineHeight: 20, paddingHorizontal: 4 },
+  dates: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, paddingHorizontal: 4 },
   banner: {
     alignItems: "flex-start",
     backgroundColor: t.colors.warnTint,
@@ -367,24 +370,24 @@ const useStyles = createThemedStyles((t) => ({
     marginVertical: spacing.md,
     padding: 12,
   },
-  bannerText: { color: t.colors.warn, flex: 1, fontSize: 14, lineHeight: 20 },
+  bannerText: { color: t.colors.warn, flex: 1, fontSize: 13, lineHeight: 18 },
   doc: { gap: spacing.md },
-  body: { color: t.colors.ink2, fontSize: 15, lineHeight: 23 },
+  body: { color: t.colors.ink2, fontSize: 14, lineHeight: 20 },
   strong: { fontWeight: "700" },
   em: { fontStyle: "italic" },
-  code: { fontSize: 13 },
+  code: { fontSize: 12 },
   tbc: {
     backgroundColor: t.colors.warnTint,
     color: t.colors.warn,
     fontWeight: "700",
   },
   link: { color: t.colors.coachInk, fontWeight: "600", textDecorationLine: "underline" },
-  h2: { color: t.colors.ink, fontSize: 19, fontWeight: "700", lineHeight: 26, marginTop: spacing.lg },
-  h3: { color: t.colors.ink, fontSize: 16, fontWeight: "700", lineHeight: 23, marginTop: spacing.md },
-  h4: { color: t.colors.ink, fontSize: 15, fontWeight: "700", lineHeight: 22, marginTop: spacing.sm },
+  h2: { color: t.colors.ink, fontSize: 20, fontWeight: "700", lineHeight: 24, marginTop: spacing.lg },
+  h3: { color: t.colors.ink, fontSize: 14, fontWeight: "700", lineHeight: 20, marginTop: spacing.md },
+  h4: { color: t.colors.ink, fontSize: 14, fontWeight: "700", lineHeight: 20, marginTop: spacing.sm },
   list: { gap: spacing.sm },
   item: { flexDirection: "row", gap: 8 },
-  bullet: { color: t.colors.ink3, fontSize: 15, lineHeight: 23, minWidth: 18 },
+  bullet: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, minWidth: 18 },
   itemText: { flex: 1 },
   rowCard: {
     backgroundColor: t.colors.card,
@@ -394,8 +397,8 @@ const useStyles = createThemedStyles((t) => ({
     gap: 4,
     padding: 12,
   },
-  rowTitle: { color: t.colors.ink, fontSize: 15, fontWeight: "700", lineHeight: 22 },
-  rowLine: { color: t.colors.ink2, fontSize: 14, lineHeight: 21 },
+  rowTitle: { color: t.colors.ink, fontSize: 14, fontWeight: "700", lineHeight: 20 },
+  rowLine: { color: t.colors.ink2, fontSize: 13, lineHeight: 18 },
   rowKey: { color: t.colors.ink3, fontWeight: "600" },
   quote: {
     borderLeftColor: t.colors.line2,
@@ -414,7 +417,7 @@ const useStyles = createThemedStyles((t) => ({
   entry: { alignItems: "center" },
   entryRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", justifyContent: "center" },
   entryItem: { alignItems: "center", flexDirection: "row", gap: 4 },
-  entryText: { fontSize: 14, lineHeight: 19, textAlign: "center" },
+  entryText: { fontSize: 13, lineHeight: 18, textAlign: "center" },
   entryUnderline: { textDecorationLine: "underline" },
   entryLink: { justifyContent: "center", minHeight: 44, paddingHorizontal: 4 },
 }));

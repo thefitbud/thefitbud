@@ -9,6 +9,7 @@ export {
   semanticColors,
   themes,
   type ColorScheme,
+  type ColorToken,
   type ColorTokens,
   type Theme,
 } from "./theme.js";
@@ -28,7 +29,7 @@ export {
 } from "./typography.js";
 export { FitText } from "./FitText.js";
 export { NutritionRings, type RingDatum } from "./NutritionRings.js";
-export { DateNavigator, type DateNavigatorDay } from "./DateNavigator.js";
+export { DateNavigator, weekRangeLabel, type DateNavigatorDay } from "./DateNavigator.js";
 export { WeeklyConsistency } from "./WeeklyConsistency.js";
 
 /** Placeholder primitive shell for later trainee/trainer mobile UI. */

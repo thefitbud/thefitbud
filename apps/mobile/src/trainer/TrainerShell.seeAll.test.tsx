@@ -23,7 +23,7 @@ const { TrainerShell } = await import("./TrainerShell");
 describe("TrainerShell tab bar and See all", () => {
   it("shows the tab bar on Attention, Clients and Check-ins with no See all open", () => {
     render(<TrainerShell />);
-    for (const label of ["Attention", "Clients", "Check-ins"]) {
+    for (const label of ["Home", "Clients", "Check-ins"]) {
       fireEvent.click(screen.getByLabelText(label));
       expect(screen.getByRole("tablist")).toBeTruthy();
       expect(screen.getByTestId("tab-attention")).toBeTruthy();

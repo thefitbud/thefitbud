@@ -96,15 +96,12 @@ describe("AssignedMealPlanScreen plan state", () => {
 });
 
 describe("AssignedMealPlanScreen header sits below the status bar (MFX-8)", () => {
-  it("puts Back, the title and Ask in one row inside the safe-area wrapper", () => {
+  it("puts Back and the title in the header block, which the screen insets", () => {
     renderPlan(EFFECTIVE_PLAN_LOADING, { onAskCoach: () => undefined, coachName: "Rahul Verma" });
-    const safe = screen.getByTestId("assigned-plan-safe-top");
     const header = screen.getByTestId("assigned-plan-header");
-    // The row is a child of the safe-area view, so the status-bar inset pads
-    // above it (iOS SafeAreaView; Android pads by the bar height).
-    expect(safe.contains(header)).toBe(true);
-    expect(safe.contains(screen.getByRole("button", { name: "Back to Diet" }))).toBe(true);
-    expect(safe.contains(screen.getByRole("button", { name: "Ask Rahul about this plan" }))).toBe(true);
-    expect(safe.contains(screen.getByRole("heading", { name: "Meal plan" }))).toBe(true);
+    // The header is the screen's mast, which `Screen` insets below the status bar.
+    expect(header.contains(screen.getByRole("button", { name: "Back to Diet" }))).toBe(true);
+    expect(header.contains(screen.getByRole("heading", { name: "Meal plan" }))).toBe(true);
+    expect(screen.getByRole("button", { name: "Ask Rahul about this plan" })).toBeTruthy();
   });
 });

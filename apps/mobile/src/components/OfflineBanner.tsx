@@ -40,7 +40,7 @@ export function OfflineBanner({
     <View style={[styles.banner, style]} testID={testID}>
       <WifiOff
         size={20}
-        color={theme.colors.ink2}
+        color={theme.colors.brandInk}
         strokeWidth={1.9}
         accessibilityElementsHidden
         importantForAccessibility="no"
@@ -55,7 +55,7 @@ export function OfflineBanner({
 const useStyles = createThemedStyles((t) => ({
   banner: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
+    backgroundColor: t.colors.brandTint,
     borderRadius: 14,
     flexDirection: "row",
     gap: 12,

@@ -10,19 +10,13 @@ vi.mock("react-native", () => ({
   ScrollView: "ScrollView",
 }));
 vi.mock("expo-clipboard", () => ({ setStringAsync: vi.fn() }));
-vi.mock("lucide-react-native", () => ({
-  Bug: "Bug",
-  Check: "Check",
-  ClipboardList: "ClipboardList",
-  Copy: "Copy",
-  Mail: "Mail",
-  X: "X",
-}));
 vi.mock("expo-constants", () => ({
   default: { expoConfig: { version: "1.4.0" } },
 }));
 vi.mock("../components/BottomSheet", () => ({ BottomSheet: "BottomSheet" }));
 vi.mock("../components/Text", () => ({ Text: "Text" }));
+vi.mock("../components/Glyph", () => ({ Glyph: "Glyph" }));
+vi.mock("../components/ListRow", () => ({ ListRow: "ListRow" }));
 vi.mock("@fitbud/ui-mobile", () => ({
   fontFamilyBold: "b",
   fontFamilySemiBold: "s",

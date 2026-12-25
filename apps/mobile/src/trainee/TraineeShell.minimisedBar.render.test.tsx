@@ -248,6 +248,19 @@ describe("TraineeShell minimised workout bar (W-14)", () => {
     },
   );
 
+  it("closes the open session when coaching ends: there is nowhere left to finish it", async () => {
+    const { rerender } = render(<TraineeShell relationship={shellRelationship} />);
+    await waitFor(() => expect(screen.getByRole("tab", { name: "Today" })).toBeTruthy());
+    minimiseOpenSession();
+    expect(resumeBar()).toBeTruthy();
+    rerender(
+      <TraineeShell
+        relationship={{ ...shellRelationship, status: "ended", endedAt: "2026-12-14T06:30:00.000Z" }}
+      />,
+    );
+    await waitFor(() => expect(resumeBar()).toBeNull());
+  });
+
   it("hides the bar on the Workout tab (hero Continue / Finish now only)", async () => {
     await openShellOnTab("Workout");
     minimiseOpenSession();

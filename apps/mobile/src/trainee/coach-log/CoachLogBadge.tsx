@@ -1,8 +1,8 @@
 import { StyleSheet, View } from "react-native";
-import { UserCheck } from "lucide-react-native";
 import { colors, fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { Text } from "../../components/Text";
 import { coachLogLabel, type CoachLogRoles } from "./coachLogLabel";
+import { Glyph } from "../../components/Glyph";
 
 type Props = CoachLogRoles & {
   /** The entry's `updatedAt`; shown as the date on an "Edited" label. */
@@ -16,7 +16,7 @@ export function CoachLogBadge({ editedAt, timeZone, ...roles }: Props) {
   if (!label) return null;
   return (
     <View style={styles.row} accessible accessibilityLabel={label}>
-      <UserCheck size={14} color={colors.indigo} strokeWidth={2} />
+      <Glyph name="user" color={colors.indigo} size={14} />
       <Text style={styles.text}>{label}</Text>
     </View>
   );

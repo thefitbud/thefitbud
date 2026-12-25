@@ -7,7 +7,7 @@ tags:
 ---
 # Launch smoke test, trainer side (Z12-35): sign in as the demo trainer and Attention loads.
 # Env from the harness: QA_TRAINER_EMAIL, QA_PASSWORD.
-# v3 title is "Needs you"; the count lives in the subtitle. Assert the stable
+# The title is a greeting; the count lives in the subtitle. Assert the stable
 # attention-screen testID (empty state included).
 - launchApp:
     clearState: true

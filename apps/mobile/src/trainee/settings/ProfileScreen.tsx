@@ -135,7 +135,6 @@ function ProfileScreenBody({ onBack, coachName }: Props) {
       }}
       saveDisabled={dob === savedDob}
       saving={saving}
-      plain
       testID="profile"
     >
       {error ? <ErrorBanner message={error} /> : null}
@@ -215,8 +214,8 @@ const useStyles = createThemedStyles((t) => ({
     marginBottom: 4,
     width: 72,
   },
-  avatarText: { color: t.colors.ink, fontSize: 22, fontWeight: "700" },
-  foot: { fontSize: 15, lineHeight: 21, paddingHorizontal: 2 },
+  avatarText: { color: t.colors.ink, fontSize: 20, fontWeight: "700" },
+  foot: { fontSize: 14, lineHeight: 20, paddingHorizontal: 2 },
 }));
 
 /** ProfileScreen in the system theme (Z12-49): its own styles read the scope. */

@@ -1,6 +1,5 @@
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
-import { Bell } from "lucide-react-native";
-import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import type { StyleProp, ViewStyle } from "react-native";
+import { IconButton } from "./IconTile";
 
 /** The bell's accessibility label: "Notifications" or "Notifications, 3 unread". */
 export function bellLabel(unread: number): string {
@@ -23,45 +22,16 @@ export function BellButton({
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
-  const theme = useTheme();
-  const styles = useStyles();
   return (
-    <Pressable
-      accessibilityRole="button"
+    <IconButton
+      icon="bell"
+      round
       accessibilityLabel={bellLabel(unread)}
       onPress={onPress}
-      style={[styles.button, style]}
+      dot={unread > 0}
+      dotTestID="bell-unread-dot"
+      style={style}
       testID={testID}
-    >
-      <Bell
-        size={22}
-        color={theme.colors.ink}
-        strokeWidth={1.75}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      />
-      {unread > 0 ? <View style={styles.dot} testID="bell-unread-dot" /> : null}
-    </Pressable>
+    />
   );
 }
-
-const useStyles = createThemedStyles((t) => ({
-  button: {
-    alignItems: "center",
-    height: t.touchTarget,
-    justifyContent: "center",
-    position: "relative",
-    width: t.touchTarget,
-  },
-  dot: {
-    backgroundColor: t.colors.coralStrong,
-    borderColor: t.colors.card,
-    borderRadius: 6,
-    borderWidth: 2,
-    height: 12,
-    position: "absolute",
-    right: 8,
-    top: 8,
-    width: 12,
-  },
-}));

@@ -1,20 +1,23 @@
 /**
- * Shared chrome for the trainer's meal and measurement log (Z10-19): the DS8 d
- * header, 7-day strip, ended state (d5), not-saved box (d4), save button
- * (d3) and the save/retry rules. Z10-16's `../model` supplies the strip and the
- * network check; nothing there is changed.
+ * Shared chrome for the trainer's three log pages: header, 7-day strip, ended
+ * state, not-saved box, save button, and the save/retry rules.
  */
 import { useRef, useState, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { AlertCircle, CalendarDays, Clock, Lock } from "lucide-react-native";
+import { Pressable, View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { formatCivilDate } from "@fitbud/core";
-import { colors, fontFamilySemiBold, spacing } from "@fitbud/ui-mobile";
+import { Button } from "../../../components/Button";
+import { ErrorBanner } from "../../../components/ErrorBanner";
+import { Glyph } from "../../../components/Glyph";
+import { HeaderBack } from "../../../components/HeaderBack";
+import { Mast } from "../../../components/Mast";
+import { StateHero } from "../../../components/StateHero";
 import { Text } from "../../../components/Text";
-import { HEADER_BACK_SLOT, HeaderBack } from "../../../components/HeaderBack";
 import { createIdempotencyKey } from "../../../lib/idempotency";
 import { dayOfMonth, weekdayShort } from "../../../lib/dates";
 import { reportError } from "../../../lib/reportError";
+import { ThemeScope, createThemedStyles, useTheme } from "../../../providers/ThemeProvider";
+import { ReviewIdentity } from "../../review/ReviewHeader";
 import { isNetworkError } from "../model";
 
 export const NETWORK_COPY =
@@ -74,19 +77,40 @@ export function useLogSave(scope: string) {
   return { save, setSave, newEntry, run, idempotencyKey, rotateKeyAfterClientError };
 }
 
-export function LogHeader({ title, name, onBack }: { title: string; name: string; onBack: () => void }) {
+/** Every log page follows the system light or dark setting, sheets and footer included. */
+export function LogScope({ children }: { children: ReactNode }) {
+  return <ThemeScope scheme="system">{children}</ThemeScope>;
+}
+
+/** Back, the page title and whose log this is. */
+export function LogHeader({
+  title,
+  name,
+  ended = false,
+  onBack,
+}: {
+  title: string;
+  name: string;
+  ended?: boolean;
+  onBack: () => void;
+}) {
+  const styles = useStyles();
   const first = name.split(" ")[0] || name;
   return (
-    <View style={styles.head}>
-      <View style={styles.backSlot}>
-        <HeaderBack onPress={onBack} label={first} />
+    <Mast
+      plain
+      title={title}
+      leading={<HeaderBack onPage onPress={onBack} label={first} />}
+      style={styles.mast}
+    >
+      <View style={styles.identity}>
+        <ReviewIdentity
+          name={name}
+          subtitle={ended ? "Coaching ended" : `Logging for ${first}`}
+          muted={ended}
+        />
       </View>
-      <View style={styles.headTx}>
-        <Text style={styles.title} accessibilityRole="header">{title}</Text>
-        <Text style={styles.subtitle}>{name}</Text>
-      </View>
-      <View style={styles.backSlot} />
-    </View>
+    </Mast>
   );
 }
 
@@ -101,26 +125,23 @@ export function EndedView({
   noun: string;
   onBack: () => void;
 }) {
+  const styles = useStyles();
   return (
     <>
       {header}
-      <View style={styles.center}>
-        <View style={[styles.badge, styles.badgeGrey]}>
-          <Lock color={colors.deepNavy} size={26} />
-        </View>
-        <Text style={styles.centerTitle}>Coaching with {first} has ended</Text>
-        <Text style={styles.centerBody}>
-          Ended clients are read-only, so you can’t log {noun} for them. Reactivate coaching from
-          their client page to log again.
-        </Text>
-        <Pressable accessibilityRole="button" onPress={onBack} style={[styles.outlined, styles.centered]}>
-          <Text style={styles.outlinedText}>Open {first}’s page</Text>
-        </Pressable>
-      </View>
+      <StateHero
+        icon="lock"
+        title={`Coaching with ${first} has ended`}
+        body={`Ended clients are read-only, so you can’t log ${noun} for them. Reactivate coaching from their client page to log again.`}
+        style={styles.ended}
+      >
+        <Button label={`Open ${first}’s page`} variant="tint" onPress={onBack} style={styles.endedAction} />
+      </StateHero>
     </>
   );
 }
 
+/** The seven days a log can be dated: the chosen one filled, today in violet. */
 export function DateStrip({
   strip,
   date,
@@ -134,13 +155,17 @@ export function DateStrip({
   noun: string;
   onPick: (d: string) => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const earliest = strip[0]!;
+  const today = strip[strip.length - 1];
   return (
     <>
-      <Text style={styles.label}>Date · up to 7 days back</Text>
+      <Text variant="caption" style={styles.stripLabel}>Date · up to 7 days back</Text>
       <View style={styles.strip}>
         {strip.map((d) => {
           const on = d === date;
+          const tone = on ? "onSolid" : d === today ? "brandInk" : "ink";
           return (
             <Pressable
               key={d}
@@ -148,18 +173,22 @@ export function DateStrip({
               accessibilityLabel={formatCivilDate(d)}
               accessibilityState={{ selected: on }}
               onPress={() => onPick(d)}
-              style={[styles.chip, on ? styles.chipOn : null]}
+              style={[styles.day, on ? styles.dayOn : null]}
             >
-              <Text style={styles.chipDow}>{weekdayShort(zone, d)}</Text>
-              <Text style={styles.chipDay}>{dayOfMonth(zone, d)}</Text>
+              <Text variant="caption" tone={on ? "onSolid" : d === today ? "brandInk" : "ink3"} style={styles.center}>
+                {weekdayShort(zone, d)}
+              </Text>
+              <Text variant="bodyStrong" tone={tone} style={styles.center}>
+                {dayOfMonth(zone, d)}
+              </Text>
             </Pressable>
           );
         })}
       </View>
       {date === earliest ? (
         <View style={styles.note}>
-          <CalendarDays color={colors.deepNavy} size={22} />
-          <Text style={styles.noteText}>
+          <Glyph name="calendar" size={18} color={colors.ink2} />
+          <Text variant="subhead" style={styles.noteText}>
             You can log up to 7 days back, so {formatCivilDate(earliest)} is the earliest. Older{" "}
             {noun} can’t be added.
           </Text>
@@ -169,13 +198,38 @@ export function DateStrip({
   );
 }
 
-export function ErrorBox({ message }: { message: string }) {
+/** One choice of a few, as a pill: the chosen one is filled. */
+export function Pill({
+  label,
+  selected = false,
+  disabled = false,
+  dimmed = false,
+  onPress,
+}: {
+  label: string;
+  selected?: boolean;
+  disabled?: boolean;
+  dimmed?: boolean;
+  onPress: () => void;
+}) {
+  const styles = useStyles();
   return (
-    <View style={styles.errBox} accessibilityRole="alert">
-      <AlertCircle color={colors.error} size={22} />
-      <Text style={styles.errText}>{message}</Text>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.pill, selected ? styles.pillOn : null, dimmed ? styles.dim : null]}
+    >
+      <Text variant="subhead" tone={selected ? "onSolid" : "brandInk"} style={styles.pillText}>
+        {label}
+      </Text>
+    </Pressable>
   );
+}
+
+export function ErrorBox({ message }: { message: string }) {
+  return <ErrorBanner message={message} />;
 }
 
 export function SaveButton({
@@ -192,150 +246,91 @@ export function SaveButton({
   const label =
     save.state === "saving" ? "Saving…" : save.state === "failed" && !save.stale ? "Try again" : idleLabel;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !canSave, busy: save.state === "saving" }}
+    <Button
+      label={label}
       disabled={!canSave}
+      accessibilityState={{ disabled: !canSave, busy: save.state === "saving" }}
       onPress={onPress}
-      style={[styles.saveBtn, save.state === "saving" ? styles.saveBusy : null, !canSave && save.state !== "saving" ? styles.saveOff : null]}
-    >
-      {save.state === "saving" ? <Clock color={colors.white} size={20} /> : null}
-      <Text style={styles.saveText}>{label}</Text>
-    </Pressable>
+    />
   );
 }
 
 export function ReloadButton({ onPress }: { onPress: () => void }) {
+  const styles = useStyles();
+  return <Button label="Reload entry" variant="outline" onPress={onPress} style={styles.reload} />;
+}
+
+/** A card with a title, a line and, for a failed load, the retry. */
+export function MessageCard({
+  title,
+  body,
+  children,
+}: {
+  title: string;
+  body?: string;
+  children?: ReactNode;
+}) {
+  const styles = useStyles();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.outlined}>
-      <Text style={styles.outlinedText}>Reload entry</Text>
-    </Pressable>
+    <View style={styles.card}>
+      <Text variant="headline">{title}</Text>
+      {body ? <Text variant="subhead">{body}</Text> : null}
+      {children}
+    </View>
   );
 }
 
-export const shared = StyleSheet.create({
-  label: {
-    color: colors.midGrey,
-    fontSize: 13,
-    letterSpacing: 0.4,
-    marginBottom: spacing.sm,
-    textTransform: "uppercase",
-  },
-  labelGap: { marginTop: spacing.lg },
-  card: {
-    backgroundColor: colors.white,
-    borderColor: colors.lightGrey,
-    borderRadius: 22,
+const useStyles = createThemedStyles((t) => ({
+  mast: { paddingBottom: 14 },
+  identity: { marginTop: 10 },
+  ended: { paddingHorizontal: 8, paddingTop: 40 },
+  endedAction: { marginTop: 18 },
+  stripLabel: { marginBottom: 7, marginHorizontal: 2 },
+  strip: { flexDirection: "row", gap: 3 },
+  day: {
+    alignItems: "center",
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.tile,
     borderWidth: 1,
-    marginBottom: spacing.md,
-    padding: spacing.lg,
+    flex: 1,
+    gap: 2,
+    justifyContent: "center",
+    minHeight: 56,
+    paddingVertical: 8,
   },
-  rowCard: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 64 },
-  flex: { flex: 1, minWidth: 0 },
-  cardTitle: { color: colors.deepNavy, fontFamily: fontFamilySemiBold, fontSize: 18, fontWeight: "500" },
-  cardSub: { color: colors.midGrey, fontSize: 15, marginTop: 2 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: spacing.md },
+  dayOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
+  center: { textAlign: "center" },
+  note: {
+    backgroundColor: t.colors.fill2,
+    borderRadius: t.radii.button,
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  noteText: { flex: 1 },
   pill: {
     alignItems: "center",
-    backgroundColor: colors.white,
-    borderColor: colors.lightGrey,
-    borderRadius: 22,
-    borderWidth: 1.5,
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.button,
     justifyContent: "center",
-    minHeight: 48,
-    paddingHorizontal: spacing.lg,
+    minHeight: t.touchTarget,
+    minWidth: t.touchTarget,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
-  pillOn: { backgroundColor: "#F9F7FF", borderColor: colors.indigo, borderWidth: 2.5 },
-  pillOff: { opacity: 0.45 },
-  pillText: { color: colors.deepNavy, fontSize: 16, fontWeight: "600" },
-  input: {
-    backgroundColor: colors.white,
-    borderColor: colors.lightGrey,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    color: colors.deepNavy,
-    fontSize: 18,
-    minHeight: 56,
-    paddingHorizontal: spacing.md,
-  },
-  inputMulti: { minHeight: 96, paddingTop: spacing.md, textAlignVertical: "top" },
-});
-
-const styles = StyleSheet.create({
-  head: { alignItems: "center", flexDirection: "row", marginBottom: spacing.md },
-  backSlot: { width: HEADER_BACK_SLOT },
-  headTx: { alignItems: "center", flex: 1 },
-  title: { color: colors.deepNavy, fontFamily: fontFamilySemiBold, fontSize: 20, fontWeight: "600" },
-  subtitle: { color: colors.midGrey, fontSize: 15, fontWeight: "600", marginTop: 2 },
-  label: shared.label,
-  strip: { flexDirection: "row", gap: 6 },
-  chip: {
-    alignItems: "center",
-    backgroundColor: colors.white,
-    borderColor: colors.lightGrey,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    flex: 1,
-    justifyContent: "center",
-    minHeight: 64,
-  },
-  chipOn: { backgroundColor: "#F9F7FF", borderColor: colors.indigo, borderWidth: 2.5 },
-  chipDow: { color: colors.midGrey, fontSize: 13 },
-  chipDay: { color: colors.deepNavy, fontSize: 20, fontWeight: "500", marginTop: 2 },
-  note: {
-    alignItems: "flex-start",
-    backgroundColor: "#F3F4F6",
-    borderColor: colors.lightGrey,
-    borderRadius: 14,
+  pillOn: { backgroundColor: t.colors.solid },
+  pillText: { fontWeight: "600" },
+  dim: { opacity: 0.45 },
+  reload: { marginTop: 10 },
+  card: {
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
     borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    marginTop: spacing.sm,
-    padding: spacing.md,
-  },
-  noteText: { color: colors.deepNavy, flex: 1, fontSize: 15, lineHeight: 21 },
-  outlined: {
-    alignItems: "center",
-    alignSelf: "flex-start",
-    backgroundColor: colors.white,
-    borderColor: colors.lightGrey,
-    borderRadius: 22,
-    borderWidth: 1.5,
-    justifyContent: "center",
-    marginTop: spacing.md,
-    minHeight: 48,
-    paddingHorizontal: spacing.xl,
-  },
-  centered: { alignSelf: "center" },
-  outlinedText: { color: colors.deepNavy, fontSize: 17, fontWeight: "600" },
-  errBox: {
-    alignItems: "flex-start",
-    backgroundColor: "#FEF1F1",
-    borderColor: "#F9C9C9",
-    borderRadius: 14,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    marginBottom: spacing.sm,
-    padding: spacing.md,
-  },
-  errText: { color: colors.error, flex: 1, fontSize: 15, lineHeight: 22 },
-  saveBtn: {
-    alignItems: "center",
-    backgroundColor: colors.indigo,
-    borderRadius: 28,
-    flexDirection: "row",
     gap: 8,
-    justifyContent: "center",
-    minHeight: 56,
+    padding: t.spacing.lg,
   },
-  saveBusy: { backgroundColor: "#7C68D6" },
-  saveOff: { opacity: 0.45 },
-  saveText: { color: colors.white, fontSize: 18, fontWeight: "600" },
-  center: { alignItems: "center", paddingTop: 80 },
-  badge: { alignItems: "center", borderRadius: 44, height: 88, justifyContent: "center", width: 88 },
-  badgeGrey: { backgroundColor: "#F3F4F6" },
-  centerTitle: { color: colors.deepNavy, fontSize: 24, marginTop: spacing.lg, textAlign: "center" },
-  centerBody: { color: colors.midGrey, fontSize: 17, lineHeight: 25, marginTop: spacing.md, textAlign: "center" },
-});
+}));

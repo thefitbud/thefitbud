@@ -72,6 +72,11 @@ export type StepsSyncInput = {
    * `user`: the trainee tapped set up (Z9-10); asks again unless already granted.
    */
   trigger: "auto" | "user";
+  /**
+   * The store returned steps, which proves read access. Called before the
+   * saves, so a slow or failed upload never loses the connection.
+   */
+  onStepsRead?: () => Promise<void>;
 };
 
 async function resolvePermission(input: StepsSyncInput): Promise<HealthPermission> {
@@ -113,20 +118,26 @@ export async function runStepsSync(input: StepsSyncInput): Promise<StepsSyncResu
   }
 
   // A day the store has nothing for is left alone (no invented zeros). Today is
-  // saved as 0 only when the platform confirms read access, so a granted
-  // morning shows "0" rather than "Set up steps"; HealthKit never confirms.
+  // saved as 0 only when read access is certain, so an early morning shows "0"
+  // rather than "Set up": Android says so, and on HealthKit, which never does,
+  // steps on any other day of the week prove it.
+  const canRead = permission === "granted" || totals.some((day) => day.steps !== null);
+  if (totals.some((day) => day.steps !== null)) await input.onStepsRead?.();
   const days = totals.flatMap(({ localDate, steps }) => {
     if (steps !== null) {
       // Out of the server's range: a corrupt store total, not something to clamp.
       return steps >= 0 && steps <= STEPS_DAY_MAX ? [{ localDate, steps }] : [];
     }
-    return localDate === today && permission === "granted" ? [{ localDate, steps: 0 }] : [];
+    return localDate === today && canRead ? [{ localDate, steps: 0 }] : [];
   });
   if (days.length === 0) return { kind: "no_data" };
 
   const syncedAt = now().toISOString();
   let saved = 0;
   let firstError: unknown = null;
+  // Today first: it is the day on screen, and the app may be closed before the
+  // older days are sent.
+  days.reverse();
   // One day at a time: seven small writes. A failure on one day does not stop
   // the others, except an ended or missing relationship, which no later day
   // can change. Each write is idempotent (newest `syncedAt` wins).

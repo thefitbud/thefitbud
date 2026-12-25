@@ -83,6 +83,8 @@ export type PushedScreenProps = {
   children: ReactNode;
   /** Slide in on mount. Off for screenshots and tests that need a settled frame. */
   animateIn?: boolean;
+  /** iOS edge swipe. Off where leaving has to save or ask first. */
+  swipe?: boolean;
   testID?: string;
 };
 
@@ -90,6 +92,7 @@ export function PushedScreen({
   onBack,
   children,
   animateIn = true,
+  swipe = true,
   testID,
 }: PushedScreenProps) {
   const styles = useStyles();
@@ -122,7 +125,7 @@ export function PushedScreen({
     </Animated.View>
   );
 
-  if (Platform.OS !== "ios") return body;
+  if (Platform.OS !== "ios" || !swipe) return body;
   return <GestureDetector gesture={gesture}>{body}</GestureDetector>;
 }
 

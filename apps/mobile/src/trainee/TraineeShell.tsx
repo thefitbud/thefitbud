@@ -6,16 +6,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AppState, Pressable, StyleSheet, View } from "react-native";
+import { AppState, StyleSheet, View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
-import {
-  CalendarDays,
-  CircleUserRound,
-  Dumbbell,
-  House,
-  Utensils,
-} from "lucide-react-native";
-import { Text } from "../components/Text";
+import { Glyph, type GlyphName } from "../components/Glyph";
+import { TabBar } from "../components/TabBar";
+import { PAGE_PADDING } from "../components/pagePadding";
 import { colors, spacing } from "@fitbud/ui-mobile";
 import type {
   Checkin,
@@ -43,6 +38,7 @@ import { useLiveActivityOutboxDrain } from "../notifications/liveActivityOutbox"
 import { useRealtimeHints } from "../realtime/useRealtimeHints";
 import { useSyncEngine } from "../sync/SyncProvider";
 import { CheckinScreen } from "./CheckinScreen";
+import { EndedTabPage } from "./EndedTabPage";
 import { DietTab } from "./DietTab";
 import { EndedCoachingScreen } from "./EndedCoachingScreen";
 import { MoreScreen } from "./MoreScreen";
@@ -61,6 +57,7 @@ import { resumeHeldWorkoutFeedback } from "./workout/rpeRating";
 import { WorkoutSummaryScreen } from "./WorkoutSummaryScreen";
 import { openActiveWorkout } from "./workoutSession";
 import {
+  closeActiveSession,
   updateActiveSession,
   useActiveSession,
 } from "./workout/activeSession";
@@ -89,8 +86,7 @@ import { useNoticeScreen } from "../components/notice/NoticeContext";
 import { reportError } from "../lib/reportError";
 import {
   ThemeScope,
-  createThemedStyles,
-  useTheme,
+    useTheme,
 } from "../providers/ThemeProvider";
 
 
@@ -278,13 +274,13 @@ export function advancePaneBook(
 const TABS: Array<{
   id: TraineeTab;
   label: string;
-  Icon: typeof House;
+  icon: GlyphName;
 }> = [
-  { id: "today", label: "Today", Icon: House },
-  { id: "workout", label: "Workout", Icon: Dumbbell },
-  { id: "diet", label: "Diet", Icon: Utensils },
-  { id: "progress", label: "Progress", Icon: CalendarDays },
-  { id: "more", label: "More", Icon: CircleUserRound },
+  { id: "today", label: "Today", icon: "home" },
+  { id: "workout", label: "Workout", icon: "lift" },
+  { id: "diet", label: "Diet", icon: "meal" },
+  { id: "progress", label: "Progress", icon: "chart" },
+  { id: "more", label: "More", icon: "more" },
 ];
 
 /**
@@ -532,6 +528,11 @@ export function TraineeShell({
   const activeWorkoutSession = useActiveSession(relationship.id);
   const showMinimisedBar =
     activeWorkoutSession != null && activeWorkoutSession.minimised;
+  // Coaching ended with a workout open: there is no page left to finish it on.
+  const coachingEnded = relationship.status === "ended";
+  useEffect(() => {
+    if (coachingEnded) closeActiveSession(relationship.id);
+  }, [coachingEnded, relationship.id]);
 
   // Z12-38: the in-app banner queue skips a banner for the screen already open
   // (a meal, a workout, a check-in). Tabs never suppress one (TR-06h is over Today).
@@ -1360,6 +1361,12 @@ export function TraineeShell({
 
         {pane(
           "workout",
+          relationship.status === "ended" ? (
+            <EndedTabPage
+              title="Workout"
+              onOpenHistory={() => openOverlay({ screen: "past_coaching" })}
+            />
+          ) : (
           <WorkoutTab
             relationship={relationship}
             planState={planState}
@@ -1374,19 +1381,31 @@ export function TraineeShell({
             pendingSummaryExecutionId={pendingSummaryExecutionId}
             onPendingSummaryConsumed={() => setPendingSummaryExecutionId(null)}
             onImmersiveChange={reportWorkoutImmersive}
-          />,
+          />
+          ),
         )}
 
         {pane(
           "diet",
+          relationship.status === "ended" ? (
+            <EndedTabPage
+              title="Diet"
+              onOpenHistory={() => openOverlay({ screen: "past_coaching" })}
+            />
+          ) : (
           <DietTab
             relationship={relationship}
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
             onOpenOverlay={openOverlay}
             unreadNotifications={unreadNotifications}
+            planState={planState}
+            onRefreshPlan={() => {
+              void loadEffectivePlan();
+            }}
             active={panes.shown === "diet" && !hasFullscreenOverlay}
-          />,
+          />
+          ),
         )}
 
         {pane(
@@ -1396,6 +1415,11 @@ export function TraineeShell({
             unreadNotifications={unreadNotifications}
             onOpenOverlay={openOverlay}
             onOpenCheckin={setActiveCheckin}
+            onOpenWorkoutDay={(date) => {
+              setSelectedDate(date);
+              setTab("workout");
+            }}
+            active={panes.shown === "progress" && !hasFullscreenOverlay}
           />,
         )}
 
@@ -1556,87 +1580,23 @@ function TabBarRow({
   onSelect: (tab: TraineeTab) => void;
   onHeight: (height: number) => void;
 }) {
-  const theme = useTheme();
-  const barStyles = useTabBarStyles();
   return (
-    <View
-      accessibilityRole="tablist"
-      style={barStyles.tabBar}
+    <TabBar
+      items={TABS.map(({ id, label, icon }) => ({
+        key: id,
+        label,
+        icon: (color) => <Glyph name={icon} color={color} />,
+        testID: `tab-${id}`,
+      }))}
+      activeKey={active}
+      onSelect={onSelect}
       onLayout={(e) => {
         const h = Math.round(e.nativeEvent.layout.height);
         if (h > 0) onHeight(h);
       }}
-    >
-      {TABS.map((item) => {
-        const selected = item.id === active;
-        const Icon = item.Icon;
-        const tint = selected ? theme.colors.brand : theme.colors.ink3;
-        return (
-          <Pressable
-            key={item.id}
-            testID={`tab-${item.id}`}
-            accessibilityRole="tab"
-            accessibilityLabel={item.label}
-            accessibilityState={{ selected }}
-            aria-selected={selected}
-            onPress={() => onSelect(item.id)}
-            style={barStyles.tab}
-          >
-            <Icon
-              size={22}
-              color={tint}
-              strokeWidth={selected ? 2.25 : 1.75}
-              accessibilityElementsHidden
-              importantForAccessibility="no"
-            />
-            <Text
-              style={[
-                barStyles.tabLabel,
-                selected ? barStyles.tabLabelSelected : null,
-              ]}
-            >
-              {item.label}
-            </Text>
-            {selected ? <View style={barStyles.tabIndicator} /> : null}
-          </Pressable>
-        );
-      })}
-    </View>
+    />
   );
 }
-
-const useTabBarStyles = createThemedStyles((t) => ({
-  tabBar: {
-    flexDirection: "row",
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: t.colors.line,
-    backgroundColor: t.colors.card,
-    paddingBottom: spacing.sm,
-    paddingTop: spacing.sm,
-  },
-  tab: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 48,
-    gap: spacing.xs,
-  },
-  tabLabel: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    fontWeight: "500",
-  },
-  tabLabelSelected: {
-    color: t.colors.brand,
-    fontWeight: "600",
-  },
-  tabIndicator: {
-    width: 18,
-    height: 3,
-    borderRadius: 999,
-    backgroundColor: t.colors.brand,
-  },
-}));
 
 const styles = StyleSheet.create({
   root: {
@@ -1657,7 +1617,7 @@ const styles = StyleSheet.create({
   minimisedBarSlot: {
     backgroundColor: "transparent",
     paddingBottom: spacing.md,
-    paddingHorizontal: 16,
+    paddingHorizontal: PAGE_PADDING,
     paddingTop: 0,
   },
   tabbedOverlay: {

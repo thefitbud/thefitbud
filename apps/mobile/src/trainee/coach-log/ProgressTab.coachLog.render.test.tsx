@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { coachingRelationshipSchema, measurementSchema } from "@fitbud/contracts";
-import { mockAuth, render, screen, waitFor } from "../../test/render";
+import { fireEvent, mockAuth, render, screen, waitFor } from "../../test/render";
 
 vi.mock("expo-modules-core", () => ({
   requireOptionalNativeModule: () => null,
@@ -78,9 +78,10 @@ const relationship = coachingRelationshipSchema.parse({
 });
 
 describe("ProgressTab coach-log labels", () => {
-  it("labels the latest weight and the latest waist entry", async () => {
+  it("labels the latest entry of the measurement shown", async () => {
     render(<ProgressTab relationship={relationship} />);
     await waitFor(() => expect(screen.getByText(/^Edited by your coach · Mon 2 Nov/)).toBeTruthy());
-    expect(screen.getByText("Logged by your coach")).toBeTruthy();
+    fireEvent.click(screen.getByText("Waist"));
+    expect(await screen.findByText("Logged by your coach")).toBeTruthy();
   });
 });

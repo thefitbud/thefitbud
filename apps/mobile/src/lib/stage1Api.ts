@@ -2,6 +2,7 @@ import type { FitBudApiClient } from "@fitbud/api-client";
 import type {
   AssignPlanVersionRequest,
   AssignPlanVersionResponse,
+  FoodLibraryItem,
   AttentionGroupsResponse,
   AuthLoginRequest,
   AuthOtpStartRequest,
@@ -64,6 +65,8 @@ export type Stage1FitBudClient = FitBudApiClient & {
     limit?: number;
     rid?: string;
     since?: string;
+    /** Only what was logged differently from the plan. */
+    changes?: boolean;
   }): Promise<ActivityFeedResponse>;
   listCoachAsks(query?: {
     status?: string;
@@ -100,7 +103,9 @@ export type Stage1FitBudClient = FitBudApiClient & {
     planId: string,
     versionId: string,
     body: AssignPlanVersionRequest,
+    idempotencyKey: string,
   ): Promise<AssignPlanVersionResponse>;
+  getFoodLibraryItem(itemId: string): Promise<FoodLibraryItem>;
 };
 
 export function stage1Api(client: FitBudApiClient): Stage1FitBudClient {

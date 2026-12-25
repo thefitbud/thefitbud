@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Pressable, SafeAreaView, ScrollView, View } from "react-native";
-import { KeyRound } from "lucide-react-native";
+import { Pressable, ScrollView, View } from "react-native";
+import { SafeArea } from "../components/SafeArea";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
-import { spacing } from "@fitbud/ui-mobile";
 import { Text } from "../components/Text";
 import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
@@ -15,12 +14,16 @@ import type {
 import { Screen } from "../components/Screen";
 import { Field } from "../components/Field";
 import { PrimaryButton } from "../components/PrimaryButton";
-import { M2Group, M2Row } from "../trainee/settings/m2";
-import { androidTopInset } from "../screens/auth/authParts";
+import { Card } from "../components/Card";
+import { DarkCard } from "../components/DarkCard";
+import { Glyph } from "../components/Glyph";
+import { ListRow } from "../components/ListRow";
+import { Mast } from "../components/Mast";
+import { StateHero } from "../components/StateHero";
+import { ClientAvatar } from "./ClientAvatar";
 import {
   ThemeScope,
   createThemedStyles,
-  useTheme,
 } from "../providers/ThemeProvider";
 import { stage1Api } from "../lib/stage1Api";
 
@@ -88,45 +91,44 @@ export function ChangePasswordForm({ onBack }: { onBack: () => void }) {
   }
 
   return (
-    <Screen
-      v3
-      title="Change password"
-      chrome="app"
-      subtitle="Current password, then a new one"
-    >
+    <Screen v3 title="Change password" chrome="app" showHeader={false}>
+      <Mast plain title="Change password" subtitle={done ? undefined : "Current password, then a new one"} />
       {error ? <ErrorBanner message={error} /> : null}
       {done ? (
-        <View style={styles.formStack}>
-          <Text variant="subhead">Password updated.</Text>
-          <PrimaryButton label="Done" onPress={onBack} />
-        </View>
+        <StateHero icon="check" tone="good" title="Password updated." style={styles.done}>
+          <PrimaryButton label="Done" onPress={onBack} style={styles.doneAction} />
+        </StateHero>
       ) : (
-        <View style={styles.formStack}>
-          <Field
-            label="Current password"
-            value={current}
-            onChangeText={setCurrent}
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="current-password"
-          />
-          <Field
-            label="New password"
-            value={next}
-            onChangeText={setNext}
-            secureTextEntry
-            autoCapitalize="none"
-            autoComplete="new-password"
-            hint="At least 8 characters"
-          />
-          <PrimaryButton
-            label="Update password"
-            loading={saving}
-            onPress={() => {
-              void onSubmit();
-            }}
-          />
-          <PrimaryButton label="Cancel" variant="ghost" onPress={onBack} />
+        <View>
+          <Card style={styles.fields}>
+            <Field
+              label="Current password"
+              value={current}
+              onChangeText={setCurrent}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="current-password"
+            />
+            <Field
+              label="New password"
+              value={next}
+              onChangeText={setNext}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="new-password"
+              hint="At least 8 characters"
+            />
+          </Card>
+          <View style={styles.formStack}>
+            <PrimaryButton
+              label="Update password"
+              loading={saving}
+              onPress={() => {
+                void onSubmit();
+              }}
+            />
+            <PrimaryButton label="Cancel" variant="ghost" onPress={onBack} />
+          </View>
         </View>
       )}
     </Screen>
@@ -143,7 +145,6 @@ export function TrainerProfileScreen(props: Props) {
 }
 
 function ProfileEditor({ onBack, onChangePassword }: Props) {
-  const theme = useTheme();
   const styles = useStyles();
   const { me, api, reloadMe } = useAuth();
   const profile = me?.trainerProfile;
@@ -198,7 +199,7 @@ function ProfileEditor({ onBack, onChangePassword }: Props) {
 
   const saveOff = !canSave || saving;
   return (
-    <SafeAreaView style={styles.page} testID="trainer-profile">
+    <SafeArea style={styles.page} testID="trainer-profile">
       {/* Header actions stay in the brand colour (D-MFX1-17), so this is local, not M2Page. */}
       <View style={styles.nav}>
         <Pressable
@@ -242,47 +243,64 @@ function ProfileEditor({ onBack, onChangePassword }: Props) {
         keyboardShouldPersistTaps="handled"
       >
       {error ? <ErrorBanner message={error} /> : null}
-      <Field
-        label="Name"
-        value={name}
-        onChangeText={setName}
-        autoCapitalize="words"
-      />
-      <Field
-        label="Mobile / WhatsApp"
-        value={mobile}
-        onChangeText={setMobile}
-        keyboardType="phone-pad"
-        hint='Clients use this number for "Ask coach" on WhatsApp.'
-      />
-      <Field
-        label="Email"
-        value={me?.email ?? "—"}
-        editable={false}
-        hint="Sign-in codes go to your email."
-      />
-      {/* No timezone picker exists yet, so this shows the zone read-only. */}
-      <Field label="Timezone" value={timezoneLabel(timezone)} editable={false} />
-      <M2Group>
-        <M2Row
-          icon={<KeyRound color={theme.colors.brand} size={20} strokeWidth={1.75} />}
-          label="Change password"
-          hint="Current password, then a new one"
+      <DarkCard style={styles.identity}>
+        <ClientAvatar name={profile?.displayName || me?.email || "Coach"} size={42} />
+        <View style={styles.flex}>
+          <Text variant="headline" tone="heroFg">
+            {profile?.displayName || me?.email || "Your profile"}
+          </Text>
+          <Text variant="caption" tone="heroSub">
+            Coach
+          </Text>
+        </View>
+      </DarkCard>
+      <Card style={styles.fields}>
+        <Field
+          label="Name"
+          value={name}
+          onChangeText={setName}
+          autoCapitalize="words"
+        />
+        <Field
+          label="Mobile / WhatsApp"
+          value={mobile}
+          onChangeText={setMobile}
+          keyboardType="phone-pad"
+          hint='Clients use this number for "Ask coach" on WhatsApp.'
+        />
+        <Field
+          label="Email"
+          value={me?.email ?? "—"}
+          editable={false}
+          hint="Sign-in codes go to your email."
+        />
+        {/* No timezone picker exists yet, so this shows the zone read-only. */}
+        <Field label="Timezone" value={timezoneLabel(timezone)} editable={false} />
+      </Card>
+      <Card flush>
+        <ListRow
+          icon={(color) => <Glyph name="lock" size={18} color={color} />}
+          title="Change password"
+          subtitle="Current password, then a new one"
           accessibilityLabel="Change password"
           onPress={onChangePassword ?? (() => setPasswordOpen(true))}
         />
-      </M2Group>
+      </Card>
       </ScrollView>
-    </SafeAreaView>
+    </SafeArea>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  formStack: { gap: spacing.md },
+  formStack: { gap: 9, marginTop: 14 },
+  fields: { paddingBottom: 0 },
+  identity: { alignItems: "center", flexDirection: "row", gap: 12 },
+  flex: { flex: 1, gap: 2, minWidth: 0 },
+  done: { paddingTop: 32 },
+  doneAction: { alignSelf: "stretch", marginTop: 18 },
   page: {
-    backgroundColor: t.colors.bgPlain,
+    backgroundColor: t.colors.bg,
     flex: 1,
-    paddingTop: androidTopInset,
   },
   nav: {
     alignItems: "center",
@@ -303,7 +321,7 @@ const useStyles = createThemedStyles((t) => ({
   pageContent: {
     gap: 12,
     paddingBottom: 32,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: 15,
     paddingTop: 12,
   },
 }));

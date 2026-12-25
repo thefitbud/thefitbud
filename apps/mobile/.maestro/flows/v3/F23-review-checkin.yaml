@@ -28,18 +28,6 @@ tags:
 - takeScreenshot: TM-05a
 - runFlow: ../../common/assert-no-crash.yaml
 
-- runFlow:
-    when:
-      visible:
-        id: "checkins-segment-overdue"
-    commands:
-      - tapOn:
-          id: "checkins-segment-overdue"
-      - takeScreenshot: TM-05b
-      - runFlow: ../../common/assert-no-crash.yaml
-      - tapOn:
-          id: "checkins-segment-to-review"
-
 - extendedWaitUntil:
     visible:
       id: "checkin-row"
@@ -69,7 +57,7 @@ tags:
           id: "checkin-reply-send"
       # "Also mark reviewed" is on, so the check-in ends as reviewed.
       - extendedWaitUntil:
-          visible: "Reply sent.*|Reviewed [A-Z].*"
+          visible: "Reply sent.*|.* · reviewed [A-Z].*"
           timeout: 20000
 
 - runFlow:
@@ -83,10 +71,11 @@ tags:
     commands:
       - tapOn: "Save review|Save"
 
-# The chip carries the date ("Reviewed Wed 23 Dec"). On Android the list underneath still
-# has a plain "Reviewed" and "Check-ins", which must not pass for it.
+# The line under the client's name carries the date ("Week 8 · sent Wed 23 Dec, 9:46 am ·
+# reviewed Thu 24 Dec"). On Android the list underneath still has a plain "Reviewed" and
+# "Check-ins", which must not pass for it.
 - extendedWaitUntil:
-    visible: "Reviewed [A-Z].*"
+    visible: ".* · reviewed [A-Z].*"
     timeout: 15000
 - takeScreenshot: TM-06c
 - runFlow: ../../common/assert-no-crash.yaml
@@ -94,9 +83,16 @@ tags:
 - runFlow:
     when:
       visible:
-        id: "checkins-segment-reviewed"
+        id: "checkins-screen"
     commands:
-      - tapOn:
-          id: "checkins-segment-reviewed"
+      - scrollUntilVisible:
+          element:
+            id: "checkins-section-open"
+          timeout: 30000
+      - takeScreenshot: TM-05b
+      - scrollUntilVisible:
+          element:
+            id: "checkins-section-reviewed"
+          timeout: 30000
       - takeScreenshot: TM-05e
       - runFlow: ../../common/assert-no-crash.yaml

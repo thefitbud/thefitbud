@@ -180,7 +180,11 @@ export function SetEntryRow({
         >
           <Check
             color={
-              isOk || isNow ? theme.colors.onBrand : theme.colors.ink3
+              isNow
+                ? theme.colors.onSolid
+                : isOk
+                  ? theme.colors.onBrand
+                  : theme.colors.ink3
             }
             size={22}
             strokeWidth={2.6}
@@ -233,7 +237,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   stabNo: {
     color: t.colors.ink3,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
     textAlign: "center",
     width: 34,
@@ -244,11 +248,11 @@ const useStyles = createThemedStyles((t) => ({
   stabPrev: {
     color: t.colors.ink3,
     flex: 1,
-    fontSize: 14,
+    fontSize: 13,
   },
   valStatic: {
     color: t.colors.ink3,
-    fontSize: 17,
+    fontSize: 14,
     fontWeight: "600",
     textAlign: "center",
     width: 76,
@@ -285,10 +289,10 @@ const useStyles = createThemedStyles((t) => ({
     backgroundColor: t.colors.brandTint,
     borderColor: t.colors.brandTint,
   },
-  valBwText: { color: t.colors.brand, fontSize: 14 },
-  valStaticBw: { fontSize: 14 },
+  valBwText: { color: t.colors.brand, fontSize: 13 },
+  valStaticBw: { fontSize: 13 },
   valReps: {
-    fontSize: 17,
+    fontSize: 14,
     width: 64,
   },
   modBadge: {
@@ -308,11 +312,11 @@ const useStyles = createThemedStyles((t) => ({
     width: 48,
   },
   ckOk: {
-    backgroundColor: t.colors.ink,
-    borderColor: t.colors.ink,
+    backgroundColor: t.colors.done,
+    borderColor: t.colors.done,
   },
   ckNow: {
-    backgroundColor: t.colors.brand,
-    borderColor: t.colors.brand,
+    backgroundColor: t.colors.solid,
+    borderColor: t.colors.solid,
   },
 }));

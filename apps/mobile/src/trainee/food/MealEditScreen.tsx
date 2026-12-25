@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, View } from "react-native";
+import { Modal, View } from "react-native";
+import { ModalPages } from "../../components/SafeArea";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { MealAssignment } from "@fitbud/contracts";
 import { BottomSheet } from "../../components/BottomSheet";
+import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 import { useSyncEngine } from "../../sync/SyncProvider";
 import { FoodSearchScreen } from "../FoodSearchScreen";
 import { SomethingDifferentSheet } from "../SomethingDifferentSheet";
@@ -38,7 +40,6 @@ export function RemoveLogConfirm({
   onCancel: () => void;
 }) {
   const styles = useStyles();
-  const theme = useTheme();
   const sync = useSyncEngine();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,42 +63,32 @@ export function RemoveLogConfirm({
   }
 
   return (
-    <BottomSheet visible headerless onDismiss={onCancel}>
+    <BottomSheet
+      visible
+      title={`Remove the ${name.toLowerCase()} log?`}
+      onDismiss={onCancel}
+    >
       <View testID="remove-log-confirm">
-        <Text variant="title" accessibilityRole="header">
-          Remove the {name.toLowerCase()} log?
-        </Text>
         <Text variant="body" tone="ink2" style={styles.body}>
           It goes back to not logged, so you can log it again. {coach} sees that you
           removed it.
         </Text>
         {error ? <ErrorBanner message={error} /> : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Remove log"
-          accessibilityState={{ disabled: busy, busy }}
-          disabled={busy}
-          onPress={() => void confirm()}
-          style={[styles.remove, busy ? styles.busy : null]}
-          testID="remove-log-confirm-yes"
-        >
-          {busy ? (
-            <ActivityIndicator color={theme.colors.crit} />
-          ) : (
-            <Text variant="bodyStrong" tone="crit">
-              Remove log
-            </Text>
-          )}
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Keep it"
-          onPress={onCancel}
-          style={styles.keep}
-          testID="remove-log-confirm-keep"
-        >
-          <Text variant="bodyStrong">Keep it</Text>
-        </Pressable>
+        <View style={styles.actions}>
+          <Button
+            label="Remove log"
+            variant="dangerQuiet"
+            loading={busy}
+            onPress={() => void confirm()}
+            testID="remove-log-confirm-yes"
+          />
+          <Button
+            label="Keep it"
+            variant="text"
+            onPress={onCancel}
+            testID="remove-log-confirm-keep"
+          />
+        </View>
       </View>
     </BottomSheet>
   );
@@ -152,6 +143,7 @@ export function MealEditScreen({
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
+      <ModalPages>
       {view === "food" ? (
         <FoodSearchScreen
           assignment={meal}
@@ -182,24 +174,12 @@ export function MealEditScreen({
           onCancel={() => setConfirmRemove(false)}
         />
       ) : null}
+      </ModalPages>
     </Modal>
   );
 }
 
-const useStyles = createThemedStyles((t) => ({
-  body: { marginBottom: 16, marginTop: 8 },
-  remove: {
-    alignItems: "center",
-    backgroundColor: t.colors.critTint,
-    borderRadius: t.radii.button,
-    justifyContent: "center",
-    minHeight: 52,
-  },
-  busy: { opacity: 0.6 },
-  keep: {
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 8,
-    minHeight: t.touchTarget,
-  },
+const useStyles = createThemedStyles(() => ({
+  body: { marginBottom: 16 },
+  actions: { gap: 6 },
 }));

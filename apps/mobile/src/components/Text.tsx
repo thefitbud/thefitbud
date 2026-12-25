@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 import { StyleSheet, type TextProps, type TextStyle } from "react-native";
 import { FitText, type TextVariant } from "@fitbud/ui-mobile";
-import type { ColorToken } from "@fitbud/tokens";
+import type { ColorToken } from "@fitbud/ui-mobile";
 import { useTheme } from "../providers/ThemeProvider";
 
 export type { TextVariant };

@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
-import { Check, ChevronLeft, ChevronRight } from "lucide-react-native";
+import { View } from "react-native";
 import type {
   AttentionGroupsResponse,
   ExceptionDetail,
@@ -9,16 +8,16 @@ import { formatPersonName } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button } from "../components/Button";
+import { FactList } from "../components/FactList";
+import { IconButton } from "../components/IconTile";
+import { ListSkeleton } from "../components/ListSkeleton";
+import { StateHero } from "../components/StateHero";
 import { Text } from "../components/Text";
 import { plannedRowsFromAssignment } from "../lib/plannedMealItems";
-import {
-  ThemeScope,
-  createThemedStyles,
-  useTheme,
-} from "../providers/ThemeProvider";
-import { ClientAvatar, ClientNameLink } from "./ClientAvatar";
+import { createThemedStyles } from "../providers/ThemeProvider";
 import { ReviewActions } from "./review/ReviewActions";
 import { ReviewCard } from "./review/ReviewCard";
+import { ItemStepper, ReviewIdentity } from "./review/ReviewHeader";
 import {
   buildReviewSheetCardModel,
   coachingWeekNumber,
@@ -121,15 +120,7 @@ type Props = {
  * session, then the all-done summary shows.
  * The sheet follows the system theme itself.
  */
-export function ReviewSheet(props: Props) {
-  return (
-    <ThemeScope scheme="system" drivesSystemBars={false}>
-      <ReviewSheetBody {...props} />
-    </ThemeScope>
-  );
-}
-
-function ReviewSheetBody({
+export function ReviewSheet({
   visible,
   relationshipId,
   traineeDisplayName,
@@ -155,9 +146,7 @@ function ReviewSheetBody({
   children,
 }: Props) {
   const { api } = useAuth();
-  const theme = useTheme();
   const styles = useStyles();
-  const c = theme.colors;
   const total = items.length;
   const item = items[index] ?? null;
   const name = formatPersonName(traineeDisplayName);
@@ -325,105 +314,66 @@ function ReviewSheetBody({
 
   return (
     <BottomSheet visible={visible} headerless onDismiss={onDismiss}>
-      <View style={styles.header}>
-        <View style={styles.identity}>
-          <ClientAvatar
-            name={name}
-            size={40}
-            fontSize={13}
-            fontWeight="600"
-            tone={{ backgroundColor: c.brandTint, color: c.brandInk }}
-            onPress={onOpenProfile}
+      <ReviewIdentity
+        name={name}
+        subtitle={subtitle}
+        onOpenProfile={onOpenProfile}
+        right={
+          <IconButton
+            icon="close"
+            tone="brand"
+            accessibilityLabel="Close"
+            onPress={onDismiss}
           />
-          <View style={styles.identityText}>
-            <View style={styles.nameRow}>
-              <ClientNameLink
-                name={name}
-                variant="headline"
-                onPress={onOpenProfile}
-              >
-                {name}
-              </ClientNameLink>
-              {onOpenProfile ? (
-                <ChevronRight size={16} color={c.ink3} strokeWidth={2} />
-              ) : null}
-            </View>
-            <Text variant="caption">{subtitle}</Text>
-          </View>
-        </View>
-        <View style={styles.stepper} accessibilityLabel={`Item ${label}`}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Previous item"
-            accessibilityState={{ disabled: !canPrev }}
-            disabled={!canPrev}
-            onPress={() => {
-              if (showSummary) onBrowseItem(index);
-              else onChangeIndex(index - 1);
-            }}
-            style={styles.stepBtn}
-          >
-            <ChevronLeft
-              color={canPrev ? c.ink : c.ink4}
-              size={18}
-              strokeWidth={1.75}
-            />
-          </Pressable>
-          <Text variant="bodyStrong" tone="ink2" style={styles.stepLabel}>
-            {label}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={nextStepLabel}
-            accessibilityState={{ disabled: !canNext }}
-            disabled={!canNext}
-            onPress={() => {
-              if (showSummary) onNextClient();
-              else if (returnToSummary) onShowSummary();
-              else onChangeIndex(index + 1);
-            }}
-            style={styles.stepBtn}
-          >
-            <ChevronRight
-              color={canNext ? c.ink : c.ink4}
-              size={18}
-              strokeWidth={1.75}
-            />
-          </Pressable>
-        </View>
-      </View>
+        }
+      />
 
-      <View
-        style={styles.dashes}
-        accessibilityRole="progressbar"
-        accessibilityValue={{
-          min: 1,
-          max: Math.max(total, 1),
-          now: showSummary
-            ? Math.max(total, 1)
-            : Math.min(index + 1, Math.max(total, 1)),
-        }}
-        accessibilityLabel={`Progress ${label}`}
-      >
-        {dashes.map((state, i) => (
-          <View
-            key={`dash-${i}`}
-            style={[styles.dash, dashStyle(styles, state)]}
-            testID={`review-sheet-dash-${i}-${state}`}
-          />
-        ))}
+      <View style={styles.progress}>
+        <View
+          style={styles.dashes}
+          accessibilityRole="progressbar"
+          accessibilityValue={{
+            min: 1,
+            max: Math.max(total, 1),
+            now: showSummary
+              ? Math.max(total, 1)
+              : Math.min(index + 1, Math.max(total, 1)),
+          }}
+          accessibilityLabel={`Progress ${label}`}
+        >
+          {dashes.map((state, i) => (
+            <View
+              key={`dash-${i}`}
+              style={[styles.dash, dashStyle(styles, state)]}
+              testID={`review-sheet-dash-${i}-${state}`}
+            />
+          ))}
+        </View>
+        <ItemStepper
+          label={label}
+          canPrev={canPrev}
+          canNext={canNext}
+          nextLabel={nextStepLabel}
+          onPrev={() => {
+            if (showSummary) onBrowseItem(index);
+            else onChangeIndex(index - 1);
+          }}
+          onNext={() => {
+            if (showSummary) onNextClient();
+            else if (returnToSummary) onShowSummary();
+            else onChangeIndex(index + 1);
+          }}
+        />
       </View>
 
       {item && !showSummary && card ? (
         <ReviewCard card={card} noted={itemReviewed} resolved={itemResolved} />
       ) : item && !showSummary && cardLoading ? (
-        <Text variant="body" tone="ink3" style={styles.empty}>
-          Loading item…
-        </Text>
+        <ListSkeleton label="Loading item…" rows={2} />
       ) : null}
 
       {mode === "empty" ? (
-        <Text variant="body" tone="ink3" style={styles.empty}>
+        <Text variant="body" tone="ink2" style={styles.empty}>
           No open items to review.
         </Text>
       ) : null}
@@ -458,45 +408,30 @@ function ReviewSheetBody({
 
       {showSummary ? (
         <View testID="review-sheet-all-resolved">
-          <View style={styles.doneMark}>
-            <Check color={c.done} size={28} strokeWidth={2.5} />
-          </View>
-          <Text variant="title" style={styles.center}>
-            {reviewSheetAllResolvedTitle(firstName)}
-          </Text>
-          <Text
-            variant="body"
-            tone="ink3"
-            style={[styles.center, styles.doneLeave]}
-          >
-            {reviewSheetSummaryLine(items)}
-          </Text>
-          <View style={styles.doneList}>
-            {items.map((entry) => {
-              const when = reviewSheetItemDate(entry.details);
-              return (
-                <View key={entry.id} style={styles.doneRow}>
-                  <Text
-                    variant="body"
-                    tone="ink3"
-                    style={styles.doneWhen}
-                    numberOfLines={1}
-                  >
-                    {when ?? entry.summary}
-                  </Text>
-                  <Text variant="bodyStrong" style={styles.doneOutcome}>
-                    {reviewSheetResolvedRowLabel(
-                      reviewSheetItemOutcome(entry.details),
-                      entry.status,
-                    )}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
+          <StateHero
+            icon="check"
+            tone="good"
+            title={reviewSheetAllResolvedTitle(firstName)}
+            body={reviewSheetSummaryLine(items)}
+            style={styles.done}
+          />
+          <FactList
+            items={items.map((entry) => ({
+              title: reviewSheetItemDate(entry.details) ?? entry.summary,
+              value: (
+                <Text variant="body" tone="ink2" style={styles.doneOutcome}>
+                  {reviewSheetResolvedRowLabel(
+                    reviewSheetItemOutcome(entry.details),
+                    entry.status,
+                  )}
+                </Text>
+              ),
+            }))}
+          />
           <View style={styles.doneActions}>
             {nextClientLabel ? (
-              <ChevronPrimaryButton
+              <Button
+                arrow
                 label={nextClientLabel}
                 onPress={onNextClient}
                 testID="review-sheet-next-client"
@@ -504,7 +439,7 @@ function ReviewSheetBody({
             ) : null}
             <Button
               label={REVIEW_SHEET_BACK_LABEL}
-              variant="secondary"
+              variant="tint"
               onPress={onDismiss}
               testID="review-sheet-back"
             />
@@ -516,133 +451,30 @@ function ReviewSheetBody({
   );
 }
 
-function ChevronPrimaryButton({
-  label,
-  disabled,
-  onPress,
-  testID,
-  style,
-}: {
-  label: string;
-  disabled?: boolean;
-  onPress: () => void;
-  testID?: string;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const theme = useTheme();
-  const styles = useStyles();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: Boolean(disabled) }}
-      disabled={disabled}
-      onPress={onPress}
-      testID={testID}
-      style={[
-        styles.primaryBtn,
-        disabled ? styles.primaryBtnDisabled : null,
-        style,
-      ]}
-    >
-      <Text variant="bodyStrong" style={{ color: theme.colors.onBrand }}>
-        {label}
-      </Text>
-      <ChevronRight color={theme.colors.onBrand} size={18} strokeWidth={2.25} />
-    </Pressable>
-  );
-}
-
 function dashStyle(
   styles: ReturnType<typeof useStyles>,
   state: ReviewSheetDashState,
 ) {
   if (state === "on") return styles.dashOn;
   if (state === "ok") return styles.dashOk;
+  if (state === "seen") return styles.dashSeen;
   return null;
 }
 
 const useStyles = createThemedStyles((t) => ({
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: t.spacing.sm,
-    marginBottom: t.spacing.xs,
-  },
-  identity: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: t.spacing.md,
-    minWidth: 0,
-  },
-  identityText: { flex: 1, minWidth: 0, gap: 2 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-  stepper: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    flexShrink: 0,
-  },
-  stepBtn: {
-    width: t.touchTarget,
-    height: t.touchTarget,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: t.colors.line2,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  stepLabel: { minWidth: 48, textAlign: "center", fontSize: 13 },
-  dashes: {
-    flexDirection: "row",
-    justifyContent: "center",
-    gap: 6,
-    marginBottom: t.spacing.md,
-    marginTop: t.spacing.xs,
-  },
+  progress: { alignItems: "center", flexDirection: "row", gap: 14, marginVertical: -4 },
+  dashes: { flex: 1, flexDirection: "row", gap: 4 },
   dash: {
-    width: 24,
-    height: 4,
-    borderRadius: 2,
     backgroundColor: t.colors.fill2,
+    borderRadius: 3,
+    flex: 1,
+    height: 6,
   },
-  dashOn: { backgroundColor: t.colors.brand },
-  dashOk: { backgroundColor: t.colors.done },
-  empty: { marginBottom: t.spacing.md },
-  primaryBtn: {
-    minHeight: t.touchTarget,
-    borderRadius: t.radii.button,
-    backgroundColor: t.colors.brand,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: t.spacing.lg,
-    paddingVertical: t.spacing.md,
-  },
-  primaryBtnDisabled: { opacity: 0.5 },
-  center: { textAlign: "center" },
-  doneMark: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: t.colors.doneTint,
-    alignItems: "center",
-    justifyContent: "center",
-    alignSelf: "center",
-    marginTop: t.spacing.sm,
-    marginBottom: t.spacing.md,
-  },
-  doneLeave: { marginTop: t.spacing.xs },
-  doneList: { marginTop: t.spacing.lg, gap: t.spacing.md },
-  doneRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: t.spacing.md,
-  },
-  doneWhen: { flexShrink: 1 },
-  doneOutcome: { textAlign: "right" },
-  doneActions: { gap: t.spacing.sm, marginTop: t.spacing.lg },
+  dashOn: { backgroundColor: t.colors.solid },
+  dashSeen: { backgroundColor: t.colors.currentEdge },
+  dashOk: { backgroundColor: t.colors.tickDone },
+  empty: { paddingVertical: 14, textAlign: "center" },
+  done: { marginBottom: 18, marginTop: 6 },
+  doneOutcome: { flexShrink: 1, textAlign: "right" },
+  doneActions: { gap: 9, marginTop: 16 },
 }));

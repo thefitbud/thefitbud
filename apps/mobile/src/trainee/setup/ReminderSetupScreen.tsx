@@ -1,24 +1,22 @@
 import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { useMemo, useState } from "react";
 import { Linking, Platform, Pressable, View } from "react-native";
+import { HeaderBack } from "../../components/HeaderBack";
+import { LinkButton } from "../../components/LinkButton";
+import { Mast } from "../../components/Mast";
+import { Ticks } from "../../components/Ticks";
 import { Text } from "../../components/Text";
 import { requestPushPermission } from "../../notifications/register";
 import { usePushPermission } from "../../notifications/usePushPermission";
-import { ChevronRight, Clock, Info } from "lucide-react-native";
 import { zonedDateTimeFormat } from "@fitbud/core";
 import { spacing } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
 import { useConfig } from "../../providers/ConfigProvider";
 import { isWhatsAppAutomationEnabled } from "../../lib/config";
 import { Button } from "../../components/Button";
-import {
-  Dots4,
-  M2Screen,
-  M2TopNav,
-  NoteCallout,
-  RadioCard,
-} from "../../components/m2";
+import { M2Screen, NoteCallout, RadioCard } from "../../components/m2";
 import { OemBatterySheet } from "./OemBatterySheet";
+import { Glyph } from "../../components/Glyph";
 
 type Props = {
   onDone: () => void;
@@ -32,6 +30,14 @@ const WORKOUT_SLOTS = [
   { id: "night", title: "Night", subtitle: "8:00 pm – 10:00 pm" },
   { id: "varies", title: "It varies" },
 ] as const;
+
+const STEP_TITLES = [
+  "When do you usually work out?",
+  "How should we remind you?",
+  "Allow notifications",
+  "Almost done",
+] as const;
+
 
 function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
   const theme = useTheme();
@@ -101,28 +107,26 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
 
   return (
     <M2Screen footer={footer}>
-      <M2TopNav
-        onBack={step > 0 ? () => setStep((s) => Math.max(0, s - 1)) : onDone}
-        titleNode={<Dots4 step={step} />}
-        right={
-          step < 3 ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setStep(3)}
-              style={styles.skipHit}
-            >
-              <Text style={styles.skip}>Skip</Text>
-            </Pressable>
-          ) : null
+      <Mast
+        title={STEP_TITLES[step] ?? ""}
+        subtitle={`Reminders · step ${step + 1} of 4`}
+        leading={
+          <HeaderBack
+            onPress={step > 0 ? () => setStep((s) => Math.max(0, s - 1)) : onDone}
+          />
         }
-      />
+        actions={
+          step < 3 ? (
+            <LinkButton label="Skip" onPress={() => setStep(3)} style={styles.skipHit} />
+          ) : undefined
+        }
+        style={styles.mast}
+      >
+        <Ticks done={step + 1} total={4} style={styles.ticks} />
+      </Mast>
 
       {step === 0 ? (
         <>
-          <View style={styles.lt2}>
-            <Text style={styles.eb}>Reminders · step 1 of 4</Text>
-            <Text style={styles.h1}>When do you usually work out?</Text>
-          </View>
           {WORKOUT_SLOTS.map((slot) => (
             <RadioCard
               key={slot.id}
@@ -134,16 +138,16 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
           ))}
           <Pressable accessibilityRole="button" style={styles.exactRow}>
             <View style={styles.tile}>
-              <Clock size={19} color={theme.colors.brand} strokeWidth={1.75} />
+              <Glyph name="clock" color={theme.colors.brandInk} size={19} />
             </View>
             <View style={styles.exactText}>
               <Text style={styles.exactTitle}>Set exact time</Text>
               <Text style={styles.exactSub}>Optional</Text>
             </View>
             <Text style={styles.exactVal}>{exactTimeLabel}</Text>
-            <ChevronRight size={18} color={theme.colors.ink3} />
+            <Glyph name="next" color={theme.colors.ink3} size={18} />
           </Pressable>
-          <NoteCallout icon={<Info size={18} color={theme.colors.brand} />}>
+          <NoteCallout icon={<Glyph name="alert" color={theme.colors.brand} size={18} />}>
             We&apos;ll only remind you if your workout isn&apos;t logged about an
             hour after this. You can change it anytime.
           </NoteCallout>
@@ -152,10 +156,6 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
 
       {step === 1 ? (
         <>
-          <View style={styles.lt2}>
-            <Text style={styles.eb}>Reminders · step 2 of 4</Text>
-            <Text style={styles.h1}>How should we remind you?</Text>
-          </View>
           <View style={styles.infoCard}>
             <Text style={styles.cardTitle}>App notifications (recommended)</Text>
             <Text style={styles.body}>Selected by default.</Text>
@@ -178,10 +178,6 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
 
       {step === 2 ? (
         <>
-          <View style={styles.lt2}>
-            <Text style={styles.eb}>Reminders · step 3 of 4</Text>
-            <Text style={styles.h1}>Allow notifications</Text>
-          </View>
           <View style={styles.sample}>
             <Text style={styles.sampleTitle}>Lunch isn&apos;t logged yet</Text>
             <Text style={styles.sampleBody}>
@@ -194,7 +190,7 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
               void askForPushPermission();
             }}
           />
-          <Button label="Not now" variant="tertiary" onPress={() => setStep(3)} />
+          <Button label="Not now" variant="text" onPress={() => setStep(3)} />
           {permissionNote ? (
             <Text style={styles.helper}>{permissionNote}</Text>
           ) : null}
@@ -203,10 +199,6 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
 
       {step === 3 ? (
         <>
-          <View style={styles.lt2}>
-            <Text style={styles.eb}>Reminders · step 4 of 4</Text>
-            <Text style={styles.h1}>Almost done</Text>
-          </View>
           <Text style={styles.body}>
             Quiet hours default to 10:00 pm – 7:00 am.{" "}
             <Text style={styles.link} onPress={onOpenQuietHours}>
@@ -219,13 +211,13 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
           {Platform.OS === "android" ? (
             <Button
               label="Battery & background tips"
-              variant="secondary"
+              variant="tint"
               onPress={() => setShowOem(true)}
             />
           ) : null}
           <Button
             label="Open phone settings"
-            variant="tertiary"
+            variant="text"
             onPress={() => {
               void Linking.openSettings();
             }}
@@ -237,39 +229,14 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  skipHit: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 10,
-  },
-  skip: {
-    color: t.colors.brand,
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  lt2: {
-    marginBottom: spacing.md,
-    marginTop: spacing.md,
-  },
-  eb: {
-    color: t.colors.ink3,
-    fontSize: 14,
-    fontWeight: "600",
-    lineHeight: 18,
-  },
-  h1: {
-    color: t.colors.ink,
-    fontSize: 30,
-    fontWeight: "700",
-    letterSpacing: -0.4,
-    lineHeight: 36,
-    marginTop: 2,
-  },
+  mast: { marginBottom: spacing.sm, marginHorizontal: -15 },
+  ticks: { marginTop: 11 },
+  skipHit: { minHeight: 44, paddingHorizontal: 6 },
   exactRow: {
     alignItems: "center",
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
-    borderRadius: 20,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
     borderWidth: 1,
     flexDirection: "row",
     gap: spacing.md,
@@ -290,20 +257,22 @@ const useStyles = createThemedStyles((t) => ({
   },
   exactTitle: {
     color: t.colors.ink,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "600",
   },
   exactSub: {
     color: t.colors.ink3,
-    fontSize: 14,
+    fontSize: 13,
   },
   exactVal: {
     color: t.colors.ink3,
-    fontSize: 15,
+    fontSize: 13,
   },
   infoCard: {
     backgroundColor: t.colors.card,
-    borderRadius: 16,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.card,
+    borderWidth: 1,
     gap: spacing.xs,
     marginTop: spacing.sm,
     padding: spacing.lg,
@@ -313,44 +282,44 @@ const useStyles = createThemedStyles((t) => ({
   },
   cardTitle: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   body: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     marginTop: spacing.sm,
   },
   comingSoon: {
-    color: t.colors.brand,
+    color: t.colors.brandInk,
     fontWeight: "600",
   },
   link: {
-    color: t.colors.brand,
+    color: t.colors.brandInk,
     fontWeight: "600",
   },
   helper: {
     color: t.colors.ink3,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     marginTop: spacing.sm,
   },
   sample: {
     backgroundColor: t.colors.brandTint,
-    borderRadius: 12,
+    borderRadius: t.radii.tile,
     gap: spacing.xs,
     marginBottom: spacing.md,
     padding: spacing.lg,
   },
   sampleTitle: {
     color: t.colors.ink,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "600",
   },
   sampleBody: {
     color: t.colors.ink3,
-    fontSize: 13,
+    fontSize: 12,
   },
 }));
 

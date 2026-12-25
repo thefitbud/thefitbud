@@ -163,6 +163,17 @@ describe("notice queue (Z12-38)", () => {
     expect(queue.showBanner(note)).not.toBeNull();
   });
 
+  it("leaving the app drops the banners still waiting; they do not come back", () => {
+    const queue = createNoticeQueue();
+    queue.showBanner({ key: "a", title: "A", openLabel: "Open" });
+    queue.showBanner({ key: "b", title: "B", openLabel: "Open" });
+    queue.showToast({ message: "Saved" });
+    queue.clearBanners();
+    expect(queue.getSnapshot().banner).toBeNull();
+    expect(queue.getSnapshot().toast?.message).toBe("Saved");
+    expect(queue.showBanner({ key: "b", title: "B", openLabel: "Open" })).toBeNull();
+  });
+
   it("a finger on the banner pauses its timer; release gives back what was left", () => {
     const queue = createNoticeQueue();
     const id = queue.showBanner(note)!;
