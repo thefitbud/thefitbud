@@ -160,11 +160,7 @@ function Sheet({
       visible={visible}
       title={view === "preview" ? template.title : "Choose client"}
       subtitle={
-        view !== "clients"
-          ? undefined
-          : half
-            ? `${template.title} opens as a draft with new ${half.replaces}. A client’s ${half.keeps} stay as they are.`
-            : `${template.title} opens as a draft. Publish when ready.`
+        view === "clients" ? `${template.title} opens as a draft. Publish when ready.` : undefined
       }
       onDismiss={onDismiss}
       pinned={
