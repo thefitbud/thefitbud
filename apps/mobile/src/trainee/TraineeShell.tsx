@@ -57,6 +57,7 @@ import { resumeHeldWorkoutFeedback } from "./workout/rpeRating";
 import { WorkoutSummaryScreen } from "./WorkoutSummaryScreen";
 import { openActiveWorkout } from "./workoutSession";
 import {
+  closeActiveSession,
   updateActiveSession,
   useActiveSession,
 } from "./workout/activeSession";
@@ -527,6 +528,11 @@ export function TraineeShell({
   const activeWorkoutSession = useActiveSession(relationship.id);
   const showMinimisedBar =
     activeWorkoutSession != null && activeWorkoutSession.minimised;
+  // Coaching ended with a workout open: there is no page left to finish it on.
+  const coachingEnded = relationship.status === "ended";
+  useEffect(() => {
+    if (coachingEnded) closeActiveSession(relationship.id);
+  }, [coachingEnded, relationship.id]);
 
   // Z12-38: the in-app banner queue skips a banner for the screen already open
   // (a meal, a workout, a check-in). Tabs never suppress one (TR-06h is over Today).

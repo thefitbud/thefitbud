@@ -11,6 +11,7 @@ import {
   deviceTimeZone,
   formatCivilDate,
   formatClockTime,
+  zonedDateTimeFormat,
 } from "@fitbud/core";
 import { stage1Api } from "../lib/stage1Api";
 import { useAuth } from "../auth/AuthProvider";
@@ -897,7 +898,7 @@ export function AttentionTab({
                 ? firstNameOf(me.trainerProfile.displayName)
                 : null,
               Number(
-                new Intl.DateTimeFormat("en-GB", {
+                zonedDateTimeFormat("en-GB", {
                   hour: "2-digit",
                   hourCycle: "h23",
                   timeZone: trainerZone,

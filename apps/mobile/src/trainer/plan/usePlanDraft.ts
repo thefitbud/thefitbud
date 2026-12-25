@@ -68,8 +68,8 @@ export function usePlanDraft(initial: StoredDraft, store: DraftStore) {
   const edits = useRef(0);
   const stored = useRef(0);
   const stopped = useRef(false);
-  /** The last copy sent whose answer never came: it may be the stored one. */
-  const unanswered = useRef<DraftDoc | null>(null);
+  /** Copies sent whose answer never came: any of them may be the stored one. */
+  const unanswered = useRef<DraftDoc[]>([]);
   const running = useRef<Promise<boolean> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const live = useRef(true);
@@ -86,7 +86,7 @@ export function usePlanDraft(initial: StoredDraft, store: DraftStore) {
     let resent = -1;
     const landed = (at: number, sent: DraftDoc, now: { recordVersion: number; content: PlanContent }) => {
       version.current = now.recordVersion;
-      unanswered.current = null;
+      unanswered.current = [];
       // Once the exercise is in the stored copy, sending it again keeps the coach's words.
       if (resent !== at && lostInstructions(sent.content, now.content)) resent = at;
       else stored.current = at;
@@ -113,9 +113,9 @@ export function usePlanDraft(initial: StoredDraft, store: DraftStore) {
             landed(at, next, theirs);
             continue;
           }
-          if (theirs && unanswered.current && same(theirs, unanswered.current)) {
+          if (theirs && unanswered.current.some((sent) => same(theirs, sent))) {
             // An earlier save of ours: this edit goes on top of it.
-            unanswered.current = null;
+            unanswered.current = [];
             version.current = theirs.recordVersion;
             continue;
           }
@@ -128,7 +128,7 @@ export function usePlanDraft(initial: StoredDraft, store: DraftStore) {
           show("closed");
           return false;
         }
-        unanswered.current = next;
+        unanswered.current.push(next);
         reportError("plan-editor.save", err);
         show("failed", userFacingMessage(err, { fallback: "Couldn't save the draft." }));
         return false;

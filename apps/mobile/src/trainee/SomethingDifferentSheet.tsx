@@ -180,7 +180,6 @@ function SomethingDifferentSheetBody({
   );
   const diff =
     portionTotal.unknown || planKcal <= 0 ? null : portionTotal.kcal - plannedRowsKcal;
-  const shownTotal = diff == null ? portionTotal.kcal : Math.max(0, planKcal + diff);
 
   function adjustPortion(index: number, delta: number) {
     setPortionRows((prev) =>
@@ -386,7 +385,7 @@ function SomethingDifferentSheetBody({
             <View style={styles.totalRight}>
               <Text variant="numberMd">
                 {portionTotal.unknown ? "at least " : ""}
-                {formatNumber(shownTotal)} kcal
+                {formatNumber(portionTotal.kcal)} kcal
               </Text>
               {diff != null && diff !== 0 ? (
                 <View style={[styles.diffTag, diff > 0 ? styles.diffOver : styles.diffUnder]}>

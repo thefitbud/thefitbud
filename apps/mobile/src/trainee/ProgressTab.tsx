@@ -467,6 +467,24 @@ function ProgressTabInner({
             ? "Log chest"
             : "Log measurement";
 
+  // Logging works offline, so it stays when the history can't be read.
+  const logButtons = ended ? null : (
+    <View style={styles.pair}>
+      <Button
+        variant="tint"
+        label="Log weight"
+        onPress={() => openLog("body_weight_kg")}
+        style={styles.flex}
+      />
+      <Button
+        variant="tint"
+        label={`Log ${measurementLabel(otherMetric).toLowerCase()}`}
+        onPress={() => openLog(otherMetric)}
+        style={styles.flex}
+      />
+    </View>
+  );
+
   return (
     <Screen
       v3
@@ -513,21 +531,24 @@ function ProgressTabInner({
             <View style={[styles.bone, styles.boneChart]} />
           </Card>
         ) : failed ? (
-          <Card style={styles.emptyCard}>
-            <IconTile icon="chart" />
-            <Text variant="headline" style={styles.center} accessibilityRole="header">
-              Couldn&apos;t load your progress
-            </Text>
-            <Button
-              label="Try again"
-              variant="tint"
-              onPress={() => {
-                void load();
-                void loadCheckins();
-              }}
-              style={styles.emptyBtn}
-            />
-          </Card>
+          <>
+            <Card style={styles.emptyCard}>
+              <IconTile icon="chart" />
+              <Text variant="headline" style={styles.center} accessibilityRole="header">
+                Couldn&apos;t load your progress
+              </Text>
+              <Button
+                label="Try again"
+                variant="tint"
+                onPress={() => {
+                  void load();
+                  void loadCheckins();
+                }}
+                style={styles.emptyBtn}
+              />
+            </Card>
+            {logButtons}
+          </>
         ) : empty ? (
           <Card style={styles.emptyCard}>
             <IconTile icon="chart" />
@@ -562,22 +583,7 @@ function ProgressTabInner({
                 />
               )}
             />
-            {ended ? null : (
-              <View style={styles.pair}>
-                <Button
-                  variant="tint"
-                  label="Log weight"
-                  onPress={() => openLog("body_weight_kg")}
-                  style={styles.flex}
-                />
-                <Button
-                  variant="tint"
-                  label={`Log ${measurementLabel(otherMetric).toLowerCase()}`}
-                  onPress={() => openLog(otherMetric)}
-                  style={styles.flex}
-                />
-              </View>
-            )}
+            {logButtons}
           </>
         )}
 
@@ -668,7 +674,7 @@ function ProgressTabInner({
           </Card>
         </View>
 
-        {training.items.length > 0 ? (
+        {training.items.length > 0 && !ended ? (
           <View>
             <SectionTitle title="Training log" right="This week" />
             <Card flush>

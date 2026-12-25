@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { ClientDirectoryItem } from "@fitbud/contracts";
@@ -76,7 +76,12 @@ function Sheet({
   const [error, setError] = useState<string | null>(null);
   const [replacing, setReplacing] = useState<{ client: Picked; draft: ClientDraft } | null>(null);
   const showing = useRef(visible);
-  showing.current = visible;
+  useEffect(() => {
+    showing.current = visible;
+    return () => {
+      showing.current = false;
+    };
+  }, [visible]);
 
   function use(client: Picked, draft: ClientDraft | null) {
     onDismiss();

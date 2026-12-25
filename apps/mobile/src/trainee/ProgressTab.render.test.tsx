@@ -110,6 +110,26 @@ beforeEach(() => {
   pushGate = Promise.resolve([]);
 });
 
+describe("ProgressTab without its history", () => {
+  // Its own relationship: nothing cached from another test.
+  const other = { ...relationship, id: "1b65e3ad-84cf-4fe1-a546-0d62656c2c70" };
+
+  it("still logs a weight when the load failed", async () => {
+    api.getProgressSummary.mockRejectedValueOnce(new TypeError("Network request failed"));
+    render(<ProgressTab relationship={other} />);
+    await screen.findByText("Couldn't load your progress");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Log weight" }));
+    expect(await screen.findByLabelText("Log weight, kg")).toBeTruthy();
+  });
+
+  it("is read-only once coaching has ended", async () => {
+    render(<ProgressTab relationship={{ ...other, status: "ended", endedAt: "2026-12-14T06:30:00.000Z" }} />);
+    await screen.findByText("No measurements were logged.");
+    expect(screen.queryByRole("button", { name: /^Log / })).toBeNull();
+  });
+});
+
 describe("ProgressTab fetch count", () => {
   it("fetches the summary once per mount", async () => {
     render(

@@ -5,7 +5,7 @@ import {
   planListResponseSchema,
   type ClientWorkspace,
 } from "@fitbud/contracts";
-import { fireEvent, mockAuth, render, screen } from "../../test/render";
+import { act, fireEvent, mockAuth, render, screen } from "../../test/render";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const RID = uuid(900);
@@ -130,12 +130,27 @@ describe("PlanTab", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Beginner full body/ }));
     api.listPlans.mockResolvedValue(versions([summary(uuid(903), "draft", 4)]));
     fireEvent.click(button("Use for Kavya"));
-    fireEvent.click(await screen.findByRole("button", { name: "Replace draft" }));
+    await screen.findByRole("button", { name: "Replace draft" });
+    // The button is live again once its effects have run.
+    await act(async () => {});
+    fireEvent.click(button("Replace draft"));
     expect(screen.getByText("This replaces Kavya’s unpublished draft, v4.")).toBeTruthy();
     expect(onEditPlan).toHaveBeenCalledTimes(1);
     expect(onEditPlan).toHaveBeenCalledWith(
       expect.objectContaining({ start: { kind: "template", templateId: uuid(50), replaces: 2 } }),
     );
+  });
+
+  it("does not use a template the coach backed out of while it checked", async () => {
+    const onEditPlan = show({ plan: none });
+    fireEvent.click(button("Build a plan"));
+    fireEvent.click(await screen.findByRole("button", { name: /Beginner full body/ }));
+    let answer: (page: unknown) => void = () => {};
+    api.listPlans.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    fireEvent.click(button("Use for Kavya"));
+    fireEvent.click(button("All templates"));
+    await act(async () => answer(versions([])));
+    expect(onEditPlan).not.toHaveBeenCalled();
   });
 
   it("disables editing offline", async () => {

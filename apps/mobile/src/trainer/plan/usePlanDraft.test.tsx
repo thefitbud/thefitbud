@@ -152,6 +152,20 @@ describe("saving a draft", () => {
     expect(result.current.state).toBe("saved");
   });
 
+  it("recognises any of its unanswered saves, not only the last", async () => {
+    const lost = new TypeError("Network request failed");
+    save.mockRejectedValueOnce(lost).mockRejectedValueOnce(lost).mockRejectedValueOnce(conflict());
+    read.mockResolvedValue({ ...initial, title: "One", recordVersion: 4 });
+    const { result } = setup();
+    for (const title of ["One", "Two", "Three"]) {
+      act(() => result.current.change({ ...initial, title }));
+      await settle();
+    }
+    expect(save.mock.lastCall?.[0].title).toBe("Three");
+    expect(save.mock.lastCall?.[1]).toBe(4);
+    expect(result.current.state).toBe("saved");
+  });
+
   it("asks when only a session note was changed elsewhere", async () => {
     save.mockRejectedValueOnce(conflict());
     const [day] = initial.content.workoutDays;

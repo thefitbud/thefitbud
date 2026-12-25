@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { PlanTemplateListItem } from "@fitbud/contracts";
 import { useAuth } from "../../auth/AuthProvider";
@@ -55,11 +55,14 @@ export function StartPlanSheet({
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const draft = known ?? found;
-  const showing = useRef(visible);
-  showing.current = visible;
+  /** The latest draft check; going back or closing makes its answer stale. */
+  const check = useRef(0);
+  useEffect(() => () => void (check.current += 1), []);
   const [open, setOpen] = useState(visible);
   if (open !== visible) {
     setOpen(visible);
+    check.current += 1;
+    setChecking(false);
     if (visible) {
       setView({ kind: "list" });
       setQuery("");
@@ -102,19 +105,21 @@ export function StartPlanSheet({
       start({ kind: "template", templateId, replaces: draft.recordVersion });
       return;
     }
+    const mine = (check.current += 1);
     setChecking(true);
     setError(null);
     try {
       // The page may not know of a draft yet: the coach is asked before it is replaced.
       const waiting = await findClientDraft(api, client.relationshipId);
-      if (!showing.current) return; // Closed while it was looked up.
+      if (mine !== check.current) return;
       if (waiting) setFound(waiting);
       else start({ kind: "template", templateId });
     } catch (err) {
       reportError("client-plan.draft", err);
+      if (mine !== check.current) return;
       setError(userFacingMessage(err, { fallback: "Couldn't open this client's plan. Try again." }));
     } finally {
-      setChecking(false);
+      if (mine === check.current) setChecking(false);
     }
   }
 
@@ -144,6 +149,8 @@ export function StartPlanSheet({
             <LinkButton
               label="All templates"
               onPress={() => {
+                check.current += 1;
+                setChecking(false);
                 setError(null);
                 setView({ kind: "list" });
               }}
