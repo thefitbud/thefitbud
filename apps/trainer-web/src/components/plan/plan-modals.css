@@ -30,8 +30,8 @@
 }
 
 .assign-close:hover {
-  background: var(--hover, #f3f4f8);
-  color: var(--deep-navy, var(--ink));
+  background: var(--hover);
+  color: var(--ink);
 }
 
 .assign-close:focus-visible {
@@ -48,7 +48,7 @@
 .assign-ends-label {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .assign-ends-value {
@@ -58,7 +58,7 @@
   border: 1px solid var(--border, var(--line));
   border-radius: 12px;
   background: var(--white);
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   font-size: 0.9375rem;
   line-height: 1.4;
   display: flex;
@@ -74,7 +74,7 @@
 .plan-civil-date-label {
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .plan-civil-date-control {
@@ -100,7 +100,7 @@
 
 .plan-civil-date-text {
   flex: 1;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   font-size: 0.9375rem;
 }
 
@@ -139,10 +139,10 @@
   align-items: flex-start;
   margin: 0;
   padding: 0.75rem 0.875rem;
-  border: 1px solid #f0d9a8;
+  border: 1px solid var(--warn-line);
   border-radius: 12px;
-  background: #fff8e8;
-  color: var(--deep-navy, var(--ink));
+  background: var(--warn-tint);
+  color: var(--ink);
   font-size: 0.875rem;
   line-height: 1.45;
 }
@@ -194,8 +194,8 @@
 }
 
 .pp-part-segment button.is-on {
-  background: var(--hover, #f3f4f8);
-  color: var(--deep-navy, var(--ink));
+  background: var(--hover);
+  color: var(--ink);
 }
 
 .pp-part-segment button:focus-visible {
@@ -224,4 +224,148 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+}
+
+/* Template picker: search and tabs stay put, only the list scrolls. */
+.ui-modal:has(.tpl-pick) {
+  height: min(720px, calc(100vh - 48px));
+  max-height: calc(100vh - 48px);
+}
+
+.ui-modal-b:has(> .tpl-pick) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+.tpl-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  flex: 1;
+}
+
+.tpl-pick-search {
+  flex: none;
+  min-height: 44px;
+}
+
+.tpl-pick .ui-tabs {
+  flex: none;
+  overflow-x: auto;
+}
+
+.tpl-pick .ui-tabs button {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.tpl-pick-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 2px 12px;
+}
+
+.tpl-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tpl-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  cursor: pointer;
+}
+
+.tpl-pick-row:hover {
+  background: var(--row-hover);
+}
+
+.tpl-pick-row.is-selected {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.tpl-pick-row:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+/* The whole row is the tap target, so the mark keeps its size on touch. */
+.tpl-pick-row input[type="radio"] {
+  flex: none;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  margin: 0;
+  accent-color: var(--brand);
+}
+
+.tpl-pick-copy {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.tpl-pick-title {
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.tpl-pick-meta,
+.tpl-pick-owner {
+  font-size: 0.8125rem;
+  color: var(--ink3);
+}
+
+.tpl-pick-owner {
+  flex: none;
+}
+
+.tpl-pick-empty {
+  padding: 24px 4px;
+  text-align: center;
+}
+
+.ui-modal-f:has(.tpl-pick-actions) {
+  flex-wrap: wrap;
+}
+
+.tpl-pick-help {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--ink2);
+}
+
+.tpl-pick-help[role="alert"] {
+  flex-basis: 100%;
+}
+
+.tpl-pick-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.tpl-pick-actions .ui-btn {
+  min-height: 44px;
+}
+
+@media (max-width: 480px) {
+  .tpl-pick-owner {
+    display: none;
+  }
 }

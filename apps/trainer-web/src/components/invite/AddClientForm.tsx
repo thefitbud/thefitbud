@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
@@ -18,12 +18,15 @@ import { InviteShareCard } from "./InviteShareCard";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { intakeFieldPreview } from "../../lib/intakePrefill";
+import { intakeFormName } from "../../lib/intakeFormName";
 import { useOnline } from "../../hooks/useOnline";
 
 export type AddClientPhase = "form" | "reactivate" | "success";
 
 type Props = {
   embedded?: boolean;
+  /** Buttons shown before "Create invite" in the first-run steps (Back, Skip). */
+  leadingActions?: ReactNode;
   onSuccess?: (invite: CreateInvitationResponse) => void;
   onPhaseChange?: (phase: AddClientPhase) => void;
   onClientNameChange?: (name: string) => void;
@@ -34,18 +37,9 @@ type ReactivateInfo = {
   endedOnLabel: string | null;
 };
 
-/** Frame 141 label for the seeded global default (DB name is still "Default onboarding"). */
-function templateOptionLabel(t: OnboardingFormTemplateSummary): string {
-  const base =
-    t.ownership === "global" && /^default onboarding$/i.test(t.name.trim())
-      ? "FitBud standard intake"
-      : t.name;
-  const scope = t.ownership === "global" ? " (global)" : "";
-  return `${base}${scope} · v${t.latestVersionNumber}`;
-}
-
 export function AddClientForm({
   embedded = false,
+  leadingActions,
   onSuccess,
   onPhaseChange,
   onClientNameChange,
@@ -358,9 +352,7 @@ export function AddClientForm({
         </span>
       </div>
       <div className="field">
-        <label htmlFor="add-client-form-select">
-          <span>Onboarding form</span>
-        </label>
+        <label htmlFor="add-client-form-select">Intake form</label>
         <span className="input-shell">
           <select
             id="add-client-form-select"
@@ -370,7 +362,7 @@ export function AddClientForm({
           >
             {templates.map((t) => (
               <option key={t.id} value={t.id}>
-                {templateOptionLabel(t)}
+                {intakeFormName(t)}
               </option>
             ))}
           </select>
@@ -421,6 +413,7 @@ export function AddClientForm({
           </>
         ) : (
           <>
+            {embedded ? leadingActions : null}
             <Button
               type="submit"
               variant="primary"
@@ -448,11 +441,11 @@ export function AddClientForm({
           className="modal-scrim"
           role="dialog"
           aria-modal="true"
-          aria-label="Onboarding form preview"
+          aria-label="Intake form preview"
         >
           <div className="modal-card">
             <header className="card-h">
-              <h3>Trainee preview</h3>
+              <h3>What your client will see</h3>
               <button
                 type="button"
                 className="button-ghost"

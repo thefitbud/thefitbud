@@ -1160,6 +1160,9 @@ export class FitBudApiClient {
     muscleGroup?: string;
     equipment?: string;
     difficulty?: ExerciseDifficulty;
+    /** "suggested" lists own and `used` exercises first; ignored with `q`. */
+    sort?: "suggested";
+    used?: string[];
   }): Promise<ExerciseLibraryListResponse> {
     const params = new URLSearchParams();
     if (query?.cursor) params.set("cursor", query.cursor);
@@ -1168,6 +1171,8 @@ export class FitBudApiClient {
     if (query?.muscleGroup) params.set("muscleGroup", query.muscleGroup);
     if (query?.equipment) params.set("equipment", query.equipment);
     if (query?.difficulty) params.set("difficulty", query.difficulty);
+    if (query?.sort) params.set("sort", query.sort);
+    if (query?.used?.length) params.set("used", query.used.slice(0, 50).join(","));
     const suffix = queryString(params);
     return this.request(
       "GET",

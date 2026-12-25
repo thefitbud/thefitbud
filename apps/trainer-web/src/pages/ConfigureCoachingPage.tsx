@@ -1059,9 +1059,9 @@ export function ConfigureCoachingPage() {
       header?.onboardingStatus !== "active" &&
       header?.onboardingStatus !== "ended" ? (
         <p className="banner-info" role="status">
-          Finish onboarding review before editing coaching expectations.{" "}
+          {`Review ${firstName}'s intake first. Then you can set up coaching.`}{" "}
           <Link to={`/clients/${relationshipId}/settings#onboarding`}>
-            Open onboarding answers
+            Open intake
           </Link>
         </p>
       ) : null}
@@ -1549,7 +1549,9 @@ export function ConfigureCoachingPage() {
                 ? `${sectionsLeft.length} ${
                     sectionsLeft.length === 1 ? "section" : "sections"
                   } left: ${sectionsLeft.map((id) => SECTION_TITLES[id]).join(", ")}`
-                : "Every section is done. Activate to start coaching."}
+                : coachingModeStatus(coachingMode) === "todo"
+                  ? "Ready to activate. Coaching mode is optional and can be added later."
+                  : "Every section is done. Activate to start coaching."}
             </p>
             <div className="screen-sticky-footer-actions">
               <Button

@@ -249,6 +249,14 @@ export function mealLoggedLaterCandidate(input: {
   };
 }
 
+/**
+ * D-WEB-8: the only items that pause are "meal not logged" ones (`overdue_meal`).
+ * A client with this many open and not yet noted, who has logged nothing for
+ * the detection look-back window, gets no more until they log something again.
+ * Every other type is always recorded.
+ */
+export const SILENT_OVERDUE_MEAL_PAUSE_AT = 10;
+
 export function overdueCheckinCandidate(input: {
   checkinId: string;
   localDate: string;

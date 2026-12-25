@@ -50,12 +50,10 @@
   align-items: center;
   gap: 10px;
   margin: 0;
-  font-family: var(--font-family, Inter, "Noto Sans Devanagari", system-ui, sans-serif);
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 34px;
-  letter-spacing: -0.02em;
-  color: var(--deep-navy, var(--ink));
+  font-family: var(--font-family);
+  font: var(--t-title);
+  letter-spacing: var(--track-title);
+  color: var(--head);
 }
 
 .hv-count {
@@ -104,19 +102,19 @@
   border: 1px solid var(--border-default, var(--line));
   border-radius: 22px;
   background: var(--white);
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   font-size: 15px;
   font-weight: 500;
   cursor: pointer;
 }
 
 .hv-chip:hover {
-  border-color: #d6cfff;
+  border-color: var(--brand-line);
 }
 
 .hv-chip[aria-pressed="true"] {
   background: var(--pale-lavender, var(--coach-tint));
-  border-color: #d6cfff;
+  border-color: var(--brand-line);
   color: var(--brand);
 }
 
@@ -166,12 +164,12 @@
 }
 
 a.hv-row:hover {
-  background: #faf9ff;
+  background: var(--row-hover);
 }
 
 a.hv-row:focus-visible {
   outline-offset: -2px;
-  background: #faf9ff;
+  background: var(--row-hover);
 }
 
 .hv-who {
@@ -184,7 +182,7 @@ a.hv-row:focus-visible {
 .hv-who b {
   font-size: 15px;
   font-weight: 500;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -199,18 +197,9 @@ a.hv-row:focus-visible {
   height: 32px;
   border-radius: 50%;
   font-size: 12px;
-  font-weight: 600;
-  background: var(--coach-tint);
-  color: var(--coach-ink);
+  font-weight: 700;
 }
 
-.hv-av.c2 { background: #e0f2f1; color: #0f5f5a; }
-.hv-av.c3 { background: var(--coral-tint); color: var(--coral-ink); }
-.hv-av.c4 { background: var(--warn-tint); color: #8a4b06; }
-.hv-av.c5 { background: #e3eefd; color: #1e4b9e; }
-.hv-av.c6 { background: #eaf5e4; color: #2f6b1e; }
-.hv-av.c7 { background: #f1e8fa; color: #6b2a93; }
-.hv-av.c8 { background: var(--fill); color: var(--ink2); }
 
 .hv-issue {
   display: flex;
@@ -261,7 +250,7 @@ a.hv-row:focus-visible {
 .hv-skel {
   display: block;
   border-radius: 6px;
-  background: #eef0f5;
+  background: var(--fill);
 }
 
 .hv-skel-av {
@@ -301,7 +290,7 @@ a.hv-row:focus-visible {
   margin: 4px 0 0;
   font-size: 20px;
   font-weight: 500;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .hv-empty p {
@@ -322,14 +311,14 @@ a.hv-row:focus-visible {
   border: 1px solid var(--border-default, var(--line));
   border-radius: 12px;
   background: var(--white);
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
 }
 
 .hv-btn:hover {
-  border-color: #d6cfff;
+  border-color: var(--brand-line);
 }
 
 /* Tablet: drop the fixed name column so the issue keeps room. */
@@ -405,7 +394,7 @@ button.hv-row {
 
 button.hv-row:hover,
 button.hv-row:focus-visible {
-  background: #faf9ff;
+  background: var(--row-hover);
 }
 
 .hv-list li + li button.hv-row {
@@ -446,14 +435,14 @@ button.hv-row:focus-visible {
   border: 1px solid var(--border-default, var(--line));
   border-radius: 12px;
   background: var(--white);
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
 }
 
 a.hv-row-rn:hover .hv-open {
-  border-color: #d6cfff;
+  border-color: var(--brand-line);
 }
 
 .hv-chev-phone {
@@ -480,7 +469,7 @@ a.hv-row-rn:hover .hv-open {
 }
 
 .hv-topic.is-pain {
-  border-color: #f8c9d1;
+  border-color: var(--crit-line);
   background: var(--coral-tint);
   color: var(--coral-ink);
 }
@@ -497,7 +486,7 @@ a.hv-row-rn:hover .hv-open {
   padding: 12px 16px;
   border: 1px solid var(--border-default, var(--line));
   border-radius: 12px;
-  background: #f0f1f5;
+  background: var(--fill);
   font-size: 14px;
   color: var(--ink-700, var(--ink2));
 }

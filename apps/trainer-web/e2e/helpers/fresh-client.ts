@@ -165,6 +165,10 @@ export async function createClientWithTwoOpenItems(firstName: string): Promise<F
     body: { expectedVersion: 1 },
   });
 
+  // The one workout is put on tomorrow: a plan needs a weekday (D-WEB-10), and
+  // today must hold only the two meal items.
+  const today = localDateOf(invite.createdAt);
+  const tomorrow = (new Date(`${today}T00:00:00Z`).getUTCDay() + 1) % 7;
   // Publish a plan whose two meals both open from midnight, so both are loggable all day.
   const meal = (order: number, name: string, mealType: string, localTime: string) => ({
     id: randomUUID(),
@@ -186,7 +190,7 @@ export async function createClientWithTwoOpenItems(firstName: string): Promise<F
       body: {
         title: "Nutrition foundation",
         content: {
-          workoutDays: [{ id: randomUUID(), order: 1, name: "Day A", exercises: [] }],
+          workoutDays: [{ id: randomUUID(), order: 1, weekday: tomorrow, name: "Day A", exercises: [] }],
           mealPrescriptions: [
             meal(1, "Breakfast", "breakfast", "00:00"),
             meal(2, "Lunch", "lunch", "00:00"),
@@ -200,7 +204,6 @@ export async function createClientWithTwoOpenItems(firstName: string): Promise<F
     role: "trainer",
     body: { expectedRecordVersion: plan.version.recordVersion, mode: "immediate" },
   });
-  const today = localDateOf(invite.createdAt);
   const generated = await call<{
     assignments: Array<{ id: string; localDate: string; mealName: string }>;
   }>("POST", `/meals/relationships/${rid}/assignments/generate`, {

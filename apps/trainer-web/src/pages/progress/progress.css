@@ -525,6 +525,8 @@
 
 .pg-table thead th {
   font: var(--t-cap);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
   color: var(--ink3);
 }
 

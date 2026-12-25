@@ -21,6 +21,7 @@ import {
   planListResponseSchema,
   planVersionSchema,
   planWithVersionsSchema,
+  type PlanContent,
   publishPlanRequestSchema,
   updatePlanDraftRequestSchema,
   assignPlanVersionRequestSchema,
@@ -32,9 +33,10 @@ import {
   canPromoteScheduledPlanVersion,
   canPublishPlanVersion,
   consistencyFingerprint,
-  copyPlanContent,
+  applyTemplateToPlan,
   isPastOnboardingReview,
   planConsistencyWarnings,
+  planScheduleGaps,
 } from "@fitbud/core";
 import { onboardingStatusForRelationship } from "../domain/client-status";
 import { prepareWritablePlanContent } from "../domain/library-snapshots";
@@ -195,6 +197,64 @@ async function listVersionsForPlan(
     .from(planVersions)
     .where(and(...conditions))
     .orderBy(desc(planVersions.versionNumber));
+}
+
+/**
+ * D-WEB-10: a plan whose workouts have no weekday, or whose meals have no day,
+ * would publish and give the client nothing. Returns the error to send, if any.
+ */
+function scheduleError(content: PlanContent) {
+  const gaps = planScheduleGaps(content);
+  if (gaps.workouts) {
+    return {
+      code: "PLAN_WORKOUTS_UNSCHEDULED",
+      message: "Pick a weekday for at least one workout.",
+    };
+  }
+  if (gaps.meals) {
+    return {
+      code: "PLAN_MEALS_UNSCHEDULED",
+      message: "Pick days for at least one meal.",
+    };
+  }
+  return null;
+}
+
+/**
+ * D-WEB-9: the plan a template is applied to. The open draft if there is one,
+ * otherwise the effective published version, otherwise the newest plan (or none)
+ * with no content to keep.
+ */
+async function loadTemplateTarget(db: Db, relationshipId: string) {
+  const rows = await db
+    .select({ plan: plans, version: planVersions })
+    .from(planVersions)
+    .innerJoin(plans, eq(planVersions.planId, plans.id))
+    .where(
+      and(
+        eq(plans.coachingRelationshipId, relationshipId),
+        inArray(planVersions.status, ["draft", "effective"]),
+      ),
+    );
+  const newest = (key: (row: (typeof rows)[number]) => string, status: string) =>
+    rows
+      .filter((row) => row.version.status === status)
+      .sort((a, b) => key(b).localeCompare(key(a)))[0];
+  const draft = newest((row) => row.version.updatedAt, "draft");
+  if (draft) {
+    return { plan: draft.plan, draft: draft.version, current: draft.version };
+  }
+  const effective = newest((row) => row.version.effectiveFrom ?? "", "effective");
+  if (effective) {
+    return { plan: effective.plan, draft: null, current: effective.version };
+  }
+  const [latest] = await db
+    .select()
+    .from(plans)
+    .where(eq(plans.coachingRelationshipId, relationshipId))
+    .orderBy(desc(plans.createdAt))
+    .limit(1);
+  return { plan: latest ?? null, draft: null, current: null };
 }
 
 async function supersedeEffectiveVersions(
@@ -777,21 +837,20 @@ planRoutes.post(
       return fail(c, 404, "TEMPLATE_NOT_FOUND", "Template not found.");
     }
 
-    // Fresh UUIDs: mutating the template later must not affect this draft.
-    const content = copyPlanContent(
+    await promoteDueScheduledVersions(db, relationshipId, nowIso(), c.env);
+    const target = await loadTemplateTarget(db, relationshipId);
+    // Only the half the template covers gets fresh copies (D-WEB-9), so a later
+    // template edit never changes this draft and the other half is kept as is.
+    const content = applyTemplateToPlan(
+      target.current ? parsePlanContentJson(target.current.contentJson) : null,
       parsePlanContentJson(template.contentJson),
+      template.templateType,
       createId,
     );
     const title = parsed.data.title ?? template.title;
     const now = nowIso();
 
-    const existingPlans = await db
-      .select()
-      .from(plans)
-      .where(eq(plans.coachingRelationshipId, relationshipId))
-      .orderBy(desc(plans.createdAt))
-      .limit(1);
-    let plan = existingPlans[0] ?? null;
+    let plan = target.plan;
     let updatedExistingDraft = false;
     let versionId: string;
     let responseStatus: 200 | 201 = 201;
@@ -828,14 +887,7 @@ planRoutes.post(
         .limit(1);
       plan = createdPlan ?? null;
     } else {
-      const drafts = await db
-        .select()
-        .from(planVersions)
-        .where(
-          and(eq(planVersions.planId, plan.id), eq(planVersions.status, "draft")),
-        )
-        .limit(1);
-      const draft = drafts[0];
+      const draft = target.draft;
       if (draft) {
         if (
           parsed.data.expectedRecordVersion !== undefined &&
@@ -1384,6 +1436,10 @@ planRoutes.post(
         { issues: content.error.issues },
       );
     }
+    const unscheduled = scheduleError(content.data);
+    if (unscheduled) {
+      return fail(c, 422, unscheduled.code, unscheduled.message);
+    }
 
     const now = nowIso();
     let nextStatus: "effective" | "scheduled" | "published" = "effective";
@@ -1916,6 +1972,27 @@ planRoutes.post(
     const writable = await requireWritableRelationship(c, db, owned.relationship.id);
     if (!writable.ok) {
       return writable.response;
+    }
+    // Only a draft is being published here; an already published version keeps
+    // its content and stays assignable.
+    if (!parsed.data.dryRun) {
+      const [draft] = await db
+        .select()
+        .from(planVersions)
+        .where(
+          and(
+            eq(planVersions.id, versionId),
+            eq(planVersions.planId, planId),
+            eq(planVersions.status, "draft"),
+          ),
+        )
+        .limit(1);
+      const unscheduled = draft
+        ? scheduleError(parsePlanContentJson(draft.contentJson))
+        : null;
+      if (unscheduled) {
+        return fail(c, 422, unscheduled.code, unscheduled.message);
+      }
     }
     try {
       const result = await assignPlanVersion(db, {

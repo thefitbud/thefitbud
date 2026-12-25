@@ -29,7 +29,7 @@
   border: 1px solid var(--border, var(--line));
   border-radius: 16px;
   padding: 1.5rem;
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
 }
 
 .intake-side {
@@ -103,16 +103,16 @@
   flex: none;
   font-size: 0.8125rem;
   font-weight: 700;
-  border: 1.5px solid var(--border-strong, var(--line2, #c9c5d8));
-  background: var(--white, #fff);
+  border: 1.5px solid var(--border-strong, var(--line2));
+  background: var(--white);
   color: var(--ink-500, var(--ink3));
 }
 
 .intake-step.is-done .intake-step-num,
 .intake-step.is-active .intake-step-num {
-  border-color: var(--deep-navy, var(--ink, #1a1248));
-  background: var(--deep-navy, var(--ink, #1a1248));
-  color: var(--white, #fff);
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--white);
 }
 
 .intake-step-label {
@@ -132,19 +132,19 @@
 .intake-step-rail {
   height: 4px;
   border-radius: 999px;
-  background: var(--line, var(--border, #e4e2ec));
+  background: var(--line, var(--border));
 }
 
 .intake-step.is-done .intake-step-rail,
 .intake-step.is-active .intake-step-rail {
-  background: var(--deep-navy, var(--ink, #1a1248));
+  background: var(--brand);
 }
 
 .intake-review-heading {
   margin: 0 0 0.25rem;
   font-size: 1.125rem;
   font-weight: 700;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   line-height: 1.35;
 }
 
@@ -190,8 +190,8 @@
   min-height: 1.5rem;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  border: 1px solid var(--coral, #e07a5f);
-  color: var(--coral, #e07a5f);
+  border: 1px solid var(--coral);
+  color: var(--coral);
   background: transparent;
   font-size: 0.75rem;
   font-weight: 600;
@@ -221,7 +221,7 @@
   color: var(--coach-ink);
   font-size: 0.8125rem;
   font-weight: 500;
-  border: 1px solid #ddd6ff;
+  border: 1px solid var(--brand-tint2);
 }
 
 .intake-answer-body .intake-answer-text {
@@ -260,15 +260,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--coach-tint, #ebe8ff);
-  color: var(--deep-navy, var(--ink, #1a1248));
+  background: var(--coach-tint);
+  color: var(--ink);
 }
 
 .intake-empty-state h3 {
   margin: 0;
   font-size: 1.125rem;
   font-weight: 700;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .intake-empty-state p {
@@ -314,11 +314,11 @@
   height: 0.625rem;
   margin-top: 0.3rem;
   border-radius: 999px;
-  background: var(--deep-navy, var(--ink, #1a1248));
+  background: var(--brand);
 }
 
 .intake-timeline-dot.is-muted {
-  background: var(--line2, #c9c5d8);
+  background: var(--line2);
 }
 
 .intake-ready-mark {

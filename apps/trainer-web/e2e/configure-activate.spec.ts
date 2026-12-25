@@ -75,7 +75,7 @@ test.describe("Z8-6 Coaching setup: activate and save as a new version", () => {
       .fill("Strength base and 1.6 km under 6 min");
     await footer.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByTestId("configure-footer-hint")).toHaveText(
-      "Every section is done. Activate to start coaching.",
+      "Ready to activate. Coaching mode is optional and can be added later.",
     );
     await expect(activate).toBeEnabled();
     expect((await storedConfiguration())?.status).toBe("draft");

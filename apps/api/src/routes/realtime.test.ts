@@ -303,6 +303,7 @@ describe("realtime authorization and hints", () => {
         {
           id: "11111111-1111-4111-8111-111111111111",
           order: 1,
+          weekday: 1,
           name: "Day A",
           exercises: [
             {
@@ -329,6 +330,7 @@ describe("realtime authorization and hints", () => {
           order: 1,
           name: "Lunch",
           scheduleHint: "12:30",
+          applicableWeekdays: [0, 1, 2, 3, 4, 5, 6],
           instructions: "Dal + rice",
           photoRequired: false,
         },

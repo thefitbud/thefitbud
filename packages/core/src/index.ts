@@ -62,6 +62,10 @@ export {
 } from "./plan.js";
 
 export {
+  applyTemplateToPlan,
+  planScheduleGaps,
+  templateCoverage,
+  type PlanHalves,
   copyPlanContent,
   copyPlanContentWithNewIds,
   exercisePrescriptionFromLibrary,
@@ -210,6 +214,7 @@ export {
   mealLoggedLaterCandidate,
   missedWorkoutCandidate,
   overdueCheckinCandidate,
+  SILENT_OVERDUE_MEAL_PAUSE_AT,
   overdueMealCandidate,
   skippedMealCandidate,
   skippedWorkoutCandidate,

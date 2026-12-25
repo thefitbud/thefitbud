@@ -190,7 +190,7 @@ describe("Batch 0 API fixes", () => {
     expect(body.data.detectedAt).toMatch(/T/);
   });
 
-  it("A4: open exceptions per client stay realistic after attention evaluate", async () => {
+  it("A4: a silent client's unlogged meals stop at ten open after attention evaluate (D-WEB-8)", async () => {
     await app.request(
       "/exceptions/attention?limit=50",
       {
@@ -212,11 +212,15 @@ describe("Batch 0 API fixes", () => {
       testEnv(),
     );
     const body = JSON.parse(await grouped.text()) as {
-      data: { groups: Array<{ items: unknown[] }> };
+      data: { groups: Array<{ items: Array<{ type: string; status: string }> }> };
     };
+    expect(body.data.groups.length).toBeGreaterThan(0);
     for (const group of body.data.groups) {
-      // Evaluate can surface a dense overdue stack for paused clients; keep bounded.
-      expect(group.items.length).toBeLessThanOrEqual(10);
+      // Only "meal not logged" is bounded; every other type is always recorded.
+      const unnotedMeals = group.items.filter(
+        (item) => item.type === "overdue_meal" && item.status !== "acknowledged",
+      );
+      expect(unnotedMeals.length).toBeLessThanOrEqual(10);
     }
   });
 

@@ -57,6 +57,12 @@ export const clientDirectoryItemSchema = z.object({
   city: z.string().max(80).nullable().optional(),
   updatedAt: isoDateTimeSchema,
   /**
+   * The client's latest logged day (their own civil date, as stored on the
+   * record): workout, meal (a recorded skip counts) or submitted check-in that
+   * they made. Null when they never logged.
+   */
+  lastLoggedOn: localDateSchema.nullable().optional(),
+  /**
    * Z14-1: stored open exceptions and open asks for this client, so the
    * Clients list badges need no attention call. Needs you = detected or
    * active items; noted = acknowledged. Absent on invited rows.

@@ -1,6 +1,10 @@
 /* FitBud trainer web kit v3 (W13-1).
    Class names are prefixed ui- so they don't collide with page CSS.
-   Ported from kit-v3-web.css. Light only. */
+   Indigo look (D-WEB-6). Light only. */
+
+h1 { color: var(--head); letter-spacing: var(--track-title); }
+h2 { letter-spacing: var(--track-h2); }
+h3 { letter-spacing: -0.01em; }
 
 .ui-i {
   width: 18px;
@@ -8,10 +12,10 @@
   flex: none;
 }
 
-.ui-t-kpi { font: var(--t-kpi); letter-spacing: -0.02em; }
-.ui-t-title { font: var(--t-title); letter-spacing: -0.015em; }
-.ui-t-modal { font: var(--t-modal); letter-spacing: -0.01em; }
-.ui-t-h2 { font: var(--t-h2); letter-spacing: -0.005em; }
+.ui-t-kpi { font: var(--t-kpi); letter-spacing: -0.035em; }
+.ui-t-title { font: var(--t-title); letter-spacing: var(--track-title); }
+.ui-t-modal { font: var(--t-modal); letter-spacing: -0.025em; }
+.ui-t-h2 { font: var(--t-h2); letter-spacing: var(--track-h2); }
 .ui-t-h3 { font: var(--t-h3); }
 .ui-t-body { font: var(--t-body); }
 .ui-t-meta { font: var(--t-meta); color: var(--ink3); }
@@ -39,10 +43,11 @@
 .ui-lockup-words {
   display: block;
   margin-left: 8px;
-  font: 700 20px/24px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
-  letter-spacing: -0.01em;
+  font: 700 20px/24px var(--font-family);
+  letter-spacing: -0.03em;
   color: var(--ink);
 }
+.ui-lockup.is-on-navy .ui-lockup-words { color: #fff; }
 
 /* buttons */
 .ui-btn {
@@ -55,15 +60,18 @@
   border-radius: var(--r-ctl);
   border: 1px solid transparent;
   background: transparent;
-  font: 600 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 600 14px/20px var(--font-family);
   color: var(--ink);
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 .ui-btn .ui-i { width: 16px; height: 16px; }
-.ui-btn-primary { background: var(--brand); color: var(--on-brand); }
+.ui-btn-primary { background: var(--brand); color: var(--on-brand); box-shadow: 0 2px 4px rgba(69, 39, 198, 0.16); }
 .ui-btn-primary:hover { background: var(--brand-hover); }
+.ui-btn-primary:active { background: var(--brand-press); }
 .ui-btn-secondary {
   background: var(--card);
   color: var(--ink);
@@ -71,10 +79,10 @@
   box-shadow: var(--e1);
 }
 .ui-btn-secondary:hover { background: var(--row-hover); border-color: var(--line-strong); }
-.ui-btn-quiet { background: var(--fill); color: var(--ink); }
-.ui-btn-quiet:hover { background: var(--fill2); }
+.ui-btn-quiet { background: var(--brand-tint); color: var(--brand); }
+.ui-btn-quiet:hover { background: var(--brand-tint2); }
 .ui-btn-ghost { background: transparent; color: var(--ink2); padding: 0 10px; }
-.ui-btn-ghost:hover { background: var(--fill); color: var(--ink); }
+.ui-btn-ghost:hover { background: var(--row-sel); color: var(--brand); }
 .ui-btn-danger { background: var(--crit); color: #fff; }
 .ui-btn-danger-quiet { background: var(--crit-tint); color: var(--crit-ink); }
 .ui-btn:disabled,
@@ -106,7 +114,7 @@
   border: 0;
   background: transparent;
   border-radius: 8px;
-  font: 500 13px/18px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 500 13px/18px var(--font-family);
   color: var(--ink2);
   cursor: pointer;
   display: inline-flex;
@@ -115,9 +123,9 @@
 }
 .ui-seg button.is-on {
   background: var(--card);
-  color: var(--ink);
+  color: var(--brand);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(var(--sh), 0.1), 0 0 0 0.5px rgba(var(--sh), 0.08);
+  box-shadow: 0 1px 4px rgba(39, 22, 80, 0.12);
 }
 .ui-seg.is-full { display: flex; }
 .ui-seg.is-full button { flex: 1; justify-content: center; padding: 0 8px; min-width: 0; }
@@ -132,16 +140,17 @@
   border-radius: var(--r-full);
   background: var(--card);
   border: 1px solid var(--line2);
-  font: 500 13px/18px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 500 13px/18px var(--font-family);
   color: var(--ink2);
   white-space: nowrap;
   cursor: pointer;
 }
 .ui-chip b { color: var(--ink); font-weight: 600; }
 .ui-chip .ui-i { width: 14px; height: 14px; color: var(--ink3); }
-.ui-chip.is-on { background: var(--ink); border-color: var(--ink); color: var(--on-brand); }
+.ui-chip:hover { border-color: var(--brand-line); background: var(--row-hover); }
+.ui-chip.is-on { background: var(--row-sel); border-color: var(--brand); color: var(--brand); font-weight: 600; }
 .ui-chip.is-on b,
-.ui-chip.is-on .ui-i { color: var(--on-brand); }
+.ui-chip.is-on .ui-i { color: var(--brand); }
 .ui-chip:focus-visible { outline: none; box-shadow: var(--focus); }
 
 /* tabs */
@@ -160,30 +169,30 @@
   padding: 0 12px;
   border: 0;
   background: transparent;
-  font: 500 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 500 14px/20px var(--font-family);
   color: var(--ink3);
   cursor: pointer;
 }
 .ui-tabs button:hover { color: var(--ink); }
-.ui-tabs button.is-on { color: var(--ink); font-weight: 600; }
+.ui-tabs button.is-on { color: var(--brand); font-weight: 600; }
 .ui-tabs button.is-on::after {
   content: "";
   position: absolute;
   left: 12px;
   right: 12px;
   bottom: -1px;
-  height: 2px;
-  border-radius: 2px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
   background: var(--brand);
 }
 .ui-tabs-n {
-  font: 600 12px/16px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 600 12px/16px var(--font-family);
   padding: 1px 7px;
   border-radius: var(--r-full);
   background: var(--fill);
   color: var(--ink2);
 }
-.ui-tabs button.is-on .ui-tabs-n { background: var(--brand); color: var(--on-brand); }
+.ui-tabs button.is-on .ui-tabs-n { background: var(--brand-tint); color: var(--brand); }
 
 /* cards */
 .ui-card {
@@ -203,15 +212,16 @@
 /* table */
 .ui-table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .ui-table th {
-  font: var(--t-cap);
-  color: var(--ink3);
   text-align: left;
   height: 40px;
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
-  background: var(--bg-plain);
   white-space: nowrap;
-  font-weight: 500;
+  font: var(--t-cap);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  background: var(--row-hover);
 }
 .ui-table td {
   padding: 0 16px;
@@ -336,9 +346,10 @@
   width: 36px;
   height: 20px;
   border-radius: 999px;
-  background: var(--fill2);
+  background: var(--line-strong);
   position: relative;
   flex: none;
+  transition: background-color var(--fast) var(--ease);
 }
 .ui-tgl i::after {
   content: "";
@@ -351,7 +362,7 @@
   background: #fff;
   box-shadow: 0 1px 2px rgba(var(--sh), 0.25);
 }
-.ui-tgl.is-on i { background: var(--done); }
+.ui-tgl.is-on i { background: var(--brand); }
 .ui-tgl.is-on i::after { left: 18px; }
 .ui-cbx:focus-visible,
 .ui-rdo:focus-visible,
@@ -381,7 +392,7 @@
 .ui-stepper span {
   min-width: 56px;
   text-align: center;
-  font: 600 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 600 14px/20px var(--font-family);
   padding: 0 6px;
 }
 .ui-stepper span small {
@@ -416,6 +427,7 @@
   position: fixed;
   inset: 0;
   background: var(--scrim);
+  backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
   z-index: 50;
@@ -433,9 +445,9 @@
 .ui-modal.is-lg { width: min(720px, calc(100vw - 48px)); }
 .ui-modal-h {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 12px;
-  padding: 20px 24px 16px;
+  padding: 18px 20px 16px 24px;
   border-bottom: 1px solid var(--line);
 }
 .ui-modal-h .ui-ttl { flex: 1; min-width: 0; }
@@ -458,6 +470,8 @@
   width: min(var(--panel-w), 100vw);
   background: var(--card);
   box-shadow: var(--e3);
+  border-radius: var(--r-modal) 0 0 var(--r-modal);
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   z-index: 60;
@@ -472,9 +486,9 @@
   height: 44px;
   padding: 0 8px 0 16px;
   border-radius: 12px;
-  background: var(--brand);
+  background: var(--navy);
   color: #fff;
-  font: 500 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 500 14px/20px var(--font-family);
   box-shadow: var(--e2);
 }
 .ui-toast:not(.is-inline) {
@@ -545,7 +559,7 @@
 
 /* charts */
 .ui-bar {
-  height: 8px;
+  height: 6px;
   border-radius: 999px;
   background: var(--fill2);
   overflow: hidden;
@@ -564,7 +578,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  font: 600 13px/1 Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 600 13px/1 var(--font-family);
   flex: none;
 }
 .ui-av.is-sm { width: 28px; height: 28px; font-size: 12px; letter-spacing: -0.02em; }
@@ -592,7 +606,7 @@
 }
 .ui-thumb .ui-i { width: 18px; height: 18px; }
 .ui-thumb.is-init {
-  font: 600 13px/1 Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 600 13px/1 var(--font-family);
   letter-spacing: 0.01em;
 }
 .ui-lib-thumb {
@@ -605,13 +619,52 @@
   background-size: cover;
 }
 
+/* Icon tile: a tinted square that says what a row or number is about. */
+.ui-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--brand-tint);
+  color: var(--brand);
+}
+.ui-tile svg { width: 20px; height: 20px; }
+.ui-tile.is-sm { width: 32px; height: 32px; border-radius: 10px; }
+.ui-tile.is-sm svg { width: 17px; height: 17px; }
+.ui-tile.is-meal { background: var(--meal-tint); color: var(--meal); }
+.ui-tile.is-crit { background: var(--crit-tint); color: var(--crit); }
+.ui-tile.is-rose { background: var(--coral-tint); color: var(--coral-ink); }
+.ui-tile.is-warn { background: var(--warn-tint); color: var(--warn); }
+.ui-tile.is-done { background: var(--done-tint); color: var(--done); }
+.ui-tile.is-info { background: var(--info-tint); color: var(--info); }
+.ui-tile.is-neutral { background: var(--fill); color: var(--ink2); }
+
+/* Motion (D-WEB-6): entry and feedback only, off when the system asks for less. */
+@keyframes ui-enter-side { from { transform: translateX(40px); opacity: 0.7; } }
+@keyframes ui-enter-up { from { transform: translateY(8px); opacity: 0; } }
+@keyframes ui-enter-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ui-btn-primary:hover:not(:disabled),
+  .button-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(69, 39, 198, 0.22); }
+  .ui-btn:active:not(:disabled) { transform: none; }
+  .ui-scrim { animation: ui-enter-fade var(--fast) var(--ease); }
+  .ui-modal { animation: ui-enter-up var(--slow) var(--ease); }
+  .ui-panel { animation: ui-enter-side var(--slow) var(--ease); }
+  .ui-toast.is-inline { animation: ui-enter-up var(--slow) var(--ease); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-btn, .ui-tgl i { transition: none; }
+}
+
 /* sheet layout for /__ds */
 .ds-sheet {
   min-height: 100vh;
   background: var(--bg);
   color: var(--ink);
   font: var(--t-body);
-  font-feature-settings: "tnum" 1, "cv11" 1;
+  font-feature-settings: "tnum" 1;
   -webkit-font-smoothing: antialiased;
 }
 .ds-sheet-inner { padding: 32px 40px; max-width: 1440px; }

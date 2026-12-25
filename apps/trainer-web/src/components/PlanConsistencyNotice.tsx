@@ -32,7 +32,7 @@ export function PlanConsistencyNotice({
       data-testid="plan-consistency"
     >
       <div className="attention-banner-copy">
-        <h3>Plan and configuration differ</h3>
+        <h2>Plan and configuration differ</h2>
         <ul>
           {warnings.map((warning) => (
             <li key={warning.code}>{warning.message}</li>

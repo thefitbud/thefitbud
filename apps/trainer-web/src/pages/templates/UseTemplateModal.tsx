@@ -3,6 +3,8 @@ import { Info, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button, Modal } from "../../components/ui";
 import { ClientCombobox } from "./ClientCombobox";
+import { loadCurrentPlan, type CurrentPlan } from "../../components/plan/currentPlan";
+import { templateReplacementText, type TemplateShape } from "../../components/plan/replacement";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import {
@@ -15,70 +17,43 @@ export function UseTemplateModal({
   templateId,
   templateTitle,
   templateMeta,
+  template,
   clients,
   onClose,
 }: {
   templateId: string;
   templateTitle: string;
+  template: TemplateShape;
   templateMeta?: string;
   clients: ApplyClient[];
   onClose: () => void;
 }) {
   const navigate = useNavigate();
   const usable = useMemo(() => usableApplyClients(clients), [clients]);
-  const [selectedId, setSelectedId] = useState(usable[0]?.relationshipId ?? "");
+  // No preselection: the trainer says who this is for.
+  const [selectedId, setSelectedId] = useState("");
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** The selected client's open draft, if any: using a template replaces it. */
-  const [draft, setDraft] = useState<
+  /** The chosen client's current plan: what using the template builds on. */
+  const [plan, setPlan] = useState<
     | { status: "checking" }
-    | { status: "none" }
-    | { status: "exists"; recordVersion: number; title: string }
+    | { status: "ready"; current: CurrentPlan }
     | { status: "failed" }
   >({ status: "checking" });
   const [lookupAttempt, setLookupAttempt] = useState(0);
 
-  useEffect(() => {
-    if (selectedId && usable.some((c) => c.relationshipId === selectedId)) {
-      return;
-    }
-    setSelectedId(usable[0]?.relationshipId ?? "");
-  }, [usable, selectedId]);
-
-  const selected =
-    usable.find((client) => client.relationshipId === selectedId) ??
-    usable[0] ??
-    null;
+  const selected = usable.find((client) => client.relationshipId === selectedId) ?? null;
   const selectedRelationshipId = selected?.relationshipId ?? null;
   useEffect(() => {
     if (!selectedRelationshipId) return;
     let cancelled = false;
-    setDraft({ status: "checking" });
-    Promise.resolve()
-      .then(() =>
-        apiClient.listPlans(selectedRelationshipId, {
-          versionStatus: "draft",
-          limit: 1,
-        }),
-      )
-      .then((page) => {
-        if (cancelled) return;
-        const entry = page.items.find((item) =>
-          item.versions.some((version) => version.status === "draft"),
-        );
-        const version = entry?.versions.find((v) => v.status === "draft");
-        setDraft(
-          entry && version
-            ? {
-                status: "exists",
-                recordVersion: version.recordVersion,
-                title: entry.plan.title,
-              }
-            : { status: "none" },
-        );
+    setPlan({ status: "checking" });
+    loadCurrentPlan(selectedRelationshipId)
+      .then((current) => {
+        if (!cancelled) setPlan({ status: "ready", current });
       })
       .catch(() => {
-        if (!cancelled) setDraft({ status: "failed" });
+        if (!cancelled) setPlan({ status: "failed" });
       });
     return () => {
       cancelled = true;
@@ -87,6 +62,13 @@ export function UseTemplateModal({
 
   const clientName = selected?.traineeDisplayName ?? "this client";
   const firstName = clientName.split(/\s+/).filter(Boolean)[0] ?? clientName;
+  const current = plan.status === "ready" ? plan.current : null;
+  const draft = current?.draft ?? null;
+  const replaced = current?.content
+    ? templateReplacementText(current.content, template)
+    : current
+      ? `${firstName} has no plan yet, so nothing is replaced.`
+      : "";
 
   async function onConfirm() {
     if (!selected) return;
@@ -99,7 +81,7 @@ export function UseTemplateModal({
           templateId,
           // Replacing an existing draft only goes through if it is still the one the
           // trainer was shown.
-          ...(draft.status === "exists" ? { expectedRecordVersion: draft.recordVersion } : {}),
+          ...(draft ? { expectedRecordVersion: draft.recordVersion } : {}),
         },
         createIdempotencyKey(),
       );
@@ -132,14 +114,10 @@ export function UseTemplateModal({
           </Button>
           <Button
             variant="primary"
-            disabled={!selected || acting || draft.status === "checking" || draft.status === "failed"}
+            disabled={!selected || acting || plan.status !== "ready"}
             onClick={() => void onConfirm()}
           >
-            {acting
-              ? "Opening draft…"
-              : draft.status === "exists"
-                ? "Replace draft"
-                : "Open draft"}
+            {acting ? "Opening draft…" : draft ? "Update draft" : "Open draft"}
           </Button>
         </>
       }
@@ -152,36 +130,41 @@ export function UseTemplateModal({
           ) : (
             <ClientCombobox
               clients={usable}
-              value={selected?.relationshipId ?? ""}
+              value={selectedId}
               onChange={setSelectedId}
             />
           )}
         </div>
-        {selected && draft.status === "exists" ? (
-          <p className="tpl-modal-banner" role="alert">
-            <TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
-            <span>
-              {firstName} already has a draft plan, <b>{draft.title}</b>. Replace draft
-              swaps its contents for this template. Their live plan and your template
-              stay as they are.
-            </span>
+        {selected && plan.status === "checking" ? (
+          <p className="tpl-modal-empty" role="status">
+            Checking {firstName}&apos;s current plan…
           </p>
         ) : null}
-        {selected && draft.status === "failed" ? (
+        {selected && plan.status === "failed" ? (
           <p className="tpl-modal-error" role="alert">
-            Could not check for an existing draft.{" "}
+            Couldn&apos;t check {firstName}&apos;s current plan.{" "}
             <button type="button" className="link" onClick={() => setLookupAttempt((n) => n + 1)}>
               Try again
             </button>
           </p>
         ) : null}
-        {selected && draft.status !== "exists" ? (
+        {selected && draft ? (
+          <p className="tpl-modal-banner" role="alert">
+            <TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              {firstName} already has a draft plan, <b>{draft.title}</b>.{" "}
+              <span data-testid="use-template-replaces">{replaced}</span> Their live plan and
+              your template stay as they are.
+            </span>
+          </p>
+        ) : null}
+        {selected && current && !draft ? (
           <p className="tpl-modal-banner">
             <Info size={18} strokeWidth={1.75} aria-hidden="true" />
             <span>
-              This opens a <b>draft plan</b> for {firstName}. Nothing changes
-              for {firstName} until you publish, and your template stays as it
-              is.
+              <span data-testid="use-template-replaces">{replaced}</span> This opens a{" "}
+              <b>draft plan</b> for {firstName}. Nothing changes for {firstName} until you
+              publish, and your template stays as it is.
             </span>
           </p>
         ) : null}

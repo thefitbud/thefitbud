@@ -713,3 +713,284 @@ describe("plans and versions", () => {
     expect(history.status).toBe(200);
   });
 });
+
+type Content = {
+  workoutDays: Array<Record<string, unknown> & { id: string; name: string }>;
+  mealPrescriptions: Array<Record<string, unknown> & { id: string; name: string }>;
+};
+
+type VersionBody = {
+  data: {
+    plan: { id: string };
+    version: { id: string; recordVersion: number; content: Content };
+    updatedExistingDraft: boolean;
+  };
+};
+
+async function post(
+  path: string,
+  cookie: string,
+  body: unknown,
+  key: string,
+  method = "POST",
+) {
+  return app.request(
+    path,
+    {
+      method,
+      headers: {
+        Cookie: cookie,
+        "Content-Type": "application/json",
+        "Idempotency-Key": key,
+      },
+      body: JSON.stringify(body),
+    },
+    testEnv(),
+  );
+}
+
+async function createTemplate(
+  cookie: string,
+  templateType: "workout" | "nutrition" | "combined",
+  key: string,
+) {
+  const base = sampleContent();
+  const content = {
+    workoutDays:
+      templateType === "nutrition"
+        ? []
+        : [{ ...base.workoutDays[0]!, name: `Template day ${key}`, weekday: 3 }],
+    mealPrescriptions:
+      templateType === "workout"
+        ? []
+        : [{ ...base.mealPrescriptions[0]!, name: `Template meal ${key}` }],
+  };
+  const response = await post(
+    "/templates",
+    cookie,
+    { title: `Template ${key}`, templateType, content },
+    key,
+  );
+  expect(response.status).toBe(201);
+  return ((await response.json()) as { data: { id: string } }).data.id;
+}
+
+async function useTemplate(
+  cookie: string,
+  relationshipId: string,
+  templateId: string,
+  key: string,
+) {
+  const response = await post(
+    `/plans/relationships/${relationshipId}/from-template`,
+    cookie,
+    { templateId },
+    key,
+  );
+  expect([200, 201]).toContain(response.status);
+  return ((await response.json()) as VersionBody).data;
+}
+
+async function draftPlan(
+  cookie: string,
+  relationshipId: string,
+  content: unknown,
+  key: string,
+) {
+  const response = await post(
+    `/plans/relationships/${relationshipId}`,
+    cookie,
+    { title: "Current block", content },
+    key,
+  );
+  expect(response.status).toBe(201);
+  return ((await response.json()) as VersionBody).data;
+}
+
+async function publishDraft(
+  cookie: string,
+  created: VersionBody["data"],
+  key: string,
+) {
+  return post(
+    `/plans/${created.plan.id}/versions/${created.version.id}/publish`,
+    cookie,
+    { expectedRecordVersion: created.version.recordVersion, mode: "immediate" },
+    key,
+  );
+}
+
+describe("using a template keeps the other half of the plan (D-WEB-9)", () => {
+  let closeDb: () => void;
+
+  beforeEach(async () => {
+    const memory = await createMemoryDb();
+    closeDb = memory.close;
+    setTestDbOverride(memory.db);
+  });
+
+  afterEach(() => {
+    setTestDbOverride(null);
+    closeDb();
+  });
+
+  it("workout template: replaces workouts, keeps the published meals, leaves the published version alone", async () => {
+    const { trainerCookie, relationshipId } = await reachCoachingReady("half-w");
+    const created = await draftPlan(trainerCookie, relationshipId, sampleContent(), "half-w-plan");
+    expect((await publishDraft(trainerCookie, created, "half-w-pub")).status).toBe(200);
+    const templateId = await createTemplate(trainerCookie, "workout", "half-w-t");
+
+    const used = await useTemplate(trainerCookie, relationshipId, templateId, "half-w-use");
+
+    expect(used.plan.id).toBe(created.plan.id);
+    expect(used.version.id).not.toBe(created.version.id);
+    expect(used.version.content.mealPrescriptions).toEqual(
+      created.version.content.mealPrescriptions,
+    );
+    expect(used.version.content.workoutDays.map((day) => day.name)).toEqual([
+      "Template day half-w-t",
+    ]);
+    expect(used.version.content.workoutDays[0]!.id).not.toBe(
+      created.version.content.workoutDays[0]!.id,
+    );
+    const published = await app.request(
+      `/plans/${created.plan.id}/versions/${created.version.id}`,
+      { headers: { Cookie: trainerCookie } },
+      testEnv(),
+    );
+    const publishedBody = (await published.json()) as { data: { content: Content } };
+    expect(publishedBody.data.content).toEqual(created.version.content);
+  });
+
+  it("nutrition template: replaces meals, keeps the open draft's workouts", async () => {
+    const { trainerCookie, relationshipId } = await reachCoachingReady("half-n");
+    const content = sampleContent();
+    content.workoutDays[0]!.name = "Draft only day";
+    const created = await draftPlan(trainerCookie, relationshipId, content, "half-n-plan");
+    const templateId = await createTemplate(trainerCookie, "nutrition", "half-n-t");
+
+    const used = await useTemplate(trainerCookie, relationshipId, templateId, "half-n-use");
+
+    expect(used.updatedExistingDraft).toBe(true);
+    expect(used.version.id).toBe(created.version.id);
+    expect(used.version.content.workoutDays).toEqual(created.version.content.workoutDays);
+    expect(used.version.content.mealPrescriptions.map((meal) => meal.name)).toEqual([
+      "Template meal half-n-t",
+    ]);
+  });
+
+  it("full plan template replaces both; with no plan a half template brings only its half", async () => {
+    const full = await reachCoachingReady("half-c");
+    await draftPlan(full.trainerCookie, full.relationshipId, sampleContent(), "half-c-plan");
+    const combined = await createTemplate(full.trainerCookie, "combined", "half-c-t");
+    const used = await useTemplate(full.trainerCookie, full.relationshipId, combined, "half-c-use");
+    expect(used.version.content.workoutDays.map((day) => day.name)).toEqual([
+      "Template day half-c-t",
+    ]);
+    expect(used.version.content.mealPrescriptions.map((meal) => meal.name)).toEqual([
+      "Template meal half-c-t",
+    ]);
+
+    const fresh = await reachCoachingReady("half-none");
+    const workout = await createTemplate(fresh.trainerCookie, "workout", "half-none-t");
+    const first = await useTemplate(fresh.trainerCookie, fresh.relationshipId, workout, "half-none-use");
+    expect(first.version.content.workoutDays).toHaveLength(1);
+    expect(first.version.content.mealPrescriptions).toEqual([]);
+  });
+});
+
+describe("publishing a plan with nothing scheduled (D-WEB-10)", () => {
+  let closeDb: () => void;
+
+  beforeEach(async () => {
+    const memory = await createMemoryDb();
+    closeDb = memory.close;
+    setTestDbOverride(memory.db);
+  });
+
+  afterEach(() => {
+    setTestDbOverride(null);
+    closeDb();
+  });
+
+  async function codeOf(response: Response) {
+    return ((await response.json()) as { error: { code: string; message: string } }).error;
+  }
+
+  function assignBody() {
+    const from = new Date().toISOString().slice(0, 10);
+    return {
+      window: 7,
+      effectiveFrom: `${from}T00:00:00.000Z`,
+      windowFrom: from,
+    };
+  }
+
+  it("rejects publish and assign when no workout has a weekday", async () => {
+    const { trainerCookie, relationshipId } = await reachCoachingReady("unsched-w");
+    const content = sampleContent();
+    const created = await draftPlan(
+      trainerCookie,
+      relationshipId,
+      { ...content, workoutDays: [{ ...content.workoutDays[0]!, weekday: null }] },
+      "unsched-w-plan",
+    );
+
+    const published = await publishDraft(trainerCookie, created, "unsched-w-pub");
+    expect(published.status).toBe(422);
+    expect(await codeOf(published)).toMatchObject({
+      code: "PLAN_WORKOUTS_UNSCHEDULED",
+      message: "Pick a weekday for at least one workout.",
+    });
+    const assigned = await post(
+      `/plans/${created.plan.id}/versions/${created.version.id}/assign`,
+      trainerCookie,
+      assignBody(),
+      "unsched-w-assign",
+    );
+    expect(assigned.status).toBe(422);
+    expect((await codeOf(assigned)).code).toBe("PLAN_WORKOUTS_UNSCHEDULED");
+  });
+
+  it("rejects publish when no meal is on any day", async () => {
+    const { trainerCookie, relationshipId } = await reachCoachingReady("unsched-m");
+    const content = sampleContent();
+    const created = await draftPlan(
+      trainerCookie,
+      relationshipId,
+      {
+        ...content,
+        mealPrescriptions: [{ ...content.mealPrescriptions[0]!, applicableWeekdays: [] }],
+      },
+      "unsched-m-plan",
+    );
+
+    const published = await publishDraft(trainerCookie, created, "unsched-m-pub");
+    expect(published.status).toBe(422);
+    expect((await codeOf(published)).code).toBe("PLAN_MEALS_UNSCHEDULED");
+  });
+
+  it("publishes when only some workouts lack a weekday", async () => {
+    const { trainerCookie, relationshipId } = await reachCoachingReady("unsched-some");
+    const content = sampleContent();
+    const created = await draftPlan(
+      trainerCookie,
+      relationshipId,
+      {
+        ...content,
+        workoutDays: [
+          content.workoutDays[0]!,
+          {
+            ...content.workoutDays[0]!,
+            id: "55555555-5555-4555-8555-555555555555",
+            order: 2,
+            weekday: null,
+            exercises: [],
+          },
+        ],
+      },
+      "unsched-some-plan",
+    );
+    expect((await publishDraft(trainerCookie, created, "unsched-some-pub")).status).toBe(200);
+  });
+});

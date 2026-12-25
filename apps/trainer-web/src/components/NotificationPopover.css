@@ -10,7 +10,7 @@
   background: var(--white);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: 0 8px 24px rgb(26 18 72 / 10%);
+  box-shadow: var(--e2);
   padding: 8px;
   z-index: 40;
 }
@@ -56,4 +56,5 @@
 .notif-empty-body { margin: 0; font-size: 13px; }
 
 /* Keep the bell at the right edge when the header search is hidden (Clients). */
-.shell-bell-wrap { margin-left: auto; }
+.shell-bell-wrap { margin-left: 0; }
+@media (max-width: 767px) { .shell-bell-wrap { margin-left: auto; } }

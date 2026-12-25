@@ -112,7 +112,7 @@ afterEach(() => {
 });
 
 describe("AddClientPage form (frame 141)", () => {
-  it("left-aligns the title, shows helpers, Cancel, and global template · vN", async () => {
+  it("left-aligns the title, shows helpers, Cancel, and the plain intake form name", async () => {
     renderPage();
     expect(screen.getByTestId("screen-TW-07")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Add client" })).toBeTruthy();
@@ -122,7 +122,7 @@ describe("AddClientPage form (frame 141)", () => {
     await waitFor(() =>
       expect(
         screen.getByRole("option", {
-          name: /FitBud standard intake \(global\) · v3/,
+          name: /^FitBud standard intake$/,
         }),
       ).toBeTruthy(),
     );
@@ -147,7 +147,7 @@ describe("AddClientPage form (frame 141)", () => {
   it("personalises the preview link from the client name", async () => {
     renderPage();
     await screen.findByRole("option", {
-      name: /FitBud standard intake \(global\) · v3/,
+      name: /^FitBud standard intake$/,
     });
     fireEvent.change(screen.getByLabelText(/^Client name$/i), {
       target: { value: "Kriti Malhotra" },
@@ -176,7 +176,7 @@ describe("AddClientPage reactivate (frame 143)", () => {
     );
     renderPage();
     await screen.findByRole("option", {
-      name: /FitBud standard intake \(global\) · v3/,
+      name: /^FitBud standard intake$/,
     });
     fireEvent.change(screen.getByLabelText(/^Client name$/i), {
       target: { value: "Kavya Nair" },
@@ -227,7 +227,7 @@ describe("AddClientPage success (frame 142)", () => {
     });
     renderPage();
     await screen.findByRole("option", {
-      name: /FitBud standard intake \(global\) · v3/,
+      name: /^FitBud standard intake$/,
     });
     fireEvent.change(screen.getByLabelText(/^Client name$/i), {
       target: { value: "Kriti Malhotra" },

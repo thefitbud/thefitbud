@@ -2,13 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
-  ClipboardCheck,
-  ClipboardList,
-  Dumbbell,
   FilePlus2,
-  Pencil,
   Plus,
-  UtensilsCrossed,
   User,
 } from "lucide-react";
 import {
@@ -69,7 +64,9 @@ import {
   typeFilterFromRoute,
   type TemplateTypeFilter,
 } from "./templates/TemplateScopeToolbar";
+import { TypeTile } from "./templates/TypeTile";
 import { UsedByCell } from "./templates/UsedByCell";
+import { isEmptyTemplate } from "../components/plan/replacement";
 import { useCursorPage, useDebounced } from "./templates/useCursorPage";
 import "./TemplatesHub.css";
 
@@ -217,7 +214,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   );
 
   const [clients, setClients] = useState<ApplyClient[]>([]);
-  const [usePlan, setUsePlan] = useState<PlanTemplateSummary | null>(null);
+  const [usePlan, setUsePlan] = useState<PlanTemplateListItem | PlanTemplateSummary | null>(null);
   const [useCheckin, setUseCheckin] =
     useState<CheckinFormTemplateSummary | null>(null);
   const [forkTarget, setForkTarget] = useState<{
@@ -789,6 +786,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
         <UseTemplateModal
           templateId={usePlan.id}
           templateTitle={usePlan.title}
+          template={usePlan}
           templateMeta={
             rowsById.get(usePlan.id)?.subtitle.replace(/ · v\d+$/, "")
           }
@@ -835,18 +833,14 @@ function HubTableRow({
   const navigate = useNavigate();
   const isBase = row.ownership === "global";
   const editPath = `/templates/${row.hubSlug}/${row.id}`;
+  // Nothing in it to give a client yet (the list only reports this for plans).
+  const empty = isEmptyTemplate((row.plan as PlanTemplateListItem | undefined)?.structureSummary);
 
   return (
     <tr>
       <td>
         <div className="templates-hub-row-main">
-          <span
-            className="templates-hub-type-icon"
-            data-kind={row.kind}
-            aria-hidden="true"
-          >
-            <TypeIcon kind={row.kind} />
-          </span>
+          <TypeTile kind={row.kind} />
           <div className="templates-hub-row-copy">
             <p className="templates-hub-row-title">
               {isBase ? (
@@ -891,14 +885,28 @@ function HubTableRow({
       </td>
       <td className="col-use">
         <div className="templates-hub-row-actions">
-          <Button
-            variant="quiet"
-            size="sm"
-            className="templates-hub-use-btn"
-            onClick={onUse}
-          >
-            Use for client
-          </Button>
+          {empty ? (
+            isBase ? null : (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="templates-hub-use-btn"
+                aria-label={`Finish it: ${row.title}`}
+                onClick={() => navigate(editPath)}
+              >
+                Finish it
+              </Button>
+            )
+          ) : (
+            <Button
+              variant="quiet"
+              size="sm"
+              className="templates-hub-use-btn"
+              onClick={onUse}
+            >
+              Use for client
+            </Button>
+          )}
           <OverflowMenu
             label={`More actions for ${row.title}`}
             items={
@@ -917,22 +925,6 @@ function HubTableRow({
       </td>
     </tr>
   );
-}
-
-function TypeIcon({ kind }: { kind: HubKind }) {
-  if (kind === "nutrition") {
-    return <UtensilsCrossed size={16} strokeWidth={1.75} />;
-  }
-  if (kind === "checkin") {
-    return <ClipboardCheck size={16} strokeWidth={1.75} />;
-  }
-  if (kind === "onboarding") {
-    return <ClipboardList size={16} strokeWidth={1.75} />;
-  }
-  if (kind === "combined") {
-    return <Pencil size={16} strokeWidth={1.75} />;
-  }
-  return <Dumbbell size={16} strokeWidth={1.75} />;
 }
 
 export type { TemplateTypeFilter };

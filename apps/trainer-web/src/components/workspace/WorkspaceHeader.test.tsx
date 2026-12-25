@@ -380,3 +380,26 @@ describe("WorkspaceHeader WhatsApp button at iPad width (frame 208b)", () => {
     expect(link.querySelector(".wsh-wa-short")?.textContent?.trim()).toBe("WhatsApp");
   });
 });
+
+describe("WorkspaceHeader check-in date", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    // 20:00 UTC on 24 Nov: already 25 Nov in India, still 24 Nov in London.
+    ["Asia/Kolkata", "Check-in due since Tue 24 Nov"],
+    ["Europe/London", "Next check-in Tue 24 Nov"],
+  ])("uses the client's own day (%s)", (traineeTimezone, text) => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-24T20:00:00.000Z"));
+    const ws = workspace("active", null, { traineeTimezone });
+    (ws.overview as unknown as Record<string, unknown>).nextCheckin = {
+      id: REL_ID,
+      localDate: "2026-11-24",
+      status: "scheduled",
+    };
+    renderHeader(ws);
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+});

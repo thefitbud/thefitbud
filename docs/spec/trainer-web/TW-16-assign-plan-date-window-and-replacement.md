@@ -40,6 +40,8 @@
       - Helper: "After this, FitBud keeps the next 7 days scheduled automatically."
    3. **Preview grid:** dates by workouts and meals, with cells such as "Upper A", "Rest" and "5 meals".
    4. **Replacement**, only if a plan is active: "From Wed 14 Oct, this replaces *Fat loss v3*. 6 upcoming workouts and 28 meals that haven't started will be replaced. Anything already logged stays as it is."
+      - From a template (D-WEB-9, 24 Dec 2026): a workout template replaces only the workouts and keeps the meals; a nutrition template replaces only the meals; a full plan replaces both. The base is the open draft, else the effective plan. The dialog says what is replaced and what stays, with counts.
+      - Nothing scheduled (D-WEB-10): if workouts exist but none has a weekday, or meals exist but none has a day, publishing is refused with a message next to the button.
    5. **Diet scope** (TW-15), when relevant.
    6. **Notify client** switch (default on). This sends P-PLAN.
    - Primary button: **Publish & schedule**.

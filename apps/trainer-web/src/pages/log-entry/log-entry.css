@@ -14,9 +14,9 @@
   min-height: 44px;
   padding: 0 18px;
   border-radius: 12px;
-  border: 1px solid var(--border-strong, #d9dce8);
+  border: 1px solid var(--border-strong);
   background: var(--white);
-  color: var(--deep-navy);
+  color: var(--ink);
   font: inherit;
   font-size: 15px;
   font-weight: 500;
@@ -53,11 +53,11 @@
   min-height: 44px;
   padding: 10px 14px;
   border-radius: 12px;
-  border: 1px solid var(--border-strong, #d9dce8);
+  border: 1px solid var(--border-strong);
   background: var(--white);
   font: inherit;
   font-size: 16px;
-  color: var(--deep-navy);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -159,7 +159,7 @@
   font-size: 18px;
   line-height: 26px;
   font-weight: 500;
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
 }
 
 .le-measures-head p {

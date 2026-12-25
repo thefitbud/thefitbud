@@ -3,7 +3,7 @@ import {
   cursorParameter,
   limitParameter,
 } from "../openapi/document";
-import { and, asc, eq, gt, inArray, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, gt, inArray, ne, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -45,7 +45,13 @@ import {
   rebuildFoodSearchFts,
 } from "../domain/library-fts.js";
 import { createId, nowIso } from "../lib/crypto";
-import { buildPage, decodeCursor } from "../lib/cursor";
+import {
+  buildPage,
+  decodeCursor,
+  decodeKeysetCursor,
+  encodeKeysetCursor,
+  keysetAfter,
+} from "../lib/cursor";
 import { isValidExerciseMediaKey, signedExerciseMediaPath } from "./library-media";
 import { fail, ok } from "../lib/envelope";
 import {
@@ -190,6 +196,25 @@ async function insertServings(
   }
 }
 
+/**
+ * Rank for `sort=suggested`, as text so a keyset cursor can compare it: own
+ * exercises, then ones already used in the plan, then names that start with a
+ * letter (the base library opens with names like "1 to 2 Box Jump").
+ */
+export function suggestedExerciseRank(used: string | undefined): SQL<string> {
+  const ids = (used ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean)
+    .slice(0, 50);
+  // One parameter for the whole list: the rank is repeated in the query (select,
+  // order, cursor) and D1 allows 100 bound parameters per statement.
+  const usedCase = ids.length
+    ? sql`WHEN ${exerciseLibraryItems.id} IN (SELECT value FROM json_each(${JSON.stringify(ids)})) THEN '1' `
+    : sql``;
+  return sql<string>`CASE WHEN ${exerciseLibraryItems.ownership} = 'trainer' THEN '0' ${usedCase}WHEN ${exerciseLibraryItems.name} GLOB '[A-Za-z]*' THEN '2' ELSE '3' END`;
+}
+
 libraryRoutes.get(
   "/exercises",
   operation({
@@ -245,6 +270,22 @@ libraryRoutes.get(
           type: "string",
           enum: ["beginner", "intermediate", "advanced"],
         },
+      },
+      {
+        name: "sort",
+        in: "query",
+        required: false,
+        description:
+          "suggested: own exercises, then the ids in used, then names starting with a letter, then the rest. Ignored with q. Default is by name.",
+        schema: { type: "string", enum: ["suggested"] },
+      },
+      {
+        name: "used",
+        in: "query",
+        required: false,
+        description:
+          "Comma-separated exercise ids to list early with sort=suggested (at most 50).",
+        schema: { type: "string" },
       },
     ],
     response: exerciseLibraryListResponseSchema,
@@ -320,34 +361,65 @@ libraryRoutes.get(
       difficulty?.success
         ? eq(exerciseLibraryItems.difficulty, difficulty.data)
         : undefined,
-      cursor
-        ? or(
-            gt(exerciseLibraryItems.name, cursor.k),
-            and(
-              eq(exerciseLibraryItems.name, cursor.k),
-              gt(exerciseLibraryItems.id, cursor.id),
-            ),
-          )
-        : undefined,
     ].filter((filter): filter is SQL => Boolean(filter));
 
-    const rows = await db
-      .select()
+    // Browsing can put useful rows first; search results stay in name order.
+    const rank =
+      !q && c.req.query("sort") === "suggested"
+        ? suggestedExerciseRank(c.req.query("used"))
+        : null;
+    let after: SQL | undefined;
+    if (rank) {
+      const key = cursorParam ? decodeKeysetCursor(cursorParam, 2) : null;
+      if (key) {
+        after = keysetAfter(
+          [
+            { column: rank, direction: "asc" },
+            { column: exerciseLibraryItems.name, direction: "asc" },
+          ],
+          exerciseLibraryItems.id,
+          key,
+        );
+      }
+    } else if (cursor) {
+      after = or(
+        gt(exerciseLibraryItems.name, cursor.k),
+        and(
+          eq(exerciseLibraryItems.name, cursor.k),
+          gt(exerciseLibraryItems.id, cursor.id),
+        ),
+      );
+    }
+
+    const ranked = await db
+      .select({
+        item: getTableColumns(exerciseLibraryItems),
+        rank: (rank ?? sql<string>`''`).as("suggested_rank"),
+      })
       .from(exerciseLibraryItems)
-      .where(and(...filters))
-      .orderBy(exerciseLibraryItems.name, exerciseLibraryItems.id)
+      .where(and(...filters, after))
+      .orderBy(
+        ...(rank ? [rank] : []),
+        exerciseLibraryItems.name,
+        exerciseLibraryItems.id,
+      )
       .limit(limit + 1);
+    const rows = ranked.map(({ item }) => item);
 
     const media = await mediaByExerciseId(
       db,
       c.env,
       rows.map((row) => row.id),
     );
-    const page = buildPage(
-      rows.map((row) => exerciseWithMedia(row, media.get(row.id))),
-      limit,
-      (item) => item.name,
-    );
+    const items = rows.map((row) => exerciseWithMedia(row, media.get(row.id)));
+    let page = buildPage(items, limit, (item) => item.name);
+    if (rank && page.nextCursor) {
+      const last = ranked[limit - 1]!;
+      page = {
+        items: page.items,
+        nextCursor: encodeKeysetCursor([last.rank, last.item.name], last.item.id),
+      };
+    }
     return ok(c, exerciseLibraryListResponseSchema.parse(page));
   },
 );

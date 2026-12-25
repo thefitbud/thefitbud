@@ -13,11 +13,13 @@
   .drawer-backdrop.sp-backdrop {
     top: var(--sp-top, 0px);
     background: transparent;
+    /* Docked: the list beside it stays readable and usable. */
+    backdrop-filter: none;
   }
 
   .drawer-panel.sp-panel {
     width: 540px;
-    border-left: 1px solid #e7e9f2;
+    border-left: 1px solid var(--line);
     box-shadow: -8px 0 24px rgb(26 18 72 / 6%);
   }
 }
@@ -63,7 +65,7 @@
 
 .sp-name {
   margin: 0;
-  font: 600 16px/24px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 600 16px/24px var(--font-family);
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -210,7 +212,7 @@
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   color: var(--ink2);
-  font: 500 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 500 14px/20px var(--font-family);
 }
 
 .sp-source-rows {
@@ -240,7 +242,7 @@
 
 .sp-section-title {
   margin: 0;
-  font: 600 12px/16px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 600 12px/16px var(--font-family);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink3);
@@ -290,7 +292,7 @@
   border: 0;
   background: var(--done-tint);
   color: var(--done-ink);
-  font: 500 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 500 14px/20px var(--font-family);
 }
 
 .drawer-resolve-undo.sp-undo {
@@ -360,7 +362,7 @@
 
 .sp-form-label {
   margin: 0;
-  font: 600 12px/16px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 600 12px/16px var(--font-family);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink3);
@@ -382,7 +384,7 @@
   border-radius: var(--r-full);
   background: var(--card);
   color: var(--ink);
-  font: 500 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 500 14px/20px var(--font-family);
   cursor: pointer;
 }
 
@@ -391,9 +393,10 @@
 }
 
 .sp-outcome.is-on {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--on-brand);
+  border-color: var(--brand);
+  background: var(--brand-tint);
+  color: var(--brand);
+  font-weight: 600;
 }
 
 .sp-outcome:focus-visible,
@@ -515,8 +518,8 @@
   padding: 2px 10px;
   border: 1px solid #bfe6cf;
   border-radius: 999px;
-  background: var(--semantic-success-fill, #ecfdf3);
-  color: var(--semantic-success-text, #166534);
+  background: var(--semantic-success-fill);
+  color: var(--semantic-success-text);
   font-size: 12px;
   font-weight: 500;
   vertical-align: middle;
@@ -526,7 +529,7 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.45;
-  color: var(--near-black, #25262b);
+  color: var(--near-black);
   overflow-wrap: anywhere;
 }
 
@@ -564,7 +567,7 @@
   margin: 8px 0 0;
   font-size: 18px;
   font-weight: 500;
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
 }
 
 .sp-gone-text {
@@ -572,7 +575,7 @@
   max-width: 420px;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 /* Z7-8 bulk side panel (DS2 frames): selection, confirm over 3, result, Undo. */
@@ -594,7 +597,7 @@
   min-height: 44px;
   font-size: 14px;
   font-variant-numeric: tabular-nums;
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
 }
 
 .sp-bulk-check {
@@ -629,13 +632,13 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid #e7e9f2;
+  border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
 }
 
 .sp-bulk-list > li + li {
-  border-top: 1px solid #e7e9f2;
+  border-top: 1px solid var(--line);
 }
 
 .sp-bulk-row-inner {
@@ -652,11 +655,11 @@ label.sp-bulk-row-inner {
 }
 
 label.sp-bulk-row-inner:hover {
-  background: #f7f8fc;
+  background: var(--bg);
 }
 
 .sp-bulk-row.is-on .sp-bulk-row-inner {
-  background: #f5f3ff;
+  background: var(--row-sel);
 }
 
 .sp-bulk-mark {
@@ -668,26 +671,26 @@ label.sp-bulk-row-inner:hover {
 }
 
 .sp-bulk-mark .is-ok {
-  color: var(--semantic-positive-text, #047857);
+  color: var(--semantic-positive-text);
 }
 
 .sp-bulk-mark .is-skip {
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 .sp-bulk-box.is-off {
   display: inline-block;
   width: 22px;
   height: 22px;
-  border: 1px dashed #d9dce8;
+  border: 1px dashed var(--line2);
   border-radius: 6px;
-  background: #f4f5f9;
+  background: var(--bg);
 }
 
 .sp-bulk-icon {
   flex: none;
   display: inline-flex;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 .sp-bulk-text {
@@ -701,12 +704,12 @@ label.sp-bulk-row-inner:hover {
 .sp-bulk-title {
   font-size: 14px;
   font-weight: 500;
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
 }
 
 .sp-bulk-sub {
   font-size: 12px;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 .sp-bulk-chip {
@@ -724,7 +727,7 @@ label.sp-bulk-row-inner:hover {
   gap: 8px;
   padding: 8px 8px 8px 16px;
   border-radius: 12px;
-  background: var(--deep-navy, #1a1248);
+  background: var(--navy);
   color: #fff;
 }
 
@@ -763,19 +766,19 @@ label.sp-bulk-row-inner:hover {
   min-height: 44px;
   border: 1px solid var(--white);
   background: var(--white);
-  color: var(--deep-navy);
+  color: var(--ink);
   box-shadow: none;
 }
 
 .sp-bulk-bar .button-primary:hover {
   background: var(--brand-tint);
-  color: var(--deep-navy);
+  color: var(--ink);
   box-shadow: none;
 }
 
 .sp-bulk-bar .button-primary:focus-visible {
   background: var(--brand-tint);
-  color: var(--deep-navy);
+  color: var(--ink);
   box-shadow: none;
 }
 
@@ -791,7 +794,7 @@ label.sp-bulk-row-inner:hover {
   align-items: center;
   justify-content: center;
   padding: 16px;
-  background: rgb(26 18 72 / 40%);
+  background: var(--scrim);
 }
 
 @media (min-width: 1024px) {
@@ -824,21 +827,21 @@ label.sp-bulk-row-inner:hover {
   margin: 0;
   font-size: 21px;
   font-weight: 600;
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
 }
 
 .sp-bulk-dialog-text {
   margin: -6px 0 0;
   font-size: 14px;
   line-height: 1.45;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 .sp-bulk-dialog-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid #e7e9f2;
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
 
@@ -849,16 +852,16 @@ label.sp-bulk-row-inner:hover {
   min-height: 38px;
   padding: 0 14px;
   font-size: 14px;
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
 }
 
 .sp-bulk-dialog-list li + li {
-  border-top: 1px solid #e7e9f2;
+  border-top: 1px solid var(--line);
 }
 
 .sp-bulk-dialog-list svg {
   flex: none;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 .sp-resolve-form.is-plain {
@@ -872,14 +875,14 @@ label.sp-bulk-row-inner:hover {
   align-items: center;
   gap: 10px;
   padding: 14px 24px;
-  border-top: 1px solid #e7e9f2;
+  border-top: 1px solid var(--line);
 }
 
 .sp-bulk-dialog-undo {
   flex: 1;
   margin: 0;
   font-size: 12px;
-  color: var(--ink-500, #5b616b);
+  color: var(--ink-500);
 }
 
 .sp-bulk-dialog-foot .button-primary,
@@ -899,9 +902,9 @@ label.sp-bulk-row-inner:hover {
 
 /* Partial result notice (DS2 partial). */
 .sp-notice.sp-bulk-partial {
-  border: 1px solid #f6d58a;
-  background: var(--semantic-attention-fill, #fffbeb);
-  color: var(--semantic-attention-text, #b45309);
+  border: 1px solid var(--warn-line);
+  background: var(--semantic-attention-fill);
+  color: var(--semantic-attention-text);
 }
 
 /* Undo toast in the footer with a 5 s countdown ring (DS2 Undo). */
@@ -916,7 +919,7 @@ label.sp-bulk-row-inner:hover {
   max-width: 100%;
   padding: 6px 10px 6px 14px;
   border-radius: 12px;
-  background: var(--deep-navy, #1a1248);
+  background: var(--navy);
   color: #fff;
   box-shadow: 0 8px 24px rgb(26 18 72 / 20%);
 }
@@ -1023,7 +1026,7 @@ label.sp-bulk-row-inner:hover {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgb(26 18 72 / 40%);
+  background: var(--scrim);
 }
 
 .drawer-panel.sp-panel.sp-panel-modal {
@@ -1169,7 +1172,7 @@ label.sp-bulk-row-inner:hover {
   border: 0;
   border-radius: var(--r-ctl);
   background: transparent;
-  font: 600 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 600 14px/20px var(--font-family);
   color: var(--ink);
   cursor: pointer;
 }
@@ -1205,7 +1208,7 @@ label.sp-bulk-row-inner:hover {
   border: 0;
   border-radius: var(--r-ctl);
   background: transparent;
-  font: 600 13px/18px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 600 13px/18px var(--font-family);
   color: var(--ink);
   text-decoration: none;
   cursor: pointer;
@@ -1268,7 +1271,7 @@ label.sp-bulk-row-inner:hover {
   height: 64px;
   border-radius: var(--r-card);
   background: var(--brand-tint);
-  color: var(--deep-navy, #1a1248);
+  color: var(--ink);
 }
 
 .sp-summary-title {

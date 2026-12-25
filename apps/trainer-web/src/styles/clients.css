@@ -16,15 +16,11 @@
   margin: 0;
   font-size: 2rem;
   font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  letter-spacing: var(--track-title);
+  line-height: 1.2;
 }
 
 /* Frame 136: the Clients title is medium weight, not bold. */
-.clients-page .page-header h1 {
-  font-weight: 500;
-}
-
 .clients-page .lede,
 .checkins-page .lede,
 .add-client-page .lede,
@@ -333,13 +329,12 @@
 }
 
 .roster-table th {
-  background: var(--white);
-  color: var(--ink3);
   white-space: nowrap;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font: var(--t-cap);
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  color: var(--ink3);
+  background: var(--row-hover);
 }
 
 .roster-table tbody tr:last-child td {
@@ -411,6 +406,14 @@
   margin-top: 0.15rem;
   font-size: 0.75rem;
   font-weight: 500;
+}
+
+.client-logged {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--ink3);
 }
 
 .roster-person .client-name span,
@@ -546,7 +549,7 @@
 
 .onboarding-review-page .workspace-card .empty-state h2 {
   font-size: 1.05rem;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .add-client-page .workspace-card .detail-list,
@@ -598,11 +601,9 @@
 }
 
 .clients-header h1 {
-  font-size: 24px;
-  line-height: 32px;
-  font-weight: 700;
-  color: var(--deep-navy, var(--ink));
-  letter-spacing: -0.015em;
+  font: var(--t-title);
+  color: var(--head);
+  letter-spacing: var(--track-title);
 }
 
 .clients-count {
@@ -654,8 +655,7 @@
 
 .filter-bar-row {
   display: flex;
-  /* Wraps only when the column cannot hold the row; the switch then drops to
-     the next line instead of overflowing. */
+  /* Wraps only when the column cannot hold the row. */
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 8px;
@@ -663,16 +663,9 @@
 }
 
 .filter-bar-row > .filter-search {
-  flex: 0 1 280px;
+  flex: 1 1 180px;
   min-width: 180px;
-}
-
-/* Icon-rail widths (1024–1279): a narrower search keeps the switch on the
-   same row at 1024. */
-@media (max-width: 1279px) {
-  .filter-bar-row > .filter-search {
-    flex-basis: 180px;
-  }
+  max-width: 280px;
 }
 
 .filter-search {
@@ -699,7 +692,7 @@
   background: transparent;
   font: inherit;
   font-size: 14px;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   min-width: 0;
   width: 100%;
 }
@@ -731,7 +724,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -754,7 +747,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -790,7 +783,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 500;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .filter-dropdown-trigger:focus-visible,
@@ -829,7 +822,7 @@
   border-radius: 12px;
   border: 1px solid var(--border, var(--line));
   background: var(--white);
-  box-shadow: 0 12px 32px rgb(26 18 72 / 14%);
+  box-shadow: var(--e2);
 }
 
 .filter-dropdown-option,
@@ -845,7 +838,7 @@
   background: transparent;
   font: inherit;
   font-size: 14px;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
   white-space: nowrap;
@@ -855,7 +848,7 @@
 .filter-dropdown-option:focus-visible,
 .filter-dropdown-clear:hover,
 .filter-dropdown-clear:focus-visible {
-  background: #f3f2ff;
+  background: var(--row-sel);
 }
 
 .filter-dropdown-check {
@@ -866,7 +859,7 @@
   width: 18px;
   height: 18px;
   border-radius: 5px;
-  border: 1px solid #c9cddb;
+  border: 1px solid var(--line-strong);
   color: var(--white);
 }
 
@@ -900,9 +893,11 @@
   color: var(--ink-500, var(--ink3));
 }
 
-.filter-bar-trailing {
-  margin-left: auto;
-  flex: 0 0 auto;
+.clients-header-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .clients-segment {
@@ -910,7 +905,7 @@
   gap: 2px;
   padding: 3px;
   border-radius: 10px;
-  background: #eceef4;
+  background: var(--fill);
 }
 
 .clients-segment-tab {
@@ -933,8 +928,9 @@
 
 .clients-segment-tab.is-selected {
   background: var(--white);
-  color: var(--deep-navy, var(--ink));
-  box-shadow: 0 1px 2px rgb(26 18 72 / 12%);
+  color: var(--brand);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(39, 22, 80, 0.12);
 }
 
 .clients-segment-count {
@@ -998,7 +994,7 @@
   background: var(--white);
   border: 1px solid var(--border, var(--line));
   border-radius: 16px;
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
   /* Columns are sized to fit (fixed layout below), so nothing scrolls away:
      the Action column stays fully visible at 1024, 1280 and 1440. */
   overflow: hidden;
@@ -1031,11 +1027,12 @@
 }
 
 .clients-table th {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink3);
   white-space: nowrap;
-  background: #fafbfe;
+  font: var(--t-cap);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  background: var(--row-hover);
 }
 
 /* Current: Client, Status, Adherence, Next check-in, Plan, Renewal, Action.
@@ -1045,7 +1042,7 @@
 .clients-table .col-client { width: auto; }
 .clients-table .col-status { width: 120px; }
 .clients-table .col-adherence { width: 172px; }
-.clients-table .col-checkin { width: 116px; }
+.clients-table .col-checkin { width: 156px; }
 .clients-table .col-plan { width: 13%; }
 .clients-table .col-renewal { width: 124px; }
 .clients-table .col-action {
@@ -1078,12 +1075,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .clients-table .roster-plan {
   font-weight: 400;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .clients-table .client-name,
@@ -1135,7 +1132,7 @@
   background: transparent;
   box-shadow: none;
   border-color: var(--border-strong, var(--line2));
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .clients-table .client-row-cta-outline:hover,
@@ -1156,7 +1153,7 @@
 }
 
 .clients-table tr.is-selected {
-  background: #f6f4ff;
+  background: var(--row-sel);
 }
 
 .clients-table tr[data-client-row] {
@@ -1185,19 +1182,11 @@
   font-weight: 700;
 }
 
-.av-c1 { background: var(--coach-tint); color: var(--coach-ink); }
-.av-c2 { background: var(--av6-bg); color: var(--av6-fg); }
-.av-c3 { background: var(--coral-tint); color: var(--coral-ink); }
-.av-c4 { background: var(--av3-bg); color: var(--av3-fg); }
-.av-c5 { background: var(--av4-bg); color: var(--av4-fg); }
-.av-c6 { background: var(--av2-bg); color: var(--av2-fg); }
-.av-c7 { background: var(--av5-bg); color: var(--av5-fg); }
-.av-c8 { background: var(--fill); color: var(--ink2); }
 
 .client-name {
   margin: 0;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .client-subtitle {
@@ -1239,7 +1228,7 @@
   border: 1px solid var(--border, var(--line));
   border-radius: 16px;
   padding: 16px;
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
   display: grid;
   gap: 12px;
 }
@@ -1295,14 +1284,14 @@
   border: 1px solid var(--border, var(--line));
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
 }
 
 .welcome-card h2 {
   margin: 0 0 8px;
   font-size: 18px;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .template-bases-list {
@@ -1343,7 +1332,7 @@
   border: 1px solid var(--border, var(--line));
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
 }
 
 .whats-next-stepper {
@@ -1418,7 +1407,7 @@
 .invite-detail-meta dd {
   margin: 0;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   text-align: right;
 }
 
@@ -1434,7 +1423,8 @@
 .modal-scrim {
   position: fixed;
   inset: 0;
-  background: rgb(26 18 72 / 40%);
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1449,7 +1439,7 @@
   background: var(--white);
   border-radius: 16px;
   padding: 20px;
-  box-shadow: 0 8px 24px rgb(26 18 72 / 10%);
+  box-shadow: var(--e2);
 }
 
 .invite-detail-card .overflow-menu {
@@ -1460,7 +1450,7 @@
   background: var(--white);
   border: 1px solid var(--border, var(--line));
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgb(26 18 72 / 10%);
+  box-shadow: var(--e2);
   min-width: 160px;
   z-index: 5;
   display: flex;
@@ -1489,4 +1479,69 @@
   font-size: 14px;
   min-width: 0;
   height: 100%;
+}
+
+/* Check-ins cards: who and when on the left, status and the action on the right. */
+.checkins-page .inbox-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.checkins-page .inbox-card-top {
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.checkins-page .inbox-card .client-name,
+.checkins-page .inbox-card .roster-person p {
+  margin: 0;
+}
+
+.checkins-page .inbox-card .roster-person .muted {
+  font: var(--t-meta);
+}
+
+.checkins-page .inbox-card-when {
+  margin: 0;
+  padding-left: 42px;
+  font: var(--t-meta);
+}
+
+/* Client cards: two across on iPad, the action beside the check-in date. */
+.client-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+}
+
+.client-card > :not(.client-card-meta, .client-card-action) {
+  grid-column: 1 / -1;
+}
+
+.client-card-meta {
+  align-self: center;
+}
+
+@media (min-width: 700px) {
+  .client-card-stack {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .client-card-stack > :not(.client-card) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .filter-bar-row > .filter-search {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+
+  .clients-header-acts {
+    width: 100%;
+    justify-content: space-between;
+  }
 }

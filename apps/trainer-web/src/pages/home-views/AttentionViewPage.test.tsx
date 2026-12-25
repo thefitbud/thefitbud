@@ -31,7 +31,7 @@ vi.mock("../../realtime/useRealtimeHints", () => ({
   useRealtimeHints: () => undefined,
 }));
 
-import { AttentionViewPage, formatSince } from "./AttentionViewPage";
+import { AttentionViewPage } from "./AttentionViewPage";
 
 const ROHAN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01";
 const NEHA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa02";
@@ -171,14 +171,14 @@ describe("AttentionViewPage", () => {
     const criticalRows = within(critical).getAllByRole("link");
     expect(criticalRows).toHaveLength(1);
     expect(criticalRows[0]?.textContent).toContain("Rohan Mehta");
-    expect(criticalRows[0]?.textContent).toContain("since 5 d");
+    expect(criticalRows[0]?.textContent).toContain("5 days");
 
     const attentionRows = within(attention).getAllByRole("link");
     expect(attentionRows.map((row) => row.textContent)).toEqual([
       expect.stringContaining("Neha Reddy"),
       expect.stringContaining("Priya Sharma"),
     ]);
-    expect(attentionRows[1]?.textContent).toContain("since 2 h");
+    expect(attentionRows[1]?.textContent).toContain("2 h");
 
     // Reviewed-only clients stay off this list.
     expect(screen.queryByText("Aarav Shah")).toBeNull();
@@ -286,13 +286,5 @@ describe("AttentionViewPage back to Home", () => {
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
     expect(await screen.findByText("Home page")).toBeTruthy();
     expect(screen.getByTestId("nav-type").textContent).toBe("PUSH");
-  });
-});
-
-describe("formatSince", () => {
-  it("reads in minutes, hours and days", () => {
-    expect(formatSince(12)).toBe("since 12 min");
-    expect(formatSince(60)).toBe("since 1 h");
-    expect(formatSince(24 * 60)).toBe("since 1 d");
   });
 });

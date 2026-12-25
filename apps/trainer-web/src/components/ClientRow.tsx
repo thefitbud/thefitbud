@@ -4,6 +4,9 @@ import { formatCivilDate, formatPersonName } from "@fitbud/core";
 import { Button } from "./Button";
 import { StatusChip } from "./StatusChip";
 import { clientTaskAction, directoryWorkspaceHref } from "../lib/clients";
+import { checkinDueText, localToday } from "../lib/checkinDue";
+import { lastLoggedText } from "../lib/lastLogged";
+import { clientToneClass } from "../lib/avatar";
 
 function initials(name: string): string {
   const words = name
@@ -19,33 +22,7 @@ function initials(name: string): string {
   return ((words[0] ?? "").slice(0, 2) || "CL").toUpperCase();
 }
 
-function avatarTone(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i += 1) {
-    hash = (hash + name.charCodeAt(i) * (i + 1)) % 8;
-  }
-  return `av-c${(hash % 8) + 1}`;
-}
-
 /** Relative-ish next check-in from a civil date (en-IN). */
-function nextCheckinLabel(localDate: string): string {
-  const parts = localDate.split("-").map(Number);
-  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
-    return formatCivilDate(localDate);
-  }
-  const [y, m, d] = parts as [number, number, number];
-  const target = Date.UTC(y, m - 1, d);
-  const now = new Date();
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((target - today) / 86_400_000);
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  if (days === -1) return "Yesterday";
-  if (days > 1 && days < 14) return `in ${days} d`;
-  if (days < -1 && days > -14) return `${Math.abs(days)} d ago`;
-  return formatCivilDate(localDate);
-}
-
 type Props = {
   item: ClientDirectoryItem;
   selected?: boolean;
@@ -102,14 +79,20 @@ export function ClientRow({
     </span>
   ) : null;
   const checkinLabel = item.nextCheckin
-    ? nextCheckinLabel(item.nextCheckin.localDate)
+    ? checkinDueText(item.nextCheckin.localDate, localToday())
     : null;
 
-  // TWF-1 item 4 (D-TWF1-4): one next-step action per row, the shared primary
-  // Button at one fixed width so every row's button shares x and width.
+  // Only for active clients: before coaching starts there is nothing to log.
+  const loggedLabel =
+    item.status === "active" ? lastLoggedText(item.lastLoggedOn, localToday()) : null;
+
+  // One next-step action per row at one fixed width (D-TWF1-4). A task that waits
+  // for the trainer is tinted; plain "Open" is outlined, so a page of rows no
+  // longer shows a wall of primary buttons (D-WEB-7).
+  const isTask = action.label !== "Open";
   const primaryAction = actionHref ? (
     <Button
-      variant="primary"
+      variant={isTask ? "tinted" : "secondary"}
       className="btn-sm client-row-cta"
       onClick={(e) => {
         e.stopPropagation();
@@ -139,7 +122,7 @@ export function ClientRow({
         }}
       >
         <div className="roster-person">
-          <span className={`av ${avatarTone(name)}`} aria-hidden="true">
+          <span className={`av ${clientToneClass(name)}`} aria-hidden="true">
             {initials(name)}
           </span>
           <div>
@@ -165,7 +148,8 @@ export function ClientRow({
           <p className="client-card-meta">Last plan: {planTitle ?? "—"}</p>
         ) : (
           <p className="client-card-meta">
-            Next check-in: {checkinLabel ?? "—"}
+            Check-in: {checkinLabel ?? "—"}
+            {loggedLabel ? <span className="client-logged">{loggedLabel}</span> : null}
           </p>
         )}
         <div className="client-card-action">{primaryAction}</div>
@@ -193,7 +177,7 @@ export function ClientRow({
     >
       <td className="col-client">
         <div className="roster-person">
-          <span className={`av ${avatarTone(name)}`} aria-hidden="true">
+          <span className={`av ${clientToneClass(name)}`} aria-hidden="true">
             {initials(name)}
           </span>
           <div className="roster-person-copy">
@@ -227,6 +211,7 @@ export function ClientRow({
         <>
           <td className="col-adherence">
             <StatusChip kind="adherence" value={item.adherenceState} />
+            {loggedLabel ? <span className="client-logged">{loggedLabel}</span> : null}
           </td>
           <td className="col-checkin">
             <span className={checkinLabel ? undefined : "muted-dash"}>

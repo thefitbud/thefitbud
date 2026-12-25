@@ -214,14 +214,14 @@ export function OnboardingTemplateBuilderPage() {
       <header className="intake-builder-header">
         <div>
           <Link className="intake-builder-crumb" to="/templates/onboarding">
-            Templates › Onboarding forms
+            Templates › Intake forms
           </Link>
           <div className="intake-builder-title-row">
             <h1>{detail.name}</h1>
             <span className="intake-builder-badge">{statusBadge}</span>
           </div>
           <p className="intake-builder-meta">
-            Onboarding form · {questionCount}{" "}
+            Intake form · {questionCount}{" "}
             {questionCount === 1 ? "question" : "questions"}
             {readOnly ? " · FitBud base · read-only" : " · Mine"}
           </p>

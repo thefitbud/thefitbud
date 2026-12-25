@@ -58,7 +58,7 @@ export function DesignSystemPage() {
           <section className="ui-card ds-section">
             <div className="ui-card-h">
               <h2>Type scale</h2>
-              <span className="ui-t-meta">8 steps, Inter, tabular digits</span>
+              <span className="ui-t-meta">8 steps, DM Sans, tabular digits</span>
             </div>
             <TypeRow label="KPI 28/32 · 600" sample={<span className="ui-t-kpi">64.2 kg</span>} />
             <TypeRow label="Title 24/32 · 600" sample={<span className="ui-t-title">Ananya Bose</span>} />

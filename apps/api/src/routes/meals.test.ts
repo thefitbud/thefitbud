@@ -112,14 +112,7 @@ async function createTrainerSession(email: string) {
 
 function sampleMealContent(photoRequired = false) {
   return {
-    workoutDays: [
-      {
-        id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-        order: 1,
-        name: "Day A",
-        exercises: [],
-      },
-    ],
+    workoutDays: [],
     mealPrescriptions: [
       {
         id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -1418,6 +1411,14 @@ describe("meal assignment and compliance", () => {
         applicableWeekdays: [],
         scheduleHint: "Every morning",
       },
+      // A plan with no meal on any day can't be published (D-WEB-10).
+      {
+        ...hinted.mealPrescriptions[0]!,
+        id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        order: 2,
+        name: "Scheduled snack",
+        applicableWeekdays: [0, 1, 2, 3, 4, 5, 6],
+      },
     ];
     const { trainerCookie, relationshipId, today, toDate } = await reachEffectiveMealPlan(
       "hint",
@@ -1429,7 +1430,10 @@ describe("meal assignment and compliance", () => {
       testEnv(),
     );
     const items = ((await listed.json()) as { data: { items: unknown[] } }).data.items;
-    expect(items).toEqual([]);
+    expect(items.length).toBeGreaterThan(0);
+    expect(
+      new Set((items as Array<{ mealName: string }>).map((item) => item.mealName)),
+    ).toEqual(new Set(["Scheduled snack"]));
   });
 
   it("supersedes only today's unstarted meals when the diet scope is today only", async () => {

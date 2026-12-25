@@ -384,7 +384,7 @@ export function PendingInvitationPage() {
               <dd>{whatsappDisplay}</dd>
             </div>
             <div>
-              <dt>Onboarding form</dt>
+              <dt>Intake form</dt>
               <dd>
                 <span>{formLabel}</span>
                 {pinnedForm ? (
@@ -550,11 +550,11 @@ export function PendingInvitationPage() {
           className="modal-scrim"
           role="dialog"
           aria-modal="true"
-          aria-label="Onboarding form preview"
+          aria-label="Intake form preview"
         >
           <div className="modal-card">
             <header className="card-h">
-              <h3>Trainee preview</h3>
+              <h3>What your client will see</h3>
               <button
                 type="button"
                 className="button-ghost"

@@ -222,7 +222,7 @@
 
 .builder .builder-tabs.ui-seg .builder-tab.is-on {
   background: var(--card);
-  color: var(--ink);
+  color: var(--brand);
   box-shadow: 0 1px 2px rgba(var(--sh), 0.1), 0 0 0 0.5px rgba(var(--sh), 0.08);
 }
 
@@ -1573,7 +1573,7 @@
   margin-bottom: 12px;
   border: 1px solid var(--border, var(--line));
   border-radius: 12px;
-  background: var(--lavender, #edeaff);
+  background: var(--lavender);
 }
 
 .builder-swap-title {
@@ -1600,7 +1600,7 @@
   min-height: 44px;
   padding: 6px 10px;
   border-radius: 10px;
-  background: var(--white, #fff);
+  background: var(--white);
   cursor: pointer;
 }
 
@@ -1623,4 +1623,121 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* ---------- weekday pickers (workout day, meal) ---------- */
+
+.weekday-pick {
+  border: 0;
+  margin: 0 0 var(--s3);
+  padding: 0;
+  min-width: 0;
+}
+
+.weekday-pick legend {
+  padding: 0;
+  margin-bottom: var(--s1);
+  font: var(--t-h3);
+  color: var(--ink);
+}
+
+.weekday-pick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s1);
+}
+
+.weekday-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--ink2);
+  font: var(--t-body);
+  cursor: pointer;
+}
+
+.weekday-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.weekday-chip.is-on {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.weekday-chip.is-taken,
+.weekday-chip:has(input:disabled:not(:checked)) {
+  color: var(--ink4);
+  cursor: default;
+}
+
+.weekday-chip:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.weekday-all {
+  margin-top: var(--s1);
+  min-height: 44px;
+}
+
+.weekday-missing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--s1) 0 0;
+  color: var(--warn-ink);
+  font: var(--t-meta);
+}
+
+.builder .builder-publish-problem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 320px;
+  min-height: 44px;
+  padding: 4px var(--s2);
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+  font: var(--t-meta);
+  text-align: left;
+  cursor: pointer;
+}
+
+.builder .builder-publish-problem svg {
+  flex: none;
+}
+
+.builder .builder-publish-problem.is-blocking {
+  background: var(--crit-tint);
+  color: var(--crit-ink);
+}
+
+.builder .builder-publish-problem:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.builder-day-tab.is-unscheduled {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }

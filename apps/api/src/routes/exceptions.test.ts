@@ -482,7 +482,7 @@ describe("intervention loop", () => {
     expect(interventionRows.some((row) => row.kind === "note")).toBe(true);
     expect(
       interventionRows.find((row) => row.kind === "resolve")?.summary,
-    ).toContain("plan_adjusted");
+    ).toBe("Resolved: Plan adjusted · Overdue check-in");
     expect(
       interventionRows.find((row) => row.kind === "note")?.summary,
     ).toBe("Adjusted next week");

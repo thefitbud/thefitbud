@@ -22,6 +22,8 @@ import { OnboardingReviewPage } from "./OnboardingReviewPage";
 
 type Lifecycle = "ended" | "active" | "coaching_ready" | "onboarding_submitted" | "onboarding_pending";
 
+const reloadWorkspace = vi.fn();
+
 function pageTree(
   onboardingStatus: Lifecycle,
   refreshEpoch = 0,
@@ -41,6 +43,7 @@ function pageTree(
     },
     relationshipId: REL_ID,
     refreshEpoch,
+    reloadWorkspace,
     online: true,
     ended: onboardingStatus === "ended",
   };
@@ -206,6 +209,20 @@ describe("OnboardingReviewPage footer (CE2)", () => {
     expect(screen.queryByRole("link", { name: /WhatsApp/i })).toBeNull();
     expect(document.body.innerHTML).not.toMatch(/wa\.me/);
     expect(document.body.textContent).not.toMatch(/Thanks for filling your intake/);
+  });
+
+  it("approving the intake refreshes the client before opening coaching setup", async () => {
+    api.reviewOnboarding.mockResolvedValue({
+      review: { createdAt: "2026-07-06T04:00:00.000Z" },
+    });
+    renderPage("onboarding_submitted");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /set up coaching|configure|ready/i }),
+    );
+    expect(await screen.findByText("settings route #coaching")).toBeTruthy();
+    expect(api.reviewOnboarding).toHaveBeenCalledOnce();
+    // Without this the setup page keeps the old state and stays locked.
+    expect(reloadWorkspace).toHaveBeenCalledOnce();
   });
 
   it.each(["active", "coaching_ready"] as const)(

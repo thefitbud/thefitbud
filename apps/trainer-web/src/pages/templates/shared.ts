@@ -85,14 +85,9 @@ export function withRelationship(
 
 /** Ready/active clients for Use-for-client (exclude ended / not yet ready). */
 export function usableApplyClients(clients: ApplyClient[]): ApplyClient[] {
-  return clients.filter((client) => {
-    if (client.status !== "coaching_ready" && client.status !== "active") {
-      return false;
-    }
-    const first = (client.traineeDisplayName ?? "").split(/\s+/)[0] ?? "";
-    if (first === "Kavya" || first === "Nikhil") return false;
-    return true;
-  });
+  return clients.filter(
+    (client) => client.status === "coaching_ready" || client.status === "active",
+  );
 }
 
 export function structureSummary(
@@ -220,18 +215,9 @@ export function forkDefaultName(
 }
 
 export function clientStatusLabel(status: string): string {
-  // Use-modal clients are already coaching-ready; frame 174 reads "Ready to coach".
-  if (status === "active" || status === "coaching_ready") return "Ready to coach";
+  if (status === "active") return "Active";
+  if (status === "coaching_ready") return "Ready to coach";
   return labelFor("onboarding_status", status);
-}
-
-/** Stable avatar tone 1..6 (the kit's `ui-av1`..`ui-av6`) from any string. */
-export function avatarTone(key: string): number {
-  let hash = 0;
-  for (let i = 0; i < key.length; i += 1) {
-    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
-  }
-  return (hash % 6) + 1;
 }
 
 /** "Wed 21 Oct" in the trainer's timezone; the year only when not the current one. */

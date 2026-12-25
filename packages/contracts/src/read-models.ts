@@ -68,6 +68,11 @@ export const weekDaySchema = z.object({
   state: weekDayStateSchema,
   /** Short workout label ("Upper A") or "Rest". */
   workoutLabel: z.string().optional(),
+  /**
+   * Coach week read only: the day's planned workout(s) were all skipped. `state`
+   * still rolls a skip into `done` (D-W6-10); the trainee read omits this.
+   */
+  workoutSkipped: z.boolean().optional(),
   mealsLogged: z.number().int().nonnegative().optional(),
   mealsAssigned: z.number().int().nonnegative().optional(),
   /** Per-slot meal dots for the day strip. */
@@ -117,6 +122,8 @@ export const attentionGroupSchema = z.object({
   itemCount: z.number().int().nonnegative().optional(),
   mostSevere: exceptionSeveritySchema.optional(),
   oldestAgeMinutes: z.number().int().nonnegative().optional(),
+  /** Same value as the client directory's `lastLoggedOn`; null when they never logged. */
+  lastLoggedOn: localDateSchema.nullable().optional(),
   /** Set on grouped attention. A client is needs_you until every open item is acknowledged. */
   bucket: attentionReviewBucketSchema.optional(),
 });

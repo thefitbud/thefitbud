@@ -11,6 +11,7 @@ import {
   updateWorkoutDay,
 } from "../plan-composition";
 import { exerciseSummaryLine } from "./formatters";
+import { WorkoutWeekdayPicker } from "./WeekdayPickers";
 
 export function SessionEditor({
   day,
@@ -21,8 +22,11 @@ export function SessionEditor({
   onOpenLibrary,
   showLibraryToggle = false,
   onDuplicateDay,
+  days = [],
 }: {
   day: WorkoutDay | null;
+  /** All workout days, to say which weekday another one holds. */
+  days?: readonly WorkoutDay[];
   selectedExerciseId: string | null;
   onSelectExercise: (exerciseId: string) => void;
   onChange: (update: (current: PlanContent) => PlanContent) => void;
@@ -83,6 +87,8 @@ export function SessionEditor({
           </Button>
         )}
       </header>
+
+      <WorkoutWeekdayPicker day={day} days={days} onChange={onChange} readOnly={readOnly} />
 
       {exercises.length === 0 ? (
         <div className="session-empty" data-testid="session-empty">

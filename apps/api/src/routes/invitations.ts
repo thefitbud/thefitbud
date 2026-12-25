@@ -301,7 +301,7 @@ invitationRoutes.post(
       .from(trainerProfiles)
       .where(eq(trainerProfiles.userId, actor.userId))
       .limit(1);
-    const trainerName = trainerProfile?.displayName ?? "Your coach";
+    const trainerName = trainerProfile?.displayName || "Your coach";
     if (parsed.data.sendEmail) {
       // The invitation already exists: if the email fails, still return it with
       // its link (emailSentAt stays null) so the trainer can share it, instead of
@@ -476,7 +476,7 @@ invitationRoutes.get(
     return ok(
       c,
       invitationPreviewResponseSchema.parse({
-        trainerDisplayName: trainer?.displayName ?? "Coach",
+        trainerDisplayName: trainer?.displayName || "Coach",
         status,
       }),
     );

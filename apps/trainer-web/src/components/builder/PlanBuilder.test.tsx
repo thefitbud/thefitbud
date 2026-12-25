@@ -141,7 +141,8 @@ describe("PlanBuilder Z12-11 chrome", () => {
     expect(screen.getByTestId("exercise-properties").textContent).toMatch(/Back squat/);
     expect(screen.getByRole("button", { name: "Publish & schedule" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Preview" })).toBeTruthy();
-    expect(screen.getByText("Draft")).toBeTruthy();
+    // A template has no draft state: the list calls it Published (D-WEB-14).
+    expect(screen.queryByTestId("builder-version-pill")).toBeNull();
     expect(screen.getByText(/· Vikram/)).toBeTruthy();
   });
 
