@@ -8,7 +8,6 @@ import {
   mismatchedResponseCopy,
   type AuthErrorKind,
 } from "../lib/authErrors";
-import { LockKeyhole } from "lucide-react-native";
 import { SIGNED_OUT_MESSAGE } from "../auth/sessionRestore";
 import { BundleCommitBadge } from "../dev/BundleCommitBadge";
 import { CenteredState } from "./auth/authParts";
@@ -18,6 +17,7 @@ import { CodeSignInScreen } from "./auth/CodeSignInScreen";
 import { ForgotPasswordScreen } from "./auth/ForgotPasswordScreen";
 import { SignInScreen } from "./auth/SignInScreen";
 import { createCodeVerifier } from "./auth/verifyCodeErrorFlow";
+import { Glyph } from "../components/Glyph";
 
 type AuthMode = "password" | "code" | "forgot" | "invite";
 
@@ -211,7 +211,7 @@ export function AuthScreen() {
     return (
       <CenteredState
         testID="session-expired"
-        icon={(color) => <LockKeyhole color={color} size={30} strokeWidth={1.9} />}
+        icon={(color) => <Glyph name="lock" color={color} size={30} />}
         title="Please sign in again"
         body="For your security you were signed out. Anything you logged is still on this phone and sends after you sign in."
         action={{ label: "Sign in", onPress: clearError }}

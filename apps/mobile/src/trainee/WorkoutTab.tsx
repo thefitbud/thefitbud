@@ -8,7 +8,6 @@ import {
 } from "react";
 import { Linking, Pressable, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
-import { MessageCircle } from "lucide-react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
@@ -1554,7 +1553,7 @@ function NoPlanCard({
           label={`Message ${coachName} on WhatsApp`}
           variant="outline"
           icon={
-            <MessageCircle size={20} color={theme.colors.brandInk} strokeWidth={1.75} />
+            <Glyph name="message" color={theme.colors.brandInk} size={20} />
           }
           // A wa.me prefill the trainee sends themselves (AGENTS.md: no auto-send).
           onPress={() => {

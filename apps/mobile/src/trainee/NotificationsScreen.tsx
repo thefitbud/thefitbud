@@ -6,27 +6,12 @@ import {
   type ReactNode,
 } from "react";
 import { Pressable, View } from "react-native";
+import { Glyph, type GlyphName } from "../components/Glyph";
 import { StateHero } from "../components/StateHero";
 import { HeaderBack } from "../components/HeaderBack";
 import { LinkButton } from "../components/LinkButton";
 import { Mast, SectionTitle } from "../components/Mast";
 import { ListSkeleton } from "../components/ListSkeleton";
-import {
-  Bell,
-  BellRing,
-  CalendarCheck,
-  Check,
-  ClipboardCheck,
-  Dumbbell,
-  MessageCircle,
-  Moon,
-  Pause,
-  Pencil,
-  RefreshCw,
-  Settings,
-  Sun,
-  Utensils,
-} from "lucide-react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { Notification, NotificationType } from "@fitbud/contracts";
@@ -126,7 +111,7 @@ export function inboxTimeLabel(
   return full;
 }
 
-type Tile = { Icon: typeof Bell; fg: ColorToken; bg: ColorToken };
+type Tile = { icon: GlyphName; fg: ColorToken; bg: ColorToken };
 
 /** Rows that came from the coach use the coach tint (TR-15a, v3 CHANGELOG). */
 function tileForType(type: NotificationType): Tile {
@@ -135,44 +120,44 @@ function tileForType(type: NotificationType): Tile {
   const neutral = { fg: "ink2", bg: "fill" } as const;
   switch (type) {
     case "activity_nudge":
-      return { Icon: BellRing, ...coach };
+      return { icon: "bell", ...coach };
     case "trainer_note_shared":
     case "coach_answered":
-      return { Icon: MessageCircle, ...coach };
+      return { icon: "message", ...coach };
     case "checkin_reviewed":
-      return { Icon: ClipboardCheck, ...coach };
+      return { icon: "check", ...coach };
     case "plan_published":
     case "coach_log_updated":
-      return { Icon: Pencil, ...coach };
+      return { icon: "edit", ...coach };
     case "reactivation_requested":
-      return { Icon: RefreshCw, ...coach };
+      return { icon: "swap", ...coach };
     case "meal_reminder":
-      return { Icon: Utensils, fg: "warn", bg: "warnTint" };
+      return { icon: "meal", fg: "warn", bg: "warnTint" };
     case "workout_reminder":
-      return { Icon: Dumbbell, ...brand };
+      return { icon: "lift", ...brand };
     case "checkin_reminder":
-      return { Icon: CalendarCheck, ...brand };
+      return { icon: "calendar", ...brand };
     case "daily_summary":
-      return { Icon: Sun, ...brand };
+      return { icon: "clock", ...brand };
     case "subscription_renewal_reminder":
     case "trainer_renewal":
     case "trainer_critical_digest":
-      return { Icon: Bell, ...brand };
+      return { icon: "bell", ...brand };
     case "reminders_paused":
-      return { Icon: Pause, ...neutral };
+      return { icon: "pause", ...neutral };
     case "relationship_ended":
-      return { Icon: RefreshCw, ...neutral };
+      return { icon: "swap", ...neutral };
     case "trainer_ask_coach":
-      return { Icon: MessageCircle, ...brand };
+      return { icon: "message", ...brand };
     case "trainer_checkin_submitted":
     case "trainer_intake_submitted":
-      return { Icon: ClipboardCheck, ...brand };
+      return { icon: "check", ...brand };
     case "trainer_meal_times_changed":
-      return { Icon: Moon, ...neutral };
+      return { icon: "moon", ...neutral };
     case "admin_whatsapp_budget":
-      return { Icon: Settings, ...neutral };
+      return { icon: "sliders", ...neutral };
     default:
-      return { Icon: Bell, ...brand };
+      return { icon: "bell", ...brand };
   }
 }
 
@@ -320,7 +305,7 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
     styles: InboxStyles,
   ) {
     const unread = item.readAt == null;
-    const { Icon, fg, bg } = tileForType(item.type);
+    const { icon, fg, bg } = tileForType(item.type);
     // Server display copy wins where the record carries it, except a coach
     // reminder: its row always reads "Reminder from {Coach}" (D-W14-15), so
     // an old stored "...nudged you" title never shows.
@@ -350,7 +335,7 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
         style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
       >
         <View style={[styles.tile, { backgroundColor: theme.colors[bg] }]}>
-          <Icon size={19} color={theme.colors[fg]} strokeWidth={1.8} />
+          <Glyph name={icon} size={19} color={theme.colors[fg]} />
         </View>
         <View style={[styles.rowMain, index > 0 && styles.rowDivider]}>
           <View style={styles.rowText}>
@@ -362,7 +347,7 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
             </View>
             {alreadyLogged ? (
               <View style={styles.okRow}>
-                <Check size={14} color={theme.colors.done} strokeWidth={2.4} />
+                <Glyph name="check" size={14} color={theme.colors.done} strokeWidth={2.4} />
                 <Text variant="subhead" tone="done" style={styles.rowBody}>
                   Already logged
                 </Text>

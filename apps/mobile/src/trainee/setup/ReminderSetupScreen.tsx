@@ -8,7 +8,6 @@ import { Ticks } from "../../components/Ticks";
 import { Text } from "../../components/Text";
 import { requestPushPermission } from "../../notifications/register";
 import { usePushPermission } from "../../notifications/usePushPermission";
-import { ChevronRight, Clock, Info } from "lucide-react-native";
 import { zonedDateTimeFormat } from "@fitbud/core";
 import { spacing } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
@@ -17,6 +16,7 @@ import { isWhatsAppAutomationEnabled } from "../../lib/config";
 import { Button } from "../../components/Button";
 import { M2Screen, NoteCallout, RadioCard } from "../../components/m2";
 import { OemBatterySheet } from "./OemBatterySheet";
+import { Glyph } from "../../components/Glyph";
 
 type Props = {
   onDone: () => void;
@@ -138,16 +138,16 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
           ))}
           <Pressable accessibilityRole="button" style={styles.exactRow}>
             <View style={styles.tile}>
-              <Clock size={19} color={theme.colors.brandInk} strokeWidth={1.75} />
+              <Glyph name="clock" color={theme.colors.brandInk} size={19} />
             </View>
             <View style={styles.exactText}>
               <Text style={styles.exactTitle}>Set exact time</Text>
               <Text style={styles.exactSub}>Optional</Text>
             </View>
             <Text style={styles.exactVal}>{exactTimeLabel}</Text>
-            <ChevronRight size={18} color={theme.colors.ink3} />
+            <Glyph name="next" color={theme.colors.ink3} size={18} />
           </Pressable>
-          <NoteCallout icon={<Info size={18} color={theme.colors.brand} />}>
+          <NoteCallout icon={<Glyph name="alert" color={theme.colors.brand} size={18} />}>
             We&apos;ll only remind you if your workout isn&apos;t logged about an
             hour after this. You can change it anytime.
           </NoteCallout>

@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { RefreshCw } from "lucide-react-native";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Field } from "../../components/Field";
 import { Text } from "../../components/Text";
 import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { AuthPage, CodeBoxes, InlineError, TextLink } from "./authParts";
+import { Glyph } from "../../components/Glyph";
 
 type Props = {
   identifier: string;
@@ -108,7 +108,7 @@ function CodeSignInScreenBody({
           <Button
             label="Send a new code"
             loading={loading}
-            icon={<RefreshCw color={theme.colors.onSolid} size={20} strokeWidth={2.25} />}
+            icon={<Glyph name="swap" color={theme.colors.onSolid} size={20} />}
             onPress={() => {
               setCode("");
               void onSendCode();

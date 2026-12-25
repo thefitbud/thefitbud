@@ -6,7 +6,6 @@
 import { useRef, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
-import { Check, Medal, SkipForward } from "lucide-react-native";
 import { formatNumber } from "@fitbud/core";
 import { Glyph } from "../../../components/Glyph";
 import { PAGE_PADDING } from "../../../components/pagePadding";
@@ -357,7 +356,7 @@ export function SetTableHead({ bodyweight }: { bodyweight: boolean }) {
         Reps
       </Text>
       <View style={[styles.colCk, styles.centerBox]}>
-        <Check color={theme.colors.ink3} size={15} strokeWidth={2.6} />
+        <Glyph name="check" color={theme.colors.ink3} size={15} strokeWidth={2.6} />
       </View>
     </View>
   );
@@ -512,7 +511,7 @@ export function LogSetRow({
         </Text>
         {record ? (
           <View style={styles.prTag} accessibilityLabel="Personal record">
-            <Medal color={theme.colors.pr} size={12} strokeWidth={2.4} />
+            <Glyph name="trophy" color={theme.colors.pr} size={12} strokeWidth={2.4} />
             <Text style={styles.prTagText}>PR</Text>
           </View>
         ) : null}
@@ -530,11 +529,7 @@ export function LogSetRow({
             style={[styles.colCk, styles.ckHit]}
           >
             <View style={[styles.ck, state === "cur" ? styles.ckCur : styles.ckUp]}>
-              <Check
-                color={state === "cur" ? theme.colors.brand : theme.colors.ink4}
-                size={18}
-                strokeWidth={2.8}
-              />
+              <Glyph name="check" color={state === "cur" ? theme.colors.brand : theme.colors.ink4} size={18} strokeWidth={2.8} />
             </View>
           </Pressable>
         </>
@@ -571,9 +566,9 @@ export function LogSetRow({
           <View style={[styles.colCk, styles.ckHit]}>
             <View style={[styles.ck, state === "done" ? styles.ckDone : styles.ckUp]}>
               {state === "done" ? (
-                <Check color={theme.colors.onBrand} size={18} strokeWidth={2.8} />
+                <Glyph name="check" color={theme.colors.onBrand} size={18} strokeWidth={2.8} />
               ) : (
-                <SkipForward color={theme.colors.ink4} size={16} strokeWidth={2.4} />
+                <Glyph name="skip" color={theme.colors.ink4} size={16} strokeWidth={2.4} />
               )}
             </View>
           </View>
@@ -618,7 +613,7 @@ export function LogSetRow({
           }}
           style={styles.swipeSkip}
         >
-          <SkipForward color={theme.colors.onBrand} size={18} strokeWidth={2.2} />
+          <Glyph name="skip" color={theme.colors.onBrand} size={18} />
           <Text style={styles.swipeText}>Skip</Text>
         </Pressable>
       )}

@@ -18,7 +18,6 @@ import {
     whatsappHref,
 } from "@fitbud/core";
 import { weekRangeLabel } from "@fitbud/ui-mobile";
-import { Clock, CloudUpload, MessageCircle } from "lucide-react-native";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { HeroButton, HeroCard } from "../components/HeroCard";
@@ -94,6 +93,7 @@ import {
 import { PastDayBanner } from "./today/PastDayBanner";
 import { WeekCard } from "./today/WeekCard";
 import { workoutTimeLabel } from "./today/workoutTime";
+import { coachInitials } from "./workoutDisplay";
 import { TodayHeader } from "./today/TodayHeader";
 import { TodaySkeleton } from "./today/TodaySkeleton";
 import {
@@ -103,6 +103,7 @@ import {
   useDeviceOffline,
   useOutboxOverlay,
 } from "./today/queuedLogs";
+import { Glyph } from "../components/Glyph";
 
 function mealItemLine(meal: MealAssignment): string {
   const items = meal.prescription.items
@@ -247,7 +248,7 @@ function UpNextChip({ label }: { label: string }) {
   const palette = { fill: theme.colors.brandTint, text: theme.colors.brandInk };
   return (
     <View style={[styles.upNextChip, { backgroundColor: palette.fill }]}>
-      <Clock size={14} color={palette.text} strokeWidth={1.75} />
+      <Glyph name="clock" color={palette.text} size={14} />
       <Text style={[styles.upNextLabel, { color: palette.text }]}>{label}</Text>
     </View>
   );
@@ -263,7 +264,7 @@ function WaitingChip() {
       style={[styles.upNextChip, { backgroundColor: palette.fill }]}
       accessibilityLabel="Waiting to send"
     >
-      <CloudUpload size={14} color={palette.text} strokeWidth={1.75} />
+      <Glyph name="cloud" color={palette.text} size={14} />
       <Text style={[styles.upNextLabel, { color: palette.text }]}>
         Waiting to send
       </Text>
@@ -939,11 +940,7 @@ function TodayTabInner({
                 label={`Message ${coachName} on WhatsApp`}
                 variant="outline"
                 icon={
-                  <MessageCircle
-                    size={20}
-                    color={theme.colors.brandInk}
-                    strokeWidth={1.75}
-                  />
+                  <Glyph name="message" color={theme.colors.brandInk} size={20} />
                 }
                 onPress={() => {
                   void Linking.openURL(
@@ -1328,7 +1325,33 @@ function TodayTabInner({
 
         {coachNotes.length > 0 ? (
           <Card>
-            <SectionTitle title="From your coach" first style={styles.messageTitle} />
+            <SectionTitle
+              title="From your coach"
+              first
+              style={styles.messageTitle}
+              right={
+                <LinkButton
+                  arrow
+                  label="Updates"
+                  accessibilityLabel="Coach updates"
+                  onPress={() => onOpenOverlay({ screen: "notifications" })}
+                />
+              }
+            />
+            <View style={styles.coach}>
+              <View
+                style={styles.coachAvatar}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                <Text variant="bodyStrong" tone="brandInk">
+                  {coachInitials(relationship.trainerDisplayName ?? coachName)}
+                </Text>
+              </View>
+              <Text variant="bodyStrong" style={styles.coachName}>
+                {relationship.trainerDisplayName?.trim() || coachName}
+              </Text>
+            </View>
             {coachNotes.map((note, index) => (
               <View
                 key={note.id}
@@ -1382,6 +1405,16 @@ const useStyles = createThemedStyles((t) => ({
   },
   message: { gap: 10 },
   messageTitle: { marginBottom: 6 },
+  coach: { alignItems: "center", flexDirection: "row", gap: 10, marginBottom: 2 },
+  coachAvatar: {
+    alignItems: "center",
+    backgroundColor: t.colors.brandTint,
+    borderRadius: 20,
+    height: 40,
+    justifyContent: "center",
+    width: 40,
+  },
+  coachName: { flex: 1 },
   footnote: { marginBottom: 10, marginHorizontal: 2 },
   srOnly: {
     height: 1,

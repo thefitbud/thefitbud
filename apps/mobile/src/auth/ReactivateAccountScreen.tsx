@@ -1,6 +1,5 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeArea } from "../components/SafeArea";
-import { CircleAlert, Info, UserRound } from "lucide-react-native";
 import {
   accountDeletionCopy,
   accountReactivationCopy as copy,
@@ -10,6 +9,7 @@ import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Text } from "../components/Text";
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { Glyph } from "../components/Glyph";
 
 /**
  * The phone's time zone, for when the account's own (`me.timezone`) was not
@@ -65,7 +65,7 @@ function ReactivateBody({
     <SafeArea style={styles.page} testID="reactivate-account">
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.avatar}>
-          <UserRound color={theme.colors.brandInk} size={30} strokeWidth={1.8} />
+          <Glyph name="user" color={theme.colors.brandInk} size={30} />
         </View>
         <Text variant="largeTitle" style={styles.title} accessibilityRole="header">
           {copy.title}
@@ -73,7 +73,7 @@ function ReactivateBody({
         <Text style={styles.body}>{copy.body(date)}</Text>
         {error ? <ErrorBanner message={error} /> : null}
         <View style={styles.note}>
-          <Info color={theme.colors.ink2} size={20} strokeWidth={2} />
+          <Glyph name="alert" color={theme.colors.ink2} size={20} />
           <Text style={styles.noteText}>
             {role === "trainer" ? copy.trainerNote : copy.traineeNote}
           </Text>
@@ -138,7 +138,7 @@ function ArchivedNoticeBody({
     <SafeArea style={styles.page} testID="account-archived">
       <ScrollView contentContainerStyle={styles.content}>
         <View style={[styles.avatar, styles.avatarCrit]}>
-          <CircleAlert color={theme.colors.crit} size={30} strokeWidth={1.8} />
+          <Glyph name="alert" color={theme.colors.crit} size={30} />
         </View>
         <Text style={styles.body} accessibilityRole="alert">
           {accountDeletionCopy.archived(date)}

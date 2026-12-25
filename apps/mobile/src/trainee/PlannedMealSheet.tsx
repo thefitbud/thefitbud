@@ -4,6 +4,7 @@ import type { MealAssignment } from "@fitbud/contracts";
 import { formatKcal } from "@fitbud/core";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button } from "../components/Button";
+import { CoachNoteCard } from "../components/CoachNoteCard";
 import { FactList } from "../components/FactList";
 import { Text } from "../components/Text";
 import { plannedRowsFromAssignment } from "../lib/plannedMealItems";
@@ -64,10 +65,11 @@ export function PlannedMealSheet({
             value: row.kcalPreview != null ? formatKcal(row.kcalPreview) : undefined,
           }))}
         />
-      ) : instructions ? (
-        <Text variant="body" tone="ink2">
-          {instructions}
-        </Text>
+      ) : null}
+      {instructions ? (
+        <View style={styles.note}>
+          <CoachNoteCard coachName={coachName} note={instructions} />
+        </View>
       ) : null}
 
       <Text variant="caption" style={styles.foot}>
@@ -86,6 +88,7 @@ export function PlannedMealSheet({
 }
 
 const useStyles = createThemedStyles(() => ({
+  note: { marginTop: 10 },
   foot: { marginTop: 12 },
   actions: { gap: 9, marginTop: 16 },
 }));

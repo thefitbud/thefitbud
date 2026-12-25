@@ -1,5 +1,4 @@
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
-import { Check, Lock } from "lucide-react-native";
 import { Text } from "../../components/Text";
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import {
@@ -9,6 +8,7 @@ import {
   reduceLiveActivity,
   setProgressLine,
 } from "../../notifications/liveActivity";
+import { Glyph } from "../../components/Glyph";
 
 type FrameProps = {
   dateLabel: string;
@@ -31,7 +31,7 @@ export function LockFrame({ dateLabel, clock, banner, children }: FrameProps) {
             <Text style={styles.bannerText}>{banner}</Text>
           </View>
         ) : null}
-        <Lock color="#ffffff" size={16} />
+        <Glyph name="lock" color="#ffffff" size={16} />
         <Text style={styles.date}>{dateLabel}</Text>
         <Text style={styles.clock}>{clock}</Text>
       </View>
@@ -62,7 +62,7 @@ export function LiveActivityCard({ logged }: { logged: boolean }) {
             <Text style={styles.openText}>Open</Text>
           </View>
           <View style={styles.check}>
-            <Check color="#fff" size={22} strokeWidth={3} />
+            <Glyph name="check" color="#fff" size={22} strokeWidth={3} />
           </View>
         </View>
       </View>

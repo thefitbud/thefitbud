@@ -10,7 +10,6 @@
  * opens when the plan exercise itself carries a note, muscles or equipment.
  */
 import { View } from "react-native";
-import { Medal } from "lucide-react-native";
 import type { WorkoutExercise } from "@fitbud/contracts";
 import { Card } from "../../components/Card";
 import { CoachNoteCard } from "../../components/CoachNoteCard";
@@ -26,6 +25,7 @@ import {
   type ExerciseBest,
   type HistorySet,
 } from "../workoutDisplay";
+import { Glyph } from "../../components/Glyph";
 
 export type ExerciseDetailTab = "how_to" | "history";
 
@@ -183,7 +183,7 @@ export function ExerciseDetailScreen({
                   </Text>
                   {session.recordOrders?.has(set.order) ? (
                     <View style={styles.prTag} accessibilityLabel="Personal record">
-                      <Medal color={theme.colors.pr} size={11} strokeWidth={2.4} />
+                      <Glyph name="trophy" color={theme.colors.pr} size={11} strokeWidth={2.4} />
                       <Text style={styles.prTagText}>PR</Text>
                     </View>
                   ) : null}

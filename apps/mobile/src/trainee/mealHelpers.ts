@@ -1,6 +1,6 @@
 import type { MealAssignment } from "@fitbud/contracts";
 import { NUTRIENT_SCALE } from "@fitbud/contracts";
-import { nutrientsFromMealPrescription } from "./nutrition";
+import { isMealLoggedForCount, nutrientsFromMealPrescription } from "./nutrition";
 
 export function mealPlanKcal(meal: MealAssignment): number | null {
   const { kcal, unknown } = nutrientsFromMealPrescription(meal);
@@ -74,10 +74,11 @@ export function mealLockCopy(
   if (reason === "exception_resolved") {
     return `Closed by ${coachName} · can't be logged now`;
   }
-  if (reason === "optional_past_day") {
+  // The server can keep this reason on an optional meal that has since got a log.
+  if (reason === "optional_past_day" && !isMealLoggedForCount(meal.status)) {
     return "Optional meal · not logged";
   }
-  if (reason === "edit_window_closed") {
+  if (reason === "edit_window_closed" || reason === "optional_past_day") {
     return "Closed · can't be changed now";
   }
   if (reason === "superseded" || reason === "relationship_ended") {

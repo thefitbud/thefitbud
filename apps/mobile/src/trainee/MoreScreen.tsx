@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   Linking,
-  Modal,
   Platform,
   Pressable,
   RefreshControl,
@@ -21,7 +20,7 @@ import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Glyph } from "../components/Glyph";
-import { IconTile } from "../components/IconTile";
+import { BottomSheet } from "../components/BottomSheet";
 import { Mast } from "../components/Mast";
 import { Text } from "../components/Text";
 import { useAuth } from "../auth/AuthProvider";
@@ -460,40 +459,20 @@ function SignOutSheet({
   const title =
     count === 1 ? "1 item isn't sent yet" : `${count} items aren't sent yet`;
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={onCancel}>
-      <ThemeScope scheme="system" drivesSystemBars={false}>
-        <View style={styles.scrim}>
-          <View
-            style={styles.dialog}
-            accessibilityViewIsModal
-            testID="sign-out-unsent"
-          >
-            <IconTile icon="cloudAlert" />
-            <Text variant="title" style={styles.center} accessibilityRole="header">
-              {title}
-            </Text>
-            <Text variant="body" tone="ink3" style={styles.center}>
-              {count === 1
-                ? "It's still on this phone. If you sign out now, it'll be lost."
-                : "They're still on this phone. If you sign out now, they'll be lost."}
-            </Text>
-            <View style={styles.dialogActions}>
-              <Button
-                label="Send first"
-                loading={sending}
-                onPress={onSendFirst}
-              />
-              <Button
-                label="Sign out anyway"
-                variant="dangerQuiet"
-                onPress={onSignOut}
-              />
-              <Button label="Cancel" variant="text" onPress={onCancel} />
-            </View>
-          </View>
+    <BottomSheet visible title={title} onDismiss={onCancel}>
+      <View testID="sign-out-unsent">
+        <Text variant="body" tone="ink2">
+          {count === 1
+            ? "It's still on this phone. If you sign out now, it'll be lost."
+            : "They're still on this phone. If you sign out now, they'll be lost."}
+        </Text>
+        <View style={styles.dialogActions}>
+          <Button label="Send first" loading={sending} onPress={onSendFirst} />
+          <Button label="Sign out anyway" variant="dangerQuiet" onPress={onSignOut} />
+          <Button label="Cancel" variant="text" onPress={onCancel} />
         </View>
-      </ThemeScope>
-    </Modal>
+      </View>
+    </BottomSheet>
   );
 }
 
@@ -533,22 +512,5 @@ const useStyles = createThemedStyles((t) => ({
   },
   footerLink: { justifyContent: "center", minHeight: 44 },
   footerText: { fontSize: 12, lineHeight: 17 },
-  scrim: {
-    alignItems: "center",
-    backgroundColor: t.colors.scrim,
-    flex: 1,
-    justifyContent: "center",
-    padding: 24,
-  },
-  dialog: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderRadius: t.radii.dialog,
-    gap: 10,
-    maxWidth: 360,
-    padding: 21,
-    width: "100%",
-  },
-  center: { textAlign: "center" },
-  dialogActions: { alignSelf: "stretch", gap: 9, marginTop: 8 },
+  dialogActions: { gap: 9, marginTop: 16 },
 }));

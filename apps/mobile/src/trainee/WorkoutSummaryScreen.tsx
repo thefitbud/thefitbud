@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { View } from "react-native";
-import { ArrowUpRight } from "lucide-react-native";
 import { Text } from "../components/Text";
 import type { WorkoutAssignment, WorkoutExecution } from "@fitbud/contracts";
 import { formatClockTime, formatInstant, formatNumber } from "@fitbud/core";
@@ -606,7 +605,7 @@ function PlanChanges({
               {row.skipped ? (
                 <Glyph name="skip" size={18} color={theme.colors.ink2} />
               ) : (
-                <ArrowUpRight size={18} color={theme.colors.done} strokeWidth={1.8} />
+                <Glyph name="arrow" color={theme.colors.done} size={18} />
               )}
             </View>
             <View style={styles.flex}>

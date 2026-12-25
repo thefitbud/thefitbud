@@ -7,9 +7,10 @@ import type {
   CoachingRelationship,
   MeasurementType,
   ProgressSummary,
+  StepsTodayResponse,
   WorkoutAssignment,
 } from "@fitbud/contracts";
-import { formatCivilDate, formatClockTime } from "@fitbud/core";
+import { formatCivilDate, formatClockTime, formatNumber } from "@fitbud/core";
 import { weekRangeLabel } from "@fitbud/ui-mobile";
 import {
   ThemeScope,
@@ -169,6 +170,9 @@ function ProgressTabInner({
     active,
   });
   const training = useWeekTraining(relationship.id, today);
+  /** Ended coaching is read-only: history stays, nothing new is logged. */
+  const ended = relationship.status === "ended";
+  const steps = useStepsToday(!ended && active !== false);
   /** The measurement on the chart. */
   const [metric, setMetric] = useState<MeasurementType>("body_weight_kg");
 
@@ -183,6 +187,8 @@ function ProgressTabInner({
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [offline, setOffline] = useState(false);
+  /** The check-in list was never answered, so it can't claim there are none. */
+  const [checkinsFailed, setCheckinsFailed] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [logType, setLogType] = useState<MeasurementType>("body_weight_kg");
   /** What the trainee has typed on the keypad (TR-13c). */
@@ -285,11 +291,13 @@ function ProgressTabInner({
         .sort((a, b) => b.localDate.localeCompare(a.localDate))
         .slice(0, 5);
       setCheckins(rows);
+      setCheckinsFailed(false);
       setCached(checkinsKey, rows);
     } catch (err) {
       reportError("ProgressTab.loadCheckins", err);
       const cached = getCached<Checkin[]>(checkinsKey);
       if (cached) setCheckins(cached);
+      else setCheckinsFailed(true);
     }
   }, [api, checkinsKey, relationship.id]);
 
@@ -312,6 +320,8 @@ function ProgressTabInner({
   const measurements = summary?.measurements ?? [];
   const media = summary?.media ?? [];
   const latestWeight = latestOfType(measurements, "body_weight_kg");
+  /** Nothing to show because the load failed, which is not the same as no data. */
+  const failed = !loading && !summary;
   const empty =
     !loading &&
     measurements.length === 0 &&
@@ -484,6 +494,7 @@ function ProgressTabInner({
         void loadCheckins();
         void refreshWeek();
         void training.refresh();
+        void steps.refresh();
       }}
     >
       <View style={styles.stack}>
@@ -501,17 +512,37 @@ function ProgressTabInner({
             <View style={[styles.bone, styles.boneValue]} />
             <View style={[styles.bone, styles.boneChart]} />
           </Card>
+        ) : failed ? (
+          <Card style={styles.emptyCard}>
+            <IconTile icon="chart" />
+            <Text variant="headline" style={styles.center} accessibilityRole="header">
+              Couldn&apos;t load your progress
+            </Text>
+            <Button
+              label="Try again"
+              variant="tint"
+              onPress={() => {
+                void load();
+                void loadCheckins();
+              }}
+              style={styles.emptyBtn}
+            />
+          </Card>
         ) : empty ? (
           <Card style={styles.emptyCard}>
             <IconTile icon="chart" />
             <Text variant="headline" style={styles.center} accessibilityRole="header">
-              Your progress will show here. Start with your weight today.
+              {ended
+                ? "No measurements were logged."
+                : "Your progress will show here. Start with your weight today."}
             </Text>
-            <Button
-              label="Log weight"
-              onPress={() => openLog("body_weight_kg")}
-              style={styles.emptyBtn}
-            />
+            {ended ? null : (
+              <Button
+                label="Log weight"
+                onPress={() => openLog("body_weight_kg")}
+                style={styles.emptyBtn}
+              />
+            )}
           </Card>
         ) : (
           <>
@@ -531,20 +562,22 @@ function ProgressTabInner({
                 />
               )}
             />
-            <View style={styles.pair}>
-              <Button
-                variant="tint"
-                label="Log weight"
-                onPress={() => openLog("body_weight_kg")}
-                style={styles.flex}
-              />
-              <Button
-                variant="tint"
-                label={`Log ${measurementLabel(otherMetric).toLowerCase()}`}
-                onPress={() => openLog(otherMetric)}
-                style={styles.flex}
-              />
-            </View>
+            {ended ? null : (
+              <View style={styles.pair}>
+                <Button
+                  variant="tint"
+                  label="Log weight"
+                  onPress={() => openLog("body_weight_kg")}
+                  style={styles.flex}
+                />
+                <Button
+                  variant="tint"
+                  label={`Log ${measurementLabel(otherMetric).toLowerCase()}`}
+                  onPress={() => openLog(otherMetric)}
+                  style={styles.flex}
+                />
+              </View>
+            )}
           </>
         )}
 
@@ -563,6 +596,21 @@ function ProgressTabInner({
                 : undefined
             }
           />
+        ) : null}
+
+        {steps.today && onOpenOverlay ? (
+          <Card flush>
+            <ListRow
+              title="Daily steps"
+              subtitle={
+                steps.today.steps == null
+                  ? "Nothing saved today"
+                  : `${formatNumber(steps.today.steps)} of ${formatNumber(steps.today.target)} today`
+              }
+              icon={(color) => <Glyph name="run" size={18} color={color} />}
+              onPress={() => onOpenOverlay({ screen: "steps_settings", from: "Progress" })}
+            />
+          </Card>
         ) : null}
 
         <View>
@@ -612,7 +660,9 @@ function ProgressTabInner({
               })
             ) : (
               <Text variant="caption" style={styles.emptyRow}>
-                Check-ins appear here after you submit.
+                {checkinsFailed
+                  ? "Couldn\u2019t load check-ins. Pull down to try again."
+                  : "Check-ins appear here after you submit."}
               </Text>
             )}
           </Card>
@@ -718,6 +768,24 @@ function trainingStatus(item: WorkoutAssignment, today: string): string {
   const execution = item.execution?.status;
   if (execution === "started" || execution === "paused") return "In progress";
   return item.localDate < today ? "Missed" : "Planned";
+}
+
+/** Today's step total, as Today shows it. No row until the server has answered. */
+function useStepsToday(enabled: boolean) {
+  const { api } = useAuth();
+  const [today, setToday] = useState<StepsTodayResponse | null>(null);
+  const refresh = useCallback(async () => {
+    if (!enabled) return;
+    try {
+      setToday(await api.getStepsToday());
+    } catch (err) {
+      reportError("ProgressTab.stepsToday", err);
+    }
+  }, [api, enabled]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  return { today, refresh };
 }
 
 /** This week's sessions, from the same read the Workout tab makes. */

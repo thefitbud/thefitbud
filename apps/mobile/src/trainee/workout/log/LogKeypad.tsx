@@ -5,10 +5,11 @@
  */
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { Check, Delete } from "lucide-react-native";
+import { Delete } from "lucide-react-native";
 import { Text } from "../../../components/Text";
 import { createThemedStyles, useTheme } from "../../../providers/ThemeProvider";
 import type { KeypadField } from "../../../workout/shared";
+import { Glyph } from "../../../components/Glyph";
 
 type Props = {
   field: KeypadField;
@@ -133,7 +134,7 @@ export function LogKeypad({
           accessibilityLabel={`${primaryLabel} set ${setNumber}`}
           tone="pri"
           onPress={onLog}
-          icon={<Check color={theme.colors.onSolid} size={18} strokeWidth={2.8} />}
+          icon={<Glyph name="check" color={theme.colors.onSolid} size={18} strokeWidth={2.8} />}
         />
       </View>
     </View>

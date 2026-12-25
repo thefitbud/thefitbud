@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { Mail } from "lucide-react-native";
 import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { LinkButton } from "../../components/LinkButton";
@@ -16,6 +15,7 @@ import {
   PasswordInput,
   WaitBanner,
 } from "./authParts";
+import { Glyph } from "../../components/Glyph";
 
 type Props = {
   loading: boolean;
@@ -154,7 +154,7 @@ function CodeInsteadButton({ onPress }: { onPress: () => void }) {
     <Button
       label="Sign in with a code instead"
       variant="outline"
-      icon={<Mail color={theme.colors.brandInk} size={19} strokeWidth={1.8} />}
+      icon={<Glyph name="mail" color={theme.colors.brandInk} size={19} />}
       onPress={onPress}
     />
   );

@@ -7,7 +7,6 @@ import { Mast } from "../components/Mast";
 import { PAGE_PADDING } from "../components/pagePadding";
 import { StateHero } from "../components/StateHero";
 import { SafeArea } from "../components/SafeArea";
-import { Info } from "lucide-react-native";
 import type {
   CoachingRelationship,
   PendingReactivation,
@@ -31,6 +30,7 @@ import {
 } from "../providers/ThemeProvider";
 import { TodayHeader } from "./today/TodayHeader";
 import { dayEyebrow } from "./useDayState";
+import { Glyph } from "../components/Glyph";
 
 type Props = {
   relationship: CoachingRelationship;
@@ -199,7 +199,7 @@ function EndedBody({
       )}
 
       <View style={styles.banner} accessibilityRole="text">
-        <Info color={theme.colors.ink2} size={19} strokeWidth={1.8} />
+        <Glyph name="alert" color={theme.colors.ink2} size={19} />
         <Text tone="ink2" style={styles.bannerText}>
           {when
             ? `Coaching with ${coachFirst} ended on ${when}.`

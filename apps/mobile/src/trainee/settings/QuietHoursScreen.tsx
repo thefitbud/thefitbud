@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { userFacingMessage } from "@fitbud/api-client";
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { Text } from "../../components/Text";
+import { ListSkeleton } from "../../components/ListSkeleton";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { QuietHoursPreviewBar } from "../../components/QuietHoursPreviewBar";
 import { useAuth } from "../../auth/AuthProvider";
@@ -113,9 +114,7 @@ function QuietHoursScreenBody({ onBack }: Props) {
         <Text style={styles.muted}>You're offline. Pull to try again.</Text>
       ) : null}
       {loading ? (
-        <Text accessibilityLabel="Loading quiet hours" style={styles.muted}>
-          Loading…
-        </Text>
+        <ListSkeleton label="Loading quiet hours" rows={3} />
       ) : (
         <>
           <QuietHoursPreviewBar quietStart={start} quietEnd={end} />
@@ -164,7 +163,7 @@ function QuietHoursScreenBody({ onBack }: Props) {
           </View>
           {validation ? <Text style={styles.warn}>{validation}</Text> : null}
           <Text style={styles.rule}>
-            FitBud never sends reminders after {clockLabel(start)}.
+            FitBud never sends reminders between {clockLabel(start)} and {clockLabel(end)}.
           </Text>
           {toast ? (
             <Text accessibilityLiveRegion="polite" style={styles.toast}>

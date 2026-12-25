@@ -8,7 +8,6 @@ import {
   formatNumber,
 } from "@fitbud/core";
 import { useMemo } from "react";
-import { MessageCircle } from "lucide-react-native";
 import { View } from "react-native";
 import type { EffectivePlanState } from "./TodayTab";
 import { Button } from "../components/Button";
@@ -21,6 +20,7 @@ import { Text } from "../components/Text";
 import { weightText } from "../lib/foodServing";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { sortMealsByTime } from "./scheduledAssignments";
+import { Glyph } from "../components/Glyph";
 
 type Props = {
   /**
@@ -132,7 +132,7 @@ function AskCoach({ coachFirst, onPress }: { coachFirst: string; onPress: () => 
       variant="tint"
       label={`Ask ${coachFirst}`}
       accessibilityLabel={`Ask ${coachFirst} about this plan`}
-      icon={<MessageCircle size={18} color={theme.colors.brandInk} strokeWidth={2} />}
+      icon={<Glyph name="message" color={theme.colors.brandInk} size={18} />}
       onPress={onPress}
     />
   );

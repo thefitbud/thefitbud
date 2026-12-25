@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { Linking, View } from "react-native";
-import { CircleAlert } from "lucide-react-native";
 import { ApiClientError, type FitBudApiClient, userFacingMessage } from "@fitbud/api-client";
 import { accountArchivedErrorDetailsSchema, type Role } from "@fitbud/contracts";
 import {
@@ -28,6 +27,7 @@ import {
 import { verifyCodeError } from "../../screens/auth/verifyCodeError";
 import { CURRENT_WRONG_COPY } from "./PasswordScreen";
 import { M2Page } from "./m2";
+import { Glyph } from "../../components/Glyph";
 
 type Props = {
   onBack: () => void;
@@ -396,7 +396,7 @@ function DeleteAccountBody({ onBack }: Props) {
       <View style={styles.card}>
         <View style={styles.heading}>
           <View style={styles.alertTile}>
-            <CircleAlert color={theme.colors.crit} size={26} strokeWidth={2.25} />
+            <Glyph name="alert" color={theme.colors.crit} size={26} />
           </View>
           <Text style={styles.cardTitle} accessibilityRole="header">
             {copy.title}

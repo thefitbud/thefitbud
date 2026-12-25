@@ -7,7 +7,6 @@ import {
   Pressable,
   View,
 } from "react-native";
-import { X } from "lucide-react-native";
 import { isNetworkFailure, userFacingMessage } from "@fitbud/api-client";
 import { touchTargetMin } from "@fitbud/ui-mobile";
 import { BottomSheet } from "../../components/BottomSheet";
@@ -182,7 +181,7 @@ export function CheckinPhotoTile({
             onPress={remove}
             style={styles.remove}
           >
-            <X size={16} color={theme.colors.ink} strokeWidth={2.5} />
+            <Glyph name="close" color={theme.colors.ink} size={16} strokeWidth={2.5} />
           </Pressable>
         ) : null}
       </View>

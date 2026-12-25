@@ -5,7 +5,6 @@
  */
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { ChevronUp } from "lucide-react-native";
 import { Text } from "../../components/Text";
 import {
   ThemeScope,
@@ -16,6 +15,7 @@ import {
 import { elapsedSeconds, formatElapsedClock } from "../workoutDuration";
 import { minimisedLine } from "../workoutSession";
 import { useActiveSession } from "./activeSession";
+import { Glyph } from "../../components/Glyph";
 
 /** The bar itself, given what to show. */
 export function MinimisedWorkoutBarView({
@@ -41,7 +41,7 @@ export function MinimisedWorkoutBarView({
       style={styles.bar}
     >
       <View style={styles.up}>
-        <ChevronUp color={theme.colors.ink} size={18} strokeWidth={2.2} />
+        <Glyph name="up" color={theme.colors.ink} size={18} />
       </View>
       <View style={styles.flex1}>
         <View style={styles.titleRow}>

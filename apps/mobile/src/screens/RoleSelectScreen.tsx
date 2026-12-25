@@ -3,7 +3,6 @@ import { Pressable, View } from "react-native";
 import { BottomSheet } from "../components/BottomSheet";
 import { Glyph } from "../components/Glyph";
 import { LinkButton } from "../components/LinkButton";
-import { Check } from "lucide-react-native";
 import type { Role } from "@fitbud/contracts";
 import { formatPersonName } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
@@ -111,7 +110,7 @@ function RoleSelectScreenBody() {
       >
         {/* Off: this session keeps the role; the next launch asks again. */}
         <View style={[styles.box, remember ? styles.boxOn : null]}>
-          {remember ? <Check size={16} color={theme.colors.onSolid} strokeWidth={3} /> : null}
+          {remember ? <Glyph name="check" color={theme.colors.onSolid} size={16} strokeWidth={3} /> : null}
         </View>
         <Text variant="body">Remember my choice</Text>
       </Pressable>
@@ -156,7 +155,7 @@ function RoleCard({
         </Text>
       </View>
       <View style={[styles.radio, selected ? styles.radioOn : null]}>
-        {selected ? <Check size={16} color={theme.colors.onSolid} strokeWidth={3} /> : null}
+        {selected ? <Glyph name="check" color={theme.colors.onSolid} size={16} strokeWidth={3} /> : null}
       </View>
     </>
   );

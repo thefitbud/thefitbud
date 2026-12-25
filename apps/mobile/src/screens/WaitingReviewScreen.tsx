@@ -8,10 +8,6 @@ import { Mast, SectionTitle } from "../components/Mast";
 import { PAGE_PADDING } from "../components/pagePadding";
 import { StatusChip } from "../components/StatusChip";
 import { SafeArea } from "../components/SafeArea";
-import {
-  Hourglass,
-  MessageCircle,
-} from "lucide-react-native";
 import { ApiClientError, type FitBudApiClient } from "@fitbud/api-client";
 import type { CoachingRelationship } from "@fitbud/contracts";
 import { formatCivilDate, formatLocalDate, whatsappHref, zonedDateTimeFormat } from "@fitbud/core";
@@ -202,7 +198,7 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
 
         <View style={[styles.card, styles.hero]}>
           <View style={styles.tileLg}>
-            <Hourglass color={theme.colors.brandInk} size={28} strokeWidth={1.8} />
+            <Glyph name="clock" color={theme.colors.brandInk} size={28} />
           </View>
           <Text variant="title" style={styles.heroTitle} accessibilityRole="header">
             {coach} is building your plan
@@ -249,7 +245,7 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
           <Button
             label={`Message ${coach} on WhatsApp`}
             variant="outline"
-            icon={<MessageCircle color={theme.colors.ink} size={22} strokeWidth={2} />}
+            icon={<Glyph name="message" color={theme.colors.ink} size={22} />}
             accessibilityHint="Opens WhatsApp with a message ready. You press Send."
             onPress={() => {
               const text = `Hi ${coach}, I've filled my FitBud intake and I'm ready when you are.`;

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Platform, Pressable, View } from "react-native";
-import { BellOff, PauseCircle } from "lucide-react-native";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { NotificationPreferences, ReminderStatus } from "@fitbud/contracts";
 import { formatCivilDate, formatHhMmTime, formatLocalDate } from "@fitbud/core";
 import { Text } from "../../components/Text";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
+import { Glyph } from "../../components/Glyph";
+import { ListSkeleton } from "../../components/ListSkeleton";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { useAuth } from "../../auth/AuthProvider";
 import { reportError } from "../../lib/reportError";
@@ -191,11 +192,18 @@ function ReminderSettingsScreenBody({
       }}
       testID="reminders"
     >
-      {error ? <ErrorBanner message={error} /> : null}
-      {loading ? (
-        <Text accessibilityLabel="Loading reminders" tone="ink3">
-          Loading…
-        </Text>
+      {error ? (
+        <ErrorBanner
+          message={error}
+          {...(prefs
+            ? {}
+            : {
+                onRetry: () => {
+                  setLoading(true);
+                  void load();
+                },
+              })}
+        />
       ) : null}
       {toast ? (
         <Text accessibilityLiveRegion="polite" tone="done" style={styles.toast}>
@@ -205,7 +213,7 @@ function ReminderSettingsScreenBody({
 
       {permissionOff ? (
         <View style={styles.warn} accessibilityRole="alert" testID="reminders-permission-off">
-          <BellOff color={theme.colors.warnInk} size={19} strokeWidth={1.8} />
+          <Glyph name="bell" color={theme.colors.warnInk} size={20} />
           <Text style={styles.warnText}>
             Notifications are off for FitBud, so reminders can&apos;t reach you.
           </Text>
@@ -224,7 +232,7 @@ function ReminderSettingsScreenBody({
         </View>
       ) : appOff ? (
         <View style={styles.warn} accessibilityRole="alert">
-          <BellOff color={theme.colors.warnInk} size={19} strokeWidth={1.8} />
+          <Glyph name="bell" color={theme.colors.warnInk} size={20} />
           <Text style={styles.warnText}>Reminders are off in FitBud.</Text>
           <Pressable
             accessibilityRole="button"
@@ -241,7 +249,7 @@ function ReminderSettingsScreenBody({
 
       {paused ? (
         <View style={styles.warn}>
-          <PauseCircle color={theme.colors.warnInk} size={22} strokeWidth={1.9} />
+          <Glyph name="pause" color={theme.colors.warnInk} size={20} />
           <Text style={styles.warnText}>{paused}</Text>
           <Pressable
             accessibilityRole="button"
@@ -267,92 +275,102 @@ function ReminderSettingsScreenBody({
         </View>
       ) : null}
 
-      <M2Section label="Remind me about" />
-      <M2Group>
-        <M2SwitchRow
-          label="Workout"
-          hint={
-            categoryOff("workoutReminder")
-              ? "Your coach has turned these off."
-              : workoutTime
-                ? `At ${formatHhMmTime(workoutTime)} on workout days`
-                : "At your usual workout time"
-          }
-          textAccessibilityLabel="Workout reminder time"
-          onPressText={() => {
-            setDraftTime(workoutTime ?? "18:00");
-            setTimeOpen(true);
-          }}
-          value={on("workoutReminder")}
-          disabled={switchesDisabled || categoryOff("workoutReminder")}
-          onValueChange={(enabled) => setCategory("workoutReminder", enabled)}
-        />
-        <M2SwitchRow
-          label="Meals"
-          hint={
-            categoryOff("mealReminder")
-              ? "Your coach has turned these off."
-              : "When each meal is due"
-          }
-          textAccessibilityLabel="Meal times"
-          onPressText={onOpenMealTimes}
-          value={on("mealReminder")}
-          disabled={switchesDisabled || categoryOff("mealReminder")}
-          onValueChange={(enabled) => setCategory("mealReminder", enabled)}
-        />
-        <M2SwitchRow
-          label="Check-in"
-          hint={
-            categoryOff("checkinReminder")
-              ? "Your coach has turned these off."
-              : "The day your check-in is due"
-          }
-          value={on("checkinReminder")}
-          disabled={switchesDisabled || categoryOff("checkinReminder")}
-          onValueChange={(enabled) => setCategory("checkinReminder", enabled)}
-        />
-        <M2SwitchRow
-          label="Evening summary"
-          hint="One note by 9:30 pm if anything's left"
-          value={on("dailySummaryReminder")}
-          disabled={switchesDisabled}
-          onValueChange={(enabled) => setCategory("dailySummaryReminder", enabled)}
-        />
-        <M2SwitchRow
-          label={`Updates from ${coachFirst}`}
-          hint={`When ${coachFirst} logs or edits something for you`}
-          value={!permissionOff && !appOff && (prefs?.coachLogUpdates ?? true)}
-          disabled={switchesDisabled}
-          onValueChange={(enabled) => {
-            void save({ coachLogUpdates: enabled }, (current) => ({
-              ...current,
-              coachLogUpdates: enabled,
-            }));
-          }}
-        />
-      </M2Group>
+      {/* Nothing is known until the settings are read: no switch claims to be off. */}
+      {prefs ? (
+        <>
+          <M2Section label="Remind me about" />
+          <M2Group>
+            <M2SwitchRow
+              label="Workout"
+              hint={
+                categoryOff("workoutReminder")
+                  ? "Your coach has turned these off."
+                  : workoutTime
+                    ? `At ${formatHhMmTime(workoutTime)} on workout days`
+                    : "At your usual workout time"
+              }
+              textAccessibilityLabel="Workout reminder time"
+              onPressText={() => {
+                setDraftTime(workoutTime ?? "18:00");
+                setTimeOpen(true);
+              }}
+              value={on("workoutReminder")}
+              disabled={switchesDisabled || categoryOff("workoutReminder")}
+              onValueChange={(enabled) => setCategory("workoutReminder", enabled)}
+            />
+            <M2SwitchRow
+              label="Meals"
+              hint={
+                categoryOff("mealReminder")
+                  ? "Your coach has turned these off."
+                  : "When each meal is due"
+              }
+              textAccessibilityLabel="Meal times"
+              onPressText={onOpenMealTimes}
+              value={on("mealReminder")}
+              disabled={switchesDisabled || categoryOff("mealReminder")}
+              onValueChange={(enabled) => setCategory("mealReminder", enabled)}
+            />
+            <M2SwitchRow
+              label="Check-in"
+              hint={
+                categoryOff("checkinReminder")
+                  ? "Your coach has turned these off."
+                  : "The day your check-in is due"
+              }
+              value={on("checkinReminder")}
+              disabled={switchesDisabled || categoryOff("checkinReminder")}
+              onValueChange={(enabled) => setCategory("checkinReminder", enabled)}
+            />
+            <M2SwitchRow
+              label="Evening summary"
+              hint="One note by 9:30 pm if anything's left"
+              value={on("dailySummaryReminder")}
+              disabled={switchesDisabled}
+              onValueChange={(enabled) => setCategory("dailySummaryReminder", enabled)}
+            />
+            <M2SwitchRow
+              label={`Updates from ${coachFirst}`}
+              hint={`When ${coachFirst} logs or edits something for you`}
+              value={!permissionOff && !appOff && (prefs.coachLogUpdates ?? true)}
+              disabled={switchesDisabled}
+              onValueChange={(enabled) => {
+                void save({ coachLogUpdates: enabled }, (current) => ({
+                  ...current,
+                  coachLogUpdates: enabled,
+                }));
+              }}
+            />
+          </M2Group>
 
-      {permissionOff ? null : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Quiet hours"
-          onPress={onOpenQuietHours}
-          style={styles.quiet}
-          testID="reminders-quiet-hours"
-        >
-          <View style={styles.quietTop}>
-            <Text style={styles.quietLabel}>Quiet hours</Text>
-            <Text style={styles.quietValue}>
-              {prefs?.quietHoursStart && prefs.quietHoursEnd
-                ? quietRangeLabel(prefs.quietHoursStart, prefs.quietHoursEnd)
-                : "10 pm – 7 am"}
-            </Text>
-          </View>
-          <Text tone="ink2" style={styles.quietHint}>
-            No reminders at night. Times use {zoneName(prefs?.traineeTimezone ?? zone)}.
-          </Text>
-        </Pressable>
-      )}
+          {permissionOff ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Quiet hours"
+              onPress={onOpenQuietHours}
+              style={styles.quiet}
+              testID="reminders-quiet-hours"
+            >
+              <View style={styles.quietTop}>
+                <Text style={styles.quietLabel}>Quiet hours</Text>
+                <View style={styles.quietRight}>
+                  <Text style={styles.quietValue}>
+                    {prefs.quietHoursStart && prefs.quietHoursEnd
+                      ? quietRangeLabel(prefs.quietHoursStart, prefs.quietHoursEnd)
+                      : "10 pm – 7 am"}
+                  </Text>
+                  <Glyph name="next" color={theme.colors.ink} size={18} />
+                </View>
+              </View>
+              <Text tone="ink2" style={styles.quietHint}>
+                No reminders during these hours. Times use {zoneName(prefs.traineeTimezone ?? zone)}.
+              </Text>
+            </Pressable>
+          )}
+        </>
+      ) : loading ? (
+        <ListSkeleton label="Loading reminders" rows={5} />
+      ) : null}
 
       {onOpenBatteryHelp && Platform.OS === "android" ? (
         <Pressable
@@ -431,7 +449,14 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  quietTop: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  quietTop: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    justifyContent: "space-between",
+  },
+  quietRight: { alignItems: "center", flexDirection: "row", gap: 6 },
   quietLabel: { color: t.colors.ink, fontSize: 14 },
   quietValue: { color: t.colors.ink, fontSize: 17, fontWeight: "700" },
   quietHint: { fontSize: 13, lineHeight: 18 },

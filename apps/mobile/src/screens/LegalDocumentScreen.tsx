@@ -1,7 +1,6 @@
 import { useCallback, useState, type ReactNode } from "react";
 import { Linking, Modal, Pressable, View } from "react-native";
 import { ModalPages } from "../components/SafeArea";
-import { ExternalLink, TriangleAlert } from "lucide-react-native";
 import { spacing } from "@fitbud/ui-mobile";
 import {
   LEGAL_BANNER,
@@ -24,6 +23,7 @@ import {
 import { reportError } from "../lib/reportError";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { M2Group, M2Page, M2Row } from "../trainee/settings/m2";
+import { Glyph } from "../components/Glyph";
 
 /**
  * In-app legal documents (Z14-27, D-W14-31): the same published text as the
@@ -169,7 +169,7 @@ function Banner() {
       style={styles.banner}
       testID="legal-draft-notice"
     >
-      <TriangleAlert color={theme.colors.warn} size={20} strokeWidth={2} />
+      <Glyph name="alert" color={theme.colors.warn} size={20} />
       <Text style={styles.bannerText}>
         <Text style={styles.strong}>{LEGAL_BANNER.title}. </Text>
         {LEGAL_BANNER.text}
@@ -209,7 +209,7 @@ export function LegalDocumentScreen({
         style={styles.browser}
         testID="legal-open-in-browser"
       >
-        <ExternalLink color={theme.colors.coachInk} size={18} strokeWidth={2} />
+        <Glyph name="arrow" color={theme.colors.coachInk} size={18} />
         <Text style={styles.link}>Open in browser</Text>
       </Pressable>
     </M2Page>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { SafeArea } from "../components/SafeArea";
-import { WifiOff } from "lucide-react-native";
 import { defaultTextStyle } from "@fitbud/ui-mobile";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { MealAssignment, MealComplianceLoggedItem } from "@fitbud/contracts";
@@ -611,7 +610,7 @@ function FoodSearchBody({
       >
         {offline ? (
           <View style={styles.offlineBanner} accessibilityRole="alert">
-            <WifiOff size={20} color={theme.colors.ink2} strokeWidth={1.9} />
+            <Glyph name="cloudAlert" color={theme.colors.ink2} size={20} />
             <Text variant="body" tone="ink2" style={styles.flex}>
               Offline. Showing foods saved on your phone.
             </Text>

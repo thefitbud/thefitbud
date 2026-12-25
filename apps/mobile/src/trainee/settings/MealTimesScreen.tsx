@@ -1,10 +1,10 @@
 import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
-import { Utensils } from "lucide-react-native";
 import { userFacingMessage } from "@fitbud/api-client";
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { Text } from "../../components/Text";
+import { ListSkeleton } from "../../components/ListSkeleton";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { useAuth } from "../../auth/AuthProvider";
 import { stage1Api } from "../../lib/stage1Api";
@@ -15,6 +15,7 @@ import {
   validateMealTimes,
 } from "./clock";
 import { M2Button, M2Note, M2Page, M2Segmented, M2Stepper } from "./m2";
+import { Glyph } from "../../components/Glyph";
 
 type Props = {
   onBack: () => void;
@@ -151,9 +152,7 @@ function MealTimesScreenBody({ onBack, coachName = "Your coach" }: Props) {
         <Text style={styles.muted}>You're offline. Pull to try again.</Text>
       ) : null}
       {loading ? (
-        <Text accessibilityLabel="Loading meal times" style={styles.muted}>
-          Loading…
-        </Text>
+        <ListSkeleton label="Loading meal times" />
       ) : slots.length === 0 ? (
         <Text style={styles.muted}>No meal slots on your plan yet.</Text>
       ) : (
@@ -175,7 +174,7 @@ function MealTimesScreenBody({ onBack, coachName = "Your coach" }: Props) {
               <View key={slot.slotKey} style={styles.card}>
                 <View style={styles.head}>
                   <View style={styles.tile}>
-                    <Utensils color={theme.colors.brand} size={18} strokeWidth={1.75} />
+                    <Glyph name="meal" color={theme.colors.brand} size={18} />
                   </View>
                   <View style={styles.headText}>
                     <Text style={styles.label}>{slot.label}</Text>

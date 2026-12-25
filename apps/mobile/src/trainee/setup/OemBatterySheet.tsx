@@ -75,7 +75,8 @@ function detectOemKey(): string | null {
   }
   if (brand.includes("vivo")) return "vivo";
   if (brand.includes("huawei")) return "huawei";
-  return "samsung";
+  // Another maker's menu names would be wrong: show the generic steps.
+  return null;
 }
 
 type Props = {
@@ -125,10 +126,19 @@ function OemBatterySheetBody({ onDone }: Props) {
             />
           </Card>
         ) : (
-          <Text style={styles.body}>
-            On this device, open system Settings › Apps › FitBud and allow
-            notifications and unrestricted battery use.
-          </Text>
+          <Card style={styles.card}>
+            <Text style={styles.step}>
+              On this device, open system Settings › Apps › FitBud and allow
+              notifications and unrestricted battery use.
+            </Text>
+            <Button
+              label="Open app settings"
+              variant="tint"
+              onPress={() => {
+                void Linking.openSettings();
+              }}
+            />
+          </Card>
         )}
     </Screen>
   );
@@ -140,12 +150,6 @@ const useStyles = createThemedStyles((t) => ({
     color: t.colors.ink2,
     fontSize: 13,
     lineHeight: 18,
-  },
-  body: {
-    color: t.colors.ink3,
-    fontSize: 13,
-    lineHeight: 18,
-    marginBottom: spacing.lg,
   },
 }));
 

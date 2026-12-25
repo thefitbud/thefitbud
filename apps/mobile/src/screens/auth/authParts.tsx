@@ -12,7 +12,7 @@ import { SafeArea } from "../../components/SafeArea";
 import { HeaderBack } from "../../components/HeaderBack";
 import { Mast } from "../../components/Mast";
 import { PAGE_PADDING } from "../../components/pagePadding";
-import { CircleAlert, Clock, Eye, EyeOff } from "lucide-react-native";
+import { Eye, EyeOff } from "lucide-react-native";
 import { defaultTextStyle } from "@fitbud/ui-mobile";
 import { BrandMark } from "../../components/BrandMark";
 import { Button } from "../../components/Button";
@@ -23,6 +23,7 @@ import {
   createThemedStyles,
   useTheme,
 } from "../../providers/ThemeProvider";
+import { Glyph } from "../../components/Glyph";
 
 /**
  * Shared v3 pieces for the sign-in, onboarding and system screens (TR-01*,
@@ -176,7 +177,7 @@ export function InlineError({ message, testID }: { message: string; testID?: str
       accessibilityLiveRegion="polite"
       testID={testID}
     >
-      <CircleAlert color={theme.colors.crit} size={16} strokeWidth={2} />
+      <Glyph name="alert" color={theme.colors.crit} size={16} />
       <Text tone="crit" style={styles.text}>
         {message}
       </Text>
@@ -190,7 +191,7 @@ export function WaitBanner({ message }: { message: string }) {
   const styles = useInlineStyles();
   return (
     <View style={styles.banner} accessibilityRole="alert" accessibilityLiveRegion="polite">
-      <Clock color={theme.colors.critInk} size={20} strokeWidth={2} />
+      <Glyph name="clock" color={theme.colors.critInk} size={20} />
       <Text style={styles.bannerText}>{message}</Text>
     </View>
   );

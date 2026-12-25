@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { Pause } from "lucide-react-native";
 import type { ReminderStatus } from "@fitbud/contracts";
 import { userFacingMessage } from "@fitbud/api-client";
 import { formatCivilDate, formatLocalDate } from "@fitbud/core";
@@ -10,6 +9,7 @@ import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { useAuth } from "../../auth/AuthProvider";
 import { reportError } from "../../lib/reportError";
 import { stage1Api } from "../../lib/stage1Api";
+import { Glyph } from "../../components/Glyph";
 
 /** The server pauses meal reminders for one week (frame 115). */
 const PAUSE_WEEK_MS = 8 * 24 * 60 * 60 * 1000;
@@ -86,7 +86,7 @@ export function RemindersPausedCard() {
     <View style={styles.card} accessibilityLabel={copy.title}>
       <View style={styles.row}>
         <View style={[styles.icon, { backgroundColor: palette.fill }]}>
-          <Pause size={20} color={palette.text} strokeWidth={1.75} />
+          <Glyph name="pause" color={palette.text} size={20} />
         </View>
         <View style={styles.copy}>
           <Text style={styles.title} accessibilityRole="header">

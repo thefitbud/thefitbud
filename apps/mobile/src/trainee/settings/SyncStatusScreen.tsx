@@ -1,19 +1,13 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Modal, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { HeaderBack } from "../../components/HeaderBack";
 import { Mast } from "../../components/Mast";
 import { SafeArea } from "../../components/SafeArea";
-import {
-  CircleCheck,
-  CloudAlert,
-  CloudOff,
-  CloudUpload,
-  GitCompareArrows,
-  RefreshCw,
-} from "lucide-react-native";
 import type { ColorToken } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
+import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
+import { Glyph } from "../../components/Glyph";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
 import { liveActivityKeptRows } from "../../notifications/liveActivityOutbox";
@@ -186,15 +180,10 @@ function StateChip({ item }: { item: SheetItem }) {
   const chip = CHIPS[item.state];
   const label = item.conflict && item.kept ? "Kept on phone" : chip.label;
   const color = theme.colors[chip.ink];
-  const Icon =
-    item.state === "sending"
-      ? CloudUpload
-      : item.state === "failed"
-        ? CloudAlert
-        : CloudOff;
+  const icon = item.state === "failed" ? "cloudAlert" : "cloud";
   return (
     <View style={[styles.chip, { backgroundColor: theme.colors[chip.fill] }]}>
-      <Icon color={color} size={15} strokeWidth={2} />
+      <Glyph name={icon} color={color} size={15} />
       <Text variant="caption" style={[styles.chipLabel, { color }]}>
         {label}
       </Text>
@@ -281,17 +270,13 @@ export function SyncStatusContent({
   const quiet = items.length === 0;
   const resultLine = outcome ? sendOutcomeLine(outcome) : null;
   const lastSent = lastSentLabel(view.status.lastSentAt, timeZone);
-  const HeaderIcon = quiet ? CloudUpload : open > 0 ? CloudOff : CloudAlert;
+  const headerIcon = quiet ? "cloudCheck" : open > 0 ? "cloud" : "cloudAlert";
   const headerTone: ColorToken = quiet ? "done" : open > 0 ? "warn" : "crit";
 
   return (
     <View style={styles.content}>
       <View style={styles.header}>
-        <HeaderIcon
-          color={theme.colors[headerTone]}
-          size={26}
-          strokeWidth={2}
-        />
+        <Glyph name={headerIcon} color={theme.colors[headerTone]} size={26} />
         <Text variant="title" accessibilityRole="header" style={styles.title}>
           {sheetTitle(items)}
         </Text>
@@ -319,7 +304,7 @@ export function SyncStatusContent({
           accessibilityLiveRegion="polite"
           style={[styles.note, styles.settledNote]}
         >
-          <CircleCheck color={theme.colors.done} size={18} strokeWidth={2} />
+          <Glyph name="check" color={theme.colors.done} size={18} />
           <Text variant="subhead" style={styles.settledText}>
             {line}
           </Text>
@@ -400,10 +385,10 @@ export function SyncStatusContent({
         loading={sending}
         disabled={open === 0}
         icon={
-          <RefreshCw
+          <Glyph
+            name="swap"
             color={open === 0 ? theme.colors.ink4 : theme.colors.brandInk}
             size={18}
-            strokeWidth={2}
           />
         }
         onPress={() => {
@@ -437,6 +422,7 @@ export function SyncStatusContent({
             closeConflict(conflict);
             onSeeChange?.();
           }}
+          onClose={() => closeConflict(conflict)}
         />
       ) : null}
     </View>
@@ -449,13 +435,14 @@ function ConflictDialog({
   coachFirstName,
   onKeep,
   onSee,
+  onClose,
 }: {
   item: SheetItem;
   coachFirstName: string;
   onKeep: () => void;
   onSee: () => void;
+  onClose: () => void;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   const named = item.title !== "Meal" && item.title !== "Workout";
   const copy = conflictSheetCopy({
@@ -464,35 +451,15 @@ function ConflictDialog({
     subject: item.kind === "meal" && named ? item.title.toLowerCase() : null,
   });
   return (
-    <Modal
-      transparent
-      visible
-      animationType="fade"
-      statusBarTranslucent
-      onRequestClose={onSee}
-    >
-      <View style={styles.scrim} accessibilityViewIsModal>
-        <View style={styles.dialog} accessibilityRole="alert">
-          <View style={styles.dialogIcon}>
-            <GitCompareArrows
-              color={theme.colors.info}
-              size={26}
-              strokeWidth={2}
-            />
-          </View>
-          <Text variant="headline" accessibilityRole="header" style={styles.center}>
-            {copy.title}
-          </Text>
-          <Text variant="body" tone="ink2" style={styles.center}>
-            {copy.body}
-          </Text>
-          <View style={styles.dialogActions}>
-            <Button label={copy.keep} onPress={onKeep} />
-            <Button variant="secondary" label={copy.see} onPress={onSee} />
-          </View>
-        </View>
+    <BottomSheet visible title={copy.title} onDismiss={onClose}>
+      <Text variant="body" tone="ink2">
+        {copy.body}
+      </Text>
+      <View style={styles.dialogActions}>
+        <Button label={copy.keep} onPress={onKeep} />
+        <Button variant="tint" label={copy.see} onPress={onSee} />
       </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
@@ -577,35 +544,8 @@ const useStyles = createThemedStyles((t) => ({
   center: {
     textAlign: "center",
   },
-  scrim: {
-    alignItems: "center",
-    backgroundColor: t.colors.scrim,
-    flex: 1,
-    justifyContent: "center",
-    padding: t.spacing.xl,
-  },
-  dialog: {
-    alignItems: "stretch",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderRadius: t.radii.dialog,
-    borderWidth: t.scheme === "dark" ? 1 : 0,
-    gap: t.spacing.md,
-    maxWidth: 420,
-    padding: t.spacing.xl,
-    width: "100%",
-  },
-  dialogIcon: {
-    alignItems: "center",
-    alignSelf: "center",
-    backgroundColor: t.colors.infoTint,
-    borderRadius: 18,
-    height: 56,
-    justifyContent: "center",
-    width: 56,
-  },
   dialogActions: {
     gap: t.spacing.sm,
-    marginTop: t.spacing.xs,
+    marginTop: t.spacing.lg,
   },
 }));

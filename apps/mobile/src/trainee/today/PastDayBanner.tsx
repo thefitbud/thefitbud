@@ -1,7 +1,7 @@
 import { View } from "react-native";
-import { Lock } from "lucide-react-native";
 import { Text } from "../../components/Text";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { Glyph } from "../../components/Glyph";
 
 /**
  * The past-day copy (TR-06c). The second sentence shows only while a meal
@@ -37,7 +37,7 @@ export function PastDayBanner({
       accessibilityLabel={`Past day. ${message}`}
       testID="past-day-banner"
     >
-      <Lock size={18} color={theme.colors.ink2} strokeWidth={2} />
+      <Glyph name="lock" color={theme.colors.ink2} size={18} />
       <Text variant="subhead" tone="ink2" style={styles.message}>
         {message}
       </Text>

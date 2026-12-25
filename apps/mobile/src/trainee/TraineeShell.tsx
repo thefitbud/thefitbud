@@ -38,6 +38,7 @@ import { useLiveActivityOutboxDrain } from "../notifications/liveActivityOutbox"
 import { useRealtimeHints } from "../realtime/useRealtimeHints";
 import { useSyncEngine } from "../sync/SyncProvider";
 import { CheckinScreen } from "./CheckinScreen";
+import { EndedTabPage } from "./EndedTabPage";
 import { DietTab } from "./DietTab";
 import { EndedCoachingScreen } from "./EndedCoachingScreen";
 import { MoreScreen } from "./MoreScreen";
@@ -1354,6 +1355,12 @@ export function TraineeShell({
 
         {pane(
           "workout",
+          relationship.status === "ended" ? (
+            <EndedTabPage
+              title="Workout"
+              onOpenHistory={() => openOverlay({ screen: "past_coaching" })}
+            />
+          ) : (
           <WorkoutTab
             relationship={relationship}
             planState={planState}
@@ -1368,11 +1375,18 @@ export function TraineeShell({
             pendingSummaryExecutionId={pendingSummaryExecutionId}
             onPendingSummaryConsumed={() => setPendingSummaryExecutionId(null)}
             onImmersiveChange={reportWorkoutImmersive}
-          />,
+          />
+          ),
         )}
 
         {pane(
           "diet",
+          relationship.status === "ended" ? (
+            <EndedTabPage
+              title="Diet"
+              onOpenHistory={() => openOverlay({ screen: "past_coaching" })}
+            />
+          ) : (
           <DietTab
             relationship={relationship}
             selectedDate={selectedDate}
@@ -1384,7 +1398,8 @@ export function TraineeShell({
               void loadEffectivePlan();
             }}
             active={panes.shown === "diet" && !hasFullscreenOverlay}
-          />,
+          />
+          ),
         )}
 
         {pane(

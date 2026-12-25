@@ -37,7 +37,7 @@ function formatRepsLabel(
 ): string {
   const sets = exercise.setTargets.length;
   const first = exercise.setTargets[0];
-  if (first?.reps == null) return `${sets} sets`;
+  if (first?.reps == null) return `${sets} ${sets === 1 ? "set" : "sets"}`;
   const reps = first.reps;
   const name = exercise.name.toLowerCase();
   if (name.includes("each leg") || name.includes("per leg")) {

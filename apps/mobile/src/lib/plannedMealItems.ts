@@ -1,5 +1,6 @@
 import type { LoggedFoodItem, MealAssignment, MealFoodItem } from "@fitbud/contracts";
 import { NUTRIENT_SCALE } from "@fitbud/contracts";
+import { formatAmount } from "../trainee/food/logLines";
 import { cleanFoodLabel } from "../trainee/mealHelpers";
 import { servingLabel as servingLabelOf, weightText } from "./foodServing";
 
@@ -64,7 +65,7 @@ export function plannedRowsFromAssignment(
     const label = weight
       ? `${name} · ${weight}`
       : quantity !== 1
-        ? `${quantity} × ${name}${servingLabel ? ` (${servingLabel})` : ""}`
+        ? `${formatAmount(quantity)} × ${name}${servingLabel ? ` (${servingLabel})` : ""}`
         : `${name}${servingLabel ? ` · ${servingLabel}` : ""}`;
     return {
       label: name,

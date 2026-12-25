@@ -5,7 +5,6 @@ import { IconButton } from "../components/IconTile";
 import { Mast } from "../components/Mast";
 import { Ticks } from "../components/Ticks";
 import { SafeArea } from "../components/SafeArea";
-import { Minus, Plus } from "lucide-react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { onboardingAnswerErrors } from "@fitbud/core";
@@ -41,6 +40,7 @@ import {
   parseNumberAnswer,
   toggleSelectedOption,
 } from "./intakeFields";
+import { Glyph } from "../components/Glyph";
 
 /** Sheet copy for the TR-03 close button (D-W14-46). */
 const FINISH_LATER_BODY = "Your answers are saved. Sign in again any time to carry on.";
@@ -433,7 +433,7 @@ function IntakeScreenBody({ relationshipId }: Props) {
                     onPress={() => onChange(SLEEP_START_HOURS - 0.5)}
                     style={styles.sleepEmptyBtn}
                   >
-                    <Minus size={18} color={theme.colors.ink} strokeWidth={2.2} />
+                    <Glyph name="minus" color={theme.colors.ink} size={18} />
                   </Pressable>
                   <Pressable
                     accessibilityRole="button"
@@ -442,7 +442,7 @@ function IntakeScreenBody({ relationshipId }: Props) {
                     onPress={() => onChange(SLEEP_START_HOURS + 0.5)}
                     style={styles.sleepEmptyBtn}
                   >
-                    <Plus size={18} color={theme.colors.ink} strokeWidth={2.2} />
+                    <Glyph name="plus" color={theme.colors.ink} size={18} />
                   </Pressable>
                 </View>
               </View>
