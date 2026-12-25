@@ -14,6 +14,7 @@ import {
   Eye,
   Library as LibraryIcon,
   Pencil,
+  TriangleAlert,
   Undo2,
   Utensils,
 } from "lucide-react";
@@ -37,6 +38,7 @@ import { type MealDay, MealsPane } from "./MealsPane";
 import { PhonePreview } from "./PhonePreview";
 import { SessionEditor } from "./SessionEditor";
 import { publishIssues, type PublishIssues } from "./validation";
+import { scheduleProblems, type ScheduleProblem } from "./schedule";
 import { useBuilderDraft, type SaveState } from "./useBuilderDraft";
 import { WEEK_ORDER, weekdayShort } from "./weekdays";
 import "./builder.css";
@@ -60,8 +62,8 @@ export type ConflictHandlers = {
  * Version state shown next to the title. An editable client draft is
  * "Draft · v3" (neutral), a published client version "Published · v3"
  * (positive, with a check so state is never colour alone). Templates are not
- * versioned: a trainer's own template reads "Draft", a FitBud template shows
- * no pill (null).
+ * versioned and every saved change applies straight away, so they show no pill
+ * (null, D-WEB-14).
  */
 export type BuilderVersionPill = {
   state: "draft" | "published";
@@ -213,8 +215,9 @@ export function PlanBuilder({
   banner,
   screenId,
   conflictHandlers,
-  versionPill = { state: "draft" },
+  versionPill = null,
   initialDayId = null,
+  checkSchedule = true,
 }: {
   backTo: string;
   backLabel: string;
@@ -239,6 +242,8 @@ export function PlanBuilder({
   versionPill?: BuilderVersionPill | null;
   /** Open on this session (a workout day id); ignored when the plan has no such day. */
   initialDayId?: string | null;
+  /** Say what would not be scheduled, and block publishing on it (client plans). */
+  checkSchedule?: boolean;
 }) {
   const mode = useBuilderMode();
   // Portrait / <1024: same as readOnly for edits (frame 195) — no title or draft writes.
@@ -277,6 +282,14 @@ export function PlanBuilder({
   } | null>(null);
   const [keepMineBusy, setKeepMineBusy] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
+  // Fixed when the builder opens, so the list does not reorder while adding.
+  const [usedExerciseIds] = useState(() => [
+    ...new Set(
+      initialContent.workoutDays.flatMap((day) =>
+        day.exercises.flatMap((exercise) => exercise.sourceExerciseLibraryItemId ?? []),
+      ),
+    ),
+  ]);
 
   const days = useMemo(
     () =>
@@ -303,6 +316,30 @@ export function PlanBuilder({
     content.workoutDays.length < PLAN_COMPOSITION_LIMITS.workoutDays &&
     WEEK_ORDER.some((weekday) => !content.workoutDays.some((day) => day.weekday === weekday));
   const conflict = saveState.kind === "conflict";
+  // The first thing that would not reach the client, shown beside Publish.
+  const problem =
+    checkSchedule && onPublish && editable ? (scheduleProblems(content)[0] ?? null) : null;
+  const [problemFocus, setProblemFocus] = useState<ScheduleProblem["tab"] | null>(null);
+
+  function showProblem(target: ScheduleProblem) {
+    if (target.tab !== tab) onTabChange?.(target.tab);
+    if (target.dayId) setSelectedDayId(target.dayId);
+    if (target.mealId) {
+      setSelectedMealId(target.mealId);
+      setMealDay("all");
+    }
+    setProblemFocus(target.tab);
+  }
+
+  useEffect(() => {
+    if (!problemFocus || problemFocus !== tab) return;
+    document
+      .querySelector<HTMLInputElement>(
+        `[data-schedule-focus="${problemFocus}"] input:not(:disabled)`,
+      )
+      ?.focus();
+    setProblemFocus(null);
+  }, [problemFocus, tab]);
 
   useEffect(() => {
     if (!activeDay) return;
@@ -542,10 +579,25 @@ export function PlanBuilder({
             Preview
           </Button>
         )}
+        {problem ? (
+          <button
+            type="button"
+            id="builder-publish-problem"
+            className={
+              problem.blocking ? "builder-publish-problem is-blocking" : "builder-publish-problem"
+            }
+            data-testid="publish-problem"
+            onClick={() => showProblem(problem)}
+          >
+            <TriangleAlert size={16} strokeWidth={2} aria-hidden />
+            {problem.message}
+          </button>
+        ) : null}
         {onPublish ? (
           <Button
             variant="primary"
-            disabled={!editable || !online || conflict}
+            aria-describedby={problem ? "builder-publish-problem" : undefined}
+            disabled={!editable || !online || conflict || Boolean(problem?.blocking)}
             onClick={() => void publish()}
           >
             {publishLabel}
@@ -598,6 +650,7 @@ export function PlanBuilder({
           meal={activeMeal}
           onAddExercise={addExercise}
           onAddFood={addFood}
+          usedExerciseIds={usedExerciseIds}
           searchRef={searchRef}
           overlay={false}
           open
@@ -624,6 +677,7 @@ export function PlanBuilder({
           meal={activeMeal}
           onAddExercise={addExercise}
           onAddFood={addFood}
+          usedExerciseIds={usedExerciseIds}
           searchRef={searchRef}
           overlay
           open={libraryOpen}
@@ -649,6 +703,7 @@ export function PlanBuilder({
         />
         <SessionEditor
           day={activeDay}
+          days={content.workoutDays}
           selectedExerciseId={activeExercise?.id ?? null}
           onSelectExercise={setSelectedExerciseId}
           onChange={setContent}

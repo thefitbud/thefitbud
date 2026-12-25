@@ -172,7 +172,7 @@ export function NotFoundState({
       <span className="state-card-icon is-neutral" aria-hidden="true">
         <SearchX size={28} strokeWidth={1.75} />
       </span>
-      <h2>{title}</h2>
+      <h1>{title}</h1>
       <p>{message}</p>
       <div className="state-card-actions">
         <Link className="button-primary" to={clientsHref}>

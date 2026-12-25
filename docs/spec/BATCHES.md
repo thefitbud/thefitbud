@@ -26,7 +26,7 @@ Files: `03-api-changes.md` (part A plus "Batch 0 shared-code deliverables"), `00
 | 0.1 | Attention: group by client **before** limiting | `apps/api/src/routes/exceptions.ts:115–150` | API test: `groupBy=relationship` returns separate groups for Rohan, Ishita and others; `limit` counts groups |
 | 0.2 | Ended relationships excluded from inbox, attention, re-engage, feed and Home; seed cleanup | `routes/checkins.ts`, exceptions, `routes/activity-feed.ts`, seed | API tests: Kavya `b9f01670…` and Nikhil `8919b5c0…` absent |
 | 0.3 | Seed `detected_at`/`acknowledged_at` as full instants; mapper tolerant | `seed/demo/history.ts:338`, `domain/mappers.ts` | `GET /exceptions/f588b76a-…` returns 200 |
-| 0.4 | Idempotent detection; realistic exception volume | evaluation jobs, seed | Age of the oldest open item survives an API restart; ≤ ~10 open items per client in the seed |
+| 0.4 | Idempotent detection; realistic exception volume | evaluation jobs, seed | Age of the oldest open item survives an API restart; only "meal not logged" pauses, at 10 open and unnoted for a client who has logged nothing (D-WEB-8); every other type is always recorded |
 | 0.5 | Structured exception details; no ISO date in `summary` | `packages/core/src/exception.ts:140` | Unit test; banned-strings `iso-date` passes on Home |
 | 0.6 | `clientWhatsappE164` in the workspace header and re-engage; every trainer `wa.me` uses it | `domain/responsiveness.ts:183–186`, `domain/workspace.ts:678`, `packages/contracts/src/workspace.ts`, `WorkspaceHeader.tsx:76–77` | Contract test; the URL contains the client number |
 | 0.7 | Web `{data}` envelope unwrapped (or use `packages/api-client`) | `apps/trainer-web/src/lib/http-api.ts:30–31` | Unit test; `/templates` lists templates |

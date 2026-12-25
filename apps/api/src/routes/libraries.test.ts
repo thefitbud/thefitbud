@@ -1,5 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
 import { app } from "../index.js";
+import { suggestedExerciseRank } from "./libraries.js";
 import { setTestDbOverride } from "../db/client.js";
 import type { Env } from "../types.js";
 import type { MemoryDbHandle } from "../test-support/memory-db.js";
@@ -110,6 +112,70 @@ describe("library search API (T08)", () => {
     expect(
       proteinBody.data.items.some((i) => /chapati|roti/i.test(i.name)),
     ).toBe(false);
+  });
+
+  it("binds the used exercises as one parameter (D1 allows 100 per statement)", () => {
+    const ids = Array.from({ length: 50 }, (_, n) => `id-${n}`);
+    const { params } = new SQLiteSyncDialect().sqlToQuery(suggestedExerciseRank(ids.join(",")));
+    expect(params).toEqual([JSON.stringify(ids)]);
+  });
+
+  it("sort=suggested lists own, then used, then lettered names, across pages; search keeps name order", async () => {
+    const headers = await trainerHeaders("rahul.coach@demo.fitbud.test");
+    type Item = { id: string; name: string; ownership: string };
+    const list = async (query: string) => {
+      const response = await app.request(`/libraries/exercises${query}`, { headers }, testEnv());
+      expect(response.status).toBe(200);
+      return (await response.json()) as {
+        data: { items: Item[]; nextCursor: string | null };
+      };
+    };
+    const created = await app.request(
+      "/libraries/exercises",
+      {
+        method: "POST",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Zz own carry" }),
+      },
+      testEnv(),
+    );
+    expect(created.status).toBe(201);
+
+    const everything: Item[] = [];
+    let cursor: string | null = null;
+    do {
+      const page = await list(`?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+      everything.push(...page.data.items);
+      cursor = page.data.nextCursor;
+    } while (cursor);
+    const lastGlobal = everything.filter((item) => item.ownership === "global").at(-1)!;
+
+    const suggested: Item[] = [];
+    do {
+      const page = await list(
+        `?sort=suggested&used=${lastGlobal.id}&limit=7${
+          cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""
+        }`,
+      );
+      suggested.push(...page.data.items);
+      cursor = page.data.nextCursor;
+    } while (cursor);
+
+    // Every exercise exactly once, however small the page.
+    expect(suggested.map((item) => item.id).sort()).toEqual(
+      everything.map((item) => item.id).sort(),
+    );
+    const own = suggested.filter((item) => item.ownership === "trainer");
+    expect(suggested.slice(0, own.length)).toEqual(own);
+    expect(suggested[own.length]!.id).toBe(lastGlobal.id);
+    const rest = suggested.slice(own.length + 1);
+    const firstOdd = rest.findIndex((item) => !/^[A-Za-z]/.test(item.name));
+    expect(firstOdd).toBeGreaterThan(0);
+    expect(rest.slice(firstOdd).every((item) => !/^[A-Za-z]/.test(item.name))).toBe(true);
+    expect(everything[0]!.name).toMatch(/^[^A-Za-z]/);
+
+    const searched = await list("?q=press&sort=suggested&limit=100");
+    expect(searched.data.items).toEqual((await list("?q=press&limit=100")).data.items);
   });
 
   it("returns 403 for trainee creating trainer foods", async () => {

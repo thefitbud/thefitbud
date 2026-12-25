@@ -198,6 +198,8 @@ export async function buildWeekReadModel(
     start: string;
     timeZone: string;
     nowIso: string;
+    /** The coach's week also says which days were skipped, not completed. */
+    forCoach?: boolean;
   },
 ): Promise<WeekReadModel> {
   const end = addDaysToLocalDate(input.start, 6);
@@ -360,10 +362,17 @@ export async function buildWeekReadModel(
       })),
     });
 
+    // Every planned workout of the day was skipped, so none was completed.
+    const workoutSkipped =
+      input.forCoach === true &&
+      dayWorkouts.length > 0 &&
+      dayWorkouts.every((w) => w.execution?.status === "skipped");
+
     return {
       date,
       state: workoutState,
       workoutLabel,
+      ...(workoutSkipped ? { workoutSkipped } : {}),
       mealsLogged: mealsLoggedDay,
       mealsAssigned: mealsAssignedDay,
       mealSlots,

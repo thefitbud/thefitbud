@@ -35,6 +35,7 @@ export const LOCAL_FILES = [
   ...RELEASE_FILES,
   "07_post_wipe_dev.sql",
   "sql/08_post_seed.sql",
+  "sql/09_starter_schedules.sql",
   "sql/05_search.sql",
 ];
 

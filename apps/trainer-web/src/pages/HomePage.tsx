@@ -14,14 +14,14 @@ import {
 } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
+  UserPlus,
   Wallet,
-  ChevronRight,
+  ArrowUpRight,
   CircleCheck,
   ClipboardCheck,
   Info,
   MessageCircle,
   OctagonAlert,
-  Sun,
 } from "lucide-react";
 import {
   formatCivilDate,
@@ -43,8 +43,15 @@ import { apiClient } from "../lib/api";
 import {
   issueLine,
   type AttentionGroup,
-  type AttentionItem,
 } from "../lib/attentionIssueLine";
+import {
+  formatOpenFor,
+  leadItem,
+  oldestOpenMinutes,
+  openForSentence,
+  severityRank,
+} from "../lib/attentionRow";
+import { quietSinceText } from "../lib/lastLogged";
 import { createIdempotencyKey } from "../lib/idempotency";
 import {
   isEditableTarget,
@@ -52,6 +59,7 @@ import {
   useRowShortcutGuard,
 } from "../hooks/useRowShortcutGuard";
 import { useHomeSections } from "./home/useHomeSections";
+import { clientToneClass } from "../lib/avatar";
 
 const ATTENTION_CAP = 8;
 const SECTION_CAP = 5;
@@ -82,44 +90,6 @@ function stopRowControl(event: ReactKeyboardEvent): void {
   event.stopPropagation();
 }
 
-function severityRank(severity: "critical" | "attention"): number {
-  return severity === "critical" ? 0 : 1;
-}
-
-function pickPrimaryItem(group: AttentionGroup): AttentionItem | undefined {
-  const open = group.items.filter(
-    (i) => i.status === "detected" || i.status === "active",
-  );
-  const pool = open.length > 0 ? open : group.items;
-  return [...pool].sort((a, b) => {
-    const sev = severityRank(a.severity) - severityRank(b.severity);
-    if (sev !== 0) return sev;
-    return b.ageMinutes - a.ageMinutes;
-  })[0];
-}
-
-function oldestOpenAge(group: AttentionGroup): number {
-  const open = group.items.filter(
-    (i) => i.status === "detected" || i.status === "active",
-  );
-  if (open.length === 0) return group.items[0]?.ageMinutes ?? 0;
-  return Math.max(...open.map((i) => i.ageMinutes));
-}
-
-/** Short ages for Home rows: "since 1 d", "20 h", "12 min". */
-function formatAttentionAge(ageMinutes: number): string {
-  if (ageMinutes < 60) {
-    const mins = Math.max(0, ageMinutes);
-    return mins === 1 ? "since 1 min" : `since ${mins} min`;
-  }
-  if (ageMinutes < 24 * 60) {
-    const hours = Math.round(ageMinutes / 60);
-    return hours === 1 ? "1 h" : `${hours} h`;
-  }
-  const days = Math.round(ageMinutes / (24 * 60));
-  return days === 1 ? "since 1 d" : `since ${days} d`;
-}
-
 function initials(name: string): string {
   return name
     .split(" ")
@@ -130,8 +100,7 @@ function initials(name: string): string {
 }
 
 function avatarClass(name: string): string {
-  const n = name.charCodeAt(0) + (name.charCodeAt(1) || 0);
-  return `home-av c${(n % 8) + 1}`;
+  return `home-av ${clientToneClass(name)}`;
 }
 
 function askItemLabel(ask: CoachAsk): string {
@@ -185,16 +154,14 @@ function CountCard({
   count,
   href,
   pending,
-  iconBg,
-  iconColor,
+  tone,
   icon,
 }: {
   label: string;
   count: number;
   href: string;
   pending: boolean;
-  iconBg: string;
-  iconColor: string;
+  tone: "crit" | "brand" | "warn" | "done";
   icon: ReactNode;
 }) {
   const zero = !pending && count <= 0;
@@ -202,22 +169,18 @@ function CountCard({
   const body = (
     <>
       <span
-        className="home-tile-icon"
-        style={{
-          background: quiet ? "#F3F4F6" : iconBg,
-          color: quiet ? "#858B96" : iconColor,
-        }}
+        className={`ui-tile ${quiet ? "is-neutral" : `is-${tone}`}`}
       >
         {icon}
       </span>
       <span className="home-tile-copy">
-        <span className="home-tile-lbl">{label}</span>
         <span className="home-tile-num">{pending ? "—" : String(count)}</span>
+        <span className="home-tile-lbl">{label}</span>
       </span>
       {zero ? (
         <span className="home-tile-zero">Nothing new</span>
       ) : pending ? null : (
-        <ChevronRight
+        <ArrowUpRight
           className="home-tile-arrow"
           size={18}
           strokeWidth={1.75}
@@ -326,7 +289,6 @@ export function HomePage() {
     Intl.DateTimeFormat().resolvedOptions().timeZone ??
     "UTC";
   const todayLocal = formatLocalDate(new Date(), timeZone);
-  const todayLabel = formatCivilDate(todayLocal);
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const drawerExceptionId = params.get("exception");
@@ -397,7 +359,7 @@ export function HomePage() {
     return groups
       .map((g) => ({
         group: g,
-        primary: pickPrimaryItem(g),
+        primary: leadItem(g),
         openItems: g.items.filter(
           (i) => i.status === "detected" || i.status === "active",
         ),
@@ -407,7 +369,7 @@ export function HomePage() {
         const sev =
           severityRank(a.primary!.severity) - severityRank(b.primary!.severity);
         if (sev !== 0) return sev;
-        const age = oldestOpenAge(b.group) - oldestOpenAge(a.group);
+        const age = oldestOpenMinutes(b.group) - oldestOpenMinutes(a.group);
         if (age !== 0) return age;
         return a.group.traineeDisplayName.localeCompare(
           b.group.traineeDisplayName,
@@ -876,6 +838,13 @@ export function HomePage() {
     if (!allClear || directoryAt == null) return;
     if (Date.now() - directoryAt > NEXT_DUE_STALE_MS) loadDirectory();
   }, [allClear, directoryAt, loadDirectory]);
+  // A new trainer has nobody to be "all clear" about: show the first step.
+  const noClientsYet =
+    allClear &&
+    directory !== null &&
+    directory.complete &&
+    directory.items.length === 0 &&
+    gettingStarted.length === 0;
   const nextDue = directory
     ? nextCheckinDue(directory.items, todayLocal, directory.complete)
     : null;
@@ -891,6 +860,8 @@ export function HomePage() {
     ? null
     : loading || (listsLoading && attentionCount === 0)
       ? "Loading your day…"
+      : noClientsYet
+        ? "Your clients will show up here."
       : allClear
         ? "Nobody needs you right now."
         : attentionCount === 0
@@ -1006,10 +977,6 @@ export function HomePage() {
     >
       <header className="home-hdr">
         <div>
-          <div className="home-eyebrow">
-            <Sun size={14} strokeWidth={1.75} aria-hidden />
-            {todayLabel}
-          </div>
           <h1 className="home-title" ref={homeTitleRef} tabIndex={-1}>
             Today
           </h1>
@@ -1021,8 +988,7 @@ export function HomePage() {
             count={attentionCount}
             href="/home/attention"
             pending={sectionLoading.attention || Boolean(error) || Boolean(sectionErrors.attention)}
-            iconBg="#FEF2F2"
-            iconColor="#B91C1C"
+            tone="crit"
             icon={<OctagonAlert size={20} strokeWidth={1.75} aria-hidden />}
           />
           <CountCard
@@ -1030,8 +996,7 @@ export function HomePage() {
             count={checkinCount}
             href="/checkins?tab=to-review"
             pending={sectionLoading.checkins || Boolean(error) || Boolean(sectionErrors.checkins)}
-            iconBg="#EDEAFF"
-            iconColor="#4527C6"
+            tone="brand"
             icon={<ClipboardCheck size={20} strokeWidth={1.75} aria-hidden />}
           />
           <CountCard
@@ -1039,8 +1004,7 @@ export function HomePage() {
             count={renewalCount}
             href="/home/renewals"
             pending={sectionLoading.renewals || Boolean(error) || Boolean(sectionErrors.renewals)}
-            iconBg="#FFFBEB"
-            iconColor="#B45309"
+            tone="warn"
             icon={<Wallet size={20} strokeWidth={1.75} aria-hidden />}
           />
           <CountCard
@@ -1048,8 +1012,7 @@ export function HomePage() {
             count={coachAsks.length}
             href="/home/asks"
             pending={sectionLoading.asks || Boolean(error) || Boolean(sectionErrors.asks)}
-            iconBg="#F3F4F6"
-            iconColor="#3F4654"
+            tone="done"
             icon={<MessageCircle size={20} strokeWidth={1.75} aria-hidden />}
           />
         </div>
@@ -1105,7 +1068,30 @@ export function HomePage() {
         </div>
       ) : null}
 
-      {allClear ? (
+      {noClientsYet ? (
+        <section className="home-card home-first" aria-labelledby="first">
+          <span className="home-first-icon" aria-hidden>
+            <UserPlus size={26} strokeWidth={1.75} />
+          </span>
+          <div className="home-first-tx">
+            <h2 id="first">Add your first client</h2>
+            <p>
+              Send them a link on WhatsApp or email. They join, fill the intake,
+              and you take it from there.
+            </p>
+            <div className="home-first-acts">
+              <Link className="button-primary" to="/clients/add">
+                Add client
+              </Link>
+              <Link className="button-secondary" to="/templates">
+                Look at the templates
+              </Link>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      {allClear && !noClientsYet ? (
         <div className="home-col home-clear-col">
           <section className="home-card" aria-labelledby="na">
             <div className="home-card-h">
@@ -1195,12 +1181,10 @@ export function HomePage() {
                   const { group, primary } = row;
                   if (!primary) return null;
                   const issue = issueLine(group, primary);
-                  const age = formatAttentionAge(oldestOpenAge(group));
-                  const absTitle = `Open since ${formatRelative(
-                    new Date(
-                      Date.now() - oldestOpenAge(group) * 60_000,
-                    ).toISOString(),
-                  )}`;
+                  const age = formatOpenFor(oldestOpenMinutes(group));
+                  const openFor = openForSentence(oldestOpenMinutes(group));
+                  const quiet = quietSinceText(group.lastLoggedOn, todayLocal);
+                  const issueText = quiet ? `${issue.text} · ${quiet}` : issue.text;
                   return (
                     <div
                       key={group.relationshipId}
@@ -1211,7 +1195,7 @@ export function HomePage() {
                         if (el) rowRefs.current.set(group.relationshipId, el);
                         else rowRefs.current.delete(group.relationshipId);
                       }}
-                      aria-label={`${group.traineeDisplayName}. ${primary.severity === "critical" ? "Critical" : "Attention"}. ${issue.text}${issue.more ? `, plus ${issue.more} more` : ""}, ${age}.${panelDocked ? "" : " Review button."}`}
+                      aria-label={`${group.traineeDisplayName}. ${primary.severity === "critical" ? "Critical" : "Attention"}. ${issueText}${issue.more ? `, plus ${issue.more} more` : ""}, ${openFor}.${panelDocked ? "" : " Review button."}`}
                       onClick={(event) => {
                         if (event.button !== 0) return;
                         if (isRowControlTarget(event.target)) return;
@@ -1224,8 +1208,11 @@ export function HomePage() {
                         </span>
                         <div className="home-who-tx">
                           <b>{group.traineeDisplayName}</b>
-                          <div className="home-issue" title={issue.title}>
-                            <span className="home-issue-txt">{issue.text}</span>
+                          <div
+                            className="home-issue"
+                            title={quiet ? `${issue.title} · ${quiet}` : issue.title}
+                          >
+                            <span className="home-issue-txt">{issueText}</span>
                             {issue.more > 0 ? (
                               <span className="home-more">+{issue.more} more</span>
                             ) : null}
@@ -1235,7 +1222,7 @@ export function HomePage() {
                       <div role="gridcell">
                         <StatusChip kind="severity" value={primary.severity} />
                       </div>
-                      <div className="home-age" role="gridcell" title={absTitle}>
+                      <div className="home-age" role="gridcell" title={`Oldest item ${openFor}`}>
                         {age}
                       </div>
                       <div className="home-review-cell" role="gridcell">

@@ -34,6 +34,8 @@ import {
   exceptionEvaluationDedupeKey,
   listAttentionExceptionsForTrainer,
 } from "../domain/exceptions";
+import { resolveSummary } from "../domain/intervention-summary";
+import { lastLoggedOnQuery } from "../domain/last-logged";
 import {
   resolveClientDisplayName,
   resolveClientWhatsappE164,
@@ -264,6 +266,7 @@ exceptionRoutes.get(
           relationshipId: string;
           traineeDisplayName: string;
           clientWhatsappE164: string | null;
+          lastLoggedOn: string | null;
           items: Array<{
             id: string;
             type: string;
@@ -276,6 +279,12 @@ exceptionRoutes.get(
           }>;
         }
       >();
+      const lastLoggedByRelationship = new Map(
+        (await lastLoggedOnQuery(db, actor.userId)).map((row) => [
+          row.relationshipId,
+          row.lastLoggedOn,
+        ]),
+      );
       for (const item of attention) {
         const ex = mapException(item.exception);
         const detectedMs = Date.parse(ex.detectedAt);
@@ -293,6 +302,7 @@ exceptionRoutes.get(
             item,
             phoneByUserId.get(item.traineeUserId),
           ),
+          lastLoggedOn: lastLoggedByRelationship.get(item.coachingRelationshipId) ?? null,
           items: [],
         };
         bucket.items.push({
@@ -1196,7 +1206,7 @@ exceptionRoutes.post(
       exceptionId: row.id,
       checkinId: null,
       kind: "resolve",
-      summary: `Resolved (${outcome}): ${row.summary}`,
+      summary: resolveSummary(outcome, row.summary),
       resultingPlanVersionId: parsed.data.resultingPlanVersionId ?? null,
       createdAt: now,
       updatedAt: now,

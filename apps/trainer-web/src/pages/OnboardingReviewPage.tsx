@@ -119,7 +119,8 @@ function ClampedAnswer({ text }: { text: string }) {
 export function OnboardingReviewPage() {
   const { relationshipId = "" } = useParams();
   const navigate = useNavigate();
-  const { workspace, refreshEpoch } = useOutletContext<WorkspaceOutletContext>();
+  const { workspace, refreshEpoch, reloadWorkspace } =
+    useOutletContext<WorkspaceOutletContext>();
   const [intake, setIntake] = useState<OnboardingFormResponse | null>(null);
   const [definition, setDefinition] = useState<OnboardingFormVersion | null>(
     null,
@@ -325,6 +326,9 @@ export function OnboardingReviewPage() {
           createIdempotencyKey(),
         );
         setMarkedReadyAt(result.review.createdAt);
+        // The client page holds the old "submitted" state; without this the
+        // setup page it opens next stays locked until a manual reload.
+        reloadWorkspace();
       }
       navigate(coachingSetupHref);
     } catch (err) {

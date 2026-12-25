@@ -17,10 +17,9 @@
 
 .lw-head h1 {
   margin: 0;
-  font-size: 22px;
-  font-weight: 500;
-  color: var(--deep-navy);
-  letter-spacing: -0.01em;
+  font: var(--t-title);
+  letter-spacing: var(--track-title);
+  color: var(--head);
 }
 
 .lw-sub {
@@ -38,8 +37,8 @@
   height: 44px;
   border-radius: 12px;
   background: var(--white);
-  border: 1px solid var(--border-strong, #d9dce8);
-  color: var(--deep-navy);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
 }
 
 .lw-back:focus-visible {
@@ -71,7 +70,7 @@
   min-height: 64px;
   padding: 6px 4px;
   border-radius: 14px;
-  border: 1px solid var(--border-strong, #d9dce8);
+  border: 1px solid var(--border-strong);
   background: var(--white);
   color: var(--mid-grey);
   font-size: 13px;
@@ -81,7 +80,7 @@
 .lw-day strong {
   font-size: 20px;
   font-weight: 500;
-  color: var(--deep-navy);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -142,7 +141,7 @@
   margin: 0;
   font-size: 18px;
   font-weight: 500;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .lw-card p {
@@ -204,9 +203,9 @@
   min-height: 44px;
   padding: 8px 14px;
   border-radius: 12px;
-  border: 1px solid var(--border-strong, #d9dce8);
+  border: 1px solid var(--border-strong);
   background: var(--white);
-  color: var(--deep-navy);
+  color: var(--ink);
   cursor: pointer;
   text-align: left;
 }
@@ -241,7 +240,7 @@
   padding: 12px 20px;
   border: 0;
   background: transparent;
-  color: var(--deep-navy);
+  color: var(--ink);
   text-align: left;
   cursor: pointer;
 }
@@ -314,7 +313,7 @@
 .lw-num {
   font-size: 18px;
   font-variant-numeric: tabular-nums;
-  color: var(--deep-navy);
+  color: var(--ink);
   text-align: center;
 }
 
@@ -341,7 +340,7 @@
   border-radius: 12px;
   border: 1px solid transparent;
   background: var(--semantic-neutral-fill);
-  color: var(--deep-navy);
+  color: var(--ink);
   font-size: 18px;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -441,7 +440,7 @@
   margin: 8px 0 0;
   font-size: 24px;
   font-weight: 500;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .lw-ended p {

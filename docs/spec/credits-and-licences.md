@@ -31,3 +31,6 @@ These counts were checked against `exercise_library_media` after `pnpm db:reset`
 - **Data:** every media row carries attribution, licence and licence URL (I2c, #84).
 - **UI:** no screen shows the credit line yet. Any task that shows exercise drawings or `bysa_text` must include it. The Credits and licences page waits on frame DS5.
 - `apps/api/seed/library/ATTRIBUTION.md` is a byte-locked copy of the foods release and still names only the old 242 Everkinetic PNGs. This file is the current source for exercise media credits.
+
+## Fonts on trainer web
+DM Sans and Noto Sans Devanagari, both under the SIL Open Font License 1.1, are bundled with the web app (`@fontsource-variable/dm-sans`, `@fontsource-variable/noto-sans-devanagari`). The licence allows bundling and asks for no on-screen credit; the licence text ships in each package.

@@ -1,14 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { userFacingMessage } from "@fitbud/api-client";
-import type {
-  OnboardingFormTemplateSummary,
-  OnboardingFormVersion,
-} from "@fitbud/contracts";
-import { formatPersonName, normalizeWhatsappE164 } from "@fitbud/core";
+import { normalizeWhatsappE164 } from "@fitbud/core";
 import {
   Check,
-  CheckSquare,
+  ClipboardCheck,
   ClipboardList,
   Dumbbell,
   UtensilsCrossed,
@@ -17,11 +13,11 @@ import {
 import { useAuth } from "../auth/AuthProvider";
 import { BrandMark } from "../components/BrandMark";
 import { Button } from "../components/Button";
-import { useOnline } from "../hooks/useOnline";
+import { AddClientForm } from "../components/invite/AddClientForm";
 import { apiClient } from "../lib/api";
-import { createIdempotencyKey } from "../lib/idempotency";
-import { intakeFieldPreview } from "../lib/intakePrefill";
+import { intakeFormName } from "../lib/intakeFormName";
 import { stage1Api } from "../lib/stage1-api";
+import "./AddClientPage.css";
 import "./WelcomePage.css";
 
 const DRAFT_KEY = "fitbud.welcome.draft";
@@ -32,37 +28,54 @@ const STEPS = [
   { n: 3, title: "Invite your first client" },
 ] as const;
 
-const STARTING_TEMPLATES: {
-  id: string;
-  title: string;
-  meta: string;
+type StarterKind = "workout" | "nutrition" | "intake" | "checkin";
+
+/** What each kind is for. The names below each come from the trainer's real library. */
+const STARTER_KINDS: {
+  kind: StarterKind;
+  one: string;
+  many: string;
+  tile: string;
   Icon: LucideIcon;
 }[] = [
-  {
-    id: "intake",
-    title: "FitBud standard intake",
-    meta: "Onboarding form · v3 · 5 sections",
-    Icon: ClipboardList,
-  },
-  {
-    id: "checkin",
-    title: "Weekly check-in",
-    meta: "Check-in form · weight, waist, 3 photos, 5 questions",
-    Icon: CheckSquare,
-  },
-  {
-    id: "workout",
-    title: "Fat loss base",
-    meta: "Workout · 4 sessions a week",
-    Icon: Dumbbell,
-  },
-  {
-    id: "nutrition",
-    title: "Balanced Indian diet base",
-    meta: "Nutrition · 5 meals a day · 1,800 kcal",
-    Icon: UtensilsCrossed,
-  },
+  { kind: "workout", one: "workout plan", many: "workout plans", tile: "", Icon: Dumbbell },
+  { kind: "nutrition", one: "meal plan", many: "meal plans", tile: " is-meal", Icon: UtensilsCrossed },
+  { kind: "intake", one: "intake form", many: "intake forms", tile: " is-info", Icon: ClipboardList },
+  { kind: "checkin", one: "check-in form", many: "check-in forms", tile: " is-info", Icon: ClipboardCheck },
 ];
+
+type Starters = Record<StarterKind, string[]>;
+
+/** FitBud's own templates, by kind. A kind that fails to load is left out. */
+async function loadStarters(): Promise<Starters> {
+  const [plans, intakes, checkins] = await Promise.allSettled([
+    apiClient.listPlanTemplates({ scope: "bases", limit: 50 }),
+    apiClient.listOnboardingFormTemplates({ limit: 50 }),
+    apiClient.listCheckinFormTemplates({ scope: "bases", limit: 50 }),
+  ]);
+  const plansOf = (type: string) =>
+    plans.status === "fulfilled"
+      ? plans.value.items
+          .filter((t) => t.ownership === "global" && t.templateType === type)
+          .map((t) => t.title)
+      : [];
+  return {
+    workout: plansOf("workout"),
+    nutrition: plansOf("nutrition"),
+    intake:
+      intakes.status === "fulfilled"
+        ? intakes.value.items
+            .filter((t) => t.ownership === "global")
+            .map(intakeFormName)
+        : [],
+    checkin:
+      checkins.status === "fulfilled"
+        ? checkins.value.items
+            .filter((t) => t.ownership === "global")
+            .map((t) => t.name)
+        : [],
+  };
+}
 
 type Draft = {
   step: number;
@@ -90,14 +103,8 @@ function timezoneOptionLabel(iana: string, detected: string): string {
   return iana === detected ? `${base} · detected` : base;
 }
 
-function templateSelectLabel(t: OnboardingFormTemplateSummary): string {
-  const ownership = t.ownership === "global" ? " (global)" : "";
-  return `${t.name}${ownership} · v${t.latestVersionNumber}`;
-}
-
 export function WelcomePage() {
   const { me, refreshMe } = useAuth();
-  const online = useOnline();
   const [params] = useSearchParams();
   const capturePreview =
     import.meta.env.DEV && params.get("capture") === "welcome";
@@ -127,20 +134,8 @@ export function WelcomePage() {
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState(false);
 
-  // Invite step state (owned here so frame copy/layout stay in files_owned).
-  const [clientName, setClientName] = useState("");
-  const [clientEmail, setClientEmail] = useState("");
-  const [clientWhatsapp, setClientWhatsapp] = useState("");
-  const [templateId, setTemplateId] = useState("");
-  const [templates, setTemplates] = useState<OnboardingFormTemplateSummary[]>(
-    [],
-  );
-  const [definition, setDefinition] = useState<OnboardingFormVersion | null>(
-    null,
-  );
-  const [showPreview, setShowPreview] = useState(false);
-  const [inviteSubmitting, setInviteSubmitting] = useState(false);
-  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [starters, setStarters] = useState<Starters | null>(null);
+  const [invited, setInvited] = useState(false);
 
   useEffect(() => {
     sessionStorage.setItem(
@@ -150,59 +145,15 @@ export function WelcomePage() {
   }, [step, displayName, whatsapp, timezone]);
 
   useEffect(() => {
-    if (step !== 3) return;
+    if (step !== 2) return;
     let cancelled = false;
-    void (async () => {
-      try {
-        const items: OnboardingFormTemplateSummary[] = [];
-        let cursor: string | undefined;
-        for (let page = 0; page < 10; page += 1) {
-          const result = await apiClient.listOnboardingFormTemplates({
-            cursor,
-            limit: 50,
-          });
-          items.push(...result.items);
-          if (!result.nextCursor) break;
-          cursor = result.nextCursor;
-        }
-        if (!cancelled) {
-          setTemplates(items);
-          const globalDefault =
-            items.find((t) => t.ownership === "global") ?? items[0];
-          if (globalDefault) setTemplateId(globalDefault.id);
-        }
-      } catch {
-        if (!cancelled) setTemplates([]);
-      }
-    })();
+    void loadStarters().then((next) => {
+      if (!cancelled) setStarters(next);
+    });
     return () => {
       cancelled = true;
     };
   }, [step]);
-
-  useEffect(() => {
-    if (!templateId) {
-      setDefinition(null);
-      return;
-    }
-    let cancelled = false;
-    void apiClient
-      .getOnboardingFormTemplate(templateId)
-      .then((detail) => {
-        if (cancelled) return;
-        const latest =
-          detail.versions.find((v) => v.id === detail.latestVersionId) ??
-          [...detail.versions].sort((a, b) => b.version - a.version)[0] ??
-          null;
-        setDefinition(latest);
-      })
-      .catch(() => {
-        if (!cancelled) setDefinition(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [templateId]);
 
   const [started] = useState(
     () => !me?.trainerProfile?.displayName || Boolean(draft),
@@ -251,48 +202,13 @@ export function WelcomePage() {
     }
   }
 
-  function finish() {
+  function clearDraft() {
     sessionStorage.removeItem(DRAFT_KEY);
-    setDone(true);
   }
 
-  async function createInvite(event: FormEvent) {
-    event.preventDefault();
-    if (!online) return;
-    setInviteSubmitting(true);
-    setInviteError(null);
-    const digits = clientWhatsapp.trim();
-    let recipientWhatsapp: string | undefined;
-    if (digits) {
-      const normalized = normalizeWhatsappE164(
-        digits.startsWith("+") ? digits : `+91${digits.replace(/\D/g, "")}`,
-      );
-      if (!normalized) {
-        setInviteError("Enter a valid WhatsApp number.");
-        setInviteSubmitting(false);
-        return;
-      }
-      recipientWhatsapp = normalized;
-    }
-    try {
-      await apiClient.createInvitation(
-        {
-          recipientEmail: clientEmail.trim(),
-          recipientDisplayName: clientName.trim() || undefined,
-          recipientWhatsapp,
-          ...(templateId ? { onboardingFormTemplateId: templateId } : {}),
-          sendEmail: true,
-        },
-        createIdempotencyKey(),
-      );
-      finish();
-    } catch (err) {
-      setInviteError(
-        userFacingMessage(err, { fallback: "Could not create invitation." }),
-      );
-    } finally {
-      setInviteSubmitting(false);
-    }
+  function finish() {
+    clearDraft();
+    setDone(true);
   }
 
   if (done) {
@@ -310,10 +226,6 @@ export function WelcomePage() {
     );
   }
 
-  const previewName =
-    formatPersonName(clientName.trim()) ||
-    (clientName.trim() ? clientName.trim() : "your client");
-
   return (
     <main className="welcome-shell" data-testid="screen-TW-02">
       <header className="welcome-top">
@@ -322,7 +234,8 @@ export function WelcomePage() {
           <span>FitBud</span>
         </div>
         <p className="welcome-draft-note">
-          Draft saved · you can leave and come back
+          Draft saved
+          <span className="welcome-draft-more"> · you can leave and come back</span>
         </p>
       </header>
 
@@ -414,11 +327,11 @@ export function WelcomePage() {
                   {error}
                 </p>
               ) : null}
-            </div>
-            <div className="welcome-actions">
-              <Button type="submit" variant="primary" disabled={saving}>
-                Continue
-              </Button>
+              <div className="welcome-actions">
+                <Button type="submit" variant="primary" disabled={saving}>
+                  {saving ? "Saving…" : "Continue"}
+                </Button>
+              </div>
             </div>
           </form>
         ) : null}
@@ -429,190 +342,102 @@ export function WelcomePage() {
               <p className="welcome-kicker">Step 2 of 3</p>
               <h1>Your starting templates</h1>
               <p className="welcome-lede">
-                You can use these as they are or make your own copy later.
+                Ready to use for any client. Copy one to make it your own.
               </p>
-              <ul className="welcome-template-grid">
-                {STARTING_TEMPLATES.map(({ id, title, meta, Icon }) => (
-                  <li key={id} className="welcome-template-card">
-                    <span className="welcome-template-icon" aria-hidden="true">
-                      <Icon size={18} strokeWidth={1.75} />
-                    </span>
-                    <h2>{title}</h2>
-                    <p className="welcome-template-meta">{meta}</p>
-                    <span className="welcome-template-tag">
-                      <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                      FitBud base
-                    </span>
-                  </li>
-                ))}
+              <ul className="welcome-template-grid" aria-busy={starters === null}>
+                {STARTER_KINDS.map(({ kind, one, many, tile, Icon }) => {
+                  const names = starters?.[kind] ?? [];
+                  return (
+                    <li key={kind} className="welcome-template-card">
+                      <span className={`ui-tile${tile}`} aria-hidden="true">
+                        <Icon strokeWidth={1.75} />
+                      </span>
+                      <div>
+                        <h2>
+                          {names.length > 0
+                            ? `${names.length} ${names.length === 1 ? one : many}`
+                            : `${many.charAt(0).toUpperCase()}${many.slice(1)}`}
+                        </h2>
+                        {names.length > 0 ? (
+                          <ul className="welcome-template-names">
+                            {names.slice(0, 3).map((name) => (
+                              <li key={name}>{name}</li>
+                            ))}
+                            {names.length > 3 ? (
+                              <li>and {names.length - 3} more</li>
+                            ) : null}
+                          </ul>
+                        ) : (
+                          <p className="welcome-template-meta">
+                            {starters === null
+                              ? "Loading…"
+                              : "You'll find these under Templates."}
+                          </p>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
-            </div>
-            <div className="welcome-actions">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setStep(1)}
-              >
-                Back
-              </Button>
-              <Button type="button" variant="primary" onClick={() => setStep(3)}>
-                Continue
-              </Button>
+              <div className="welcome-actions">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setStep(1)}
+                >
+                  Back
+                </Button>
+                <Button type="button" variant="primary" onClick={() => setStep(3)}>
+                  Continue
+                </Button>
+              </div>
             </div>
           </div>
         ) : null}
 
         {step === 3 ? (
-          <form
-            className="welcome-step-block"
-            onSubmit={createInvite}
-            data-testid="welcome-invite-form"
-          >
+          <div className="welcome-step-block">
             <div className="welcome-card welcome-stack">
               <p className="welcome-kicker">Step 3 of 3</p>
-              <h1>Invite your first client</h1>
-              <p className="welcome-lede">
-                They&apos;ll get a link to join and fill their intake.
-              </p>
-
-              {!online ? (
-                <p className="offline-inline" role="status">
-                  You&apos;re offline. Changes can&apos;t be saved.
+              <h1>{invited ? "Send the invite" : "Invite your first client"}</h1>
+              {invited ? null : (
+                <p className="welcome-lede">
+                  They&apos;ll get a link to join and fill their intake.
                 </p>
-              ) : null}
-
-              <label className="field" htmlFor="welcome-client-name">
-                <span>Client name</span>
-                <span className="input-shell">
-                  <input
-                    id="welcome-client-name"
-                    required
-                    value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
-                    disabled={inviteSubmitting || !online}
-                  />
-                </span>
-              </label>
-
-              <label className="field" htmlFor="welcome-client-email">
-                <span>Email</span>
-                <span className="input-shell">
-                  <input
-                    id="welcome-client-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    value={clientEmail}
-                    onChange={(e) => setClientEmail(e.target.value)}
-                    disabled={inviteSubmitting || !online}
-                  />
-                </span>
-                <span className="welcome-field-hint">
-                  Used to sign in and for sign-in codes.
-                </span>
-              </label>
-
-              <label className="field" htmlFor="welcome-client-wa">
-                <span>Mobile / WhatsApp</span>
-                <span className="input-shell">
-                  <span className="phone-prefix">+91</span>
-                  <input
-                    id="welcome-client-wa"
-                    type="tel"
-                    inputMode="numeric"
-                    placeholder="98765 43210"
-                    value={clientWhatsapp}
-                    onChange={(e) => setClientWhatsapp(e.target.value)}
-                    disabled={inviteSubmitting || !online}
-                  />
-                </span>
-                <span className="welcome-field-hint">
-                  Your client can sign in with this number, and you can message
-                  them on WhatsApp from FitBud.
-                </span>
-              </label>
-
-              <label className="field" htmlFor="welcome-onboarding-form">
-                <span>Onboarding form</span>
-                <span className="input-shell">
-                  <select
-                    id="welcome-onboarding-form"
-                    value={templateId}
-                    onChange={(e) => setTemplateId(e.target.value)}
-                    disabled={inviteSubmitting || !online}
-                  >
-                    {templates.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {templateSelectLabel(t)}
-                      </option>
-                    ))}
-                  </select>
-                </span>
-              </label>
-
-              {templateId && definition ? (
-                <p className="welcome-invite-preview">
-                  <button
-                    type="button"
-                    className="link"
-                    onClick={() => setShowPreview(true)}
-                  >
-                    Preview what {previewName} will see
-                  </button>
-                </p>
-              ) : null}
-
-              {inviteError ? (
-                <p className="form-error" role="alert">
-                  {inviteError}
-                </p>
+              )}
+              <AddClientForm
+                embedded
+                onPhaseChange={(phase) => setInvited(phase === "success")}
+                leadingActions={
+                  <>
+                    <button
+                      type="button"
+                      className="link welcome-skip"
+                      onClick={finish}
+                    >
+                      Skip for now
+                    </button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setStep(2)}
+                    >
+                      Back
+                    </Button>
+                  </>
+                }
+              />
+              {invited ? (
+                <div className="welcome-actions">
+                  <Link className="button-primary" to="/" onClick={clearDraft}>
+                    Go to Home
+                  </Link>
+                </div>
               ) : null}
             </div>
-            <div className="welcome-actions">
-              <button type="button" className="link" onClick={finish}>
-                Skip for now
-              </button>
-              <Button
-                type="submit"
-                variant="primary"
-                disabled={inviteSubmitting || !online}
-              >
-                {inviteSubmitting ? "Creating…" : "Create invite"}
-              </Button>
-            </div>
-          </form>
+          </div>
         ) : null}
       </div>
-
-      {showPreview && definition ? (
-        <div
-          className="modal-scrim"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Onboarding form preview"
-        >
-          <div className="modal-card">
-            <header className="card-h">
-              <h3>Trainee preview</h3>
-              <button
-                type="button"
-                className="button-ghost"
-                onClick={() => setShowPreview(false)}
-              >
-                Close
-              </button>
-            </header>
-            <ul className="template-bases-list">
-              {intakeFieldPreview(definition).map((field) => (
-                <li key={field.id}>
-                  {field.label}
-                  {field.required ? " · required" : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      ) : null}
     </main>
   );
 }

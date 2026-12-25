@@ -660,8 +660,8 @@ function simulateCheckin(
 
 /**
  * Coverage rule: every candidate the runtime evaluator would raise in the
- * 3-day lookback gets a seeded exception, so the API invents none. ≤10 open:
- * older extras are pre-resolved by the coach.
+ * 3-day lookback gets a seeded exception, so the API invents none. Few stay open
+ * (`openLimit`): older extras are pre-resolved by the coach.
  */
 export function coverLookback(ctx: ActivityContext, items: GeneratedItem[], lookbackFrom: string, openLimit = 4): number {
   const rng = rngFor(ctx.cfg.email, "coverage");

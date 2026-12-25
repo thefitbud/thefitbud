@@ -119,6 +119,17 @@ describe("WeekCircle", () => {
     expect(screen.getByRole("img").querySelector("svg")).not.toBeNull();
   });
 
+  it("marks a skipped day apart from a done one, with a label and an icon", () => {
+    render(<WeekCircle state="done" skipped />);
+    const circle = screen.getByRole("img");
+    expect(circle.getAttribute("aria-label")).toBe("Skipped");
+    expect(circle.getAttribute("title")).toBe("Skipped");
+    expect(circle.getAttribute("data-marker")).toBe("skip");
+    expect(circle.className).toBe("week-circle week-circle--skipped");
+    expect(circle.querySelector("svg.lucide-skip-forward")).not.toBeNull();
+    expect(css).toContain(".week-circle--skipped");
+  });
+
   it("appends a caller class without dropping the state class", () => {
     render(<WeekCircle state="future" className="ov-wk" />);
     expect(screen.getByRole("img").className).toBe(

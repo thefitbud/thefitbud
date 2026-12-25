@@ -1,46 +1,131 @@
 /*
- * Trainer web v3 tokens (W13-1).
- * Colour roles come from @fitbud/tokens/tokens-v3.css. This file adds the
- * desktop layer that file never had, and overrides the two values that read
- * wrong on a light desktop: the 9% alpha line, and the scrim.
- * Later W13 tasks ask for token changes in their PR notes. Don't edit these
- * values from a screen task.
+ * Trainer web tokens, "Indigo" look (D-WEB-6, 24 Dec 2026).
+ * Colour roles come from @fitbud/tokens/tokens-v3.css, which mobile shares. This file is the
+ * web layer on top: it overrides the roles that changed for web and adds the desktop scale.
+ * Never put a literal colour in a screen's CSS. Add or change a role here instead.
  */
 :root {
-  /* Solid lines. The mobile alpha line made cards disappear on desktop. */
-  --line: #e6e8ee;
-  --line2: #d5d8e0;
-  --line-strong: #c3c7d1;
-  --scrim: rgba(16, 12, 40, 0.44);
-  --row-hover: #f7f8fa;
-  --row-sel: #f1f0f8;
-  --focus: 0 0 0 3px rgba(26, 18, 72, 0.18);
-  --brand-hover: #2a2163;
-  --brand-press: #120c36;
+  /* Text */
+  --ink: #1e1b38;
+  --ink2: #4b4a62;
+  --ink3: #62627a;
+  --ink4: #a2a3b7;
+  --head: #1a1248;
 
-  /* Web avatar pairs (softer than the mobile set, assigned by id hash). */
-  --av1-bg: #fde7e4;
-  --av1-fg: #9e2a22;
-  --av2-bg: #fff1df;
-  --av2-fg: #7a3f05;
-  --av3-bg: #e3f4ec;
-  --av3-fg: #075f40;
-  --av4-bg: #e7f0ff;
-  --av4-fg: #1c3f80;
-  --av5-bg: #ecebfb;
-  --av5-fg: #3f35a8;
-  --av6-bg: #eceef3;
-  --av6-fg: #46445f;
+  /* Page and lines */
+  --bg: #f6f7fb;
+  --fill: #f1f1f7;
+  --fill2: #e6e6f0;
+  --line: #e7e7f0;
+  --line2: #d9dae7;
+  --line-strong: #bfc0d3;
+  --scrim: rgba(20, 19, 49, 0.42);
+  --row-hover: #faf9ff;
+  --row-sel: #f3f1ff;
+  --hover: #f7f6fc;
+  --focus: 0 0 0 2px #fff, 0 0 0 4px #7760e3;
 
-  /* Type scale. Eight steps. Caption 12px is the floor. */
-  --t-kpi: 600 28px/32px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
-  --t-title: 600 24px/32px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
-  --t-modal: 600 20px/28px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
-  --t-h2: 600 17px/24px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
-  --t-h3: 600 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
-  --t-body: 400 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
-  --t-meta: 400 13px/18px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
-  --t-cap: 500 12px/16px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  /* Brand indigo: primary actions, links, the active state */
+  --brand: #4527c6;
+  --brand-ink: #4527c6;
+  --brand-hover: #371bb0;
+  --brand-press: #2c1592;
+  --brand-tint: #edeaff;
+  --brand-tint2: #ddd7ff;
+  --brand-line: #cbc2f7;
+  --brand-grad: linear-gradient(115deg, #4527c6, #6544e6);
+  --coach: #5b3fd9;
+  --coach-ink: #4527c6;
+  --coach-tint: #f0edff;
+  --ghost: #5b3fd9;
+
+  /* Coral: today and due only. Rose dots on navy use --soft-coral. */
+  --coral-strong: #e8406a;
+  --coral-ink: #a82f58;
+  --coral-tint: #ffeaf0;
+
+  /* Status. Always paired with an icon or a word. */
+  --done: #0f7a5a;
+  --done-ink: #0d664c;
+  --done-tint: #dff5ed;
+  --done-row: #f2fbf7;
+  --done-line: #b5e3d0;
+  --warn: #a65400;
+  --warn-ink: #85460a;
+  --warn-tint: #fff1dc;
+  --warn-line: #f4d9ac;
+  --crit: #b3261e;
+  --crit-ink: #962119;
+  --crit-tint: #ffebe9;
+  --crit-line: #f5c4c0;
+  --info: #3654ac;
+  --info-ink: #2c4691;
+  --info-tint: #e7effe;
+  --info-line: #c4d5fa;
+
+  /* Navy surfaces: sidebar, toasts, the one highlighted card */
+  --navy: #1a1248;
+  --navy-hover: rgba(255, 255, 255, 0.07);
+  --navy-active: rgba(255, 255, 255, 0.11);
+  --navy-line: rgba(255, 255, 255, 0.12);
+  --navy-text: #d5d0ea;
+  --navy-muted: #a9a1cd;
+  --navy-edge: #ff7496;
+  --navy-badge: #ffb0c3;
+  --navy-badge-ink: #361637;
+  --hero-a: #231958;
+  --hero-b: #462ba2;
+
+  /* Food and charts. Meals are green, workouts are indigo. */
+  --meal: #0d7a62;
+  --meal-tint: #dff6ee;
+  --protein: #4527c6;
+  --carbs: #9079ef;
+  --fat: #2f9e83;
+
+  /* Client initials, six pairs picked by id hash */
+  --av1-bg: #ffe3ea;
+  --av1-fg: #97264a;
+  --av2-bg: #fff0d9;
+  --av2-fg: #7f4708;
+  --av3-bg: #dcf5ec;
+  --av3-fg: #0b6149;
+  --av4-bg: #e1ecff;
+  --av4-fg: #294a97;
+  --av5-bg: #ebe6ff;
+  --av5-fg: #4a2fc0;
+  --av6-bg: #dff2f7;
+  --av6-fg: #13596e;
+
+  /* Older names some screens still read */
+  --border-strong: var(--line2);
+  --shadow-2: var(--e3);
+  --bg-2: var(--fill);
+  --color-border: var(--line);
+  --color-surface-muted: var(--fill);
+  --crit-bg: var(--crit-tint);
+  --neu: var(--ink2);
+  --neu-bg: var(--fill);
+  --neu-line: var(--line2);
+  --muted: var(--ink3);
+  --lavender: var(--brand-tint);
+  --lavender-50: var(--row-hover);
+  --ink-2: var(--ink2);
+  --ink-100: var(--fill);
+  --ink-300: var(--line-strong);
+  --ink-400: var(--ink3);
+
+  /* Type. DM Sans, eight steps, 12px is the floor. */
+  --t-kpi: 700 28px/32px var(--font-family);
+  --t-title: 700 28px/34px var(--font-family);
+  --t-modal: 700 20px/28px var(--font-family);
+  --t-h2: 700 17px/24px var(--font-family);
+  --t-h3: 600 14px/20px var(--font-family);
+  --t-body: 400 14px/20px var(--font-family);
+  --t-meta: 400 13px/18px var(--font-family);
+  --t-cap: 600 12px/16px var(--font-family);
+  --track-title: -0.035em;
+  --track-h2: -0.022em;
 
   /* 4pt spacing */
   --s1: 4px;
@@ -54,21 +139,27 @@
   --s12: 48px;
 
   /* Radii */
-  --r-card: 14px;
+  --r-card: 16px;
   --r-ctl: 10px;
   --r-sm: 8px;
-  --r-modal: 16px;
+  --r-modal: 20px;
   --r-full: 999px;
 
-  /* Elevation. Primary buttons have no shadow. */
-  --e1: 0 1px 2px rgba(var(--sh), 0.05);
-  --e2: 0 4px 16px rgba(var(--sh), 0.08), 0 1px 3px rgba(var(--sh), 0.06);
-  --e3: 0 24px 64px rgba(var(--sh), 0.22), 0 2px 8px rgba(var(--sh), 0.08);
+  /* Elevation. Cards sit almost flat; only floating things lift. */
+  --e1: 0 2px 5px rgba(var(--sh), 0.03);
+  --e2: 0 10px 30px rgba(var(--sh), 0.12), 0 2px 6px rgba(var(--sh), 0.05);
+  --e3: 0 24px 64px rgba(var(--sh), 0.24), 0 2px 8px rgba(var(--sh), 0.08);
+  --lift: 0 6px 16px rgba(var(--sh), 0.09);
+
+  /* Motion. Short, and only for state, entry and feedback. */
+  --ease: cubic-bezier(0.2, 0, 0.1, 1);
+  --fast: 0.16s;
+  --slow: 0.22s;
 
   /* Layout */
-  --nav-w: 232px;
+  --nav-w: 224px;
   --nav-rail: 72px;
-  --top-h: 56px;
+  --top-h: 60px;
   --gutter: 32px;
   --content-max: 1280px;
   --rail-w: 360px;

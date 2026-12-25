@@ -19,8 +19,7 @@
   height: 56px;
   flex: 0 0 56px;
   border-radius: var(--r-full);
-  background: var(--av1-bg);
-  color: var(--av1-fg);
+  box-shadow: 0 0 0 3px var(--card);
   font: var(--t-modal);
   letter-spacing: 0;
 }
@@ -31,8 +30,8 @@
 
 .wsh-v3 .wsh-name-row .workspace-title {
   font: var(--t-title);
-  letter-spacing: -0.015em;
-  color: var(--ink);
+  letter-spacing: var(--track-title);
+  color: var(--head);
 }
 
 .wsh-v3 .wsh-name-row .status-chip {
@@ -131,7 +130,7 @@
   background: var(--fill);
 }
 
-/* Tabs (DS §5.4): 44 px, ink underline, counts in a neutral pill. */
+/* Tabs: 44 px, 3 px brand underline, tinted count (D-WEB-6). */
 .wsh-v3 .wsh-tabs {
   gap: var(--s6);
   margin-top: var(--s5);
@@ -140,7 +139,7 @@
 
 .wsh-v3 .wsh-tab {
   height: 44px;
-  font: 500 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 500 14px/20px var(--font-family);
   color: var(--ink3);
 }
 
@@ -149,8 +148,13 @@
 }
 
 .wsh-v3 .wsh-tab.is-active {
-  color: var(--ink);
+  color: var(--brand);
   font-weight: 600;
+}
+
+.wsh-v3 .wsh-tab.is-active::after {
+  height: 3px;
+  border-radius: 3px 3px 0 0;
 }
 
 .wsh-v3 .wsh-tab .tab-badge {
@@ -158,8 +162,8 @@
   height: 20px;
   padding: 0 6px;
   border-radius: var(--r-full);
-  background: var(--fill2);
-  color: var(--ink);
+  background: var(--brand-tint);
+  color: var(--brand);
   font: var(--t-cap);
 }
 
@@ -240,4 +244,41 @@
   .wsh-v3 .wsh-tabs {
     gap: 0;
   }
+}
+
+/* Phones: the seven tabs scroll sideways instead of squeezing into each other. */
+@media (max-width: 767px) {
+  .wsh-v3 .wsh-tabs {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-inline: -16px;
+    padding-inline: 8px;
+  }
+
+  .wsh-v3 .wsh-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .wsh-v3 .wsh-tab {
+    flex: none;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+
+  .wsh-v3 .wsh-tab.is-active::after {
+    left: 12px;
+    right: 12px;
+  }
+}
+
+/* A 44px touch area around the small link, without making the row taller. */
+.wsh-v3 .chip-link {
+  position: relative;
+}
+
+.wsh-v3 .chip-link::after {
+  content: "";
+  position: absolute;
+  inset: -13px 0;
 }

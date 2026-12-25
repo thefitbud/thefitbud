@@ -17,8 +17,8 @@
   min-height: 1.75rem;
   padding: 0.15rem 0.65rem;
   border-radius: 999px;
-  background: var(--ink-100, var(--bg-2, #eceaf3));
-  color: var(--ink-700, var(--ink2, #4a4660));
+  background: var(--ink-100, var(--bg-2));
+  color: var(--ink-700, var(--ink2));
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1;
@@ -54,7 +54,7 @@
   border: 1px solid var(--border, var(--line));
   border-radius: 16px;
   padding: 1.5rem;
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
 }
 
 .pending-invite-side {
@@ -109,16 +109,16 @@
   flex: none;
   font-size: 0.8125rem;
   font-weight: 700;
-  border: 1.5px solid var(--border-strong, var(--line2, #c9c5d8));
-  background: var(--white, #fff);
+  border: 1.5px solid var(--border-strong, var(--line2));
+  background: var(--white);
   color: var(--ink-500, var(--ink3));
 }
 
 .pending-invite-step.is-done .pending-invite-step-num,
 .pending-invite-step.is-active .pending-invite-step-num {
-  border-color: var(--deep-navy, var(--ink, #1a1248));
-  background: var(--deep-navy, var(--ink, #1a1248));
-  color: var(--white, #fff);
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--white);
 }
 
 .pending-invite-step-label {
@@ -138,12 +138,12 @@
 .pending-invite-step-rail {
   height: 4px;
   border-radius: 999px;
-  background: var(--line, var(--border, #e4e2ec));
+  background: var(--line, var(--border));
 }
 
 .pending-invite-step.is-done .pending-invite-step-rail,
 .pending-invite-step.is-active .pending-invite-step-rail {
-  background: var(--deep-navy, var(--ink, #1a1248));
+  background: var(--brand);
 }
 
 .pending-invite-fields {
@@ -168,7 +168,7 @@
 .pending-invite-fields dd {
   margin: 0;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   text-align: left;
   word-break: break-word;
 }
@@ -226,7 +226,7 @@
   margin: 0;
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  background: var(--page-bg, var(--bg, #f4f3f8));
+  background: var(--page-bg, var(--bg));
   border: 1px solid var(--border, var(--line));
 }
 
@@ -259,7 +259,7 @@
   height: 0.625rem;
   margin-top: 0.35rem;
   border-radius: 50%;
-  background: var(--deep-navy, var(--ink, #1a1248));
+  background: var(--brand);
 }
 
 .pending-invite-revoke-modal {

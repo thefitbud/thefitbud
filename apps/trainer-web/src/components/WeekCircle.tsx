@@ -1,12 +1,13 @@
 import type { WeekDayState } from "@fitbud/contracts";
 import { labelFor } from "@fitbud/core";
-import { Check, X } from "lucide-react";
+import { Check, SkipForward, X } from "lucide-react";
 import "./week-circle.css";
 
 /**
  * Shape for one existing week-day state. The API already decides the state
  * (D-W6-10): `due` is unlogged today, `partial` is real progress including a
- * started past day, and a skip is already rolled into `done`.
+ * started past day, and a skip is already rolled into `done` (the coach's week
+ * marks it apart with `skipped`).
  */
 const PRESENTATION = {
   done: "check",
@@ -33,13 +34,18 @@ export function weekCirclePresentation(state: WeekDayState): {
 
 export function WeekCircle({
   state,
+  skipped = false,
   className,
 }: {
   state: WeekDayState;
+  /** The coach's view of a day whose workout was skipped (`state` is `done`). */
+  skipped?: boolean;
   className?: string;
 }) {
-  const { label, marker } = weekCirclePresentation(state);
-  const classes = ["week-circle", `week-circle--${state}`];
+  const presentation = weekCirclePresentation(state);
+  const label = skipped ? "Skipped" : presentation.label;
+  const marker = skipped ? "skip" : presentation.marker;
+  const classes = ["week-circle", `week-circle--${skipped ? "skipped" : state}`];
   if (className) classes.push(className);
   return (
     <div
@@ -52,6 +58,9 @@ export function WeekCircle({
     >
       {marker === "check" ? (
         <Check size={16} strokeWidth={2.25} aria-hidden="true" />
+      ) : null}
+      {marker === "skip" ? (
+        <SkipForward size={16} strokeWidth={2.25} aria-hidden="true" />
       ) : null}
       {marker === "cross" ? (
         <X size={16} strokeWidth={2.25} aria-hidden="true" />

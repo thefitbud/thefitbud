@@ -20,7 +20,7 @@
   gap: var(--s3) var(--s6);
 }
 .libraries-header .page-header { display: block; margin: 0; flex: 1 1 16rem; }
-.libraries-header h1 { margin: 0; font: var(--t-title); color: var(--ink); letter-spacing: normal; }
+.libraries-header h1 { margin: 0; font: var(--t-title); color: var(--head); letter-spacing: var(--track-title); }
 .libraries-header .lede { margin: 4px 0 0; color: var(--ink3); font: var(--t-body); max-width: 36rem; }
 
 .libraries-toolbar {
@@ -97,7 +97,7 @@
   margin-bottom: 0.75rem;
 }
 
-.libraries-logged-head h3 {
+.libraries-logged-head h2 {
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
@@ -122,7 +122,7 @@
   z-index: 40;
   display: flex;
   justify-content: flex-end;
-  background: rgb(26 18 72 / 28%);
+  background: var(--scrim);
 }
 
 .libraries-drawer {
@@ -169,7 +169,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding-bottom: 0.65rem;
-  border-bottom: 1px solid var(--fill, #f3f4f6);
+  border-bottom: 1px solid var(--fill);
   font-size: 0.875rem;
 }
 
@@ -181,7 +181,7 @@
 
 .libraries-drawer-dl dd {
   margin: 0;
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink, var(--ink));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -246,17 +246,45 @@
     clip: rect(0 0 0 0);
   }
 
+  /* Name, then its facts on one wrapping line; the arrow stays at the end. */
   .libraries-table tr {
-    margin-bottom: 0.75rem;
-    padding: 0.85rem 1rem;
-    border: 1px solid var(--line2, var(--line));
-    border-radius: 16px;
-    background: var(--card, var(--white));
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    margin-bottom: 8px;
+    padding: 12px 44px 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
   }
 
-  .libraries-table td {
+  .libraries-table tr > td,
+  .libraries-table tr > td:first-child {
+    width: auto;
+    height: auto;
+    padding: 0;
     border: 0;
-    padding: 0.35rem 0;
+    background: transparent;
+    color: var(--ink3);
+    font: var(--t-meta);
+  }
+
+  .libraries-table tr > td:first-child {
+    flex: 1 0 100%;
+  }
+
+  /* The column header is hidden here, so the macros carry their own label. */
+  .libraries-table tr > td[data-label^="P ·"]::before {
+    content: "P · C · F ";
+  }
+
+  .libraries-table tr > td.libraries-col-go {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    transform: translateY(-50%);
   }
 }
 

@@ -38,6 +38,7 @@ import {
   workoutExecutions,
 } from "../db/schema";
 import { resolveClientDisplayName } from "./client-identity";
+import { lastLoggedOnQuery } from "./last-logged";
 import { mapCheckin } from "./mappers";
 import { buildPage } from "../lib/cursor";
 
@@ -117,6 +118,7 @@ export async function loadClientDirectory(
     adherenceMealRows,
     adherenceCheckinRows,
     openAskRows,
+    lastLoggedRows,
   ] = await db.batch([
     db
       .select()
@@ -274,6 +276,7 @@ export async function loadClientDirectory(
           eq(coachAsks.status, "open"),
         ),
       ),
+    lastLoggedOnQuery(db, input.trainerUserId),
   ]);
 
   const today = formatLocalDate(
@@ -373,6 +376,9 @@ export async function loadClientDirectory(
     openExceptionRows,
     new Set(openAskRows.map((row) => row.relationshipId)),
   );
+  const lastLoggedByRelationship = new Map(
+    lastLoggedRows.map((row) => [row.relationshipId, row.lastLoggedOn]),
+  );
   const goals = configurationRows.filter((row) => row.status === "active");
   const nameByUser = new Map(profiles.map((row) => [row.userId, row.displayName]));
   const goalByRelationship = new Map(
@@ -463,6 +469,7 @@ export async function loadClientDirectory(
           ? cityLabelForTimezone(traineeZone)
           : null,
       updatedAt: relationship.updatedAt,
+      lastLoggedOn: lastLoggedByRelationship.get(relationship.id) ?? null,
       attention: attentionByRelationship.get(relationship.id) ?? EMPTY_ATTENTION,
       email: invitation?.recipientEmail ?? null,
     } as DirectoryRow & { email: string | null });
@@ -487,6 +494,7 @@ export async function loadClientDirectory(
       renewsOn: null,
       startedAt: null,
       updatedAt: invitation.updatedAt,
+      lastLoggedOn: null,
       email: invitation.recipientEmail,
     } as DirectoryRow & { email: string | null });
   }
@@ -599,6 +607,7 @@ export async function loadClientDirectory(
       week: item.week ?? null,
       city: item.city ?? null,
       updatedAt: item.updatedAt,
+      lastLoggedOn: item.lastLoggedOn ?? null,
       ...(item.attention ? { attention: item.attention } : {}),
     })),
     facets,

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Search } from "lucide-react";
 import { FilterDropdown, type FilterDropdownProps } from "./FilterDropdown";
 
@@ -25,12 +24,11 @@ type Props = {
   showClear: boolean;
   onClear: () => void;
   /** Right end of the same row (the Current/Ended switch, D-W8-13). */
-  trailing?: ReactNode;
 };
 
 /**
  * Clients toolbar (frames 136 and 140, D-W8-13): one row with search, the
- * Status / Adherence / Goal / Renewal dropdowns, then `trailing` at the right.
+ * Status / Adherence / Goal / Renewal dropdowns.
  */
 export function FilterBar({
   search,
@@ -45,7 +43,6 @@ export function FilterBar({
   sort,
   showClear,
   onClear,
-  trailing,
 }: Props) {
   return (
     <div className="filter-bar" data-testid="filter-bar">
@@ -106,7 +103,6 @@ export function FilterBar({
             </select>
           </label>
         ) : null}
-        {trailing ? <div className="filter-bar-trailing">{trailing}</div> : null}
       </div>
     </div>
   );

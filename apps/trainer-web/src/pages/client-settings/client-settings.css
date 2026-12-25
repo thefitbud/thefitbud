@@ -39,7 +39,7 @@
   border: 1px solid transparent;
   border-radius: var(--r-ctl);
   color: var(--ink2);
-  font: 500 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 500 14px/20px var(--font-family);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -62,10 +62,8 @@
 }
 
 .cs-subnav-link.is-on {
-  background: var(--card);
-  border-color: var(--line);
-  box-shadow: var(--e1);
-  color: var(--ink);
+  background: var(--brand-tint);
+  color: var(--brand);
   font-weight: 600;
 }
 
@@ -287,9 +285,11 @@
   height: 40px;
   padding: 0 var(--s3) 0 0;
   border-bottom: 1px solid var(--line);
-  font: var(--t-cap);
-  color: var(--ink3);
   text-align: left;
+  font: var(--t-cap);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink3);
 }
 
 .cs-table td {
@@ -374,7 +374,7 @@
 }
 
 .cs-kpi-of {
-  font: 500 14px/20px Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  font: 500 14px/20px var(--font-family);
   letter-spacing: 0;
   color: var(--ink3);
 }
@@ -526,7 +526,7 @@
   flex: 1;
   font-size: 18px;
   font-weight: 500;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .cs-icon-button {
@@ -544,7 +544,7 @@
 
 .cs-icon-button:hover,
 .cs-icon-button:focus-visible {
-  background: var(--hover, #f7f8fc);
+  background: var(--hover);
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
@@ -581,7 +581,7 @@
 .cs-field input {
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--border-strong, #d9dce8);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--white);
   color: var(--near-black);
@@ -601,7 +601,7 @@
 .cs-phone-input {
   display: flex;
   align-items: center;
-  border: 1px solid var(--border-strong, #d9dce8);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--white);
 }
@@ -722,7 +722,7 @@
   align-items: center;
   min-height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--border-strong, #d9dce8);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--white);
 }
@@ -762,7 +762,7 @@
 .cs-money-input {
   display: flex;
   align-items: center;
-  border: 1px solid var(--border-strong, #d9dce8);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--white);
 }
@@ -788,8 +788,8 @@
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
-  background: var(--semantic-critical-fill, #fef2f2);
-  border: 1px solid #f6c9c9;
+  background: var(--semantic-critical-fill);
+  border: 1px solid var(--crit-line);
   border-radius: 10px;
   color: var(--error);
   font-size: 13px;
@@ -925,7 +925,7 @@
 }
 
 .cs-row-button:hover {
-  background: var(--hover, #f7f8fc);
+  background: var(--hover);
 }
 
 /* Amount and due stacked: side by side they overflow the 560 px drawer. */
@@ -951,7 +951,7 @@
 .cs-textarea {
   min-height: 88px;
   padding: 10px 12px;
-  border: 1px solid var(--border-strong, #d9dce8);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--white);
   color: var(--near-black);

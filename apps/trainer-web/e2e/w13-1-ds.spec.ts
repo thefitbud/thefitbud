@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { brokenImageCount } from "./helpers/images-settled";
 
-test("W13-1 design system sheet uses navy primary and the 12px floor", async ({ page }) => {
+test("W13-1 design system sheet uses indigo primary and the 12px floor", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/__ds");
   await expect(page.getByTestId("screen-W-00")).toBeVisible();
   const primary = page.getByRole("button", { name: "New template" });
   await expect(primary).toBeVisible();
   const bg = await primary.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(bg).toBe("rgb(26, 18, 72)");
+  expect(bg).toBe("rgb(69, 39, 198)");
   // Wait for images to settle first (Z14-55): a still-downloading thumbnail is not broken.
   const brokenImages = await brokenImageCount(page);
   const problems = await page.evaluate((brokenImages) => {

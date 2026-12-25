@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SILENT_OVERDUE_MEAL_PAUSE_AT } from "@fitbud/core";
 import { buildDemoSeedSql } from "./build.js";
 import { loadDemoLibraryIndex } from "./personas.js";
 import { createMemoryDb, type MemoryDbHandle } from "../../test-support/memory-db.js";
@@ -122,10 +123,12 @@ describe.each(REFERENCE_INSTANTS)("demo seed overlay windows at %s", (now) => {
     expect(activated).toBe(0);
     // Nothing else moved either: the exceptions table is row-for-row unchanged.
     expect(snapshot()).toEqual(tableBefore);
-    // Evaluate keeps at most ten open per client; the seed must not start above it.
+    // D-WEB-8: only "meal not logged" pauses, at ten open and unnoted for a
+    // silent client; the seed must not start above that.
     expect(
       rows(`select coaching_relationship_id, count(*) from exceptions
-        where status in ('detected', 'active', 'acknowledged') group by 1 having count(*) > 10`),
+        where type = 'overdue_meal' and status in ('detected', 'active')
+        group by 1 having count(*) > ${SILENT_OVERDUE_MEAL_PAUSE_AT}`),
     ).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import { Check, ChevronRight, ClipboardCheck, Info, Plus } from "lucide-react";
 import { userFacingMessage } from "@fitbud/api-client";
@@ -14,9 +14,9 @@ import {
   GLOBAL_CHECKIN_FORM_V2_FIELDS,
   GLOBAL_CHECKIN_FORM_V2_VERSION_ID,
   checkinAnswerEntries,
+  checkinWindowForLocalDate,
   formatCivilDate,
   formatClockTime,
-  formatTimeDiff,
   labelFor,
 } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
@@ -28,6 +28,7 @@ import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
 import { TimezoneBadge } from "../components/workspace/TimezoneBadge";
 import { ErrorState, LoadingBlock } from "../components/StatePanels";
 import type { WorkspaceOutletContext } from "./workspaceContext";
+import { checkinDueText } from "../lib/checkinDue";
 import "./client-checkins.css";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -216,6 +217,7 @@ export function ClientCheckinsPage() {
   // Scheduling needs an active configuration (API: NO_ACTIVE_CONFIGURATION).
   const configurationActive = configuration?.status === "active";
   const cadence: CheckinCadence | null = configuration?.checkin.cadence ?? null;
+  const dueWindowHours = configuration?.checkin.dueWindowHours ?? null;
   const preferredVersionId = configuration?.checkin.formVersionId ?? null;
   const clientPhone = workspace?.header.clientWhatsappE164 ?? null;
   const endedAt = workspace?.header.endedAt ?? null;
@@ -481,15 +483,28 @@ export function ClientCheckinsPage() {
       ? `${labelFor("checkin_cadence", cadence).toLowerCase()} `
       : "";
 
+  // Same window rule as the server, shown to its last open minute.
   const preview = useMemo(() => {
-    if (!scheduleDate) return null;
-    // Approximate: show civil due in client TZ label + trainer clock for same instant mid-day.
-    const mid = new Date(`${scheduleDate}T18:29:00.000Z`);
-    const clientLabel = formatCivilDate(scheduleDate);
-    const trainerClock = formatClockTime(mid, trainerTz);
-    const diff = formatTimeDiff(trainerTz, clientTz, mid);
-    return `Due ${clientLabel}, 11:59 pm ${firstName}'s time (${trainerClock} your time${diff ? ` · ${diff}` : ""})`;
-  }, [scheduleDate, firstName, clientTz, trainerTz]);
+    if (!scheduleDate || !dueWindowHours) return null;
+    const { windowEndsAt } = checkinWindowForLocalDate({
+      localDate: scheduleDate,
+      timeZone: clientTz,
+      dueWindowHours,
+    });
+    const last = new Date(Date.parse(windowEndsAt) - 60_000).toISOString();
+    const now = new Date(nowMs);
+    const closes = formatDayTime(last, clientTz, now);
+    const yours = formatDayTime(last, trainerTz, now);
+    return `Opens ${formatCivilDate(scheduleDate, { now })}, closes ${closes}${
+      yours === closes ? "" : ` for ${firstName} (${yours} for you)`
+    }.`;
+  }, [scheduleDate, dueWindowHours, firstName, clientTz, trainerTz, nowMs]);
+
+  // On a phone the form opens below the fold: bring its first field into view.
+  const scheduleDateRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (showSchedule) scheduleDateRef.current?.focus();
+  }, [showSchedule]);
 
   function openSchedule() {
     setShowSchedule(true);
@@ -585,7 +600,10 @@ export function ClientCheckinsPage() {
             <dt>Next check-in</dt>
             <dd>
               {nextCheckin
-                ? formatCivilDate(nextCheckin.localDate, { now })
+                ? checkinDueText(
+                    nextCheckin.localDate,
+                    localDateIn(new Date(nowMs).toISOString(), clientTz),
+                  )
                 : "None scheduled"}
             </dd>
           </div>
@@ -657,33 +675,36 @@ export function ClientCheckinsPage() {
             traineeTimezone={clientTz}
             trainerTimezone={trainerTz}
           />
-          <label className="field">
-            <span>Date ({firstName}&apos;s time)</span>
-            <input
-              type="date"
-              value={scheduleDate}
-              onChange={(e) => setScheduleDate(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>Form</span>
-            <select
-              value={formVersionId}
-              onChange={(e) => setFormVersionId(e.target.value)}
-            >
-              <option value="">
-                {defaultFormName
-                  ? `${firstName}'s default form (${defaultFormName})`
-                  : `${firstName}'s default form`}
-              </option>
-              {forms.map((form) => (
-                <option key={form.id} value={form.latestVersionId}>
-                  {form.name}
+          <div className="schedule-checkin-fields">
+            <label className="field">
+              <span>Date</span>
+              <input
+                ref={scheduleDateRef}
+                type="date"
+                value={scheduleDate}
+                onChange={(e) => setScheduleDate(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Form</span>
+              <select
+                value={formVersionId}
+                onChange={(e) => setFormVersionId(e.target.value)}
+              >
+                <option value="">
+                  {defaultFormName
+                    ? `${firstName}'s default form (${defaultFormName})`
+                    : `${firstName}'s default form`}
                 </option>
-              ))}
-            </select>
-          </label>
-          {preview ? <p className="lede">{preview}</p> : null}
+                {forms.map((form) => (
+                  <option key={form.id} value={form.latestVersionId}>
+                    {form.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {preview ? <p className="muted" data-testid="schedule-preview">{preview}</p> : null}
           <div className="button-row">
             <Button
               variant="primary"

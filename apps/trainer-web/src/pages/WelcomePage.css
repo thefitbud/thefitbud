@@ -1,26 +1,25 @@
 /**
- * Z12-2 first-run chrome (D-W12b-2). Global styles.css / styles/* stay frozen.
- * Ink primary; coral never a button. Existing CSS variables only.
+ * First-run steps (Z12-2, restyled D-WEB-6). Coral is never a button.
  */
 
 .welcome-shell {
   min-height: 100vh;
-  background: var(--bg, #f4f3f8);
-  color: var(--ink, var(--deep-navy));
+  background: var(--bg);
+  color: var(--ink);
   display: flex;
   flex-direction: column;
 }
 
 .welcome-shell .button-primary {
-  background: var(--brand, var(--ink));
-  color: var(--on-brand, var(--white));
+  background: var(--brand);
+  color: var(--on-brand);
   box-shadow: none;
 }
 
 .welcome-shell .button-primary:hover,
 .welcome-shell .button-primary:focus-visible {
   filter: brightness(1.04);
-  outline: 2px solid var(--brand, var(--ink));
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
 
@@ -29,8 +28,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 28px 40px 8px;
-  max-width: 960px;
+  padding: 28px 24px 8px;
+  max-width: 720px;
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
@@ -42,14 +41,14 @@
   gap: 10px;
   font-weight: 700;
   font-size: 1.125rem;
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink);
   letter-spacing: -0.01em;
 }
 
 .welcome-draft-note {
   margin: 0;
   font-size: 0.8125rem;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink3);
   text-align: right;
 }
 
@@ -95,67 +94,68 @@
   flex: none;
   font-size: 0.8125rem;
   font-weight: 700;
-  background: var(--line, var(--border, #e4e2ec));
-  color: var(--ink-500, var(--ink3, #6b6880));
+  background: var(--line);
+  color: var(--ink3);
 }
 
 .welcome-stepper-item.is-active .welcome-stepper-num,
 .welcome-stepper-item.is-done .welcome-stepper-num {
-  background: var(--brand, var(--ink));
-  color: var(--on-brand, var(--white));
+  background: var(--brand);
+  color: var(--on-brand);
 }
 
 .welcome-stepper-title {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink3);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .welcome-stepper-item.is-active .welcome-stepper-title {
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink);
 }
 
 .welcome-stepper-rail {
   height: 4px;
   border-radius: 999px;
-  background: var(--line, var(--border, #e4e2ec));
+  background: var(--line);
 }
 
 .welcome-stepper-item.is-active .welcome-stepper-rail,
 .welcome-stepper-item.is-done .welcome-stepper-rail {
-  background: var(--brand, var(--ink));
+  background: var(--brand);
 }
 
 .welcome-card {
-  background: var(--white, #fff);
-  border: 1px solid var(--line, var(--border, #e4e2ec));
+  background: var(--white);
+  border: 1px solid var(--line);
   border-radius: 16px;
   padding: 28px 32px 32px;
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
 }
 
 .welcome-kicker {
   margin: 0 0 8px;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink3);
 }
 
 .welcome-card h1 {
   margin: 0 0 6px;
+  font: var(--t-modal);
   font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--ink, var(--deep-navy));
+  line-height: 2rem;
+  letter-spacing: var(--track-title);
+  color: var(--head);
 }
 
 .welcome-lede {
   margin: 0 0 24px;
   font-size: 0.9375rem;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink3);
 }
 
 .welcome-stack {
@@ -164,16 +164,25 @@
   gap: 18px;
 }
 
+.welcome-stack .welcome-kicker,
+.welcome-stack h1 {
+  margin-bottom: -12px;
+}
+
+.welcome-stack .welcome-lede {
+  margin-bottom: 4px;
+}
+
 .welcome-shell .field > span:first-child {
   font-weight: 600;
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink);
 }
 
 .welcome-field-hint {
   display: block;
   margin-top: 6px;
   font-size: 0.8125rem;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink3);
   line-height: 1.35;
 }
 
@@ -187,7 +196,9 @@
   justify-content: flex-end;
   align-items: center;
   gap: 16px;
-  margin-top: 16px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
   min-height: 44px;
 }
 
@@ -196,7 +207,7 @@
   display: inline-flex;
   align-items: center;
   padding: 0 4px;
-  color: var(--brand, var(--ink));
+  color: var(--brand);
   font-weight: 600;
   background: none;
   border: none;
@@ -205,7 +216,7 @@
 }
 
 .welcome-actions .link:focus-visible {
-  outline: 2px solid var(--brand, var(--ink));
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -220,76 +231,67 @@
 }
 
 .welcome-template-card {
-  border: 1px solid var(--line, var(--border, #e4e2ec));
-  border-radius: 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
   padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-height: 148px;
-  background: var(--white, #fff);
-}
-
-.welcome-template-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--brand, var(--ink)) 12%, white);
-  color: var(--brand, var(--ink));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
 }
 
 .welcome-template-card h2 {
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  color: var(--ink, var(--deep-navy));
+  font: var(--t-h3);
+  color: var(--head);
+}
+
+.welcome-template-names {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  font: var(--t-meta);
+  color: var(--ink3);
 }
 
 .welcome-template-meta {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--ink-500, var(--ink3, #6b6880));
-  line-height: 1.4;
-  flex: 1;
+  margin: 6px 0 0;
+  font: var(--t-meta);
+  color: var(--ink3);
 }
 
-.welcome-template-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  margin-top: auto;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--bg, #f4f3f8);
-  color: var(--ink-500, var(--ink3, #6b6880));
-  font-size: 0.75rem;
-  font-weight: 600;
+/* Step 3 reuses the Add client form and its share card inside the step's card. */
+.welcome-card .add-client-form {
+  gap: 18px;
 }
 
-.welcome-invite-preview {
-  margin: 8px 0 0;
-  font-size: 0.875rem;
+.welcome-card .add-client-form .add-client-actions {
+  justify-content: flex-end;
+  margin-top: 6px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }
 
-.welcome-invite-preview .link {
-  color: var(--brand, var(--ink));
-  font-weight: 600;
-  background: none;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-  font: inherit;
+.welcome-card .button-primary,
+.welcome-card .button-secondary {
   min-height: 44px;
+  padding-inline: 1.25rem;
 }
 
-.welcome-invite-preview .link:focus-visible {
-  outline: 2px solid var(--brand, var(--ink));
-  outline-offset: 2px;
-  border-radius: 4px;
+.welcome-card .welcome-skip {
+  margin-right: auto;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.welcome-card .invite-share-card {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
 }
 
 .welcome-done {
@@ -308,13 +310,13 @@
   font-size: 2rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--ink, var(--deep-navy));
+  color: var(--ink);
 }
 
 .welcome-done p {
   margin: 0;
   font-size: 1rem;
-  color: var(--ink-500, var(--ink3, #6b6880));
+  color: var(--ink3);
   max-width: 28rem;
 }
 
@@ -337,8 +339,34 @@
     padding: 8px 16px 40px;
   }
 
-  .welcome-stepper-title {
-    font-size: 0.75rem;
+  /* Three full titles do not fit: name the current step only. */
+  .welcome-stepper {
+    display: flex;
+  }
+
+  .welcome-stepper-item {
+    flex: 1 1 0;
+  }
+
+  .welcome-stepper-item.is-active {
+    flex: 0 0 auto;
+  }
+
+  .welcome-stepper-item:not(.is-active) .welcome-stepper-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .welcome-draft-more {
+    display: none;
+  }
+
+  .welcome-card .add-client-form .add-client-actions .button-primary {
+    order: -1;
+    width: 100%;
   }
 
   .welcome-template-grid {

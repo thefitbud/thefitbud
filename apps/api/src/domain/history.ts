@@ -37,6 +37,7 @@ import {
   workoutAssignments,
   workoutExecutions,
 } from "../db/schema";
+import { readableInterventionSummary } from "./intervention-summary";
 import { buildPage } from "../lib/cursor";
 
 type Db = ReturnType<typeof createDb>;
@@ -624,7 +625,7 @@ export async function assembleRelationshipHistory(
       kind: "intervention",
       occurredAt: row.createdAt,
       title: `Intervention · ${labelFor("intervention_kind", row.kind)}`,
-      summary: row.summary,
+      summary: readableInterventionSummary(row),
       sourceEntityType: "intervention",
       sourceEntityId: row.id,
       status: row.kind,

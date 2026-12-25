@@ -11,6 +11,8 @@ const updateTrainerProfile = vi.fn();
 const listOnboardingFormTemplates = vi.fn();
 const getOnboardingFormTemplate = vi.fn();
 const createInvitation = vi.fn();
+const listPlanTemplates = vi.fn();
+const listCheckinFormTemplates = vi.fn();
 
 vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({
@@ -40,6 +42,9 @@ vi.mock("../lib/api", () => ({
     getOnboardingFormTemplate: (...args: unknown[]) =>
       getOnboardingFormTemplate(...args),
     createInvitation: (...args: unknown[]) => createInvitation(...args),
+    listPlanTemplates: (...args: unknown[]) => listPlanTemplates(...args),
+    listCheckinFormTemplates: (...args: unknown[]) =>
+      listCheckinFormTemplates(...args),
   },
 }));
 
@@ -51,13 +56,33 @@ beforeEach(() => {
   sessionStorage.clear();
   updateTrainerProfile.mockResolvedValue({});
   refreshMe.mockResolvedValue(undefined);
+  const plan = (title: string, templateType: string, ownership = "global") => ({
+    id: title,
+    title,
+    templateType,
+    ownership,
+  });
+  listPlanTemplates.mockResolvedValue({
+    items: [
+      plan("Beginner full body", "workout"),
+      plan("Home fat-loss circuit", "workout"),
+      plan("Upper / lower", "workout"),
+      plan("Push, pull, legs", "workout"),
+      plan("Vegetarian North Indian", "nutrition"),
+    ],
+    nextCursor: null,
+  });
+  listCheckinFormTemplates.mockResolvedValue({
+    items: [{ id: "c1", ownership: "global", name: "Weekly check-in" }],
+    nextCursor: null,
+  });
   listOnboardingFormTemplates.mockResolvedValue({
     items: [
       {
         id: "tmpl-1",
         ownership: "global",
         trainerUserId: null,
-        name: "FitBud standard intake",
+        name: "Default onboarding",
         description: null,
         latestVersionId: "ver-1",
         latestVersionNumber: 3,
@@ -122,7 +147,9 @@ describe("WelcomePage first-run", () => {
     expect(
       screen.getByRole("option", { name: "India (IST) · detected" }),
     ).toBeTruthy();
-    expect(screen.getByText("Draft saved · you can leave and come back")).toBeTruthy();
+    expect(document.querySelector(".welcome-draft-note")?.textContent).toBe(
+      "Draft saved · you can leave and come back",
+    );
     expect(screen.queryByText("Asia/Kolkata")).toBeNull();
   });
 
@@ -143,9 +170,16 @@ describe("WelcomePage first-run", () => {
       ).toBeTruthy();
     });
     expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+    // The cards name what the library really holds, not a fixed list.
+    expect(
+      await screen.findByRole("heading", { name: "4 workout plans" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "1 meal plan" })).toBeTruthy();
+    expect(screen.getByText("Beginner full body")).toBeTruthy();
+    expect(screen.getByText("and 1 more")).toBeTruthy();
+    expect(screen.queryByText("Push, pull, legs")).toBeNull();
     expect(screen.getByText("FitBud standard intake")).toBeTruthy();
-    expect(screen.getByText(/Onboarding form · v3 · 5 sections/)).toBeTruthy();
-    expect(screen.getAllByText("FitBud base").length).toBe(4);
+    expect(screen.getByText("Weekly check-in")).toBeTruthy();
     expect(screen.getByRole("button", { name: /^back$/i })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /^continue$/i }));
@@ -162,10 +196,64 @@ describe("WelcomePage first-run", () => {
     await waitFor(() => {
       expect(
         screen.getByRole("option", {
-          name: "FitBud standard intake (global) · v3",
+          name: "FitBud standard intake",
         }),
       ).toBeTruthy();
     });
+
+    fireEvent.click(screen.getByRole("button", { name: /^back$/i }));
+    expect(
+      screen.getByRole("heading", { name: "Your starting templates" }),
+    ).toBeTruthy();
+  });
+
+  it("keeps the template step usable when the library can't load", async () => {
+    sessionStorage.setItem(
+      "fitbud.welcome.draft",
+      JSON.stringify({ step: 2, displayName: "Nova", whatsapp: "", timezone: "Asia/Kolkata" }),
+    );
+    listPlanTemplates.mockRejectedValue(new Error("offline"));
+    renderWelcome();
+    expect(await screen.findByText("Weekly check-in")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Workout plans" })).toBeTruthy();
+    expect(
+      screen.getAllByText("You'll find these under Templates.").length,
+    ).toBe(2);
+    expect(screen.getByRole("button", { name: /^continue$/i })).toBeTruthy();
+  });
+
+  it("ends the first invite with a link to share, then Home", async () => {
+    sessionStorage.setItem(
+      "fitbud.welcome.draft",
+      JSON.stringify({ step: 3, displayName: "Nova", whatsapp: "", timezone: "Asia/Kolkata" }),
+    );
+    createInvitation.mockResolvedValue({
+      id: "inv-1",
+      inviteUrl: "https://app.example.test/join/abc",
+      recipientEmail: "asha@example.test",
+      recipientDisplayName: "Asha Rao",
+      recipientWhatsappE164: "+919876500123",
+    });
+    renderWelcome();
+    fireEvent.change(await screen.findByLabelText(/^Client name$/), {
+      target: { value: "Asha Rao" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Email$/), {
+      target: { value: "asha@example.test" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /create invite/i }));
+
+    expect(
+      await screen.findByRole("heading", { name: "Invite ready for Asha" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Send the invite" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /copy invite link/i })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /send on whatsapp/i }).getAttribute("href"),
+    ).toContain("wa.me");
+    fireEvent.click(screen.getByRole("link", { name: /go to home/i }));
+    expect(await screen.findByTestId("home-route")).toBeTruthy();
+    expect(sessionStorage.getItem("fitbud.welcome.draft")).toBeNull();
   });
 
   it("skip finishes on the centred You're set screen", async () => {

@@ -1,5 +1,6 @@
 import type { Exception, WorkspaceHeader } from "@fitbud/contracts";
 import { formatCivilDate, labelFor } from "@fitbud/core";
+import { clientToneClass } from "../../lib/avatar";
 
 /** SP1: the panel walks at most this many items; the rest read "n more". */
 export const PANEL_MAX_ITEMS = 10;
@@ -106,10 +107,9 @@ export function initials(name: string): string {
     .join("");
 }
 
-/** Same avatar tone as the client's Home row (home.css .home-av.c1–c8). */
+/** Same colour as the client has everywhere else (lib/avatar). */
 export function avatarToneClass(name: string): string {
-  const n = name.charCodeAt(0) + (name.charCodeAt(1) || 0);
-  return `home-av c${(n % 8) + 1}`;
+  return `home-av ${clientToneClass(name)}`;
 }
 
 function relationshipWeek(

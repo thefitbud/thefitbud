@@ -1,8 +1,11 @@
 import {
   foodSnapshotFromLibrary,
   labelFor,
+  formatLocalDate,
   materializePlanContent,
   missedWorkoutCandidate,
+  overdueCheckinCandidate,
+  SILENT_OVERDUE_MEAL_PAUSE_AT,
 } from "@fitbud/core";
 import { NUTRIENT_SCALE, type PlanContent } from "@fitbud/contracts";
 import { DEMO_ACCOUNTS } from "./spec.js";
@@ -750,8 +753,7 @@ function buildPersonaOverlays(input: HistoryInput): string {
 
   // Spread ages so attention cards aren't all "just now", but never detect an
   // overdue / skipped / missed item before its window closed (or a deviation
-  // before it was logged). Cap seeded rows so detection for today's unlogged
-  // holes stays ≤10 open total per client.
+  // before it was logged).
   const exceptionRows = [
     [ROHAN_ACTIVE_EXCEPTION_ID, "missed_workout", "critical", missedWorkout, "workout_assignment", 2, 6, missedWorkout.endsAt],
     [demoUuid("exception", "rohan-skipped-workout"), "skipped_workout", "attention", skippedWorkout, "workout_assignment", 0, 18, skippedWorkout.endsAt],
@@ -845,8 +847,7 @@ function buildPersonaOverlays(input: HistoryInput): string {
     `DELETE FROM checkins WHERE coaching_relationship_id = ${sqlQuote(farhanRel)} AND local_date >= ${sqlQuote(adherenceStart)};`,
   );
   // Pre-seed Farhan exceptions with realistic ages (not detected_at=now).
-  // Hard-cap at 10 open: evaluate no longer system-clears dense overdue stacks
-  // (OQ-23 / no auto_resolve), and A4 asserts ≤10 per client after attention.
+  // He has logged nothing, so D-WEB-8 pauses "meal not logged" items at ten.
   const farhanMealSlots = [
     MEAL_PRESCRIPTION_IDS.breakfast,
     MEAL_PRESCRIPTION_IDS.lunch,
@@ -854,22 +855,36 @@ function buildPersonaOverlays(input: HistoryInput): string {
     MEAL_PRESCRIPTION_IDS.snack,
   ] as const;
   // The ten latest closed meal windows (not refDate..refDate-2 x every slot,
-  // whose later slots may still be open). Ten is the open-set cap that
-  // attention evaluate keeps per client, so the first coach read neither
-  // resolves nor tops up this stack.
-  const FARHAN_OPEN_EXCEPTION_CAP = 10;
+  // whose later slots may still be open). Ten is where "meal not logged" pauses
+  // for a silent client, so the first coach read adds none.
   const farhanSlots = slotsFor("farhan.paused@demo.fitbud.test");
   const farhanOverdue = farhanMealSlots
     .flatMap((mealId) =>
       [0, 1, 2].map((dayOffset) => ({ mealId, dayOffset, slot: farhanSlots.meal(mealId, "closed", dayOffset) })),
     )
     .sort((a, b) => Date.parse(b.slot.endsAt) - Date.parse(a.slot.endsAt))
-    .slice(0, FARHAN_OPEN_EXCEPTION_CAP);
+    .slice(0, SILENT_OVERDUE_MEAL_PAUSE_AT);
   for (const { mealId, dayOffset, slot } of farhanOverdue) {
     const aged = hoursBefore(now, 18 + dayOffset * 24);
     const detected = stampBetween(aged, slot.endsAt, now);
     lines.push(
       `INSERT INTO exceptions (id, coaching_relationship_id, type, severity, status, rule_version, source_entity_type, source_entity_id, summary, detected_at, created_at, updated_at) VALUES (${sqlQuote(demoUuid("exception", `farhan-${slot.localDate}-${mealId}`))}, ${sqlQuote(farhanRel)}, 'overdue_meal', 'critical', 'active', 'demo-v1', 'meal_assignment', ${sqlQuote(slot.assignmentId)}, 'Required meal still unlogged', ${sqlQuote(detected)}, ${sqlQuote(detected)}, ${sqlQuote(now)});`,
+    );
+  }
+  // Workouts are always recorded: seed every closed, unlogged one in detection's
+  // 3-day look-back so the first coach read creates nothing.
+  const farhanToday = formatLocalDate(new Date(now), legacyTimezoneFor("farhan.paused@demo.fitbud.test"));
+  for (let back = 0; back < 3; back += 1) {
+    const slot = farhanSlots.workoutOn(addDaysFromLocalDate(farhanToday, -back));
+    if (!slot || Date.parse(slot.endsAt) >= Date.parse(now)) continue;
+    const missed = missedWorkoutCandidate({
+      assignmentId: slot.assignmentId,
+      localDate: slot.localDate,
+      windowEndsAt: slot.endsAt,
+    });
+    const detected = stampBetween(hoursBefore(now, 8 + back * 24), slot.endsAt, now);
+    lines.push(
+      `INSERT INTO exceptions (id, coaching_relationship_id, type, severity, status, rule_version, source_entity_type, source_entity_id, summary, details_json, detected_at, created_at, updated_at) VALUES (${sqlQuote(demoUuid("exception", `farhan-missed-workout-${slot.localDate}`))}, ${sqlQuote(farhanRel)}, ${sqlQuote(missed.type)}, ${sqlQuote(missed.severity)}, 'active', 'demo-v1', ${sqlQuote(missed.sourceEntityType)}, ${sqlQuote(missed.sourceEntityId)}, ${sqlQuote(missed.summary)}, ${sqlQuote(JSON.stringify(missed.details))}, ${sqlQuote(detected)}, ${sqlQuote(detected)}, ${sqlQuote(now)});`,
     );
   }
   // Re-engage eligibility: no logs in 48h (above) + ≥3 reminders in 48h.
@@ -1032,6 +1047,15 @@ function buildPersonaOverlays(input: HistoryInput): string {
     const overdueEnd = new Date(Date.parse(now) - 6 * 3_600_000).toISOString();
     lines.push(
       `INSERT INTO checkins (id, coaching_relationship_id, checkin_schedule_id, local_date, window_starts_at, window_ends_at, record_status, record_version, definition_version, checkin_form_version_id, answers_json, submitted_at, created_at, updated_at) VALUES (${sqlQuote(demoUuid("checkin", "farhan-overdue"))}, ${sqlQuote(farhanRel)}, ${sqlQuote(demoUuid("checkin-schedule", farhanRel))}, ${sqlQuote(overdueDate)}, ${sqlQuote(overdueStart)}, ${sqlQuote(overdueEnd)}, 'draft', 0, 1, ${sqlQuote(DEMO_CHECKIN_FORM_VERSION_ID)}, NULL, NULL, ${sqlQuote(now)}, ${sqlQuote(now)});`,
+    );
+    const overdue = overdueCheckinCandidate({
+      checkinId: demoUuid("checkin", "farhan-overdue"),
+      localDate: overdueDate,
+      windowEndsAt: overdueEnd,
+    });
+    const overdueDetected = stampBetween(hoursBefore(now, 3), overdueEnd, now);
+    lines.push(
+      `INSERT INTO exceptions (id, coaching_relationship_id, type, severity, status, rule_version, source_entity_type, source_entity_id, summary, details_json, detected_at, created_at, updated_at) VALUES (${sqlQuote(demoUuid("exception", "farhan-overdue-checkin"))}, ${sqlQuote(farhanRel)}, ${sqlQuote(overdue.type)}, ${sqlQuote(overdue.severity)}, 'active', 'demo-v1', ${sqlQuote(overdue.sourceEntityType)}, ${sqlQuote(overdue.sourceEntityId)}, ${sqlQuote(overdue.summary)}, ${sqlQuote(JSON.stringify(overdue.details))}, ${sqlQuote(overdueDetected)}, ${sqlQuote(overdueDetected)}, ${sqlQuote(now)});`,
     );
   }
 

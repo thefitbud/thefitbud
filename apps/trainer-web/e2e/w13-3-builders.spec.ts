@@ -281,8 +281,8 @@ test.describe("W13-3 builder workspace", () => {
         }
         const label = `${frame}-${width}x${height}`;
         await expectWorkspace(page, label, wide ? 3 : 2);
-        // An own template is editable: "Draft" pill, no version number.
-        await expect(page.getByTestId("builder-version-pill").first()).toHaveText("Draft");
+        // A template has no draft state, so no status pill (D-WEB-14).
+        await expect(page.getByTestId("builder-version-pill")).toHaveCount(0);
         if (hub === "workouts") {
           await expectDayTabsFit(page, label);
           await expect(page.getByRole("button", { name: "Duplicate day" })).toBeVisible();

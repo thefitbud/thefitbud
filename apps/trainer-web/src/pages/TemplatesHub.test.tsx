@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
   getPlanTemplate: vi.fn(),
   listExerciseLibrary: vi.fn(),
   listPlans: vi.fn(async () => ({ items: [], nextCursor: null })),
+  getClientWorkspace: vi.fn(async () => ({ plan: { plan: null, version: null } })),
   me: vi.fn(),
 }));
 
@@ -35,6 +36,7 @@ vi.mock("../lib/api", () => ({
     getPlanTemplate: api.getPlanTemplate,
     listExerciseLibrary: api.listExerciseLibrary,
     listPlans: api.listPlans,
+    getClientWorkspace: api.getClientWorkspace,
     me: api.me,
   },
 }));
@@ -295,11 +297,37 @@ describe("TemplatesHub Z12-13", () => {
     );
     expect(screen.getByRole("button", { name: "Open draft" })).toBeTruthy();
     const modal = screen.getByTestId("use-template-modal");
-    expect(modal.textContent).toMatch(/This opens a draft plan for Vikram/i);
+    fireEvent.click(within(modal).getByRole("combobox", { name: "Client" }));
+    fireEvent.click(within(modal).getByRole("option", { name: /Vikram/ }));
+    await waitFor(() =>
+      expect(modal.textContent).toMatch(/This opens a draft plan for Vikram/i),
+    );
     expect(
       within(modal).getByRole("combobox", { name: "Client" }),
     ).toBeTruthy();
     expect(screen.queryByText("Kavya")).toBeNull();
+  });
+
+  it("offers Finish it instead of Use for client on an empty template", async () => {
+    api.listPlanTemplatesExtended.mockImplementation(
+      async (query: { templateType?: string }) => ({
+        nextCursor: null,
+        items:
+          query.templateType === "workout"
+            ? [
+                {
+                  ...plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaab1", "Untitled workout", "workout", "trainer"),
+                  structureSummary: { workoutDays: 1, exercises: 0, meals: 0 },
+                },
+              ]
+            : [],
+      }),
+    );
+    renderHub("/templates/workouts");
+    expect(
+      await screen.findByRole("button", { name: "Finish it: Untitled workout" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Use for client" })).toBeNull();
   });
 
   it("Use for client is a Quiet button and the client rows share one separator", async () => {

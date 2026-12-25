@@ -1,16 +1,19 @@
-@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap");
+/* Self-hosted, SIL Open Font License 1.1 (D-WEB-6). Nothing loads from Google at runtime. */
+@import "@fontsource-variable/dm-sans/opsz.css";
+@import "@fontsource-variable/noto-sans-devanagari/wght.css";
 @import "@fitbud/tokens/tokens.css";
 @import "@fitbud/tokens/tokens-v3.css";
 @import "./styles/tokens.css";
 
 /*
- * Z12-37: trainer web reads the v3 tokens (tokens-v3.css) and Inter, light only (D-W12-14).
+ * Trainer web reads the v3 tokens, its own layer in styles/tokens.css and DM Sans (D-WEB-6),
+ * light only (D-W12-14).
  * tokens-v3.css also defines :root[data-theme="dark"]; nothing in trainer web sets
  * data-theme and there is no prefers-color-scheme styling, so dark stays off.
  * The legacy names below keep the existing rules working and point at the v3 tokens.
  */
 :root {
-  --font-family: Inter, "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-family: "DM Sans Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
   --near-black: var(--ink);
   --dark-grey: var(--ink2);
   --mid-grey: var(--ink3);
@@ -18,7 +21,7 @@
   --page-bg: var(--bg);
   --surface: var(--card);
   --border: var(--line);
-  --deep-navy: var(--brand);
+  --deep-navy: var(--ink);
 
   --pale-lavender: var(--coach-tint);
   --success: var(--done);
@@ -32,17 +35,17 @@
   --surface-page-web: var(--bg);
   --surface-card: var(--card);
 
-  --brand-deep-navy: var(--brand);
+  --brand-deep-navy: var(--navy);
   --semantic-critical-fill: var(--crit-tint);
-  --semantic-critical-text: var(--crit);
+  --semantic-critical-text: var(--crit-ink);
   --semantic-attention-fill: var(--warn-tint);
-  --semantic-attention-text: var(--warn);
+  --semantic-attention-text: var(--warn-ink);
   --semantic-positive-fill: var(--done-tint);
-  --semantic-positive-text: var(--done);
+  --semantic-positive-text: var(--done-ink);
   --semantic-success-fill: var(--done-tint);
-  --semantic-success-text: var(--done);
+  --semantic-success-text: var(--done-ink);
   --semantic-info-fill: var(--info-tint);
-  --semantic-info-text: var(--info);
+  --semantic-info-text: var(--info-ink);
   --semantic-neutral-fill: var(--fill);
   --semantic-neutral-text: var(--ink2);
   --semantic-brand-selected-fill: var(--brand-tint);
@@ -51,7 +54,7 @@
 }
 
 :root {
-  --shadow: 0 8px 24px rgb(26 18 72 / 5%);
+  --shadow: var(--e1);
   --radius: 16px;
   --font: var(--font-family);
   color: var(--near-black);
@@ -71,7 +74,8 @@ body {
   margin: 0;
   min-height: 100vh;
   background: var(--page-bg);
-  font-feature-settings: "tnum" 1, "cv11" 1;
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
@@ -103,7 +107,7 @@ input {
   font-size: 1.0625rem;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--deep-navy);
+  color: var(--ink);
   line-height: 1.2;
 }
 
@@ -208,12 +212,12 @@ input {
 }
 
 .nav-link:hover {
-  color: var(--deep-navy);
+  color: var(--ink);
   background: var(--pale-lavender);
 }
 
 .nav-link:focus-visible {
-  color: var(--deep-navy);
+  color: var(--ink);
   background: var(--pale-lavender);
   outline: 2px solid var(--brand);
   outline-offset: 2px;
@@ -254,7 +258,7 @@ input {
 .offline-banner {
   background: var(--warn-tint);
   color: var(--warn);
-  border-bottom: 1px solid #fbe3b0;
+  border-bottom: 1px solid var(--warn-line);
   padding: 10px 16px;
   font-size: 14px;
   font-weight: 500;
@@ -288,10 +292,9 @@ body.is-offline .button-destructive {
 
 .page-header h1 {
   margin: 0 0 0.5rem;
-  font-size: 1.875rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--deep-navy);
+  font: var(--t-title);
+  letter-spacing: var(--track-title);
+  color: var(--head);
 }
 
 .lede {
@@ -336,7 +339,7 @@ body.is-offline .button-destructive {
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .auth-panel .button-primary {
@@ -357,11 +360,17 @@ body.is-offline .button-destructive {
   color: var(--dark-grey);
 }
 
+.field > span:first-child:not(.input-shell),
+.field > label:not(.input-shell) {
+  font: 600 13px/18px var(--font-family);
+  color: var(--ink2);
+}
+
 .field input,
 .field select,
 .field textarea {
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-ctl);
   padding: 0.75rem 0.875rem;
   background: var(--white);
   color: var(--near-black);
@@ -389,7 +398,7 @@ body.is-offline .button-destructive {
 .config-section legend {
   padding: 0 0.375rem;
   font-weight: 600;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .check-field {
@@ -434,21 +443,30 @@ body.is-offline .button-destructive {
   padding: 0 0.875rem;
   border-radius: 10px;
   border: 1px solid transparent;
-  font-family: var(--font-family, Inter, "Noto Sans Devanagari", system-ui, sans-serif);
+  font-family: var(--font-family);
   font-size: 0.875rem;
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
   cursor: pointer;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease),
+    box-shadow var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
 .button-primary {
   background: var(--brand);
   color: var(--on-brand, var(--white));
-  box-shadow: none;
+  box-shadow: 0 2px 4px rgba(69, 39, 198, 0.16);
 }
 
-.button-primary:hover,
+.button-primary:hover {
+  background: var(--brand-hover);
+}
+
+.button-primary:active {
+  background: var(--brand-press);
+}
+
 .button-primary:focus-visible {
   background: var(--brand-hover);
   filter: none;
@@ -475,24 +493,25 @@ body.is-offline .button-destructive {
 
 .button-secondary {
   background: var(--white);
-  color: var(--ink-700, var(--deep-navy));
+  color: var(--ink-700, var(--ink));
   border-color: var(--border-strong, var(--line2));
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
 }
 
 .button-secondary:hover,
 .button-secondary:focus-visible {
-  background: var(--hover, var(--bg));
+  background: var(--hover);
+  border-color: var(--line-strong);
 }
 
 .button-tinted {
-  background: var(--fill);
-  color: var(--ink);
+  background: var(--brand-tint);
+  color: var(--brand);
 }
 
 .button-tinted:hover,
 .button-tinted:focus-visible {
-  background: var(--fill2);
+  background: var(--brand-tint2);
 }
 
 .button-ghost {
@@ -503,8 +522,8 @@ body.is-offline .button-destructive {
 
 .button-ghost:hover,
 .button-ghost:focus-visible {
-  background: var(--fill);
-  color: var(--ink);
+  background: var(--row-sel);
+  color: var(--brand);
 }
 
 .button-destructive,
@@ -528,7 +547,7 @@ body.is-offline .button-destructive {
 .button-whatsapp {
   background: var(--white);
   border-color: var(--ink-200, var(--light-grey));
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .button-sm {
@@ -553,47 +572,41 @@ body.is-offline .button-destructive {
   gap: 0.35rem;
   border-radius: 999px;
   padding: 0.2rem 0.65rem;
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  line-height: 1.2;
-  border: 1px solid transparent;
+  line-height: 1rem;
+  border: 0;
 }
 
 .status-chip-critical {
   background: var(--semantic-critical-fill, var(--crit-tint));
   color: var(--semantic-critical-text, var(--crit));
-  border-color: #fecaca;
 }
 
 .status-chip-attention {
   background: var(--semantic-attention-fill, var(--warn-tint));
   color: var(--semantic-attention-text, var(--warn));
-  border-color: #fde68a;
 }
 
 .status-chip-positive {
   background: var(--semantic-positive-fill, var(--done-tint));
   color: var(--semantic-positive-text, var(--done));
-  border-color: #a7f3d0;
 }
 
 .status-chip-info {
   background: var(--semantic-info-fill, var(--info-tint));
   color: var(--semantic-info-text, var(--info));
-  border-color: #bfdbfe;
 }
 
 .status-chip-neutral,
 .status-chip-brand-selected {
   background: var(--semantic-neutral-fill, var(--fill));
   color: var(--semantic-neutral-text, var(--ink2));
-  border-color: #e5e7eb;
 }
 
 .status-chip-brand-selected {
   background: var(--semantic-brand-selected-fill, var(--coach-tint));
   color: var(--semantic-brand-selected-text, var(--coach-ink));
-  border-color: #d4ccff;
 }
 
 .overflow-menu {
@@ -617,7 +630,7 @@ body.is-offline .button-destructive {
 
 .overflow-menu-trigger:hover,
 .overflow-menu-trigger:focus-visible {
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   background: var(--fill);
   outline: none;
 }
@@ -634,7 +647,7 @@ body.is-offline .button-destructive {
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgb(26 18 72 / 10%);
+  box-shadow: var(--e2);
 }
 
 .overflow-menu-item {
@@ -645,7 +658,7 @@ body.is-offline .button-destructive {
   background: transparent;
   padding: 0.55rem 0.75rem;
   border-radius: 8px;
-  color: var(--deep-navy);
+  color: var(--ink);
   font-weight: 500;
   cursor: pointer;
 }
@@ -721,7 +734,7 @@ body.is-offline .button-destructive {
 .client-name {
   margin: 0;
   font-weight: 600;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .client-subtitle {
@@ -750,7 +763,7 @@ body.is-offline .button-destructive {
 }
 
 .status-invited {
-  background: #eef2ff;
+  background: var(--info-tint);
   color: var(--brand);
 }
 
@@ -783,7 +796,7 @@ body.is-offline .button-destructive {
 .empty-state h2 {
   margin: 0;
   font-size: 1.25rem;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .empty-state p {
@@ -805,6 +818,14 @@ body.is-offline .button-destructive {
 .detail-list > div {
   display: grid;
   gap: 0.25rem;
+}
+
+/* Inside a card the list has no second box of its own. */
+.workspace-card .detail-list {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .detail-list dt {
@@ -853,12 +874,12 @@ body.is-offline .button-destructive {
 .workflow-steps li.is-current {
   border-color: var(--brand);
   background: var(--pale-lavender);
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .workflow-steps li.is-done {
   color: var(--success);
-  border-color: #a7f3d0;
+  border-color: var(--done-line);
 }
 
 .intake-preview {
@@ -899,7 +920,7 @@ body.is-offline .button-destructive {
   border-radius: 8px;
   background: var(--info-tint);
   color: var(--info-ink);
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--info-line);
 }
 
 .banner-info a {
@@ -909,8 +930,8 @@ body.is-offline .button-destructive {
 
 .field textarea,
 .field select {
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-ctl);
   padding: 0.75rem 0.875rem;
   background: var(--white);
   color: var(--near-black);
@@ -937,7 +958,7 @@ body.is-offline .button-destructive {
 .field-group legend {
   padding: 0 0.25rem;
   font-weight: 600;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .checkbox-field {
@@ -987,7 +1008,7 @@ body.is-offline .button-destructive {
 
 .workspace-link:hover,
 .workspace-link:focus-visible {
-  color: var(--deep-navy);
+  color: var(--ink);
   background: var(--pale-lavender);
   outline: none;
 }
@@ -1037,7 +1058,7 @@ body.is-offline .button-destructive {
 .history-kind {
   text-transform: capitalize;
   font-weight: 500;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .history-title {
@@ -1171,7 +1192,7 @@ body.is-offline .button-destructive {
   margin: 0.25rem 0 0;
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .status-pill {
@@ -1183,7 +1204,7 @@ body.is-offline .button-destructive {
   font-weight: 600;
   text-transform: capitalize;
   background: var(--pale-lavender);
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .status-pill.status-completed,
@@ -1240,7 +1261,7 @@ body.is-offline .button-destructive {
 .attention-who {
   margin: 0 0 0.25rem;
   font-weight: 600;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .button-row {
@@ -1276,7 +1297,7 @@ body.is-offline .button-destructive {
   margin: 0 0 0.75rem;
   font-size: 1rem;
   font-weight: 600;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .stack-list {
@@ -1322,7 +1343,7 @@ body.is-offline .button-destructive {
 .stack-title {
   margin: 0 0 0.25rem;
   font-weight: 600;
-  color: var(--deep-navy);
+  color: var(--ink);
   text-transform: capitalize;
 }
 
@@ -1352,7 +1373,7 @@ body.is-offline .button-destructive {
   display: grid;
   gap: 0.375rem;
   font-weight: 500;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .form-stack textarea,
@@ -1592,7 +1613,7 @@ body.is-offline .button-destructive {
 .auth-glimpse-head .t-h3 {
   font-size: 15px;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .auth-count {
@@ -1630,7 +1651,7 @@ body.is-offline .button-destructive {
   align-items: center;
   gap: 8px;
   font-weight: 600;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
 }
 
 .auth-glimpse .av {
@@ -1649,12 +1670,12 @@ body.is-offline .button-destructive {
   color: var(--coral-ink);
 }
 .auth-glimpse .av.c6 {
-  background: #eaf5e4;
-  color: #2f6b1e;
+  background: var(--av3-bg);
+  color: var(--av3-fg);
 }
 .auth-glimpse .av.c7 {
-  background: #f1e8fa;
-  color: #6b2a93;
+  background: var(--av5-bg);
+  color: var(--av5-fg);
 }
 
 .auth-glimpse .chip {
@@ -1671,12 +1692,12 @@ body.is-offline .button-destructive {
 .auth-glimpse .chip.crit {
   background: var(--crit-tint);
   color: var(--crit);
-  border-color: #fbd5d5;
+  border-color: var(--crit-line);
 }
 .auth-glimpse .chip.attn {
   background: var(--warn-tint);
   color: var(--warn);
-  border-color: #fbe3b0;
+  border-color: var(--warn-line);
 }
 .auth-glimpse .chip.info {
   background: var(--info-tint);
@@ -1715,7 +1736,7 @@ body.is-offline .button-destructive {
   border-radius: 12px;
   background: var(--white);
   border: 1px solid var(--border, var(--line));
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1726,7 +1747,7 @@ body.is-offline .button-destructive {
   font-size: 28px;
   line-height: 36px;
   font-weight: 700;
-  color: var(--deep-navy, var(--ink));
+  color: var(--ink);
   letter-spacing: -0.02em;
   margin: 20px 0 0;
 }
@@ -1791,9 +1812,17 @@ body.is-offline .button-destructive {
   background: transparent;
   font: inherit;
   font-size: 14px;
-  color: var(--ink-900, #0f1115);
+  color: var(--ink-900);
   min-width: 0;
   height: 100%;
+}
+
+.field .input-shell input,
+.field .input-shell select {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .input-icon-btn {
@@ -1889,7 +1918,7 @@ body.is-offline .button-destructive {
 }
 
 .radio-row.is-disabled {
-  opacity: 0.65;
+  color: var(--ink3);
 }
 
 .chip-coming {
@@ -2037,7 +2066,7 @@ button.link:hover {
 
 .hub-tab.is-active {
   background: var(--pale-lavender);
-  color: var(--deep-navy);
+  color: var(--ink);
   border-color: transparent;
 }
 
@@ -2096,7 +2125,7 @@ button.link:hover {
 .settings-tab:hover,
 .settings-tab:focus-visible {
   background: var(--pale-lavender);
-  color: var(--deep-navy);
+  color: var(--ink);
   outline: none;
 }
 
@@ -2267,7 +2296,7 @@ button.link:hover {
 .history-row-sentence {
   margin: 0;
   font-weight: 500;
-  color: var(--deep-navy);
+  color: var(--ink);
 }
 
 .history-row-meta {

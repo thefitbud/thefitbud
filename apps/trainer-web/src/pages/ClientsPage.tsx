@@ -78,7 +78,8 @@ export function ClientsPage() {
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = useState(0);
   const [goalOptions, setGoalOptions] = useState<string[]>([]);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  // -1 until the arrow keys are used, so no row looks picked on arrival.
+  const [selectedIndex, setSelectedIndex] = useState(-1);
   const generation = useRef(0);
 
   useEffect(() => {
@@ -117,7 +118,7 @@ export function ClientsPage() {
         setItems(page.items);
         setNextCursor(page.nextCursor);
         setFacets(page.facets ?? null);
-        setSelectedIndex(0);
+        setSelectedIndex(-1);
       })
       .catch((err: unknown) => {
         if (generation.current !== id) return;
@@ -327,13 +328,16 @@ export function ClientsPage() {
           <h1>Clients</h1>
           {headerSubtitle}
         </div>
-        <Link
-          to="/clients/add"
-          className={`ui-btn ${isTrueEmpty ? "ui-btn-secondary" : "ui-btn-primary"} clients-add`}
-        >
-          <Plus size={16} strokeWidth={2} aria-hidden="true" />
-          Add client
-        </Link>
+        <div className="clients-header-acts">
+          {isTrueEmpty ? null : segmentSwitch}
+          <Link
+            to="/clients/add"
+            className={`ui-btn ${isTrueEmpty ? "ui-btn-secondary" : "ui-btn-primary"} clients-add`}
+          >
+            <Plus size={16} strokeWidth={2} aria-hidden="true" />
+            Add client
+          </Link>
+        </div>
       </header>
 
       {!isTrueEmpty ? (
@@ -344,7 +348,6 @@ export function ClientsPage() {
           }
           showClear={filtersActive}
           onClear={() => updateFilters(clearFiltersKeepingSegment)}
-          trailing={segmentSwitch}
           updates={{
             active: filters.updates,
             onToggle: () =>

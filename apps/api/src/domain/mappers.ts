@@ -96,6 +96,7 @@ import type {
   foodLibraryItems,
   foodLibraryServings,
 } from "../db/schema";
+import { readableInterventionSummary } from "./intervention-summary";
 
 type InvitationRow = typeof clientInvitations.$inferSelect;
 type RelationshipRow = typeof coachingRelationships.$inferSelect;
@@ -190,7 +191,9 @@ export function mapRelationship(
     pausedAt: row.pausedAt ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
-    trainerDisplayName: extras?.trainerDisplayName ?? null,
+    // A coach who has not finished Welcome has an empty name: send null, which
+    // every reader already turns into "Your coach" (the schema rejects "").
+    trainerDisplayName: extras?.trainerDisplayName || null,
     trainerWhatsappE164: extras?.trainerWhatsappE164 ?? null,
   };
 }
@@ -435,6 +438,15 @@ const EXERCISE_DIFFICULTIES = new Set([
   "advanced",
 ]);
 
+/**
+ * The list contract caps instructions at 2000 characters. One base exercise is
+ * longer, which failed the whole page it was on; cut it at a word instead.
+ */
+function capInstructions(text: string | null): string | null {
+  if (text == null || text.length <= 2000) return text;
+  return `${text.slice(0, 1999).replace(/\s+\S*$/, "")}…`;
+}
+
 export function mapExerciseLibraryItem(
   row: ExerciseLibraryItemRow,
 ): ExerciseLibraryItem {
@@ -447,7 +459,7 @@ export function mapExerciseLibraryItem(
     ownership: row.ownership,
     trainerUserId: row.trainerUserId,
     name: row.name,
-    instructions: row.instructions,
+    instructions: capInstructions(row.instructions),
     primaryMuscles: parseLabelList(row.primaryMusclesJson),
     secondaryMuscles: parseLabelList(row.secondaryMusclesJson),
     equipment: parseLabelList(row.equipmentJson),
@@ -1004,7 +1016,7 @@ export function mapIntervention(row: InterventionRow): Intervention {
     exceptionId: row.exceptionId,
     checkinId: row.checkinId,
     kind: row.kind,
-    summary: row.summary,
+    summary: readableInterventionSummary(row),
     resultingPlanVersionId: row.resultingPlanVersionId,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,

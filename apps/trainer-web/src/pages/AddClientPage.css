@@ -8,10 +8,9 @@
 
 .add-client-page .page-header h1 {
   margin: 0;
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--ink-900, var(--deep-navy, var(--ink)));
+  font: var(--t-title);
+  letter-spacing: var(--track-title);
+  color: var(--head);
   text-align: left;
 }
 
@@ -39,7 +38,7 @@
   border: 1px solid var(--border, var(--line));
   border-radius: 16px;
   padding: 1.5rem;
-  box-shadow: 0 1px 2px rgb(26 18 72 / 6%);
+  box-shadow: var(--e1);
 }
 
 .add-client-page .add-client-side-card h2 {
@@ -76,7 +75,7 @@
   height: 0.625rem;
   margin-top: 0.35rem;
   border-radius: 50%;
-  background: var(--ink-300, var(--line2, #c9c5d8));
+  background: var(--ink-300, var(--line2));
   color: transparent;
   font-size: 0;
   display: block;
@@ -157,7 +156,7 @@
   margin: 0 0 1.25rem;
   padding: 0.85rem 1rem;
   border-radius: 12px;
-  background: var(--info-tint, var(--semantic-info-fill, #e8f1ff));
+  background: var(--info-tint, var(--semantic-info-fill));
   color: var(--ink-900, var(--ink));
   border: 1px solid transparent;
 }
@@ -189,8 +188,8 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 50%;
-  background: var(--done, var(--success, #1a9f6a));
-  color: var(--white, #fff);
+  background: var(--done, var(--success));
+  color: var(--white);
   flex: none;
 }
 
@@ -211,7 +210,7 @@
   margin: 1rem 0;
   padding: 0.9rem 1rem;
   border-radius: 12px;
-  background: var(--page-bg, var(--bg, #f4f3f8));
+  background: var(--page-bg, var(--bg));
   border: 1px solid var(--border, var(--line));
 }
 

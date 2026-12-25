@@ -18,6 +18,7 @@ import {
   LoadingBlock,
 } from "../components/StatePanels";
 import { apiClient } from "../lib/api";
+import { clientToneClass } from "../lib/avatar";
 
 type InboxTab = "to-review" | "due" | "overdue" | "upcoming" | "reviewed";
 
@@ -55,14 +56,6 @@ type Row = TrainerCheckinInboxItem & {
   clientWhatsappE164: string | null;
   formLabel: string;
 };
-
-function avatarTone(name: string): string {
-  let hash = 0;
-  for (let i = 0; i < name.length; i += 1) {
-    hash = (hash + name.charCodeAt(i) * (i + 1)) % 8;
-  }
-  return `av-c${(hash % 8) + 1}`;
-}
 
 function whenLabel(row: Row): string {
   if (row.checkin.status === "submitted" && row.checkin.submittedAt) {
@@ -438,7 +431,7 @@ export function CheckinsPage() {
                     <tr key={row.checkin.id}>
                       <td>
                         <div className="roster-person">
-                          <span className={`av ${avatarTone(row.traineeDisplayName)}`} aria-hidden="true">
+                          <span className={`av ${clientToneClass(row.traineeDisplayName)}`} aria-hidden="true">
                             {relationshipInitials(row.traineeDisplayName)}
                           </span>
                           <span className="client-name">
@@ -466,7 +459,7 @@ export function CheckinsPage() {
                 <li key={row.checkin.id} className="inbox-card">
                   <div className="inbox-card-top">
                     <div className="roster-person">
-                      <span className={`av ${avatarTone(row.traineeDisplayName)}`} aria-hidden="true">
+                      <span className={`av ${clientToneClass(row.traineeDisplayName)}`} aria-hidden="true">
                         {relationshipInitials(row.traineeDisplayName)}
                       </span>
                       <div>

@@ -62,7 +62,7 @@ export function CoachingDefaultsPage() {
   }
 
   return (
-    <div data-testid="screen-settings-defaults">
+    <div className="settings-stack" data-testid="screen-settings-defaults">
     <form onSubmit={save}>
       <SettingsCard
         title="Coaching defaults"

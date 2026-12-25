@@ -630,7 +630,7 @@ function ExerciseLibrary({
 
         <section className="libraries-logged-card" aria-label="Logged by clients">
           <div className="libraries-logged-head">
-            <h3>Logged by clients, not in library</h3>
+            <h2>Logged by clients, not in library</h2>
             <p>Free-text entries from client logs</p>
           </div>
           <p className="libraries-logged-empty">

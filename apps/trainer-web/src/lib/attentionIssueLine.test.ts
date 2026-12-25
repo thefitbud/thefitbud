@@ -117,4 +117,49 @@ describe("issueLine (NA1 / QA-PR28 finding 4)", () => {
     expect(issue.text).not.toMatch(/^Missed \d+ meals/);
     expect(issue.more).toBe(1);
   });
+
+  it("names weekdays inside the last week and full dates for older days", () => {
+    const now = new Date(2026, 9, 22, 12, 0);
+    const on = (...dates: string[]) =>
+      group(
+        dates.map((localDate, i) =>
+          workout(`44444444-4444-4444-8444-44444444440${i}`, {
+            details: { localDate },
+          }),
+        ),
+      );
+    const text = (g: AttentionGroup) => issueLine(g, g.items[0]!, now).text;
+    expect(text(on("2026-10-21", "2026-10-19"))).toBe(
+      "Missed 2 workouts (Mon, Wed)",
+    );
+    expect(text(on("2026-09-30", "2026-10-20"))).toBe(
+      "Missed 2 workouts (Wed 30 Sep to Tue 20 Oct)",
+    );
+    expect(text(on("2026-09-30"))).toBe("Missed workout (Wed 30 Sep)");
+  });
+
+  it("never calls a late log or a skip missed", () => {
+    const late = [1, 2].map((n) =>
+      meal(`55555555-5555-4555-8555-55555555550${n}`, {
+        type: "meal_logged_later",
+        details: {},
+      }),
+    );
+    expect(issueLine(group(late), late[0]!).text).toBe("2 meals logged late");
+
+    const overdue = meal("55555555-5555-4555-8555-555555555509", { details: {} });
+    const mixed = issueLine(group([overdue, ...late]), overdue);
+    expect(mixed.text).toBe("Required meal still unlogged");
+    expect(mixed.more).toBe(2);
+
+    const skipped = [1, 2].map((n) =>
+      workout(`66666666-6666-4666-8666-66666666660${n}`, {
+        type: "skipped_workout",
+        details: {},
+      }),
+    );
+    expect(issueLine(group(skipped), skipped[0]!).text).toBe(
+      "Skipped 2 workouts",
+    );
+  });
 });

@@ -16,6 +16,7 @@ import {
 import { apiClient } from "../../lib/api";
 import { removeFoodItem, updateFoodItem, updateMeal } from "../plan-composition";
 import { Button, Field } from "../ui";
+import { MealDaysPicker } from "./WeekdayPickers";
 
 const libraryCache = new Map<string, Promise<FoodLibraryItem | null>>();
 
@@ -209,6 +210,8 @@ export function MealProperties({
           />
         </span>
       </Field>
+
+      <MealDaysPicker meal={meal} onChange={onChange} readOnly={readOnly} />
 
       <section className="builder-meal-items" aria-label={`Foods in ${meal.name}`}>
         <h3 className="builder-props-subtitle">Foods</h3>

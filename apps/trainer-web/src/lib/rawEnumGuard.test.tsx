@@ -770,7 +770,8 @@ describe("rawEnumGuard: web", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Start from a template" }));
     await waitFor(() => expect(document.body.textContent).toContain("Template 0"));
     expect(rawEnumHits(document.body)).toEqual([]);
-    expect(document.body.textContent).toContain("Full plan · FitBud template");
+    expect(document.body.textContent).toContain("Full plan");
+    expect(document.body.textContent).toContain("FitBud base");
     cleanup();
 
     // Current plan: the versions table lists every version status.
