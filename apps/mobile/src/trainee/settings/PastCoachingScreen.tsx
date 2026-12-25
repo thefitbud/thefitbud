@@ -142,7 +142,6 @@ function PastCoachingScreenBody({
       }}
     >
       {error ? <Text style={styles.muted}>{error}</Text> : null}
-      {loading && coaches.length === 0 ? <ListSkeleton label="Loading past coaching" /> : null}
       {!loading && !error && coaches.length === 0 ? (
         <Text style={styles.muted}>No ended coaching yet.</Text>
       ) : null}
@@ -159,6 +158,7 @@ function PastCoachingScreenBody({
           ))}
         </M2Group>
       ) : null}
+      {loading && rows.length === 0 ? <ListSkeleton label="Loading past coaching" /> : null}
       {days.slice(0, shown).map(([localDate, day]) => (
         <View key={localDate} style={styles.day}>
           <M2Section label={formatCivilDate(localDate, { includeWeekday: true })} />

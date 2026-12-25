@@ -212,6 +212,8 @@ export function ClientStatusScreen({
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [offlineAt, setOfflineAt] = useState<string | null>(null);
+  /** The failed load never reached FitBud, so the connection is what to check. */
+  const [unreachable, setUnreachable] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   // One sheet for both steps (TM-03j picker, then TM-04b): iOS cannot swap modals.
   const [nudge, setNudge] = useState<
@@ -334,6 +336,7 @@ export function ClientStatusScreen({
       } else {
         // A snapshot already on screen stays; the banner says the refresh failed.
         if (!hasData.current) setData(null);
+        setUnreachable(isOfflineError(err));
         setError("Couldn't load. Pull to try again.");
       }
     } finally {
@@ -725,7 +728,7 @@ export function ClientStatusScreen({
         <StateHero
           icon="cloudAlert"
           title={`Couldn’t load ${failFirst}’s page`}
-          body="Check your connection and try again."
+          body={unreachable ? "Check your connection and try again." : "Something went wrong on our side."}
           style={styles.state}
         >
           <Button

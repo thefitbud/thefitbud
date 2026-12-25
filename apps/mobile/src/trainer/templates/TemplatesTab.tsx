@@ -437,7 +437,11 @@ function ListEmpty<T>({
       <StateHero
         icon="cloudAlert"
         title={list.error === "offline" ? "You’re offline" : "Couldn’t load the list"}
-        body="Check your connection and try again."
+        body={
+          list.error === "offline"
+            ? "Check your connection and try again."
+            : "Something went wrong on our side."
+        }
         style={styles.state}
       >
         <Button label="Try again" variant="tint" onPress={list.refresh} style={styles.retry} />
