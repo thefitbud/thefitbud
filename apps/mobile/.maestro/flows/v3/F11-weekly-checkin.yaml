@@ -76,13 +76,14 @@ tags:
 # The list shows the newest 3 and the seed is relative to today, so no fixed date: the
 # target is the row whose subtitle says it was reviewed ("Acknowledged", a coach
 # outcome, or "<outcome> · reviewed"). The row is a title and a subtitle, so tapping
-# by date would hit the newest row, the one just sent.
+# by date would hit the newest row, the one just sent. iOS reads the row as one label
+# ("Sun 13 Dec Acknowledged"), so the outcome is matched anywhere in it.
 - scrollUntilVisible:
-    element: "Acknowledged|Reviewed.*|.* · reviewed"
+    element: ".*Acknowledged.*|.* · reviewed"
     timeout: 30000
 # The row can stop under the floating tab bar (iOS), where a tap lands on Diet: lift it.
 - scroll
-- tapOn: "Acknowledged|Reviewed.*|.* · reviewed"
+- tapOn: ".*Acknowledged.*|.* · reviewed"
 - extendedWaitUntil:
     visible: "Your answers"
     timeout: 30000

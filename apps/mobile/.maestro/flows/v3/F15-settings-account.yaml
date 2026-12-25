@@ -90,9 +90,10 @@ tags:
 - assertVisible: "Time zone"
 - takeScreenshot: TR-20c
 # Z14-14: one Time zone row opens the searchable list (TR-20h) and returns.
+# iOS reads the row as one label with the phone's city and zone after it.
 - tapOn: "Time zone"
 - extendedWaitUntil:
-    visible: "Use phone's time zone"
+    visible: "Use phone's time zone.*"
     timeout: 10000
 - assertVisible: "Search city or time zone"
 - takeScreenshot: TR-20h
@@ -108,16 +109,30 @@ tags:
 - assertVisible: "Confirm new password"
 - takeScreenshot: TR-20g
 - runFlow: ../../common/assert-no-crash.yaml
+# Cancel lands on Account, not More (same trap as Meal times above): go Back again.
 - tapOn: "Cancel"
+- extendedWaitUntil:
+    notVisible: "Current password"
+    timeout: 10000
+- extendedWaitUntil:
+    visible: "SIGN-IN"
+    timeout: 10000
+- tapOn: "Back"
+- extendedWaitUntil:
+    notVisible: "SIGN-IN"
+    timeout: 10000
 - extendedWaitUntil:
     visible: "Coached by Rahul.*"
     timeout: 10000
 
 # TR-20e
+# By id: More's own Help row also says "Email the FitBud team".
 - tapOn: "Help"
 - extendedWaitUntil:
-    visible: "Email the FitBud team"
+    visible:
+      id: "help"
     timeout: 10000
+- assertVisible: "Email the FitBud team"
 - assertVisible: "Message Rahul.*"
 - takeScreenshot: TR-20e
 - tapOn: "Back"
@@ -126,9 +141,10 @@ tags:
     timeout: 10000
 
 # TR-20b
+# iOS reads the field as one label with its value ("Date of birth, 17 Feb 1992").
 - tapOn: "Profile.*"
 - extendedWaitUntil:
-    visible: "Date of birth"
+    visible: "Date of birth.*"
     timeout: 10000
 - assertVisible: "Goals and targets are set by Rahul\\."
 - takeScreenshot: TR-20b
