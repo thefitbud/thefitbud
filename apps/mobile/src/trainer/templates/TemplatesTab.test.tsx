@@ -146,10 +146,14 @@ describe("TemplatesTab", () => {
   it("asks before replacing a client's unpublished draft", async () => {
     const onOpenEditor = await open();
     await pickAarav();
-    await screen.findByText("Replace Aarav’s draft?");
+    // A workout template: the draft's meals are not touched.
+    await screen.findByText("Replace the workouts in Aarav’s draft?");
+    expect(
+      screen.getByText(/Push pull legs replaces its workouts\. The meals stay as they are\./),
+    ).toBeTruthy();
     expect(screen.getByText(/The plan Aarav follows now stays as it is/)).toBeTruthy();
     expect(onOpenEditor).not.toHaveBeenCalled();
-    press("Replace draft");
+    press("Replace workouts");
     expect(onOpenEditor).toHaveBeenCalledWith({
       owner: "client",
       relationshipId: RID,

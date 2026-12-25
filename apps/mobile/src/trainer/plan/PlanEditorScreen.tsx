@@ -13,7 +13,7 @@ import type {
   WorkoutDay,
   WorkoutExercise,
 } from "@fitbud/contracts";
-import { formatPersonName } from "@fitbud/core";
+import { formatPersonName, inferPlanTemplateType } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
@@ -262,7 +262,13 @@ function Editor({
     if (!(await draft.flush())) return;
     if (client) setReviewing(true);
     else if (templateId) {
-      setUsing({ id: templateId, title: title.trim(), recordVersion: draft.recordVersion() });
+      setUsing({
+        id: templateId,
+        title: title.trim(),
+        recordVersion: draft.recordVersion(),
+        // As it was just saved: which half it holds may have changed here.
+        templateType: inferPlanTemplateType(content),
+      });
     }
   }
 

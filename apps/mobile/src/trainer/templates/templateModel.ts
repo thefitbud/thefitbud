@@ -1,6 +1,6 @@
 import type { FoodLibraryItem, PlanTemplateListItem } from "@fitbud/contracts";
 import { NUTRIENT_SCALE } from "@fitbud/contracts";
-import { formatNumber } from "@fitbud/core";
+import { formatNumber, templateCoverage } from "@fitbud/core";
 import type { GlyphName } from "../../components/Glyph";
 import { plural } from "../plan/planModel";
 
@@ -19,6 +19,23 @@ export function templateParts(
   }
   if (counts.meals > 0) parts.push({ icon: "meal", text: plural(counts.meals, "meal") });
   return parts;
+}
+
+/**
+ * The half of a client's plan a template replaces, when it is only one: the
+ * other half stays as it is (D-WEB-9). Null when it replaces both.
+ */
+export function templateHalf(
+  item: Pick<PlanTemplateListItem, "templateType" | "structureSummary">,
+): { replaces: string; keeps: string } | null {
+  const covers = templateCoverage(
+    item.templateType,
+    item.structureSummary ?? { workoutDays: 1, meals: 1 },
+  );
+  if (covers.workouts === covers.meals) return null;
+  return covers.workouts
+    ? { replaces: "workouts", keeps: "meals" }
+    : { replaces: "meals", keeps: "workouts" };
 }
 
 /** "Yours · 2 clients on it" */

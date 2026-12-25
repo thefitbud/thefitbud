@@ -130,11 +130,16 @@ describe("PlanTab", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Beginner full body/ }));
     api.listPlans.mockResolvedValue(versions([summary(uuid(903), "draft", 4)]));
     fireEvent.click(button("Use for Kavya"));
-    await screen.findByRole("button", { name: "Replace draft" });
+    // A workout template: only that half is replaced.
+    await screen.findByRole("button", { name: "Replace workouts" });
     // The button is live again once its effects have run.
     await act(async () => {});
-    fireEvent.click(button("Replace draft"));
-    expect(screen.getByText("This replaces Kavya’s unpublished draft, v4.")).toBeTruthy();
+    fireEvent.click(button("Replace workouts"));
+    expect(
+      screen.getByText(
+        "This replaces the workouts in Kavya’s unpublished draft, v4. The meals stay as they are.",
+      ),
+    ).toBeTruthy();
     expect(onEditPlan).toHaveBeenCalledTimes(1);
     expect(onEditPlan).toHaveBeenCalledWith(
       expect.objectContaining({ start: { kind: "template", templateId: uuid(50), replaces: 2 } }),

@@ -21,6 +21,7 @@ import {
   exercisePrescriptionFromLibrary,
   foodSnapshotFromLibrary,
   materializeFoodSnapshot,
+  planScheduleGaps,
 } from "@fitbud/core";
 import { weighedServing } from "../../lib/foodServing";
 import { createIdempotencyKey as newId } from "../../lib/idempotency";
@@ -367,13 +368,17 @@ export function publishChecks(
   for (const meal of content.mealPrescriptions) {
     if (!meal.localTime) blocking.push(`Set a time for ${meal.name} so reminders work.`);
   }
+  // The client would get nothing, so the API refuses these (D-WEB-10), in the same words.
+  const gaps = planScheduleGaps(content);
+  if (gaps.workouts) blocking.push("Pick a weekday for at least one workout.");
+  if (gaps.meals) blocking.push("Pick days for at least one meal.");
   for (const day of content.workoutDays) {
-    if (day.weekday == null) notes.push(`${day.name} has no day, so it won’t be scheduled.`);
+    if (day.weekday == null && !gaps.workouts) notes.push(`${day.name} has no day, so it won’t be scheduled.`);
     if (day.exercises.length === 0) notes.push(`${day.name} has no exercises yet.`);
   }
   for (const meal of content.mealPrescriptions) {
     if (meal.items.length === 0) notes.push(`${meal.name} has no foods yet.`);
-    if (!meal.applicableWeekdays?.length) {
+    if (!meal.applicableWeekdays?.length && !gaps.meals) {
       notes.push(`${meal.name} has no days, so it won’t be scheduled.`);
     }
   }

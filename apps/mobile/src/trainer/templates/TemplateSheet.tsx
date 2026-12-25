@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
-import type { ClientDirectoryItem } from "@fitbud/contracts";
+import type { ClientDirectoryItem, PlanTemplateListItem } from "@fitbud/contracts";
 import { formatPersonName } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { BottomSheet } from "../../components/BottomSheet";
@@ -17,8 +17,12 @@ import { LibraryRows, useLast } from "../plan/library";
 import { findClientDraft, type ClientDraft, type PlanEditorTarget } from "../plan/openPlan";
 import { usePagedList } from "../usePagedList";
 import { TemplateContent } from "./TemplateContent";
+import { templateHalf } from "./templateModel";
 
-export type SheetTemplate = { id: string; title: string; recordVersion: number };
+export type SheetTemplate = Pick<
+  PlanTemplateListItem,
+  "id" | "title" | "recordVersion" | "templateType" | "structureSummary"
+>;
 export type TemplateSheetView = "preview" | "clients";
 
 /**
@@ -115,17 +119,21 @@ function Sheet({
     }
   }
 
+  const half = templateHalf(template);
   if (replacing) {
     const { client, draft } = replacing;
     const first = client.name.split(" ")[0] || client.name;
     return (
       <BottomSheet
         visible={visible}
-        title={`Replace ${first}’s draft?`}
+        title={half ? `Replace the ${half.replaces} in ${first}’s draft?` : `Replace ${first}’s draft?`}
         onDismiss={onDismiss}
         footer={
           <>
-            <Button label="Replace draft" onPress={() => use(client, draft)} />
+            <Button
+              label={`Replace ${half?.replaces ?? "draft"}`}
+              onPress={() => use(client, draft)}
+            />
             <LinkButton
               label="Choose another client"
               onPress={() => setReplacing(null)}
@@ -135,7 +143,11 @@ function Sheet({
         }
       >
         <Text variant="body" tone="ink2">
-          {`${client.name} has a draft that isn’t published yet: ${draft.title}, v${draft.versionNumber}. ${template.title} takes its place.${
+          {`${client.name} has a draft that isn’t published yet: ${draft.title}, v${draft.versionNumber}. ${
+            half
+              ? `${template.title} replaces its ${half.replaces}. The ${half.keeps} stay as they are.`
+              : `${template.title} takes its place.`
+          }${
             client.hasPlan ? ` The plan ${first} follows now stays as it is.` : ""
           }`}
         </Text>
@@ -148,7 +160,11 @@ function Sheet({
       visible={visible}
       title={view === "preview" ? template.title : "Choose client"}
       subtitle={
-        view === "clients" ? `${template.title} opens as a draft. Publish when ready.` : undefined
+        view !== "clients"
+          ? undefined
+          : half
+            ? `${template.title} opens as a draft with new ${half.replaces}. A client’s ${half.keeps} stay as they are.`
+            : `${template.title} opens as a draft. Publish when ready.`
       }
       onDismiss={onDismiss}
       pinned={

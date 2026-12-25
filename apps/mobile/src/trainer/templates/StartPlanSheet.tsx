@@ -15,7 +15,7 @@ import { findClientDraft, type ClientDraft, type PlanEditorTarget } from "../pla
 import { usePagedList } from "../usePagedList";
 import { NewPlanForm, type NewPlan } from "./NewPlanForm";
 import { TemplateContent } from "./TemplateContent";
-import { templateParts } from "./templateModel";
+import { templateHalf, templateParts } from "./templateModel";
 
 type View_ =
   | { kind: "list" }
@@ -125,6 +125,7 @@ export function StartPlanSheet({
 
   if (view.kind === "template") {
     const { template } = view;
+    const half = templateHalf(template);
     return (
       <BottomSheet
         visible={visible}
@@ -137,12 +138,16 @@ export function StartPlanSheet({
             ) : (
               <Text variant="caption" style={styles.center} accessibilityLiveRegion="polite">
                 {draft
-                  ? `This replaces ${first}’s unpublished draft, v${draft.versionNumber}.`
-                  : "Opens as a draft. Publish when ready."}
+                  ? half
+                    ? `This replaces the ${half.replaces} in ${first}’s unpublished draft, v${draft.versionNumber}. The ${half.keeps} stay as they are.`
+                    : `This replaces ${first}’s unpublished draft, v${draft.versionNumber}.`
+                  : half && hasPlan
+                    ? `Opens as a draft with new ${half.replaces}. The ${half.keeps} stay as they are.`
+                    : "Opens as a draft. Publish when ready."}
               </Text>
             )}
             <Button
-              label={draft ? "Replace draft" : `Use for ${first}`}
+              label={draft ? `Replace ${half?.replaces ?? "draft"}` : `Use for ${first}`}
               loading={checking}
               onPress={() => void pickTemplate(template.id)}
             />

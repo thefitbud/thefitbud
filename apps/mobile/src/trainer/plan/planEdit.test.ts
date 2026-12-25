@@ -223,6 +223,36 @@ describe("editing a plan", () => {
   });
 });
 
+describe("publishing a plan with nothing on the calendar", () => {
+  const unscheduled: PlanContent = {
+    workoutDays: content.workoutDays.map((day) => ({ ...day, weekday: null })),
+    mealPrescriptions: content.mealPrescriptions.map((meal) => ({
+      ...meal,
+      applicableWeekdays: [],
+    })),
+  };
+
+  it("is blocked for workouts and for meals, said once each", () => {
+    const checks = publishChecks("Plan", unscheduled, null);
+    expect(checks.blocking).toEqual([
+      "Pick a weekday for at least one workout.",
+      "Pick days for at least one meal.",
+    ]);
+    expect(checks.notes.join(" ")).not.toContain("scheduled");
+  });
+
+  it("is only noted while something is scheduled", () => {
+    const [first, ...rest] = unscheduled.workoutDays;
+    const checks = publishChecks(
+      "Plan",
+      { ...content, workoutDays: [{ ...first!, weekday: 1 }, ...rest] },
+      null,
+    );
+    expect(checks.blocking).toEqual([]);
+    expect(checks.notes).toContain(`${rest[0]!.name} has no day, so it won’t be scheduled.`);
+  });
+});
+
 describe("food amounts", () => {
   const rice: FoodLibraryItem = {
     id: uuid(80),
