@@ -132,12 +132,15 @@ function DeskReview({
   draft,
   onDraft,
   onSaved,
+  onSaveFailed,
   onLoaded,
 }: {
   row: Row;
   draft: ReviewDraft | undefined;
   onDraft: (checkinId: string, draft: ReviewDraft | null) => void;
-  onSaved: (row: Row) => boolean;
+  /** Says what happens next: "moved" when the trainer is on another check-in by now. */
+  onSaved: (row: Row) => "stay" | "next" | "moved";
+  onSaveFailed: (row: Row) => void;
   onLoaded: () => void;
 }) {
   const navigate = useNavigate();
@@ -147,13 +150,14 @@ function DeskReview({
     draft,
     onDraft,
     onSaved: (outcome, relationshipId) => {
-      const handled = onSaved(row);
-      if (outcome === "adjust_coaching" && relationshipId) {
+      const then = onSaved(row);
+      if (then !== "moved" && outcome === "adjust_coaching" && relationshipId) {
         navigate(`/clients/${relationshipId}/plan`);
         return true;
       }
-      return handled;
+      return then !== "stay";
     },
+    onSaveFailed: () => onSaveFailed(row),
   });
   const plan = useClientPlan(row.coachingRelationshipId);
   const { context, loading, error, message, online } = review;
@@ -447,6 +451,9 @@ export function CheckinsPage() {
 
   // The address names the chosen check-in, so a reload or a new arrival keeps it.
   const chosenCheckinId = chosen?.checkin.id;
+  // A save can come back after the trainer has picked another check-in.
+  const chosenNow = useRef(chosenCheckinId);
+  chosenNow.current = chosenCheckinId;
   useEffect(() => {
     if (chosenCheckinId && chosenCheckinId !== chosenId) select(chosenCheckinId);
   }, [chosenCheckinId, chosenId, select]);
@@ -494,13 +501,14 @@ export function CheckinsPage() {
     choose(next.checkin.id);
   }
 
-  /** True when the saved row leaves the queue and the next one takes its place. */
-  function onSaved(row: Row): boolean {
+  /** The saved row leaves the queue, and the next one takes its place if it was still open. */
+  function onSaved(row: Row): "stay" | "next" | "moved" {
+    const moved = row.checkin.id !== chosenNow.current;
     setSavedNotice(`${firstNameOf(row)}'s review is saved.`);
-    if (tab !== "to-review") return false;
+    if (tab !== "to-review") return moved ? "moved" : "stay";
     const at = filtered.findIndex((r) => r.checkin.id === row.checkin.id);
     const next = filtered[at + 1] ?? filtered[at - 1];
-    if (row.checkin.id === chosenCheckinId && next) {
+    if (!moved && next) {
       focusRow.current = next.checkin.id;
       setHold(columns.current?.offsetHeight ?? 0);
       select(next.checkin.id);
@@ -510,7 +518,12 @@ export function CheckinsPage() {
     } else {
       drop(row.checkin.id);
     }
-    return true;
+    return moved ? "moved" : "next";
+  }
+
+  function onSaveFailed(row: Row) {
+    if (row.checkin.id === chosenNow.current) return; // Its own page says so.
+    setSavedNotice(`${firstNameOf(row)}'s review wasn't saved. Open it and try again.`);
   }
 
   async function nudge(row: Row) {
@@ -639,6 +652,7 @@ export function CheckinsPage() {
             draft={drafts[chosen.checkin.id]}
             onDraft={onDraft}
             onSaved={onSaved}
+            onSaveFailed={onSaveFailed}
             onLoaded={release}
           />
         </div>

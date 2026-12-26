@@ -12,7 +12,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   UserPlus,
   Wallet,
@@ -285,6 +285,7 @@ export function HomePage() {
     "UTC";
   const todayLocal = formatLocalDate(new Date(), timeZone);
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const drawerExceptionId = params.get("exception");
   const drawerAskId = params.get("ask");
   const clientPanelId = params.get("client");
@@ -639,7 +640,7 @@ export function HomePage() {
       ev.preventDefault();
       const row = visibleOpen[focusIdx];
       if (row) {
-        window.location.assign(`/clients/${row.group.relationshipId}`);
+        navigate(`/clients/${row.group.relationshipId}`);
       }
     } else if (key === "n") {
       ev.preventDefault();
@@ -1263,10 +1264,7 @@ export function HomePage() {
                             {
                               id: "open",
                               label: "Open client",
-                              onSelect: () =>
-                                window.location.assign(
-                                  `/clients/${group.relationshipId}`,
-                                ),
+                              onSelect: () => navigate(`/clients/${group.relationshipId}`),
                             },
                             {
                               id: "wa",

@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes, useNavigate } from "react-router-dom";
-import { resetVisits, useBackTo, usePageScroll } from "./pageScroll";
+import { previousPath, resetVisits, useBackTo, usePageScroll } from "./pageScroll";
 
 let height = 2000;
 
@@ -76,6 +76,25 @@ describe("page scroll", () => {
     scrollTo(main, 500);
     fireEvent.click(screen.getByText("Open"));
     expect(main.scrollTop).toBe(0);
+  });
+
+  it("opens at the top when an address is loaded afresh, whatever page the tab began on", async () => {
+    scrollTo(open(), 900);
+    cleanup();
+    resetVisits(); // A new document: only sessionStorage is left.
+    const main = open("/clients/1");
+    await nextFrames();
+    expect(main.scrollTop).toBe(0);
+    expect(previousPath()).toBeNull();
+  });
+
+  it("keeps the place when the same page is reloaded", async () => {
+    scrollTo(open(), 900);
+    cleanup();
+    resetVisits();
+    const main = open();
+    await nextFrames();
+    expect(main.scrollTop).toBe(900);
   });
 
   it("moves nothing when only the filter changes", () => {

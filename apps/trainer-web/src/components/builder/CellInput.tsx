@@ -21,11 +21,14 @@ function useTypedField<T>({
   text,
   parse,
   onCommit,
+  keepOnPause,
   lines = false,
 }: {
   text: string;
   parse: (raw: string) => Parsed<T>;
   onCommit: (value: T) => void;
+  /** False for a value that may be half typed and would take something away. */
+  keepOnPause?: (value: T) => boolean;
   /** Enter starts a new line instead of finishing. */
   lines?: boolean;
 }) {
@@ -33,8 +36,8 @@ function useTypedField<T>({
   const [error, setError] = useState<string | null>(null);
   const kept = useRef<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const latest = useRef({ text, parse, onCommit });
-  latest.current = { text, parse, onCommit };
+  const latest = useRef({ text, parse, onCommit, keepOnPause });
+  latest.current = { text, parse, onCommit, keepOnPause };
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   function commit(raw: string, final: boolean): boolean {
@@ -45,6 +48,7 @@ function useTypedField<T>({
       if (final) setError(parsed.error);
       return false;
     }
+    if (!final && now.keepOnPause?.(parsed.value) === false) return false;
     setError(null);
     if (raw.trim() !== now.text && raw !== kept.current) {
       kept.current = raw;
@@ -97,6 +101,7 @@ export function CellInput<T>({
   col,
   parse,
   onCommit,
+  keepOnPause,
   hint,
   inputMode = "text",
   maxLength,
@@ -109,6 +114,7 @@ export function CellInput<T>({
   col: string;
   parse: (raw: string) => Parsed<T>;
   onCommit: (value: T) => void;
+  keepOnPause?: (value: T) => boolean;
   /** An example, shown while the empty cell has the cursor. */
   hint?: string;
   inputMode?: "text" | "numeric" | "decimal";
@@ -118,7 +124,7 @@ export function CellInput<T>({
 }) {
   const errorId = useId();
   const [focused, setFocused] = useState(false);
-  const { error, inputProps } = useTypedField({ text, parse, onCommit });
+  const { error, inputProps } = useTypedField({ text, parse, onCommit, keepOnPause });
   return (
     <span className="pb-cell">
       <input

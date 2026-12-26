@@ -475,10 +475,13 @@ export function ClientPlanPage() {
    * is none). `dayId` opens the builder on that session: day ids are copied
    * unchanged into the draft, so the id of a logged session still matches.
    */
-  async function adjustPlan(dayId?: string) {
+  async function adjustPlan(dayId?: string, fromLink = false) {
+    // A deep link is passed through, not stopped at: Back from the builder must
+    // not land on it and open the builder again.
+    const how = { replace: fromLink };
     const daySuffix = dayId ? `?day=${encodeURIComponent(dayId)}` : "";
     if (draft) {
-      navigate(`${planPath}/${draft.planId}/versions/${draft.versionId}/edit${daySuffix}`);
+      navigate(`${planPath}/${draft.planId}/versions/${draft.versionId}/edit${daySuffix}`, how);
       return;
     }
     if (!effectivePlan || !effectiveVersion) return;
@@ -490,7 +493,7 @@ export function ClientPlanPage() {
         { sourceVersionId: effectiveVersion.id, asAdjustment: true },
         createIdempotencyKey(),
       );
-      navigate(`${planPath}/${effectivePlan.id}/versions/${created.id}/edit${daySuffix}`);
+      navigate(`${planPath}/${effectivePlan.id}/versions/${created.id}/edit${daySuffix}`, how);
     } catch (err) {
       fail(err, "Couldn't start an adjustment.");
     } finally {
@@ -506,7 +509,7 @@ export function ClientPlanPage() {
     if (!adjustDayId || adjustStarted.current || !draftLoaded || !workspace) return;
     if (!canEdit || !(draft || (effectivePlan && effectiveVersion))) return;
     adjustStarted.current = true;
-    void adjustPlan(adjustDayId);
+    void adjustPlan(adjustDayId, true);
   }, [adjustDayId, draftLoaded, workspace, canEdit, draft, effectivePlan, effectiveVersion]);
 
   async function startBlank() {

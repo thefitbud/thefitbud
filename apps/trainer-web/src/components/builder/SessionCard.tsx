@@ -403,6 +403,8 @@ function ExerciseRows({
             text={String(sets.length)}
             parse={parseSets}
             inputMode="numeric"
+            // "1" on the way to "10" must not drop the other sets.
+            keepOnPause={(value) => value >= sets.length}
             onCommit={(value) => edit((c, d, e) => setSetCount(c, d, e, value))}
           />
         </td>

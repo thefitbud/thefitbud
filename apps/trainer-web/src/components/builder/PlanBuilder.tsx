@@ -253,6 +253,17 @@ export function PlanBuilder({
     content: PlanContent;
   } | null>(null);
   const [keepMineBusy, setKeepMineBusy] = useState(false);
+
+  // The browser's own Back does not take the cursor out of a cell, so what was just
+  // typed there is put in the plan before the page goes.
+  useEffect(() => {
+    const leaveCell = () => {
+      const field = document.activeElement;
+      if (field instanceof HTMLElement && field.dataset.planField !== undefined) field.blur();
+    };
+    window.addEventListener("popstate", leaveCell, true);
+    return () => window.removeEventListener("popstate", leaveCell, true);
+  }, []);
   // Fixed when the builder opens, so the list does not reorder while adding.
   const [usedExerciseIds] = useState(() => [
     ...new Set(
@@ -273,6 +284,9 @@ export function PlanBuilder({
   const mealDay = mealDayOptions.includes(pickedMealDay) ? pickedMealDay : "all";
   const meals = mealsListed(content, mealDay);
   const activeMeal = meals.find((meal) => meal.id === activeMealId) ?? meals[0] ?? null;
+  // The meal on screen is the open one from the start: a new time moves it in the
+  // list, and "the first meal" would then be another one.
+  if (activeMeal && activeMeal.id !== activeMealId) setActiveMealId(activeMeal.id);
   const training = tab === "workout";
   const everything = training ? wholeWeek : wholeDay;
 

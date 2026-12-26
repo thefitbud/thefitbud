@@ -2,9 +2,10 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { PlanContent } from "@fitbud/contracts";
+import { CELL_PAUSE_MS } from "./CellInput";
 import { PlanBuilder } from "./PlanBuilder";
 
 const media = vi.hoisted(() => ({
@@ -467,6 +468,45 @@ describe("PlanBuilder cells", () => {
     expect(setsOf(await lastSaved(save))).toEqual([[null, "60 kg", 120]]);
   });
 
+  it("a pause on the way to a new number of sets drops none of them", async () => {
+    const three = LOWER_A.exercises[0]!.setTargets.flatMap((set) =>
+      [12, 10, 8].map((reps, index) => ({
+        ...set,
+        id: `cccccccc-cccc-4ccc-8ccc-ccccccccccc${index}`,
+        order: index + 1,
+        reps,
+      })),
+    );
+    const { save } = renderBuilder({
+      initialContent: {
+        ...workoutContent,
+        workoutDays: [
+          { ...LOWER_A, exercises: [{ ...LOWER_A.exercises[0]!, setTargets: three }] },
+        ],
+      },
+    });
+    const sets = cell("Sets for Back squat");
+    fireEvent.change(sets, { target: { value: "1" } });
+    await act(() => new Promise((done) => setTimeout(done, CELL_PAUSE_MS + 100)));
+    expect(save).not.toHaveBeenCalled();
+    type("Sets for Back squat", "10");
+    const saved = setsOf(await lastSaved(save));
+    expect(saved).toHaveLength(10);
+    expect(saved.slice(0, 3).map(([reps]) => reps)).toEqual([12, 10, 8]);
+  });
+
+  it("the browser's Back keeps what was just typed in a cell", async () => {
+    const { save } = renderBuilder();
+    const reps = cell("Reps for Back squat");
+    reps.focus();
+    fireEvent.change(reps, { target: { value: "8" } });
+    act(() => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    });
+    cleanup();
+    expect(setsOf(await lastSaved(save))).toEqual([[8, "60 kg", 120]]);
+  });
+
   it("sets that differ are shown one by one and edited one by one, never flattened", async () => {
     const pyramid: PlanContent = {
       ...workoutContent,
@@ -602,6 +642,36 @@ describe("PlanBuilder nutrition", () => {
       [1, 2, 3, 4, 5, 6],
       "Bajra roti",
     ]);
+  });
+
+  it("a new time moves the open meal in the list and keeps it open", () => {
+    const dinner = {
+      ...LUNCH,
+      id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+      name: "Dinner",
+      localTime: "20:00",
+    };
+    renderBuilder(
+      { initialContent: { ...workoutContent, mealPrescriptions: [LUNCH, dinner] } },
+      "nutrition",
+    );
+    const list = () =>
+      cards("Meals").map((tab) => [
+        tab.querySelector(".pv-day-t")?.textContent,
+        tab.getAttribute("aria-selected"),
+      ]);
+    expect(list()).toEqual([
+      ["Lunch", "true"],
+      ["Dinner", "false"],
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Meal settings" }));
+    fireEvent.change(screen.getByLabelText("Time"), { target: { value: "21:00" } });
+    expect(list()).toEqual([
+      ["Dinner", "false"],
+      ["Lunch", "true"],
+    ]);
+    // Its settings are still open, on the same meal.
+    expect((screen.getByLabelText("Time") as HTMLInputElement).value).toBe("21:00");
   });
 
   it("Training and Rest days split the meals, and are offered only when they differ", () => {

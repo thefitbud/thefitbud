@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { MemoryRouter, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { NUTRIENT_SCALE, type PlanContent } from "@fitbud/contracts";
 
 const REL = "11111111-1111-4111-8111-111111111111";
@@ -163,10 +163,18 @@ function listPlansFor(query: { versionStatus?: string }) {
 
 function BuilderProbe() {
   const location = useLocation();
-  return <p data-testid="builder-probe">{location.pathname + location.search}</p>;
+  const navigate = useNavigate();
+  return (
+    <>
+      <p data-testid="builder-probe">{location.pathname + location.search}</p>
+      <button type="button" onClick={() => navigate(-1)}>
+        Browser back
+      </button>
+    </>
+  );
 }
 
-function renderPage(opts: { plan: boolean; ended?: boolean; gender?: string; search?: string }) {
+function renderPage(opts: { plan: boolean; ended?: boolean; gender?: string; search?: string; from?: string }) {
   const workspace = {
     header: {
       relationshipId: REL,
@@ -194,12 +202,15 @@ function renderPage(opts: { plan: boolean; ended?: boolean; gender?: string; sea
     ended: opts.ended ?? false,
   };
   return render(
-    <MemoryRouter initialEntries={[`/clients/${REL}/plan${opts.search ?? ""}`]}>
+    <MemoryRouter
+      initialEntries={[...(opts.from ? [opts.from] : []), `/clients/${REL}/plan${opts.search ?? ""}`]}
+    >
       <Routes>
         <Route path="/clients/:relationshipId" element={<Outlet context={context} />}>
           <Route path="plan" element={<ClientPlanPage />} />
           <Route path="plan/:planId/versions/:versionId/edit" element={<BuilderProbe />} />
         </Route>
+        <Route path="/activity" element={<p>Activity page</p>} />
       </Routes>
     </MemoryRouter>,
   );
@@ -371,6 +382,15 @@ describe("ClientPlanPage empty state (frame 151)", () => {
         sourceVersionId: V2,
         asAdjustment: true,
       });
+    });
+
+    it("is not a page Back can land on, which would open the builder again", async () => {
+      api.createPlanDraftFromVersion.mockResolvedValue({ id: DRAFT });
+      renderPage({ plan: true, search: `?adjust=${DAY}`, from: "/activity" });
+      await screen.findByTestId("builder-probe");
+      fireEvent.click(screen.getByRole("button", { name: "Browser back" }));
+      expect(await screen.findByText("Activity page")).toBeTruthy();
+      expect(api.createPlanDraftFromVersion).toHaveBeenCalledTimes(1);
     });
 
     it("reuses the existing draft and creates nothing", async () => {

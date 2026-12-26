@@ -24,6 +24,7 @@ export function useCheckinReview({
   draft,
   onDraft,
   onSaved,
+  onSaveFailed,
 }: {
   checkinId: string;
   refreshEpoch?: number;
@@ -32,6 +33,8 @@ export function useCheckinReview({
   onDraft?: (checkinId: string, draft: ReviewDraft | null) => void;
   /** After a successful save. Return true when the caller moves on itself. */
   onSaved?: (outcome: CheckinReviewOutcome, relationshipId: string) => boolean | void;
+  /** The error is in `error`; this is for a caller that may show another check-in by now. */
+  onSaveFailed?: () => void;
 }) {
   const online = useOnline();
   const [context, setContext] = useState<CheckinReviewContext | null>(null);
@@ -151,6 +154,7 @@ export function useCheckinReview({
       await load();
     } catch (err) {
       setError(userFacingMessage(err, { fallback: "Could not save review." }));
+      onSaveFailed?.();
     } finally {
       setActing(false);
     }

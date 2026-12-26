@@ -167,6 +167,7 @@ export function MealPanel({
 
       {compliance && !ended ? (
         <FeedbackForm
+          key={assignment.id}
           relationshipId={relationshipId}
           about={{ subjectType: "meal", subjectId: assignment.id, label: assignment.mealName }}
         />

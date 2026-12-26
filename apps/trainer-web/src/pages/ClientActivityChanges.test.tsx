@@ -318,6 +318,11 @@ describe("Activity · Changes", () => {
       fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
       await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(api.createTrainerNote).toHaveBeenCalledTimes(1);
+      // Opened again, the words are still there to send.
+      fireEvent.click(lineOf("Lunch"));
+      expect(
+        ((await screen.findByLabelText("Feedback for Lunch")) as HTMLTextAreaElement).value,
+      ).toBe("Try the dal");
     });
 
     it("has no feedback or Adjust plan for an ended client, but the entries stay readable", async () => {

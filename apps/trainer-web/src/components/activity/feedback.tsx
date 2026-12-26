@@ -6,6 +6,9 @@ import { Button } from "../ui";
 
 export type FeedbackAbout = { subjectType: string; subjectId: string; label: string };
 
+/** Typed but not sent, by what it is about: closing the panel must not lose it. */
+const unsent = new Map<string, string>();
+
 /**
  * Optional feedback on what the client logged. It is a trainer note shared with
  * the client, anchored to what it is about (`subjectType` and `subjectId`): it
@@ -19,7 +22,8 @@ export function FeedbackForm({
   about: FeedbackAbout;
 }) {
   const fieldId = useId();
-  const [text, setText] = useState("");
+  const key = `${about.subjectType}:${about.subjectId}`;
+  const [text, setText] = useState(() => unsent.get(key) ?? "");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +47,7 @@ export function FeedbackForm({
       );
       setSent(true);
       setText("");
+      unsent.delete(key);
     } catch (err) {
       // The text stays so a failed send loses nothing.
       setError(userFacingMessage(err, { fallback: "Could not send feedback." }));
@@ -62,6 +67,7 @@ export function FeedbackForm({
         placeholder="Optional. The client sees it in their updates."
         onChange={(event) => {
           setText(event.target.value);
+          unsent.set(key, event.target.value);
           setSent(false);
         }}
       />

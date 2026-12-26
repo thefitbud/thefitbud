@@ -39,7 +39,7 @@ export function WeekBoard({
         ? "None planned"
         : "Nothing due yet";
     }
-    return `${done} of ${of} ${domain === "workouts" ? "completed" : "logged"}`;
+    return `${done} of ${of} ${domain === "workouts" ? "completed" : "eaten"}`;
   };
   return (
     <div className="dm-board" role="group" aria-label={label}>

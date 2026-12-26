@@ -234,6 +234,8 @@ function canonicalField(field: OnboardingFieldDefinition) {
     label: field.label,
     required: field.required,
     helpText: field.helpText ?? null,
+    highlight: field.highlight === true,
+    unit: field.type === "number" ? (field.unit ?? null) : null,
   };
   if (type === "single_choice" || type === "multiple_choice") {
     const options =

@@ -434,6 +434,54 @@ describe("CheckinsPage desk", () => {
     expect(api.recordCheckinReview.mock.calls.map((call) => call[0])).toEqual(["c1", "c2"]);
   });
 
+  describe("a save that returns after the trainer has picked another client", () => {
+    const third = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const neha = () => screen.findByRole("heading", { name: "Neha Reddy" });
+    async function saveThenPickNeha() {
+      let settle: { ok: () => void; fail: () => void } | null = null;
+      api.recordCheckinReview.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            settle = { ok: () => resolve({}), fail: () => reject(new Error("D1_ERROR")) };
+          }),
+      );
+      api.listTrainerCheckinInbox.mockResolvedValue({
+        items: [
+          item(ACTIVE, "Rohan Mehta", "c1", "submitted"),
+          item(SECOND, "Priya Nair", "c2", "submitted"),
+          item(third, "Neha Reddy", "c3", "submitted"),
+        ],
+      });
+      renderAt("/checkins");
+      fireEvent.click(await screen.findByRole("button", { name: "Save review" }));
+      await waitFor(() => expect(settle).not.toBeNull());
+      fireEvent.click(row(/Neha/));
+      await neha();
+      return settle!;
+    }
+
+    it("stays with their pick and only takes the saved row off the list", async () => {
+      const save = await saveThenPickNeha();
+      save.ok();
+      expect((await screen.findByTestId("inbox-saved-notice")).textContent).toBe(
+        "Rohan's review is saved.",
+      );
+      await waitFor(() => expect(screen.queryByRole("button", { name: /Rohan/ })).toBeNull());
+      expect(await neha()).toBeTruthy();
+      expect(address()).toBe("?tab=to-review&checkin=c3");
+    });
+
+    it("says when it was not saved, and keeps the row", async () => {
+      const save = await saveThenPickNeha();
+      save.fail();
+      expect((await screen.findByTestId("inbox-saved-notice")).textContent).toBe(
+        "Rohan's review wasn't saved. Open it and try again.",
+      );
+      expect(row(/Rohan/)).toBeTruthy();
+      expect(address()).toBe("?tab=to-review&checkin=c3");
+    });
+  });
+
   it("after the last row is saved, chooses the one before it, not the first", async () => {
     const third = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
     api.listTrainerCheckinInbox.mockResolvedValue({

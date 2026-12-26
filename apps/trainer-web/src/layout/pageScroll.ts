@@ -46,9 +46,10 @@ function keep(next: Visit[]): void {
 
 function noteVisit(key: string, path: string, type: string): void {
   const list = readVisits();
-  if (list[at]?.key === key) return;
+  if (list[at]?.key === key && list[at]?.path === path) return;
   if (type === "POP") {
-    const known = list.findIndex((visit) => visit.key === key);
+    // The path too: every address opened from outside the app has the same key.
+    const known = list.findIndex((visit) => visit.key === key && visit.path === path);
     if (known >= 0) {
       at = known;
       return;
