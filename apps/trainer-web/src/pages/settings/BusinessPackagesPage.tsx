@@ -15,6 +15,7 @@ export function BusinessPackagesPage() {
       <SettingsRow
         label="Packages and payments"
         help="Amount, renewal and paid or unpaid live on the client, not in this account."
+        inline
       >
         <Link className="ui-btn ui-btn-secondary" to="/clients">
           Open clients
@@ -23,6 +24,7 @@ export function BusinessPackagesPage() {
       <SettingsRow
         label="Renewals"
         help="Clients whose package has ended or ends in the next 7 days."
+        inline
       >
         <Link className="ui-btn ui-btn-secondary" to="/home/renewals">
           Open renewals

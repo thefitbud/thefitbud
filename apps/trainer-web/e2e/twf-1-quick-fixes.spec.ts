@@ -131,7 +131,7 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     expect(firstIdx, "a remindable row").not.toBeUndefined();
     const row = rows.nth(firstIdx!);
     // Three taps in the same tick, as a fast double or triple click would send.
-    await row.getByRole("button", { name: "Remind" }).evaluate((el) => {
+    await row.getByRole("button", { name: /^Remind about / }).evaluate((el) => {
       for (let i = 0; i < 3; i += 1) (el as HTMLButtonElement).click();
     });
     await expect(row.getByRole("button", { name: /^Sent / })).toBeVisible({ timeout: 20_000 });
@@ -159,10 +159,10 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });
     const [again] = await remindable();
     const other = rows.nth(again!);
-    await other.getByRole("button", { name: "Remind", exact: true }).click();
+    await other.getByRole("button", { name: /^Remind about / }).click();
     const note = page.getByTestId("remind-limit-note");
     await expect(note).toHaveText("You've already reminded Rohan today. You can remind again tomorrow.");
-    await expect(other.getByRole("button", { name: "Remind", exact: true })).toBeDisabled();
+    await expect(other.getByRole("button", { name: /^Remind about / })).toBeDisabled();
     await shot(page, "activity-remind-limit");
   });
 });

@@ -37,7 +37,9 @@ async function assertTapTargets(root: Locator, label: string) {
       const style = window.getComputedStyle(el);
       if (style.display === "none" || style.visibility === "hidden") continue;
       // Off-screen / visually clipped controls are not tablet hit targets.
-      const rect = el.getBoundingClientRect();
+      // A client's name opens the same page as its whole row, so the row is the target.
+      const row = el.matches(".client-name a") ? el.closest("[data-client-row]") : null;
+      const rect = (row ?? el).getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) continue;
       if (rect.bottom < 0 || rect.top > window.innerHeight) continue;
       if (rect.width + 0.5 < 44 || rect.height + 0.5 < 44) {
@@ -110,6 +112,7 @@ test.describe("TW-G iPad shell smoke", () => {
     await expect(page.getByRole("heading", { name: /^Clients$/i })).toBeVisible({
       timeout: 20_000,
     });
+    await expect(page.locator("[data-client-row]").first()).toBeVisible({ timeout: 20_000 });
     await assertTapTargets(page.locator("body"), "Roster");
 
     await page.goto("/clients?status=ended");

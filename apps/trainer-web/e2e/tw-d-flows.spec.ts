@@ -54,14 +54,17 @@ test.describe("TW-D plan and builders", () => {
     await page.goto(`/clients/${ROHAN}/plan`);
     await expect(page.getByTestId("screen-TW-12")).toBeVisible();
     await expect(page.getByTestId("plan-effective-line")).toContainText(/^Version \d+ · .*since /);
-    const strip = page.getByRole("tablist", { name: "Days" });
+    const strip = page.getByRole("tablist", { name: "Day of the week" });
     await expect(strip.getByRole("tab")).toHaveCount(7);
     await expect(strip).toContainText("Mon");
     await expect(strip).toContainText("Sun");
     await expect(strip).toContainText(/Rest|Upper|Lower|Push|Pull|Legs|Full/i);
-    await expect(strip).toContainText(/\d meals?/);
-    // One "Adjust plan" on the page, even while the setup asks for other numbers (D-WEB-25).
-    await expect(page.getByRole("button", { name: /^Adjust plan$/ })).toHaveCount(1);
+    await expect(strip).toContainText(/\d+ sets?/);
+    await page.getByRole("radio", { name: "Nutrition" }).click();
+    await expect(page.getByTestId("screen-TW-12")).toContainText(/\d+ kcal/);
+    await page.getByRole("radio", { name: "Training" }).click();
+    // One main "Adjust plan"; the notice about the setup offers it too, as one of its answers.
+    await expect(page.locator(".ui-btn", { hasText: /^Adjust plan$/ })).toHaveCount(1);
     await expect(page.getByRole("button", { name: /Replace from template/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Save as template/ })).toBeVisible();
     await expect(page.getByTestId("plan-versions")).toBeVisible();
@@ -78,7 +81,7 @@ test.describe("TW-D plan and builders", () => {
 
   test("Adjust plan opens the builder; Publish… opens the schedule modal", async ({ page }) => {
     await discardDraftIfAny(page);
-    await page.getByRole("button", { name: /^Adjust plan$/ }).click();
+    await page.locator(".ui-btn", { hasText: /^Adjust plan$/ }).click();
     await expect(page).toHaveURL(new RegExp(`/clients/${ROHAN}/plan/[^/]+/versions/[^/]+/edit`));
     await expect(page.getByTestId("screen-TW-13")).toBeVisible();
     await expect(page.getByTestId("builder-version-pill")).toHaveText(/^Draft · v\d+$/);
@@ -134,7 +137,7 @@ test.describe("TW-D plan and builders", () => {
   }) => {
     await page.goto(`/clients/${ROHAN}/plan`);
     const banner = page.getByTestId("draft-banner");
-    await expect(banner).toContainText(/Draft v\d+ · edited/);
+    await expect(banner).toContainText(/Draft v\d+\s*Edited /);
     await expect(banner.getByRole("link", { name: "Continue editing" })).toBeVisible();
 
     await page.goto(`/clients/${ROHAN}/plan?assign=1`);
@@ -150,7 +153,7 @@ test.describe("TW-D plan and builders", () => {
   test("publishing for a client in another timezone schedules the plan", async ({ page }) => {
     await page.goto(`/clients/${DEEPAK}/plan`);
     await page.getByTestId("screen-TW-12").waitFor();
-    await page.getByRole("button", { name: /^Adjust plan$/ }).click();
+    await page.locator(".ui-btn", { hasText: /^Adjust plan$/ }).click();
     await expect(page.getByTestId("screen-TW-13")).toBeVisible();
     await page.getByRole("button", { name: /^Publish & schedule$/ }).click();
     const modal = page.getByTestId("screen-TW-16");
@@ -172,7 +175,7 @@ test.describe("TW-D plan and builders", () => {
     await page.setViewportSize({ width: 768, height: 900 });
     await page.goto(`/clients/${ROHAN}/plan`);
     await page.getByTestId("screen-TW-12").waitFor();
-    await page.getByRole("button", { name: /^Adjust plan$/ }).click();
+    await page.locator(".ui-btn", { hasText: /^Adjust plan$/ }).click();
     await expect(page.getByTestId("builder-small-screen")).toContainText("Open on a larger screen");
     await expect(page.getByRole("button", { name: /^Publish & schedule$/ })).toBeDisabled();
   });

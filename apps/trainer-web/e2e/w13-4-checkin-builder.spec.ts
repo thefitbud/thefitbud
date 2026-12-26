@@ -286,4 +286,35 @@ test.describe("W13-4 check-in form builder", () => {
     await expect(page).toHaveURL(new RegExp(`/templates/checkins/${id}$`));
     await expect(page.getByText("Any pain this week?").first()).toBeVisible();
   });
+
+  test("the browser's Back and the G shortcuts ask before unsaved work is lost", async ({ page }) => {
+    const id = await ownForm();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/templates/checkins/${id}`);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await page.getByRole("button", { name: /Anything hurting/ }).click();
+    const question = page.getByRole("textbox", { name: "Question" });
+    await question.fill("Any pain this week?");
+    const leave = page.getByRole("dialog", { name: "Leave without saving?" });
+    const editor = new RegExp(`/templates/checkins/${id}/edit$`);
+
+    await page.evaluate(() => window.history.back());
+    await expect(leave).toBeVisible();
+    await expect(page).toHaveURL(editor);
+    await leave.getByRole("button", { name: "Keep editing" }).click();
+    await expect(leave).toBeHidden();
+    await expect(question).toHaveValue("Any pain this week?");
+
+    await page.getByRole("heading", { level: 1 }).click();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("g");
+    await page.keyboard.press("c");
+    await expect(leave).toBeVisible();
+    await leave.getByRole("button", { name: "Keep editing" }).click();
+
+    await page.evaluate(() => window.history.back());
+    await leave.getByRole("button", { name: "Leave" }).click();
+    await expect(page).toHaveURL(new RegExp(`/templates/checkins/${id}$`));
+    await expect(page.getByText("Any pain this week?")).toHaveCount(0);
+  });
 });

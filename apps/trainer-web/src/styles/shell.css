@@ -434,6 +434,9 @@ html:has(.app-shell) body {
 
 .app-shell > .page-main,
 .shell-main > .page-main {
+  /* Holds everything placed inside it: a screen-reader line far down a long page
+     would otherwise make the window itself taller. */
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;

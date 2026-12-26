@@ -217,14 +217,14 @@ test.describe("W13-6 Client Overview and review modal", () => {
         expect.soft(small, `44 px targets at ${size.w}`).toEqual([]);
       }
 
-      // Layout: the rail sits below the food card at iPad widths, beside the main column at 1440.
+      // Layout: the rail sits below the main column up to 1100, beside it above that (D-WEB-25).
       const geo = await page.evaluate(() => {
         const main = document.querySelector(".fc-cols > :first-child")!.getBoundingClientRect();
         const side = document.querySelector(".fc-cols > aside")!.getBoundingClientRect();
         const kids = Array.from(document.querySelectorAll(".fc-cols > aside > *")).map((e) => e.getBoundingClientRect());
         return { main: { l: main.left, r: main.right, b: main.bottom, w: main.width }, side: { l: side.left, t: side.top, w: side.width }, w0: kids[0], k1: kids[1] };
       });
-      if (size.w <= 1180) {
+      if (size.w <= 1100) {
         expect(geo.side.t, `rail below main at ${size.w}`).toBeGreaterThanOrEqual(geo.main.b - 1);
         expect(geo.main.w, `main full width at ${size.w}`).toBeGreaterThan(size.w * 0.85);
         expect(geo.k1.left, `rail two columns at ${size.w}`).toBeGreaterThan(geo.w0.right - 1);

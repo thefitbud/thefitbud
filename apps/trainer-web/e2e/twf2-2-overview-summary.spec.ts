@@ -50,7 +50,7 @@ test("Overview: several exceptions collapse to one row; Review opens 1 of n and 
     await expect(card.getByRole("button", { name: "Review" })).toHaveCount(1);
     await expect(card.getByText(/^Open (for|since) /)).toBeVisible();
     // One reason per kind of item, never one per item (at most six are drawn).
-    await expect(card.getByRole("listitem")).toHaveCount(Math.min(kinds, 6));
+    await expect(card.locator(".dm-reason")).toHaveCount(Math.min(kinds, 6));
     await page.screenshot({ path: path.join(QA, `overview-several-${size.width}x${size.height}.png`) });
   }
 

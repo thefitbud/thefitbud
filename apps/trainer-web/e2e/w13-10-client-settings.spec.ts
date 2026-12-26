@@ -301,8 +301,8 @@ test.describe("W13-10 client header, tabs and Settings tab", () => {
   test("Plan keeps a Coaching setup link into Settings", async ({ page }) => {
     await page.goto(`/clients/${ROHAN}/plan`);
     const link = page
-      .locator("section", { has: page.getByRole("heading", { name: "Coaching setup" }) })
-      .getByRole("link");
+      .getByTestId("screen-TW-12")
+      .getByRole("link", { name: /workouts a week.*What reminders and Needs attention go by/ });
     await expect(link).toBeVisible({ timeout: 30_000 });
     await link.click();
     await expect(page).toHaveURL(new RegExp(`/settings#coaching$`));

@@ -116,7 +116,8 @@ export function valueTicks(
 
 /**
  * Axis dates: real point dates spread evenly in time, the first and the last always
- * kept, and none closer than `minGap` (in the same units as `position`).
+ * kept, and none closer than `minGap` (in the same units as `position`). The two at
+ * the ends are written inward from the edge, so their neighbours stand further off.
  */
 export function dateTicks(
   dates: string[],
@@ -127,20 +128,17 @@ export function dateTicks(
   if (sorted.length <= 1) return sorted;
   const kept: string[] = [sorted[0]!];
   const last = sorted.at(-1)!;
+  const fromEnd = minGap + 24;
   for (const date of sorted.slice(1, -1)) {
+    const room = position(date) - position(kept.at(-1)!);
     if (
-      position(date) - position(kept.at(-1)!) >= minGap &&
-      position(last) - position(date) >= minGap
+      room >= (kept.length === 1 ? fromEnd : minGap) &&
+      position(last) - position(date) >= fromEnd
     ) {
       kept.push(date);
     }
   }
-  if (position(last) - position(kept.at(-1)!) >= minGap || kept.length === 1) {
-    kept.push(last);
-  } else {
-    kept[kept.length - 1] = last;
-  }
-  return kept;
+  return [...kept, last];
 }
 
 /**

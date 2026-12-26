@@ -162,9 +162,8 @@
 
 .dm-legend .dm-cell {
   --dm-h: 18px;
-  width: 22px;
+  width: 26px;
   border-radius: 5px;
-  font-size: 10px;
 }
 
 .dm-legend .dm-cell svg {

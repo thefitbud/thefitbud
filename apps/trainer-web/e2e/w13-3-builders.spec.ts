@@ -366,8 +366,9 @@ test.describe("W13-3 workout and diet builders", () => {
     const global = items.find((item) => item.ownership !== "trainer");
     test.skip(!global, "no FitBud workout template in this seed");
     await page.setViewportSize({ width: 1440, height: 900 });
+    // Even the editor's own address only shows it (D-WEB-24).
     await page.goto(builderPath("workouts", global!.id));
-    await expect(page.getByTestId("builder-readonly-summary")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("screen-template-view")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Make a copy" })).toBeVisible();
     await expect(page.getByTestId("library-drawer")).toHaveCount(0);
     await expect(page.locator("main.main").getByRole("textbox")).toHaveCount(0);
@@ -497,6 +498,24 @@ test.describe("W13-3 workout and diet builders", () => {
     }
   });
 
+  test("the browser's Back keeps a value typed a moment before", async ({ page }) => {
+    const workout = await ownTemplate("workout", "Demo strength block");
+    const copyId = await shortCopy(workout, "workout");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/templates/workouts/${copyId}`);
+    await expect(page.getByTestId("screen-template-view")).toBeVisible({ timeout: 30_000 });
+    await openTemplate(page, "workouts", copyId);
+    const rest = page.getByRole("textbox", { name: /^Rest for / }).first();
+    await rest.fill("105");
+    const saved = page.waitForResponse(
+      (res) => res.request().method() === "PUT" && res.url().includes(copyId),
+    );
+    await page.goBack();
+    expect((await saved).ok()).toBe(true);
+    await openTemplate(page, "workouts", copyId);
+    await expect(page.getByRole("textbox", { name: /^Rest for / }).first()).toHaveValue("105 s");
+  });
+
   test("client plan builder: training and nutrition on one page", async ({ page }) => {
     test.setTimeout(120_000);
     const token = await apiToken();
@@ -511,7 +530,7 @@ test.describe("W13-3 workout and diet builders", () => {
     expect(rohan?.relationshipId).toBeTruthy();
     await page.setViewportSize({ width: 1440, height: 900 });
     await discardDraftIfAny(page, rohan!.relationshipId!);
-    await page.getByRole("button", { name: /^Adjust plan$/ }).click();
+    await page.locator(".ui-btn", { hasText: /^Adjust plan$/ }).click();
     await expect(page.getByTestId("screen-TW-13")).toBeVisible({ timeout: 30_000 });
     await expect(
       page.getByRole("link", { name: `${rohan!.traineeDisplayName}'s plan` }),

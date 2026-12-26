@@ -243,11 +243,16 @@ test.describe("Z14-52 exercise detail", () => {
       timeout: 20_000,
     });
     const back = page.getByRole("link", { name: "Exercises", exact: true }).last();
+    // A ring is drawn as an outline or as a shadow; either has to be there.
+    const hasRing = (el: Element) => {
+      const cs = getComputedStyle(el);
+      return cs.boxShadow !== "none" || (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2);
+    };
     await back.focus();
-    expect(await back.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+    expect(await back.evaluate(hasRing)).toBe(true);
     const rel = page.getByTestId("exercise-detail-related").getByRole("link").first();
     await rel.focus();
-    expect(await rel.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+    expect(await rel.evaluate(hasRing)).toBe(true);
     await back.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/templates\/libraries\/exercises$/);

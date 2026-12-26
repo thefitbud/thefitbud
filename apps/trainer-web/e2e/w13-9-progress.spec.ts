@@ -85,9 +85,13 @@ async function undersizedTargets(page: Page) {
     ].join(",");
     const bad: string[] = [];
     for (const el of Array.from(node.querySelectorAll(selectors))) {
+      // A link stretched over its table row is tapped anywhere on the row.
+      const stretched = window.getComputedStyle(el, "::after").position === "absolute";
       const target = el.matches("input[type='checkbox']")
         ? (el.closest("label") ?? el)
-        : el;
+        : stretched
+          ? (el.closest("tr") ?? el)
+          : el;
       const style = window.getComputedStyle(el);
       if (style.display === "none" || style.visibility === "hidden") continue;
       const rect = target.getBoundingClientRect();
@@ -287,13 +291,21 @@ test.describe("W13-9 progress", () => {
       await page.getByRole("radio", { name: "12 wk", exact: true }).click();
       // The rail's count and the view's own count are the same.
       const done = rail.getByRole("tab", { name: /Workouts done/ });
-      const count = (await done.locator(".pg-rail-value").textContent()) ?? "";
-      expect(count).toMatch(/^\d+ of \d+$/);
       await done.click();
       await expect(page.getByRole("heading", { name: "Workouts done", level: 2 })).toBeVisible({
         timeout: 30_000,
       });
-      await expect(page.locator("#pg-panel .pg-subtitle")).toContainText(count);
+      // The list keeps the last range's numbers until the new ones are in.
+      await expect
+        .poll(
+          async () => {
+            const count = (await done.locator(".pg-rail-value").textContent()) ?? "";
+            const view = (await page.locator("#pg-panel .pg-subtitle").textContent()) ?? "";
+            return /^\d+ of \d+$/.test(count) && view.startsWith(`${count} `);
+          },
+          { message: `${w}x${h}: workouts done`, timeout: 15_000 },
+        )
+        .toBe(true);
       await expect(page.locator(".pg-skel")).toHaveCount(0, { timeout: 30_000 });
       await expect(page.locator("main.main")).not.toContainText("w/c");
       await shot(page, `W-160-strength-workouts-${w}x${h}.png`, OUT_18);

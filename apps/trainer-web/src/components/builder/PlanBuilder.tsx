@@ -15,6 +15,7 @@ import { formatClockTime, formatHhMmTime } from "@fitbud/core";
 import { Check, Eye, Pencil, Plus, TriangleAlert, Undo2 } from "lucide-react";
 import { BackLink } from "../BackLink";
 import { useBackTo } from "../../layout/pageScroll";
+import { onBeforeBack } from "../../lib/beforeBack";
 import {
   PLAN_COMPOSITION_LIMITS,
   addExerciseFromLibrary,
@@ -256,14 +257,14 @@ export function PlanBuilder({
 
   // The browser's own Back does not take the cursor out of a cell, so what was just
   // typed there is put in the plan before the page goes.
-  useEffect(() => {
-    const leaveCell = () => {
-      const field = document.activeElement;
-      if (field instanceof HTMLElement && field.dataset.planField !== undefined) field.blur();
-    };
-    window.addEventListener("popstate", leaveCell, true);
-    return () => window.removeEventListener("popstate", leaveCell, true);
-  }, []);
+  useEffect(
+    () =>
+      onBeforeBack(() => {
+        const field = document.activeElement;
+        if (field instanceof HTMLElement && field.dataset.planField !== undefined) field.blur();
+      }),
+    [],
+  );
   // Fixed when the builder opens, so the list does not reorder while adding.
   const [usedExerciseIds] = useState(() => [
     ...new Set(

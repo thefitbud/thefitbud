@@ -22,6 +22,13 @@ function hubSlugFromPath(pathname: string): string {
   return segment ?? "workouts";
 }
 
+/** The half this kind of template holds; the API refuses to save the other one with it. */
+function ownHalf(content: PlanContent, type: PlanTemplateType): PlanContent {
+  return type === "nutrition"
+    ? { ...content, workoutDays: [] }
+    : { ...content, mealPrescriptions: [] };
+}
+
 function TemplateBuilder({
   templateId,
   hubSlug,
@@ -89,7 +96,7 @@ function TemplateBuilder({
       backTo={viewPath}
       backLabel="Back to the template"
       initialTitle={template.title}
-      initialContent={template.content}
+      initialContent={ownHalf(template.content, templateType)}
       statusLabel="Template"
       tab={templateType === "nutrition" ? "nutrition" : "workout"}
       save={save}
