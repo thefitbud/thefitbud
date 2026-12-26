@@ -20,6 +20,8 @@ type Props = {
   onRemind: () => void;
   onNoted: () => void;
   onResolve: () => void;
+  /** Present only when the client has several items that resolve together. */
+  onResolveSeveral?: (() => void) | undefined;
   /** Present only where an Undo exists. */
   onUndo?: (() => void) | undefined;
   onAddNote: () => void;
@@ -35,7 +37,8 @@ export function remindLabel(firstName: string): string {
 /**
  * One action set for the review sheet and the exception screen (D-W14-29).
  * Open: Remind, Noted keep open, Resolve… (primary). Noted: a state line with
- * Undo, Remind, Resolve… (primary). Resolved and ended: read only. Add note
+ * Undo, Remind, Resolve… (primary). Both add Resolve several… when more than
+ * one item can go together. Resolved and ended: read only. Add note
  * and WhatsApp are two small text actions under the card while the item is
  * live. No caption, no ⋯ menu.
  */
@@ -49,6 +52,7 @@ export function ReviewActions({
   onRemind,
   onNoted,
   onResolve,
+  onResolveSeveral,
   onUndo,
   onAddNote,
   onWhatsApp,
@@ -119,6 +123,16 @@ export function ReviewActions({
             testID={`${testIdPrefix}-resolve`}
           />
         </View>
+      ) : null}
+
+      {live && onResolveSeveral ? (
+        <Button
+          label="Resolve several…"
+          variant="text"
+          disabled={disabled}
+          onPress={onResolveSeveral}
+          testID={`${testIdPrefix}-resolve-several`}
+        />
       ) : null}
 
       {live ? (

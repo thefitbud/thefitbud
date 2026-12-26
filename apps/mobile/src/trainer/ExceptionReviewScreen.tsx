@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
+  BulkResolveItemResult,
   ExceptionDetail,
   MealAssignment,
   WorkoutAssignment,
@@ -45,6 +53,8 @@ import {
 import { ReviewActions, type ReviewActionsState } from "./review/ReviewActions";
 import { ReviewCard } from "./review/ReviewCard";
 import { ItemStepper, ReviewIdentity } from "./review/ReviewHeader";
+import { BulkResolveSheet } from "./sheets/BulkResolveSheet";
+import { canResolveSeveral, type BulkItem } from "./sheets/bulkResolveModel";
 import { NoteSheet, type NoteSaveInput } from "./sheets/NoteSheet";
 import { NudgeSheet } from "./sheets/NudgeSheet";
 import { ResolveSheet, type ResolveOutcome } from "./sheets/ResolveSheet";
@@ -105,9 +115,9 @@ type Props = {
 };
 
 type BodyProps = Props & {
-  /** The client's open item ids in Attention order, once read. */
-  queue: string[] | null;
-  onQueue: (ids: string[]) => void;
+  /** The client's items in Attention order, once read; statuses are kept up. */
+  queue: BulkItem[] | null;
+  onQueue: Dispatch<SetStateAction<BulkItem[] | null>>;
   onStep: (exceptionId: string) => void;
 };
 
@@ -133,7 +143,7 @@ export function ExceptionReviewScreen(props: Props) {
   // resolved on the way stays reachable, read only. Stepping only changes
   // which item is shown; it never notes or resolves anything.
   const [currentId, setCurrentId] = useState(props.exceptionId);
-  const [queue, setQueue] = useState<string[] | null>(null);
+  const [queue, setQueue] = useState<BulkItem[] | null>(null);
   return (
     <ThemeScope scheme="system">
       <ExceptionReviewBody
@@ -190,9 +200,12 @@ function ExceptionReviewBody({
       : null,
   );
   const painted = useRef(kept != null);
-  const [detail, setDetail] = useState<ExceptionDetail | null>(
-    kept?.bundle.detail ?? null,
-  );
+  // The kept copy can predate a bulk resolve; the queue has the newer status.
+  const [detail, setDetail] = useState<ExceptionDetail | null>(() => {
+    if (!kept) return null;
+    const known = queue?.find((item) => item.id === exceptionId)?.status;
+    return { ...kept.bundle.detail, status: known ?? kept.bundle.detail.status };
+  });
   const [card, setCard] = useState<ReviewSheetCardModel | null>(() =>
     kept
       ? buildReviewSheetCardModel({
@@ -224,6 +237,7 @@ function ExceptionReviewBody({
   );
   const [resolveOpen, setResolveOpen] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [nudgeOpen, setNudgeOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -233,7 +247,14 @@ function ExceptionReviewBody({
   const ackKey = useRef<string | null>(null);
   const resolveKey = useRef<string | null>(null);
 
+  const shownStatus = detail?.status ?? null;
+  const latestStatus = useRef(shownStatus);
+  latestStatus.current = shownStatus;
+  // Only the latest load may answer: an older read can predate a bulk resolve.
+  const loadSeq = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     // Only a load with nothing on screen shows the loading state; a refresh
     // (or the reload after an action) works underneath.
     if (!painted.current) setLoading(true);
@@ -244,6 +265,7 @@ function ExceptionReviewBody({
     try {
       result = await api.getException(exceptionId);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       if (isNotFound(err)) {
         setDetail(null);
         setNotFound(true);
@@ -262,7 +284,15 @@ function ExceptionReviewBody({
       setLoading(false);
       return;
     }
+    if (seq !== loadSeq.current) return;
     setDetail(result);
+    onQueue((items) =>
+      items?.some((item) => item.id === exceptionId && item.status !== result.status)
+        ? items.map((item) =>
+            item.id === exceptionId ? { ...item, status: result.status } : item,
+          )
+        : items,
+    );
     setOffline(false);
     const relationshipId = result.coachingRelationshipId;
     // One parallel round for everything else: the client header, the source
@@ -319,6 +349,7 @@ function ExceptionReviewBody({
             return null;
           }),
     ]);
+    if (seq !== loadSeq.current) return;
     let info: ClientInfo | null = null;
     if (workspaceRead.ok) {
       const header = workspaceRead.workspace.header;
@@ -378,7 +409,7 @@ function ExceptionReviewBody({
     }
     painted.current = true;
     setLoading(false);
-  }, [api, exceptionId, trainerZone]);
+  }, [api, exceptionId, onQueue, trainerZone]);
 
   useEffect(() => {
     void load();
@@ -547,7 +578,12 @@ function ExceptionReviewBody({
           reviewSheetItemsForRelationship(
             groups.groups,
             relationshipForQueue,
-          ).map((item) => item.id),
+          ).map((item) =>
+            // The list may have been read before this item was noted or resolved.
+            item.id === exceptionId
+              ? { ...item, status: latestStatus.current ?? item.status }
+              : item,
+          ),
         );
       } catch (err) {
         // The pager is an extra: without the list the screen simply has no
@@ -558,7 +594,52 @@ function ExceptionReviewBody({
     return () => {
       cancelled = true;
     };
-  }, [api, queue, relationshipForQueue, onQueue]);
+  }, [api, exceptionId, queue, relationshipForQueue, onQueue]);
+
+  // A bulk answer or Undo can land after the trainer stepped to another item
+  // it covers: that item takes the new status, then reads itself again.
+  const queueStatus = queue?.find((item) => item.id === exceptionId)?.status ?? null;
+  const lastQueueStatus = useRef(queueStatus);
+  useEffect(() => {
+    const before = lastQueueStatus.current;
+    lastQueueStatus.current = queueStatus;
+    if (!before || !queueStatus || before === queueStatus) return;
+    if (shownStatus === queueStatus) return;
+    setDetail((item) => (item ? { ...item, status: queueStatus } : item));
+    void load();
+  }, [load, queueStatus, shownStatus]);
+
+  function setQueueStatuses(statuses: ReadonlyMap<string, BulkItem["status"]>) {
+    onQueue(
+      (items) =>
+        items?.map((item) => ({
+          ...item,
+          status: statuses.get(item.id) ?? item.status,
+        })) ?? null,
+    );
+    const own = statuses.get(exceptionId);
+    if (own) setDetail((item) => (item ? { ...item, status: own } : item));
+    for (const id of statuses.keys()) dropReviewItem(id);
+  }
+
+  function bulkResolved(results: BulkResolveItemResult[], outcome: ResolveOutcome) {
+    // Already resolved or gone items leave the open list too.
+    const done = results.filter(
+      (result) =>
+        result.status === "resolved" || result.reason !== "incompatible_type",
+    );
+    setQueueStatuses(new Map(done.map((result) => [result.id, "resolved"])));
+    if (results.some((row) => row.id === exceptionId && row.status === "resolved")) {
+      setResolvedOutcome(outcome);
+    }
+    void load();
+  }
+
+  function bulkRestored(items: BulkItem[]) {
+    setQueueStatuses(new Map(items.map((item) => [item.id, item.status])));
+    if (items.some((item) => item.id === exceptionId)) setResolvedOutcome(null);
+    void load();
+  }
 
   if (notFound) {
     return (
@@ -607,11 +688,13 @@ function ExceptionReviewBody({
           : status === "ended"
             ? "ended"
             : null;
-  const queueIndex = queue ? queue.indexOf(exceptionId) : -1;
+  const queueIndex = queue
+    ? queue.findIndex((item) => item.id === exceptionId)
+    : -1;
   const pagerTotal = queue && queueIndex >= 0 ? queue.length : 0;
   const stepTo = (delta: -1 | 1) => {
     if (!queue) return;
-    const next = queue[stepReviewSheetIndex(queueIndex, queue.length, delta)];
+    const next = queue[stepReviewSheetIndex(queueIndex, queue.length, delta)]?.id;
     if (next && next !== exceptionId) onStep(next);
   };
   const openNudge = () => setNudgeOpen(true);
@@ -752,6 +835,11 @@ function ExceptionReviewBody({
                   void noted();
                 }}
                 onResolve={openResolve}
+                onResolveSeveral={
+                  canResolveSeveral(queue ?? [])
+                    ? () => setBulkOpen(true)
+                    : undefined
+                }
                 onUndo={
                   actionsState === "noted"
                     ? () => {
@@ -798,6 +886,26 @@ function ExceptionReviewBody({
               void resolve(input);
             }}
           />
+          {bulkOpen && queue ? (
+            <BulkResolveSheet
+              relationshipId={detail.coachingRelationshipId}
+              traineeDisplayName={knownName}
+              items={queue.filter((item) => item.status !== "resolved")}
+              initialSelectedId={exceptionId}
+              offline={offline}
+              onDismiss={() => setBulkOpen(false)}
+              onOpenItem={(id) => {
+                setBulkOpen(false);
+                if (id !== exceptionId) onStep(id);
+              }}
+              onResolved={bulkResolved}
+              onRestored={bulkRestored}
+              onEnded={() => {
+                setBulkOpen(false);
+                void load();
+              }}
+            />
+          ) : null}
           <NoteSheet
             visible={noteOpen}
             traineeDisplayName={client?.name ?? ""}

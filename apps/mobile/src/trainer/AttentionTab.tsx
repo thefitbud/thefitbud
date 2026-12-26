@@ -3,6 +3,7 @@ import { AppState, View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
   AttentionGroupsResponse,
+  BulkResolveItemResult,
   CoachAsk,
   ExceptionDetail,
   TrainerCheckinInboxItem,
@@ -77,6 +78,7 @@ import {
 import { UpdatingLine, useRefreshWhenActive } from "./keptTab";
 import { dropReviewItem } from "./reviewItemCache";
 import { clientStatusApi } from "./clientStatus/api";
+import { BulkResolveSheet } from "./sheets/BulkResolveSheet";
 import { NoteSheet, type NoteSaveInput } from "./sheets/NoteSheet";
 import { NudgeSheet } from "./sheets/NudgeSheet";
 import { ResolveSheet, type ResolveOutcome } from "./sheets/ResolveSheet";
@@ -105,6 +107,8 @@ type AttentionGroupItem = AttentionGroup["items"][number];
 type ReviewSubSheet =
   | { kind: "nudge"; detail: ExceptionDetail; clientTimeZone: string | null }
   | { kind: "resolve"; item: AttentionGroupItem }
+  /** Resolve several; `fromId` is the item it was opened from. */
+  | { kind: "bulk"; fromId: string }
   | { kind: "note" };
 type Props = {
   /** False while another tab is showing; the tab stays mounted (Z14-3). */
@@ -258,6 +262,11 @@ export function AttentionTab({
   // One idempotency key per resolve or note composer session, reused on retry.
   const resolveKeys = useRef<{ ack: string; resolve: string } | null>(null);
   const noteKey = useRef<string | null>(null);
+  // The client whose sheet is up: a bulk answer can land after it closed.
+  const sheetRelationship = useRef<string | null>(null);
+  sheetRelationship.current = reviewSheet?.relationshipId ?? null;
+  // The client's group as it was before a bulk resolve, put back by Undo.
+  const bulkGroup = useRef<AttentionGroup | null>(null);
 
   const applySnapshot = useCallback((snapshot: Snapshot) => {
     setLists(listsFromSnapshot(snapshot));
@@ -267,7 +276,12 @@ export function AttentionTab({
   }, []);
 
   const [changesKey, setChangesKey] = useState(0);
+  // Resolve several then Undo reloads twice in seconds: only the latest reload
+  // applies, so a slow first one can't take the restored items away again. With
+  // nothing on screen yet, any good answer beats none.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setError(null);
     setChangesKey((n) => n + 1);
     if (hasData.current) setUpdating(true);
@@ -309,6 +323,7 @@ export function AttentionTab({
             }
           }),
       );
+      if (seq !== loadSeq.current && hasData.current) return;
       const nextCheckins = inbox.items.filter(
         (item: TrainerCheckinInboxItem) => item.checkin.status === "submitted",
       );
@@ -331,10 +346,12 @@ export function AttentionTab({
       setOfflineAt(null);
       setLoadFailed(false);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       const cached = readTrainerCache<Snapshot>(CACHE_KEY);
       if (isNetworkFailure(err) && cached) {
-        // Proven network failure with a cached list: frame 44.
-        applySnapshot(cached);
+        // Proven network failure with a cached list: frame 44. A list already
+        // on screen stays: it can hold a resolve or Undo the cache predates.
+        if (!hasData.current) applySnapshot(cached);
         hasData.current = true;
         setOfflineAt(cached.savedAt);
         setLoadFailed(false);
@@ -352,8 +369,10 @@ export function AttentionTab({
         }
       }
     } finally {
-      setLoading(false);
-      setUpdating(false);
+      if (seq === loadSeq.current) {
+        setLoading(false);
+        setUpdating(false);
+      }
     }
   }, [api, s1, applySnapshot]);
 
@@ -648,6 +667,102 @@ export function AttentionTab({
     );
     setReviewBrowsing(false);
     setSubSheet(null);
+  }
+
+  /** The bulk answer, item by item: resolved ones stay on the sheet, read only. */
+  function applyBulkResolved(
+    group: AttentionGroup,
+    results: BulkResolveItemResult[],
+    outcome: ResolveOutcome,
+  ) {
+    const resolvedIds = new Set<string>();
+    const goneIds = new Set<string>();
+    for (const result of results) {
+      dropReviewItem(result.id);
+      if (result.status === "resolved") resolvedIds.add(result.id);
+      else if (result.reason !== "incompatible_type") goneIds.add(result.id);
+    }
+    setLists((current) =>
+      partitionAttentionGroups(
+        current.groups.map((entry) =>
+          entry.relationshipId === group.relationshipId
+            ? {
+                ...entry,
+                items: entry.items
+                  .filter((item) => !goneIds.has(item.id))
+                  .map((item) =>
+                    resolvedIds.has(item.id)
+                      ? { ...item, status: "resolved" as const }
+                      : item,
+                  ),
+              }
+            : entry,
+        ),
+      ),
+    );
+    if (sheetRelationship.current === group.relationshipId) {
+      bulkGroup.current = group;
+      setSheetResolved((current) => [
+        ...current.filter((item) => !resolvedIds.has(item.id)),
+        ...group.items
+          .filter((item) => resolvedIds.has(item.id))
+          .map((item) => ({
+            ...item,
+            status: "resolved" as const,
+            details: { ...(item.details ?? {}), outcome },
+          })),
+      ]);
+      setJustResolvedIds((current) => [...new Set([...current, ...resolvedIds])]);
+    }
+    void load();
+  }
+
+  function applyBulkRestored(relationshipId: string, items: AttentionGroupItem[]) {
+    const ids = new Set(items.map((item) => item.id));
+    items.forEach((item) => dropReviewItem(item.id));
+    const before = bulkGroup.current;
+    setLists((current) => {
+      // A reload may have dropped the resolved items, or the whole client.
+      const known = current.groups.some(
+        (group) => group.relationshipId === relationshipId,
+      );
+      const groups =
+        known || before?.relationshipId !== relationshipId
+          ? current.groups
+          : [...current.groups, { ...before, items: [] }];
+      return partitionAttentionGroups(
+        groups.map((group) =>
+          group.relationshipId === relationshipId
+            ? {
+                ...group,
+                items: [...group.items.filter((item) => !ids.has(item.id)), ...items],
+              }
+            : group,
+        ),
+      );
+    });
+    setSheetResolved((current) => current.filter((item) => !ids.has(item.id)));
+    setJustResolvedIds((current) => current.filter((id) => !ids.has(id)));
+    void load();
+  }
+
+  /** Back to the review sheet, on `openId`, else where it was or the next open item. */
+  function leaveBulk(fromId: string, openId?: string) {
+    if (reviewItems.length === 0) {
+      leaveReviewSheet();
+      return;
+    }
+    setSubSheet(null);
+    const isOpen = (id: string) =>
+      reviewItems.some((item) => item.id === id && item.status !== "resolved");
+    const target =
+      openId ??
+      (isOpen(fromId)
+        ? fromId
+        : reviewItems.find((item) => item.status !== "resolved")?.id);
+    setReviewIndex(reviewSheetIndexForItem(reviewItems, target ?? fromId));
+    if (openId) setReviewBrowsing(true);
+    else if (target !== fromId) setReviewBrowsing(false);
   }
 
   /**
@@ -956,7 +1071,10 @@ export function AttentionTab({
         />
       ) : null}
       <ReviewSheet
-        visible={reviewSheet != null && reviewItems.length > 0}
+        visible={
+          reviewSheet != null &&
+          (reviewItems.length > 0 || subSheet?.kind === "bulk")
+        }
         relationshipId={reviewSheet?.relationshipId ?? null}
         traineeDisplayName={reviewSheet?.traineeDisplayName ?? ""}
         items={reviewItems}
@@ -988,6 +1106,9 @@ export function AttentionTab({
           openSubSheet({ kind: "nudge", detail, clientTimeZone })
         }
         onResolve={(item) => openSubSheet({ kind: "resolve", item })}
+        onResolveSeveral={(item) =>
+          openSubSheet({ kind: "bulk", fromId: item.id })
+        }
         onAddNote={() => openSubSheet({ kind: "note" })}
         onWhatsApp={() => {
           // A wa.me chat with no template; the trainer sends it.
@@ -1036,6 +1157,33 @@ export function AttentionTab({
                 onSent={(line) => {
                   setSubSheet(null);
                   setSheetToast(line);
+                }}
+              />
+            ) : null}
+            {subSheet?.kind === "bulk" ? (
+              <BulkResolveSheet
+                relationshipId={reviewSheet.relationshipId}
+                traineeDisplayName={reviewSheet.traineeDisplayName}
+                items={reviewItems.filter((item) => item.status !== "resolved")}
+                initialSelectedId={subSheet.fromId}
+                offline={offline}
+                onDismiss={() => leaveBulk(subSheet.fromId)}
+                onOpenItem={(id) => leaveBulk(subSheet.fromId, id)}
+                onResolved={(results, outcome) => {
+                  const group = lists.groups.find(
+                    (entry) => entry.relationshipId === reviewSheet.relationshipId,
+                  );
+                  if (group) applyBulkResolved(group, results, outcome);
+                }}
+                onRestored={(items) =>
+                  applyBulkRestored(reviewSheet.relationshipId, items)
+                }
+                onEnded={(message) => {
+                  if (sheetRelationship.current === reviewSheet.relationshipId) {
+                    leaveReviewSheet();
+                  }
+                  // The reload clears the error line first, then this shows.
+                  void load().then(() => setError(message));
                 }}
               />
             ) : null}
