@@ -261,6 +261,7 @@ describe("BulkResolveSheet: resolve", () => {
     press("bulk-next");
     press("bulk-confirm");
     await waitFor(() => expect(reportError).toHaveBeenCalled());
+    expect(screen.getByText("Could not resolve these items.")).toBeTruthy();
     expect(screen.queryByText(/boom/)).toBeNull();
     expect(screen.queryByTestId("bulk-result-list")).toBeNull();
   });

@@ -1,6 +1,6 @@
 /** Resolve several from the exception screen (F-MFX1-2). */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, mockAuth, render, screen, waitFor } from "../test/render";
+import { act, fireEvent, mockAuth, render, screen, waitFor } from "../test/render";
 
 const api = {
   getException: vi.fn(),
@@ -15,7 +15,7 @@ const api = {
 vi.mock("../auth/AuthProvider", () => ({ useAuth: () => mockAuth({ api, me: null }) }));
 vi.mock("../lib/reportError", () => ({ reportError: vi.fn() }));
 
-import { clearTrainerCache } from "./cache";
+import { clearTrainerCache, setTrainerCacheOwner } from "./cache";
 import { ExceptionReviewScreen } from "./ExceptionReviewScreen";
 
 const REL = "22222222-2222-4222-8222-222222222222";
@@ -29,6 +29,8 @@ let endedAt: string | null;
 
 beforeEach(() => {
   clearTrainerCache();
+  setTrainerCacheOwner(null);
+  setTrainerCacheOwner(uuid(70));
   Object.values(api).forEach((fn) => fn.mockReset());
   statuses = { [A]: "active", [B]: "active", [CHANGE]: "active" };
   endedAt = null;
@@ -150,6 +152,70 @@ describe("ExceptionReviewScreen resolve several", () => {
     fireEvent.click(screen.getByLabelText("Close"));
     await screen.findByTestId("exception-noted");
     expect(screen.getByTestId("exception-resolve-several")).toBeTruthy();
+  });
+
+  /** Runs `press` with its API call held open, closes the sheet, steps to B, then answers. */
+  async function answerAfterStepping(fn: ReturnType<typeof vi.fn>, start: () => void) {
+    const real = fn.getMockImplementation() as (...args: unknown[]) => Promise<unknown>;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((done) => (release = done));
+    fn.mockImplementation(async (...args: unknown[]) => {
+      await gate;
+      return real(...args);
+    });
+    start();
+    fireEvent.click(screen.getByLabelText("Close"));
+    press("exception-next-item");
+    await waitFor(() =>
+      expect(screen.getByTestId("exception-pager-label").textContent).toBe("2 of 3"),
+    );
+    await screen.findByTestId("exception-actions");
+    await act(async () => release());
+  }
+
+  it("the answer lands after closing and stepping on: the item now shown reads resolved", async () => {
+    mount();
+    fireEvent.click(await screen.findByTestId("exception-resolve-several"));
+    press("bulk-select-all");
+    press("bulk-next");
+    await answerAfterStepping(api.bulkResolveExceptions, () => press("bulk-confirm"));
+    await screen.findByTestId("exception-state-line");
+    expect(screen.queryByTestId("exception-resolve")).toBeNull();
+  });
+
+  it("Undo lands after closing and stepping on: the item now shown is live again", async () => {
+    mount();
+    await resolveBoth();
+    api.undoBulkResolveExceptions.mockImplementation(async () => {
+      statuses[A] = "active";
+      statuses[B] = "active";
+      return {
+        bulkId: BULK,
+        relationshipId: REL,
+        restoredCount: 2,
+        items: [A, B].map((id) => ({ id, status: "active" })),
+      };
+    });
+    await answerAfterStepping(api.undoBulkResolveExceptions, () => press("bulk-undo"));
+    await screen.findByTestId("exception-resolve");
+    expect(screen.queryByTestId("exception-state-line")).toBeNull();
+  });
+
+  it("an item seen before the bulk resolve is read only on stepping back, even offline", async () => {
+    mount();
+    await screen.findByTestId("exception-resolve-several");
+    press("exception-next-item");
+    await resolveBoth();
+    fireEvent.click(screen.getByLabelText("Close"));
+    await screen.findByTestId("exception-state-line");
+    api.getException.mockRejectedValue(new TypeError("Failed to fetch"));
+    press("exception-prev-item");
+    await waitFor(() =>
+      expect(screen.getByTestId("exception-pager-label").textContent).toBe("1 of 3"),
+    );
+    await screen.findByText(/You're offline/);
+    expect(screen.getByTestId("exception-state-line")).toBeTruthy();
+    expect(screen.queryByTestId("exception-resolve")).toBeNull();
   });
 
   it("is never offered for an ended client", async () => {

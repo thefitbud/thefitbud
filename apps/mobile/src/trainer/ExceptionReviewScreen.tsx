@@ -200,9 +200,12 @@ function ExceptionReviewBody({
       : null,
   );
   const painted = useRef(kept != null);
-  const [detail, setDetail] = useState<ExceptionDetail | null>(
-    kept?.bundle.detail ?? null,
-  );
+  // The kept copy can predate a bulk resolve; the queue has the newer status.
+  const [detail, setDetail] = useState<ExceptionDetail | null>(() => {
+    if (!kept) return null;
+    const known = queue?.find((item) => item.id === exceptionId)?.status;
+    return { ...kept.bundle.detail, status: known ?? kept.bundle.detail.status };
+  });
   const [card, setCard] = useState<ReviewSheetCardModel | null>(() =>
     kept
       ? buildReviewSheetCardModel({
@@ -244,7 +247,11 @@ function ExceptionReviewBody({
   const ackKey = useRef<string | null>(null);
   const resolveKey = useRef<string | null>(null);
 
+  // Only the latest load may answer: an older read can predate a bulk resolve.
+  const loadSeq = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     // Only a load with nothing on screen shows the loading state; a refresh
     // (or the reload after an action) works underneath.
     if (!painted.current) setLoading(true);
@@ -255,6 +262,7 @@ function ExceptionReviewBody({
     try {
       result = await api.getException(exceptionId);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       if (isNotFound(err)) {
         setDetail(null);
         setNotFound(true);
@@ -273,7 +281,15 @@ function ExceptionReviewBody({
       setLoading(false);
       return;
     }
+    if (seq !== loadSeq.current) return;
     setDetail(result);
+    onQueue((items) =>
+      items?.some((item) => item.id === exceptionId && item.status !== result.status)
+        ? items.map((item) =>
+            item.id === exceptionId ? { ...item, status: result.status } : item,
+          )
+        : items,
+    );
     setOffline(false);
     const relationshipId = result.coachingRelationshipId;
     // One parallel round for everything else: the client header, the source
@@ -330,6 +346,7 @@ function ExceptionReviewBody({
             return null;
           }),
     ]);
+    if (seq !== loadSeq.current) return;
     let info: ClientInfo | null = null;
     if (workspaceRead.ok) {
       const header = workspaceRead.workspace.header;
@@ -389,7 +406,7 @@ function ExceptionReviewBody({
     }
     painted.current = true;
     setLoading(false);
-  }, [api, exceptionId, trainerZone]);
+  }, [api, exceptionId, onQueue, trainerZone]);
 
   useEffect(() => {
     void load();
@@ -571,19 +588,19 @@ function ExceptionReviewBody({
     };
   }, [api, queue, relationshipForQueue, onQueue]);
 
-  // What the item's own read says wins over the list, on this item and after
-  // stepping away from it.
+  // A bulk answer or Undo can land after the trainer stepped to another item
+  // it covers: that item takes the new status, then reads itself again.
+  const queueStatus = queue?.find((item) => item.id === exceptionId)?.status ?? null;
+  const lastQueueStatus = useRef(queueStatus);
   const shownStatus = detail?.status ?? null;
   useEffect(() => {
-    if (!shownStatus) return;
-    onQueue((items) =>
-      items?.some((item) => item.id === exceptionId && item.status !== shownStatus)
-        ? items.map((item) =>
-            item.id === exceptionId ? { ...item, status: shownStatus } : item,
-          )
-        : items,
-    );
-  }, [exceptionId, onQueue, queue, shownStatus]);
+    const before = lastQueueStatus.current;
+    lastQueueStatus.current = queueStatus;
+    if (!before || !queueStatus || before === queueStatus) return;
+    if (!shownStatus || shownStatus === queueStatus) return;
+    setDetail((item) => (item ? { ...item, status: queueStatus } : item));
+    void load();
+  }, [load, queueStatus, shownStatus]);
 
   function setQueueStatuses(statuses: ReadonlyMap<string, BulkItem["status"]>) {
     onQueue(
