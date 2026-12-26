@@ -19,4 +19,5 @@ Every QA report lives here, so cloud agents can read it. The old `/workspace/qa/
 | [QA-nightly-device-handoff.md](QA-nightly-device-handoff.md) | QA nightly fix, device smoke on mobile PRs, F10/F01/check-in journeys, bug and release procedure: status and next steps | Handoff (M1 code merged, staging not yet re-verified; #636 merged; #632 and #637 closed with branches kept) | 30 Nov 2026 |
 | [F-MFX1-2/README.md](F-MFX1-2/README.md) | F-MFX1-2 Resolve several on mobile: decisions and Expo-web captures | PASS on Expo web; no mobile frame exists; no device run | 26 Dec 2026 |
 | [F-MFX1-5/README.md](F-MFX1-5/README.md) | F-MFX1-5 Intake review and first coaching setup on mobile: decisions and Expo-web captures | PASS on Expo web; no mobile frame exists; no device run | 26 Dec 2026 |
+| [F-MFX1-6/README.md](F-MFX1-6/README.md) | F-MFX1-6 Add client on mobile: decisions and Expo-web captures | PASS on Expo web; no mobile frame exists beyond the prototype's button; no device run | 26 Dec 2026 |
 | (add rows as reports land) | | | |

@@ -64,7 +64,7 @@ describe("ClientsTab cache writes", () => {
       resolveRoster = resolve;
     });
     api.listClients.mockReturnValue(pending);
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
     // The load starts after the screen's 300 ms search debounce.
     await waitFor(() => expect(api.listClients).toHaveBeenCalled());
 
@@ -85,7 +85,7 @@ describe("ClientsTab cache writes", () => {
 
   it("a load that resolves for the same trainer still writes the roster", async () => {
     api.listClients.mockResolvedValue(rosterA);
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
 
     expect(await screen.findByText("Rohan Mehta")).toBeTruthy();
     expect(readTrainerCache<{ items: unknown[] }>("trainer:clients")?.items).toHaveLength(1);

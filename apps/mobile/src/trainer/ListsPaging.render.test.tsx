@@ -136,7 +136,7 @@ const shownNames = () => screen.queryAllByText(/^Client \d{3}$/).map((el) => el.
 describe("Clients pages by scrolling", () => {
   it("shows 30, then 60, then all 75 with no duplicates, one request per page", async () => {
     api.listClients = rosterEndpoint();
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
 
     await waitFor(() => expect(shownNames()).toHaveLength(30));
     expect(api.listClients).toHaveBeenCalledTimes(1);
@@ -165,7 +165,7 @@ describe("Clients pages by scrolling", () => {
 
   it("counts the chips from the response's own facets", async () => {
     api.listClients = rosterEndpoint();
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
     await waitFor(() => expect(shownNames()).toHaveLength(30));
     // 75 live clients and 3 ended; 15 need attention.
     expect(screen.getByRole("button", { name: "All clients, 75" })).toBeTruthy();
@@ -175,7 +175,7 @@ describe("Clients pages by scrolling", () => {
 
   it("a chip change starts over from the first page with that chip's query", async () => {
     api.listClients = rosterEndpoint();
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
     await waitFor(() => expect(shownNames()).toHaveLength(30));
     endReached();
     await waitFor(() => expect(shownNames()).toHaveLength(60));
@@ -191,7 +191,7 @@ describe("Clients pages by scrolling", () => {
   it("a failed page shows an inline retry and keeps the rows", async () => {
     const endpoint = rosterEndpoint();
     api.listClients = endpoint;
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
     await waitFor(() => expect(shownNames()).toHaveLength(30));
 
     endpoint.mockRejectedValueOnce(
@@ -211,7 +211,7 @@ describe("Clients pages by scrolling", () => {
   it("offline while paging says so neutrally", async () => {
     const endpoint = rosterEndpoint();
     api.listClients = endpoint;
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
     await waitFor(() => expect(shownNames()).toHaveLength(30));
 
     endpoint.mockRejectedValueOnce(new TypeError("Failed to fetch"));
@@ -224,7 +224,7 @@ describe("Clients pages by scrolling", () => {
   it("shows the quiet loading row while a page is in flight", async () => {
     const endpoint = rosterEndpoint();
     api.listClients = endpoint;
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
     await waitFor(() => expect(shownNames()).toHaveLength(30));
 
     let release: () => void = () => undefined;
@@ -273,7 +273,7 @@ describe("Activity pages by scrolling", () => {
         return { events: activityEvents(from, to), nextCursor: to < 42 ? String(to) : null };
       },
     );
-    render(<ClientsTab onOpenClient={vi.fn()} initialSegment="activity" />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} initialSegment="activity" />);
 
     await waitFor(() => expect(screen.getAllByText(/Meal number \d+/)).toHaveLength(30));
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
@@ -293,7 +293,7 @@ describe("Activity pages by scrolling", () => {
       .mockResolvedValueOnce({ events: activityEvents(0, 30), nextCursor: "30" })
       .mockRejectedValueOnce(Object.assign(new Error("HTTP 503"), { status: 503 }))
       .mockResolvedValueOnce({ events: activityEvents(30, 35), nextCursor: null });
-    render(<ClientsTab onOpenClient={vi.fn()} initialSegment="activity" />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} initialSegment="activity" />);
     await waitFor(() => expect(screen.getAllByText(/Meal number \d+/)).toHaveLength(30));
 
     endReached();

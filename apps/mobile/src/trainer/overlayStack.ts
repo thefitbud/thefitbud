@@ -18,6 +18,8 @@ export type OverlayKind =
   | "ask"
   | "session"
   | "planEditor"
+  | "addClient"
+  | "invitation"
   | "notifications"
   | "profile";
 

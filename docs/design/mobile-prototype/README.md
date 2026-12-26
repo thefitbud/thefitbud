@@ -2,7 +2,7 @@
 
 `index.html` is the phone prototype from Firoz's handoff, updated 24 Dec 2026 with an official dark theme. Open it in a browser. **For the mobile app it is the design source: it wins over `docs/design/v3/` and older frames wherever they differ** (D-MPX1-1). Trainer web is not affected.
 
-It is a style and layout reference, not an exact copy to build and not a list of features (Firoz, 24 Dec 2026): its theme button, Add client and schedule are not in the app. It has no Needs you page; that one follows the same style. It is also not a data source. Product rules in `AGENTS.md` still apply, and every value on a real screen comes from the API.
+It is a style and layout reference, not an exact copy to build and not a list of features (Firoz, 24 Dec 2026): its theme button and schedule are not in the app. It has no Needs you page; that one follows the same style. It is also not a data source. Product rules in `AGENTS.md` still apply, and every value on a real screen comes from the API.
 
 Dark theme in the console: `document.documentElement.dataset.theme = 'dark'`.
 
