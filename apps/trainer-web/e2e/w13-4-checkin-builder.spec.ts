@@ -181,7 +181,7 @@ async function shot(page: Page, name: string) {
 }
 
 async function openForm(page: Page, id: string) {
-  await page.goto(`/templates/checkins/${id}`);
+  await page.goto(`/templates/checkins/${id}/edit`);
   await expect(page.getByTestId("screen-TW-25")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("builder-layout")).toBeVisible();
   await expect(page.getByTestId("checkin-question-card")).toBeVisible({ timeout: 30_000 });
@@ -269,22 +269,24 @@ test.describe("W13-4 check-in form builder", () => {
     await expectWorkspace(page, "after save", 3);
   });
 
-  test("a FitBud base form is read-only with Fork to edit", async ({ page }) => {
+  test("a FitBud base form opens read only and has no editor", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await openForm(page, GLOBAL_CHECKIN);
-    await expect(page.getByRole("button", { name: "Fork to edit" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add standard measure" })).toHaveCount(0);
+    await page.goto(`/templates/checkins/${GLOBAL_CHECKIN}/edit`);
+    await expect(page).toHaveURL(new RegExp(`/templates/checkins/${GLOBAL_CHECKIN}$`), {
+      timeout: 30_000,
+    });
+    await expect(page.getByRole("list", { name: "Questions" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Make a copy" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Save version" })).toHaveCount(0);
-    await expectWorkspace(page, "read-only", 3);
   });
 
   test("below 1024 the builder is read-only with no Save version", async ({ page }) => {
     const id = await ownForm();
     await page.setViewportSize({ width: 900, height: 1200 });
-    await page.goto(`/templates/checkins/${id}`);
+    await page.goto(`/templates/checkins/${id}/edit`);
     await expect(page.getByTestId("builder-small-screen")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Open on a larger screen to edit.")).toBeVisible();
     await expect(page.getByRole("button", { name: "Save version" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Fork to edit" })).toHaveCount(0);
   });
 });

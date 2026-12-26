@@ -359,11 +359,27 @@ describe("TemplatesHub Z12-13", () => {
         items: [
           {
             ...plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2", "Strength base", "workout", "global"),
-            structureSummary: { workoutDays: 3, exercises: 12, meals: 0 },
+            structureSummary: {
+              workoutDays: 3,
+              exercises: 12,
+              meals: 0,
+              sets: 39,
+              trainingWeekdays: [1, 3, 5],
+              mealsPerDay: null,
+              kcalPerDay: null,
+            },
           },
           {
             ...plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4", "Veg fat-loss base", "nutrition", "global"),
-            structureSummary: { workoutDays: 0, exercises: 0, meals: 1 },
+            structureSummary: {
+              workoutDays: 0,
+              exercises: 0,
+              meals: 4,
+              sets: 0,
+              trainingWeekdays: [],
+              mealsPerDay: { min: 3, max: 4 },
+              kcalPerDay: { min: 1450, max: 1610 },
+            },
           },
           {
             ...plan("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa5", "Full block", "combined", "global"),
@@ -374,10 +390,19 @@ describe("TemplatesHub Z12-13", () => {
     );
     renderHub("/templates");
     await waitFor(() => expect(screen.getByText("Strength base")).toBeTruthy());
-    // Row text comes from the list summary.
-    expect(screen.getByText("Workout · 3 days · 12 exercises · v2")).toBeTruthy();
-    expect(screen.getByText("Nutrition · 1 meal · v2")).toBeTruthy();
-    expect(screen.getByText("Full plan · 1 day · 5 meals · v2")).toBeTruthy();
+    // Schedule and total come from the list summary.
+    const workout = within(screen.getByText("Strength base").closest("tr")!);
+    expect(workout.getByText("Workout · FitBud")).toBeTruthy();
+    expect(workout.getByText("3 days")).toBeTruthy();
+    expect(workout.getByText(": Monday, Wednesday, Friday")).toBeTruthy();
+    expect(workout.getByText("39 sets")).toBeTruthy();
+    const diet = within(screen.getByText("Veg fat-loss base").closest("tr")!);
+    expect(diet.getByText("3–4 meals a day")).toBeTruthy();
+    expect(diet.getByText("1,450–1,610 kcal")).toBeTruthy();
+    // An older API sends counts only: today's words, nothing made up.
+    const full = within(screen.getByText("Full block").closest("tr")!);
+    expect(full.getByText("1 day")).toBeTruthy();
+    expect(full.getByText("4 exercises")).toBeTruthy();
     expect(api.getPlanTemplate).not.toHaveBeenCalled();
     expect(api.listClients).not.toHaveBeenCalled();
 
@@ -387,11 +412,14 @@ describe("TemplatesHub Z12-13", () => {
     expect(api.getPlanTemplate).not.toHaveBeenCalled();
   });
 
-  it("falls back to the plain row text when the list has no summary", async () => {
+  it("shows no made-up numbers when the list has no summary", async () => {
     renderHub("/templates/workouts");
     await waitFor(() => expect(screen.getByText("Strength base")).toBeTruthy());
     expect(api.getPlanTemplate).not.toHaveBeenCalled();
-    expect(screen.getAllByText("Workout · v2").length).toBeGreaterThan(0);
+    const row = within(screen.getByText("Strength base").closest("tr")!);
+    expect(row.getByText("Workout · FitBud")).toBeTruthy();
+    expect(row.getByText("Schedule not known")).toBeTruthy();
+    expect(row.getByText("Total not known")).toBeTruthy();
   });
 
   it("opens Make your own copy from the base overflow", async () => {
@@ -427,11 +455,28 @@ describe("TemplatesHub Z12-13", () => {
     expect(tabs.getByRole("tab", { name: "Intake forms 1" })).toBeTruthy();
   });
 
-  it("marks the Edited column so iPad widths can hide it", async () => {
-    renderHub("/templates");
-    await waitFor(() => expect(screen.getByText("Strength base")).toBeTruthy());
-    const header = screen.getByRole("columnheader", { name: "Edited" });
-    expect(header.className).toContain("col-edited");
+  it("opens a template from its row or name, and offers Edit only on the trainer's own", async () => {
+    renderHub("/templates/workouts");
+    const link = await screen.findByRole("link", { name: "Strength base" });
+    expect(link.getAttribute("href")).toBe(
+      "/templates/workouts/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Strength base" }));
+    expect(screen.queryByRole("menuitem", { name: /Edit/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Strength base" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Fat loss base · Rahul" }));
+    expect(screen.getByRole("menuitem", { name: "Edit" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Fat loss base · Rahul" }));
+
+    fireEvent.click(link.closest("tr")!.querySelector(".col-total")!);
+    await waitFor(() => expect(screen.getByTestId("screen-template-view")).toBeTruthy());
+  });
+
+  it("offers no Use button on an intake form, which is picked when adding a client", async () => {
+    renderHub("/templates/onboarding");
+    const row = within((await screen.findByText("FitBud intake")).closest("tr")!);
+    expect(row.queryByRole("button", { name: "Use for client" })).toBeNull();
+    expect(row.getByRole("button", { name: "More actions for FitBud intake" })).toBeTruthy();
   });
 });
 

@@ -53,9 +53,10 @@ function detail(
 
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={[`/templates/checkins/${TEMPLATE_ID}`]}>
+    <MemoryRouter initialEntries={[`/templates/checkins/${TEMPLATE_ID}/edit`]}>
       <Routes>
-        <Route path="/templates/checkins/:templateId" element={<CheckinTemplateBuilderPage />} />
+        <Route path="/templates/checkins/:templateId/edit" element={<CheckinTemplateBuilderPage />} />
+        <Route path="/templates/checkins/:templateId" element={<p data-testid="read-only-page" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -264,13 +265,12 @@ describe("CheckinTemplateBuilderPage", () => {
     expect([...metric.options].map((option) => option.value)).toEqual(["other"]);
   });
 
-  it("global form is read-only with Fork to edit", async () => {
+  it("sends a FitBud form to its read-only page: there is no editor for it", async () => {
     api.getCheckinFormTemplate.mockResolvedValue(detail(forkFields(), 2, "global"));
     renderPage();
-    expect(await screen.findByRole("button", { name: "Fork to edit" })).toBeTruthy();
+    expect(await screen.findByTestId("read-only-page")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save version" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add standard measure" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Add your own question/ })).toBeNull();
   });
 
   it("below 1024 shows the read-only notice and no Save version", async () => {

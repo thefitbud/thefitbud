@@ -98,13 +98,25 @@ test.describe("W13-5 templates and library", () => {
   test("Make a copy from a base template opens the editor", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/templates/workouts?scope=bases");
-    const baseRow = page.locator("tr", { hasText: "FitBud base" }).first();
+    const baseRow = page.locator("tr", { hasText: "Workout · FitBud" }).first();
     await expect(baseRow).toBeVisible({ timeout: 30_000 });
     await baseRow.getByRole("button", { name: /More actions for/i }).click();
     await page.getByRole("menuitem", { name: "Make a copy" }).click();
     await expect(page.getByTestId("fork-template-modal")).toBeVisible();
     await page.getByRole("button", { name: "Make a copy" }).click();
-    await expect(page).toHaveURL(/\/templates\/workouts\/[0-9a-f-]+/, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/templates\/workouts\/[0-9a-f-]+\/edit$/, { timeout: 30_000 });
+  });
+
+  test("a row opens the preview, and Back returns to the same list", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/templates/workouts?scope=bases");
+    const baseRow = page.locator("tr", { hasText: "Workout · FitBud" }).first();
+    await expect(baseRow).toBeVisible({ timeout: 30_000 });
+    await baseRow.locator("td.col-total").click();
+    await expect(page.getByTestId("screen-template-view")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("tablist", { name: "Day of the week" })).toBeVisible();
+    await page.locator("main").getByRole("link", { name: "Templates" }).click();
+    await expect(page).toHaveURL(/\/templates\/workouts\?scope=bases$/);
   });
 
   test("Library foods and exercises load", async ({ page }) => {
@@ -127,10 +139,8 @@ test.describe("W13-5 templates and library", () => {
       await expect(
         page.locator("[data-testid=used-by], [data-testid=used-by-empty]").first(),
       ).toBeVisible({ timeout: 20_000 });
-      if (ipad) {
-        await expect(page.getByRole("columnheader", { name: "Edited" })).toBeHidden();
-      } else {
-        await expect(page.getByRole("columnheader", { name: "Edited" })).toBeVisible();
+      for (const name of ["Schedule", "Total", "Used by"]) {
+        await expect(page.getByRole("columnheader", { name })).toBeVisible();
       }
       await expect(page.getByRole("button", { name: "Use for client" }).first()).toHaveClass(/ui-btn-quiet/);
       await shot(page, `W-168-templates-${width}x${height}.png`, ipad);
@@ -148,9 +158,11 @@ test.describe("W13-5 templates and library", () => {
 
       // W-175 Make a copy, from a FitBud base row.
       await page.goto("/templates/workouts?scope=bases");
-      await expect(page.locator("tr", { hasText: "FitBud base" }).first()).toBeVisible({ timeout: 30_000 });
+      await expect(page.locator("tr", { hasText: "Workout · FitBud" }).first()).toBeVisible({
+        timeout: 30_000,
+      });
       await page
-        .locator("tr", { hasText: "FitBud base" })
+        .locator("tr", { hasText: "Workout · FitBud" })
         .first()
         .getByRole("button", { name: /More actions for/i })
         .click();
