@@ -7,7 +7,7 @@ import type { Env, Variables } from "../types";
  * with the spec's exact text; it reads no data and needs no sign-in.
  */
 export const ACCOUNT_DELETION_PAGE_TEXT = [
-  "Delete your account in the FitBud app: More → Privacy → Delete account.",
+  "Clients: delete your account in the FitBud app: More → Privacy → Delete account. Trainers: sign in to FitBud on the web: Settings → Privacy and data → Delete account.",
   "Your account is archived for 6 months and you can bring it back by signing in again.",
   "After 6 months it is deleted for good: your sign-in details, name, contact details and photos.",
   "The coaching record you shared with your trainer or client stays, under the name Deleted user.",
@@ -48,7 +48,7 @@ accountDeletionPageRoutes.get(
     tag: "Account",
     summary: "Public account deletion page",
     description:
-      "Public HTML page for the store listing that explains how to delete a FitBud account: in the app, archived for 6 months and reactivatable by signing in again, then deleted for good, except the shared coaching record, which stays without the person's name; permanent deletion straight away by email. Reads no data.",
+      "Public HTML page for the store listing that explains how to delete a FitBud account: in the app for clients or on the web for trainers, archived for 6 months and reactivatable by signing in again, then deleted for good, except the shared coaching record, which stays without the person's name; permanent deletion straight away by email. Reads no data.",
     security: "public",
     defaultErrors: false,
     html: true,

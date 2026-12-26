@@ -55,7 +55,7 @@ If you are a client, we hold what your coaching consists of.
 | **Nutrition records** | Meals prescribed to you, what you recorded eating, any deviation you noted, foods you added yourself, and lifestyle information your trainer asks about |
 | **Check-ins and onboarding answers** | Your answers, including anything you write in your own words. The questions are **written by your trainer**, so what is asked depends on them |
 | **Daily step count** | The number of steps for each day, only if you connect Apple Health or Health Connect. See §4.6 |
-| **Photographs** | Progress photos, meal photos, check-in photos and your profile picture. Your trainer can make a photo **required** for some or all of your meals; if they do, FitBud asks for one before you can log that meal as eaten. You can ask your trainer to switch this off. Your trainer may look at your photos only to coach you; if they share or publish one without your permission, tell us at tech@thefitbud.com |
+| **Photographs** | Progress photos, meal photos and check-in photos. Your trainer can make a photo **required** for some or all of your meals; if they do, FitBud asks for one before you can log that meal as eaten. You can ask your trainer to switch this off. Your trainer may look at your photos only to coach you; if they share or publish one without your permission, tell us at tech@thefitbud.com |
 | **Derived coaching states** | What FitBud worked out from the above — for example that a required workout was missed on a particular day — with the reason it says so |
 | **"Asked my coach" markers** | That you asked your trainer about a particular item. **Not the message**: FitBud records only that you asked, so your trainer knows to answer |
 
@@ -78,7 +78,7 @@ We have kept this list as short as the software allows, and it is short.
 | Reminder responsiveness: how many reminders in a row went unanswered, and whether reminders are paused | To stop sending reminders that do not work. **Your trainer can see how you respond to reminders**, so they can tell "didn't do it" from "didn't see it" | |
 | Coaching activity records: when each workout and meal was logged, a log of changes to coaching records, and records of actions taken on them | So that you and your trainer see the same, correct history, including on a phone that was offline | |
 | Service logs: a request identifier, the method, a redacted path, the status, how long it took, which account made the request, which app it came from and how it was signed in | To run the service and investigate faults | No request bodies, no cookies, no tokens, no coaching detail |
-| Error reports, if the app or our server fails | To find and fix faults | Sent through Sentry (§7.2). A report says what failed and where, with the app version and basic device details such as the model and operating-system version. It can carry your account's random identifier. We remove your name, contact details, IP address and coaching information before it is sent, and we do not record your screen or how you use the app |
+| Error reports, if the app or our server fails | To find and fix faults | Sent through Sentry (§7.2). A report says what failed and where, with the app version, basic device details such as the model and operating-system version, and the last few technical steps before the failure. It can carry your account's random identifier. We remove your name, contact details and coaching information before it is sent, and we do not keep your IP address with it. We do not record your screen, and we do not use reports to study how you use the app |
 
 ### 4.4 What we do **not** collect
 
@@ -136,7 +136,7 @@ FitBud's use of information received from Health Connect adheres to the Health C
 
 ## 7. Who else sees your information
 
-**7.1 Your trainer.** For as long as your coaching relationship is active, everything in §4.2, and your profile, meal times and reminder settings. When the relationship ends, their access becomes read-only and limited to the coaching they delivered. If you later start with a different trainer, that trainer gets **nothing** from the earlier relationship.
+**7.1 Your trainer.** For as long as your coaching relationship is active, everything in §4.2, and your profile, meal times and reminder settings. When the relationship ends, their access becomes read-only and limited to the coaching they delivered. Until you delete your account, they can also still see your name, age, gender and mobile number. If you later start with a different trainer, that trainer gets **nothing** from the earlier relationship.
 
 **7.2 Service providers who process it for us.** These companies process personal data on our instructions so that FitBud can work. They may not use it for their own purposes.
 
@@ -168,11 +168,15 @@ FitBud runs on Cloudflare's infrastructure. {{dataLocation}} Some of our service
 |---|---|
 | Your account and coaching information | For as long as your account is open |
 | The record of coaching that has ended | {{endedRelationshipRetention}}, so that you keep your history and can resume with the same trainer |
-| An account you delete in the app | Archived for 6 months, then deleted as §12 describes |
+| An account you delete yourself | Archived for 6 months, then deleted as §12 describes |
 | An account you ask us by email to delete straight away | Deleted as §12 describes, within {{deletionPeriod}} of your request |
 | The coaching record that stays after a client's account is deleted | Without your name, contact details or photographs, for as long as we operate FitBud or until we no longer need it |
 | Expired or signed-out sessions, and used or expired sign-in codes | Cleared daily |
 | Notifications you have read | 90 days |
+| Notifications you have not read | Until you read them, or your account is deleted |
+| The one-way hash of your IP address used to block repeated sign-in attempts | Until we clear it; it is not linked to your name or account |
+| Service logs | Up to 7 days |
+| Error reports | Up to 90 days |
 | Technical receipts that stop an offline change being saved twice | About 30 days; longer if the change could not be saved |
 | Database backups | {{backupRetention}}, so a deletion finishes working through our backups within that period |
 
@@ -188,7 +192,7 @@ We may keep a restricted copy of records for longer where the law requires it, o
 - Photographs are not accessible just by knowing where they are stored; every access is checked against who owns the record.
 - Our logs are designed to leave out your coaching information, your passwords, your tokens and your photographs.
 - Published plan versions cannot be altered, so a historical coaching record cannot be rewritten after the fact.
-- We keep backups and have rehearsed restoring from them.
+- We keep database backups, and we have rehearsed restoring from them.
 
 No system is perfectly secure, and we do not claim to hold any security certification. If something goes wrong, see §13.
 
@@ -214,13 +218,13 @@ We give you the following rights now. Most of them become legal rights under the
 
 **Anyone with a FitBud account — trainer or client — can ask us to delete it, and the personal information that goes with it, at any time, even if you no longer have the app installed.**
 
-**How, in the app:** in the FitBud app, open More → Privacy → Delete account (trainer web: Settings → Privacy and data → Delete account). Your account is archived for 6 months. If you sign in again within those 6 months, you can bring it back, with everything as you left it. After 6 months it is deleted for good, as set out below. Deleting your account ends any active coaching, and coaching that has ended stays ended if you come back. A trainer must end coaching with every client first.
+**How, yourself:** if you are a client, open More → Privacy → Delete account in the FitBud app. If you are a trainer, sign in to FitBud on the web and open Settings → Privacy and data → Delete account. Your account is archived for 6 months. If you sign in again within those 6 months, you can bring it back, with everything as you left it. After 6 months it is deleted for good, as set out below. Deleting your account ends any active coaching, and coaching that has ended stays ended if you come back. A trainer must end coaching with every client first.
 
-**How, straight away:** to have it deleted permanently right away, email **tech@thefitbud.com** from the email address or phone number on your account, with the subject "Delete my FitBud account". If you cannot use that address, write anyway and we will confirm who you are in another way, asking for no more than we need. We may ask you to delete the account in the app first, if you still can. We confirm by email when deletion is complete, within {{deletionPeriod}} of your request.
+**How, straight away:** to have it deleted permanently right away, email **tech@thefitbud.com** from the email address or phone number on your account, with the subject "Delete my FitBud account". If you cannot use that address, write anyway and we will confirm who you are in another way, asking for no more than we need. We may ask you to delete the account yourself first, if you still can. We confirm by email when deletion is complete, within {{deletionPeriod}} of your request.
 
-**What we delete:** your sign-in details (email address, mobile number and password), your name, date of birth and gender, your sessions and devices, your notifications and settings, payment records in your coaching, and photographs. If you are a client, that is every photograph in your coaching, including any your trainer added.
+**What we delete:** your sign-in details (email address, mobile number and password), your name, date of birth and gender, your sessions and devices, your notifications and notification settings, the records of payments made or due in your coaching, and photographs. If you are a client, that is every photograph in your coaching, including any your trainer added.
 
-**What we keep, without your name:** the coaching record you shared with the other person. For a client that means the plans you were given, your workouts, meals, measurements, step counts, onboarding and check-in answers (**including answers about your health**), and your trainer's notes and reviews. It shows under the name "Deleted user", and we remove your name, email address and phone number from written answers and notes where we find them. Your trainer can still read it, and may still know it was you. We keep it because it is also your trainer's record of the coaching they gave.
+**What we keep, without your name:** the coaching record you shared with the other person. For a client that means the plans you were given, your workouts, meals, foods you added, meal times, measurements, step counts, "asked my coach" markers, onboarding and check-in answers (**including answers about your health**), your trainer's notes and reviews, and the coaching package you agreed, with its price and dates. It shows under the name "Deleted user", and we remove your name, email address and phone number from written answers and notes where we find them. Your trainer can still read it, and may still know it was you. We keep it because it is also your trainer's record of the coaching they gave.
 
 If you do not want something in that record kept, write to us, before or after you delete your account, and we will tell you what we can remove and why.
 

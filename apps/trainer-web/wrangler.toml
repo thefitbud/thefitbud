@@ -31,6 +31,12 @@ service = "fitbud-api-staging"
 
 [env.staging.observability]
 enabled = true
+
+# Invocation logs hold request headers, so the client's IP address. The Privacy
+# Policy (§4.3) says we do not store it (D-W15-14).
+[env.staging.observability.logs]
+enabled = true
+invocation_logs = false
 head_sampling_rate = 1
 
 [env.production]
@@ -42,4 +48,10 @@ service = "fitbud-api-production"
 
 [env.production.observability]
 enabled = true
+
+# Invocation logs hold request headers, so the client's IP address. The Privacy
+# Policy (§4.3) says we do not store it (D-W15-14).
+[env.production.observability.logs]
+enabled = true
+invocation_logs = false
 head_sampling_rate = 0.2

@@ -58,12 +58,14 @@ Build first. Submit only after each build is finished on expo.dev. `--latest` su
    - Health & Fitness: health (injuries, conditions, medications, allergies and body measurements a client gives) and fitness (workouts, and the daily step count read from Apple Health).
    - Contact Info: name, email address, phone number.
    - User Content: photos, and other user content (workout logs, meal logs, check-ins, measurements, notes).
-   - Identifiers: user id.
+   - Identifiers: user id, and device id (push token and installation identifier).
+   - Other Data: date of birth and gender.
+   - Financial Info → Other Financial Info: the coaching fee and payments a trainer records. This is the cautious answer; no card, bank or UPI details are held.
    - Diagnostics: crash data (Sentry). No performance data (`tracesSampleRate` is 0).
 4. **TestFlight**
    - Internal group: people on the Apple team. No Beta App Review.
    - External group: the closed-beta trainers. This needs Beta App Review.
-   - Beta App Review Information: a working trainer sign-in (create the account in production; put the email and password only in App Store Connect), contact `tech@thefitbud.com`, and a short note that the app is a closed coaching beta, sign-in is by email code, and there is no in-app purchase.
+   - Beta App Review Information: a working trainer sign-in (create the account in production; put the email and password only in App Store Connect), contact `tech@thefitbud.com`, and a short note that the app is a closed coaching beta, sign-in is by password or a one-time code, and there is no in-app purchase.
    - What to check before you send the external group to review:
      - `https://app.thefitbud.com/privacy` loads.
      - The review account can sign in against `https://api.thefitbud.com`.
@@ -80,9 +82,11 @@ Build first. Submit only after each build is finished on expo.dev. `--latest` su
 2. Privacy policy URL: `https://app.thefitbud.com/privacy`.
 3. **Internal testing:** upload happens via `eas submit` (`track` `internal`). Add the internal tester list (email addresses) and opt in yourself before promoting.
 4. **Closed testing:** in Play Console, promote the internal release to a closed testing track. Add the trainer tester list (Google Group or email list). Do not open testing and do not use the production track.
-5. **Data safety.** Data is collected and encrypted in transit. It is not sold and not used for advertising or tracking. Users can delete their account in the app (More → Privacy → Delete account) or by emailing `tech@thefitbud.com`. Account deletion URL: `https://api.thefitbud.com/account/delete`. Where the form asks what is kept, say that the shared coaching record stays without the person's name, contact details or photos (D-W15-8).
-   - Personal info: name, email, phone — collected, linked to the user, shared with the coach the user is linked to (not sold).
+5. **Data safety.** Data is collected and encrypted in transit. It is not sold and not used for advertising or tracking. Clients can delete their account in the app (More → Privacy → Delete account), trainers on trainer web (Settings → Privacy and data → Delete account), and anyone by emailing `tech@thefitbud.com`. Account deletion URL: `https://api.thefitbud.com/account/delete`. Where the form asks what is kept, say that the shared coaching record stays without the person's name, contact details or photos (D-W15-8).
+   - Personal info: name, email, phone, date of birth and gender (other info) — collected, linked to the user, shared with the coach the user is linked to (not sold).
    - Photos and app activity (logs, check-ins, measurements): collected, linked, shared with that coach.
+   - Device or other IDs: push token and installation identifier — collected, for notifications only.
+   - Financial info → Other financial info: the coaching fee and payments a trainer records — collected, linked, visible to that coach. No card, bank or UPI details.
    - Crash logs: collected, sent to Sentry as a service provider, not used for tracking.
    - Health and fitness: health information a client gives, body measurements, workouts and daily steps — collected, linked, shared with that coach.
    - Do not declare location or contacts from the address book.

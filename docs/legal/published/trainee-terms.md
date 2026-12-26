@@ -38,7 +38,7 @@ You must be **18 or over**. FitBud is not for anyone younger, in any role. If yo
 - your body measurements, including height, weight and any other measurement you or they record;
 - the workouts and meals you logged, when you logged them, and when you logged one late;
 - your answers to check-ins and onboarding questions, including anything you write in your own words;
-- every photograph you upload: progress photos, meal photos, check-in photos and your profile picture;
+- every photograph you upload: progress photos, meal photos and check-in photos;
 - your daily step count, if you connect Apple Health or Health Connect;
 - your date of birth, gender and the units you prefer;
 - your meal times, your reminder settings and your quiet hours;
@@ -96,7 +96,7 @@ Your trainer can also write notes about you. They can choose to show you a note 
 
 **9.1** You can stop being coached at any time. Your trainer ends the coaching in FitBud, so ask them to; if they do not, email tech@thefitbud.com and we will help. Deleting your account also ends it. Ending it in FitBud does not end any agreement you have with your trainer outside it.
 
-**9.2** After it ends, the record becomes read-only. Your trainer keeps a read-only view of the coaching they delivered; they cannot change it or add to it.
+**9.2** After it ends, the record becomes read-only. Your trainer keeps a read-only view of the coaching they delivered, and can still see your name, age, gender and mobile number until you delete your account. They cannot change the record or add to it.
 
 **9.3 You keep your history.** Your logs, check-ins, measurements and photographs stay yours and stay visible to you in the app, for as long as you keep your account.
 

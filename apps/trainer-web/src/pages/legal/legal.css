@@ -143,13 +143,6 @@
 .legal-fact b {
   color: var(--ink);
 }
-.legal-draft-note {
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 20px;
-  font-style: italic;
-  color: var(--semantic-attention-text);
-}
 .legal-bar {
   display: block;
   height: 10px;

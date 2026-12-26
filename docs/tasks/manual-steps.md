@@ -11,7 +11,7 @@ Step-by-step help for secrets, Apple and push: the W2 manual-steps guide (shared
 | 1 | P0 | Expo/EAS: **run** the Android dev build (AB1 and #139 are merged) and install on your phone; iOS dev build after AB5 merges (FitBud UI runs it, you install) | X3, LA1/LA1b/LA1c device checks (W2); X4e, X4d, X4g, LA2, LA3, LA3b, LA3c checks (W3) | now unblocked |
 | 2 | P0 | Apple: register your iPhone via the Expo link; App IDs, App Groups and Push are created by EAS (Team ID and ASC API key linked 3 Nov) | LA1 (W2), X4e (W3) | now |
 | 3 | P0 | ZeptoMail: Mail Agent restored and `ZEPTOMAIL_TOKEN` set | I5 check, I6 (W2) | before W2 ends |
-| 4 | P0 | DS5 legal frame and counsel's legal text | BT3 (W3), BT3b (W3), BT1 (W4) | before W3 (text by Mon 9 Nov) |
+| 4 | P0 | DS5 legal frame (counsel's text dropped 26 Dec 2026, D-W15-6); in both Sentry projects turn on "Prevent Storing of IP Addresses" and keep retention at 90 days or less (D-W15-14) | BT3 (W3), BT3b (W3), BT1 (W4) | before W3 (text by Mon 9 Nov) |
 | 6 | P0 | I6 staging: signed-in browser smoke test (deploy done 2 Nov) | X4c/X4e/X4d staging checks (W3); BT5 (W4) | before W3 ends |
 | 7 | P0 | APNs key (FitBud UI creates it with EAS after AB5 merges); FCM V1 for production Android (staging done 2 Nov) | X4e, X4d device checks (W3); BT5 (W4) | before W3 |
 | 8 | P0 | App Store Connect record and TestFlight testers (hold lifted 3 Nov) | BT1 (W4) | before W4 |

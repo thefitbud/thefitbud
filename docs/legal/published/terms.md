@@ -132,7 +132,7 @@ If you use FitBud as a trainer, you give the indemnity in Trainer Terms §8. Cli
 
 ## 14. Suspension and termination
 
-**14.1 By you.** You can stop using FitBud at any time. You can delete your account in the app (More → Privacy → Delete account; on trainer web, Settings → Privacy and data → Delete account), or ask us to delete it straight away by emailing tech@thefitbud.com. The Privacy Policy §12 explains what is deleted, what is kept and when. A trainer must end coaching with every client before deleting their account.
+**14.1 By you.** You can stop using FitBud at any time. You can delete your account yourself (clients: More → Privacy → Delete account in the app; trainers: Settings → Privacy and data → Delete account on the web), or ask us to delete it straight away by emailing tech@thefitbud.com. The Privacy Policy §12 explains what is deleted, what is kept and when. A trainer must end coaching with every client before deleting their account.
 
 **14.2 By us.** We can suspend or close your account if you break these Terms, the Acceptable Use Policy or the law; if your use puts another user, their data or the service at risk; if we are required to; or if we stop offering FitBud. Except where it would be unlawful or unsafe to do so, or where Acceptable Use Policy §5.2 or Trainer Terms §9 applies, we will tell you why and, where the breach can be fixed, give you a chance to fix it.
 
