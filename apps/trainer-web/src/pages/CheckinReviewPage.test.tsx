@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import type { CheckinReviewContext } from "@fitbud/contracts";
 
@@ -13,9 +13,17 @@ const TRAINER_ID = "99999999-9999-4999-8999-999999999999";
 const api = vi.hoisted(() => ({
   getCheckinReviewContext: vi.fn(),
   listTrainerCheckinInbox: vi.fn(),
+  recordCheckinReview: vi.fn(),
+  createTrainerNote: vi.fn(),
+  scheduleNextCheckin: vi.fn(),
+}));
+const stage1 = vi.hoisted(() => ({
+  getWorkspaceWeek: vi.fn(),
+  getActivityFeed: vi.fn(),
 }));
 
 vi.mock("../lib/api", () => ({ apiClient: api }));
+vi.mock("../lib/stage1-api", () => ({ stage1Api: stage1 }));
 vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({ me: { timezone: "Asia/Kolkata" } }),
 }));
@@ -74,9 +82,48 @@ function reviewContext(reviewed: boolean): CheckinReviewContext {
   } as CheckinReviewContext;
 }
 
-function pageTree(refreshEpoch: number) {
+/** The 7 days from `start`, all rest days unless the test says otherwise. */
+function week(start: string, days: Record<string, Record<string, unknown>> = {}) {
+  return {
+    days: Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(Date.parse(`${start}T00:00:00Z`) + i * 86_400_000)
+        .toISOString()
+        .slice(0, 10);
+      return { date, state: "rest", ...days[date] };
+    }),
+  };
+}
+
+const PLAN = {
+  plan: { id: "p1", title: "Strength block" },
+  version: {
+    versionNumber: 3,
+    content: {
+      mealPrescriptions: [],
+      workoutDays: [
+        {
+          id: "day-thu",
+          name: "Upper body B",
+          weekday: 4,
+          order: 0,
+          exercises: [
+            {
+              id: "ex1",
+              name: "Seated row",
+              order: 0,
+              setTargets: [{ order: 0, reps: 12, loadLabel: "20 kg", restSeconds: 75 }],
+            },
+          ],
+        },
+      ],
+    },
+  },
+};
+
+function pageTree(refreshEpoch: number, { ended = false, plan = PLAN as unknown, path = "" } = {}) {
   const context = {
     workspace: {
+      plan,
       header: {
         traineeDisplayName: "Rohan Sharma",
         traineeTimezone: "Asia/Kolkata",
@@ -86,10 +133,11 @@ function pageTree(refreshEpoch: number) {
     relationshipId: REL_ID,
     refreshEpoch,
     online: true,
-    ended: false,
+    ended,
+    reloadWorkspace: () => undefined,
   };
   return (
-    <MemoryRouter initialEntries={[`/clients/${REL_ID}/check-ins/${CHECKIN_ID}`]}>
+    <MemoryRouter initialEntries={[path || `/clients/${REL_ID}/check-ins/${CHECKIN_ID}`]}>
       <Routes>
         <Route path="/clients/:relationshipId" element={<Outlet context={context} />}>
           <Route path="check-ins/:checkinId" element={<CheckinReviewPage />} />
@@ -101,6 +149,8 @@ function pageTree(refreshEpoch: number) {
 
 beforeEach(() => {
   api.listTrainerCheckinInbox.mockResolvedValue({ items: [], nextCursor: null });
+  stage1.getWorkspaceWeek.mockImplementation(async (_rid: string, start: string) => week(start));
+  stage1.getActivityFeed.mockResolvedValue({ events: [] });
 });
 
 afterEach(() => {
@@ -144,14 +194,14 @@ describe("CheckinReviewPage on a workspace refresh", () => {
     await waitFor(() => expect(api.getCheckinReviewContext).toHaveBeenCalledTimes(2));
     view.rerender(pageTree(2));
     await waitFor(() => expect(api.getCheckinReviewContext).toHaveBeenCalledTimes(3));
-    expect(await screen.findByText(/Needs follow-up/)).toBeTruthy();
+    expect(await screen.findByText(/Needs follow-up/, { selector: ".ckr-outcome" })).toBeTruthy();
 
     // The stale response lands last; it must not replace the newer one.
     await act(async () => {
       resolveSlow(reviewContext(true));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    expect(screen.getByText(/Needs follow-up/)).toBeTruthy();
+    expect(screen.getByText(/Needs follow-up/, { selector: ".ckr-outcome" })).toBeTruthy();
     expect(screen.queryByText(/Loading review/i)).toBeNull();
   });
 
@@ -204,52 +254,77 @@ describe("CheckinReviewPage answers (Z6-2c / Z12-8)", () => {
     return context;
   }
 
+  /** Question, answer and the change line, in the order shown. */
   function answerList() {
-    const heading = screen.getByRole("heading", { name: /Rohan wrote/ });
-    const dl = heading.closest("section")!.querySelector("dl");
-    return Array.from(dl?.querySelectorAll("div") ?? []).map((row) => [
-      row.querySelector("dt")!.textContent,
-      row.querySelector("dd")!.textContent?.replace(/\s+/g, " ").trim(),
-    ]);
+    return screen.queryAllByTestId("ckr-answer").map((row) =>
+      Array.from(row.children).map((cell) => cell.textContent?.replace(/\s+/g, " ").trim()),
+    );
   }
 
-  it("lists only answered questions in form order, with units", async () => {
-    api.getCheckinReviewContext.mockResolvedValue(
-      v2Context({
-        fieldAnswers: {
-          "q-custom": "Left knee, mild",
-          "q-sleep": 3,
-          "q-arm": 31.5,
-          "q-waist": 82,
-          "q-front": "noted",
-          "q-energy": 4,
-        },
-      }),
-    );
+  async function loaded() {
+    await screen.findByRole("heading", { name: "Your review" });
+  }
+
+  it("shows every answered question exactly once, in form order, measurements included", async () => {
+    const context = v2Context({
+      fieldAnswers: {
+        "q-custom": "Left knee, mild",
+        "q-sleep": 3,
+        "q-arm": 31.5,
+        "q-waist": 82,
+        "q-front": "noted",
+        "q-energy": 4,
+      },
+    });
+    context.measurements = [
+      { type: "waist_cm", value: "83.5", unit: "cm", observedAt: "2026-10-13T05:00:00.000Z" },
+    ] as CheckinReviewContext["measurements"];
+    api.getCheckinReviewContext.mockResolvedValue(context);
     render(pageTree(0));
-    await screen.findByRole("heading", { name: /Rohan wrote/ });
+    await loaded();
     expect(answerList()).toEqual([
-      ["Waist", "82 cm"],
+      ["Waist", "82 cm", "−1.5 cm since Tue 13 Oct"],
       ["Arm", "31.5 cm"],
       ["Front", "Photo noted"],
-      ["Energy", "4"],
-      ["Sleep quality", "3"],
+      ["Energy", "4 of 5"],
+      ["Sleep quality", "3 of 5"],
       ["Any aches or pains?", "Left knee, mildReview"],
     ]);
+    expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("waist never shows the weight value, and no wellbeing row without that question", async () => {
-    api.getCheckinReviewContext.mockResolvedValue(
-      v2Context({ bodyWeightKg: 86.4, fieldAnswers: { "q-energy": 2 } }),
-    );
+  it("compares a measurement only with a reading stored before this check-in", async () => {
+    const context = v2Context({ bodyWeightKg: 86.4 });
+    context.measurements = [
+      // This check-in's own reading, then the one before it.
+      { type: "body_weight_kg", value: "86.4", unit: "kg", observedAt: "2026-10-27T05:30:00.000Z" },
+      { type: "body_weight_kg", value: "86", unit: "kg", observedAt: "2026-10-18T05:00:00.000Z" },
+    ] as CheckinReviewContext["measurements"];
+    api.getCheckinReviewContext.mockResolvedValue(context);
     render(pageTree(0));
-    await screen.findByRole("heading", { name: /Rohan wrote/ });
-    const rows = answerList();
-    expect(rows).toEqual([
-      ["Weight", "86.4 kg"],
-      ["Energy", "2"],
-    ]);
-    expect(rows.some(([label]) => /wellbeing|waist/i.test(label ?? ""))).toBe(false);
+    await loaded();
+    expect(answerList()).toEqual([["Weight", "86.4 kg", "+0.4 kg since Sun 18 Oct"]]);
+  });
+
+  it("says First reading only when no earlier reading can exist", async () => {
+    api.getCheckinReviewContext.mockResolvedValue(v2Context({ bodyWeightKg: 86.4 }));
+    render(pageTree(0));
+    await loaded();
+    expect(answerList()).toEqual([["Weight", "86.4 kg", "First reading"]]);
+    cleanup();
+
+    // Ten newer readings of another kind: older weights may exist unseen.
+    const full = v2Context({ bodyWeightKg: 86.4 });
+    full.measurements = Array.from({ length: 10 }, () => ({
+      type: "waist_cm",
+      value: "80",
+      unit: "cm",
+      observedAt: "2026-10-18T05:00:00.000Z",
+    })) as CheckinReviewContext["measurements"];
+    api.getCheckinReviewContext.mockResolvedValue(full);
+    render(pageTree(0));
+    await loaded();
+    expect(answerList()).toEqual([["Weight", "86.4 kg"]]);
   });
 
   it("a v1 form still shows the typed wellbeing under its own label", async () => {
@@ -264,70 +339,224 @@ describe("CheckinReviewPage answers (Z6-2c / Z12-8)", () => {
     context.checkin.answers = { wellbeing: "Slept badly", notes: null };
     api.getCheckinReviewContext.mockResolvedValue(context);
     render(pageTree(0));
-    await screen.findByRole("heading", { name: /Rohan wrote/ });
+    await loaded();
     expect(answerList()).toEqual([["Wellbeing", "Slept badly"]]);
   });
 
-  it("puts Your review in the right card, not a footer strip", async () => {
-    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
-    render(pageTree(0));
-    expect(await screen.findByRole("heading", { name: "Your review" })).toBeTruthy();
-    expect(screen.getByTestId("review-action-bar").className).toContain(
-      "checkin-review-card",
-    );
-    expect(screen.queryByText(/Form v\d+ \(pinned\)/i)).toBeNull();
-    expect(screen.getByRole("heading", { name: /Context · last 7 days/ })).toBeTruthy();
-  });
-
-  it("places Your review above Context so actions stay in the first viewport", async () => {
-    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+  it("never shows a choice's option id", async () => {
+    const context = reviewContext(false);
+    context.pinnedForm = {
+      ...context.pinnedForm,
+      fields: [
+        {
+          id: "q-c",
+          label: "Food",
+          type: "single_choice",
+          required: false,
+          options: [{ id: "opt-home", label: "Mostly home food" }],
+        },
+        {
+          id: "q-m",
+          label: "Where",
+          type: "multiple_choice",
+          required: false,
+          options: [{ id: "opt-gym", label: "Gym" }],
+        },
+      ] as CheckinReviewContext["pinnedForm"]["fields"],
+    };
+    context.checkin.answers = {
+      fieldAnswers: { "q-c": "opt-home", "q-m": ["opt-gym", "opt-gone"] },
+    };
+    api.getCheckinReviewContext.mockResolvedValue(context);
     const { container } = render(pageTree(0));
-    await screen.findByRole("heading", { name: "Your review" });
-    const side = container.querySelector(".checkin-review-side");
-    expect(side).toBeTruthy();
-    const headings = Array.from(
-      side!.querySelectorAll("h2"),
-    ).map((node) => node.textContent?.trim());
-    expect(headings[0]).toBe("Your review");
-    expect(headings[1]).toMatch(/Context · last 7 days/);
-    expect(screen.getByRole("button", { name: "Save review" })).toBeTruthy();
-  });
-
-  it("reviewed state shows a Reviewed pill on the right card", async () => {
-    api.getCheckinReviewContext.mockResolvedValue(reviewContext(true));
-    render(pageTree(0));
-    expect((await screen.findAllByText("Reviewed")).length).toBeGreaterThan(0);
-    expect(screen.getByRole("button", { name: "Edit review" })).toBeTruthy();
-    expect(screen.getByTestId("review-action-bar").textContent).toMatch(/Reviewed by you/);
+    await loaded();
+    expect(answerList()).toEqual([
+      ["Food", "Mostly home food"],
+      ["Where", "Gym, Another option"],
+    ]);
+    expect(container.textContent).not.toMatch(/opt-/);
   });
 });
 
-describe("CheckinReviewPage layout (W13-7)", () => {
+describe("CheckinReviewPage week (D-WEB-22)", () => {
+  async function loaded() {
+    await screen.findByRole("heading", { name: "How the week went" });
+    await screen.findByTestId("ckr-day");
+  }
+
+  it("shows the 7 days that end on the check-in date, never the 15-day counts", async () => {
+    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+    const { container } = render(pageTree(0));
+    await loaded();
+    expect(stage1.getWorkspaceWeek).toHaveBeenCalledWith(REL_ID, "2026-10-21");
+    expect(screen.getByText("Wed 21 – Tue 27 Oct")).toBeTruthy();
+    // recentWorkoutAdherence says 3 completed of 5; nothing of it reaches the screen.
+    expect(container.textContent).not.toMatch(/Context|3 of 5|12 of 1[35]|last 7 days/);
+    expect(container.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|%/);
+  });
+
+  it("opens on the latest day that did not go to plan, else the check-in day", async () => {
+    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+    stage1.getWorkspaceWeek.mockResolvedValue(
+      week("2026-10-21", {
+        "2026-10-22": { state: "missed", workoutLabel: "Lower body A" },
+        "2026-10-24": { state: "done", workoutSkipped: true, workoutLabel: "Upper body A" },
+      }),
+    );
+    render(pageTree(0));
+    await loaded();
+    const link = () => within(screen.getByTestId("ckr-day")).getByRole("link");
+    expect(link().getAttribute("href")).toBe(`/clients/${REL_ID}/activity?date=2026-10-24`);
+    cleanup();
+
+    stage1.getWorkspaceWeek.mockImplementation(async (_rid: string, start: string) => week(start));
+    render(pageTree(0));
+    await loaded();
+    expect(link().getAttribute("href")).toBe(`/clients/${REL_ID}/activity?date=2026-10-27`);
+  });
+
+  it("lists only that week's changes, five at most, and hides the section without any", async () => {
+    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+    const missed = (id: string, localDate: string, workoutName: string) => ({
+      id,
+      type: "workout_missed",
+      occurredAt: `${localDate}T12:00:00.000Z`,
+      summary: "Missed",
+      workout: { assignmentId: id, workoutName, localDate },
+    });
+    stage1.getActivityFeed.mockResolvedValue({
+      events: [
+        missed("after", "2026-10-28", "Too late"),
+        ...[27, 26, 25, 24, 23, 22].map((d) => missed(`d${d}`, `2026-10-${d}`, `Session ${d}`)),
+        missed("before", "2026-10-20", "Too early"),
+      ],
+    });
+    render(pageTree(0));
+    const section = (await screen.findByRole("heading", { name: "Changes that week" })).closest(
+      "section",
+    )!;
+    expect(section.querySelectorAll("li")).toHaveLength(5);
+    expect(section.textContent).toContain("Session 27");
+    expect(section.textContent).not.toMatch(/Too late|Too early|Session 22/);
+    expect(stage1.getActivityFeed).toHaveBeenCalledWith(
+      expect.objectContaining({ rid: REL_ID, changes: true }),
+    );
+    cleanup();
+
+    stage1.getActivityFeed.mockResolvedValue({ events: [] });
+    render(pageTree(0));
+    await loaded();
+    expect(screen.queryByRole("heading", { name: "Changes that week" })).toBeNull();
+  });
+});
+
+describe("CheckinReviewPage side column", () => {
+  it("shows the plan's sets and adjusts the chosen day", async () => {
+    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+    render(pageTree(0));
+    const card = await screen.findByTestId("ckr-workout");
+    expect(card.textContent).toContain("Strength block · version 3");
+    expect(card.textContent).toContain("1 × 12 · 20 kg");
+    expect(within(card).getByRole("button", { name: "Adjust Thursday" })).toBeTruthy();
+    fireEvent.click(within(card).getByRole("button", { name: "Friday, rest day" }));
+    expect(card.textContent).toContain("Friday · Rest day");
+    expect(within(card).queryByRole("button", { name: /^Adjust/ })).toBeNull();
+  });
+
+  it("offers no Adjust for an ended client, and says when there is no plan", async () => {
+    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+    render(pageTree(0, { ended: true }));
+    const card = await screen.findByTestId("ckr-workout");
+    expect(card.textContent).toContain("Seated row");
+    expect(within(card).queryByRole("button", { name: /^Adjust/ })).toBeNull();
+    cleanup();
+
+    render(pageTree(0, { plan: { plan: null, version: null } }));
+    expect((await screen.findByTestId("ckr-workout")).textContent).toContain("No plan yet");
+  });
+
+  it("lists other open items, at most three, not this check-in's own", async () => {
+    const context = reviewContext(false);
+    context.activeExceptions = ["One", "Two", "Three", "Four", "Own"].map((summary, i) => ({
+      id: `ex${i}`,
+      summary,
+      severity: "attention",
+      sourceEntityId: summary === "Own" ? CHECKIN_ID : `other${i}`,
+      detectedAt: "2026-10-26T03:00:00.000Z",
+    })) as unknown as CheckinReviewContext["activeExceptions"];
+    api.getCheckinReviewContext.mockResolvedValue(context);
+    render(pageTree(0));
+    const card = await screen.findByTestId("ckr-open");
+    const links = within(card).getAllByRole("link");
+    expect(links).toHaveLength(3);
+    expect(links[0]!.getAttribute("href")).toBe(`/clients/${REL_ID}?exception=ex0`);
+    expect(card.textContent).toContain("Attention · since Mon 26 Oct");
+    expect(card.textContent).toContain("+1 more open");
+    expect(card.textContent).not.toContain("Own");
+  });
+
+  it("saves the outcome and note, keeping the note private unless ticked", async () => {
+    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+    api.recordCheckinReview.mockResolvedValue({});
+    api.createTrainerNote.mockResolvedValue({});
+    render(pageTree(0));
+    fireEvent.click(await screen.findByRole("radio", { name: "Needs follow-up" }));
+    fireEvent.change(screen.getByPlaceholderText("Optional note"), {
+      target: { value: " Good week " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    expect(await screen.findByText("Review saved.")).toBeTruthy();
+    expect(api.recordCheckinReview.mock.calls[0]!.slice(0, 2)).toEqual([
+      CHECKIN_ID,
+      { outcome: "needs_follow_up", notes: "Good week" },
+    ]);
+    expect(api.createTrainerNote.mock.calls[0]![1]).toMatchObject({
+      body: "Good week",
+      visibility: "private",
+      checkinId: CHECKIN_ID,
+    });
+  });
+
+  it("offers Retry after a failed load, with no raw error text", async () => {
+    api.getCheckinReviewContext.mockRejectedValueOnce(new Error("ECONNRESET at 10.0.0.1"));
+    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+    const { container } = render(pageTree(0));
+    const retry = await screen.findByRole("button", { name: /Try again|Retry/ });
+    expect(container.textContent).not.toMatch(/ECONNRESET/);
+    fireEvent.click(retry);
+    expect(await screen.findByRole("heading", { name: "Your review" })).toBeTruthy();
+  });
+
+  it("goes back to the inbox when opened from it, else to the client's check-ins", async () => {
+    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+    render(pageTree(0));
+    await screen.findByRole("heading", { name: "Your review" });
+    expect(screen.getByRole("link", { name: "Check-ins" }).getAttribute("href")).toBe(
+      `/clients/${REL_ID}/check-ins`,
+    );
+    cleanup();
+    render(pageTree(0, { path: `/clients/${REL_ID}/check-ins/${CHECKIN_ID}?from=inbox` }));
+    await screen.findByRole("heading", { name: "Your review" });
+    expect(screen.getByRole("link", { name: "Check-ins" }).getAttribute("href")).toBe("/checkins");
+  });
+});
+
+describe("CheckinReviewPage actions and pager", () => {
   const OTHER_REL = "aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa";
   const OTHER_CHECKIN = "bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb";
 
-  it("renders the answers column and the review column side by side", async () => {
-    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
-    const { container } = render(pageTree(0));
-    await screen.findByRole("heading", { name: "Your review" });
-    const grid = container.querySelector(".checkin-review-grid")!;
-    expect(grid.children).toHaveLength(2);
-    const main = screen.getByTestId("checkin-answers-col");
-    expect(main.parentElement).toBe(grid);
-    expect(main.querySelector("#answers-h")).toBeTruthy();
-    expect(grid.querySelector("aside.checkin-review-side")).toBeTruthy();
-    expect(main.contains(screen.getByTestId("review-action-bar"))).toBe(false);
-  });
-
-  it("keeps Save review and WhatsApp in the actions bar", async () => {
+  it("keeps Save review and WhatsApp in the save bar", async () => {
     api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
     render(pageTree(0));
     await screen.findByRole("heading", { name: "Your review" });
     const bar = screen.getByTestId("checkin-review-bar");
     expect(bar.textContent).toContain("Save review");
     expect(bar.textContent).toContain("Message on WhatsApp");
-    expect(bar.textContent).toContain("Saving closes this check-in in Needs attention.");
+    expect(bar.textContent).toContain("Schedule next");
     expect(screen.getByTestId("review-action-bar").contains(bar)).toBe(true);
+    expect(screen.getByTestId("review-action-bar").textContent).toContain(
+      "Saving closes this check-in in Needs attention.",
+    );
   });
 
   it("has no bar and no Save review once reviewed, and never says Mark reviewed", async () => {
@@ -337,54 +566,20 @@ describe("CheckinReviewPage layout (W13-7)", () => {
     expect(screen.queryByTestId("checkin-review-bar")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save review" })).toBeNull();
     expect(screen.getByText("Saved note")).toBeTruthy();
+    expect(screen.getByTestId("review-action-bar").textContent).toMatch(/Reviewed by you/);
     expect(container.textContent).not.toMatch(/mark(ed|ing)? reviewed/i);
   });
 
-  it("does not use the old Mark reviewed wording while a review is open", async () => {
-    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
-    const { container } = render(pageTree(0));
-    await screen.findByRole("heading", { name: "Your review" });
-    expect(container.textContent).not.toMatch(/mark(ed|ing)? reviewed/i);
-  });
-
-  it("shows the stored measurements as a This week table with the change", async () => {
-    const context = reviewContext(false);
-    context.measurements = [
-      { type: "body_weight_kg", value: "64.2", unit: "kg", observedAt: "2026-10-26T05:00:00.000Z" },
-      { type: "body_weight_kg", value: "64.9", unit: "kg", observedAt: "2026-10-19T05:00:00.000Z" },
-      { type: "waist_cm", value: "77.2", unit: "cm", observedAt: "2026-10-26T05:00:00.000Z" },
-    ] as CheckinReviewContext["measurements"];
-    api.getCheckinReviewContext.mockResolvedValue(context);
-    render(pageTree(0));
-    const section = (await screen.findByTestId("checkin-this-week")) as HTMLElement;
-    const rows = Array.from(section.querySelectorAll("tbody tr")).map((row) =>
-      Array.from(row.querySelectorAll("td")).map((cell) => cell.textContent),
-    );
-    expect(rows).toEqual([
-      ["Body weight", "64.9 kg", "64.2 kg", "−0.7 kg"],
-      ["Waist", "—", "77.2 cm", "—"],
-    ]);
-  });
-
-  it("writes the submitted line with the weekday and the note label with the first name", async () => {
+  it("writes the sent line with the weekday and the note label with the first name", async () => {
     api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
     render(pageTree(0));
     await screen.findByRole("heading", { name: "Your review" });
-    expect(screen.getByText(/Submitted Tue 27 Oct/)).toBeTruthy();
-    expect(screen.getByText("Rohan can see this note")).toBeTruthy();
+    expect(screen.getByText("Sent Tue 27 Oct, 11:00 am")).toBeTruthy();
     expect(screen.getByText("Private unless you mark it visible to Rohan.")).toBeTruthy();
-    expect(screen.queryByText(/Visible to client/)).toBeNull();
     const box = screen.getByRole("checkbox", { name: "Rohan can see this note" });
     expect(box.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(box);
     expect(box.getAttribute("aria-checked")).toBe("true");
-  });
-
-  it("shows no This week table without stored measurements", async () => {
-    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
-    render(pageTree(0));
-    await screen.findByRole("heading", { name: "Your review" });
-    expect(screen.queryByTestId("checkin-this-week")).toBeNull();
   });
 
   it("shows where this check-in sits in the to-review queue, with both neighbours", async () => {
@@ -414,13 +609,13 @@ describe("CheckinReviewPage layout (W13-7)", () => {
 });
 
 describe("CheckinReviewPage structure other suites rely on (W13-7)", () => {
-  it("keeps the Check-in review heading name and the Outcome button group", async () => {
+  it("keeps the Check-in review heading name and the Outcome choices", async () => {
     api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
     render(pageTree(0));
     expect(await screen.findByRole("heading", { level: 1, name: /Check-in review/ })).toBeTruthy();
-    const group = screen.getByRole("group", { name: "Outcome" });
+    const group = screen.getByRole("radiogroup", { name: "Outcome" });
     const labels = Array.from(group.querySelectorAll("button")).map((b) => b.textContent);
     expect(labels).toEqual(["Acknowledged", "Needs follow-up", "Adjust coaching"]);
-    expect(group.querySelector("button[aria-pressed='true']")?.textContent).toBe("Acknowledged");
+    expect(group.querySelector("button[aria-checked='true']")?.textContent).toBe("Acknowledged");
   });
 });
