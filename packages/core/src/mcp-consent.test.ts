@@ -1,0 +1,28 @@
+import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { MCP_CONSENT_COPY, MCP_CONSENT_TEXT_VERSION } from "./mcp-consent.js";
+
+/**
+ * Every version of the text a trainer has been asked to accept. Changing the
+ * copy without a new version would make a stored version mean two texts, so add
+ * a line here with the new version; never edit an old one after release.
+ */
+const PUBLISHED: Record<string, string> = {
+  "2026-12-26": "13ce3771b0ca4352b52e65a58dbf208ede35eba1f577a98d15369b717171ece9",
+};
+
+describe("AI connection opt-in text (D-AIMCP-8, D-AIMCP-24)", () => {
+  it("ties the current wording to the current version", () => {
+    const hash = createHash("sha256").update(JSON.stringify(MCP_CONSENT_COPY)).digest("hex");
+    expect(PUBLISHED[MCP_CONSENT_TEXT_VERSION]).toBe(hash);
+  });
+
+  it("says what the opt-in has to say", () => {
+    const text = [MCP_CONSENT_COPY.intro, ...MCP_CONSENT_COPY.points, MCP_CONSENT_COPY.checkbox].join(" ");
+    expect(text).toMatch(/health information they entered/);
+    expect(text).toMatch(/You choose the app\. FitBud does not run it/);
+    expect(text).toMatch(/can't publish plans, message your clients or send WhatsApp/);
+    expect(text).toMatch(/disconnect it here at any time/);
+    expect(text).toMatch(/not advice or a diagnosis from FitBud/);
+  });
+});

@@ -53,7 +53,7 @@ const SENSITIVE_KEYS = new Set([
 ]);
 
 const SENSITIVE_SUBSTRING =
-  /(authorization|bearer\s|cookie=|idtoken|password|secret|sig=|exp=|uploadurl|downloadurl|answers|notes)/i;
+  /(authorization|bearer\s|cookie=|idtoken|password|secret|sig=|exp=|uploadurl|downloadurl|answers|notes|fb_mcp_)/i;
 
 /** True when a field name must never appear in logs. */
 export function isSensitiveLogKey(key: string): boolean {

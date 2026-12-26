@@ -394,3 +394,4 @@ export {
   type LegalSignoff,
   type LegalValues,
 } from "./legal-config.js";
+export { MCP_CONSENT_COPY, MCP_CONSENT_TEXT_VERSION } from "./mcp-consent.js";

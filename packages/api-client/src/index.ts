@@ -2525,3 +2525,5 @@ import { installWorkoutsClientMethods } from "./workouts-augment.js";
 installWorkoutsClientMethods(FitBudApiClient);
 import { installLogEditsClientMethods } from "./log-edits-augment.js";
 installLogEditsClientMethods(FitBudApiClient);
+import { installMcpClientMethods } from "./mcp-augment.js";
+installMcpClientMethods(FitBudApiClient);

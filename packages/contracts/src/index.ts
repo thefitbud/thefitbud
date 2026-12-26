@@ -860,3 +860,4 @@ export {
   clientLogEditPayloadSchema,
   type ClientLogEditPayload,
 } from "./notification.js";
+export * from "./mcp.js";
