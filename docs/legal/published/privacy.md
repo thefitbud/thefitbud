@@ -117,7 +117,7 @@ FitBud's use of information received from Health Connect adheres to the Health C
 
 **6.1 Consent.** We rely on your **consent**. This policy is linked from the screens where you sign in and where you join, so that you can read it first. You give your consent when, having had that chance, you create a trainer account or accept an invitation to be coached, and when you choose to enter information or add a photo. If you are a client, that covers your health information and photographs and your trainer seeing everything you enter. You do not have to answer a question about your health to have an account, although your trainer may not be able to coach you safely without the answer. Your phone asks you separately before FitBud can send notifications, use your camera or read your steps. Your consent is limited to the purposes in §6.3, and we ask for nothing beyond what those purposes need.
 
-**6.2 Withdrawing it.** You can withdraw your consent at any time, by deleting your account in the app, by emailing tech@thefitbud.com, or by changing the relevant setting in the app or on your phone where one exists. Be aware of the consequence: FitBud cannot work without processing your coaching information, so withdrawing your main consent means we close your account and delete your information as §12 describes. Withdrawing a separate consent, such as notifications or steps, only switches that feature off. We will tell you plainly what will happen before it takes effect. Withdrawal does not undo what was lawfully done beforehand.
+**6.2 Withdrawing it.** You can withdraw your consent at any time, by deleting your account, by emailing tech@thefitbud.com, or by changing the relevant setting in the app or on your phone where one exists. Be aware of the consequence: FitBud cannot work without processing your coaching information, so withdrawing your main consent means we close your account and delete your information as §12 describes. Withdrawing a separate consent, such as notifications or steps, only switches that feature off. We will tell you plainly what will happen before it takes effect. Withdrawal does not undo what was lawfully done beforehand.
 
 **6.3 What we use your information for, and nothing else.**
 
@@ -136,7 +136,7 @@ FitBud's use of information received from Health Connect adheres to the Health C
 
 ## 7. Who else sees your information
 
-**7.1 Your trainer.** For as long as your coaching relationship is active, everything in §4.2, and your profile, meal times and reminder settings. When the relationship ends, their access becomes read-only and limited to the coaching they delivered. Until you delete your account, they can also still see your name, age, gender and mobile number. If you later start with a different trainer, that trainer gets **nothing** from the earlier relationship.
+**7.1 Your trainer.** For as long as your coaching relationship is active, everything in §4.2, and your profile, meal times and reminder settings. When the relationship ends, their access becomes read-only and limited to the coaching they delivered. They can also still see your name, age, gender and mobile number until your account is deleted for good: 6 months after you delete it, or sooner if you ask us by email. If you later start with a different trainer, that trainer gets **nothing** from the earlier relationship.
 
 **7.2 Service providers who process it for us.** These companies process personal data on our instructions so that FitBud can work. They may not use it for their own purposes.
 

@@ -96,7 +96,7 @@ Your trainer can also write notes about you. They can choose to show you a note 
 
 **9.1** You can stop being coached at any time. Your trainer ends the coaching in FitBud, so ask them to; if they do not, email tech@thefitbud.com and we will help. Deleting your account also ends it. Ending it in FitBud does not end any agreement you have with your trainer outside it.
 
-**9.2** After it ends, the record becomes read-only. Your trainer keeps a read-only view of the coaching they delivered, and can still see your name, age, gender and mobile number until you delete your account. They cannot change the record or add to it.
+**9.2** After it ends, the record becomes read-only. Your trainer keeps a read-only view of the coaching they delivered, and can still see your name, age, gender and mobile number until your account is deleted for good (6 months after you delete it, or sooner if you ask us by email). They cannot change the record or add to it.
 
 **9.3 You keep your history.** Your logs, check-ins, measurements and photographs stay yours and stay visible to you in the app, for as long as you keep your account.
 
