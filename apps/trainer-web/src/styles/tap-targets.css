@@ -250,9 +250,4 @@
     margin-block: -12px;
   }
 
-  .client-checkins-open {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
 }

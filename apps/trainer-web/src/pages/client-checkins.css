@@ -1,367 +1,216 @@
-/* Client Check-ins tab (Z8-9; frames 162, 162b, 162c, 192b). */
-
-.client-checkins {
-  gap: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Summary cards */
-.client-checkins-summary {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-  margin: 0;
-}
-
-.client-checkins-summary > div {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  padding: 14px 16px;
-  min-width: 0;
-}
-
-.client-checkins-summary dt {
-  font-size: 0.75rem;
-  color: var(--ink-500);
-}
-
-.client-checkins-summary dd {
-  margin: 2px 0 0;
-  font-size: 1.0625rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-/* Ended notice (162c) */
+/* A client's check-ins: the latest one first, every one below, the schedule beside (D-WEB-25). */
 .client-checkins-ended {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  padding: 10px 14px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--semantic-neutral-fill);
-  color: var(--semantic-neutral-text);
-  font-size: 0.8125rem;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--ink2);
+  font: var(--t-body);
 }
 
 .client-checkins-ended svg {
   flex: none;
 }
 
-/* Filter chips + actions */
-.client-checkins-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+.ck-latest {
+  display: grid;
   gap: 12px;
-}
-
-.client-checkins-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.client-checkins-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 22px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--ink-700);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.client-checkins-chip[aria-pressed="true"] {
-  background: var(--brand-tint);
-  border-color: var(--brand-line);
-  color: var(--brand);
-}
-
-.client-checkins-chip:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.client-checkins-count {
-  font-variant-numeric: tabular-nums;
-}
-
-.client-checkins-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.client-checkins-actions .button-secondary,
-.client-checkins-actions .button-primary,
-.client-checkins-empty .button-primary {
-  min-height: 44px;
-  border-radius: 14px;
-}
-
-/* Month groups and rows */
-.client-checkins-group {
-  display: flex;
-  flex-direction: column;
-}
-
-.client-checkins-month {
-  margin: 2px 4px 8px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--ink-500);
-}
-
-.client-checkins-list {
-  /* Contains the visually hidden header row so it cannot grow the window. */
-  position: relative;
-  display: block;
-  width: 100%;
-  border-collapse: separate;
-  margin: 0;
-  padding: 0;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  overflow: hidden;
-}
-
-.client-checkins-list tbody {
-  display: block;
-}
-
-.client-checkins-row > td {
-  padding: 0;
-  border: 0;
-}
-
-.client-checkins-row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 110px minmax(0, 1fr) 200px 220px 24px;
-  grid-template-areas: "date detail status aside chevron";
-  gap: 16px;
-  align-items: center;
-  min-height: 76px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--border);
-}
-
-.client-checkins-row:first-child {
-  border-top: 0;
-}
-
-.client-checkins-row:hover {
-  background: var(--hover);
-}
-
-.client-checkins-date {
-  grid-area: date;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.client-checkins-date span {
-  white-space: nowrap;
-  font-size: 0.75rem;
-  color: var(--ink-500);
-}
-
-.client-checkins-open {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-/* The whole row opens the review; the reminder sits above this layer. */
-.client-checkins-open::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-
-.client-checkins-open:focus-visible {
-  outline: none;
-}
-
-.client-checkins-open:focus-visible::after {
-  outline: 2px solid var(--brand);
-  outline-offset: -2px;
-}
-
-.client-checkins-detail {
-  grid-area: detail;
-  min-width: 0;
-  font-size: 0.8125rem;
-  color: var(--ink-700);
-}
-
-.client-checkins-measure {
-  color: var(--ink-700);
-}
-
-.client-checkins-note {
-  margin-top: 4px;
-  color: var(--ink-500);
-  /* Wraps rather than cutting the note off with an ellipsis (W13-7). */
-  overflow-wrap: anywhere;
-}
-
-.client-checkins-status {
-  grid-area: status;
-  min-width: 0;
-}
-
-.client-checkins-status .status-chip {
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.client-checkins-aside {
-  grid-area: aside;
-  min-width: 0;
-  font-size: 0.75rem;
-  color: var(--ink-500);
-}
-
-.client-checkins-remind {
-  position: relative;
-  z-index: 1;
-  min-height: 44px;
-  border-radius: 14px;
-  white-space: nowrap;
-}
-
-.client-checkins-chevron {
-  grid-area: chevron;
-  color: var(--ink-400);
-}
-
-.client-checkins-none {
-  margin: 0 4px;
-}
-
-/* Empty state (162b) */
-.client-checkins-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 60px 24px;
-  text-align: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-}
-
-.client-checkins-empty-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 32px;
-  background: var(--pale-lavender);
-  color: var(--brand);
-}
-
-.client-checkins-empty h2 {
-  margin: 8px 0 0;
-  font-size: 1.1875rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.client-checkins-empty p {
-  margin: 0 0 6px;
-  font-size: 0.875rem;
-  color: var(--ink-500);
-}
-
-/* Narrower web and iPad landscape (192b) */
-@media (max-width: 1279px) {
-  .client-checkins-row {
-    grid-template-columns: 96px minmax(0, 1fr) 205px 150px 20px;
-    gap: 12px;
-  }
-
-  .client-checkins-remind-long {
-    display: none;
-  }
-}
-
-/* Schedule form: date and form side by side, no wider than they need. */
-.schedule-checkin-panel {
-  display: grid;
-  gap: 16px;
   justify-items: start;
 }
 
-.schedule-checkin-panel > .workspace-card-title,
-.schedule-checkin-panel .field,
-.schedule-checkin-panel > .muted {
+.ck-latest blockquote {
+  box-sizing: border-box;
+  width: 100%;
   margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--brand-tint);
+  color: var(--ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
 }
 
-.schedule-checkin-fields {
+.ck-latest p {
+  margin: 0;
+  color: var(--ink2);
+  font: var(--t-body);
+}
+
+.ck-latest .ck-reply b {
+  margin-right: 6px;
+  color: var(--ink);
+}
+
+.ck-latest .ui-btn {
+  text-decoration: none;
+}
+
+.ck-filter button {
+  height: 32px;
+  padding: 0 11px;
+}
+
+.ck-count {
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ck-month {
+  margin: 0;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink2);
+  font: var(--t-meta);
+  font-weight: 600;
+}
+
+.ck-row {
+  display: flex;
+  align-items: center;
+}
+
+.ck-row + .ck-row {
+  border-top: 1px solid var(--line);
+}
+
+.ck-row .fc-row {
+  flex: 1;
+  min-width: 0;
+  border-top: 0;
+}
+
+.ck-month + .fc-list {
+  border-top: 1px solid var(--line);
+}
+
+.ck-row .ck-measure,
+.ck-row .ck-words {
+  display: block;
+  margin-top: 3px;
+  color: var(--ink2);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
+.ck-remind {
+  flex: none;
+  margin-right: 16px;
+}
+
+.ck-more {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.ck-next p {
+  margin: 2px 0 0;
+  color: var(--ink2);
+  font: var(--t-body);
+}
+
+.ck-next .ck-next-day {
+  margin: 0;
+  color: var(--head);
+  font: var(--t-h2);
+}
+
+.ck-next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 14px;
+}
+
+.ck-schedule {
   display: grid;
-  grid-template-columns: 200px minmax(0, 320px);
-  gap: 16px;
-  max-width: 100%;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 
-.schedule-checkin-fields .field :is(input, select) {
-  height: 44px;
-  padding-block: 0;
+.ck-schedule h3 {
+  margin: 0;
+  color: var(--head);
+  font: var(--t-h3);
 }
 
-@media (max-width: 560px) {
-  .schedule-checkin-fields {
-    grid-template-columns: minmax(0, 1fr);
-    width: 100%;
+.ck-schedule .field :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.ck-schedule .ck-next-actions {
+  margin-top: 0;
+}
+
+.ck-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 8px;
+  margin: 0;
+  list-style: none;
+}
+
+.ck-strip li {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: var(--ink3);
+  font: var(--t-cap);
+}
+
+.ck-strip .dm-cell {
+  width: 34px;
+  height: 34px;
+}
+
+.ck-strip i {
+  color: var(--warn-ink);
+  font-style: normal;
+}
+
+@media (max-width: 1194px), (pointer: coarse) {
+  .ck-filter button {
+    height: 44px;
   }
 }
 
-/* iPad portrait: status and aside drop under the detail */
-@media (max-width: 900px) {
-
-  .client-checkins-row {
-    grid-template-columns: 96px minmax(0, 1fr) 20px;
-    grid-template-areas:
-      "date detail chevron"
-      "date status chevron"
-      "date aside chevron";
-    row-gap: 8px;
-    align-items: start;
+@media (max-width: 767px) {
+  .client-checkins .fc-h-act {
+    flex: 1 1 100%;
+    overflow-x: auto;
   }
 
-  .client-checkins-chevron {
-    align-self: center;
-  }
-}
-
-@media (max-width: 560px) {
-  .client-checkins-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ck-row {
+    flex-wrap: wrap;
   }
 
-  .client-checkins-summary > div:first-child:nth-last-child(3) {
-    grid-column: 1 / -1;
+  .ck-row .fc-row {
+    flex-basis: 100%;
+    flex-wrap: wrap;
+  }
+
+  /* The state goes under the words; the arrow stays beside them. */
+  .ck-row .fc-row-end {
+    flex: 1 1 100%;
+    order: 1;
+    max-width: none;
+    text-align: left;
+  }
+
+  .ck-remind {
+    margin: 0 16px 12px;
+  }
+
+  .ck-month {
+    padding-inline: 16px;
   }
 }
