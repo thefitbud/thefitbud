@@ -75,6 +75,7 @@ vi.mock("../auth/AuthProvider", async () => {
     },
   );
   const auth = mockAuth({
+    selectedRole: "trainee",
     api,
     me: {
       userId: OWNER,
@@ -265,5 +266,44 @@ describe("TraineeShell resumes held feedback (Z14-41)", () => {
     const { TraineeShell } = await import("./TraineeShell");
     render(<TraineeShell relationship={shellRelationship} />);
     await waitFor(() => expect(screen.getByTestId("tab-progress")).toBeTruthy());
+  });
+});
+
+describe("TraineeShell steps sync (D-MFX1-22)", () => {
+  // Today can be closed (a check-in, a notification to another tab), so the
+  // shell itself listens.
+  async function returnToApp(relationship: CoachingRelationship) {
+    const handlers = new Set<(state: string) => void>();
+    vi.spyOn(AppState, "addEventListener").mockImplementation(((
+      _type: string,
+      handler: (state: string) => void,
+    ) => {
+      handlers.add(handler);
+      return { remove: () => handlers.delete(handler) };
+    }) as never);
+    const { stepsSyncController } = await import("../lib/health");
+    const { render, waitFor, act } = await import("../test/render");
+    const { TraineeShell } = await import("./TraineeShell");
+    render(<TraineeShell relationship={relationship} />);
+    await waitFor(() => expect(handlers.size).toBeGreaterThan(0));
+    const sync = vi.spyOn(stepsSyncController, "sync");
+    sync.mockClear();
+    await act(async () => {
+      for (const state of ["background", "active"]) {
+        [...handlers].forEach((handler) => handler(state));
+      }
+    });
+    return sync;
+  }
+
+  it("reads the phone's steps when the app comes back, without asking for access", async () => {
+    const sync = await returnToApp(shellRelationship);
+    expect(sync).toHaveBeenCalledTimes(1);
+    expect(sync).toHaveBeenCalledWith(expect.objectContaining({ trigger: "quiet" }));
+  });
+
+  it("does not once coaching has ended", async () => {
+    const sync = await returnToApp({ ...shellRelationship, status: "ended" });
+    expect(sync).not.toHaveBeenCalled();
   });
 });

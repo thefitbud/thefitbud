@@ -42,6 +42,7 @@ import { enqueueAndPush } from "../sync/actions";
 import { useSyncEngine } from "../sync/SyncProvider";
 import { outcomeCopy, } from "./CheckinScreen";
 import { cleanMeasureInput } from "./checkin/MeasureRow";
+import { useStepsSyncStatus } from "../lib/health";
 import { reportError } from "../lib/reportError";
 import { isNetworkFailure } from "./checkinAnswers";
 import {
@@ -776,9 +777,13 @@ function trainingStatus(item: WorkoutAssignment, today: string): string {
   return item.localDate < today ? "Missed" : "Planned";
 }
 
-/** Today's step total, as Today shows it. No row until the server has answered. */
+/**
+ * Today's step total, as Today shows it, read again after each phone sync. No
+ * row until the server has answered.
+ */
 function useStepsToday(enabled: boolean) {
   const { api } = useAuth();
+  const { syncedAt } = useStepsSyncStatus();
   const [today, setToday] = useState<StepsTodayResponse | null>(null);
   const refresh = useCallback(async () => {
     if (!enabled) return;
@@ -790,7 +795,7 @@ function useStepsToday(enabled: boolean) {
   }, [api, enabled]);
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [refresh, syncedAt]);
   return { today, refresh };
 }
 

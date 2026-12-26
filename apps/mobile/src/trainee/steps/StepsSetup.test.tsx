@@ -177,7 +177,7 @@ describe("steps setup", () => {
       return read(windows);
     };
     const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
-    const launch = c.syncOnLaunch({ api: hoisted.api as never, timeZone: "Asia/Kolkata" });
+    const launch = c.syncOnLaunch("trainee-1", { api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "quiet" });
     renderScreen();
     await act(async () => {
       for (let n = 0; n < 20; n += 1) await Promise.resolve();

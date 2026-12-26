@@ -1,6 +1,6 @@
 /**
  * App-wide state for the steps sync: one run at a time, once per app start
- * and again each time the app comes to the foreground, with a status the
+ * (and per signed-in trainee) and again each time the app comes to the foreground, with a status the
  * Steps chip and the setup screens (Z9-10) can subscribe to.
  */
 import { reportError } from "../reportError";
@@ -11,6 +11,7 @@ import {
   type PermissionMemory,
   type StepsDayWriter,
   type StepsSyncResult,
+  type StepsSyncTrigger,
 } from "./stepsSync";
 import type { HealthStepsProvider } from "./types";
 
@@ -28,8 +29,11 @@ export type StepsSyncSnapshot = {
 export type StepsSyncRequest = {
   api: StepsDayWriter;
   timeZone: string;
-  trigger: "auto" | "user";
+  trigger: StepsSyncTrigger;
 };
+
+/** Which runs may show the permission prompt; a higher one is not answered by a lower one. */
+const PROMPT_RANK: Record<StepsSyncTrigger, number> = { quiet: 0, auto: 1, user: 2 };
 
 /**
  * Survives app restarts: set once the store returned steps, cleared on a
@@ -87,8 +91,8 @@ export const securePermissionMemory: PermissionMemory = {
 export function createStepsSyncController(deps: StepsSyncDeps) {
   let snapshot: StepsSyncSnapshot = { status: { kind: "idle" }, syncedAt: null };
   const listeners = new Set<() => void>();
-  let inFlight: Promise<StepsSyncResult> | null = null;
-  let launchSyncStarted = false;
+  let inFlight: { run: Promise<StepsSyncResult>; rank: number } | null = null;
+  const launched = new Set<string>();
   let processConnected = false;
   const connected: ConnectedMemory = deps.connected ?? {
     isConnected: async () => processConnected,
@@ -102,11 +106,18 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
     for (const listener of listeners) listener();
   }
 
-  /** Runs a sync; a call while one is running joins it instead of starting another. */
+  /**
+   * Runs a sync; a call while one is running joins it instead of starting
+   * another. A run that may ask for access waits for one that may not, then
+   * runs, so tapping Connect always gets the prompt.
+   */
   function sync(request: StepsSyncRequest): Promise<StepsSyncResult> {
-    if (inFlight) return inFlight;
+    const rank = PROMPT_RANK[request.trigger];
+    if (inFlight) {
+      return inFlight.rank >= rank ? inFlight.run : inFlight.run.then(() => sync(request));
+    }
     set({ ...snapshot, status: { kind: "syncing" } });
-    inFlight = (async () => {
+    const run = (async () => {
       try {
         let provider: HealthStepsProvider;
         try {
@@ -140,16 +151,21 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
         inFlight = null;
       }
     })();
-    return inFlight;
+    inFlight = { run, rank };
+    return run;
   }
 
   return {
     sync,
-    /** The app-start sync: runs on the first call of this launch only. */
-    syncOnLaunch(request: Omit<StepsSyncRequest, "trigger">): Promise<StepsSyncResult> | null {
-      if (launchSyncStarted) return null;
-      launchSyncStarted = true;
-      return sync({ ...request, trigger: "auto" });
+    /**
+     * The app-start sync: runs once per launch for each signed-in trainee, and
+     * once more if asking for access becomes allowed after a quiet run.
+     */
+    syncOnLaunch(userId: string, request: StepsSyncRequest): Promise<StepsSyncResult> | null {
+      const key = `${userId}:${request.trigger}`;
+      if (launched.has(key)) return null;
+      launched.add(key);
+      return sync(request);
     },
     getSnapshot: (): StepsSyncSnapshot => snapshot,
     /** True when the store returned steps on an earlier launch (or this one) and nothing denied since. */

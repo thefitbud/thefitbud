@@ -10,7 +10,7 @@ Read this after `00-foundations.md` and before your batch files. If a screen fil
 2. **Text only.** No voice notes, audio, video or attachments in WhatsApp prefills or coach notes.
 3. **Feature flags `wa_otp`, `wa_automation` and `steps_enabled` are OFF.**
    - **WhatsApp OTP** (sign-in code by WhatsApp) and **WhatsApp reminders/automation** render as visible, **disabled** options labelled **"Coming soon"**. They can't be activated, and the copy never implies they're working (e.g. no "Sent to WhatsApp ••••1234" while `wa_otp` is off).
-   - **Steps** (TR-25) stays hidden or disabled while `steps_enabled` is off. Never show the raw flag name.
+   - **Steps** (TR-25): while `steps_enabled` is off, the app never asks for step access by itself and More doesn't list Steps. A client can still connect from the Steps tile on Today, and a connected phone keeps sending its steps (D-MFX1-22). Never show the raw flag name.
 4. **Support = email.** Every Help or Support entry opens `mailto:tech@thefitbud.com` (subject per §1.6.10 of foundations / the screen file). With no mail app: copy the address. No in-app chat or ticket form.
 5. **No % scores and no streaks.** No adherence %, completion %, compliance tiles, risk scores or "day streaks" anywhere, for trainer or trainee. Use counts and plain words ("3 of 4 workouts this week").
 6. **Acknowledge is separate from Resolve.**

@@ -9,6 +9,7 @@ import { LinkButton } from "../../components/LinkButton";
 import { SectionTitle } from "../../components/Mast";
 import { Text } from "../../components/Text";
 import { Ticks, Track } from "../../components/Ticks";
+import type { StepsSyncStatus } from "../../lib/health";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 
 /**
@@ -26,6 +27,26 @@ export type StepsChipState =
       readonly target: number;
     }
   | { readonly status: "unavailable" };
+
+/**
+ * What the Steps tile shows, given the phone's own sync. "Set up" is only for
+ * a phone that does not share steps: while they are being read or sent the
+ * tile is loading, and when they were read but the server still has none for
+ * today (the upload failed) it is unavailable (D-MFX1-22).
+ */
+export function stepsTileState(
+  chip: StepsChipState,
+  sync: StepsSyncStatus["kind"],
+  /** The server was asked again after the sync settled. */
+  readSinceSync: boolean,
+): StepsChipState {
+  if (chip.status !== "not_synced") return chip;
+  if (sync === "syncing") return { status: "loading" };
+  if (sync === "synced" || sync === "error") {
+    return { status: readSinceSync ? "unavailable" : "loading" };
+  }
+  return chip;
+}
 
 export type TodaySummaryProps = {
   rings: readonly RingDatum[];

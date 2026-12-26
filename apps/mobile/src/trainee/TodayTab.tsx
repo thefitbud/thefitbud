@@ -88,6 +88,7 @@ import {
 import { useStepsSync } from "./steps/useStepsSync";
 import {
   TodaySummaryCard,
+  stepsTileState,
   type StepsChipState,
 } from "./today/TodaySummaryCard";
 import { PastDayBanner } from "./today/PastDayBanner";
@@ -531,6 +532,8 @@ function TodayTabInner({
   // A run that may have saved steps; a new object per run, so each one re-reads.
   const stepsSaved =
     stepsSync.kind === "synced" || stepsSync.kind === "error" ? stepsSync : null;
+  // The run the chip's answer came after.
+  const [stepsReadFor, setStepsReadFor] = useState<typeof stepsSaved>(null);
   // Rest-day card: the next scheduled workout, from the same assignments
   // endpoint. Null when none is scheduled or the read failed (line omitted).
   const [nextWorkout, setNextWorkout] = useState<WorkoutAssignment | null>(
@@ -586,6 +589,7 @@ function TodayTabInner({
             ? { status: "not_synced", target: res.target }
             : { status: "synced", steps: res.steps, target: res.target },
         );
+        setStepsReadFor(stepsSaved);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
@@ -1037,10 +1041,7 @@ function TodayTabInner({
             steps={
               !isToday
                 ? { status: "unavailable" }
-                : // Nothing for today yet, but the phone is being read: not "Set up".
-                  stepsChip.status === "not_synced" && stepsSync.kind === "syncing"
-                  ? { status: "loading" }
-                  : stepsChip
+                : stepsTileState(stepsChip, stepsSync.kind, stepsReadFor === stepsSaved)
             }
             // A day shown from the phone still knows its workout (TR-06e); only
             // a day with nothing cached does not.

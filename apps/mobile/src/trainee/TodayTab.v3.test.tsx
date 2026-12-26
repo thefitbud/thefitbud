@@ -387,6 +387,14 @@ describe("Today v3 summary", () => {
     await waitFor(() => expect(screen.getByLabelText("Steps 4,200 of 8,000")).toBeTruthy());
   });
 
+  it("steps that were read but never reached the server say unavailable, not 'set up steps'", async () => {
+    meals = [meal(1, "Early morning", "pending")];
+    stepsSync = { kind: "error" };
+    renderToday();
+    await waitFor(() => expect(screen.getByLabelText("Steps unavailable")).toBeTruthy());
+    expect(screen.queryByLabelText("Steps: set up steps")).toBeNull();
+  });
+
   it("a failed steps read says unavailable, not 'set up steps'", async () => {
     stepsToday = null;
     meals = [meal(1, "Early morning", "pending")];
