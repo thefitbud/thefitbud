@@ -1,0 +1,164 @@
+/* AI-MCP-3: AI connections. Settings cards and kit tokens only. */
+
+.mcp-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.mcp-pad {
+  padding: 4px 20px 16px;
+}
+
+.mcp-text,
+.mcp-text p,
+.mcp-text li {
+  margin: 0;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+
+.mcp-text.mcp-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mcp-text h3 {
+  margin: 4px 0 -4px;
+  font: var(--t-h3);
+  color: var(--ink);
+}
+
+.mcp-points {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mcp-changed,
+.mcp-once {
+  color: var(--ink) !important;
+  font-weight: 600 !important;
+}
+
+.mcp-once:focus {
+  outline: none;
+}
+
+.mcp-agree {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.mcp-agree .ui-cbx,
+.mcp-access .ui-rdo {
+  align-items: flex-start;
+  min-height: 44px;
+  text-align: left;
+}
+
+.mcp-access {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mcp-access b,
+.mcp-access small {
+  display: block;
+}
+
+.mcp-access b {
+  font: var(--t-h3);
+}
+
+.mcp-access small {
+  font: var(--t-meta);
+  color: var(--ink3);
+}
+
+/* Holds its place in the page for screen readers, and no space while empty. */
+.mcp-status {
+  margin: 0;
+  font: var(--t-body);
+  color: var(--ink);
+}
+
+.mcp-status:empty {
+  position: absolute;
+}
+
+.mcp-code {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.mcp-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+}
+
+.mcp-copy-label,
+.mcp-copy-note {
+  grid-column: 1 / -1;
+  font: var(--t-meta);
+  color: var(--ink3);
+}
+
+.mcp-copy-note:empty {
+  display: none;
+}
+
+.mcp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mcp-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.mcp-list li:first-child {
+  border-top: 0;
+}
+
+.mcp-list li > div {
+  min-width: 0;
+}
+
+.mcp-list b,
+.mcp-list span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.mcp-list b {
+  font: var(--t-h3);
+  color: var(--ink);
+}
+
+.mcp-list span {
+  margin-top: 2px;
+  font: var(--t-meta);
+  color: var(--ink3);
+}
