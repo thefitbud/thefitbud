@@ -1440,54 +1440,6 @@
   margin-bottom: 0.35rem;
 }
 
-.checkin-review-page {
-  padding-bottom: 6rem;
-}
-
-.checkin-review-columns {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.25rem;
-}
-
-@media (min-width: 1280px) {
-  .checkin-review-columns {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-  }
-}
-
-.checkin-review-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: flex-end;
-  margin-top: 1rem;
-  padding: 0.85rem 1rem;
-  background: var(--white);
-  border-top: 1px solid var(--border);
-  box-shadow: 0 -4px 16px rgb(26 18 72 / 6%);
-}
-
-.review-bar-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-left: auto;
-}
-
-.checkins-client-table .status-chip + .status-chip {
-  margin-left: 0.35rem;
-}
-
-.inbox-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
 .wsh-pending {
   padding: 0 0 0.75rem;
 }

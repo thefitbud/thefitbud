@@ -47,8 +47,7 @@
   margin: 0;
 }
 
-.clients-page .kpi,
-.checkins-page .kpi {
+.clients-page .kpi {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -60,8 +59,7 @@
   box-shadow: var(--shadow);
 }
 
-.clients-page .kpi dt,
-.checkins-page .kpi dt {
+.clients-page .kpi dt {
   margin: 0;
   max-width: none;
   color: var(--mid-grey);
@@ -70,8 +68,7 @@
   line-height: 1.2;
 }
 
-.clients-page .kpi dd,
-.checkins-page .kpi dd {
+.clients-page .kpi dd {
   margin: 0.45rem 0 0;
   font-size: 2rem;
   font-weight: 700;
@@ -174,58 +171,45 @@
   flex: 1 1 auto;
 }
 
-.clients-page .segment,
-.checkins-page .segment {
+.clients-page .segment {
   gap: 0.2rem;
 }
 
-.clients-page .segment-btn,
-.checkins-page .segment-btn {
+.clients-page .segment-btn {
   min-height: 2rem;
   padding: 0.28rem 0.7rem;
   font-size: 0.8125rem;
   font-weight: 600;
 }
 
-.clients-page .segment-btn:not(.is-on) .segment-count,
-.checkins-page .segment-btn:not(.is-on) .segment-count {
+.clients-page .segment-btn:not(.is-on) .segment-count {
   background: transparent;
   padding: 0 0.1rem;
   font-weight: 700;
 }
 
-.clients-page .segment-btn[data-filter="invited"] .segment-count,
-.checkins-page .segment-btn[data-filter="scheduled"] .segment-count {
+.clients-page .segment-btn[data-filter="invited"] .segment-count {
   color: var(--brand);
 }
 
-.clients-page .segment-btn[data-filter="onboarding_pending"] .segment-count,
-.checkins-page .segment-btn[data-filter="due"] .segment-count {
+.clients-page .segment-btn[data-filter="onboarding_pending"] .segment-count {
   color: var(--warn);
 }
 
-.clients-page .segment-btn[data-filter="onboarding_submitted"] .segment-count,
-.checkins-page .segment-btn[data-filter="submitted"] .segment-count {
+.clients-page .segment-btn[data-filter="onboarding_submitted"] .segment-count {
   color: var(--info);
 }
 
-.clients-page .segment-btn[data-filter="coaching_ready"] .segment-count,
-.checkins-page .segment-btn[data-filter="reviewed"] .segment-count {
+.clients-page .segment-btn[data-filter="coaching_ready"] .segment-count {
   color: var(--done);
 }
 
-.checkins-page .segment-btn[data-filter="overdue"] .segment-count {
-  color: var(--crit);
-}
-
-.clients-page .segment-btn.is-on,
-.checkins-page .segment-btn.is-on {
+.clients-page .segment-btn.is-on {
   background: var(--brand);
   color: var(--white);
 }
 
-.clients-page .segment-btn.is-on .segment-count,
-.checkins-page .segment-btn.is-on .segment-count {
+.clients-page .segment-btn.is-on .segment-count {
   background: rgb(255 255 255 / 18%);
   color: var(--white);
 }
@@ -257,63 +241,6 @@
   width: 100%;
   min-width: 40rem;
   border-collapse: collapse;
-}
-
-.checkins-page .inbox-table {
-  min-width: 36rem;
-}
-
-.checkins-page .inbox-card-list {
-  display: none;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.checkins-page .inbox-card {
-  padding: 0.9rem 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.checkins-page .inbox-card:last-child {
-  border-bottom: none;
-}
-
-.checkins-page .inbox-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.checkins-page .inbox-card-when {
-  margin: 0.45rem 0 0.65rem;
-  font-size: 0.875rem;
-  color: var(--ink3);
-  white-space: nowrap;
-}
-
-.checkins-page .inbox-more {
-  display: flex;
-  justify-content: center;
-  padding: 0.85rem 1rem 1.1rem;
-  border-top: 1px solid var(--border);
-}
-
-@media (max-width: 900px) {
-  .checkins-page .inbox-table-wrap {
-    display: none;
-  }
-
-  .checkins-page .inbox-card-list {
-    display: block;
-  }
-
-  .checkins-page .inbox-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
 }
 
 .clients-page .roster-table {
@@ -962,7 +889,6 @@
   }
 }
 
-
 .filter-pill {
   display: inline-flex;
   align-items: center;
@@ -1190,7 +1116,6 @@
   font-size: 12px;
   font-weight: 700;
 }
-
 
 .client-name {
   margin: 0;
@@ -1490,34 +1415,6 @@
   font-size: 14px;
   min-width: 0;
   height: 100%;
-}
-
-/* Check-ins cards: who and when on the left, status and the action on the right. */
-.checkins-page .inbox-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
-  align-items: center;
-}
-
-.checkins-page .inbox-card-top {
-  grid-column: 1 / -1;
-  align-items: center;
-}
-
-.checkins-page .inbox-card .client-name,
-.checkins-page .inbox-card .roster-person p {
-  margin: 0;
-}
-
-.checkins-page .inbox-card .roster-person .muted {
-  font: var(--t-meta);
-}
-
-.checkins-page .inbox-card-when {
-  margin: 0;
-  padding-left: 42px;
-  font: var(--t-meta);
 }
 
 .client-card {
