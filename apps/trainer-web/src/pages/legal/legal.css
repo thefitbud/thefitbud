@@ -131,24 +131,6 @@
   font-size: 14px;
   color: var(--ink-500);
 }
-.legal-draft-banner {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  margin-top: 20px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--semantic-attention-fill);
-  border: 1px dashed var(--semantic-attention-text);
-  color: var(--semantic-attention-text);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-}
-.legal-draft-banner svg {
-  flex: none;
-  margin-top: 1px;
-}
 .legal-fact {
   margin: 14px 0 0;
   padding: 14px 16px;
@@ -160,13 +142,6 @@
 }
 .legal-fact b {
   color: var(--ink);
-}
-.legal-draft-note {
-  margin: 4px 0 0;
-  font-size: 14px;
-  line-height: 20px;
-  font-style: italic;
-  color: var(--semantic-attention-text);
 }
 .legal-bar {
   display: block;

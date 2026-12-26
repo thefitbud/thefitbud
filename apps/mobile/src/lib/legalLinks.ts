@@ -1,7 +1,7 @@
 /**
  * Links from the app to the public legal pages on the trainer web app
  * (`/privacy`, `/terms`, `/terms/trainer`, `/terms/trainee`, `/health`,
- * `/acceptable-use`, `/beta`, `/credits`; BT3, Z14-27).
+ * `/acceptable-use`, `/credits`; BT3, Z14-27).
  *
  * The app opens a document in its own `LegalDocumentScreen` (same published
  * text as the web page, no native module). `legalUrl` is the public address,

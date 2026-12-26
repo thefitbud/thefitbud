@@ -25,16 +25,14 @@ afterEach(() => {
 
 describe("LegalDocumentScreen", () => {
   it.each(LEGAL_DOC_LIST.map((d) => [d.path, d.title] as const))(
-    "%s shows its title, both dates and the not-in-force banner",
+    "%s shows its title and both dates, with no pending-review banner",
     (path, title) => {
       render(<LegalDocumentScreen path={path} onBack={vi.fn()} />);
       expect(screen.getByRole("heading", { name: title })).toBeTruthy();
       const dates = screen.getByTestId("legal-dates").textContent ?? "";
       expect(dates).toContain(`Effective ${LEGAL_EFFECTIVE_DATE}`);
       expect(dates).toContain(`Last updated ${LEGAL_LAST_UPDATED}`);
-      const banner = screen.getByTestId("legal-draft-notice");
-      expect(banner.getAttribute("aria-label")).toMatch(/pending counsel review/i);
-      expect(banner.textContent).toMatch(/not yet in force/i);
+      expect(document.body.textContent).not.toMatch(/counsel review|not yet in force/i);
     },
   );
 

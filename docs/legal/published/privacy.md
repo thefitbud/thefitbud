@@ -4,12 +4,13 @@ FitBud is a tool your personal trainer uses to coach you, or that you use to coa
 
 The short version:
 
-- **If you are a client, your trainer sees everything you enter — including your health information and your photos. Nobody else does.** There is no private section. No other trainer on FitBud can see anything about you.
+- **If you are a client, your trainer sees everything you enter — including your health information and your photos. No other trainer or client does.** There is no private section. No other trainer on FitBud can see anything about you.
 - **We do not advertise, and we do not sell or share your information** with anyone except the service providers who run the software for us. They are all listed in §7.
-- **We run no analytics and no trackers.** FitBud contains no advertising identifier, no tracking SDK and no analytics code. We do not record your location.
+- **We run no analytics and no trackers.** FitBud contains no advertising identifier, no tracking SDK and no analytics code. We do not record your location. If the app crashes, we receive an error report (§4.3).
 - **We do not read your messages.** When FitBud opens WhatsApp for you, you press Send. We never see the conversation.
 - **Nothing is decided about you automatically.** FitBud has no scores, no percentages, no streaks and no risk ratings, and it never makes a coaching decision. Your trainer does that.
-- **You can see, correct and delete your information.** Email tech@thefitbud.com.
+- **You can delete your account.** That removes who you are and your photos. The coaching record you shared with your trainer stays, under the name "Deleted user". See §12.
+- **You can ask to see and correct your information.** Email tech@thefitbud.com.
 
 This summary is for orientation only; the sections below govern.
 
@@ -33,16 +34,18 @@ Everyone who uses FitBud: trainers and their clients. Where something applies to
 |---|---|---|
 | Your name | To identify you in the app to you and to your trainer | A trainer enters their own; a trainer enters their client's when inviting them |
 | Your email address | Sign-in, passcodes, invitations, password resets, service notices | As above. Required |
-| Your mobile number | Sign-in, and so your trainer can reach you on WhatsApp | A trainer enters their client's |
+| Your mobile number | Sign-in, and so you and your trainer can reach each other on WhatsApp | A trainer enters their own and their client's; a client confirms theirs when joining |
 | Your password | To secure your account | You. Stored only as a one-way cryptographic hash, never in a form anyone can read |
 | Date of birth, gender, preferred units | Your trainer needs them to program for you | You |
 | Your meal times, reminder settings and quiet hours | To send reminders when they are useful and not when they are not | You |
+
+If a trainer invites you and you do not accept, we still hold the name, email address and mobile number they gave us for the invitation. Email tech@thefitbud.com if you want them removed.
 
 ### 4.2 Your coaching information — including health information
 
 If you are a client, we hold what your coaching consists of.
 
-> **Your trainer can see everything in this section.** FitBud has no private area for clients: anything you enter into FitBud while your trainer is coaching you — including your health information, your measurements and every photograph you upload — is visible to your trainer. If you do not want your trainer to see something, do not enter it in FitBud. Nobody else at FitBud looks at it except where §7.3 or §12 requires, and no other trainer can see it at all.
+> **Your trainer can see everything in this section.** FitBud has no private area for clients: anything you enter into FitBud while your trainer is coaching you — including your health information, your measurements and every photograph you upload — is visible to your trainer. If you do not want your trainer to see something, do not enter it in FitBud. Nobody at FitBud looks at it except where support you asked for, §7.3 or §12 requires, and no other trainer can see it at all.
 
 | What | Examples |
 |---|---|
@@ -51,7 +54,8 @@ If you are a client, we hold what your coaching consists of.
 | **Workout records** | Workouts prescribed to you and what you recorded doing, set by set, including when you recorded it and whether you recorded it late |
 | **Nutrition records** | Meals prescribed to you, what you recorded eating, any deviation you noted, foods you added yourself, and lifestyle information your trainer asks about |
 | **Check-ins and onboarding answers** | Your answers, including anything you write in your own words. The questions are **written by your trainer**, so what is asked depends on them |
-| **Photographs** | Progress photos, meal photos, check-in photos and your profile picture. Your trainer can make a photo **required** for some or all of your meals; if they do, FitBud asks for one before you can log that meal as eaten. You can ask your trainer to switch this off. Your trainer may look at your photos only to coach you; if they share or publish one without your permission, tell us at tech@thefitbud.com |
+| **Daily step count** | The number of steps for each day, only if you connect Apple Health or Health Connect. See §4.6 |
+| **Photographs** | Progress photos, meal photos and check-in photos. Your trainer can make a photo **required** for some or all of your meals; if they do, FitBud asks for one before you can log that meal as eaten. You can ask your trainer to switch this off. Your trainer may look at your photos only to coach you; if they share or publish one without your permission, tell us at tech@thefitbud.com |
 | **Derived coaching states** | What FitBud worked out from the above — for example that a required workout was missed on a particular day — with the reason it says so |
 | **"Asked my coach" markers** | That you asked your trainer about a particular item. **Not the message**: FitBud records only that you asked, so your trainer knows to answer |
 
@@ -74,6 +78,7 @@ We have kept this list as short as the software allows, and it is short.
 | Reminder responsiveness: how many reminders in a row went unanswered, and whether reminders are paused | To stop sending reminders that do not work. **Your trainer can see how you respond to reminders**, so they can tell "didn't do it" from "didn't see it" | |
 | Coaching activity records: when each workout and meal was logged, a log of changes to coaching records, and records of actions taken on them | So that you and your trainer see the same, correct history, including on a phone that was offline | |
 | Service logs: a request identifier, the method, a redacted path, the status, how long it took, which account made the request, which app it came from and how it was signed in | To run the service and investigate faults | No request bodies, no cookies, no tokens, no coaching detail |
+| Error reports, if the app or our server fails | To find and fix faults | Sent through Sentry (§7.2). A report says what failed and where, with the app version, basic device details such as the model and operating-system version, and the last few technical steps before the failure. It can carry your account's random identifier. We remove your name, contact details and coaching information before it is sent, and we do not keep your IP address with it. We do not record your screen, and we do not use reports to study how you use the app |
 
 ### 4.4 What we do **not** collect
 
@@ -83,28 +88,36 @@ We have kept this list as short as the software allows, and it is short.
 - No access to your contacts, calendar, photo library (other than a photograph you deliberately choose), microphone or camera feed.
 - Nothing you enter is used to train artificial-intelligence or machine-learning models.
 - No message content, from WhatsApp or anywhere else.
-- No device fingerprint and no record of your browser or device's user-agent string.
+- No device fingerprint.
 - No identity numbers (Aadhaar, PAN or any other), bank details, card details or UPI identifiers. Our Trainer Terms forbid a trainer from asking you for them through FitBud. **If a trainer asks you for any of these inside FitBud, tell us at tech@thefitbud.com.**
 - No biometric data.
-- No step counts, activity data or anything else from Apple Health or Health Connect. See §5.
+- Nothing from Apple Health or Health Connect except your daily step count, and that only if you connect it (§4.6).
 
 ### 4.5 Payment information
 
 Your trainer may record in FitBud what you have agreed to pay them, how often, when it is due, whether it has been paid, and whether it was cash, UPI or a bank transfer. **No money passes through FitBud.** We hold no card details, no bank details and no UPI identifier, we take no payment from anyone, and we are not part of your payment arrangement with your trainer.
 
-## 5. Features that are built but not switched on
+### 4.6 Steps from Apple Health and Health Connect
 
-We would rather tell you about these now than quietly switch them on later. **None of them is active today**, and we will update this policy and tell you before any of them becomes active.
+If you are a client, you can choose to connect Apple Health (iPhone) or Health Connect (Android). It is off until you connect it and allow it on your phone, and FitBud works without it.
 
-- **Step counts.** FitBud has a step-count feature, built to read your daily step count from Apple Health or Health Connect, and designed to be visible to your trainer. It is **switched off**: FitBud asks for no health permission, reads nothing, and the app shows no step count. When we switch it on, we will ask for your permission on your device first, and you can refuse.
-- **FitBud-sent WhatsApp messages.** FitBud can send reminders and sign-in codes over WhatsApp. It is **switched off**, and no WhatsApp message has ever been sent by FitBud. When we switch it on, we will ask for your explicit opt-in, record it, and you can withdraw it. Today, WhatsApp works only when **you** press Send.
-- **Crash reporting.** We intend to add crash and error reporting (Sentry), configured to report errors only and to strip personal information before sending. It is **not yet in the app**.
+- **What we read:** your daily step count, and nothing else. We never write to Apple Health or Health Connect.
+- **When:** once connected, the app reads the last seven days each time you open it or come back to it. It does not read in the background.
+- **What it is for:** showing your steps to you and to your trainer, as part of your coaching.
+- **What we never do with it:** use it for advertising or marketing, sell it, give it to an advertising platform, data broker or information reseller, or use it to decide credit or lending.
+- **How to stop:** turn off FitBud's access to steps in the Health app or in Health Connect. That stops new steps. Steps already shared stay in your coaching record; to have them removed, email tech@thefitbud.com.
+
+FitBud's use of information received from Health Connect adheres to the Health Connect Permissions policy, including its Limited Use requirements.
+
+## 5. A feature that is built but not switched on
+
+**FitBud-sent WhatsApp messages.** FitBud has been built so that it could send reminders and sign-in codes over WhatsApp. This is **switched off**: FitBud does not send WhatsApp messages. Today, WhatsApp works only when **you** press Send. Before we switch it on, we will update this policy, tell you, and ask for your explicit opt-in, which you will be able to withdraw.
 
 ## 6. Why we are allowed to hold this, and what we use it for
 
-**6.1 Consent.** We rely on your **consent**. You give it by ticking a box of its own — separate from agreeing to our Terms — when you register as a trainer or accept an invitation to be coached. If you are a client, that consent expressly covers your health information and photographs and your trainer seeing everything you enter. We record which version of this policy you consented to and when. We ask separately for anything else we need your permission for, such as a WhatsApp opt-in or your device's permission for notifications. Your consent is limited to the purposes in §6.3, and we ask for nothing beyond what those purposes need.
+**6.1 Consent.** We rely on your **consent**. This policy is linked from the screens where you sign in and where you join, so that you can read it first. You give your consent when, having had that chance, you create a trainer account or accept an invitation to be coached, and when you choose to enter information or add a photo. If you are a client, that covers your health information and photographs and your trainer seeing everything you enter. You do not have to answer a question about your health to have an account, although your trainer may not be able to coach you safely without the answer. Your phone asks you separately before FitBud can send notifications, use your camera or read your steps. Your consent is limited to the purposes in §6.3, and we ask for nothing beyond what those purposes need.
 
-**6.2 Withdrawing it.** You can withdraw your consent at any time, by emailing tech@thefitbud.com or by changing the relevant setting in the app where one exists. Withdrawing it is as easy as giving it. Be aware of the consequence: FitBud cannot work without processing your coaching information, so withdrawing your main consent means we close your account and delete your information as §12 describes. Withdrawing a separate consent (such as WhatsApp reminders) only switches that feature off. We will tell you plainly what will happen before it takes effect. Withdrawal does not undo what was lawfully done beforehand.
+**6.2 Withdrawing it.** You can withdraw your consent at any time, by deleting your account, by emailing tech@thefitbud.com, or by changing the relevant setting in the app or on your phone where one exists. Be aware of the consequence: FitBud cannot work without processing your coaching information, so withdrawing your main consent means we close your account and delete your information as §12 describes. Withdrawing a separate consent, such as notifications or steps, only switches that feature off. We will tell you plainly what will happen before it takes effect. Withdrawal does not undo what was lawfully done beforehand.
 
 **6.3 What we use your information for, and nothing else.**
 
@@ -119,11 +132,11 @@ We would rather tell you about these now than quietly switch them on later. **No
 
 **6.4 What we never use it for.** Advertising of any kind. Selling or renting it. Sharing it with other trainers, or with anyone not listed in §7. Training machine-learning models. Building a profile of you. Scoring, ranking or rating you. Making an automated decision about you.
 
-**6.5 The laws this policy is written for.** Until the main provisions of the **Digital Personal Data Protection Act, 2023** come into force on 13 May 2027, the **Information Technology (Reasonable security practices and procedures and sensitive personal data or information) Rules, 2011** apply to us. Under those Rules, your health information, physical and physiological condition, medical history and passwords are "sensitive personal data or information". We collect it only with your written consent (your tick box is that consent), only for the purposes in §6.3, and we do not disclose it to anyone except as §7 describes. This policy is written to meet both laws, and we describe your rights in the terms of the 2023 Act because they are the wider of the two.
+**6.5 The laws this policy is written for.** Until the main provisions of the **Digital Personal Data Protection Act, 2023** come into force on 13 May 2027, the **Information Technology (Reasonable security practices and procedures and sensitive personal data or information) Rules, 2011** apply to us. Under those Rules, your health information, physical and physiological condition, medical history and passwords are "sensitive personal data or information". We collect it only with your consent, only for the purposes in §6.3, and we do not disclose it to anyone except as §7 describes. This policy is written to meet both laws, and we describe your rights in the terms of the 2023 Act because they are the wider of the two.
 
 ## 7. Who else sees your information
 
-**7.1 Your trainer.** For as long as your coaching relationship is active, everything in §4.2. When the relationship ends, their access becomes read-only and limited to the coaching they delivered. If you later start with a different trainer, that trainer gets **nothing** from the earlier relationship.
+**7.1 Your trainer.** For as long as your coaching relationship is active, everything in §4.2, and your profile, meal times and reminder settings. When the relationship ends, their access becomes read-only and limited to the coaching they delivered. They can also still see your name, age, gender and mobile number until your account is deleted for good: 6 months after you delete it, or sooner if you ask us by email. If you later start with a different trainer, that trainer gets **nothing** from the earlier relationship.
 
 **7.2 Service providers who process it for us.** These companies process personal data on our instructions so that FitBud can work. They may not use it for their own purposes.
 
@@ -131,42 +144,55 @@ We would rather tell you about these now than quietly switch them on later. **No
 |---|---|---|
 | Cloudflare, Inc. | Runs the application, the database and the media storage | All of it |
 | Google LLC (Firebase / Google Identity Platform) | Verifies sign-in | Email address, a federated account identifier, sign-in events |
-| Expo (650 Industries, Inc.) | Delivers push notifications | Push token, and a notification payload containing only identifiers and a type — never coaching detail |
+| Expo (650 Industries, Inc.) | Delivers push notifications | Push token, identifiers that open the right screen, and the text of the notification (see below) |
 | Apple Inc. (APNs) and Google LLC (FCM) | Carry push notifications to your device | As above |
 | Zoho Corporation (ZeptoMail) | Sends transactional email | Email address, name, the content of that email |
-| Apple Inc. (TestFlight) and Google LLC (Play) | Distribute the beta app | Your tester email address, and the install and crash data the store itself collects |
+| Functional Software, Inc. (Sentry) | Receives error reports | The error reports described in §4.3 |
+| Apple Inc. (App Store, TestFlight) and Google LLC (Google Play) | Distribute the app | The account, install and crash data the store itself collects, under its own privacy policy |
 
-Two providers are **configured but not in use**: Sentry (crash reporting, not yet added) and Meta Platforms (WhatsApp Cloud API, switched off). See §5.
+**What a notification says.** Most notifications carry a general line, such as that a check-in is due. Two kinds say more, and that text can show on a locked screen: a reminder your trainer sends you shows their first name and what they wrote; and when a client changes or removes a meal they logged, the trainer's notification shows the client's first name, the meal and the change in calories. You can turn notifications off, or hide their text, in your phone's settings.
 
-**7.3 Nobody else.** We do not disclose your information to anyone else, except where the law requires it — a valid order, a lawful request from an authority with the power to make it, or to establish or defend a legal claim. If we are permitted to tell you about such a request, we will.
+Meta Platforms (WhatsApp Cloud API) is **set up but not in use**. See §5.
+
+**7.3 FitBud, and nobody else.** Because we run the system, we can technically open what is stored in it. We do so only when we need to: to answer a request from you, fix a fault, deal with a complaint, keep FitBud secure or meet a legal duty. We do not disclose your information to anyone else, except where the law requires it — a valid order, a lawful request from an authority with the power to make it, or to establish or defend a legal claim. If we are permitted to tell you about such a request, we will.
 
 **7.4 If the business changes hands.** If FitBud is incorporated, sold or transferred, your information may transfer with it. The new operator will be bound by this policy or one no less protective, and we will tell you.
 
 ## 8. Where your information is
 
-FitBud runs on Cloudflare's infrastructure. {{dataLocation}} Some of our service providers are outside India, which means your information may be processed outside India.
+FitBud runs on Cloudflare's infrastructure. {{dataLocation}} Some of our service providers are outside India, which means your information may be processed outside India. The app also keeps a copy of your own coaching information on your phone, so that it works without a connection.
 
 ## 9. How long we keep it
 
-{{retentionSchedule}} In outline:
+| What | How long |
+|---|---|
+| Your account and coaching information | For as long as your account is open |
+| The record of coaching that has ended | {{endedRelationshipRetention}}, so that you keep your history and can resume with the same trainer |
+| An account you delete yourself | Archived for 6 months, then deleted as §12 describes |
+| An account you ask us by email to delete straight away | Deleted as §12 describes, within {{deletionPeriod}} of your request |
+| The coaching record that stays after a client's account is deleted | Without your name, contact details or photographs, for as long as we operate FitBud or until we no longer need it |
+| Expired or signed-out sessions, and used or expired sign-in codes | Cleared daily |
+| Notifications you have read | 90 days |
+| Notifications you have not read | Until you read them, or your account is deleted |
+| The one-way hash of your IP address used to block repeated sign-in attempts | Until we clear it; it is not linked to your name or account |
+| Service logs | Up to 7 days |
+| Error reports | Up to 90 days |
+| Technical receipts that stop an offline change being saved twice | About 30 days; longer if the change could not be saved |
+| Database backups | {{backupRetention}}, so a deletion finishes working through our backups within that period |
 
-- We keep your account and coaching information for as long as your account is open.
-- When you ask us to delete your account, we delete your personal data within {{deletionPeriod}}, except anything we are required to keep by law.
-- Security records such as expired sessions and sign-in passcodes are kept briefly and then deleted.
-- Records of an ended coaching relationship are kept for {{endedRelationshipRetention}}, so that coaching with the same trainer can be resumed with its history intact.
-- Backups are kept for {{backupRetention}}, so a deletion finishes working through our backups within that period.
+We may keep a restricted copy of records for longer where the law requires it, or where they are needed to establish, exercise or defend a legal claim, and only for as long as that need lasts. Nobody can use that copy for coaching.
 
 ## 10. How we protect it
 
 - Everything travels over an encrypted connection, and is encrypted at rest by our infrastructure provider.
 - Passwords are stored only as salted, one-way hashes (PBKDF2-SHA256). Nobody at FitBud can read your password.
-- Sign-in passcodes, session tokens and WhatsApp numbers used for sending are stored as hashes, not in readable form.
+- Sign-in passcodes and session tokens are stored as hashes, not in readable form.
 - Who you are and what you are allowed to see is checked **on our server** for every single request. The app cannot claim to be someone else.
 - A trainer can reach only their own clients. A client can reach only their own records.
 - Photographs are not accessible just by knowing where they are stored; every access is checked against who owns the record.
-- Our logs are written so that they cannot contain your coaching information, your passwords, your tokens or your photographs.
+- Our logs are designed to leave out your coaching information, your passwords, your tokens and your photographs.
 - Published plan versions cannot be altered, so a historical coaching record cannot be rewritten after the fact.
-- We keep backups and have rehearsed restoring from them.
+- We keep database backups, and we have rehearsed restoring from them.
 
 No system is perfectly secure, and we do not claim to hold any security certification. If something goes wrong, see §13.
 
@@ -192,13 +218,19 @@ We give you the following rights now. Most of them become legal rights under the
 
 **Anyone with a FitBud account — trainer or client — can ask us to delete it, and the personal information that goes with it, at any time, even if you no longer have the app installed.**
 
-**How, in the app:** in the FitBud app, open More → Privacy → Delete account (trainer web: Settings → Privacy and data → Delete account). Your account is archived for 6 months. If you sign in again within those 6 months, you can bring it back, with everything as you left it. After 6 months your account and its data are deleted for good.
+**How, yourself:** if you are a client, open More → Privacy → Delete account in the FitBud app. If you are a trainer, sign in to FitBud on the web and open Settings → Privacy and data → Delete account. Your account is archived for 6 months. If you sign in again within those 6 months, you can bring it back, with everything as you left it. After 6 months it is deleted for good, as set out below. Deleting your account ends any active coaching, and coaching that has ended stays ended if you come back. A trainer must end coaching with every client first.
 
-**How, straight away:** to have it deleted permanently right away, email **tech@thefitbud.com** from the email address or phone number on your account, with the subject "Delete my FitBud account". If you cannot use that address, write anyway and we will confirm who you are in another way, asking for no more than we need.
+**How, straight away:** to have it deleted permanently right away, email **tech@thefitbud.com** from the email address or phone number on your account, with the subject "Delete my FitBud account". If you cannot use that address, write anyway and we will confirm who you are in another way, asking for no more than we need. We may ask you to delete the account yourself first, if you still can. We confirm by email when deletion is complete, within {{deletionPeriod}} of your request.
 
-**What we delete:** your account, your profile, and — for a client — your coaching records, measurements, check-ins and photographs. **What we keep, and for how long:** only what the law requires us to keep, for as long as it requires, and copies in our backups until they expire ({{backupRetention}}). We confirm by email when deletion is complete, within {{deletionPeriod}} of your request.
+**What we delete:** your sign-in details (email address, mobile number and password), your name, date of birth and gender, your sessions and devices, your notifications and notification settings, the records of payments made or due in your coaching, and photographs. If you are a client, that is every photograph in your coaching, including any your trainer added.
 
-**If you are a trainer,** deleting your account removes your plans, templates and notes, and ends your access to your clients' records. Your clients keep their own accounts and history.
+**What we keep, without your name:** the coaching record you shared with the other person. For a client that means the plans you were given, your workouts, meals, foods you added, meal times, measurements, step counts, "asked my coach" markers, onboarding and check-in answers (**including answers about your health**), your trainer's notes and reviews, and the coaching package you agreed, with its price and dates. It shows under the name "Deleted user", and we remove your name, email address and phone number from written answers and notes where we find them. Your trainer can still read it, and may still know it was you. We keep it because it is also your trainer's record of the coaching they gave.
+
+If you do not want something in that record kept, write to us, before or after you delete your account, and we will tell you what we can remove and why.
+
+**Backups and legal duties.** Deleted information stays in our backups until they expire ({{backupRetention}}). We may also keep what §9 describes where the law requires it or for a legal claim.
+
+**If you are a trainer,** your clients keep their own accounts and history, including the plans you gave them and your notes about them, with your name shown as "Deleted user". Photographs you added for a client stay with that client. Your plan templates stay in our systems without your name, and nobody else can use them.
 
 **If your trainer has a copy.** Deleting your data from FitBud does not delete anything your trainer has copied into their own notes, spreadsheets or phone. Our Trainer Terms require them to use it only for coaching you and to keep it secure, but you may also want to ask them directly.
 
@@ -215,11 +247,11 @@ Proprietor, FitBud
 {{ownerAddress}}
 **tech@thefitbud.com**
 
-We will acknowledge your grievance within {{grievanceAckPeriod}} and resolve it as quickly as we can, and in any case within **one month** of receiving it. If we do not resolve it to your satisfaction, you may complain to the **Data Protection Board of India** once the 2023 Act allows it (from 13 May 2027), and you keep any other remedy the law gives you.
+We will acknowledge your grievance within {{grievanceAckPeriod}} and resolve it within **7 days** of receiving it. Some reports about content are handled faster: the Acceptable Use Policy §6 gives those times. If we do not resolve it to your satisfaction, you may complain to the **Data Protection Board of India** once the 2023 Act allows it (from 13 May 2027), and you keep any other remedy the law gives you.
 
 ## 15. Changes to this policy
 
-We will update this policy when what we do changes. If a change is material — a new purpose, a new category of information, a new recipient, or switching on one of the features in §5 — we will tell you by email and in the app **before** it takes effect, and where the law requires it we will ask for your consent again. The version and date at the top always tell you which policy is in force.
+We will update this policy when what we do changes. If a change is material — a new purpose, a new category of information, a new recipient, or switching on the feature in §5 — we will tell you by email **before** it takes effect, and where the law requires it we will ask for your consent again. The dates at the top always tell you which policy is in force.
 
 ## 16. Contact
 

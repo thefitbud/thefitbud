@@ -42,7 +42,6 @@ describe("SignInScreen (TR-01a)", () => {
     renderSignIn();
     fireEvent.click(screen.getByRole("link", { name: "Privacy Policy, opens in the app" }));
     expect(screen.getByRole("heading", { name: "Privacy Policy" })).toBeTruthy();
-    expect(screen.getByTestId("legal-draft-notice").textContent).toMatch(/not yet in force/);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.click(screen.getByRole("link", { name: "Terms of Service, opens in the app" }));
     expect(screen.getByRole("heading", { name: "Terms of Service" })).toBeTruthy();
