@@ -217,9 +217,6 @@ a.checkin-review-step:focus-visible {
 
 /* Right column. */
 .checkin-review-card {
-  position: sticky;
-  top: 0;
-  z-index: 2;
   display: flex;
   flex-direction: column;
 }

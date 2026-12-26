@@ -251,21 +251,19 @@ a.home-tile:focus-visible {
   color: var(--ink-500, var(--ink3));
 }
 
-.home-rows {
-  border-top: 1px solid var(--line);
-}
-
+/* The row's layout is .dm-row (components/day-marks); this is its state. */
 .home-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(112px, 124px) minmax(76px, 84px) auto 44px;
-  align-items: center;
-  gap: 8px;
-  min-height: 60px;
-  height: auto;
-  padding: 8px 12px 8px 16px;
   border-bottom: 1px solid var(--line);
   outline: none;
   cursor: pointer;
+  transition: background var(--fast) var(--ease);
+}
+
+.home-marks-failed {
+  margin: 0;
+  padding: 8px 20px 0;
+  color: var(--ink3);
+  font-size: 13px;
 }
 
 .home-row:last-child {
@@ -293,8 +291,6 @@ a.home-tile:focus-visible {
 }
 
 /* Review, Mark answered and the row menu stay their own 44px targets. */
-.home-row .button-sm,
-.home-row a.button-tinted,
 .home-li .button-sm,
 .home-li a.button-tinted,
 .home-li a.button-secondary,
@@ -309,8 +305,6 @@ a.home-tile:focus-visible {
 }
 
 /* 36px to look at, 44px to hit: the transparent border is part of the target. */
-.home-row .button-sm,
-.home-row a.button-tinted,
 .home-li .button-sm,
 .home-li a.button-tinted {
   border: 4px solid transparent;
@@ -323,29 +317,6 @@ a.home-tile:focus-visible {
   width: 44px;
   height: 44px;
   padding: 0;
-}
-
-.home-who {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.home-who-tx {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.home-who b {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-  white-space: nowrap;
-  overflow: visible;
-  text-overflow: clip;
 }
 
 .home-ask-inline {
@@ -364,48 +335,6 @@ a.home-tile:focus-visible {
   border-radius: 50%;
   font-size: 12px;
   font-weight: 700;
-}
-
-
-.home-issue {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  font-size: 14px;
-  color: var(--ink-700, var(--ink2));
-}
-
-/* W14: a long issue wraps to two lines at every width (the full text stays in
-   the cell's title and the row's accessible name) instead of being cut to one
-   line with an ellipsis. */
-.home-issue-txt {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  white-space: normal;
-  line-height: 18px;
-}
-
-.home-more {
-  flex: none;
-  white-space: nowrap;
-  margin-left: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-500, var(--ink3));
-  background: var(--fill);
-  border-radius: 6px;
-  padding: 2px 6px;
-}
-
-.home-age {
-  font-size: 13px;
-  color: var(--ink-500, var(--ink3));
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .home-foot a {
@@ -554,17 +483,6 @@ a.home-tile:focus-visible {
   border-radius: 999px;
 }
 
-.home-skel-age {
-  height: 12px;
-  width: 56px;
-}
-
-.home-skel-btn {
-  height: 28px;
-  width: 64px;
-  border-radius: 8px;
-}
-
 .home-collapsed {
   display: flex;
   align-items: center;
@@ -699,24 +617,6 @@ a.home-tile:focus-visible {
   box-shadow: var(--e2);
   display: flex;
   flex-direction: column;
-  animation: drawer-in 200ms ease-out;
-}
-
-@keyframes drawer-in {
-  from {
-    transform: translateX(24px);
-    opacity: 0.6;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .drawer-panel {
-    animation: none;
-  }
 }
 
 .drawer-head {
@@ -852,32 +752,12 @@ a.home-tile:focus-visible {
 }
 
 /* Rail beside the list: give the issue text room back (name and gaps tighten). */
-@media (min-width: 1024px) and (max-width: 1599px) {
-  .home-row {
-    grid-template-columns: minmax(0, 1fr) 96px 76px auto 44px;
-    gap: 8px;
-  }
-}
 
 /* Z7-4: at 1024–1400 a long issue wraps to a second line instead of being
    cut to a few characters; the rail is a little narrower (frame 191). */
 @media (min-width: 1024px) and (max-width: 1400px) {
   .home-grid {
     grid-template-columns: minmax(0, 1fr) 288px;
-  }
-
-  /* The "+N more" count is in the row's title; drop it so the issue text reads. */
-  .home-row .home-more {
-    display: none;
-  }
-
-  .home-issue-txt {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    white-space: normal;
-    line-height: 18px;
   }
 }
 
@@ -886,16 +766,6 @@ a.home-tile:focus-visible {
   .home-grid {
     grid-template-columns: minmax(0, 1fr) 296px;
     gap: 20px;
-  }
-
-  .home-row {
-    grid-template-columns: minmax(0, 1fr) 92px 60px auto 44px;
-    gap: 6px;
-    padding: 8px 8px 8px 12px;
-  }
-
-  .home-row .home-who {
-    gap: 8px;
   }
 }
 
@@ -907,39 +777,6 @@ a.home-tile:focus-visible {
 
 /* Tighten before horizontal overflow (~768–900 with 6-col row). */
 @media (max-width: 900px) {
-  .home-row {
-    grid-template-columns: auto minmax(0, 1fr) auto 44px;
-    grid-template-areas:
-      "who who who menu"
-      "chip age action action";
-    gap: 8px 10px;
-    padding: 12px 14px;
-  }
-
-  .home-row > :nth-child(1) {
-    grid-area: who;
-    min-width: 0;
-  }
-
-  .home-row > :nth-child(2) {
-    grid-area: chip;
-    justify-self: start;
-    padding-left: 42px;
-  }
-
-  .home-row > :nth-child(3) {
-    grid-area: age;
-  }
-
-  .home-row > :nth-child(4) {
-    grid-area: action;
-    justify-self: end;
-  }
-
-  .home-row > :nth-child(5) {
-    grid-area: menu;
-    justify-self: end;
-  }
 
   .home-hdr {
     gap: 16px;
@@ -964,20 +801,9 @@ a.home-tile:focus-visible {
 }
 
 @media (max-width: 767px) {
-  .home-row {
-    padding: 12px 12px;
-  }
 
   .home-sort {
     display: none;
-  }
-
-  .home-who b {
-    white-space: normal;
-  }
-
-  .home-issue-txt {
-    white-space: normal;
   }
 
   .home-li {
@@ -1075,15 +901,6 @@ a.home-tile:focus-visible {
   .home-triage.has-panel .home-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .home-triage.has-panel .home-row {
-    grid-template-columns: minmax(0, 1fr) 96px 76px 44px;
-  }
-
-  .home-triage.has-panel .home-review-cell,
-  .home-triage.has-panel .home-row .home-more {
-    display: none;
-  }
 }
 
 /* Narrow column beside the panel (1024–1439): two-line rows, and the sort
@@ -1091,32 +908,6 @@ a.home-tile:focus-visible {
 @media (min-width: 1024px) and (max-width: 1439px) {
   .home-triage.has-panel .home-sort {
     display: none;
-  }
-
-  .home-triage.has-panel .home-row {
-    grid-template-columns: minmax(0, 1fr) auto 44px;
-    grid-template-areas:
-      "who chip menu"
-      "who age age";
-    gap: 4px 8px;
-  }
-
-  .home-triage.has-panel .home-row > :nth-child(1) {
-    grid-area: who;
-    min-width: 0;
-  }
-
-  .home-triage.has-panel .home-row > :nth-child(2) {
-    grid-area: chip;
-  }
-
-  .home-triage.has-panel .home-row > :nth-child(3) {
-    grid-area: age;
-    justify-self: end;
-  }
-
-  .home-triage.has-panel .home-row > :nth-child(5) {
-    grid-area: menu;
   }
 
   /* Ask rows: the narrow column leaves no room for text, chip and button
@@ -1157,7 +948,6 @@ a.home-tile:focus-visible {
     margin: 4px 0;
   }
 }
-
 
 /* W13-11 Check-ins inbox (frame W-166). Same surface as the Home cards:
    white card, 12 px column headers, 56 px rows. Page rules live here

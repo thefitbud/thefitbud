@@ -75,6 +75,9 @@ export type Stage1ApiClient = FitBudApiClient & {
     relationshipId: string,
     start?: string,
   ) => Promise<import("@fitbud/contracts").WeekReadModel>;
+  getRecentDays: (
+    relationshipIds: readonly string[],
+  ) => Promise<import("@fitbud/contracts").RecentDaysResponse>;
   endRelationship: (
     relationshipId: string,
     body: EndRelationshipRequest,

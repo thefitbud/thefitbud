@@ -50,6 +50,7 @@ import { stage1Api } from "../lib/stage1-api";
 import { NotificationPopover, type BellItem } from "../components/NotificationPopover";
 import "../components/NotificationPopover.css";
 import { LogoLockup } from "../components/ui/LogoLockup";
+import { usePageScroll } from "./pageScroll";
 import {
   getShellClientTitle,
   subscribeShellClientTitle,
@@ -211,6 +212,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const supportEmail = config?.supportEmail ?? "tech@thefitbud.com";
   const navigate = useNavigate();
   const location = useLocation();
+  usePageScroll();
   const clientTitle = useSyncExternalStore(
     subscribeShellClientTitle,
     getShellClientTitle,

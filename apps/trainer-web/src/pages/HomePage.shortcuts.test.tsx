@@ -309,13 +309,13 @@ describe("HomePage row shortcuts guard (HM4)", () => {
     expect(assignSpy).toHaveBeenCalledWith(`/clients/${PRIYA_REL}`);
   });
 
-  it("closing a drawer opened from row 3 restores focus to row 3, unarmed", async () => {
+  it("closing a panel opened from row 3 restores focus to row 3, unarmed", async () => {
     await renderHome("/");
-    const review = rows()[2]!.querySelector("button")!;
-    fireEvent.pointerDown(review);
-    act(() => review.focus());
+    const row = rows()[2]!;
+    fireEvent.pointerDown(row);
+    act(() => row.focus());
     await act(async () => {
-      fireEvent.click(review);
+      fireEvent.click(row, { detail: 1 });
     });
     await closeExceptionDrawer();
     expect(document.activeElement).toBe(rows()[2]);
@@ -716,21 +716,18 @@ describe("HomePage row selection follows the client (HM5)", () => {
     expect(document.activeElement?.tagName).toBe("H1");
   });
 
-  // DR1 QA F2: Esc then Review on the same row before the close commits keeps
-  // the same drawer mounted; Home must hand it a new open token.
-  // Z7-2: Enter on the row opens the client panel. Review is the drawer.
-  it("DR1/F2: Esc then Review on the same row gives the drawer a new open token", async () => {
+  // DR1 QA F2: Esc then a click on the same row before the close commits keeps
+  // the same panel mounted; Home must hand it a new open token.
+  it("DR1/F2: Esc then the same row again gives the panel a new open token", async () => {
     await renderHome("/");
     clickRow("Rohan Mehta");
-    const review = rowOf("Rohan Mehta").querySelector("button");
-    if (!review) throw new Error("no Review button");
-    fireEvent.click(review);
+    fireEvent.click(rowOf("Rohan Mehta"), { detail: 1 });
     expect(screen.getByRole("dialog")).toBeTruthy();
     const first = drawerProps.openSeq;
     expect(typeof first).toBe("number");
     act(() => {
       fireEvent.keyDown(rowOf("Rohan Mehta"), { key: "Escape" });
-      fireEvent.click(review);
+      fireEvent.click(rowOf("Rohan Mehta"), { detail: 1 });
     });
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(drawerProps.openSeq).toBeGreaterThan(first!);

@@ -75,6 +75,11 @@ export const weekDaySchema = z.object({
   workoutSkipped: z.boolean().optional(),
   mealsLogged: z.number().int().nonnegative().optional(),
   mealsAssigned: z.number().int().nonnegative().optional(),
+  /**
+   * Coach week read only: how many of `mealsLogged` were logged as skipped, so a
+   * skipped meal is not shown as eaten. The trainee read omits this.
+   */
+  mealsSkipped: z.number().int().positive().optional(),
   /** Per-slot meal dots for the day strip. */
   mealSlots: z.array(weekMealSlotStateSchema).optional(),
 });
@@ -94,6 +99,23 @@ export const weekReadModelSchema = z.object({
   todayNutrition: weekTodayNutritionSchema,
 });
 export type WeekReadModel = z.infer<typeof weekReadModelSchema>;
+
+/** One client's latest days, ending on the client's own today. Trainer only. */
+export const recentDaysItemSchema = z.object({
+  relationshipId: uuidSchema,
+  /** Today in the client's time zone; the last entry of `days`. */
+  today: localDateSchema,
+  days: z.array(weekDaySchema),
+});
+export type RecentDaysItem = z.infer<typeof recentDaysItemSchema>;
+
+export const recentDaysResponseSchema = z.object({
+  items: z.array(recentDaysItemSchema),
+});
+export type RecentDaysResponse = z.infer<typeof recentDaysResponseSchema>;
+
+/** Most clients one recent-days request may ask for. */
+export const RECENT_DAYS_MAX_CLIENTS = 50;
 
 export const attentionGroupItemSchema = z.object({
   id: uuidSchema,

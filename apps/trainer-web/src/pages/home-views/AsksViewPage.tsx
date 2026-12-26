@@ -13,10 +13,10 @@ import { useAuth } from "../../auth/AuthProvider";
 import { CoachAskDrawer } from "../../components/CoachAskDrawer";
 import { ErrorState } from "../../components/StatePanels";
 import { stage1Api } from "../../lib/stage1-api";
+import { useBackTo } from "../../layout/pageScroll";
 import {
   loadClientNames,
   daysUntil,
-  useHomeBack,
   useVisiblePoll,
   viewInitials,
   viewLoadError,
@@ -84,7 +84,7 @@ function sortAsks(asks: CoachAsk[]): CoachAsk[] {
  * the same ask drawer Home's ask rows open, with the client's name.
  */
 export function AsksViewPage() {
-  const goHome = useHomeBack();
+  const goHome = useBackTo("/");
   const { me } = useAuth();
   const timeZone =
     me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";

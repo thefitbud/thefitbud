@@ -545,3 +545,37 @@ a.hv-row-rn:hover .hv-open {
   .hv-open { display: none; }
   .hv-chev-phone { display: block; }
 }
+
+/* Needs attention rows use the shared .dm-row layout (components/day-marks). */
+.hv-signal {
+  color: inherit;
+  text-decoration: none;
+  border-top: 1px solid var(--line);
+  transition: background var(--fast) var(--ease);
+}
+
+.hv-list li:first-child .hv-signal {
+  border-top: 0;
+}
+
+.hv-signal:hover {
+  background: var(--row-hover);
+}
+
+.hv-signal:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.hv-card.dm-list {
+  --dm-end: 24px;
+  --dm-w: 1fr;
+}
+
+/* The full list has the whole page: wider days, room for more reasons. */
+@container dm (min-width: 900px) {
+  .hv-card .dm-row {
+    grid-template-columns: minmax(200px, 0.8fr) minmax(0, 460px) minmax(260px, 1.2fr) var(--dm-end);
+    gap: 28px;
+  }
+}

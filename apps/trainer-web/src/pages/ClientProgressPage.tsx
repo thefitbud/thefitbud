@@ -22,6 +22,7 @@ import {
 import { EmptyState, ErrorState, OfflineBanner } from "../components/ui";
 import { isWorkspaceReadOnly } from "../hooks/useWorkspaceReadOnly";
 import { apiClient } from "../lib/api";
+import { scrollToSection } from "../lib/scrollToSection";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
 import { todayInTimezone } from "../components/activity/activityUtils";
 import type { WorkspaceOutletContext } from "./workspaceContext";
@@ -312,7 +313,7 @@ export function ClientProgressPage() {
 
   useEffect(() => {
     if (workoutsRow !== "completed") return;
-    document.getElementById("pg-weeks")?.scrollIntoView?.({ block: "nearest" });
+    scrollToSection(document.getElementById("pg-weeks"), "nearest");
   }, [workoutsRow, strength]);
 
   function selectKey(group: MetricGroup, key: ProgressMetricKey) {

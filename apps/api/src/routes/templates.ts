@@ -14,10 +14,12 @@ import {
   planTemplateSchema,
   planTemplateTypeSchema,
   updatePlanTemplateRequestSchema,
+  type PlanContent,
 } from "@fitbud/contracts";
 import {
   copyPlanContent,
   planContentMatchesTemplateType,
+  unscaleNutrient,
 } from "@fitbud/core";
 import { createDb } from "../db/client";
 import {
@@ -75,13 +77,44 @@ function structureSummaryFor(contentJson: string) {
     // Malformed or legacy row: omit the optional summary, keep serving the list.
     return undefined;
   }
+  const exercises = content.workoutDays.flatMap((day) => day.exercises);
   return {
     workoutDays: content.workoutDays.length,
-    exercises: content.workoutDays.reduce(
-      (sum, day) => sum + day.exercises.length,
-      0,
-    ),
+    exercises: exercises.length,
     meals: content.mealPrescriptions.length,
+    sets: exercises.reduce((sum, exercise) => sum + exercise.setTargets.length, 0),
+    trainingWeekdays: [
+      ...new Set(content.workoutDays.flatMap((day) => day.weekday ?? [])),
+    ].sort((a, b) => a - b),
+    ...mealDayRanges(content.mealPrescriptions),
+  };
+}
+
+/** Meals and planned kcal per weekday, as the lowest and highest day that has meals. */
+function mealDayRanges(meals: PlanContent["mealPrescriptions"]) {
+  const days = [0, 1, 2, 3, 4, 5, 6]
+    .map((weekday) =>
+      meals.filter((meal) => (meal.applicableWeekdays ?? []).includes(weekday)),
+    )
+    .filter((day) => day.length > 0);
+  if (days.length === 0) return { mealsPerDay: null, kcalPerDay: null };
+  const counts = days.map((day) => day.length);
+  const energy = days.map((day) => {
+    let scaled = 0;
+    for (const item of day.flatMap((meal) => meal.items ?? [])) {
+      const value = item.calculated?.energyKcalScaled;
+      if (value == null) return null;
+      scaled += value;
+    }
+    return unscaleNutrient(scaled);
+  });
+  const known = energy.filter((value): value is number => value != null);
+  return {
+    mealsPerDay: { min: Math.min(...counts), max: Math.max(...counts) },
+    kcalPerDay:
+      known.length === energy.length && Math.max(...known) > 0
+        ? { min: Math.min(...known), max: Math.max(...known) }
+        : null,
   };
 }
 

@@ -1,0 +1,409 @@
+/* Seven days of a client as marks (D-WEB-18): Home, Needs attention, Clients,
+   client Overview and the check-in desk. Every mark has a shape or a number, so
+   the colour is never the only signal. */
+.dm-track {
+  --dm-h: 26px;
+  display: grid;
+  grid-template-columns: var(--dm-name-w, 20px) repeat(7, minmax(20px, var(--dm-w, 32px))) var(--dm-total-w, 58px);
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dm-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink3);
+  font: var(--t-h3);
+}
+
+.dm-name svg {
+  flex: none;
+}
+
+.dm-track.is-workouts .dm-name svg {
+  color: var(--brand);
+}
+
+.dm-track.is-meals .dm-name svg {
+  color: var(--meal);
+}
+
+.dm-cell {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--dm-h);
+  border-radius: 7px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.dm-cell.is-done {
+  background: var(--brand-tint);
+  color: var(--brand);
+}
+
+/* The fill rises with what was done that day; the number says how much. */
+.dm-cell.is-partial {
+  background: linear-gradient(
+    to top,
+    var(--brand-tint2) var(--dm-fill, 50%),
+    var(--fill) var(--dm-fill, 50%)
+  );
+  color: var(--ink);
+}
+
+.dm-cell.is-missed {
+  background: var(--crit-tint);
+  color: var(--crit);
+}
+
+.dm-cell.is-skipped {
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+}
+
+.dm-cell.is-open {
+  border: 1px dashed var(--coral-strong);
+  background: var(--white);
+  color: var(--coral-ink);
+}
+
+.dm-cell.is-later {
+  border: 1px dashed var(--line2);
+}
+
+.dm-cell.is-none {
+  background: var(--fill);
+  color: var(--ink3);
+}
+
+.dm-dash {
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--line-strong);
+}
+
+.dm-half {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--brand);
+  border-radius: 50%;
+  background: linear-gradient(90deg, var(--brand) 50%, transparent 50%);
+}
+
+.dm-total {
+  padding-left: 6px;
+  color: var(--ink3);
+  font: var(--t-cap);
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dm-total b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.dm-head {
+  align-items: end;
+}
+
+.dm-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--ink3);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.dm-day b {
+  color: var(--ink2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dm-day.is-today,
+.dm-day.is-today b {
+  color: var(--coral-ink);
+}
+
+.dm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.dm-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dm-legend .dm-cell {
+  --dm-h: 18px;
+  width: 22px;
+  border-radius: 5px;
+  font-size: 10px;
+}
+
+.dm-legend .dm-cell svg {
+  width: 11px;
+  height: 11px;
+}
+
+.dm-cell.is-skel {
+  background: var(--fill);
+  animation: dm-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes dm-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* A card gives each day more room and names the row. */
+.dm-lg .dm-track {
+  --dm-h: 38px;
+  --dm-w: 1fr;
+  --dm-name-w: 112px;
+  --dm-total-w: 74px;
+  gap: 6px;
+}
+
+.dm-lg .dm-cell {
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.dm-lg .dm-cell svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dm-lg .dm-total {
+  font-size: 14px;
+}
+
+.dm-lg .dm-track + .dm-track {
+  margin-top: 8px;
+}
+
+@media (max-width: 767px) {
+  .dm-lg .dm-track {
+    --dm-name-w: 20px;
+    --dm-total-w: 52px;
+    gap: 4px;
+  }
+
+  .dm-lg .dm-name span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-cell.is-skel {
+    animation: none;
+  }
+}
+
+/* The row shared by Home and the full Needs attention list: who, the week, why. */
+.dm-list {
+  container: dm / inline-size;
+}
+
+.dm-row > [data-part="end"] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.dm-chev {
+  flex: none;
+  color: var(--ink4);
+  transition: transform var(--fast) var(--ease);
+}
+
+.dm-row:hover .dm-chev {
+  color: var(--brand);
+  transform: translateX(2px);
+}
+
+.dm-row {
+  display: grid;
+  grid-template-columns: minmax(178px, 1fr) minmax(0, 330px) minmax(158px, 1fr) var(--dm-end, 62px);
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 20px;
+}
+
+.dm-row-head {
+  align-items: end;
+  padding-block: 10px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink3);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 15px;
+}
+
+.dm-tracks {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dm-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dm-who-tx {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.dm-who-tx > b {
+  color: var(--ink);
+  font: var(--t-h3);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.dm-who-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--ink3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.dm-age {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dm-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.dm-reason {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 9px 0 7px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.dm-reason svg {
+  flex: none;
+}
+
+.dm-reason.is-critical {
+  background: var(--crit-tint);
+  color: var(--crit-ink);
+}
+
+.dm-reason.is-attention {
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+}
+
+.dm-reason.is-neutral {
+  background: var(--fill);
+  color: var(--ink2);
+}
+
+.dm-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+
+/* Beside an open review panel, or on a small screen, the week goes under the
+   client and the reasons, and keeps its full width. */
+@container dm (max-width: 720px) {
+  .dm-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) var(--dm-end, 62px);
+    gap: 10px 8px;
+    padding-inline: 16px 8px;
+  }
+
+  .dm-row > [data-part="tracks"] {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    padding-right: 8px;
+  }
+
+  .dm-row > [data-part="end"] {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .dm-row-head > span {
+    display: none;
+  }
+
+  .dm-row-head > .dm-track {
+    grid-column: 1 / -1;
+    padding-right: 8px;
+  }
+
+  .dm-track {
+    --dm-w: 1fr;
+  }
+}
+
+@container dm (max-width: 500px) {
+  .dm-row {
+    grid-template-columns: minmax(0, 1fr) var(--dm-end, 62px);
+  }
+
+  .dm-row > [data-part="end"] {
+    grid-column: 2;
+  }
+
+  .dm-row > [data-part="why"] {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+}

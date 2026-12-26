@@ -72,11 +72,25 @@ export const templateUsedBySchema = z.object({
 });
 export type TemplateUsedBy = z.infer<typeof templateUsedBySchema>;
 
-/** Counts behind the Templates hub row text; derived server-side from content. */
+/** Days can differ (rest days with fewer meals), so a per-day total is a range. */
+const templateDayRangeSchema = z.object({
+  min: z.number().int().nonnegative(),
+  max: z.number().int().nonnegative(),
+});
+
+/** Counts behind the Templates hub row; derived server-side from content. */
 export const templateStructureSummarySchema = z.object({
   workoutDays: z.number().int().nonnegative(),
   exercises: z.number().int().nonnegative(),
   meals: z.number().int().nonnegative(),
+  /** Optional and additive (D-WEB-23): older API builds omit the fields below. */
+  sets: z.number().int().nonnegative().optional(),
+  /** Weekdays with a workout, 0 Sunday to 6 Saturday; empty when none is on a weekday. */
+  trainingWeekdays: z.array(z.number().int().min(0).max(6)).optional(),
+  /** Lowest and highest number of meals on a day that has meals. Null without meals. */
+  mealsPerDay: templateDayRangeSchema.nullable().optional(),
+  /** Planned kcal on a day that has meals. Null when a food's energy is not known. */
+  kcalPerDay: templateDayRangeSchema.nullable().optional(),
 });
 export type TemplateStructureSummary = z.infer<
   typeof templateStructureSummarySchema

@@ -197,7 +197,7 @@
 
 .intake-question-panel {
   position: sticky;
-  top: 1rem;
+  top: var(--stick);
   padding: 1.15rem 1.25rem 1.35rem;
   background: var(--card, var(--white));
   border: 1px solid var(--line2, var(--line));

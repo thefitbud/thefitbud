@@ -117,13 +117,8 @@
   align-items: start;
 }
 
-/* Rail: its own scroller when the groups are long. */
 .pg-rail.workspace-card {
   padding: var(--s2) 0 var(--s3);
-  position: sticky;
-  top: 0;
-  max-height: calc(100dvh - var(--top-h) - var(--s8));
-  overflow-y: auto;
 }
 
 .pg-rail-group {

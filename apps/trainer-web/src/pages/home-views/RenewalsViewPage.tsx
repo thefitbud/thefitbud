@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MouseEvent as ReactMouseEvent } from "react";
-import {
-  Link,
-  useNavigate,
-  useNavigationType,
-  useSearchParams,
-} from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Wallet } from "lucide-react";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { SubscriptionAttentionItem } from "@fitbud/contracts";
@@ -15,6 +9,7 @@ import { ErrorState, errorKindFromFailure } from "../../components/StatePanels";
 import type { ErrorKind } from "../../components/StatePanels";
 import { StatusChip } from "../../components/StatusChip";
 import { apiClient } from "../../lib/api";
+import { useBackTo } from "../../layout/pageScroll";
 import { pageClientDirectory } from "../../lib/clients";
 import "./home-views.css";
 import { clientToneClass } from "../../lib/avatar";
@@ -54,75 +49,6 @@ export function viewInitials(name: string): string {
     .slice(0, 2)
     .map((p) => p.charAt(0).toUpperCase())
     .join("");
-}
-
-/**
- * Home's scroll position when the trainer opened a view from Home, or null
- * when they arrived another way. Module state so a return from a client page
- * (history Back) still knows the way home.
- */
-let homeOrigin: { scrollY: number } | null = null;
-
-function captureHomeOrigin(navigationType: string): void {
-  if (navigationType === "POP") return;
-  const fromHome =
-    document.querySelector('[data-testid="screen-TW-04"]') !== null;
-  homeOrigin = fromHome ? { scrollY: window.scrollY } : null;
-}
-
-/** Home loads its sections after mount; re-apply the scroll once it is tall enough. */
-function restoreScroll(y: number): void {
-  if (y <= 0) return;
-  const deadline = Date.now() + 4_000;
-  let cancelled = false;
-  const cancel = () => {
-    cancelled = true;
-  };
-  const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
-  for (const name of events) window.addEventListener(name, cancel, { once: true, passive: true });
-  const cleanup = () => {
-    for (const name of events) window.removeEventListener(name, cancel);
-  };
-  const tick = () => {
-    if (cancelled || Date.now() > deadline) {
-      cleanup();
-      return;
-    }
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    if (max >= y && document.querySelector('[data-testid="screen-TW-04"]')) {
-      window.scrollTo(0, y);
-      cleanup();
-      return;
-    }
-    window.requestAnimationFrame(tick);
-  };
-  window.requestAnimationFrame(tick);
-}
-
-/**
- * Back-to-Home for a full view: pops back to the Home entry the trainer came
- * from (keeping its scroll), or follows the link to a fresh Home otherwise.
- */
-export function useHomeBack(): (ev: ReactMouseEvent<HTMLAnchorElement>) => void {
-  const navigate = useNavigate();
-  const navigationType = useNavigationType();
-  useState(() => captureHomeOrigin(navigationType));
-  useEffect(() => {
-    // A fresh visit starts at the top; Back/Forward keeps the browser's place.
-    if (navigationType === "PUSH") window.scrollTo(0, 0);
-  }, []);
-  return useCallback(
-    (ev: ReactMouseEvent<HTMLAnchorElement>) => {
-      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
-      const origin = homeOrigin;
-      if (!origin) return;
-      ev.preventDefault();
-      homeOrigin = null;
-      navigate(-1);
-      restoreScroll(origin.scrollY);
-    },
-    [navigate],
-  );
 }
 
 /** Runs `tick` every 45 s while the tab is visible, and once on return. */
@@ -223,7 +149,7 @@ export function subscriptionHref(relationshipId: string): string {
  * Tracking only: FitBud does not charge clients.
  */
 export function RenewalsViewPage() {
-  const goHome = useHomeBack();
+  const goHome = useBackTo("/");
   const { me } = useAuth();
   const timeZone =
     me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";

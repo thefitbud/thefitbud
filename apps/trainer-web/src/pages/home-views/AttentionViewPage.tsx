@@ -1,17 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MouseEvent as ReactMouseEvent } from "react";
-import {
-  Link,
-  useNavigate,
-  useNavigationType,
-  useSearchParams,
-} from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { addDaysToLocalDate } from "@fitbud/core";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { ErrorState, errorKindFromFailure } from "../../components/StatePanels";
 import type { ErrorKind } from "../../components/StatePanels";
 import { StatusChip } from "../../components/StatusChip";
+import {
+  ClientDayTracks,
+  ReasonChips,
+  SignalsHead,
+} from "../../components/day-marks/AttentionSignals";
+import { DayMarkLegend } from "../../components/day-marks/DayMarks";
+import { useRecentDays } from "../../components/day-marks/useRecentDays";
+import { useBackTo } from "../../layout/pageScroll";
 import { apiClient } from "../../lib/api";
+import { attentionReasons } from "../../lib/attentionReasons";
 import {
   issueLine,
   type AttentionGroup,
@@ -94,61 +98,11 @@ function loadErrorFrom(err: unknown): LoadError {
 }
 
 /**
- * Home's scroll position when the trainer opened this view from Home, or null
- * when they arrived another way (deep link, another page). Module state so a
- * return from a client panel (history Back) still knows the way home.
- */
-let homeOrigin: { scrollY: number } | null = null;
-
-/** Read during render, before Home's DOM is replaced by this page. */
-function captureHomeOrigin(navigationType: string): void {
-  if (navigationType === "POP") return;
-  const fromHome =
-    document.querySelector('[data-testid="screen-TW-04"]') !== null;
-  homeOrigin = fromHome ? { scrollY: window.scrollY } : null;
-}
-
-/**
- * Home loads its sections after it mounts, so the browser's own restore lands
- * on a short page. Re-apply the saved position once the page is tall enough;
- * give up if the trainer scrolls first or after a few seconds.
- */
-function restoreScroll(y: number): void {
-  if (y <= 0) return;
-  const deadline = Date.now() + 4_000;
-  let cancelled = false;
-  const cancel = () => {
-    cancelled = true;
-  };
-  const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
-  for (const name of events) window.addEventListener(name, cancel, { once: true, passive: true });
-  const cleanup = () => {
-    for (const name of events) window.removeEventListener(name, cancel);
-  };
-  const tick = () => {
-    if (cancelled || Date.now() > deadline) {
-      cleanup();
-      return;
-    }
-    const max = document.documentElement.scrollHeight - window.innerHeight;
-    if (max >= y && document.querySelector('[data-testid="screen-TW-04"]')) {
-      window.scrollTo(0, y);
-      cleanup();
-      return;
-    }
-    window.requestAnimationFrame(tick);
-  };
-  window.requestAnimationFrame(tick);
-}
-
-/**
  * D13 full view: every client with an open coaching item, grouped by
  * severity (DS1). A row opens that client's panel on Home (D-W7-2).
  */
 export function AttentionViewPage() {
-  const navigate = useNavigate();
-  const navigationType = useNavigationType();
-  useState(() => captureHomeOrigin(navigationType));
+  const goHome = useBackTo("/");
   const [params, setParams] = useSearchParams();
   const filterParam = params.get("severity");
   const filter: Filter =
@@ -190,11 +144,6 @@ export function AttentionViewPage() {
       // The empty state falls back to copy without a number.
       setActiveClients(null);
     }
-  }, []);
-
-  useEffect(() => {
-    // A fresh visit starts at the top; Back/Forward keeps the browser's place.
-    if (navigationType === "PUSH") window.scrollTo(0, 0);
   }, []);
 
   useEffect(() => {
@@ -248,6 +197,12 @@ export function AttentionViewPage() {
     () => (groups ?? []).map((g) => g.relationshipId),
     [groups],
   );
+  const today = localToday();
+  const dates = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => addDaysToLocalDate(today, i - 6)),
+    [today],
+  );
+  const recentDays = useRecentDays(relationshipIds, groups);
   useRealtimeHints(apiClient, relationshipIds, () => {
     void load({ quiet: true });
   });
@@ -280,17 +235,6 @@ export function AttentionViewPage() {
       },
       { replace: true },
     );
-  }
-
-  function goHome(ev: ReactMouseEvent<HTMLAnchorElement>) {
-    if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
-    const origin = homeOrigin;
-    if (!origin) return; // Not opened from Home: the link pushes a fresh Home.
-    // Pop back to the Home entry the trainer came from and put its scroll back.
-    ev.preventDefault();
-    homeOrigin = null;
-    navigate(-1);
-    restoreScroll(origin.scrollY);
   }
 
   const loading = groups === null && !error;
@@ -394,7 +338,17 @@ export function AttentionViewPage() {
             </p>
           ) : null}
 
-          <div className="hv-card">
+          {recentDays.status === "failed" ? (
+            <p className="hv-sub" role="status">
+              Couldn&apos;t load the last 7 days ·{" "}
+              <button type="button" className="text-link" onClick={recentDays.retry}>
+                Retry
+              </button>
+            </p>
+          ) : null}
+
+          <div className="hv-card dm-list">
+            <SignalsHead dates={dates} today={today} />
             {sections.map((section) => (
               <section
                 key={section.severity}
@@ -410,45 +364,48 @@ export function AttentionViewPage() {
                     const issue = issueLine(group, primary);
                     const since = formatOpenFor(row.ageMinutes);
                     const openFor = openForSentence(row.ageMinutes);
-                    const quiet = quietSinceText(group.lastLoggedOn, localToday());
+                    const quiet = quietSinceText(group.lastLoggedOn, today);
                     const issueText = quiet ? `${issue.text} · ${quiet}` : issue.text;
                     return (
                       <li key={group.relationshipId}>
                         <Link
-                          className="hv-row"
+                          className="dm-row hv-signal"
                           to={`/?client=${encodeURIComponent(group.relationshipId)}`}
                           aria-label={`${group.traineeDisplayName}. ${SEVERITY_HEADING[row.severity]}. ${issueText}${issue.more ? `, plus ${issue.more} more` : ""}, ${openFor}. Open client panel.`}
                         >
-                          <span className="hv-who">
+                          <span className="dm-who">
                             <span
                               className={`hv-av ${clientToneClass(group.traineeDisplayName)}`}
                               aria-hidden
                             >
                               {initials(group.traineeDisplayName)}
                             </span>
-                            <b>{group.traineeDisplayName}</b>
+                            <span className="dm-who-tx">
+                              <b>{group.traineeDisplayName}</b>
+                              <span className="dm-who-sub">
+                                <StatusChip kind="severity" value={row.severity} />
+                                <span className="dm-age" title={`Oldest item ${openFor}`}>
+                                  {since}
+                                </span>
+                              </span>
+                            </span>
+                          </span>
+                          <span data-part="tracks">
+                            <ClientDayTracks
+                              item={recentDays.byClient.get(group.relationshipId)}
+                              dates={dates}
+                              status={recentDays.status}
+                            />
                           </span>
                           <span
-                            className="hv-issue"
+                            data-part="why"
                             title={quiet ? `${issue.title} · ${quiet}` : issue.title}
                           >
-                            <span className="hv-issue-txt">{issueText}</span>
-                            {issue.more > 0 ? (
-                              <span className="hv-more">+{issue.more} more</span>
-                            ) : null}
+                            <ReasonChips reasons={attentionReasons(group, today)} max={4} />
                           </span>
-                          <span className="hv-sev">
-                            <StatusChip kind="severity" value={row.severity} />
+                          <span data-part="end">
+                            <ChevronRight className="dm-chev" size={18} strokeWidth={1.75} aria-hidden />
                           </span>
-                          <span className="hv-age" title={`Oldest item ${openFor}`}>
-                            {since}
-                          </span>
-                          <ChevronRight
-                            className="hv-chev"
-                            size={18}
-                            strokeWidth={1.75}
-                            aria-hidden
-                          />
                         </Link>
                       </li>
                     );
@@ -456,6 +413,9 @@ export function AttentionViewPage() {
                 </ul>
               </section>
             ))}
+            <div className="dm-foot">
+              <DayMarkLegend />
+            </div>
           </div>
         </>
       ) : null}

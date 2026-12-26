@@ -454,6 +454,10 @@ html:has(.app-shell) body {
   margin: 0;
   overflow-x: hidden;
   overflow-y: auto;
+  /* The only thing that scrolls on a page (D-WEB-20). The gutter keeps the width
+     the same on a short page and a long one. */
+  scrollbar-gutter: stable;
+  scroll-padding-top: var(--stick);
   padding: var(--s6) var(--gutter) var(--s12);
 }
 
