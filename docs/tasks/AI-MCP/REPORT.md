@@ -1,0 +1,70 @@
+# AI-MCP report
+
+Built 26 Dec 2026 on `claude/magical-dijkstra-a09htc`. AI-MCP-1 to AI-MCP-9 are done; AI-MCP-10 (OAuth) is not started (D-AIMCP-25). The `trainer_mcp` flag is **off**, so nothing changes for users until Firoz turns it on. Decisions: [DECISIONS.md](DECISIONS.md).
+
+## What it does
+
+A trainer opens Settings → AI connections, agrees to a plain-language notice, names a connection and copies a token once. They paste the server address and token into their AI app. The app can then use 22 tools for that trainer's own clients:
+
+- **19 that read:** who needs attention, clients, a client's week, activity, history, check-ins, progress, plans, onboarding, notes, client questions.
+- **3 that write, all private to the trainer:** save a private note, record what the trainer did, mark an item as noted. They need a "Read and notes" connection.
+
+It cannot resolve an item, change a plan, message a client, share a note or touch payments.
+
+## Cost decisions
+
+The feature adds **no new Cloudflare product, no new secret and no AI bill for FitBud**. The trainer's own AI account pays for the model.
+
+| # | Decision | Effect on cost | What was turned down |
+|---|---|---|---|
+| 1 | FitBud runs no model (D-AIMCP-12) | $0 for AI | Workers AI or an AI API, billed per use |
+| 2 | Runs in the existing API Worker and keeps no session (D-AIMCP-1) | $0 fixed. Each AI call is one ordinary request | A second Worker, or a Durable Object per connection |
+| 3 | Tokens instead of OAuth (D-AIMCP-2, 25) | $0 | A KV namespace and more code to run |
+| 4 | Uses `@modelcontextprotocol/server`, not `agents` (D-AIMCP-13) | Smaller install, same behaviour | The `agents` package and its build tools |
+| 5 | Tools call the REST code inside the Worker (D-AIMCP-14) | Not billed as extra requests. Adds one more access-log line per tool call | HTTP calls back to our own API |
+| 6 | The library loads only for an accepted connection (D-AIMCP-29) | Other API requests pay nothing for it | About 80 ms more on every API cold start |
+| 7 | Limits and the off switch live in D1 and are read on every call (D-AIMCP-20) | One database read per call, also for a wrong token. No KV | A cache, which could keep serving after switch-off |
+| 8 | An audit row per tool call, kept 365 days (D-AIMCP-21) | The largest part of the writes; see below | No audit, or keeping rows for ever |
+| 9 | Calls over the limit write nothing after the first refusal (D-AIMCP-23) | A runaway AI app cannot run up database writes | An audit row for every refusal |
+| 10 | Batches refused, 64 KB per request (D-AIMCP-23) | One request cannot carry many calls | Counting inside a batch |
+
+**Expected use.** A tool call writes 5 to 6 D1 rows, counting index entries. With 20 trainers making 100 calls a day each, that is about 60,000 calls and 0.33 million rows a month. Workers Paid includes 50 million rows, then $1.00 per million, so this is under 1% of the allowance. Writes would first cost extra at roughly 9 million calls a month. Requests (10 million included, then $0.30 per million) and database reads (25 billion included) are further away. A year of audit rows at that rate is well under the 5 GB included.
+
+Prices are from Cloudflare's pages for [D1](https://developers.cloudflare.com/d1/platform/pricing/) and [Workers](https://developers.cloudflare.com/workers/platform/pricing/), as returned by a web search on 26 Dec 2026.
+
+**Not confirmed: log prices.** Cloudflare changed Workers Logs pricing on 1 Dec 2026 and the new rate could not be read from here. Each tool call writes two or three log lines. Staging keeps all of them and production keeps 20%. Check the rate before opening this beyond the beta.
+
+**Costs outside Cloudflare:** the lawyer's review, and each trainer's own AI plan.
+
+## What the plan was missing
+
+| Gap | What was done |
+|---|---|
+| Clients can type text that tries to steer the AI ("ignore your rules…") | The server tells the AI that client text is information only, read-only is the default, and nothing it writes reaches a client (D-AIMCP-18). This lowers the risk; it does not remove it |
+| Two clients with the same first name | Enough letters of the last name are added to tell them apart (D-AIMCP-16, 30) |
+| Clients' half-finished answers | Left out until the client submits (D-AIMCP-17) |
+| Phone numbers and emails typed into free text | Masked, as a second line of defence |
+| One REST route answers 403 for another trainer's client and 404 for an unknown one, which confirms that a client exists | Ownership is checked first, and both read "Client not found." (D-AIMCP-15) |
+| AI apps repeat calls and send no idempotency key | The key is worked out from the content and the day (D-AIMCP-19) |
+| The flag cache could keep serving after switch-off | The flag is read on every call (D-AIMCP-20) |
+| No end date for audit rows; tokens surviving a closed account | 365 days; revoked with the account (D-AIMCP-21, 22) |
+| Published legal text would have become untrue | Corrected in four documents (D-AIMCP-31) |
+| The library slowed every API start | Loaded on demand (D-AIMCP-29) |
+| The plan expected Claude to need OAuth | It takes a pasted key today (D-AIMCP-25) |
+
+## Before turning it on (Firoz)
+
+The steps are in [manual-steps.md](../manual-steps.md). In short: apply migration `0046_trainer_mcp`, deploy the API and trainer web to staging, turn the flag on there and connect a real AI app. For production, first get the lawyer's review and tell users, which privacy §15 promises before a feature in §5 is switched on.
+
+**Questions for the lawyer:** is telling clients enough, or must each one agree (D-AIMCP-31)? Is 365 days right for the audit rows? Is a per-client opt-out needed (D-AIMCP-32)?
+
+## Known limits
+
+- **ChatGPT was not tested**, so Settings gives steps for Claude and a general instruction for other apps. No hosted AI app was connected from here, because that needs the staging deploy.
+- Two identical writes that arrive at exactly the same moment could both be saved. This is how the REST idempotency check works today for every route.
+- Masking finds emails and phone numbers. It cannot find every personal detail someone types, such as a relative's name.
+- `pnpm --filter @fitbud/api legal:check` fails, as it does on `main`: 13 legal values are still empty in `legal-config.ts`.
+
+## Checks
+
+CHECKS_PLACEHOLDER
