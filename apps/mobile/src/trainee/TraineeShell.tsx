@@ -73,6 +73,7 @@ import { applyRealtimeHint } from "./realtimeDayUpdate";
 import { HIDDEN_FROM_READERS, PushedScreen } from "../components/PushedScreen";
 import { useHardwareBack } from "../lib/useHardwareBack";
 import { popOverlay, pushOverlay, resetOverlays } from "./traineeOverlayStack";
+import { useStepsBackgroundSync } from "./steps/useStepsSync";
 import { DAY_VIEW_MAX_AGE_MS } from "./useTraineeDayCache";
 import {
   bindTraineeSnapshots,
@@ -429,6 +430,7 @@ export function TraineeShell({
     });
     return () => subscription?.remove();
   }, [heldOwnerId]);
+  useStepsBackgroundSync(relationship.status !== "ended");
   const today = useMemo(() => localDateInTimezone(timeZone), [timeZone]);
 
   const [tab, setTab] = useState<TraineeTab>("today");

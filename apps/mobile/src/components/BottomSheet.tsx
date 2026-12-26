@@ -31,6 +31,8 @@ type Props = {
   pinned?: ReactNode;
   /** Stays below the scrolling content (the sheet's buttons). */
   footer?: ReactNode;
+  /** A new value starts the content at the top: for a sheet with steps. */
+  scrollKey?: string;
   children: ReactNode;
 };
 
@@ -81,6 +83,7 @@ function Sheet({
   onClosed,
   pinned,
   footer,
+  scrollKey,
   children,
 }: Props) {
   const styles = useStyles();
@@ -131,6 +134,7 @@ function Sheet({
           ) : null}
           {pinned ? <View style={styles.pinned}>{pinned}</View> : null}
           <ScrollView
+            key={scrollKey}
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"

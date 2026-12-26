@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { cleanup } from "@testing-library/react";
 import { fireEvent, render, screen } from "../../test/render";
 import { ReviewActions, type ReviewActionsState } from "./ReviewActions";
 import { ReviewCard, reviewCardRows } from "./ReviewCard";
@@ -65,6 +66,20 @@ describe("ReviewActions", () => {
     expect(name("Resolve…")).toBeTruthy();
     fireEvent.click(name("Undo")!);
     expect(h.onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it("Resolve several… shows only when the opener offers it, open or noted", () => {
+    actions("open");
+    expect(name("Resolve several…")).toBeNull();
+    for (const state of ["open", "noted"] as const) {
+      const onResolveSeveral = vi.fn();
+      actions(state, { onResolveSeveral });
+      fireEvent.click(name("Resolve several…")!);
+      expect(onResolveSeveral).toHaveBeenCalledTimes(1);
+      cleanup();
+    }
+    actions("resolved", { onResolveSeveral: vi.fn() });
+    expect(name("Resolve several…")).toBeNull();
   });
 
   it("resolved and ended are read only", () => {
