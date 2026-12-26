@@ -266,9 +266,9 @@ Server flags from `GET /config` (all **false** locally):
 |------|---------------------|
 | `wa_otp` | OTP is **email only**; WhatsApp option disabled with “Coming soon” |
 | `wa_automation` | No FitBud-sent WhatsApp; reminder settings show Coming soon |
-| `steps_enabled` | No steps / HealthKit / Health Connect ingestion |
+| `steps_enabled` | The app never asks for step access by itself; a phone connected from the Steps tile still syncs |
 
-Also off: SMS OTP, in-app chat, automated WhatsApp utility sends, manual timezone edit (TR-20), HealthKit/Health Connect (TR-25).
+Also off: SMS OTP, in-app chat, automated WhatsApp utility sends, manual timezone edit (TR-20).
 
 ## Known partial items (honest)
 

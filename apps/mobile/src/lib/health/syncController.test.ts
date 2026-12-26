@@ -109,11 +109,31 @@ describe("steps sync controller", () => {
 
   it("runs the app-start sync once per launch", async () => {
     const { controller, server, fake } = controllerWith({ permission: () => "granted", totals: { "2026-11-11": 700 } });
-    const first = controller.syncOnLaunch({ api: server.api, timeZone: "Asia/Kolkata" });
+    const request = { api: server.api, timeZone: "Asia/Kolkata", trigger: "quiet" as const };
+    const first = controller.syncOnLaunch("trainee-1", request);
     expect(first).not.toBeNull();
     await first;
-    expect(controller.syncOnLaunch({ api: server.api, timeZone: "Asia/Kolkata" })).toBeNull();
+    expect(controller.syncOnLaunch("trainee-1", request)).toBeNull();
     expect(fake.calls.reads).toHaveLength(1);
+    // Another trainee signs in on this phone: their steps are sent too.
+    await controller.syncOnLaunch("trainee-2", request);
+    expect(fake.calls.reads).toHaveLength(2);
+  });
+
+  it("tapping Connect during a quiet run still gets the prompt", async () => {
+    const { controller, server, fake } = controllerWith({
+      source: "apple_health",
+      permission: () => "not_requested",
+      afterPrompt: "requested",
+      totals: { "2026-11-11": 700 },
+    });
+    const request = { api: server.api, timeZone: "Asia/Kolkata" };
+    const quiet = controller.sync({ ...request, trigger: "quiet" });
+    const tapped = controller.sync({ ...request, trigger: "user" });
+    expect(await quiet).toEqual({ kind: "not_requested" });
+    expect(fake.calls.prompts).toBe(0);
+    expect(await tapped).toMatchObject({ kind: "synced" });
+    expect(fake.calls.prompts).toBe(1);
   });
 
   it("joins a running sync instead of starting a second one", async () => {

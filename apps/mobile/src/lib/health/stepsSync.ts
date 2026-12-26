@@ -60,6 +60,14 @@ export type PermissionMemory = {
   markAsked(): Promise<void>;
 };
 
+/**
+ * - `quiet`: a background sync that never shows the prompt. It reads only what
+ *   the phone already shares.
+ * - `auto`: a background sync that shows the prompt if the app never asked.
+ * - `user`: the trainee tapped set up (Z9-10); asks again unless already granted.
+ */
+export type StepsSyncTrigger = "quiet" | "auto" | "user";
+
 export type StepsSyncInput = {
   provider: HealthStepsProvider;
   api: StepsDayWriter;
@@ -67,11 +75,7 @@ export type StepsSyncInput = {
   timeZone: string;
   now: () => Date;
   memory: PermissionMemory;
-  /**
-   * `auto`: the background sync; shows the prompt only if the app never asked.
-   * `user`: the trainee tapped set up (Z9-10); asks again unless already granted.
-   */
-  trigger: "auto" | "user";
+  trigger: StepsSyncTrigger;
   /**
    * The store returned steps, which proves read access. Called before the
    * saves, so a slow or failed upload never loses the connection.
@@ -83,6 +87,7 @@ async function resolvePermission(input: StepsSyncInput): Promise<HealthPermissio
   const { provider, memory, trigger } = input;
   const asked = await memory.wasAsked();
   const current = await provider.permission(asked);
+  if (trigger === "quiet") return current;
   const mayAsk =
     trigger === "user"
       ? current === "not_requested" || current === "denied"
