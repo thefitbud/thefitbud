@@ -37,7 +37,7 @@ describe("Settings → Help → Legal", () => {
       </MemoryRouter>,
     );
     const nav = screen.getByRole("navigation", { name: "Legal" });
-    expect(LEGAL_NAV).toHaveLength(8);
+    expect(LEGAL_NAV).toHaveLength(7);
     for (const item of LEGAL_NAV) {
       expect(within(nav).getByRole("link", { name: item.label }).getAttribute("href")).toBe(item.path);
     }

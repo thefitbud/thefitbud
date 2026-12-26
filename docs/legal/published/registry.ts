@@ -4,9 +4,8 @@
  * `<slug>.md` next to this file, bundled into `documents.ts` by
  * `build-documents.mjs`.
  *
- * Counsel has not approved any of this text. Pages keep a "pending counsel
- * review, not yet in force" banner until Firoz records sign-off
- * (`LEGAL_COUNSEL_SIGNOFF` in packages/core/src/legal-config.ts).
+ * Firoz approved publishing this text without a lawyer's review (D-W15-6). The
+ * Beta Terms were retired for the public launch (D-W15-10).
  */
 
 export type LegalSlug =
@@ -16,7 +15,6 @@ export type LegalSlug =
   | "privacy"
   | "health"
   | "acceptable-use"
-  | "beta"
   | "credits";
 
 export type LegalPath =
@@ -26,7 +24,6 @@ export type LegalPath =
   | "/privacy"
   | "/health"
   | "/acceptable-use"
-  | "/beta"
   | "/credits";
 
 export type LegalDocMeta = {
@@ -82,13 +79,6 @@ export const LEGAL_DOC_LIST: readonly LegalDocMeta[] = [
     title: "Acceptable Use Policy",
     label: "Acceptable use",
     summary: "What is not allowed on FitBud.",
-  },
-  {
-    slug: "beta",
-    path: "/beta",
-    title: "Beta Terms",
-    label: "Beta Terms",
-    summary: "Extra terms while FitBud is in closed beta.",
   },
   {
     slug: "credits",

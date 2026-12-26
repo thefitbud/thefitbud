@@ -17,8 +17,23 @@ import { isD1ImportBusyText } from "./d1-busy";
 
 const REPORTING_ENVIRONMENTS = new Set(["staging", "production"]);
 
-/** Header names removed from the Sentry request (case-insensitive). */
-const DROPPED_HEADERS = new Set(["authorization", "proxy-authorization", "cookie", "set-cookie"]);
+/**
+ * Header names removed from the Sentry request (case-insensitive). The client
+ * address headers go too: the Privacy Policy (§4.3) says we never store an IP.
+ */
+const DROPPED_HEADERS = new Set([
+  "authorization",
+  "proxy-authorization",
+  "cookie",
+  "set-cookie",
+  "cf-connecting-ip",
+  "cf-connecting-ipv6",
+  "cf-pseudo-ipv4",
+  "true-client-ip",
+  "x-forwarded-for",
+  "x-real-ip",
+  "forwarded",
+]);
 
 /**
  * Person, note and health field names. Compared after stripping `_` and `-`

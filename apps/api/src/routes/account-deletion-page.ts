@@ -9,7 +9,8 @@ import type { Env, Variables } from "../types";
 export const ACCOUNT_DELETION_PAGE_TEXT = [
   "Delete your account in the FitBud app: More → Privacy → Delete account.",
   "Your account is archived for 6 months and you can bring it back by signing in again.",
-  "After 6 months it is deleted for good.",
+  "After 6 months it is deleted for good: your sign-in details, name, contact details and photos.",
+  "The coaching record you shared with your trainer or client stays, under the name Deleted user.",
   "To delete it permanently straight away, email tech@thefitbud.com from the email or phone number on your account.",
 ] as const;
 
@@ -28,7 +29,7 @@ a{color:#4527c6}
 </head>
 <body>
 <h1>Delete your FitBud account</h1>
-<p>${ACCOUNT_DELETION_PAGE_TEXT[0]} ${ACCOUNT_DELETION_PAGE_TEXT[1]} ${ACCOUNT_DELETION_PAGE_TEXT[2]} ${ACCOUNT_DELETION_PAGE_TEXT[3].replace(
+<p>${ACCOUNT_DELETION_PAGE_TEXT[0]} ${ACCOUNT_DELETION_PAGE_TEXT[1]} ${ACCOUNT_DELETION_PAGE_TEXT[2]} ${ACCOUNT_DELETION_PAGE_TEXT[3]} ${ACCOUNT_DELETION_PAGE_TEXT[4].replace(
   "tech@thefitbud.com",
   '<a href="mailto:tech@thefitbud.com">tech@thefitbud.com</a>',
 )}</p>
@@ -47,7 +48,7 @@ accountDeletionPageRoutes.get(
     tag: "Account",
     summary: "Public account deletion page",
     description:
-      "Public HTML page for the store listing that explains how to delete a FitBud account: in the app, archived for 6 months and reactivatable by signing in again, then deleted for good; permanent deletion straight away by email. Reads no data.",
+      "Public HTML page for the store listing that explains how to delete a FitBud account: in the app, archived for 6 months and reactivatable by signing in again, then deleted for good, except the shared coaching record, which stays without the person's name; permanent deletion straight away by email. Reads no data.",
     security: "public",
     defaultErrors: false,
     html: true,
