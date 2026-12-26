@@ -253,6 +253,32 @@ describe("AttentionTab resolve several", () => {
     expect(screen.getByTestId("bulk-count").textContent).toBe("2 of 2 selected");
   });
 
+  it("a reload that fails after the resolve or Undo keeps their result on screen", async () => {
+    await openSheet([item(A, 7200), item(B, 5000)]);
+    api.bulkResolveExceptions.mockResolvedValue(
+      result([
+        { id: A, status: "resolved" },
+        { id: B, status: "resolved" },
+      ]),
+    );
+    api.undoBulkResolveExceptions.mockResolvedValue({
+      bulkId: BULK,
+      relationshipId: REL,
+      restoredCount: 2,
+      items: [A, B].map((id) => ({ id, status: "active" })),
+    });
+    api.getAttentionGroups.mockRejectedValue(new TypeError("Failed to fetch"));
+    await resolveAll();
+    await waitFor(() => expect(api.getAttentionGroups).toHaveBeenCalledTimes(2));
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: /^Review Rohan Mehta/, hidden: true })).toBeNull();
+    press("bulk-undo");
+    await screen.findByTestId("bulk-select-list");
+    await waitFor(() => expect(api.getAttentionGroups).toHaveBeenCalledTimes(3));
+    await act(async () => {});
+    expect(screen.getByTestId("bulk-count").textContent).toBe("2 of 2 selected");
+  });
+
   it("a client that ended meanwhile: the sheet closes and the reason shows", async () => {
     await openSheet([item(A, 7200), item(B, 5000)]);
     api.bulkResolveExceptions.mockRejectedValue(

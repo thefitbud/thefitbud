@@ -277,7 +277,8 @@ export function AttentionTab({
 
   const [changesKey, setChangesKey] = useState(0);
   // Resolve several then Undo reloads twice in seconds: only the latest reload
-  // applies, so a slow first one can't take the restored items away again.
+  // applies, so a slow first one can't take the restored items away again. With
+  // nothing on screen yet, any good answer beats none.
   const loadSeq = useRef(0);
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
@@ -322,7 +323,7 @@ export function AttentionTab({
             }
           }),
       );
-      if (seq !== loadSeq.current) return;
+      if (seq !== loadSeq.current && hasData.current) return;
       const nextCheckins = inbox.items.filter(
         (item: TrainerCheckinInboxItem) => item.checkin.status === "submitted",
       );
@@ -348,8 +349,9 @@ export function AttentionTab({
       if (seq !== loadSeq.current) return;
       const cached = readTrainerCache<Snapshot>(CACHE_KEY);
       if (isNetworkFailure(err) && cached) {
-        // Proven network failure with a cached list: frame 44.
-        applySnapshot(cached);
+        // Proven network failure with a cached list: frame 44. A list already
+        // on screen stays: it can hold a resolve or Undo the cache predates.
+        if (!hasData.current) applySnapshot(cached);
         hasData.current = true;
         setOfflineAt(cached.savedAt);
         setLoadFailed(false);
