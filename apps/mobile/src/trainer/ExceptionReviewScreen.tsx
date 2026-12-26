@@ -247,6 +247,9 @@ function ExceptionReviewBody({
   const ackKey = useRef<string | null>(null);
   const resolveKey = useRef<string | null>(null);
 
+  const shownStatus = detail?.status ?? null;
+  const latestStatus = useRef(shownStatus);
+  latestStatus.current = shownStatus;
   // Only the latest load may answer: an older read can predate a bulk resolve.
   const loadSeq = useRef(0);
 
@@ -575,6 +578,11 @@ function ExceptionReviewBody({
           reviewSheetItemsForRelationship(
             groups.groups,
             relationshipForQueue,
+          ).map((item) =>
+            // The list may have been read before this item was noted or resolved.
+            item.id === exceptionId
+              ? { ...item, status: latestStatus.current ?? item.status }
+              : item,
           ),
         );
       } catch (err) {
@@ -586,18 +594,17 @@ function ExceptionReviewBody({
     return () => {
       cancelled = true;
     };
-  }, [api, queue, relationshipForQueue, onQueue]);
+  }, [api, exceptionId, queue, relationshipForQueue, onQueue]);
 
   // A bulk answer or Undo can land after the trainer stepped to another item
   // it covers: that item takes the new status, then reads itself again.
   const queueStatus = queue?.find((item) => item.id === exceptionId)?.status ?? null;
   const lastQueueStatus = useRef(queueStatus);
-  const shownStatus = detail?.status ?? null;
   useEffect(() => {
     const before = lastQueueStatus.current;
     lastQueueStatus.current = queueStatus;
     if (!before || !queueStatus || before === queueStatus) return;
-    if (!shownStatus || shownStatus === queueStatus) return;
+    if (shownStatus === queueStatus) return;
     setDetail((item) => (item ? { ...item, status: queueStatus } : item));
     void load();
   }, [load, queueStatus, shownStatus]);

@@ -9,7 +9,7 @@ import {
   type AttentionGroupsResponse,
 } from "@fitbud/contracts";
 import { ApiClientError } from "@fitbud/api-client";
-import { fireEvent, mockAuth, render, screen, waitFor } from "../../test/render";
+import { act, fireEvent, mockAuth, render, screen, waitFor } from "../../test/render";
 import { NoticeHost } from "../../components/notice/NoticeHost";
 import { createNoticeQueue } from "../../components/notice/noticeQueue";
 
@@ -223,6 +223,34 @@ describe("AttentionTab resolve several", () => {
     await screen.findByText("1 of 2");
     expect(screen.getByTestId("review-sheet-noted")).toBeTruthy();
     expect(screen.getByTestId("review-sheet-resolve")).toBeTruthy();
+  });
+
+  it("a slow reload from the resolve can't hide the items Undo restored", async () => {
+    const items = [item(A, 7200), item(B, 5000)];
+    await openSheet(items);
+    api.bulkResolveExceptions.mockResolvedValue(
+      result([
+        { id: A, status: "resolved" },
+        { id: B, status: "resolved" },
+      ]),
+    );
+    let arrive: () => void = () => {};
+    api.getAttentionGroups.mockImplementationOnce(async () => {
+      await new Promise<void>((done) => (arrive = done));
+      return attention([]);
+    });
+    await resolveAll();
+    api.undoBulkResolveExceptions.mockResolvedValue({
+      bulkId: BULK,
+      relationshipId: REL,
+      restoredCount: 2,
+      items: [A, B].map((id) => ({ id, status: "active" })),
+    });
+    press("bulk-undo");
+    await screen.findByTestId("bulk-select-list");
+    await waitFor(() => expect(api.getAttentionGroups).toHaveBeenCalledTimes(3));
+    await act(async () => arrive());
+    expect(screen.getByTestId("bulk-count").textContent).toBe("2 of 2 selected");
   });
 
   it("a client that ended meanwhile: the sheet closes and the reason shows", async () => {

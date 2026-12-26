@@ -9,6 +9,8 @@ const api = {
   getWorkoutAssignment: vi.fn(),
   listWorkoutAssignments: vi.fn(),
   listMealAssignments: vi.fn(),
+  acknowledgeException: vi.fn(),
+  resolveException: vi.fn(),
   bulkResolveExceptions: vi.fn(),
   undoBulkResolveExceptions: vi.fn(),
 };
@@ -199,6 +201,59 @@ describe("ExceptionReviewScreen resolve several", () => {
     await answerAfterStepping(api.undoBulkResolveExceptions, () => press("bulk-undo"));
     await screen.findByTestId("exception-resolve");
     expect(screen.queryByTestId("exception-state-line")).toBeNull();
+  });
+
+  it("the answer lands while the next item is still loading: an older read can't reopen it", async () => {
+    mount();
+    fireEvent.click(await screen.findByTestId("exception-resolve-several"));
+    press("bulk-select-all");
+    press("bulk-next");
+    const resolve = api.bulkResolveExceptions.getMockImplementation() as (
+      body: unknown,
+    ) => Promise<unknown>;
+    let answer: () => void = () => {};
+    api.bulkResolveExceptions.mockImplementation(async (body) => {
+      await new Promise<void>((done) => (answer = done));
+      return resolve(body);
+    });
+    press("bulk-confirm");
+    fireEvent.click(screen.getByLabelText("Close"));
+    // B's first read is served before the bulk commits, and arrives after it.
+    const read = api.getException.getMockImplementation() as (id: string) => Promise<unknown>;
+    const older = await read(B);
+    let arrive: () => void = () => {};
+    api.getException.mockImplementationOnce(async () => {
+      await new Promise<void>((done) => (arrive = done));
+      return older;
+    });
+    press("exception-next-item");
+    await act(async () => answer());
+    await screen.findByTestId("exception-state-line");
+    await act(async () => arrive());
+    expect(screen.getByTestId("exception-state-line")).toBeTruthy();
+    expect(screen.queryByTestId("exception-resolve")).toBeNull();
+  });
+
+  it("a list read before this item was resolved doesn't offer it again", async () => {
+    const list = (await api.getAttentionGroups()) as unknown;
+    let arrive: () => void = () => {};
+    api.getAttentionGroups.mockImplementation(async () => {
+      await new Promise<void>((done) => (arrive = done));
+      return list;
+    });
+    mount();
+    fireEvent.click(await screen.findByTestId("exception-resolve"));
+    api.acknowledgeException.mockResolvedValue({});
+    api.resolveException.mockImplementation(async () => {
+      statuses[A] = "resolved";
+      return {};
+    });
+    press("resolve-confirm");
+    await screen.findByTestId("exception-state-line");
+    await act(async () => arrive());
+    press("exception-next-item");
+    await screen.findByTestId("exception-resolve");
+    expect(screen.queryByTestId("exception-resolve-several")).toBeNull();
   });
 
   it("an item seen before the bulk resolve is read only on stepping back, even offline", async () => {

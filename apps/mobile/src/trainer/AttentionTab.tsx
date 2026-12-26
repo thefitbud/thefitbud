@@ -276,7 +276,11 @@ export function AttentionTab({
   }, []);
 
   const [changesKey, setChangesKey] = useState(0);
+  // Resolve several then Undo reloads twice in seconds: only the latest reload
+  // applies, so a slow first one can't take the restored items away again.
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setError(null);
     setChangesKey((n) => n + 1);
     if (hasData.current) setUpdating(true);
@@ -318,6 +322,7 @@ export function AttentionTab({
             }
           }),
       );
+      if (seq !== loadSeq.current) return;
       const nextCheckins = inbox.items.filter(
         (item: TrainerCheckinInboxItem) => item.checkin.status === "submitted",
       );
@@ -340,6 +345,7 @@ export function AttentionTab({
       setOfflineAt(null);
       setLoadFailed(false);
     } catch (err) {
+      if (seq !== loadSeq.current) return;
       const cached = readTrainerCache<Snapshot>(CACHE_KEY);
       if (isNetworkFailure(err) && cached) {
         // Proven network failure with a cached list: frame 44.
@@ -361,8 +367,10 @@ export function AttentionTab({
         }
       }
     } finally {
-      setLoading(false);
-      setUpdating(false);
+      if (seq === loadSeq.current) {
+        setLoading(false);
+        setUpdating(false);
+      }
     }
   }, [api, s1, applySnapshot]);
 
