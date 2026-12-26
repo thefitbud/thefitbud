@@ -1,0 +1,116 @@
+/**
+ * What may leave FitBud for the trainer's own AI app (D-AIMCP-7, D-AIMCP-16).
+ *
+ * Tools build their payloads field by field, so a contact field cannot slip out
+ * because REST gained one. This file holds the rest: names, ages, contact
+ * questions on custom forms, and contact details people type into free text.
+ */
+
+const EMAIL = /[\p{L}\p{N}._%+-]{1,64}@[\p{L}\p{N}-]{1,63}(?:\.[\p{L}\p{N}-]{1,63}){1,4}/gu;
+/** "+" and 10 to 15 digits, however they are spaced. */
+const INTERNATIONAL_PHONE = /(?<![\w+])\+\d(?:[\s().-]{0,2}\d){9,14}(?!\d)/g;
+/** An Indian mobile without "+": 98765 43210, 987-654-3210, 0 or 91 in front. */
+const INDIAN_MOBILE =
+  /(?<!\d)(?:0|91[\s-]?)?[6-9](?:\d{9}|\d{4}[\s-]\d{5}|\d{2}[\s-]\d{3}[\s-]\d{4}|\d{3}[\s-]\d{3}[\s-]\d{3})(?!\d)/g;
+
+/** Masks email addresses and phone numbers inside text a person typed. */
+export function maskContacts(text: string): string {
+  return text
+    .replace(EMAIL, "[email hidden]")
+    .replace(INTERNATIONAL_PHONE, "[phone hidden]")
+    .replace(INDIAN_MOBILE, "[phone hidden]");
+}
+
+/** Ids and page markers are ours, never typed by a person, and must stay exact. */
+const EXACT_KEY = /^(?:id|nextCursor)$|Id$/;
+
+/** The last line of defence: runs over every payload before it is sent. */
+export function maskPayload(value: unknown, key = ""): unknown {
+  if (typeof value === "string") return EXACT_KEY.test(key) ? value : maskContacts(value);
+  if (Array.isArray(value)) return value.map((item) => maskPayload(item, key));
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value).map(([name, item]) => [name, maskPayload(item, name)]),
+    );
+  }
+  return value;
+}
+
+/** Trainers write their own forms, so a contact question is known by its label. */
+const CONTACT_LABEL =
+  /\be-?mail|\bphone|\bmobile (?:no\b|number)|^\s*mobile\W*$|whats\s?app|\btelephone|\bemergency contact|\bcontact (?:no\b|number|detail|info|person)|\baddress\b|\bpin\s?code|\bzip\b|\bpostcode|instagram|facebook|\bdate of birth|\bbirth\s?da(?:y|te)|\bd\.?o\.?b\b|\bfull name|\bsurname|\blast name|^\s*(?:your |client )?name\W*$|aadhaar|\bpan (?:card|number)/i;
+
+export function isContactQuestion(label: string): boolean {
+  return CONTACT_LABEL.test(label);
+}
+
+/** "30-39". An exact age next to a first name says more than coaching needs. */
+export function ageBand(age: number | null | undefined): string | null {
+  if (age === null || age === undefined) return null;
+  if (age < 18) return "under 18";
+  if (age < 30) return "18-29";
+  if (age >= 80) return "80 or over";
+  const decade = Math.floor(age / 10) * 10;
+  return `${decade}-${decade + 9}`;
+}
+
+type NameSource = { trainerSetName: string | null; profileName: string | null };
+
+const looksLikeContact = (name: string) => name.includes("@") || maskContacts(name) !== name;
+/** "S. Rajan" and "Dr Meera" need the next word too; "S." alone names nobody. */
+const LEADING_PART = /^(?:\p{L}\.?|(?:dr|mr|mrs|ms|prof|shri|smt|sri)\.?)$/iu;
+
+function splitName(name: string): { first: string; rest: string } {
+  const words = name.trim().split(/\s+/);
+  let end = 1;
+  while (end < words.length && LEADING_PART.test(words[end - 1]!)) end += 1;
+  return { first: words.slice(0, end).join(" "), rest: words.slice(end).join(" ") };
+}
+
+/** The name a trainer set for a client, or the client's first name. */
+export function shortClientName(source: NameSource, fallback: string): string {
+  const own = source.trainerSetName?.trim();
+  if (own && !looksLikeContact(own)) return own;
+  const profile = source.profileName?.trim();
+  if (!profile || looksLikeContact(profile)) return fallback;
+  return splitName(profile).first;
+}
+
+/**
+ * Names for one trainer's clients. Where two would read the same, letters of the
+ * last name are added until they differ ("Priya S.", or "Priya Sh." and
+ * "Priya Si."): a note saved to the wrong Priya is worse than one more letter.
+ */
+export function clientNames(sources: ReadonlyMap<string, NameSource>): Map<string, string> {
+  const names = new Map([...sources].map(([id, source]) => [id, shortClientName(source, "Client")]));
+  const byName = new Map<string, string[]>();
+  for (const [id, name] of names) {
+    const key = name.toLowerCase();
+    byName.set(key, [...(byName.get(key) ?? []), id]);
+  }
+  for (const ids of byName.values()) {
+    if (ids.length < 2) continue;
+    const lastNames = new Map<string, string>();
+    for (const id of ids) {
+      const source = sources.get(id)!;
+      const isTrainerSet = names.get(id) === source.trainerSetName?.trim();
+      const rest = isTrainerSet || !source.profileName ? "" : splitName(source.profileName).rest;
+      if (rest && !looksLikeContact(rest)) lastNames.set(id, rest.split(" ").at(-1)!);
+    }
+    for (const [id, lastName] of lastNames) {
+      const others = [...lastNames].filter(([other]) => other !== id).map(([, name]) => name);
+      let letters = 1;
+      while (
+        letters < lastName.length &&
+        others.some((other) =>
+          other.toLowerCase().startsWith(lastName.slice(0, letters).toLowerCase()),
+        )
+      ) {
+        letters += 1;
+      }
+      const shown = lastName.slice(0, letters);
+      names.set(id, `${names.get(id)} ${shown}${letters < lastName.length ? "." : ""}`);
+    }
+  }
+  return names;
+}

@@ -45,7 +45,7 @@ export type IdentityRow = {
 };
 
 /** Correlated sub-selects on `users`: one statement, no row multiplication. */
-function identityColumns() {
+export function identityColumns() {
   return {
     id: users.id,
     firebaseUid: users.firebaseUid,
