@@ -40,6 +40,7 @@ export type EditorClient = {
   timeZone: string;
   /** The plan the client follows today; null when there is none. */
   live: PlanContent | null;
+  /** What coaching is set to; null until it is set up, and until then nothing is scheduled. */
   expected: { sessionsPerWeek: number; mealsPerDay: number } | null;
 };
 

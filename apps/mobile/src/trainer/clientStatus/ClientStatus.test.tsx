@@ -434,6 +434,67 @@ const note = (n: number, visibility: "private" | "client") => ({
   updatedAt: "2026-11-14T04:00:00.000Z",
 });
 
+describe("ClientStatusScreen first steps", () => {
+  type Workspace = ReturnType<typeof workspace>;
+  function show(change: (ws: Workspace) => Workspace) {
+    clearTrainerCache();
+    api.getClientWorkspace.mockResolvedValue(change(workspace({ ended: false })));
+    render(
+      <ClientStatusScreen
+        relationshipId={RID}
+        displayName="Kavya Nair"
+        onBack={() => {}}
+        onOpenException={() => {}}
+        onOpenCheckin={() => {}}
+        onEditPlan={() => {}}
+      />,
+    );
+  }
+  const plan = {
+    plan: {
+      id: UID,
+      coachingRelationshipId: RID,
+      title: "Home strength",
+      createdAt: "2026-11-10T04:00:00.000Z",
+      updatedAt: "2026-11-10T04:00:00.000Z",
+    },
+    version: { id: PV, versionNumber: 1 },
+  } as Workspace["plan"];
+
+  it("a sent intake is reviewed here, not on web", async () => {
+    show((ws) => ({ ...ws, header: { ...ws.header, onboardingStatus: "onboarding_submitted" } }));
+    fireEvent.click(await screen.findByRole("button", { name: "Review intake" }));
+    expect(screen.getByText("Intake")).toBeTruthy();
+    expect(screen.queryByText(/web/)).toBeNull();
+  });
+
+  it("a ready client is set up before a plan is built", async () => {
+    show((ws) => ws);
+    fireEvent.click(await screen.findByRole("button", { name: "Set up coaching" }));
+    expect(screen.getByText("Coaching setup")).toBeTruthy();
+    expect(screen.queryByText("Kavya has no plan yet")).toBeNull();
+  });
+
+  it("a plan published before the setup is named as not scheduled", async () => {
+    show((ws) => ({ ...ws, plan }));
+    expect(await screen.findByText("Kavya’s plan isn’t on the schedule yet")).toBeTruthy();
+  });
+
+  it("once set up, the plan is next", async () => {
+    show((ws) => ({
+      ...ws,
+      configuration: {
+        configuration: {
+          checkin: { cadence: "weekly" },
+        } as Workspace["configuration"]["configuration"],
+        subscription: null,
+      },
+    }));
+    expect(await screen.findByText("Kavya has no plan yet")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Set up coaching" })).toBeNull();
+  });
+});
+
 describe("ClientStatusScreen profile (Z14-24)", () => {
   it("loading: the header and action row paint at once; the cards show their titles with skeletons, no zeros", async () => {
     clearTrainerCache();

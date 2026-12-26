@@ -1,8 +1,6 @@
-/**
- * TM-03f: Goal, intake and limitations (read-only summary; full answers on web).
- */
+/** TM-03f: Goal, intake and limitations (read-only summary; the answers open in full). */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Linking, View } from "react-native";
+import { View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
   ClientWorkspace,
@@ -19,7 +17,6 @@ import { Mast, SectionTitle } from "../../components/Mast";
 import { Screen } from "../../components/Screen";
 import { StatusChip } from "../../components/StatusChip";
 import { Text } from "../../components/Text";
-import { trainerWebUrl } from "../../lib/legalLinks";
 import { reportError } from "../../lib/reportError";
 import {
   coachingRows,
@@ -28,6 +25,7 @@ import {
   intakeRows,
   intakeSubmittedLabel,
   limitationBlock,
+  setupLine,
   type InfoRow,
 } from "./infoModel";
 import { createThemedStyles } from "../../providers/ThemeProvider";
@@ -36,6 +34,7 @@ type Props = {
   relationshipId: string;
   displayName: string;
   workspace?: ClientWorkspace | null;
+  onOpenIntake: () => void;
   onBack: () => void;
 };
 
@@ -43,6 +42,7 @@ export function ClientInfoScreen({
   relationshipId,
   displayName,
   workspace: workspaceProp = null,
+  onOpenIntake,
   onBack,
 }: Props) {
   const styles = useStyles();
@@ -151,6 +151,12 @@ export function ClientInfoScreen({
             {coaching.map((row, index) => (
               <InfoLine key={row.label} row={row} divider={index > 0} />
             ))}
+            <ListRow
+              divider
+              icon={(color) => <Glyph name="target" size={18} color={color} />}
+              title="Expectations"
+              subtitle={setupLine(workspace.configuration.configuration)}
+            />
           </Section>
 
           {limitation ? (
@@ -171,13 +177,13 @@ export function ClientInfoScreen({
               divider={intakeSummary.length > 0}
               icon={(color) => <Glyph name="book" size={18} color={color} />}
               title="Intake answers"
-              subtitle={submitted ?? "Open on FitBud web"}
-              accessibilityLabel="Intake answers on FitBud web"
-              onPress={() =>
-                void Linking.openURL(
-                  `${trainerWebUrl()}/clients/${relationshipId}`,
-                )
+              subtitle={
+                submitted ??
+                (workspace.header.onboardingStatus === "onboarding_pending"
+                  ? "Not sent yet"
+                  : "Read them in full")
               }
+              onPress={onOpenIntake}
             />
           </Section>
 
