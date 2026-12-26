@@ -186,6 +186,27 @@ button.fc-link:disabled {
   text-align: right;
 }
 
+/* Planned over done, at the right of a change. */
+.fc-change {
+  display: grid;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-change b {
+  color: var(--brand);
+  font: var(--t-h3);
+}
+
+/* The client's own words under a line. */
+.fc-quote {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink2);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
 .fc-chev {
   flex: none;
   color: var(--ink4);

@@ -300,7 +300,7 @@ describe("ClientOverviewPage recent changes", () => {
     renderPage("active", "current");
     const row = await screen.findByRole("link", { name: /Dumbbell press/ });
     expect(stage1.getActivityFeed).toHaveBeenCalledWith({ rid: REL_ID, limit: 5, changes: true });
-    expect(row.textContent).toContain("Thu 12 Nov · set 2");
+    expect(row.textContent).toContain("Thu 12 Nov · Set 2");
     expect(row.textContent).toContain("Planned 10 × 12 kg");
     expect(row.textContent).toContain("Logged 8 × 12 kg");
     expect(row.getAttribute("href")).toBe(
@@ -335,7 +335,7 @@ describe("ClientOverviewPage recent changes", () => {
     expect(missed.getAttribute("href")).toContain(`item=workout:${assignmentId}`);
     const lunch = screen.getByRole("link", { name: /Lunch/ });
     expect(lunch.textContent).toContain("532 kcal logged");
-    expect(lunch.textContent).toContain("Ate something else");
+    expect(lunch.textContent).toContain("Changed");
     expect(lunch.getAttribute("href")).toContain("item=meal:abababab");
   });
 

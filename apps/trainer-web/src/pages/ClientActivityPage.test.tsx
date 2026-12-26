@@ -141,8 +141,8 @@ describe("ClientActivityPage (Z12-8)", () => {
 
   it("renders meal rows from the embedded data with zero per-row meal fetches (TWL-10b)", async () => {
     render(pageTree());
-    expect(await screen.findByText(/Lunch · Rajma chawal, 1 plate · 640 kcal/)).toBeTruthy();
-    expect(screen.getByText(/Breakfast · 520 kcal planned/)).toBeTruthy();
+    expect(await screen.findByText(/· Rajma chawal, 1 plate · 640 kcal/)).toBeTruthy();
+    expect(screen.getByText(/· 520 kcal planned/)).toBeTruthy();
     expect(screen.getByText("Planned 1,040 kcal a day")).toBeTruthy();
     expect(api.getMealAssignment).not.toHaveBeenCalled();
   });
@@ -162,7 +162,7 @@ describe("ClientActivityPage (Z12-8)", () => {
       nextCursor: null,
     });
     render(pageTree());
-    expect(await screen.findByText(/Lunch · Rajma chawal, 1 plate · 640 kcal/)).toBeTruthy();
+    expect(await screen.findByText(/· Rajma chawal, 1 plate · 640 kcal/)).toBeTruthy();
     expect(api.getMealAssignment).toHaveBeenCalledTimes(1);
   });
 
@@ -219,19 +219,19 @@ describe("ClientActivityPage (Z12-8)", () => {
   it("opens on Changes by default, and on the full log for a log type or a day or entry link", async () => {
     api.getActivityFeed.mockResolvedValue({ events: [], nextCursor: null });
     render(pageTree(""));
-    expect(await screen.findByText("No changes yet")).toBeTruthy();
+    expect(await screen.findByText(/^No changes yet/)).toBeTruthy();
     expect(api.listWorkspaceActivity).not.toHaveBeenCalled();
     cleanup();
 
     render(pageTree("type=meal&date=2026-11-12"));
-    expect(await screen.findByText(/Breakfast · 520 kcal planned/)).toBeTruthy();
+    expect(await screen.findByText(/· 520 kcal planned/)).toBeTruthy();
     expect(api.listWorkspaceActivity).toHaveBeenCalled();
     cleanup();
     api.listWorkspaceActivity.mockClear();
 
     // The bell's and "Review day"'s link names a day, not a type: it is the meal log.
     render(pageTree("date=2026-11-12"));
-    expect(await screen.findByText(/Breakfast · 520 kcal planned/)).toBeTruthy();
+    expect(await screen.findByText(/· 520 kcal planned/)).toBeTruthy();
     expect(api.listWorkspaceActivity).toHaveBeenCalled();
   });
 

@@ -109,7 +109,7 @@ describe("MealPanel planned vs logged (Z12-8 / 159)", () => {
     expect(screen.getByRole("heading", { name: "Logged" })).toBeTruthy();
     expect(screen.getByText(formatKcal(PLAN_KCAL))).toBeTruthy();
     expect(screen.getByText(formatKcal(610))).toBeTruthy();
-    expect(screen.getByText(/\+90 kcal/)).toBeTruthy();
+    expect(screen.getByText("90 kcal more than planned")).toBeTruthy();
     expect(screen.getByText("Ate out, office canteen.")).toBeTruthy();
     expect(screen.getByText("Changed")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Message on WhatsApp/i })).toBeTruthy();

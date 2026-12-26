@@ -432,7 +432,7 @@ h3 { letter-spacing: -0.01em; }
   place-items: center;
   z-index: 50;
 }
-:is(.libraries-drawer-scrim, .intake-preview-scrim, .cs-dialog-scrim, .builder-compare-backdrop, .activity-drawer-backdrop, .sp-bulk-scrim) { backdrop-filter: blur(3px); }
+:is(.libraries-drawer-scrim, .intake-preview-scrim, .cs-dialog-scrim, .builder-compare-backdrop, .sp-bulk-scrim) { backdrop-filter: blur(3px); }
 .ui-modal {
   width: min(560px, calc(100vw - 48px));
   max-height: calc(100vh - 96px);
@@ -452,6 +452,7 @@ h3 { letter-spacing: -0.01em; }
   border-bottom: 1px solid var(--line);
 }
 .ui-modal-h .ui-ttl { flex: 1; min-width: 0; }
+.ui-modal-h .ui-ttl h2 { margin: 0; }
 .ui-modal-h .ui-sub { font: var(--t-meta); color: var(--ink3); margin-top: 2px; }
 .ui-modal-b { padding: 20px 24px; overflow-y: auto; min-height: 0; flex: 1; }
 .ui-modal-f {
@@ -463,6 +464,13 @@ h3 { letter-spacing: -0.01em; }
   background: var(--bg-plain);
 }
 .ui-modal-f .ui-sp { flex: 1; }
+.ui-panel-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
+}
 .ui-panel {
   position: fixed;
   top: 0;
@@ -652,9 +660,9 @@ h3 { letter-spacing: -0.01em; }
   .ui-btn:active:not(:disabled) { transform: none; }
   /* Every overlay moves the same way (D-WEB-20): scrims fade, dialogs rise, side
      panels slide in. Add a new overlay here, not with keyframes of its own. */
-  :is(.ui-scrim, .modal-scrim, .shell-palette-backdrop, .libraries-drawer-scrim, .intake-preview-scrim, .cs-dialog-scrim, .builder-compare-backdrop, .activity-drawer-backdrop, .sp-bulk-scrim, .drawer-backdrop) { animation: ui-enter-fade var(--fast) var(--ease); }
+  :is(.ui-scrim, .ui-panel-scrim, .modal-scrim, .shell-palette-backdrop, .libraries-drawer-scrim, .intake-preview-scrim, .cs-dialog-scrim, .builder-compare-backdrop, .sp-bulk-scrim, .drawer-backdrop) { animation: ui-enter-fade var(--fast) var(--ease); }
   :is(.ui-modal, .modal-card, .shell-palette, .shell-help-sheet, .intake-preview-card, .cs-dialog, .builder-compare, .sp-bulk-dialog), .drawer-panel.sp-panel.sp-panel-modal { animation: ui-enter-up var(--slow) var(--ease); }
-  .ui-panel, .drawer-panel, .libraries-drawer, .activity-drawer { animation: ui-enter-side var(--slow) var(--ease); }
+  .ui-panel, .drawer-panel, .libraries-drawer { animation: ui-enter-side var(--slow) var(--ease); }
   .ui-toast.is-inline { animation: ui-enter-up var(--slow) var(--ease); }
 }
 @media (prefers-reduced-motion: reduce) {

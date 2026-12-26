@@ -111,7 +111,7 @@ test.describe("W13-8 Activity and History", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openActivity(page);
     const toolbar = page.locator(".activity-toolbar");
-    const seg = await page.locator(".activity-type-segment").boundingBox();
+    const seg = await page.getByRole("group", { name: "Activity type" }).boundingBox();
     const range = await page.getByRole("button", { name: /^Date range/ }).boundingBox();
     expect(seg && range && Math.abs(seg.y - range.y) < 12).toBe(true);
     await expect(toolbar).toBeVisible();
@@ -126,8 +126,12 @@ test.describe("W13-8 Activity and History", () => {
     await expect(page.getByRole("menuitemradio", { name: "Any" })).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await page.getByTestId("activity-row").first().getByRole("button", { name: "View" }).click();
+    // The whole line opens the entry beside the page; there is no "View" button.
+    await page.getByTestId("activity-row").first().locator("button.fc-row").click();
     await expect(page.getByTestId("activity-drawer")).toBeVisible();
+    await expect(page.getByTestId("meal-panel")).toBeVisible();
+    await page.getByRole("button", { name: "Close panel" }).click();
+    await expect(page.getByTestId("activity-drawer")).toHaveCount(0);
   });
 
   test("Activity (W13-14): no future day cards and no Remind on a day after today", async ({ page }) => {
@@ -194,7 +198,7 @@ test.describe("W13-8 Activity and History", () => {
       await openActivity(page);
       await shot(page, `W-158-activity-${width}x${height}.png`);
       if (width <= 1180) {
-        expect.soft(await smallTargets(page, ".activity-toolbar button, .activity-toolbar input, .activity-feed-actions button"), `activity targets ${width}`).toEqual([]);
+        expect.soft(await smallTargets(page, ".activity-toolbar button, .activity-toolbar input, .act-seg button, .act-nudge button"), `activity targets ${width}`).toEqual([]);
       }
       await openHistory(page);
       await shot(page, `W-165-history-${width}x${height}.png`);

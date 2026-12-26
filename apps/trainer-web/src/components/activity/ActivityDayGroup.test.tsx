@@ -112,6 +112,6 @@ describe("ActivityDayGroup (W13-8)", () => {
     );
     expect(screen.getByText("Planned")).toBeTruthy();
     expect(screen.queryByText("Not logged yet")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Remind" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Remind/ })).toBeNull();
   });
 });

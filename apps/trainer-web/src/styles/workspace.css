@@ -278,7 +278,6 @@
 }
 
 .workspace-list,
-.workspace-card .activity-list,
 .workspace-card .history-list,
 .workspace-card .plain-list {
   list-style: none;
@@ -290,7 +289,6 @@
 }
 
 .workspace-row,
-.workspace-card .activity-row,
 .workspace-card .history-item,
 .workspace-card .stack-item {
   display: flex;
@@ -307,14 +305,12 @@
 }
 
 .workspace-list > .workspace-row:first-child,
-.workspace-card .activity-list > .activity-row:first-child,
 .workspace-card .history-list > .history-item:first-child {
   padding-top: 0;
   border-top: none;
 }
 
 .workspace-list > .workspace-row:last-child,
-.workspace-card .activity-list > .activity-row:last-child,
 .workspace-card .history-list > .history-item:last-child {
   padding-bottom: 0;
 }
@@ -815,23 +811,6 @@
   padding-left: 1.1rem;
 }
 
-.activity-plan-ref {
-  margin: 0.2rem 0 0;
-  color: var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
-
-.activity-plan-id {
-  display: block;
-  margin-top: 0.15rem;
-  color: var(--mid-grey);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
 .progress-compare {
   display: grid;
   grid-template-columns: 1fr;
@@ -1307,19 +1286,6 @@
   color: var(--ink);
 }
 
-.activity-page .activity-filters {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.activity-state-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
 .filter-pill {
   border: 1px solid var(--border);
   background: var(--white);
@@ -1334,80 +1300,6 @@
   background: rgb(69 39 198 / 10%);
   border-color: var(--brand);
   color: var(--brand);
-}
-
-.activity-day-group {
-  margin-bottom: 1.25rem;
-}
-
-.activity-day-header {
-  margin: 0 0 0.5rem;
-  padding: 0.35rem 0;
-  background: var(--page-bg);
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.activity-feed-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.activity-feed-row {
-  display: grid;
-  grid-template-columns: 4.5rem minmax(0, 1fr) auto auto;
-  gap: 0.65rem 0.75rem;
-  align-items: start;
-  padding: 0.65rem 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.activity-feed-detail {
-  margin: 0.15rem 0 0;
-  color: var(--mid-grey);
-  font-size: 0.8125rem;
-}
-
-.activity-feed-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  justify-content: flex-end;
-}
-
-.activity-events {
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-  color: var(--mid-grey);
-  font-size: 0.8125rem;
-}
-
-.activity-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: var(--scrim);
-}
-
-.activity-drawer {
-  position: fixed;
-  top: 0;
-  right: 0;
-  width: min(28rem, 100%);
-  height: 100%;
-  overflow: auto;
-  background: var(--white);
-  box-shadow: -8px 0 24px rgb(26 18 72 / 12%);
-  padding: 1rem;
-}
-
-.activity-panel-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.8125rem;
 }
 
 .progress-page .progress-metric-tabs,

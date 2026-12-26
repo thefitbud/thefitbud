@@ -169,17 +169,6 @@
   background: var(--fat);
 }
 
-.ov-change {
-  display: grid;
-  gap: 1px;
-  font-variant-numeric: tabular-nums;
-}
-
-.ov-change b {
-  color: var(--brand);
-  font: var(--t-h3);
-}
-
 /* Notes: the words first, what can be done with them in the menu. */
 .ov-notes li {
   display: flex;

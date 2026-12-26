@@ -1,8 +1,6 @@
 import type { MealAssignment } from "@fitbud/contracts";
 import { Link, useOutletContext, useParams } from "react-router-dom";
 import {
-  formatCivilDate,
-  formatClockTime,
   formatInstant,
   formatKcal,
   formatLocalDate,
@@ -14,7 +12,8 @@ import { LinkedMedia } from "../LinkedMedia";
 import { Button } from "../Button";
 import { WhatsAppGlyph } from "../WhatsAppGlyph";
 import { clientWhatsappHref } from "../../lib/whatsapp";
-import { activityMealChipLabel, clientEditLines, planEnergyKcal } from "./activityUtils";
+import { FeedbackForm } from "./feedback";
+import { activityMealChipLabel, clientEditLines, planEnergyKcal, windowLine } from "./activityUtils";
 import "./activity.css";
 
 export function MealPanel({
@@ -65,21 +64,16 @@ export function MealPanel({
   });
   const firstName = clientName.trim().split(/\s+/)[0] || "Client";
 
+  const window = compliance?.loggedAt
+    ? `Logged ${formatInstant(compliance.loggedAt, clientTimezone)}`
+    : windowLine(assignment.windowEndsAt, clientTimezone);
+
   return (
     <div className="activity-panel" data-testid="meal-panel">
-      <header className="activity-panel-head">
-        <div>
-          <h2>
-            {assignment.mealName} · {formatCivilDate(assignment.localDate)}
-          </h2>
-          <p className="muted">
-            Window ends {formatClockTime(assignment.windowEndsAt, clientTimezone)}
-          </p>
-        </div>
-        <span className={`activity-status ${toneClass}`}>
-          {stateLabel}
-        </span>
-      </header>
+      <div className="act-panel-top">
+        <span className={`activity-status ${toneClass}`}>{stateLabel}</span>
+        <span className="muted">{window}</span>
+      </div>
 
       {tag ? (
         <p className="activity-panel-tag" data-testid="meal-coach-tag">
@@ -97,118 +91,71 @@ export function MealPanel({
           ) : null}
         </p>
       ) : null}
-      {canLogOrEdit ? (
-        <Link
-          className="button-secondary le-entry-link"
-          to={`/clients/${relationshipId}/log-entry/meal/${assignment.id}`}
-        >
-          {compliance ? "Edit meal" : "Log meal"}
-        </Link>
-      ) : null}
 
-      <div className="activity-panel-compare">
-        <section
-          className="activity-panel-compare-card"
-          aria-labelledby="meal-planned-heading"
-        >
+      <div className="act-compare">
+        <section aria-labelledby="meal-planned-heading">
           <h3 id="meal-planned-heading">Planned</h3>
-          <p className="activity-panel-kcal">{formatKcal(planKcal)}</p>
-          {plannedItems.length === 0 ? (
-            <p className="muted">—</p>
-          ) : (
-            <ul className="activity-panel-list">
-              {plannedItems.map((item, index) => (
-                <li key={`planned-${index}`}>
-                  {"name" in item ? item.name : "Food"}
-                  {"portionLabel" in item && item.portionLabel
-                    ? ` · ${item.portionLabel}`
-                    : ""}
+          <p className="act-compare-kcal">{planKcal > 0 ? formatKcal(planKcal) : "—"}</p>
+          <ul>
+            {plannedItems.map((item, index) => (
+              <li key={`planned-${index}`}>
+                <b>{"name" in item && typeof item.name === "string" ? item.name : "Food"}</b>
+                {"portionLabel" in item && typeof item.portionLabel === "string" ? (
+                  <span>{item.portionLabel}</span>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section className="is-logged" aria-labelledby="meal-actual-heading">
+          <h3 id="meal-actual-heading">Logged</h3>
+          <p className="act-compare-kcal">
+            {loggedTotals?.energyKcal != null ? formatKcal(loggedTotals.energyKcal) : "—"}
+          </p>
+          {loggedItems.length > 0 ? (
+            <ul>
+              {loggedItems.map((row, index) => (
+                <li key={`${row.name}-${index}`}>
+                  <b>{row.name}</b>
+                  {row.servingLabel ? <span>{row.servingLabel}</span> : null}
+                  {row.custom ? (
+                    <span className="activity-custom-food">Custom · not in library</span>
+                  ) : null}
+                  {row.custom && onAddToLibrary ? (
+                    <Button
+                      type="button"
+                      variant="tinted"
+                      className="button-sm"
+                      onClick={() => onAddToLibrary(row.name)}
+                    >
+                      Add to my food library
+                    </Button>
+                  ) : null}
                 </li>
               ))}
             </ul>
-          )}
-        </section>
-
-        <section
-          className="activity-panel-compare-card"
-          aria-labelledby="meal-actual-heading"
-        >
-          <h3 id="meal-actual-heading">Logged</h3>
-          {!compliance ? (
-            <>
-              <p className="activity-panel-kcal">—</p>
-              <p className="muted">Not logged yet.</p>
-            </>
           ) : (
-            <>
-              <p className="activity-panel-kcal">
-                {loggedTotals?.energyKcal != null
-                  ? formatKcal(loggedTotals.energyKcal)
-                  : "—"}
-              </p>
-              {loggedItems.length > 0 ? (
-                <ul className="activity-panel-list">
-                  {loggedItems.map((row, index) => (
-                    <li key={`${row.name}-${index}`}>
-                      {row.name}
-                      {row.servingLabel ? ` · ${row.servingLabel}` : ""}
-                      {row.custom ? (
-                        <span className="activity-custom-food">
-                          {" "}
-                          · Custom · not in library
-                        </span>
-                      ) : null}
-                      {row.custom && onAddToLibrary ? (
-                        <Button
-                          type="button"
-                          variant="tinted"
-                          className="button-sm"
-                          onClick={() => onAddToLibrary(row.name)}
-                        >
-                          Add to my food library
-                        </Button>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="muted">No itemised log.</p>
-              )}
-            </>
+            <p className="muted">
+              {!compliance
+                ? "Not logged yet."
+                : compliance.outcome === "skipped"
+                  ? "Skipped"
+                  : "No itemised log."}
+            </p>
           )}
         </section>
+        {energyDelta != null && energyDelta !== 0 ? (
+          <p className="act-compare-diff">
+            {formatKcal(Math.abs(energyDelta))} {energyDelta > 0 ? "more" : "less"} than planned
+          </p>
+        ) : null}
       </div>
 
-      {compliance ? (
-        <dl className="activity-panel-meta">
-          {compliance.loggedAt ? (
-            <div>
-              <dt>Logged at</dt>
-              <dd>{formatInstant(compliance.loggedAt, clientTimezone)}</dd>
-            </div>
-          ) : null}
-          {compliance.notes?.trim() ? (
-            <div>
-              <dt>Reason</dt>
-              <dd>{compliance.notes.trim()}</dd>
-            </div>
-          ) : null}
-          {energyDelta != null && energyDelta !== 0 ? (
-            <div>
-              <dt>Difference</dt>
-              <dd className="activity-panel-delta">
-                {energyDelta > 0 ? "+" : ""}
-                {formatKcal(energyDelta)}
-              </dd>
-            </div>
-          ) : null}
-          {compliance.mediaAssetId ? (
-            <div>
-              <dt>Photo</dt>
-              <dd>1 photo</dd>
-            </div>
-          ) : null}
-        </dl>
+      {compliance?.notes?.trim() ? (
+        <div className="act-words">
+          <h3>{firstName}&apos;s note</h3>
+          <blockquote>{compliance.notes.trim()}</blockquote>
+        </div>
       ) : null}
 
       {compliance?.mediaAssetId ? (
@@ -218,39 +165,34 @@ export function MealPanel({
         />
       ) : null}
 
-      <div className="activity-panel-actions">
-        {waHref && !ended ? (
-          <a
-            className="button-secondary button-whatsapp"
-            href={waHref}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <WhatsAppGlyph />
-            Message on WhatsApp
-          </a>
-        ) : (
-          <Button variant="whatsapp" disabled>
-            <WhatsAppGlyph />
-            Message on WhatsApp
-          </Button>
-        )}
-        {!ended ? (
-          <Link
-            className="activity-panel-note-link"
-            to={`/clients/${relationshipId}/overview?note=1`}
-          >
+      {compliance && !ended ? (
+        <FeedbackForm
+          relationshipId={relationshipId}
+          about={{ subjectType: "meal", subjectId: assignment.id, label: assignment.mealName }}
+        />
+      ) : null}
+
+      {!ended ? (
+        <div className="activity-panel-actions">
+          {canLogOrEdit ? (
+            <Link
+              className="ui-btn ui-btn-secondary le-entry-link"
+              to={`/clients/${relationshipId}/log-entry/meal/${assignment.id}`}
+            >
+              {compliance ? "Edit meal" : "Log meal"}
+            </Link>
+          ) : null}
+          <Link className="ui-btn ui-btn-secondary" to={`/clients/${relationshipId}/overview?note=1`}>
             Add note
           </Link>
-        ) : null}
-      </div>
-
-      <p className="muted" style={{ margin: 0, fontSize: "0.75rem" }}>
-        {firstName}&apos;s meal · plan ≥ {formatKcal(planKcal)}
-        {loggedTotals?.energyKcal != null
-          ? ` · logged ${formatKcal(loggedTotals.energyKcal)}`
-          : ""}
-      </p>
+          {waHref ? (
+            <a className="ui-btn ui-btn-secondary" href={waHref} target="_blank" rel="noreferrer">
+              <WhatsAppGlyph />
+              Message on WhatsApp
+            </a>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

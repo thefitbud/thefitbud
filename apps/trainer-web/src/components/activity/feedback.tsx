@@ -4,18 +4,21 @@ import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { Button } from "../ui";
 
+export type FeedbackAbout = { subjectType: string; subjectId: string; label: string };
+
 /**
- * Optional feedback on a change in the client's Activity. It is a trainer note
- * shared with the client, anchored to what it is about (`subjectType` and
- * `subjectId`): it reaches the client's updates and the entry stays in the list.
+ * Optional feedback on what the client logged. It is a trainer note shared with
+ * the client, anchored to what it is about (`subjectType` and `subjectId`): it
+ * reaches the client's updates, and the entry stays in the list.
  */
-export function useChangeFeedback(input: {
+export function FeedbackForm({
+  relationshipId,
+  about,
+}: {
   relationshipId: string;
-  subjectType: string;
-  subjectId: string;
+  about: FeedbackAbout;
 }) {
-  const { relationshipId, subjectType, subjectId } = input;
-  const [open, setOpen] = useState(false);
+  const fieldId = useId();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -30,11 +33,15 @@ export function useChangeFeedback(input: {
     try {
       await apiClient.createTrainerNote(
         relationshipId,
-        { body, visibility: "client", subjectType, subjectId },
+        {
+          body,
+          visibility: "client",
+          subjectType: about.subjectType,
+          subjectId: about.subjectId,
+        },
         createIdempotencyKey(),
       );
       setSent(true);
-      setOpen(false);
       setText("");
     } catch (err) {
       // The text stays so a failed send loses nothing.
@@ -44,68 +51,27 @@ export function useChangeFeedback(input: {
     }
   }
 
-  function close() {
-    setOpen(false);
-    setError(null);
-  }
-
-  return { open, setOpen, text, setText, sending, sent, error, send, close };
-}
-
-export type ChangeFeedback = ReturnType<typeof useChangeFeedback>;
-
-/** The inline form under a row; `label` names what the feedback is about. */
-export function ChangeFeedbackForm({
-  feedback,
-  label,
-}: {
-  feedback: ChangeFeedback;
-  label: string;
-}) {
-  const fieldId = useId();
-  if (!feedback.open) return null;
   return (
-    <form onSubmit={(event) => void feedback.send(event)} className="activity-set-feedback">
-      <label htmlFor={fieldId}>Feedback for {label}</label>
+    <form onSubmit={(event) => void send(event)} className="act-feedback">
+      <label htmlFor={fieldId}>Feedback for {about.label}</label>
       <textarea
         id={fieldId}
-        value={feedback.text}
+        value={text}
         maxLength={4000}
         rows={3}
-        onChange={(event) => feedback.setText(event.target.value)}
+        placeholder="Optional. The client sees it in their updates."
+        onChange={(event) => {
+          setText(event.target.value);
+          setSent(false);
+        }}
       />
-      {feedback.error ? <p role="alert">{feedback.error}</p> : null}
-      <div className="activity-set-feedback-actions">
-        <Button type="submit" disabled={feedback.sending || feedback.text.trim() === ""}>
-          {feedback.sending ? "Sending…" : "Send feedback"}
-        </Button>
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={feedback.sending}
-          onClick={feedback.close}
-        >
-          Close
+      {error ? <p role="alert">{error}</p> : null}
+      <div className="act-feedback-end">
+        {sent ? <span role="status">Feedback sent to the client.</span> : null}
+        <Button type="submit" disabled={sending || text.trim() === ""}>
+          {sending ? "Sending…" : "Send feedback"}
         </Button>
       </div>
     </form>
   );
-}
-
-/** "Feedback" opener, and the "sent" line shown in the row text. */
-export function FeedbackButton({ feedback }: { feedback: ChangeFeedback }) {
-  if (feedback.open) return null;
-  return (
-    <Button type="button" variant="secondary" onClick={() => feedback.setOpen(true)}>
-      {feedback.sent ? "Send more feedback" : "Feedback"}
-    </Button>
-  );
-}
-
-export function FeedbackSent({ feedback }: { feedback: ChangeFeedback }) {
-  return feedback.sent ? (
-    <p className="activity-feed-detail" role="status">
-      Feedback sent to the client.
-    </p>
-  ) : null;
 }
