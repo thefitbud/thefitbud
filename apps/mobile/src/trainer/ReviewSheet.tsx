@@ -55,6 +55,7 @@ import {
   readReviewItem,
   type ReviewItemBundle,
 } from "./reviewItemCache";
+import { canResolveSeveral } from "./sheets/bulkResolveModel";
 import { isNudgeableExceptionType } from "./sheets/nudgeContent";
 
 type AttentionGroupItem =
@@ -103,6 +104,8 @@ type Props = {
   onNudge: (detail: ExceptionDetail, clientTimeZone: string | null) => void;
   /** The TM-04d resolve sheet for this item. */
   onResolve: (item: AttentionGroupItem) => void;
+  /** Resolve several of this client's items at once, from this one. */
+  onResolveSeveral: (item: AttentionGroupItem) => void;
   /** The note sheet for this client. */
   onAddNote: () => void;
   /** A wa.me chat with no template; the trainer sends it. */
@@ -140,6 +143,7 @@ export function ReviewSheet({
   onNextClient,
   onNudge,
   onResolve,
+  onResolveSeveral,
   onAddNote,
   onWhatsApp,
   onOpenProfile,
@@ -399,6 +403,9 @@ export function ReviewSheet({
           }}
           onNoted={() => onNoted(item.id)}
           onResolve={() => onResolve(item)}
+          onResolveSeveral={
+            canResolveSeveral(items) ? () => onResolveSeveral(item) : undefined
+          }
           onUndo={itemReviewed ? () => onUndo(item.id) : undefined}
           onAddNote={onAddNote}
           onWhatsApp={onWhatsApp}

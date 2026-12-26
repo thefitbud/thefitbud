@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
 import { View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
+  BulkResolveItemResult,
   ExceptionDetail,
   MealAssignment,
   WorkoutAssignment,
@@ -45,6 +53,8 @@ import {
 import { ReviewActions, type ReviewActionsState } from "./review/ReviewActions";
 import { ReviewCard } from "./review/ReviewCard";
 import { ItemStepper, ReviewIdentity } from "./review/ReviewHeader";
+import { BulkResolveSheet } from "./sheets/BulkResolveSheet";
+import { canResolveSeveral, type BulkItem } from "./sheets/bulkResolveModel";
 import { NoteSheet, type NoteSaveInput } from "./sheets/NoteSheet";
 import { NudgeSheet } from "./sheets/NudgeSheet";
 import { ResolveSheet, type ResolveOutcome } from "./sheets/ResolveSheet";
@@ -105,9 +115,9 @@ type Props = {
 };
 
 type BodyProps = Props & {
-  /** The client's open item ids in Attention order, once read. */
-  queue: string[] | null;
-  onQueue: (ids: string[]) => void;
+  /** The client's items in Attention order, once read; statuses are kept up. */
+  queue: BulkItem[] | null;
+  onQueue: Dispatch<SetStateAction<BulkItem[] | null>>;
   onStep: (exceptionId: string) => void;
 };
 
@@ -133,7 +143,7 @@ export function ExceptionReviewScreen(props: Props) {
   // resolved on the way stays reachable, read only. Stepping only changes
   // which item is shown; it never notes or resolves anything.
   const [currentId, setCurrentId] = useState(props.exceptionId);
-  const [queue, setQueue] = useState<string[] | null>(null);
+  const [queue, setQueue] = useState<BulkItem[] | null>(null);
   return (
     <ThemeScope scheme="system">
       <ExceptionReviewBody
@@ -224,6 +234,7 @@ function ExceptionReviewBody({
   );
   const [resolveOpen, setResolveOpen] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [nudgeOpen, setNudgeOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -547,7 +558,7 @@ function ExceptionReviewBody({
           reviewSheetItemsForRelationship(
             groups.groups,
             relationshipForQueue,
-          ).map((item) => item.id),
+          ),
         );
       } catch (err) {
         // The pager is an extra: without the list the screen simply has no
@@ -559,6 +570,52 @@ function ExceptionReviewBody({
       cancelled = true;
     };
   }, [api, queue, relationshipForQueue, onQueue]);
+
+  // What the item's own read says wins over the list, on this item and after
+  // stepping away from it.
+  const shownStatus = detail?.status ?? null;
+  useEffect(() => {
+    if (!shownStatus) return;
+    onQueue((items) =>
+      items?.some((item) => item.id === exceptionId && item.status !== shownStatus)
+        ? items.map((item) =>
+            item.id === exceptionId ? { ...item, status: shownStatus } : item,
+          )
+        : items,
+    );
+  }, [exceptionId, onQueue, queue, shownStatus]);
+
+  function setQueueStatuses(statuses: ReadonlyMap<string, BulkItem["status"]>) {
+    onQueue(
+      (items) =>
+        items?.map((item) => ({
+          ...item,
+          status: statuses.get(item.id) ?? item.status,
+        })) ?? null,
+    );
+    const own = statuses.get(exceptionId);
+    if (own) setDetail((item) => (item ? { ...item, status: own } : item));
+    for (const id of statuses.keys()) dropReviewItem(id);
+  }
+
+  function bulkResolved(results: BulkResolveItemResult[], outcome: ResolveOutcome) {
+    // Already resolved or gone items leave the open list too.
+    const done = results.filter(
+      (result) =>
+        result.status === "resolved" || result.reason !== "incompatible_type",
+    );
+    setQueueStatuses(new Map(done.map((result) => [result.id, "resolved"])));
+    if (results.some((row) => row.id === exceptionId && row.status === "resolved")) {
+      setResolvedOutcome(outcome);
+    }
+    void load();
+  }
+
+  function bulkRestored(items: BulkItem[]) {
+    setQueueStatuses(new Map(items.map((item) => [item.id, item.status])));
+    if (items.some((item) => item.id === exceptionId)) setResolvedOutcome(null);
+    void load();
+  }
 
   if (notFound) {
     return (
@@ -607,11 +664,13 @@ function ExceptionReviewBody({
           : status === "ended"
             ? "ended"
             : null;
-  const queueIndex = queue ? queue.indexOf(exceptionId) : -1;
+  const queueIndex = queue
+    ? queue.findIndex((item) => item.id === exceptionId)
+    : -1;
   const pagerTotal = queue && queueIndex >= 0 ? queue.length : 0;
   const stepTo = (delta: -1 | 1) => {
     if (!queue) return;
-    const next = queue[stepReviewSheetIndex(queueIndex, queue.length, delta)];
+    const next = queue[stepReviewSheetIndex(queueIndex, queue.length, delta)]?.id;
     if (next && next !== exceptionId) onStep(next);
   };
   const openNudge = () => setNudgeOpen(true);
@@ -752,6 +811,11 @@ function ExceptionReviewBody({
                   void noted();
                 }}
                 onResolve={openResolve}
+                onResolveSeveral={
+                  canResolveSeveral(queue ?? [])
+                    ? () => setBulkOpen(true)
+                    : undefined
+                }
                 onUndo={
                   actionsState === "noted"
                     ? () => {
@@ -798,6 +862,26 @@ function ExceptionReviewBody({
               void resolve(input);
             }}
           />
+          {bulkOpen && queue ? (
+            <BulkResolveSheet
+              relationshipId={detail.coachingRelationshipId}
+              traineeDisplayName={knownName}
+              items={queue.filter((item) => item.status !== "resolved")}
+              initialSelectedId={exceptionId}
+              offline={offline}
+              onDismiss={() => setBulkOpen(false)}
+              onOpenItem={(id) => {
+                setBulkOpen(false);
+                if (id !== exceptionId) onStep(id);
+              }}
+              onResolved={bulkResolved}
+              onRestored={bulkRestored}
+              onEnded={() => {
+                setBulkOpen(false);
+                void load();
+              }}
+            />
+          ) : null}
           <NoteSheet
             visible={noteOpen}
             traineeDisplayName={client?.name ?? ""}

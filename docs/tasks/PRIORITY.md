@@ -147,7 +147,7 @@ Notes for the coordinator:
   - **Device pass tooling (FitBud UI, 10 Dec 2026), not MVP:** retry a flow once when the local API log shows "Network connection lost" inside its time window (a dropped request on the runner reads as a product failure; today `infra-retry.mjs` is Android-only and adb-only); shard the device workflow across jobs per platform. DPF-7 only changes the `themes` default and adds chunking guidance.
   - **Android lock screen, product decision for Firoz (10 Dec 2026):** a foreground service for the live workout notification needs a Play health-service declaration (D-W14-12). Only if DPF-5's fresh channel and the phone's settings do not fix the lock screen.
   - **Not MVP (FitBud UI, 9 Dec 2026), TWL-1 polling backoff (D-TWLAT-6):** the Home poll stays at 45 s. Needs an optional `onOpen` on `subscribeRealtime` and a connection-status signal, then an attention-only 2 min poll while a socket is open and a 30 s focus throttle. Owns `packages/api-client/src/index.ts`, `apps/trainer-web/src/realtime/useRealtimeHints.ts` and `useHomeSections`.
-  - Mobile: F-MFX1-1 trainer client Progress, F-MFX1-2 mobile batch resolve, F-MFX1-3 real check-in photo uploads, F-MFX2-1 leftover v2 indigo.
+  - Mobile: F-MFX1-1 trainer client Progress, F-MFX1-3 real check-in photo uploads, F-MFX2-1 leftover v2 indigo.
   - Trainer web: F-TWF2-1 legacy Button migration, F-TWF2-2 shared Select, F-TWF2-3 trainer-web error reporting.
   - Wave 8 review notes (non-blocking, 10 Dec 2026):
     - DPF-4: stale comment above `current` in `CheckinScreen.tsx` (~line 430) still says nothing is an answer until a stepper press; the F11 prefill assertions live in the shared `common/z12-46-send-checkin.yaml`.
@@ -199,4 +199,4 @@ Notes for the coordinator:
 - **D-MFX2-3** confirmed by Firoz (1 Dec 2026): overdue counts from the planned meal time + the confirmation window.
 - Defaults are used unless Firoz says otherwise:
   - TWF-2 README Q1–Q3: Clients row stays Primary, centred Modal, header primary stays.
-  - MFX-1 OPEN-QUESTIONS Q1–Q3: no client Progress, no mobile batch resolve, honest photo control if there's no upload path.
+  - MFX-1 OPEN-QUESTIONS Q1–Q3: no client Progress, honest photo control if there's no upload path.

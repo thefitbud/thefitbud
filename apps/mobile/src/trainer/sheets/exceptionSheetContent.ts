@@ -18,7 +18,7 @@ export function firstNameOf(displayName: string | null | undefined): string {
 }
 
 function detailString(
-  details: ExceptionDetail["details"],
+  details: ExceptionDetail["details"] | undefined,
   key: string,
 ): string | null {
   const raw = details?.[key];
@@ -27,7 +27,7 @@ function detailString(
 
 /** "Lunch" / "Lower body A", from the exception's own source details. */
 export function exceptionSourceName(
-  detail: Pick<ExceptionDetail, "details">,
+  detail: { details?: ExceptionDetail["details"] | undefined },
 ): string | null {
   return (
     detailString(detail.details, "mealName") ??
@@ -37,7 +37,7 @@ export function exceptionSourceName(
 
 /** "Thu 15 Oct", or null when the exception carries no civil date. */
 export function exceptionDateLabel(
-  detail: Pick<ExceptionDetail, "details">,
+  detail: { details?: ExceptionDetail["details"] | undefined },
   now?: Date,
 ): string | null {
   const localDate = detailString(detail.details, "localDate");

@@ -23,7 +23,7 @@ No other Firoz item from t539u is already fixed on `main`.
 |---|---|
 | PR [#640](https://github.com/thefitbud/thefitbud/pull/640) (TWF-1, trainer web) | None. Web only. |
 | PR [#641](https://github.com/thefitbud/thefitbud/pull/641) (Maestro sign-in helper) | Maestro only. New or edited mobile flows must use `apps/mobile/.maestro/common/sign-in-password.yaml` (or the code-request helper) and must not tap the email placeholder. |
-| TWF-2 (trainer web UI) | Attention "resolve several" on **web** (TWF2-1). Mobile batch-resolve is Q2 and is not started here. |
+| TWF-2 (trainer web UI) | Attention "resolve several" on **web** (TWF2-1). Mobile batch-resolve is Q2: not part of this batch, built later as F-MFX1-2. |
 | TW-LAT, especially [TWL-M1](../TW-LAT/TWL-M1.md) | TWL-M1 is the mobile follow-up for one trainer realtime socket (`AttentionTab.tsx` wiring) and needs an EAS build. **Do not change that wiring in MFX-1.** Notifications (MFX-12) may mention realtime as a finding; they still must not take TWL-M1's files. Server-side TW-LAT API tasks help mobile after a staging API deploy, with no new build. |
 
 ## Tasks and waves
@@ -89,7 +89,7 @@ Device runs: agents never dispatch `device.yml`. After `ci`, `e2e` and `banned-s
 ## Follow-ups (not startable in this batch)
 
 - **F-MFX1-1** Trainer client-details Progress (Q1), if Firoz agrees.
-- **F-MFX1-2** Attention batch resolve on mobile (Q2), after TWF-2.
+- **F-MFX1-2** Attention batch resolve on mobile (Q2): built, see [`docs/qa/F-MFX1-2/README.md`](../../qa/F-MFX1-2/README.md).
 - **F-MFX1-3** Real check-in photo uploads, if D-MFX1-12 finds no API path.
 - **F-MFX1-4** TWL-M1 (one trainer socket), scheduled with the next mobile build.
 - **F-MFX1-5** ~~Staging push-credential checks~~ Done by FitBud Tech, 1 Dec 2026: Android needs EAS `GOOGLE_SERVICES_JSON` in the `preview` env (Firoz, before build 8); iOS APNs and Expo project id PASS.
