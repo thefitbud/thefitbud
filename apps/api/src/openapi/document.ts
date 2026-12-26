@@ -205,6 +205,14 @@ export function historyFilterParameters(): OpenApiParameter[] {
       schema: { type: "string" },
     },
     {
+      name: "kinds",
+      in: "query",
+      required: false,
+      description:
+        "Optional comma-separated history item kinds. Only those sources are read. Ignored when kind is sent.",
+      schema: { type: "string" },
+    },
+    {
       name: "occurredFrom",
       in: "query",
       required: false,

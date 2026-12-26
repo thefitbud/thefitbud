@@ -4,6 +4,7 @@ import type { CheckinReviewContext, CheckinReviewOutcome } from "@fitbud/contrac
 import { formatCivilDate } from "@fitbud/core";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
+import { refreshNavBadges } from "../../lib/navBadges";
 import { createIdempotencyKey } from "../../lib/idempotency";
 
 /** What the trainer has typed and not saved yet. */
@@ -144,6 +145,7 @@ export function useCheckinReview({
       onDraft?.(checkinId, null);
       setEditing(false);
       editingRef.current = false;
+      refreshNavBadges();
       if (onSaved?.(form.outcome, relationshipId) === true) return;
       setMessage("Review saved.");
       await load();

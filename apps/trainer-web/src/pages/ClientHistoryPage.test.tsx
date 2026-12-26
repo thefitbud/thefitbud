@@ -14,6 +14,7 @@ const REL_ID = "c422296e-ed7b-4196-a2b4-647096af3002";
 
 const api = vi.hoisted(() => ({
   listHistory: vi.fn(),
+  listTrainerNotes: vi.fn(),
 }));
 
 vi.mock("../lib/api", () => ({ apiClient: api }));
@@ -34,11 +35,15 @@ function item(
   };
 }
 
-function renderPage(search = "") {
+const openWorkspaceModal = vi.fn();
+
+function renderPage(search = "", ended = false) {
   const context = {
     refreshEpoch: 0,
     online: true,
+    ended,
     relationshipId: REL_ID,
+    openWorkspaceModal,
   };
   return render(
     <MemoryRouter initialEntries={[`/clients/${REL_ID}/history${search}`]}>
@@ -69,6 +74,19 @@ describe("formatHistoryWhen", () => {
 
 describe("ClientHistoryPage", () => {
   beforeEach(() => {
+    openWorkspaceModal.mockReset();
+    api.listTrainerNotes.mockReset();
+    api.listTrainerNotes.mockResolvedValue({
+      items: [
+        {
+          id: "33333333-3333-4333-8333-333333333333",
+          body: "Knee pain on lunges, use step-ups.",
+          visibility: "private",
+          createdAt: "2026-10-10T08:00:00.000Z",
+        },
+      ],
+      nextCursor: null,
+    });
     api.listHistory.mockReset();
     api.listHistory.mockResolvedValue({
       items: [
@@ -93,8 +111,66 @@ describe("ClientHistoryPage", () => {
     cleanup();
   });
 
-  it("groups rows by day with sentence titles and an actor line, no raw ids", async () => {
+  it("opens on coaching decisions, by month, and each line opens its record", async () => {
+    api.listHistory.mockResolvedValue({
+      items: [
+        item({
+          id: "44444444-4444-4444-8444-444444444444",
+          kind: "checkin_reviewed",
+          title: "Check-in reviewed",
+          status: "needs_follow_up",
+          checkinId: "55555555-5555-4555-8555-555555555555",
+          occurredAt: "2026-10-16T16:00:00.000Z",
+        }),
+        item({
+          id: "66666666-6666-4666-8666-666666666666",
+          kind: "plan_version",
+          title: "Plan “Coaching plan” v2 effective",
+          status: "effective",
+          occurredAt: "2026-10-02T12:00:00.000Z",
+        }),
+      ],
+      nextCursor: null,
+    });
     renderPage();
+    const rows = await screen.findAllByTestId("history-row");
+    // The API is asked for decisions only, so meals never crowd them out.
+    expect(api.listHistory.mock.calls[0]?.[1]?.kinds).toEqual([
+      "plan_version",
+      "configuration_activated",
+      "subscription_revision",
+      "checkin_reviewed",
+      "onboarding_reviewed",
+      "intervention",
+    ]);
+    expect(screen.getByRole("heading", { name: "Coaching decisions" })).toBeTruthy();
+    expect(screen.getAllByTestId("history-day")).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "October" })).toBeTruthy();
+    expect(rows[0]!.textContent).toMatch(/You reviewed .*check-in/);
+    expect(rows[0]!.textContent).toMatch(/Fri 16 Oct, 9:30 pm/);
+    expect(rows[0]!.getAttribute("href")).toBe(
+      `/clients/${REL_ID}/check-ins/55555555-5555-4555-8555-555555555555`,
+    );
+    expect(rows[1]!.getAttribute("href")).toBe(`/clients/${REL_ID}/plan`);
+    expect(screen.queryByRole("button", { name: /^Type/ })).toBeNull();
+  });
+
+  it("keeps the coach's notes beside the list; an ended client's are only read", async () => {
+    renderPage();
+    const notes = within(screen.getByTestId("coach-notes"));
+    expect(await notes.findByText("Knee pain on lunges, use step-ups.")).toBeTruthy();
+    fireEvent.click(notes.getByRole("button", { name: "Add note" }));
+    expect(openWorkspaceModal).toHaveBeenCalledWith({ type: "note" });
+    cleanup();
+    renderPage("", true);
+    const ended = within(screen.getByTestId("coach-notes"));
+    expect(await ended.findByText("Knee pain on lunges, use step-ups.")).toBeTruthy();
+    expect(ended.queryByRole("button")).toBeNull();
+  });
+
+  it("groups everything by day with sentence titles and an actor line, no raw ids", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Everything" }));
     await waitFor(() => {
       expect(screen.getAllByTestId("history-day").length).toBe(2);
     });
@@ -108,21 +184,25 @@ describe("ClientHistoryPage", () => {
     expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|[0-9a-f]{8}-[0-9a-f]{4}/);
   });
 
-  it("filters by type through the Type menu, and by who through the Who menu", async () => {
-    renderPage();
+  it("Everything asks for every kind, and the Type menu narrows it in the API", async () => {
+    renderPage("?view=all");
     await waitFor(() => {
       expect(api.listHistory).toHaveBeenCalled();
     });
+    expect(api.listHistory.mock.calls[0]?.[1]?.kinds).toBeUndefined();
     fireEvent.click(screen.getByRole("button", { name: /^Type/ }));
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "Meals" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Plans" }));
     await waitFor(() => {
-      const last = api.listHistory.mock.calls.at(-1)?.[1] as { kind?: string } | undefined;
-      expect(last?.kind).toBe("meal_compliance");
+      expect(api.listHistory.mock.calls.at(-1)?.[1]?.kinds).toEqual([
+        "plan_version",
+        "configuration_activated",
+        "subscription_revision",
+      ]);
     });
-    fireEvent.click(screen.getByRole("button", { name: /^Who/ }));
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "You" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Type/ }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "All" }));
     await waitFor(() => {
-      expect(screen.getByText("Nothing matches those filters.")).toBeTruthy();
+      expect(api.listHistory.mock.calls.at(-1)?.[1]?.kinds).toBeUndefined();
     });
   });
 
@@ -133,6 +213,8 @@ describe("ClientHistoryPage", () => {
     });
     fireEvent.change(screen.getByLabelText("Search history"), { target: { value: "check-in" } });
     expect(screen.getAllByTestId("history-row").length).toBe(1);
+    fireEvent.change(screen.getByLabelText("Search history"), { target: { value: "zzz" } });
+    expect(screen.getByText("Nothing matches “zzz”.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Date range/ }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Custom range" }));
     expect(screen.getAllByText("Choose a date").length).toBeGreaterThanOrEqual(2);
@@ -143,7 +225,9 @@ describe("ClientHistoryPage", () => {
     api.listHistory.mockResolvedValue({ items: [], nextCursor: null });
     renderPage();
     await waitFor(() => {
-      expect(screen.getByText("Nothing recorded yet.")).toBeTruthy();
+      expect(screen.getByText("No coaching decisions yet")).toBeTruthy();
     });
+    fireEvent.click(screen.getByRole("button", { name: "Everything" }));
+    expect(await screen.findByText("Nothing recorded yet")).toBeTruthy();
   });
 });

@@ -167,6 +167,35 @@ button.fc-link:disabled {
   list-style: none;
 }
 
+/* A month or a day over the lines that belong to it. */
+.fc-group {
+  margin: 0;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink2);
+  font: var(--t-meta);
+  font-weight: 600;
+}
+
+.fc-group > span {
+  margin-left: 6px;
+  color: var(--ink3);
+  font-weight: 400;
+}
+
+.fc-group + .fc-list > li:first-child .fc-row {
+  border-top: 1px solid var(--line);
+}
+
+/* "Show more" under a list. */
+.fc-more {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+}
+
 .fc-row-tx {
   display: grid;
   flex: 1;
@@ -304,7 +333,28 @@ button.fc-link:disabled {
     padding-inline: 16px;
   }
 
+  .fc-group {
+    padding-inline: 16px;
+  }
+
   .fc-row {
     padding-inline: 16px 12px;
+  }
+
+  /* A list whose line ends in a state or a full date: it goes under the words. */
+  .fc-stack .fc-row {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .fc-stack .fc-row-end {
+    flex: 1 1 100%;
+    order: 1;
+    max-width: none;
+    text-align: left;
+  }
+
+  .fc-stack .fc-tile ~ .fc-row-end {
+    padding-left: 46px;
   }
 }

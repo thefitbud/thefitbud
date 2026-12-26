@@ -6,7 +6,6 @@ import type {
   Exception as ClientException,
   ProgressMetricPoint,
   MealComplianceItem,
-  TrainerNote,
   WorkoutAdherenceItem,
 } from "@fitbud/contracts";
 import {
@@ -21,24 +20,21 @@ import {
   AlertOctagon,
   AlertTriangle,
 } from "lucide-react";
-import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
+import { userFacingMessage } from "@fitbud/api-client";
 import { useAuth } from "../auth/AuthProvider";
-import { Button as UiButton } from "../components/ui/Button";
 import { ExceptionDrawer } from "../components/ExceptionDrawer";
 import {
   compareReviewOrder,
   itemTitle,
 } from "../components/side-panel/panelModel";
 import { ErrorState } from "../components/StatePanels";
+import { Button as UiButton } from "../components/ui/Button";
 import { WeightCard } from "../components/MeasurementTrend";
 import {
   RemindersDrawer,
   ResponsivenessPanel,
 } from "../components/workspace/ResponsivenessPanel";
-import { WorkspaceDialog } from "../components/workspace/WorkspaceModals";
 import { apiClient } from "../lib/api";
-import { createIdempotencyKey } from "../lib/idempotency";
-import { stage1Api } from "../lib/stage1-api";
 import { isWorkspaceReadOnly } from "../hooks/useWorkspaceReadOnly";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import {
@@ -46,16 +42,15 @@ import {
   isGettingStarted,
 } from "../components/workspace/StartChecklist";
 import { Card, CardColumns, IconTile } from "../components/card/Card";
+import { CoachNotesCard, useCoachNotes } from "../components/coach-notes/CoachNotesCard";
 import { ReasonChips } from "../components/day-marks/AttentionSignals";
 import { itemReasons } from "../lib/attentionReasons";
 import { ConsistencyCard } from "./overview/ConsistencyCard";
 import { RecentChangesCard } from "./overview/RecentChangesCard";
 import {
-  AddNoteButton,
   CheckinToReviewCard,
   NextCheckinCard,
   NoPlanCard,
-  NotesList,
   PlanCard,
   RenewalCard,
 } from "./overview/SideCards";
@@ -105,85 +100,11 @@ export function ClientOverviewPage() {
   }, [relationshipId, refreshEpoch, drawerId]);
   const { me } = useAuth();
   const viewerTz = me?.timezone ?? "Asia/Kolkata";
-  const [notes, setNotes] = useState<TrainerNote[]>([]);
 
   // Reminders details open as the shared modal; `useDialog` returns focus to Details on close.
   const [remindersOpen, setRemindersOpen] = useState(false);
   const closeReminders = useCallback(() => setRemindersOpen(false), []);
 
-  const [noteBusyId, setNoteBusyId] = useState<string | null>(null);
-  const [noteError, setNoteError] = useState<string | null>(null);
-  const [notePendingDelete, setNotePendingDelete] = useState<TrainerNote | null>(
-    null,
-  );
-  const [notesLoadError, setNotesLoadError] = useState<{
-    message: string;
-    requestId: string | null;
-  } | null>(null);
-
-  const loadNotes = useCallback(() => {
-    if (!relationshipId) return;
-    void apiClient
-      .listTrainerNotes(relationshipId)
-      .then((res) => {
-        setNotesLoadError(null);
-        setNotes(res.items.slice(0, 3));
-      })
-      .catch((err: unknown) => {
-        setNotes([]);
-        const apiError = err instanceof ApiClientError ? err : null;
-        const rid = apiError?.requestId;
-        setNotesLoadError({
-          message: apiError?.message ?? "Could not load notes.",
-          requestId: rid && rid !== "unknown" ? rid : null,
-        });
-      });
-  }, [relationshipId]);
-
-  async function makeNotePrivate(note: TrainerNote) {
-    setNoteBusyId(note.id);
-    setNoteError(null);
-    try {
-      await stage1Api.patchTrainerNote(
-        relationshipId,
-        note.id,
-        { visibility: "private" },
-        createIdempotencyKey(),
-      );
-      loadNotes();
-    } catch (err) {
-      setNoteError(
-        userFacingMessage(err, { fallback: "Could not update note." }),
-      );
-    } finally {
-      setNoteBusyId(null);
-    }
-  }
-
-  async function confirmDeleteNote() {
-    const note = notePendingDelete;
-    if (!note) return;
-    setNotePendingDelete(null);
-    setNoteBusyId(note.id);
-    setNoteError(null);
-    try {
-      await apiClient.deleteTrainerNote(relationshipId, note.id);
-      loadNotes();
-    } catch (err) {
-      setNoteError(
-        userFacingMessage(err, { fallback: "Could not delete note." }),
-      );
-    } finally {
-      setNoteBusyId(null);
-    }
-  }
-
-  const workspaceLoaded = workspace != null;
-
-  useEffect(() => {
-    if (!relationshipId || !workspaceLoaded) return;
-    loadNotes();
-  }, [relationshipId, refreshEpoch, loadNotes, workspaceLoaded]);
 
   if (!workspace) {
     return (
@@ -217,9 +138,6 @@ export function ClientOverviewPage() {
         relationshipId={relationshipId}
         refreshEpoch={refreshEpoch}
         viewerTz={viewerTz}
-        latestNote={notes[0] ?? null}
-        notesLoadError={notesLoadError}
-        onRetryNotes={loadNotes}
       />
     );
   }
@@ -352,43 +270,15 @@ export function ClientOverviewPage() {
               />
             ) : null}
 
-            <Card
-              title="Coach notes"
-              testId="ov-notes"
-              action={
-                <AddNoteButton
-                  disabled={!online}
-                  onClick={() => openWorkspaceModal({ type: "note" })}
-                />
-              }
-            >
-              {noteError ? (
-                <p className="fc-none form-error" role="alert">
-                  {noteError}
-                </p>
-              ) : null}
-              {notesLoadError ? (
-                <ErrorState
-                  kind="server"
-                  title="We couldn't load notes"
-                  message={notesLoadError.message}
-                  requestId={notesLoadError.requestId}
-                  onRetry={loadNotes}
-                  screenId="TW-09"
-                />
-              ) : notes.length === 0 ? (
-                <p className="fc-none">No notes yet</p>
-              ) : (
-                <NotesList
-                  notes={notes}
-                  busyId={noteBusyId}
-                  online={online}
-                  onEdit={(note) => openWorkspaceModal({ type: "note", note })}
-                  onMakePrivate={(note) => void makeNotePrivate(note)}
-                  onDelete={setNotePendingDelete}
-                />
-              )}
-            </Card>
+            <CoachNotesCard
+              relationshipId={relationshipId}
+              refreshEpoch={refreshEpoch}
+              online={online}
+              first={3}
+              screenId="TW-09"
+              onAdd={() => openWorkspaceModal({ type: "note" })}
+              onEdit={(note) => openWorkspaceModal({ type: "note", note })}
+            />
 
             <Card
               title="Reminders"
@@ -419,31 +309,6 @@ export function ClientOverviewPage() {
           </>
         }
       />
-
-      {notePendingDelete ? (
-        <WorkspaceDialog
-          screenId="screen-TW-34-delete"
-          title="Delete this note?"
-          onClose={() => setNotePendingDelete(null)}
-          footer={
-            <>
-              <span className="ui-sp" />
-              <UiButton variant="secondary" onClick={() => setNotePendingDelete(null)}>
-                Cancel
-              </UiButton>
-              <UiButton
-                variant="danger"
-                disabled={!online}
-                onClick={() => void confirmDeleteNote()}
-              >
-                Delete note
-              </UiButton>
-            </>
-          }
-        >
-          <p className="muted">This cannot be undone.</p>
-        </WorkspaceDialog>
-      ) : null}
 
       {remindersOpen ? (
         <RemindersDrawer
@@ -545,19 +410,19 @@ function EndedOverviewBody({
   relationshipId,
   refreshEpoch,
   viewerTz,
-  latestNote,
-  notesLoadError,
-  onRetryNotes,
 }: {
   workspace: ClientWorkspace;
   relationshipId: string;
   refreshEpoch: number;
   viewerTz: string;
-  latestNote: TrainerNote | null;
-  notesLoadError: { message: string; requestId: string | null } | null;
-  onRetryNotes: () => void;
 }) {
   const { header, plan } = workspace;
+  const { notes, loadError: notesLoadError, reload: onRetryNotes } = useCoachNotes(
+    relationshipId,
+    true,
+    refreshEpoch,
+  );
+  const latestNote = notes?.[0] ?? null;
   const traineeTz = resolveTraineeTimezone(header).timezone;
   const startedAt = header.startedAt ?? null;
   const endedAt = header.endedAt ?? null;
@@ -756,7 +621,7 @@ function EndedOverviewBody({
             ) : latestNote ? (
               <div className="fc-body">
                 <p className="ov-ended-note-text">{latestNote.body}</p>
-                <time className="ov-note-meta" dateTime={latestNote.createdAt}>
+                <time className="cn-meta" dateTime={latestNote.createdAt}>
                   {`${formatCivilDate(
                     formatLocalDate(new Date(latestNote.createdAt), viewerTz),
                   )}, ${formatClockTime(latestNote.createdAt, viewerTz)}`}

@@ -134,7 +134,7 @@ export function ReadingColumn({
             Reviewed
           </Pill>
         ) : checkin.status === "submitted" ? (
-          <Pill tone="info" icon={<ClipboardCheck className="ui-i" aria-hidden="true" />}>
+          <Pill tone="warn" icon={<ClipboardCheck className="ui-i" aria-hidden="true" />}>
             To review
           </Pill>
         ) : null}

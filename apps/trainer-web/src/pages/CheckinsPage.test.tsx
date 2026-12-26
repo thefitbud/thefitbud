@@ -115,6 +115,20 @@ describe("CheckinsPage (Z7-3)", () => {
     );
   });
 
+  it("counts a tab only once its rows are loaded, and keeps the open counts on Reviewed", async () => {
+    renderAt("/checkins?tab=to-review");
+    const tab = (name: RegExp) => screen.getByRole("tab", { name });
+    await waitFor(() => expect(tab(/^To review/).textContent).toBe("To review1"));
+    expect(screen.getByText("1 to review")).toBeTruthy();
+    // Not loaded yet: no count, never a 0 that reads as "none".
+    expect(tab(/^Reviewed/).textContent).toBe("Reviewed");
+    api.listTrainerCheckinInbox.mockResolvedValue({ items: [], nextCursor: null });
+    fireEvent.click(tab(/^Reviewed/));
+    await waitFor(() => expect(tab(/^Reviewed/).textContent).toBe("Reviewed0"));
+    expect(tab(/^To review/).textContent).toBe("To review1");
+    expect(screen.queryByText("Nothing to review")).toBeNull();
+  });
+
   it("the Reviewed tab makes one segment=reviewed inbox call, no per-client reads, and skips ended clients", async () => {
     const day = new Date().toISOString().slice(0, 10);
     const reviewed = (rid: string, name: string, id: string) => {

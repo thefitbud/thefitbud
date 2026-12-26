@@ -49,7 +49,7 @@ function ReviewCard({
   function openWhatsApp() {
     if (!whatsapp) return;
     const text = encodeURIComponent(
-      `Reviewed your check-in — open it in FitBud: /checkin/${context!.checkin.id}`,
+      `Hi ${firstName}, I've reviewed your check-in. You can read it in FitBud.`,
     );
     window.open(
       `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${text}`,

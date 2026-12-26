@@ -1,35 +1,19 @@
-/**
- * History (W13-8, frame W-165). Colocated; v3 tokens only. One toolbar row
- * (search, Type, Who, date), then one card of day sections: a day column on
- * the left, rows of icon tile | sentence + actor line | time on the right.
- */
-
-.history-page {
-  gap: var(--s4);
-}
+/* History (D-WEB-25): one list of lines on the left, the coach's notes beside it. */
 
 .history-page .history-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s2);
-}
-
-.history-page .history-toolbar-end {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--s2);
-  margin-left: auto;
+  padding: 2px 20px 14px;
 }
 
 .history-page .history-search {
   position: relative;
   display: flex;
   align-items: center;
-  flex: 0 1 388px;
-  min-width: 220px;
+  flex: 1 1 200px;
+  max-width: 320px;
   color: var(--ink3);
 }
 
@@ -145,144 +129,39 @@
   opacity: 0;
 }
 
-/* One card; day sections inside it, divided by a line. */
-.history-page .history-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  box-shadow: var(--e1);
-  min-width: 0;
-}
-
-.history-page .history-day {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  gap: var(--s4);
-  padding: var(--s5) var(--s6);
-  border-top: 1px solid var(--line);
-}
-
-.history-page .history-day:first-child {
-  border-top: 0;
-}
-
-.history-page .history-day-head h2 {
-  margin: 0;
-  font: var(--t-h3);
-  color: var(--ink);
-}
-
-.history-page .history-day-head p {
-  margin: 2px 0 0;
-  font: var(--t-meta);
-  color: var(--ink3);
-}
-
-.history-page .history-rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-  min-width: 0;
-}
-
-.history-page .history-row {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) auto;
-  gap: var(--s3);
-  align-items: start;
-}
-
-.history-page .history-tile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-full);
-  background: var(--fill);
-  color: var(--ink2);
-}
-
-.history-page .history-tile.is-done {
-  background: var(--done-tint);
-  color: var(--done-ink);
-}
-
-.history-page .history-tile.is-warn {
-  background: var(--warn-tint);
-  color: var(--warn-ink);
-}
-
-.history-page .history-tile.is-crit {
-  background: var(--crit-tint);
-  color: var(--crit-ink);
-}
-
-.history-page .history-tile.is-info {
-  background: var(--info-tint);
-  color: var(--info-ink);
-}
-
-.history-page .history-tile.is-coach {
-  background: var(--coach-tint);
-  color: var(--coach-ink);
-}
-
-.history-page .history-row-main {
-  min-width: 0;
-}
-
-.history-page .history-row-title {
-  margin: 0;
-  font: var(--t-body);
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-
-.history-page .history-row-title strong {
-  font-weight: 600;
-}
-
-.history-page .history-row-meta {
-  margin: 2px 0 0;
-  font: var(--t-meta);
-  color: var(--ink3);
-  overflow-wrap: anywhere;
-}
-
-.history-page .history-row-time {
-  font: var(--t-meta);
-  color: var(--ink3);
+.history-row-time {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.history-page .history-load-more {
-  align-self: center;
+.history-page .fc-more {
+  flex-direction: column;
+  align-items: center;
 }
 
-/* iPad widths: targets are at least 44 px; the day column stacks above its rows. */
-@media (max-width: 1180px), (pointer: coarse) {
+.history-page .fc-more p {
+  margin: 4px 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+@media (max-width: 1194px), (pointer: coarse) {
   .history-page .history-search input,
   .history-page .chip-menu-btn,
   .history-page .history-clear-filters,
-  .history-page .history-load-more,
   .history-civil-date-control {
     min-height: 44px;
     height: 44px;
   }
-
-  .history-page .history-day {
-    grid-template-columns: 140px minmax(0, 1fr);
-    padding-inline: var(--s4);
-  }
 }
 
-@media (max-width: 760px) {
-  .history-page .history-day {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 767px) {
+  .history-page .history-toolbar {
+    padding-inline: 16px;
+  }
+
+  .history-page .history-search {
+    flex-basis: 100%;
+    max-width: none;
   }
 }

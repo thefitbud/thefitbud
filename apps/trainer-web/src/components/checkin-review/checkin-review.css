@@ -153,16 +153,6 @@
   padding-left: 20px;
 }
 
-.ckr-change {
-  display: grid;
-  gap: 1px;
-}
-
-.ckr-change b {
-  color: var(--brand);
-  font: var(--t-h3);
-}
-
 /* A narrow reading column puts the row names above the days. */
 @container (max-width: 500px) {
   .ckr-week .dm-board {
@@ -197,18 +187,28 @@
 }
 
 /* A little wider than the fields, so the three outcomes keep to their words. */
-.ckr-form .ui-seg {
-  margin-inline: -8px;
+/* The three outcomes in full words: side by side where they fit, else one under another. */
+.ckr-form {
+  container-type: inline-size;
 }
 
 .ckr-form .ui-seg.is-full button {
   flex: 1 1 auto;
-  height: auto;
-  min-height: 36px;
-  padding: 4px 3px;
-  font-size: 12px;
-  line-height: 16px;
-  white-space: normal;
+  padding-inline: 8px;
+}
+
+@container (max-width: 345px) {
+  .ckr-form .ui-seg.is-full {
+    flex-direction: column;
+  }
+
+  .ckr-form .ui-seg.is-full button {
+    flex: none;
+    width: 100%;
+    justify-content: flex-start;
+    padding-inline: 12px;
+    text-align: left;
+  }
 }
 
 .ckr-note {

@@ -170,32 +170,6 @@
 }
 
 /* Notes: the words first, what can be done with them in the menu. */
-.ov-notes li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px 10px 12px 20px;
-  border-top: 1px solid var(--line);
-}
-
-.ov-notes li > div:first-child {
-  flex: 1;
-  min-width: 0;
-}
-
-.ov-notes p {
-  margin: 0;
-  color: var(--ink2);
-  font: var(--t-body);
-  overflow-wrap: anywhere;
-  white-space: pre-line;
-}
-
-.ov-note-meta {
-  color: var(--ink3);
-  font: var(--t-meta);
-}
-
 /* Weight card */
 .ov-weight-h {
   display: flex;

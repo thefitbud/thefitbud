@@ -1,9 +1,8 @@
-import type { Checkin, ClientWorkspace, PlanVersion, TrainerNote } from "@fitbud/contracts";
-import { formatCivilDate, formatClockTime, formatLocalDate, formatRelative, labelFor } from "@fitbud/core";
-import { CalendarClock, ClipboardCheck, Dumbbell, Plus, Utensils } from "lucide-react";
+import type { Checkin, ClientWorkspace, PlanVersion } from "@fitbud/contracts";
+import { formatCivilDate, formatClockTime, formatLocalDate, labelFor } from "@fitbud/core";
+import { CalendarClock, ClipboardCheck, Dumbbell, Utensils } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card, CardLink, CardRow } from "../../components/card/Card";
-import { OverflowMenu } from "../../components/OverflowMenu";
 import { nutritionFacts, trainingFacts } from "../../components/plan-view/planView";
 import { checkinDueText, daysUntil, isCheckinPastDue } from "../../lib/checkinDue";
 import { checkinExcerpt } from "../../lib/checkinExcerpt";
@@ -164,73 +163,5 @@ export function RenewalCard({
         to={`/clients/${relationshipId}/configure`}
       />
     </Card>
-  );
-}
-
-/** The coach's latest notes. What can be done to one is in its own menu. */
-export function NotesList({
-  notes,
-  busyId,
-  online,
-  onEdit,
-  onMakePrivate,
-  onDelete,
-}: {
-  notes: TrainerNote[];
-  busyId: string | null;
-  online: boolean;
-  onEdit: (note: TrainerNote) => void;
-  onMakePrivate: (note: TrainerNote) => void;
-  onDelete: (note: TrainerNote) => void;
-}) {
-  return (
-    <ul className="fc-list ov-notes">
-      {notes.map((note) => {
-        const disabled = !online || busyId === note.id;
-        return (
-          <li key={note.id}>
-            <div>
-              <p>{note.body}</p>
-              <span className="ov-note-meta">
-                {labelFor("trainer_note_visibility", note.visibility)} ·{" "}
-                <time dateTime={note.createdAt}>{formatRelative(note.createdAt)}</time>
-              </span>
-            </div>
-            <OverflowMenu
-              label={`More actions for the note “${note.body.slice(0, 40)}”`}
-              items={[
-                { id: "edit", label: "Edit", disabled, onSelect: () => onEdit(note) },
-                ...(note.visibility === "client"
-                  ? [
-                      {
-                        id: "private",
-                        label: "Make private",
-                        disabled,
-                        onSelect: () => onMakePrivate(note),
-                      },
-                    ]
-                  : []),
-                {
-                  id: "delete",
-                  label: "Delete",
-                  destructive: true,
-                  disabled,
-                  onSelect: () => onDelete(note),
-                },
-              ]}
-            />
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-export function AddNoteButton({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
-  return (
-    <button type="button" className="fc-link" disabled={disabled} onClick={onClick}>
-      <Plus size={15} strokeWidth={2} aria-hidden />
-      Add note
-    </button>
   );
 }

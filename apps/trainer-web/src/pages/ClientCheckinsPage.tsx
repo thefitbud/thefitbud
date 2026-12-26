@@ -22,6 +22,7 @@ import {
 import { useAuth } from "../auth/AuthProvider";
 import { apiClient } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
+import { monthHeading, monthKey } from "../lib/months";
 import { whatsappHref } from "../lib/whatsapp";
 import { Button } from "../components/Button";
 import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
@@ -62,21 +63,6 @@ const FILTERS: Array<{ id: CheckinFilter; label: string }> = [
   { id: "overdue", label: "Overdue" },
   { id: "reviewed", label: "Reviewed" },
   { id: "missed", label: "Missed" },
-];
-
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
 ];
 
 /**
@@ -127,16 +113,6 @@ function wholeDays(fromMs: number, toMs: number): number {
 function daysLate(item: Pick<Checkin, "submittedAt" | "windowEndsAt">): number {
   if (!item.submittedAt) return 0;
   return wholeDays(Date.parse(item.windowEndsAt), Date.parse(item.submittedAt));
-}
-
-function monthKey(localDate: string): string {
-  return localDate.slice(0, 7);
-}
-
-function monthHeading(localDate: string, now: Date): string {
-  const year = Number(localDate.slice(0, 4));
-  const month = MONTHS[Number(localDate.slice(5, 7)) - 1] ?? "";
-  return year === now.getFullYear() ? month : `${month} ${year}`;
 }
 
 function formatKg(value: number): string {
@@ -658,8 +634,8 @@ export function ClientCheckinsPage() {
     >
       {groups.map((group) => (
         <section key={group.key} aria-label={group.heading}>
-          <h3 className="ck-month">{group.heading}</h3>
-          <ul className="fc-list">
+          <h3 className="fc-group">{group.heading}</h3>
+          <ul className="fc-list fc-stack">
             {group.rows.map((row) => {
               const remind = row.state === "overdue" ? reminderHref(row) : null;
               return (
@@ -700,7 +676,7 @@ export function ClientCheckinsPage() {
         </section>
       ))}
       {filtered.length > shown.length ? (
-        <div className="ck-more">
+        <div className="fc-more">
           <button type="button" className="fc-link" onClick={() => setShowAll(true)}>
             Show {filtered.length - shown.length} older
           </button>

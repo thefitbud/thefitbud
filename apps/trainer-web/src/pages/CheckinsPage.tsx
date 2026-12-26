@@ -28,6 +28,8 @@ import "./CheckinsPage.css";
 /** Wide enough for the queue, the review and the side column side by side. */
 const DESK = "(min-width: 1195px)";
 
+type OpenCounts = { toReview: number; due: number; overdue: number };
+
 type InboxTab = "to-review" | "due" | "overdue" | "upcoming" | "reviewed";
 
 const PAGE_SIZE = 12;
@@ -218,12 +220,15 @@ export function CheckinsPage() {
   );
   const desk = useMediaQuery(DESK);
   const [items, setItems] = useState<Row[]>([]);
+  const [loadedTab, setLoadedTab] = useState<InboxTab | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nudgingId, setNudgingId] = useState<string | null>(null);
   const [remindNotice, setRemindNotice] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
+  /** Open work as last counted: the Reviewed tab does not load it (one read there). */
+  const [lastCounts, setLastCounts] = useState<OpenCounts | null>(null);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // Only the newest load may fill the list (tabs can be changed quickly).
   const latestLoad = useRef(0);
@@ -324,6 +329,7 @@ export function CheckinsPage() {
 
       if (loadId !== latestLoad.current) return;
       setItems(rows);
+      setLoadedTab(tab);
       setVisibleCount(PAGE_SIZE);
     } catch (err) {
       if (loadId !== latestLoad.current) return;
@@ -363,26 +369,29 @@ export function CheckinsPage() {
   const visible = filtered.slice(0, visibleCount);
   const hasMore = filtered.length > visibleCount;
 
-  const counts = useMemo(() => {
-    return {
-      "to-review": items.filter((row) => row.checkin.status === "submitted")
-        .length,
-      due: items.filter((row) => row.checkin.status === "due").length,
-      overdue: items.filter((row) => row.checkin.status === "overdue").length,
-      reviewed: items.filter((row) => row.checkin.status === "reviewed").length,
-      upcoming: items.filter((row) => row.checkin.status === "scheduled").length,
-    };
-  }, [items]);
+  const liveCounts = useMemo<OpenCounts | null>(() => {
+    if (loadedTab === null || loadedTab === "reviewed") return null;
+    const of = (status: string) => items.filter((row) => row.checkin.status === status).length;
+    return { toReview: of("submitted"), due: of("due"), overdue: of("overdue") };
+  }, [items, loadedTab]);
+  useEffect(() => {
+    if (liveCounts) setLastCounts(liveCounts);
+  }, [liveCounts]);
+  const openCounts = liveCounts ?? lastCounts;
 
   const ledeText =
-    counts["to-review"] === 0 && counts.overdue === 0
-      ? "Nothing to review"
-      : [
-          counts["to-review"] > 0 ? `${counts["to-review"]} to review` : null,
-          counts.overdue > 0 ? `${counts.overdue} overdue` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ");
+    tab === "reviewed"
+      ? "Reviews from the last 14 days"
+      : !openCounts
+        ? ""
+        : openCounts.toReview === 0 && openCounts.overdue === 0
+          ? "Nothing to review"
+          : [
+              openCounts.toReview > 0 ? `${openCounts.toReview} to review` : null,
+              openCounts.overdue > 0 ? `${openCounts.overdue} overdue` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
 
   // Earliest due date among loaded Due rows; every client due that day.
   const nextDue = useMemo(() => {
@@ -685,9 +694,8 @@ export function CheckinsPage() {
       <header className="page-header">
         <div>
           <h1>Check-ins</h1>
-          {!loading && !error ? (
-            <p className="lede muted">{ledeText}</p>
-          ) : null}
+          {/* Keeps its line while loading, so the list below does not move. */}
+          <p className="lede muted">{(!error && ledeText) || "\u00a0"}</p>
         </div>
       </header>
 
@@ -696,15 +704,20 @@ export function CheckinsPage() {
         value={tab}
         onChange={(id) => setTab(id as InboxTab)}
         items={[
-          { id: "to-review", label: "To review", count: counts["to-review"] },
-          { id: "due", label: "Due", count: counts.due },
-          { id: "overdue", label: "Overdue", count: counts.overdue },
+          { id: "to-review", label: "To review", count: openCounts?.toReview },
+          { id: "due", label: "Due", count: openCounts?.due },
+          { id: "overdue", label: "Overdue", count: openCounts?.overdue },
+          // Counted only once opened: the other tabs do not load these rows.
           {
             id: "upcoming",
             label: "Upcoming",
-            ...(tab === "upcoming" ? { count: counts.upcoming } : {}),
+            count: loadedTab === "upcoming" ? filtered.length : undefined,
           },
-          { id: "reviewed", label: "Reviewed", count: counts.reviewed },
+          {
+            id: "reviewed",
+            label: "Reviewed",
+            count: loadedTab === "reviewed" ? filtered.length : undefined,
+          },
         ]}
       />
 

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import type { ActivityFeedEvent } from "@fitbud/contracts";
 import { addDaysToLocalDate, formatLocalDate } from "@fitbud/core";
-import { changeLine } from "../../pages/overview/RecentChangesCard";
+import { changeLine, changeSub } from "../activity/changeLine";
+import { ChangeOutcome } from "../activity/ChangeRow";
 import { stage1Api } from "../../lib/stage1-api";
 import { CardLink, CardRow } from "../card/Card";
 import { DayMarkLegend } from "../day-marks/DayMarks";
@@ -157,16 +158,9 @@ export function WeekChanges({
                 icon={line.icon}
                 tone={line.tone}
                 title={line.title}
-                sub={line.sub}
-                to={line.to}
-                end={
-                  line.got ? (
-                    <span className="ckr-change">
-                      {line.planned ? <span>{line.planned}</span> : null}
-                      <b>{line.got}</b>
-                    </span>
-                  ) : null
-                }
+                sub={changeSub(line)}
+                to={line.to ?? `/clients/${relationshipId}/activity`}
+                end={line.got ? <ChangeOutcome planned={line.planned} got={line.got} /> : null}
               />
             </li>
           ))}

@@ -45,6 +45,7 @@ import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
 import { clientToneClass } from "../lib/avatar";
 import { useConfig } from "../lib/config";
+import { onNavBadgesRefresh } from "../lib/navBadges";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
 import { NotificationPopover, type BellItem } from "../components/NotificationPopover";
@@ -285,6 +286,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     void loadBadges();
   }, [loadBadges, location.pathname]);
+
+  useEffect(() => onNavBadgesRefresh(() => void loadBadges()), [loadBadges]);
 
   useEffect(() => {
     setNavOpen(false);

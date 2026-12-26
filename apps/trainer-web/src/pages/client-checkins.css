@@ -58,16 +58,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.ck-month {
-  margin: 0;
-  padding: 8px 20px;
-  border-top: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--ink2);
-  font: var(--t-meta);
-  font-weight: 600;
-}
-
 .ck-row {
   display: flex;
   align-items: center;
@@ -83,10 +73,6 @@
   border-top: 0;
 }
 
-.ck-month + .fc-list {
-  border-top: 1px solid var(--line);
-}
-
 .ck-row .ck-measure,
 .ck-row .ck-words {
   display: block;
@@ -99,13 +85,6 @@
 .ck-remind {
   flex: none;
   margin-right: 16px;
-}
-
-.ck-more {
-  display: flex;
-  justify-content: center;
-  padding: 8px;
-  border-top: 1px solid var(--line);
 }
 
 .ck-next p {
@@ -195,22 +174,10 @@
 
   .ck-row .fc-row {
     flex-basis: 100%;
-    flex-wrap: wrap;
-  }
-
-  /* The state goes under the words; the arrow stays beside them. */
-  .ck-row .fc-row-end {
-    flex: 1 1 100%;
-    order: 1;
-    max-width: none;
-    text-align: left;
   }
 
   .ck-remind {
     margin: 0 16px 12px;
   }
 
-  .ck-month {
-    padding-inline: 16px;
-  }
 }
