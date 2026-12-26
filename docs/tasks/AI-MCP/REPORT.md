@@ -58,7 +58,11 @@ The steps are in [manual-steps.md](../manual-steps.md). In short: apply migratio
 
 **Question for Firoz:** the plan's `record_intervention_note` tool saves a record that no FitBud screen shows today; only the AI app can read it back. Show these records in History, or drop the tool? (D-AIMCP-34)
 
-**Questions for the lawyer:** is telling clients enough, or must each one agree (D-AIMCP-31)? Is 365 days right for the audit rows? Is a per-client opt-out needed (D-AIMCP-32)?
+**Decided by the owner:** telling clients through the privacy policy is enough; no separate agreement per client (D-AIMCP-35).
+
+**For the lawyer, with the review of the text:** the wording that carries that decision, 365 days for the audit rows, and no per-client opt-out (D-AIMCP-32).
+
+**Gap found on `main`, not part of this feature:** privacy §6.1 says people agree by ticking a box when they register or accept an invitation, and that FitBud records which version they agreed to. Neither exists. The invite screen only links to the documents ("Before you join, you can read"), and the database has no such record. Build it or change §6.1 before the policy is in force, because D-AIMCP-35 relies on clients having been told.
 
 ## Known limits
 

@@ -78,7 +78,7 @@ In this order. Nothing is visible to trainers until the flag is on.
 - [ ] **AI-MCP · FitBud UI (my computer).** Staging: apply migration `0046_trainer_mcp` (`pnpm --filter @fitbud/api db:migrate:staging`), then deploy the API and trainer web. No new secret.
 - [ ] **AI-MCP · Firoz.** Turn `trainer_mcp` on in staging (from `apps/api`: `wrangler d1 execute fitbud-staging --env staging --remote --command "INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('trainer_mcp', 1, strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(key) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at"`; the same command with `0` turns it off at once), connect Claude from Settings → AI connections, ask it about two clients, save one private note, then revoke the connection and check that Claude loses access.
 - [ ] **AI-MCP · Firoz (only he can).** Lawyer's review of the changed privacy policy, trainer terms, client terms and health notice. The questions are in [AI-MCP/REPORT.md](AI-MCP/REPORT.md).
-- [ ] **AI-MCP · Firoz.** Before production: tell trainers and clients by email and in the app (privacy §15), remove "switched off" from privacy §1, §5 and §7.3, client terms 4.3, and check the current Workers Logs price.
+- [ ] **AI-MCP · Firoz.** Before production: tell trainers and clients by email and in the app (privacy §15), remove "switched off" and "once it is switched on" from privacy §1, §5, §6.1, §6.3 and §7.3, and from client terms 4.3, and check the current Workers Logs price.
 - [ ] **AI-MCP · FitBud UI (my computer).** Production: migration, deploy, then the same flag command with `fitbud-prod --env production`.
 
 ## P1 · decisions
