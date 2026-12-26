@@ -36,7 +36,8 @@ vi.mock("../../auth/AuthProvider", async () => {
 vi.mock("react-native-gesture-handler", () => ({
   Swipeable: ({ children }: { children: unknown }) => children,
 }));
-vi.mock("../../realtime/useRealtimeHints", () => ({ useRealtimeHints: vi.fn() }));
+const useRealtimeHints = vi.fn();
+vi.mock("../../realtime/useRealtimeHints", () => ({ useRealtimeHints }));
 
 const { AttentionTab } = await import("../AttentionTab");
 const { clearTrainerCache, setTrainerCacheOwner } = await import("../cache");
@@ -277,6 +278,27 @@ describe("AttentionTab resolve several", () => {
     await waitFor(() => expect(api.getAttentionGroups).toHaveBeenCalledTimes(3));
     await act(async () => {});
     expect(screen.getByTestId("bulk-count").textContent).toBe("2 of 2 selected");
+  });
+
+  it("a first load still shows its list when a newer reload failed before it", async () => {
+    let arrive: () => void = () => {};
+    api.getAttentionGroups.mockImplementationOnce(async () => {
+      await new Promise<void>((done) => (arrive = done));
+      return attention([item(A, 7200)]);
+    });
+    api.getAttentionGroups.mockRejectedValue(new TypeError("Failed to fetch"));
+    render(
+      <NoticeHost queue={createNoticeQueue()}>
+        <AttentionTab onOpenClients={vi.fn()} onReviewException={vi.fn()} onReviewCheckin={vi.fn()} />
+      </NoticeHost>,
+    );
+    const reload = useRealtimeHints.mock.lastCall![2] as () => void;
+    await act(async () => reload());
+    await waitFor(() => expect(api.getAttentionGroups).toHaveBeenCalledTimes(2));
+    await act(async () => arrive());
+    expect(
+      (await screen.findAllByRole("button", { name: /^Review Rohan Mehta/ })).length,
+    ).toBeGreaterThan(0);
   });
 
   it("a client that ended meanwhile: the sheet closes and the reason shows", async () => {
