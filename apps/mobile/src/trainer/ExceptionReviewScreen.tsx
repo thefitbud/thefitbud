@@ -54,7 +54,7 @@ import { ReviewActions, type ReviewActionsState } from "./review/ReviewActions";
 import { ReviewCard } from "./review/ReviewCard";
 import { ItemStepper, ReviewIdentity } from "./review/ReviewHeader";
 import { BulkResolveSheet } from "./sheets/BulkResolveSheet";
-import { canResolveSeveral, type BulkItem } from "./sheets/bulkResolveModel";
+import { severalCount, type BulkItem } from "./sheets/bulkResolveModel";
 import { NoteSheet, type NoteSaveInput } from "./sheets/NoteSheet";
 import { NudgeSheet } from "./sheets/NudgeSheet";
 import { ResolveSheet, type ResolveOutcome } from "./sheets/ResolveSheet";
@@ -835,11 +835,8 @@ function ExceptionReviewBody({
                   void noted();
                 }}
                 onResolve={openResolve}
-                onResolveSeveral={
-                  canResolveSeveral(queue ?? [])
-                    ? () => setBulkOpen(true)
-                    : undefined
-                }
+                severalCount={severalCount(queue ?? [])}
+                onResolveSeveral={() => setBulkOpen(true)}
                 onUndo={
                   actionsState === "noted"
                     ? () => {

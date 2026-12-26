@@ -55,7 +55,7 @@ import {
   readReviewItem,
   type ReviewItemBundle,
 } from "./reviewItemCache";
-import { canResolveSeveral } from "./sheets/bulkResolveModel";
+import { severalCount } from "./sheets/bulkResolveModel";
 import { isNudgeableExceptionType } from "./sheets/nudgeContent";
 
 type AttentionGroupItem =
@@ -403,9 +403,8 @@ export function ReviewSheet({
           }}
           onNoted={() => onNoted(item.id)}
           onResolve={() => onResolve(item)}
-          onResolveSeveral={
-            canResolveSeveral(items) ? () => onResolveSeveral(item) : undefined
-          }
+          severalCount={severalCount(items)}
+          onResolveSeveral={() => onResolveSeveral(item)}
           onUndo={itemReviewed ? () => onUndo(item.id) : undefined}
           onAddNote={onAddNote}
           onWhatsApp={onWhatsApp}

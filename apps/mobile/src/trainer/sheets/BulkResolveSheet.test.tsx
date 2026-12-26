@@ -96,10 +96,11 @@ describe("BulkResolveSheet: selection", () => {
     expect(count()).toBe("1 of 4 selected");
     expect(row(A).getAttribute("aria-checked")).toBe("true");
     expect(screen.getAllByRole("checkbox")).toHaveLength(4);
-    const list = screen.getByTestId("bulk-select-list");
-    expect(list.lastElementChild).toBe(row(CHANGE));
+    const single = screen.getByTestId("bulk-single");
+    expect(screen.getByTestId("bulk-select-list").lastElementChild).toBe(single);
+    expect(within(single).getByText("Resolve one at a time")).toBeTruthy();
+    expect(within(single).getByTestId(`bulk-item-${CHANGE}`)).toBe(row(CHANGE));
     expect(row(CHANGE).getAttribute("role")).toBeNull();
-    expect(within(row(CHANGE)).getByText("Open 1 d · resolve on its own")).toBeTruthy();
   });
 
   it("opened from a meal change, nothing is preselected and Resolve is off", () => {
@@ -115,6 +116,38 @@ describe("BulkResolveSheet: selection", () => {
     expect(screen.getByTestId("bulk-select-all").textContent).toBe("Clear selection");
     press("bulk-select-all");
     expect(count()).toBe("0 of 4 selected");
+  });
+
+  it("picks and clears a whole day; the row says its day to a screen reader", () => {
+    const friday = { localDate: "2026-10-16", workoutDayName: "Upper body B" };
+    mount({ items: [item(C, { details: friday }), item(A), item(D, { details: friday })] });
+    expect(
+      Array.from(screen.getByTestId("bulk-select-list").children, (el) => el.getAttribute("data-testid")),
+    ).toEqual(["bulk-day-2026-10-15", "bulk-day-2026-10-16"]);
+    expect(row(C).getAttribute("aria-label")).toBe(
+      "Missed workout, Upper body B, Fri 16 Oct, Critical",
+    );
+    // One item that day: its own checkbox is enough.
+    expect(screen.queryByTestId("bulk-day-all-2026-10-15")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Select Fri 16 Oct" }));
+    expect(count()).toBe("3 of 3 selected");
+    fireEvent.click(screen.getByRole("button", { name: "Clear Fri 16 Oct" }));
+    expect(count()).toBe("1 of 3 selected");
+    expect(row(A).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("a day stops at the limit too", () => {
+    const thursday = Array.from({ length: 30 }, (_, n) => item(uuid(100 + n)));
+    const friday = Array.from({ length: 30 }, (_, n) =>
+      item(uuid(200 + n), { details: { localDate: "2026-10-16" } }),
+    );
+    mount({ items: [...thursday, ...friday], initialSelectedId: null });
+    press("bulk-day-all-2026-10-15");
+    press("bulk-day-all-2026-10-16");
+    expect(count()).toBe("50 of 60 selected · up to 50 at a time");
+    expect(screen.getByTestId("bulk-day-all-2026-10-16").getAttribute("aria-disabled")).toBe("true");
+    press("bulk-day-all-2026-10-15");
+    expect(count()).toBe("20 of 60 selected · up to 50 at a time");
   });
 
   it("stops at 50 and says so", () => {
@@ -160,8 +193,12 @@ describe("BulkResolveSheet: resolve", () => {
       ],
       "plan_adjusted",
     );
-    expect(screen.getByText("2 items resolved · Plan adjusted")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "2 items resolved" })).toBeTruthy();
+    expect(screen.getByText("Plan adjusted")).toBeTruthy();
     expect(screen.queryByTestId("bulk-summary")).toBeNull();
+    // Everything went through: one line for the day, not a row per item.
+    expect(within(screen.getByTestId("bulk-result-list")).getByText("Thu 15 Oct")).toBeTruthy();
+    expect(screen.queryByTestId(`bulk-item-${A}`)).toBeNull();
   });
 
   it("asks by name above three items; Cancel and close go back with the selection kept", () => {
@@ -170,7 +207,9 @@ describe("BulkResolveSheet: resolve", () => {
     press("bulk-next");
     expect(screen.getByRole("heading", { name: "Resolve 4 items for Rohan?" })).toBeTruthy();
     expect(screen.getByText("Rohan can't log these days late once they're resolved.")).toBeTruthy();
-    expect(screen.getByTestId("bulk-chosen").childElementCount).toBe(4);
+    const chosen = within(screen.getByTestId("bulk-chosen"));
+    expect(chosen.getByText("Thu 15 Oct")).toBeTruthy();
+    expect(chosen.getByText(Array(4).fill("Missed workout").join(" · "))).toBeTruthy();
     press("bulk-cancel");
     expect(count()).toBe("4 of 4 selected");
     press("bulk-next");
@@ -197,10 +236,15 @@ describe("BulkResolveSheet: resolve", () => {
     expect(screen.getByTestId("bulk-summary").textContent).toBe(
       "2 resolved, 1 already resolved elsewhere, 1 no longer exists. Those items were left as they were.",
     );
+    // What was left comes first; the line above the button says what is still open.
+    expect(
+      Array.from(screen.getByTestId("bulk-result-list").children, (el) => el.getAttribute("data-testid")),
+    ).toEqual([B, C, A, D].map((id) => `bulk-item-${id}`));
     expect(within(row(A)).getByText("Resolved")).toBeTruthy();
     expect(within(row(B)).getByText("Already resolved")).toBeTruthy();
     expect(within(row(C)).getByText("No longer exists")).toBeTruthy();
-    expect(screen.getByText("2 items resolved · Talked to Rohan")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "2 items resolved" })).toBeTruthy();
+    expect(screen.getByText("Talked to Rohan")).toBeTruthy();
     expect(screen.getByTestId("bulk-still-open").textContent).toBe(
       "1 item still open · Meal change",
     );
@@ -216,6 +260,8 @@ describe("BulkResolveSheet: resolve", () => {
     press("bulk-next");
     press("bulk-confirm");
     await screen.findByTestId("bulk-summary");
+    expect(screen.getByRole("heading", { name: "Result" })).toBeTruthy();
+    expect(screen.queryByText("Talked to Rohan")).toBeNull();
     expect(screen.queryByTestId("bulk-undo")).toBeNull();
   });
 

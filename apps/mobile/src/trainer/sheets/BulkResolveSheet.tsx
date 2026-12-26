@@ -8,6 +8,7 @@ import {
 import { useAuth } from "../../auth/AuthProvider";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
+import { FactList } from "../../components/FactList";
 import { Field } from "../../components/Field";
 import { Glyph } from "../../components/Glyph";
 import { Notice } from "../../components/Notice";
@@ -20,8 +21,10 @@ import { labelFor } from "../labels";
 import {
   BULK_CONFIRM_ABOVE,
   BULK_UNDO_MS,
-  bulkItemLabel,
+  bulkDayLine,
+  bulkDays,
   bulkResultSummary,
+  bulkRowName,
   bulkRowSubline,
   bulkRowTitle,
   isBulkCompatible,
@@ -45,7 +48,6 @@ type Phase =
   | { kind: "form"; chosen: BulkItem[] }
   | {
       kind: "result";
-      rows: BulkItem[];
       chosen: BulkItem[];
       results: BulkResolveItemResult[];
       bulkId: string | null;
@@ -103,14 +105,12 @@ export function BulkResolveSheet({
   const resolveKey = useRef<{ key: string; fingerprint: string } | null>(null);
   const undoKey = useRef<string | null>(null);
 
-  const ordered = useMemo(
-    () => [
-      ...items.filter(isBulkCompatible),
-      ...items.filter((item) => !isBulkCompatible(item)),
-    ],
+  const days = useMemo(() => bulkDays(items.filter(isBulkCompatible)), [items]);
+  const compatible = useMemo(() => days.flatMap((day) => day.items), [days]);
+  const single = useMemo(
+    () => items.filter((item) => !isBulkCompatible(item)),
     [items],
   );
-  const compatible = useMemo(() => items.filter(isBulkCompatible), [items]);
   const chosen = compatible
     .filter((item) => selected.has(item.id))
     .slice(0, BULK_RESOLVE_MAX_ITEMS);
@@ -133,6 +133,17 @@ export function BulkResolveSheet({
     const next = new Set(chosen.map((item) => item.id));
     if (next.has(id)) next.delete(id);
     else next.add(id);
+    setSelected(next);
+  }
+
+  /** The whole day on, or off when it already is; stops at the limit. */
+  function toggleDay(dayItems: readonly BulkItem[]) {
+    const next = new Set(chosen.map((item) => item.id));
+    const on = dayItems.every((item) => next.has(item.id));
+    for (const item of dayItems) {
+      if (on) next.delete(item.id);
+      else if (next.size < BULK_RESOLVE_MAX_ITEMS) next.add(item.id);
+    }
     setSelected(next);
   }
 
@@ -186,10 +197,6 @@ export function BulkResolveSheet({
       undoKey.current = null;
       setPhase({
         kind: "result",
-        rows: [
-          ...sent,
-          ...ordered.filter((item) => !exceptionIds.includes(item.id)),
-        ],
         chosen: sent,
         results: answer.items,
         bulkId: answer.bulkId,
@@ -277,12 +284,11 @@ export function BulkResolveSheet({
             ? `Resolve ${total} for ${first}?`
             : `Resolve ${total}`
         }
-        subtitle="The same outcome and note go on every item."
+        subtitle="The same outcome and note go on every item. You can undo for 5 seconds after."
         onDismiss={dismiss}
         footer={
           <>
             {errorLine}
-            <Text variant="caption">You can undo for 5 seconds after.</Text>
             <View style={styles.buttons}>
               <Button
                 label="Cancel"
@@ -319,28 +325,30 @@ export function BulkResolveSheet({
           text={`${first} can't log these days late once they're resolved.`}
         />
         <View testID="bulk-chosen">
-          {phase.chosen.map((item) => (
-            <Text key={item.id} variant="subhead" style={styles.chosen}>
-              {bulkItemLabel(item)}
-            </Text>
-          ))}
+          <DayFacts items={phase.chosen} />
         </View>
       </BottomSheet>
     );
   }
 
   if (phase.kind === "result") {
-    const { rows, results } = phase;
+    const { results, chosen: sent } = phase;
     const byId = new Map(results.map((result) => [result.id, result]));
     const resolvedCount = results.filter((row) => row.status === "resolved").length;
-    const summary = bulkResultSummary(results, rows);
-    const stillOpen = ordered.filter((item) => !byId.has(item.id));
+    const summary = bulkResultSummary(results, sent);
+    const stillOpen = [...compatible, ...single].filter((item) => !byId.has(item.id));
     const next = stillOpen[0] ?? null;
+    // What was left comes first: it is the part to read in a long list.
+    const isLeft = (item: BulkItem) => byId.get(item.id)?.status === "skipped";
+    const listed = [...sent.filter(isLeft), ...sent.filter((item) => !isLeft(item))];
     return (
       <BottomSheet
         visible
         scrollKey={phase.kind}
-        title="Result"
+        title={resolvedCount > 0 ? `${itemsLabel(resolvedCount)} resolved` : "Result"}
+        subtitle={
+          (resolvedCount > 0 && resolvedOutcomePhrase(phase.outcome, first)) || undefined
+        }
         onDismiss={dismiss}
         footer={
           <>
@@ -349,7 +357,7 @@ export function BulkResolveSheet({
               <Notice
                 icon="check"
                 tone="good"
-                text={`${itemsLabel(resolvedCount)} resolved · ${resolvedOutcomePhrase(phase.outcome, first)}`}
+                text="You can undo this for 5 seconds."
                 actionLabel="Undo"
                 actionDisabled={acting}
                 onAction={() => {
@@ -376,14 +384,19 @@ export function BulkResolveSheet({
           <Notice icon="alert" tone="attention" text={summary} testID="bulk-summary" />
         ) : null}
         <View testID="bulk-result-list">
-          {rows.map((item, index) => (
-            <BulkRow
-              key={item.id}
-              item={item}
-              divider={index > 0}
-              result={byId.get(item.id) ?? null}
-            />
-          ))}
+          {summary ? (
+            listed.map((item, index) => (
+              <BulkRow
+                key={item.id}
+                item={item}
+                subline={bulkRowSubline(item)}
+                divider={index > 0}
+                result={byId.get(item.id) ?? null}
+              />
+            ))
+          ) : (
+            <DayFacts items={sent} done />
+          )}
         </View>
       </BottomSheet>
     );
@@ -423,9 +436,6 @@ export function BulkResolveSheet({
       footer={
         <>
           {errorLine}
-          <Text variant="caption">
-            Only missed workouts, meals and check-ins can be resolved together.
-          </Text>
           <Button
             label={`Resolve ${itemsLabel(count)}…`}
             disabled={count === 0 || offline}
@@ -438,28 +448,91 @@ export function BulkResolveSheet({
         </>
       }
     >
-      <View testID="bulk-select-list">
-        {ordered.map((item, index) => {
-          const checked = selected.has(item.id);
+      <View testID="bulk-select-list" style={styles.days}>
+        {days.map((day) => {
+          const allOn = day.items.every((item) => selected.has(item.id));
           return (
-            <BulkRow
-              key={item.id}
-              item={item}
-              divider={index > 0}
-              checked={isBulkCompatible(item) ? checked : undefined}
-              disabled={full && !checked}
-              onToggle={() => toggle(item.id)}
-            />
+            <View key={day.key} testID={`bulk-day-${day.key}`}>
+              <View style={styles.dayHead}>
+                <Text variant="subhead" style={styles.dayLabel} accessibilityRole="header">
+                  {day.label}
+                </Text>
+                {days.length > 1 && day.items.length > 1 ? (
+                  <Button
+                    label={allOn ? "Clear day" : "Select day"}
+                    accessibilityLabel={`${allOn ? "Clear" : "Select"} ${day.label}`}
+                    variant="text"
+                    size="sm"
+                    disabled={full && !allOn}
+                    onPress={() => toggleDay(day.items)}
+                    style={styles.dayAll}
+                    testID={`bulk-day-all-${day.key}`}
+                  />
+                ) : null}
+              </View>
+              <View style={styles.box}>
+                {day.items.map((item, index) => {
+                  const checked = selected.has(item.id);
+                  return (
+                    <BulkRow
+                      key={item.id}
+                      item={item}
+                      subline={bulkRowName(item)}
+                      spokenDay={day.label}
+                      divider={index > 0}
+                      checked={checked}
+                      disabled={full && !checked}
+                      onToggle={() => toggle(item.id)}
+                    />
+                  );
+                })}
+              </View>
+            </View>
           );
         })}
+        {single.length > 0 ? (
+          <View testID="bulk-single">
+            <View style={styles.dayHead}>
+              <Text variant="subhead" style={styles.dayLabel} accessibilityRole="header">
+                Resolve one at a time
+              </Text>
+            </View>
+            <View style={styles.box}>
+              {single.map((item, index) => (
+                <BulkRow
+                  key={item.id}
+                  item={item}
+                  subline={bulkRowSubline(item)}
+                  divider={index > 0}
+                />
+              ))}
+            </View>
+          </View>
+        ) : null}
       </View>
     </BottomSheet>
+  );
+}
+
+/** What is, or was, resolved: one line per day instead of one per item. */
+function DayFacts({ items, done = false }: { items: readonly BulkItem[]; done?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <FactList
+      items={bulkDays(items).map((day) => ({
+        title: day.label,
+        caption: bulkDayLine(day.items),
+        value: done ? <Glyph name="check" size={20} color={colors.done} /> : null,
+      }))}
+    />
   );
 }
 
 /** One item: a checkbox while picking, a result mark and chip afterwards. */
 function BulkRow({
   item,
+  subline,
+  spokenDay,
   divider,
   checked,
   disabled = false,
@@ -467,6 +540,9 @@ function BulkRow({
   onToggle,
 }: {
   item: BulkItem;
+  subline: string | null;
+  /** The day heading above the row, for a screen reader. */
+  spokenDay?: string;
   divider: boolean;
   /** Undefined for a row that cannot be picked. */
   checked?: boolean | undefined;
@@ -477,7 +553,7 @@ function BulkRow({
   const { colors } = useTheme();
   const styles = useStyles();
   const title = bulkRowTitle(item);
-  const subline = bulkRowSubline(item);
+  const pickable = checked !== undefined;
   const content = (
     <>
       {result ? (
@@ -488,21 +564,14 @@ function BulkRow({
             color={result.status === "resolved" ? colors.done : colors.ink3}
           />
         </View>
-      ) : (
-        <View
-          style={[
-            styles.mark,
-            styles.box,
-            checked ? styles.boxOn : null,
-            checked === undefined ? styles.boxOff : null,
-          ]}
-        >
+      ) : pickable ? (
+        <View style={[styles.mark, styles.tick, checked ? styles.tickOn : null]}>
           {checked ? <Glyph name="check" size={16} color={colors.onSolid} /> : null}
         </View>
-      )}
+      ) : null}
       <View style={styles.text}>
         <Text variant="bodyStrong">{title}</Text>
-        <Text variant="caption">{subline}</Text>
+        {subline ? <Text variant="caption">{subline}</Text> : null}
       </View>
       <View>
         {result ? (
@@ -517,7 +586,7 @@ function BulkRow({
     </>
   );
   const rowStyle = [styles.row, divider ? styles.divider : null];
-  if (checked === undefined) {
+  if (!pickable) {
     return (
       <View style={rowStyle} testID={`bulk-item-${item.id}`}>
         {content}
@@ -528,7 +597,14 @@ function BulkRow({
     <Pressable
       testID={`bulk-item-${item.id}`}
       accessibilityRole="checkbox"
-      accessibilityLabel={`${title}, ${subline}, ${labelFor("exception_severity", item.severity)}`}
+      accessibilityLabel={[
+        title,
+        subline,
+        spokenDay,
+        labelFor("exception_severity", item.severity),
+      ]
+        .filter(Boolean)
+        .join(", ")}
       accessibilityState={{ checked, disabled }}
       aria-checked={checked}
       disabled={disabled}
@@ -547,24 +623,34 @@ const useStyles = createThemedStyles((t) => ({
   buttons: { flexDirection: "row", gap: 9 },
   cancel: { flex: 2, paddingHorizontal: 8 },
   confirm: { flex: 3, paddingHorizontal: 8 },
-  chosen: { paddingVertical: 3 },
+  days: { gap: 6 },
+  dayHead: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 44 },
+  dayLabel: { color: t.colors.ink, flex: 1, fontWeight: "700" },
+  // No negative margin: it would let the list scroll sideways.
+  dayAll: { paddingRight: 0 },
+  box: {
+    backgroundColor: t.colors.input,
+    borderColor: t.colors.edge,
+    borderRadius: 16,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+  },
   row: {
     alignItems: "center",
     flexDirection: "row",
     gap: 11,
-    minHeight: 56,
-    paddingVertical: 10,
+    minHeight: 52,
+    paddingVertical: 9,
   },
   divider: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   faded: { opacity: 0.5 },
   text: { flex: 1, gap: 2, minWidth: 0 },
   mark: { alignItems: "center", height: 26, justifyContent: "center", width: 26 },
-  box: {
+  tick: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.ink4,
     borderRadius: 7,
     borderWidth: 1.5,
   },
-  boxOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
-  boxOff: { backgroundColor: t.colors.fill, borderColor: t.colors.line2 },
+  tickOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
 }));
