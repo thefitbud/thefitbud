@@ -113,12 +113,22 @@ export function useBuilderDraft({
     };
   }, [content, title, enabled, persist]);
 
+  // Leaving within a moment of the last edit still saves it.
+  const leave = useRef<() => void>(() => undefined);
+  leave.current = () => {
+    if (enabled) void persist();
+  };
+  useEffect(() => () => leave.current(), []);
+
   const setContent = useCallback(
     (update: (current: PlanContent) => PlanContent) => {
       setContentState((current) => {
         const next = update(current);
         if (next === current) return current;
-        undoStack.current = [...undoStack.current.slice(-(UNDO_LIMIT - 1)), current];
+        // React may run this twice for one edit; it is still one step.
+        if (undoStack.current.at(-1) !== current) {
+          undoStack.current = [...undoStack.current.slice(-(UNDO_LIMIT - 1)), current];
+        }
         setUndoDepth(undoStack.current.length);
         return next;
       });

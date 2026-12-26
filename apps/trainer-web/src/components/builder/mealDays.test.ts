@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MealPrescription } from "@fitbud/contracts";
-import { appliesEveryDay, tileMeals } from "./MealsPane";
+import { appliesEveryDay, tileMeals } from "./mealDays";
 
 function meal(name: string, applicableWeekdays?: number[]): MealPrescription {
   return {

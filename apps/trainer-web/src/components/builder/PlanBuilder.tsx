@@ -1,5 +1,11 @@
 import { userFacingMessage } from "@fitbud/api-client";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Link } from "react-router-dom";
 import type {
   ExerciseLibraryItem,
@@ -7,41 +13,47 @@ import type {
   PlanContent,
 } from "@fitbud/contracts";
 import { formatClockTime, formatHhMmTime } from "@fitbud/core";
-import {
-  ArrowLeft,
-  Check,
-  Dumbbell,
-  Eye,
-  Library as LibraryIcon,
-  Pencil,
-  TriangleAlert,
-  Undo2,
-  Utensils,
-} from "lucide-react";
-import { Button, Pill } from "../ui";
+import { Check, ChevronLeft, Eye, Pencil, Plus, TriangleAlert, Undo2 } from "lucide-react";
+import { useBackTo } from "../../layout/pageScroll";
 import {
   PLAN_COMPOSITION_LIMITS,
   addExerciseFromLibrary,
   addFoodItemFromLibrary,
+  addMeal,
   addSetTarget,
-  duplicateWorkoutDay,
+  addWorkoutDayOnWeekday,
   sortedByOrder,
   sortedMealsByTime,
 } from "../plan-composition";
-import { BuilderLayout, useBuilderMode } from "./BuilderLayout";
+import { PlanReadView, UNPLACED } from "../plan-view/PlanReadView";
+import { nutritionFacts, trainingFacts, weekdayLong } from "../plan-view/planView";
+import { Button, Pill, Seg, Toast } from "../ui";
+import { useBuilderMode } from "./BuilderLayout";
+import { focusUnsavedField } from "./CellInput";
 import { CompareVersionsModal, ConflictBanner } from "./ConflictBanner";
-import { DayTabs } from "./DayTabs";
-import { ExerciseProperties } from "./ExerciseProperties";
 import { LibraryDrawer } from "./LibraryDrawer";
-import { MealProperties } from "./MealProperties";
-import { type MealDay, MealsPane } from "./MealsPane";
-import { PhonePreview } from "./PhonePreview";
-import { SessionEditor } from "./SessionEditor";
+import {
+  MealDayBoard,
+  MealDayEditor,
+  MealDayPicker,
+  mealDaysToPick,
+  mealsListed,
+} from "./NutritionEditor";
+import { PlanPreview } from "./PlanPreview";
+import {
+  TrainingDayEditor,
+  TrainingWeek,
+  cardOf,
+  firstTrainingCard,
+  workoutsFor,
+} from "./TrainingEditor";
+import type { Change } from "./change";
+import type { MealDay } from "./mealDays";
 import { publishIssues, type PublishIssues } from "./validation";
 import { scheduleProblems, type ScheduleProblem } from "./schedule";
 import { useBuilderDraft, type SaveState } from "./useBuilderDraft";
 import { WEEK_ORDER, weekdayShort } from "./weekdays";
-import "./builder.css";
+import "./plan-builder.css";
 
 export type BuilderTab = "workout" | "nutrition";
 
@@ -73,7 +85,7 @@ export type BuilderVersionPill = {
 function VersionPill({ pill }: { pill: BuilderVersionPill }) {
   const published = pill.state === "published";
   return (
-    <span className="builder-draft-pill" data-testid="builder-version-pill">
+    <span data-testid="builder-version-pill">
       <Pill
         tone={published ? "done" : "neutral"}
         icon={
@@ -104,7 +116,7 @@ function statusText(state: SaveState): string {
     case "conflict":
       return "Not saved";
     case "saved":
-      return state.at ? `saved ${formatClockTime(state.at)}` : "Saved";
+      return state.at ? `Saved ${formatClockTime(state.at)}` : "Saved";
   }
 }
 
@@ -139,62 +151,6 @@ function summarizeContent(content: PlanContent): string[] {
   return lines.length > 0 ? lines : ["Empty plan"];
 }
 
-function daySummaryLine(day: {
-  name: string;
-  exercises: { setTargets: unknown[] }[];
-}): string {
-  const exerciseCount = day.exercises.length;
-  const setCount = day.exercises.reduce((sum, exercise) => sum + exercise.setTargets.length, 0);
-  const bits = [
-    day.name,
-    `${exerciseCount} ${exerciseCount === 1 ? "exercise" : "exercises"}`,
-  ];
-  if (setCount > 0) {
-    bits.push(`${setCount} ${setCount === 1 ? "set" : "sets"}`);
-  }
-  return bits.join(" · ");
-}
-
-/** Portrait / <1024 read-only week card (frame 195). */
-function ReadOnlySummary({
-  content,
-  title,
-  clientName,
-  versionPill,
-}: {
-  content: PlanContent;
-  title: string;
-  clientName?: string;
-  versionPill: BuilderVersionPill | null;
-}) {
-  const byWeekday = new Map(
-    content.workoutDays
-      .filter((day) => day.weekday != null)
-      .map((day) => [day.weekday as number, day]),
-  );
-  const heading = [title.trim(), clientName?.trim()].filter(Boolean).join(" · ");
-
-  return (
-    <article className="builder-readonly" data-testid="builder-readonly-summary">
-      <header className="builder-readonly-head">
-        <h2 className="builder-readonly-title">{heading || "Plan"}</h2>
-        {versionPill ? <VersionPill pill={versionPill} /> : null}
-      </header>
-      <ul className="builder-readonly-week">
-        {WEEK_ORDER.map((weekday) => {
-          const day = byWeekday.get(weekday);
-          return (
-            <li key={weekday} className={day ? undefined : "is-rest"}>
-              <strong>{weekdayShort(weekday)}</strong>
-              <span>{day ? daySummaryLine(day) : "Rest"}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </article>
-  );
-}
-
 export function PlanBuilder({
   backTo,
   backLabel,
@@ -220,9 +176,11 @@ export function PlanBuilder({
   checkSchedule = true,
 }: {
   backTo: string;
+  /** Where the back link goes; a client plan says whose plan instead. */
   backLabel: string;
   initialTitle: string;
   initialContent: PlanContent;
+  /** Said on a plan that is only read and has no version of its own ("FitBud template"). */
   statusLabel: string;
   tab: BuilderTab;
   onTabChange?: (tab: BuilderTab) => void;
@@ -246,8 +204,10 @@ export function PlanBuilder({
   checkSchedule?: boolean;
 }) {
   const mode = useBuilderMode();
-  // Portrait / <1024: same as readOnly for edits (frame 195) — no title or draft writes.
-  const editable = !readOnly && mode !== "small";
+  const small = mode === "small";
+  const narrow = mode === "narrow";
+  // Below 1024 a plan is read, not edited: no title or draft writes.
+  const editable = !readOnly && !small;
   const [title, setTitle] = useState(initialTitle);
   const { content, setContent, undo, canUndo, saveState, flush, keepMine, takeTheirs } =
     useBuilderDraft({
@@ -260,20 +220,32 @@ export function PlanBuilder({
   contentRef.current = content;
   const titleRef = useRef(title);
   titleRef.current = title;
+  const rootRef = useRef<HTMLElement>(null);
+  const goBack = useBackTo(backTo);
 
-  const [selectedDayId, setSelectedDayId] = useState<string | null>(
-    () =>
-      initialDayId && initialContent.workoutDays.some((day) => day.id === initialDayId)
-        ? initialDayId
-        : null,
-  );
-  const [selectedExerciseId, setSelectedExerciseId] = useState<string | null>(null);
-  const [selectedMealId, setSelectedMealId] = useState<string | null>(null);
-  const [mealDay, setMealDay] = useState<MealDay>("all");
+  // Training: the open strip card, and which of its workouts the library adds to.
+  const [pickedCard, setPickedCard] = useState<string>(() => {
+    const day = initialContent.workoutDays.find((candidate) => candidate.id === initialDayId);
+    return day ? cardOf(day) : firstTrainingCard(initialContent);
+  });
+  const [activeDayId, setActiveDayId] = useState<string | null>(initialDayId);
+  const [wholeWeek, setWholeWeek] = useState(false);
+  // Nutrition: the kind of day listed, and the open meal.
+  const [pickedMealDay, setPickedMealDay] = useState<MealDay>("all");
+  const [activeMealId, setActiveMealId] = useState<string | null>(null);
+  const [wholeDay, setWholeDay] = useState(false);
+  // A schedule message sends the cursor to the days it is about.
+  const [ask, setAsk] = useState<{ id: string; count: number } | null>(null);
+
   const [libraryOpen, setLibraryOpen] = useState(false);
-  const [preview, setPreview] = useState<PlanContent | null>(null);
-  const [previewError, setPreviewError] = useState<string | null>(null);
   const [libraryError, setLibraryError] = useState<string | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
+  const libraryOpener = useRef<HTMLElement | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  // Something left the screen; Undo is offered until the next change.
+  const [notice, setNotice] = useState<{ message: string; content: PlanContent } | null>(null);
+  const dismissNotice = useCallback(() => setNotice(null), []);
+  const [preview, setPreview] = useState<PlanContent | null>(null);
   const [comparing, setComparing] = useState(false);
   const [remoteSummary, setRemoteSummary] = useState<string[]>([]);
   const [remotePayload, setRemotePayload] = useState<{
@@ -281,7 +253,6 @@ export function PlanBuilder({
     content: PlanContent;
   } | null>(null);
   const [keepMineBusy, setKeepMineBusy] = useState(false);
-  const searchRef = useRef<HTMLInputElement>(null);
   // Fixed when the builder opens, so the list does not reorder while adding.
   const [usedExerciseIds] = useState(() => [
     ...new Set(
@@ -291,118 +262,189 @@ export function PlanBuilder({
     ),
   ]);
 
-  const days = useMemo(
-    () =>
-      [...content.workoutDays].sort((a, b) => {
-        const aw = a.weekday == null ? 99 : WEEK_ORDER.indexOf(a.weekday as 0);
-        const bw = b.weekday == null ? 99 : WEEK_ORDER.indexOf(b.weekday as 0);
-        return aw - bw || a.order - b.order;
-      }),
-    [content.workoutDays],
-  );
-  const activeDay = days.find((day) => day.id === selectedDayId) ?? days[0] ?? null;
-  const activeExercise =
-    activeDay == null
-      ? null
-      : sortedByOrder(activeDay.exercises).find((ex) => ex.id === selectedExerciseId) ??
-        sortedByOrder(activeDay.exercises)[0] ??
-        null;
-  const meals = sortedMealsByTime(content.mealPrescriptions);
-  const activeMeal = meals.find((meal) => meal.id === selectedMealId) ?? meals[0] ?? null;
-  const narrow = mode === "narrow";
-  // A copy lands on the next free weekday, so the week tabs can always show it.
-  const canDuplicateDay =
-    editable &&
-    content.workoutDays.length < PLAN_COMPOSITION_LIMITS.workoutDays &&
-    WEEK_ORDER.some((weekday) => !content.workoutDays.some((day) => day.weekday === weekday));
+  // The last workout without a day may just have been given one.
+  const card =
+    pickedCard === UNPLACED && workoutsFor(content, UNPLACED).length === 0
+      ? firstTrainingCard(content)
+      : pickedCard;
+  const sessions = workoutsFor(content, card);
+  const activeDay = sessions.find((day) => day.id === activeDayId) ?? sessions[0] ?? null;
+  const mealDayOptions = mealDaysToPick(content);
+  const mealDay = mealDayOptions.includes(pickedMealDay) ? pickedMealDay : "all";
+  const meals = mealsListed(content, mealDay);
+  const activeMeal = meals.find((meal) => meal.id === activeMealId) ?? meals[0] ?? null;
+  const training = tab === "workout";
+  const everything = training ? wholeWeek : wholeDay;
+
   const conflict = saveState.kind === "conflict";
-  // The first thing that would not reach the client, shown beside Publish.
+  // The first thing that would not reach the client, shown under the header.
   const problem =
     checkSchedule && onPublish && editable ? (scheduleProblems(content)[0] ?? null) : null;
-  const [problemFocus, setProblemFocus] = useState<ScheduleProblem["tab"] | null>(null);
+
+  /** One edit, one undo step. Runs `update` once, so it may also say what to open next. */
+  const change: Change = useCallback(
+    (update, message) => {
+      const current = contentRef.current;
+      const next = update(current);
+      if (next === current) return;
+      contentRef.current = next;
+      setContent(() => next);
+      setNotice(message ? { message, content: next } : null);
+      // A copied or removed card takes the cursor with it; it goes to the card now open.
+      window.setTimeout(() => {
+        if (document.activeElement !== document.body) return;
+        rootRef.current
+          ?.querySelector<HTMLElement>('.pv-strip [aria-selected="true"]')
+          ?.focus({ preventScroll: true });
+      }, 0);
+    },
+    [setContent],
+  );
+
+  /** What was just added is shown where it landed, however long the day is. */
+  function showSoon(selector: string) {
+    window.setTimeout(() => {
+      const rows = rootRef.current?.querySelectorAll<HTMLElement>(selector);
+      rows?.[rows.length - 1]?.scrollIntoView?.({ block: "nearest" });
+    }, 0);
+  }
+
+  /** Puts the cursor on something the next render shows. */
+  function focusSoon(selector: string, select = false) {
+    window.setTimeout(() => {
+      const node = rootRef.current?.querySelector<HTMLElement>(selector);
+      node?.focus();
+      if (select && node instanceof HTMLInputElement) node.select();
+    }, 0);
+  }
+
+  function openCard(next: string) {
+    setPickedCard(next);
+    setAsk(null);
+  }
+
+  function openMeal(id: string) {
+    setActiveMealId(id);
+    setAsk(null);
+  }
 
   function showProblem(target: ScheduleProblem) {
     if (target.tab !== tab) onTabChange?.(target.tab);
-    if (target.dayId) setSelectedDayId(target.dayId);
-    if (target.mealId) {
-      setSelectedMealId(target.mealId);
-      setMealDay("all");
+    if (target.tab === "workout") {
+      const day = content.workoutDays.find((candidate) => candidate.id === target.dayId);
+      if (day) setPickedCard(cardOf(day));
+      setWholeWeek(false);
+    } else {
+      setActiveMealId(target.mealId ?? null);
+      setPickedMealDay("all");
+      setWholeDay(false);
     }
-    setProblemFocus(target.tab);
+    const id = target.dayId ?? target.mealId;
+    if (id) setAsk((current) => ({ id, count: (current?.count ?? 0) + 1 }));
   }
 
-  useEffect(() => {
-    if (!problemFocus || problemFocus !== tab) return;
-    document
-      .querySelector<HTMLInputElement>(
-        `[data-schedule-focus="${problemFocus}"] input:not(:disabled)`,
-      )
-      ?.focus();
-    setProblemFocus(null);
-  }, [problemFocus, tab]);
-
-  useEffect(() => {
-    if (!activeDay) return;
-    const ids = new Set(activeDay.exercises.map((ex) => ex.id));
-    if (selectedExerciseId && ids.has(selectedExerciseId)) return;
-    const first = sortedByOrder(activeDay.exercises)[0];
-    setSelectedExerciseId(first?.id ?? null);
-  }, [activeDay, selectedExerciseId]);
-
   const openLibrary = useCallback(() => {
-    setLibraryOpen(true);
-    window.setTimeout(() => searchRef.current?.focus(), 0);
+    if (narrow) {
+      libraryOpener.current = document.activeElement as HTMLElement | null;
+      setAdded(null);
+      setLibraryOpen(true);
+    }
+    // Already on screen: take the next key straight away. Otherwise once it is.
+    if (searchRef.current) searchRef.current.focus();
+    else window.setTimeout(() => searchRef.current?.focus(), 0);
+  }, [narrow]);
+
+  const closeLibrary = useCallback(() => {
+    setLibraryOpen(false);
+    libraryOpener.current?.focus();
   }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key === "/" && !isTypingTarget(event.target) && editable) {
+      if (!editable || isTypingTarget(event.target)) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (event.key === "/") {
         event.preventDefault();
-        if (narrow) setLibraryOpen(true);
-        window.setTimeout(() => searchRef.current?.focus(), 0);
+        // Here "/" is the library's search, not the app's.
+        event.stopPropagation();
+        setWholeWeek(false);
+        setWholeDay(false);
+        openLibrary();
         return;
       }
       if (
         (event.metaKey || event.ctrlKey) &&
         event.key.toLowerCase() === "z" &&
-        !event.shiftKey &&
-        !isTypingTarget(event.target) &&
-        editable
+        !event.shiftKey
       ) {
         event.preventDefault();
         undo();
       }
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [editable, narrow, undo]);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [editable, openLibrary, undo]);
+
+  function addWorkout(weekday: number) {
+    let addedId: string | null = null;
+    change((current) => {
+      const next = addWorkoutDayOnWeekday(current, weekday);
+      addedId =
+        next.workoutDays.find(
+          (day) => !current.workoutDays.some((existing) => existing.id === day.id),
+        )?.id ?? null;
+      return next;
+    });
+    if (!addedId) return;
+    openCard(String(weekday));
+    setActiveDayId(addedId);
+    focusSoon(`[data-workout="${addedId}"] .pb-name input`, true);
+  }
 
   function addExercise(item: ExerciseLibraryItem) {
-    if (!activeDay) return;
     setLibraryError(null);
     try {
-      let next = addExerciseFromLibrary(contentRef.current, activeDay.id, item);
-      const day = next.workoutDays.find((candidate) => candidate.id === activeDay.id);
-      const added = day ? sortedByOrder(day.exercises).at(-1) : undefined;
-      if (day && added && added.setTargets.length === 0) {
-        next = addSetTarget(next, day.id, added.id);
+      const current = contentRef.current;
+      let next = current;
+      let dayId = activeDay?.id;
+      if (!dayId) {
+        // A rest day: its first exercise starts the workout.
+        next = addWorkoutDayOnWeekday(current, Number(card));
+        dayId = next.workoutDays.find(
+          (day) => !current.workoutDays.some((existing) => existing.id === day.id),
+        )?.id;
+        if (!dayId) {
+          setLibraryError(`A plan holds up to ${PLAN_COMPOSITION_LIMITS.workoutDays} workouts.`);
+          return;
+        }
       }
-      setContent(() => next);
-      if (added) setSelectedExerciseId(added.id);
+      next = addExerciseFromLibrary(next, dayId, item);
+      const day = next.workoutDays.find((candidate) => candidate.id === dayId)!;
+      const last = sortedByOrder(day.exercises).at(-1);
+      if (last && last.setTargets.length === 0) next = addSetTarget(next, day.id, last.id);
+      change(() => next);
+      setActiveDayId(dayId);
+      setAdded(`${item.name} added to ${day.name}.`);
+      showSoon(`[data-workout="${dayId}"] .pb-card-f`);
     } catch (err) {
       setLibraryError(userFacingMessage(err, { fallback: "Couldn't add that exercise." }));
     }
   }
 
-  function duplicateDay(dayId: string) {
-    const current = contentRef.current;
-    const next = duplicateWorkoutDay(current, dayId);
-    if (next === current) return;
-    setContent(() => next);
-    const added = next.workoutDays.find(
-      (candidate) => !current.workoutDays.some((existing) => existing.id === candidate.id),
-    );
-    if (added) setSelectedDayId(added.id);
+  function addNewMeal() {
+    let addedId: string | null = null;
+    change((current) => {
+      const next = addMeal(current);
+      addedId =
+        next.mealPrescriptions.find(
+          (meal) => !current.mealPrescriptions.some((existing) => existing.id === meal.id),
+        )?.id ?? null;
+      return next;
+    });
+    if (!addedId) return;
+    setWholeDay(false);
+    openMeal(addedId);
+    focusSoon(`[data-meal="${addedId}"] .pb-name input`, true);
   }
 
   function addFood(item: FoodLibraryItem, servingId: string) {
@@ -410,16 +452,23 @@ export function PlanBuilder({
     setLibraryError(null);
     try {
       const next = addFoodItemFromLibrary(contentRef.current, activeMeal.id, item, servingId);
-      setContent(() => next);
+      change(() => next);
+      setAdded(`${item.name} added to ${activeMeal.name}.`);
+      showSoon(`[data-meal="${activeMeal.id}"] .pb-card-f`);
     } catch (err) {
       setLibraryError(userFacingMessage(err, { fallback: "Couldn't add that food." }));
     }
   }
 
   async function openPreview() {
-    setPreviewError(null);
     if (!loadPreview) {
-      setPreview(contentRef.current);
+      // A one-half builder previews the half it edits.
+      const whole = contentRef.current;
+      setPreview(
+        onTabChange
+          ? whole
+          : { ...whole, ...(training ? { mealPrescriptions: [] } : { workoutDays: [] }) },
+      );
       return;
     }
     await flush();
@@ -432,6 +481,8 @@ export function PlanBuilder({
 
   async function publish() {
     if (!onPublish) return;
+    // A cell still holding something it cannot take is not in the plan yet.
+    if (focusUnsavedField(rootRef.current)) return;
     const saved = await flush();
     const issues = publishIssues(contentRef.current, expectations);
     if (!saved && issues.blocking.length === 0) return;
@@ -481,136 +532,120 @@ export function PlanBuilder({
     setRemotePayload(null);
   }
 
-  const subtitleBits = [
-    tab === "workout" ? "Workout plan" : "Nutrition plan",
-    statusLabel,
-    statusText(saveState),
+  const facts = [
+    ...(training ? trainingFacts(content) : nutritionFacts(content)),
+    ...(readOnly && !versionPill ? [statusLabel] : []),
   ];
+  const titleMissing = editable && !title.trim();
+  const targets = sessions.length > 1 || narrow;
 
-  const topbar = (
-    <>
-      <div className="builder-topbar-main">
-        <Link className="builder-back" to={backTo} aria-label={backLabel} title={backLabel}>
-          <ArrowLeft className="ui-i" strokeWidth={1.75} aria-hidden />
-        </Link>
-        <div className="builder-titleline">
-          <h1 className="sr-only">
-            {tab === "workout" ? "Workout builder" : "Nutrition builder"}
-            {title.trim() ? ` · ${title.trim()}` : ""}
-          </h1>
-          <div className="builder-title-row">
-            <label className="field builder-title-field">
-              <span className="sr-only">Plan title</span>
-              <input
-                value={title}
-                maxLength={160}
-                disabled={!editable}
-                onChange={(event) => setTitle(event.target.value)}
-              />
-            </label>
-            {clientName ? <span className="builder-title-client">· {clientName}</span> : null}
+  const library =
+    editable && (!narrow || libraryOpen) ? (
+      <LibraryDrawer
+        kind={tab}
+        day={activeDay}
+        startsOn={!activeDay && card !== UNPLACED ? weekdayLong(Number(card)) : undefined}
+        meal={activeMeal}
+        target={
+          training ? (targets ? activeDay?.name : null) ?? null : narrow ? activeMeal?.name ?? null : null
+        }
+        added={added}
+        error={libraryError}
+        onAddExercise={addExercise}
+        onAddFood={addFood}
+        usedExerciseIds={usedExerciseIds}
+        searchRef={searchRef}
+        overlay={narrow}
+        onClose={closeLibrary}
+      />
+    ) : null;
+
+  return (
+    <section ref={rootRef} className="page pb" data-testid={screenId}>
+      <header className="pb-head">
+        <div className="pb-head-main">
+          <Link className="pb-back" to={backTo} onClick={goBack}>
+            <ChevronLeft size={16} strokeWidth={2} aria-hidden />
+            {clientName?.trim() ? `${clientName.trim()}'s plan` : backLabel}
+          </Link>
+          <div className="pb-title">
+            {editable ? (
+              <>
+                <h1 className="sr-only">
+                  {training ? "Workout builder" : "Nutrition builder"}
+                  {title.trim() ? ` · ${title.trim()}` : ""}
+                </h1>
+                <label className="pb-grow" data-text={title || "Plan title"}>
+                  <span className="sr-only">Plan title</span>
+                  <input
+                    value={title}
+                    size={1}
+                    maxLength={160}
+                    placeholder="Plan title"
+                    aria-invalid={titleMissing || undefined}
+                    data-plan-field
+                    autoComplete="off"
+                    onChange={(event) => setTitle(event.target.value)}
+                  />
+                </label>
+              </>
+            ) : (
+              <h1>{title.trim() || "Plan"}</h1>
+            )}
             {versionPill ? <VersionPill pill={versionPill} /> : null}
           </div>
-          <p
-            className={`builder-status is-${saveState.kind}`}
-            role="status"
-            aria-live="polite"
-            data-testid="autosave-status"
-          >
-            {subtitleBits.join(" · ")}
-            {saveState.kind === "error" ? (
-              <>
-                {" "}
-                <button type="button" className="button-link" onClick={() => void flush()}>
-                  Retry
-                </button>
-              </>
-            ) : null}
+          <p className="pb-facts">
+            {facts.length > 0 ? <span>{facts.join(" · ")}</span> : null}
+            {readOnly ? null : (
+              <span
+                className={`pb-status is-${saveState.kind}`}
+                role="status"
+                data-testid="autosave-status"
+              >
+                {statusText(saveState)}
+              </span>
+            )}
           </p>
         </div>
-      </div>
-      {onTabChange && mode !== "small" ? (
-        <div className="builder-tabs ui-seg" role="tablist" aria-label="Plan section">
-          {(["workout", "nutrition"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={tab === value}
-              className={tab === value ? "builder-tab is-on is-active" : "builder-tab"}
-              onClick={() => onTabChange(value)}
+        <div className="pb-actions">
+          {editable ? (
+            <Button variant="secondary" icon disabled={!canUndo} onClick={undo} aria-label="Undo">
+              <Undo2 className="ui-i" strokeWidth={1.75} aria-hidden />
+            </Button>
+          ) : null}
+          {small ? null : (
+            <Button variant="secondary" onClick={() => void openPreview()}>
+              <Eye className="ui-i" strokeWidth={1.75} aria-hidden />
+              Preview
+            </Button>
+          )}
+          {onPublish && !readOnly ? (
+            <Button
+              variant="primary"
+              aria-describedby={problem ? "builder-publish-problem" : undefined}
+              disabled={!editable || !online || conflict || Boolean(problem?.blocking)}
+              onClick={() => void publish()}
             >
-              {value === "workout" ? (
-                <Dumbbell className="ui-i" strokeWidth={1.75} aria-hidden />
-              ) : (
-                <Utensils className="ui-i" strokeWidth={1.75} aria-hidden />
-              )}
-              {value === "workout" ? "Workout" : "Nutrition"}
-            </button>
-          ))}
+              {publishLabel}
+            </Button>
+          ) : null}
         </div>
-      ) : null}
-      <div className="builder-topbar-actions">
-        {narrow && editable ? (
-          <Button
-            variant="secondary"
-            className="builder-library-toggle"
-            aria-expanded={libraryOpen}
-            onClick={openLibrary}
-          >
-            <LibraryIcon className="ui-i" strokeWidth={1.75} aria-hidden />
-            Library
-          </Button>
-        ) : null}
-        {mode === "small" ? null : (
-          <Button
-            variant="ghost"
-            disabled={!canUndo || !editable}
-            onClick={undo}
-            aria-label="Undo"
-          >
-            <Undo2 className="ui-i" strokeWidth={1.75} aria-hidden />
-            Undo
-          </Button>
-        )}
-        {mode === "small" ? null : (
-          <Button variant="secondary" onClick={() => void openPreview()}>
-            <Eye className="ui-i" strokeWidth={1.75} aria-hidden />
-            Preview
-          </Button>
-        )}
-        {problem ? (
-          <button
-            type="button"
-            id="builder-publish-problem"
-            className={
-              problem.blocking ? "builder-publish-problem is-blocking" : "builder-publish-problem"
-            }
-            data-testid="publish-problem"
-            onClick={() => showProblem(problem)}
-          >
-            <TriangleAlert size={16} strokeWidth={2} aria-hidden />
-            {problem.message}
-          </button>
-        ) : null}
-        {onPublish ? (
-          <Button
-            variant="primary"
-            aria-describedby={problem ? "builder-publish-problem" : undefined}
-            disabled={!editable || !online || conflict || Boolean(problem?.blocking)}
-            onClick={() => void publish()}
-          >
-            {publishLabel}
-          </Button>
-        ) : null}
-      </div>
-    </>
-  );
+      </header>
 
-  const bannerNode = (
-    <>
+      {problem ? (
+        <button
+          type="button"
+          id="builder-publish-problem"
+          className={problem.blocking ? "pb-problem is-blocking" : "pb-problem"}
+          data-testid="publish-problem"
+          onClick={() => showProblem(problem)}
+        >
+          <TriangleAlert size={16} strokeWidth={2} aria-hidden />
+          {problem.message}
+        </button>
+      ) : null}
       {!online ? (
-        <p className="builder-banner is-offline" role="status">
+        <p className="pb-banner is-warn" role="status">
           You&apos;re offline. Changes can&apos;t be saved until you reconnect.
         </p>
       ) : null}
@@ -624,149 +659,176 @@ export function PlanBuilder({
         />
       ) : null}
       {saveState.kind === "error" ? (
-        <p className="builder-banner is-attention" role="alert">
+        <p className="pb-banner is-warn" role="alert">
           Couldn&apos;t save your latest change.{" "}
           <button type="button" className="button-link" onClick={() => void flush()}>
             Retry
           </button>
         </p>
       ) : null}
-      {readOnlyNote ? <div className="builder-banner is-info">{readOnlyNote}</div> : null}
-      {previewError ? (
-        <p className="builder-banner is-attention" role="alert">
-          {previewError}
+      {readOnlyNote ? <div className="pb-banner">{readOnlyNote}</div> : null}
+      {small && !readOnly ? (
+        <p className="pb-banner" role="status" data-testid="builder-small-screen">
+          <strong>Open on a larger screen to edit.</strong> The builder needs a window at least
+          1024 px wide. You can still read the plan here.
         </p>
       ) : null}
       {banner}
-    </>
-  );
 
-  const libraryPane =
-    editable && !narrow ? (
-      <>
-        <LibraryDrawer
-          kind={tab}
-          day={activeDay}
-          meal={activeMeal}
-          onAddExercise={addExercise}
-          onAddFood={addFood}
-          usedExerciseIds={usedExerciseIds}
-          searchRef={searchRef}
-          overlay={false}
-          open
-        />
-        {libraryError ? (
-          <p className="form-error library-error" role="alert">
-            {libraryError}
-          </p>
-        ) : null}
-      </>
-    ) : (
-      <aside className="builder-props">
-        <h2 className="builder-pane-title">{tab === "workout" ? "Exercises" : "Foods"}</h2>
-        <p className="muted">Library is available when you can edit.</p>
-      </aside>
-    );
+      {editable ? (
+        <>
+          <div className="pb-bar">
+            {onTabChange ? (
+              <>
+                <h2 className="sr-only">{training ? "Weekly schedule" : "Daily nutrition"}</h2>
+                <Seg
+                  aria-label="Part of the plan"
+                  value={tab}
+                  onChange={onTabChange}
+                  options={[
+                    { value: "workout", label: "Training" },
+                    { value: "nutrition", label: "Nutrition" },
+                  ]}
+                />
+              </>
+            ) : (
+              <h2>{training ? "Weekly schedule" : "Daily nutrition"}</h2>
+            )}
+            {training ? null : (
+              <MealDayPicker options={mealDayOptions} value={mealDay} onChange={setPickedMealDay} />
+            )}
+            <span className="pb-bar-gap" />
+            {training || meals.length === 0 ? null : (
+              <Button
+                variant="quiet"
+                disabled={content.mealPrescriptions.length >= PLAN_COMPOSITION_LIMITS.meals}
+                onClick={addNewMeal}
+              >
+                <Plus className="ui-i" strokeWidth={1.75} aria-hidden />
+                Add meal
+              </Button>
+            )}
+            <Seg
+              aria-label="How much to show"
+              value={everything ? "all" : "one"}
+              onChange={(value) => {
+                setAsk(null);
+                (training ? setWholeWeek : setWholeDay)(value === "all");
+              }}
+              options={
+                training
+                  ? [
+                      { value: "one", label: "Day editor" },
+                      { value: "all", label: "Full week" },
+                    ]
+                  : [
+                      { value: "one", label: "Meal editor" },
+                      { value: "all", label: "Full day" },
+                    ]
+              }
+            />
+          </div>
 
-  const libraryOverlay =
-    editable && narrow ? (
-      <>
-        <LibraryDrawer
-          kind={tab}
-          day={activeDay}
-          meal={activeMeal}
-          onAddExercise={addExercise}
-          onAddFood={addFood}
-          usedExerciseIds={usedExerciseIds}
-          searchRef={searchRef}
-          overlay
-          open={libraryOpen}
-          onClose={() => setLibraryOpen(false)}
-        />
-        {libraryError && libraryOpen ? (
-          <p className="form-error library-error" role="alert">
-            {libraryError}
-          </p>
-        ) : null}
-      </>
-    ) : null;
-
-  const center =
-    tab === "workout" ? (
-      <div className="builder-center-stack">
-        <DayTabs
-          content={content}
-          selectedId={activeDay?.id ?? null}
-          onSelect={setSelectedDayId}
-          onChange={setContent}
-          readOnly={!editable}
-        />
-        <SessionEditor
-          day={activeDay}
-          days={content.workoutDays}
-          selectedExerciseId={activeExercise?.id ?? null}
-          onSelectExercise={setSelectedExerciseId}
-          onChange={setContent}
-          readOnly={!editable}
-          onOpenLibrary={openLibrary}
-          showLibraryToggle={narrow}
-          onDuplicateDay={canDuplicateDay ? duplicateDay : null}
-        />
-      </div>
-    ) : (
-      <MealsPane
-        content={content}
-        selectedDay={mealDay}
-        onSelectDay={setMealDay}
-        selectedMealId={activeMeal?.id ?? null}
-        onSelectMeal={setSelectedMealId}
-        onChange={setContent}
-        readOnly={!editable}
-        photoRequirement={expectations?.photoRequirement ?? null}
-        onOpenLibrary={openLibrary}
-        showLibraryToggle={narrow}
-      />
-    );
-
-  const properties =
-    tab === "workout" ? (
-      activeDay ? (
-        <ExerciseProperties
-          day={activeDay}
-          exercise={activeExercise}
-          onChange={setContent}
-          readOnly={!editable}
-        />
-      ) : (
-        <aside className="builder-props">
-          <h2 className="builder-pane-title">Properties</h2>
-          <p className="muted">Select a day to edit exercises.</p>
-        </aside>
-      )
-    ) : (
-      <MealProperties meal={activeMeal} onChange={setContent} readOnly={!editable} />
-    );
-
-  // Wide: library left / workspace / properties. Narrow (iPad 1024): workspace + properties right; library drawer.
-  return (
-    <section className="page plan-builder-page builder-v3" data-testid={screenId}>
-      <BuilderLayout
-        mode={mode}
-        topbar={topbar}
-        banner={bannerNode}
-        left={libraryPane}
-        center={center}
-        right={properties}
-        overlay={libraryOverlay}
-        smallScreen={
-          <ReadOnlySummary
+          {training ? (
+            wholeWeek ? (
+              <TrainingWeek
+                content={content}
+                card={card}
+                onOpen={(next, exerciseId) => {
+                  openCard(next);
+                  setWholeWeek(false);
+                  const day = workoutsFor(content, next).find((candidate) =>
+                    candidate.exercises.some((exercise) => exercise.id === exerciseId),
+                  );
+                  if (day) setActiveDayId(day.id);
+                  focusSoon(
+                    exerciseId
+                      ? `[data-exercise="${exerciseId}"] .pb-in`
+                      : '.pv-strip [aria-selected="true"]',
+                  );
+                }}
+                onAdd={(next) => {
+                  setWholeWeek(false);
+                  if (workoutsFor(content, next).length === 0) {
+                    addWorkout(Number(next));
+                    return;
+                  }
+                  openCard(next);
+                  openLibrary();
+                }}
+              />
+            ) : (
+              <TrainingDayEditor
+                content={content}
+                card={card}
+                onCard={openCard}
+                change={change}
+                onActive={setActiveDayId}
+                onAddWorkout={addWorkout}
+                onAddExercise={(dayId) => {
+                  setActiveDayId(dayId);
+                  openLibrary();
+                }}
+                canRemoveLast={Boolean(onTabChange) && content.mealPrescriptions.length > 0}
+                pickWeekday={ask ? { dayId: ask.id, ask: ask.count } : null}
+                library={library}
+              />
+            )
+          ) : wholeDay && meals.length > 0 ? (
+            <MealDayBoard
+              content={content}
+              day={mealDay}
+              mealId={activeMeal?.id ?? null}
+              onOpen={(mealId) => {
+                openMeal(mealId);
+                setWholeDay(false);
+                focusSoon('.pv-strip [aria-selected="true"]');
+              }}
+              onAdd={(mealId) => {
+                openMeal(mealId);
+                setWholeDay(false);
+                openLibrary();
+              }}
+            />
+          ) : (
+            <MealDayEditor
+              content={content}
+              day={mealDay}
+              mealId={activeMeal?.id ?? null}
+              onMeal={openMeal}
+              change={change}
+              onAddMeal={addNewMeal}
+              onAddFood={openLibrary}
+              canRemoveLast={Boolean(onTabChange) && content.workoutDays.length > 0}
+              pickDays={ask ? { mealId: ask.id, ask: ask.count } : null}
+              library={library}
+            />
+          )}
+        </>
+      ) : content.workoutDays.length + content.mealPrescriptions.length > 0 ? (
+        <div data-testid="builder-readonly-summary">
+          <PlanReadView
+            key={tab}
             content={content}
-            title={title}
-            clientName={clientName}
-            versionPill={versionPill}
+            initialHalf={training ? "training" : "nutrition"}
           />
-        }
-      />
+        </div>
+      ) : (
+        <p className="pv-rest">This plan is empty.</p>
+      )}
+
+      {notice && notice.content === content ? (
+        <Toast
+          message={notice.message}
+          actionLabel="Undo"
+          onAction={() => {
+            setNotice(null);
+            undo();
+            focusSoon('.pv-strip [aria-selected="true"]');
+          }}
+          onDismiss={dismissNotice}
+        />
+      ) : null}
       {comparing ? (
         <CompareVersionsModal
           localSummary={summarizeContent(content)}
@@ -777,7 +839,7 @@ export function PlanBuilder({
         />
       ) : null}
       {preview ? (
-        <PhonePreview content={preview} clientName={clientName} onClose={() => setPreview(null)} />
+        <PlanPreview content={preview} clientName={clientName} onClose={() => setPreview(null)} />
       ) : null}
     </section>
   );
