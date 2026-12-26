@@ -259,10 +259,11 @@
   .templates-hub-table tbody { display: block; }
   .templates-hub-table thead { display: none; }
   .templates-hub-table tr {
-    display: grid;
-    grid-template-columns: auto auto minmax(0, 1fr);
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px 12px;
+    gap: 8px 16px;
     padding: 14px 16px;
     border-bottom: 1px solid var(--line);
   }
@@ -272,17 +273,19 @@
   .templates-hub-table tr > td.col-use {
     display: block;
     width: auto;
+    min-width: 0;
     height: auto;
     padding: 0;
     border: 0;
     background: transparent;
   }
-  .templates-hub-table tr > td:first-child { grid-column: 1 / -1; }
-  .templates-hub-table tr > td.col-schedule,
-  .templates-hub-table tr > td.col-total { min-width: 0; }
+  .templates-hub-table tr > td:first-child,
+  .templates-hub-table tr > td.col-use { flex: 0 0 100%; }
   .templates-hub-table tr > td:empty { display: none; }
-  .templates-hub-table tr > td.col-used { justify-self: end; grid-column: 3; }
-  .templates-hub-table tr > td.col-use { grid-column: 1 / -1; }
+  .templates-hub-table .col-schedule,
+  .templates-hub-table .col-total,
+  .templates-hub-table .col-used { width: auto; min-width: 0; }
+  .templates-hub-table tr > td.col-used { margin-left: auto; }
   .templates-hub-row-actions { display: flex; justify-content: space-between; }
 }
 
@@ -310,3 +313,7 @@
 .templates-hub-empty h2 { margin: 0; font: var(--t-h2); color: var(--ink); }
 .templates-hub-empty > p { margin: 0; max-width: 28rem; color: var(--ink3); font: var(--t-body); }
 .templates-hub-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; }
+
+/* Type and library tabs scroll sideways where they do not fit, never the page. */
+.templates-hub-v3 .ui-tabs { flex-shrink: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+.templates-hub-v3 .ui-tabs button { flex: none; }

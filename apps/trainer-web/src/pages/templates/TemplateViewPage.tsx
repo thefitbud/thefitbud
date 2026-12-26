@@ -62,7 +62,14 @@ export function TemplateViewPage() {
   }
 
   const own = template.ownership === "trainer";
-  const { content, templateType } = template;
+  const { templateType } = template;
+  // Using a template replaces only its own half of a plan (D-WEB-9), so that half
+  // is all the preview shows.
+  const content = {
+    ...template.content,
+    ...(templateType === "workout" ? { mealPrescriptions: [] } : {}),
+    ...(templateType === "nutrition" ? { workoutDays: [] } : {}),
+  };
   const exercises = content.workoutDays.reduce((sum, day) => sum + day.exercises.length, 0);
   const empty = exercises === 0 && content.mealPrescriptions.every((meal) => meal.items.length === 0);
   const edited = formatEditedDate(template.updatedAt, me?.timezone ?? "UTC");
@@ -141,7 +148,7 @@ export function TemplateViewPage() {
           templateId={template.id}
           templateTitle={template.title}
           hubSlug={hubSlug}
-          own={own ? { kind: "plan", templateType, content } : undefined}
+          own={own ? { kind: "plan", templateType, content: template.content } : undefined}
           onClose={() => setCopying(false)}
         />
       ) : null}
