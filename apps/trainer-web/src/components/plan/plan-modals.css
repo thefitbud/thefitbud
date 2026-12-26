@@ -220,12 +220,6 @@
   color: var(--ink-500, var(--ink3));
 }
 
-.versions-table .status-pill.status-superseded {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-}
-
 /* Template picker: search and tabs stay put, only the list scrolls. */
 .ui-modal:has(.tpl-pick) {
   height: min(720px, calc(100vh - 48px));

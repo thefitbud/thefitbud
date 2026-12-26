@@ -1,4 +1,4 @@
-import { useId, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent } from "react";
 import "./plan-view.css";
 
 export type StripItem = {
@@ -36,6 +36,18 @@ export function WeekStrip({
   controls?: string;
 }) {
   const base = useId();
+  const strip = useRef<HTMLDivElement>(null);
+  // On a narrow screen the week scrolls sideways: keep the chosen day in view.
+  // Only the strip moves, never the page.
+  useEffect(() => {
+    const box = strip.current;
+    const card = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!box || !card || box.scrollWidth <= box.clientWidth) return;
+    const left = card.offsetLeft - box.offsetLeft;
+    if (left < box.scrollLeft || left + card.offsetWidth > box.scrollLeft + box.clientWidth) {
+      box.scrollLeft = left - (box.clientWidth - card.offsetWidth) / 2;
+    }
+  }, [value]);
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     const at = items.findIndex((item) => item.id === value);
     const last = items.length - 1;
@@ -54,6 +66,7 @@ export function WeekStrip({
   }
   return (
     <div
+      ref={strip}
       className={`pv-strip is-${tone}`}
       role="tablist"
       aria-label={label}

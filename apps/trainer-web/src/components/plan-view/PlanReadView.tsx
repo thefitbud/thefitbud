@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { MealPrescription, PlanContent, WorkoutDay } from "@fitbud/contracts";
 import { formatNumber } from "@fitbud/core";
 import { formatMealTime } from "../builder/formatters";
@@ -31,7 +31,15 @@ import "./plan-view.css";
 const UNPLACED = "unplaced";
 
 /** One session, every set visible. No inputs: this is for reading. */
-export function WorkoutDayCard({ day, title }: { day: WorkoutDay; title?: string }) {
+export function WorkoutDayCard({
+  day,
+  title,
+  action,
+}: {
+  day: WorkoutDay;
+  title?: string;
+  action?: ReactNode;
+}) {
   return (
     <section className="pv-card" aria-label={day.name}>
       <header className="pv-card-h">
@@ -44,6 +52,7 @@ export function WorkoutDayCard({ day, title }: { day: WorkoutDay; title?: string
           </p>
         </div>
         {day.required === false ? <span className="pv-tag">Optional</span> : null}
+        {action}
       </header>
       {day.instructions?.trim() ? <p className="pv-cue">{day.instructions.trim()}</p> : null}
       {day.exercises.length > 0 ? (
@@ -244,11 +253,14 @@ export function PlanReadView({
   content,
   initialHalf,
   initialWeekday,
+  sessionAction,
 }: {
   content: PlanContent;
   initialHalf?: PlanHalf;
   /** Open on this day (today, for a client's running plan). */
   initialWeekday?: number;
+  /** What the trainer can do with one session, at the right of its title. */
+  sessionAction?: (day: WorkoutDay) => ReactNode;
 }) {
   const panelId = useId();
   const hasTraining = content.workoutDays.length > 0;
@@ -260,7 +272,7 @@ export function PlanReadView({
   const everyDay = half === "nutrition" && sameMealsEveryDay(content);
   const strip = half === "training" ? trainingStrip(content) : nutritionStrip(content);
   const preferred =
-    strip.find((item) => item.id === String(initialWeekday) && item.bars) ??
+    strip.find((item) => item.id === String(initialWeekday) && (item.bars || item.meta)) ??
     strip.find((item) => item.bars) ??
     strip[0]!;
   const [picked, setPicked] = useState<string | null>(null);
@@ -327,7 +339,12 @@ export function PlanReadView({
           ) : sessions.length > 0 ? (
             <div className="pv-stack">
               {sessions.map((session) => (
-                <WorkoutDayCard key={session.id} day={session} title={dayName} />
+                <WorkoutDayCard
+                  key={session.id}
+                  day={session}
+                  title={dayName}
+                  action={sessionAction?.(session)}
+                />
               ))}
             </div>
           ) : (

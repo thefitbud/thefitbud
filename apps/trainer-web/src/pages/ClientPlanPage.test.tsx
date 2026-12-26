@@ -1,9 +1,8 @@
 /**
  * @vitest-environment happy-dom
  *
- * Z8-8: the Plan tab shows one current program card (frame 150) with its
- * workout part, nutrition part and a versions row, and the no-plan state of
- * frame 151.
+ * The Plan tab: the running plan to read, what to do with it, its other
+ * versions, and the no-plan state.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -223,144 +222,105 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("ClientPlanPage current program card (frame 150)", () => {
-  it("shows one card with header, workout part and nutrition part", async () => {
+describe("ClientPlanPage: the plan to read, and what to do with it (D-WEB-23, D-WEB-25)", () => {
+  it("names the plan, where the client is in it and what it holds", () => {
     renderPage({ plan: true });
     const card = screen.getByRole("region", { name: "Fat loss · phase 2" });
-    expect(within(card).getByText("Rohan's current program")).toBeTruthy();
     // Plan status `effective` reads "Active" through labelFor.
     expect(within(card).getByText("Active")).toBeTruthy();
     expect(within(card).getByTestId("plan-effective-line").textContent).toBe(
       // effectiveTo is local midnight Mon 16 Nov (exclusive), so the last day is Sun 15 Nov.
-      "Effective since Mon 21 Sep · v2 · ends Sun 15 Nov",
+      "Version 2 · Week 5 of 8 · since Mon 21 Sep · until Sun 15 Nov",
     );
-    expect(card.textContent).toContain("Week 5 of 8 · ");
-    expect(card.textContent).toContain("what Rohan sees in the app today");
+    const facts = within(card).getAllByRole("listitem").map((item) => item.textContent);
+    expect(facts).toContain("4 training days");
+    expect(facts).toContain("4 meals a day");
+    expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|effective|%/);
+  });
 
-    const workout = within(card).getByRole("heading", { level: 3, name: "4 sessions a week" });
-    expect(workout).toBeTruthy();
-    expect(
-      within(card).getByRole("heading", { level: 3, name: "1,800–1,950 kcal · 4 meals a day" }),
-    ).toBeTruthy();
-    expect(within(card).getAllByText("Fat loss · phase 2 · v2 · since Mon 21 Sep")).toHaveLength(2);
-
-    const builders = within(card).getAllByRole("link", { name: /Open builder/ });
-    expect(builders.map((link) => link.getAttribute("href"))).toEqual([
-      `/clients/${REL}/plan/${PLAN}/versions/${V2}/edit?tab=workout`,
-      `/clients/${REL}/plan/${PLAN}/versions/${V2}/edit?tab=nutrition`,
+  it("shows the week Monday first and opens on today's session when there is one", () => {
+    vi.setSystemTime(new Date("2026-10-22T04:30:00.000Z")); // Thu 22 Oct
+    renderPage({ plan: true });
+    const days = within(screen.getByRole("tablist", { name: "Day of the week" })).getAllByRole("tab");
+    expect(days.map((day) => day.textContent)).toEqual([
+      "MonUpper A0 sets",
+      "TueLower A0 sets",
+      "WedRest",
+      "ThuUpper B0 sets",
+      "FriLower B0 sets",
+      "SatRest",
+      "SunRest",
     ]);
+    expect(days[3]!.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("heading", { level: 3, name: "Upper B" })).toBeTruthy();
   });
 
-  it("lists the week Monday first with each day's session and meals, marking today", async () => {
-    renderPage({ plan: true });
-    const days = within(screen.getByTestId("week-strip")).getAllByRole("listitem");
-    expect(days).toHaveLength(7);
-    const text = days.map((day) => day.textContent);
-    expect(text[0]).toBe("MonUpper AMon4 meals1,950 kcal");
-    expect(text[2]).toBe("Wed (today)RestWed4 meals1,950 kcal");
-    expect(text[6]).toBe("SunRestSun4 meals1,800 kcal");
-    expect(days[2]!.getAttribute("aria-current")).toBe("date");
-    expect(days.filter((day) => day.getAttribute("aria-current"))).toHaveLength(1);
-  });
-
-  it("shows the next scheduled version as a chip with a civil date", async () => {
-    renderPage({ plan: true });
-    expect((await screen.findByTestId("plan-next-version")).textContent).toBe(
-      "Next: Fat loss · phase 3 from Mon 16 Nov",
-    );
-  });
-
-  it("keeps Adjust plan and Replace from template beside the Plans / Coaching setup switch", () => {
-    renderPage({ plan: true });
-    const nav = screen.getByRole("navigation", { name: "Plan sections" });
-    expect(within(nav).getByRole("link", { name: "Plans" }).getAttribute("aria-current")).toBe("page");
-    expect(within(nav).getByRole("link", { name: "Coaching setup" }).getAttribute("href")).toBe(
-      `/clients/${REL}/settings#coaching`,
-    );
-    expect(screen.getByRole("button", { name: "Adjust plan" }).className).toContain(
-      "ui-btn-primary",
-    );
-    expect(screen.getByRole("button", { name: "Replace from template" }).className).toContain(
-      "ui-btn-secondary",
-    );
-    expect(document.querySelector(".button-primary, .button-secondary, .button-ghost")).toBeNull();
-    expect(screen.getByRole("button", { name: "Replace from template" })).toBeTruthy();
-  });
-
-  it("shows the versions row open with plan, part, version, status and inclusive civil dates", async () => {
+  it("switches to nutrition, and opens there from the Overview's Nutrition row", () => {
     const view = renderPage({ plan: true });
-    const table = await screen.findByRole("table");
-    const rows = within(table).getAllByRole("row").slice(1);
-    expect(rows.map((row) => row.textContent)).toEqual([
-      "Fat loss · phase 3Workout · Nutritionv1ScheduledFrom Mon 16 NovYou · Sat 17 OctView Fat loss · phase 3 v1",
-      // Exclusive local-midnight boundary → the day before.
-      "Fat loss · phase 2Workout · Nutritionv2ActiveMon 21 Sep — Sun 15 NovYou · Sat 19 SepView Fat loss · phase 2 v2",
-      // Mid-day boundary → that same civil day.
-      "Fat loss · phase 2Workout · Nutritionv1SupersededWed 2 Sep — Mon 14 SepYou · Tue 1 SepView Fat loss · phase 2 v1",
+    fireEvent.click(screen.getByRole("radio", { name: "Nutrition" }));
+    expect(screen.getByRole("heading", { level: 3, name: "Breakfast" })).toBeTruthy();
+    view.unmount();
+    renderPage({ plan: true, search: "?part=nutrition" });
+    expect(screen.getByRole("radio", { name: "Nutrition" }).getAttribute("aria-checked")).toBe("true");
+  });
+
+  it("Adjust on a session opens the draft on that session", async () => {
+    api.createPlanDraftFromVersion.mockResolvedValue({ id: V1 });
+    renderPage({ plan: true });
+    fireEvent.click(screen.getByRole("tab", { name: /^Fri/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Adjust Lower B" }));
+    const probe = await screen.findByTestId("builder-probe");
+    expect(probe.textContent).toBe(
+      `/clients/${REL}/plan/${PLAN}/versions/${V1}/edit?day=${uuid(104)}`,
+    );
+  });
+
+  it("has one primary action, and links to the coaching setup", () => {
+    renderPage({ plan: true });
+    expect(screen.getByRole("button", { name: "Adjust plan" }).className).toContain("ui-btn-primary");
+    expect(document.querySelectorAll(".plan-page .ui-btn-primary")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /^Replace from template/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Save as template/ })).toBeTruthy();
+    expect(
+      document.querySelector(`a[href="/clients/${REL}/settings#coaching"]`),
+    ).not.toBeNull();
+    expect(document.querySelector(".button-primary, .button-secondary, .button-ghost")).toBeNull();
+  });
+
+  it("lists what comes next and the earlier versions with inclusive civil dates", async () => {
+    renderPage({ plan: true });
+    const coming = await screen.findByTestId("plan-coming");
+    expect(within(coming).getAllByRole("link").map((row) => row.textContent)).toEqual([
+      "Fat loss · phase 3From Mon 16 Novv1",
     ]);
-    expect(screen.getByTestId("versions-count").textContent).toBe("3 of 3");
-    expect(within(table).getByRole("columnheader", { name: "Part" })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "All" }).getAttribute("aria-checked")).toBe("true");
-    expect(table.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}|effective|%/);
-    // TWF-1 item 7: the chevron toggle carries aria-expanded and rotates; no Hide/Show text.
-    const toggle = screen.getByRole("button", { name: "Versions" });
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(toggle.querySelector(".plan-versions-chevron.is-open")).not.toBeNull();
-    expect(toggle.textContent).not.toMatch(/Hide|Show/);
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(toggle.querySelector(".plan-versions-chevron.is-open")).toBeNull();
-    expect(view.container.querySelector(".versions-table")).toBeNull();
+    const earlier = screen.getByTestId("plan-versions");
+    const rows = within(earlier).getAllByRole("link");
+    // The running version is the page itself, so it is not listed. A mid-day
+    // boundary (10:00 on Mon 14 Sep) counts that day as its last.
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Fat loss · phase 2Wed 2 Sep – Mon 14 Sepv1",
+    ]);
+    expect(rows[0]!.getAttribute("href")).toBe(`/clients/${REL}/plan/${PLAN}/versions/${V1}/edit`);
   });
 
-  it("filters versions by status through the API and keeps N of M against the total", async () => {
-    renderPage({ plan: true });
-    await screen.findByRole("table");
-    fireEvent.change(screen.getByRole("combobox", { name: "Status" }), {
-      target: { value: "scheduled" },
+  it("a failed versions load offers Retry and keeps the plan readable", async () => {
+    api.listPlans.mockImplementation(async (_rel: string, query: { versionStatus?: string }) => {
+      if (query.versionStatus) return { nextCursor: null, items: [] };
+      throw new Error("boom");
     });
-    await waitFor(() =>
-      expect(api.listPlans).toHaveBeenCalledWith(REL, {
-        cursor: undefined,
-        limit: 20,
-        versionStatus: "scheduled",
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.getByTestId("versions-count").textContent).toMatch(/^1 of /),
-    );
-  });
-
-  it("filters the versions table by Workout / Nutrition part (frame 200)", async () => {
     renderPage({ plan: true });
-    await screen.findByRole("table");
-    expect(screen.getByRole("radiogroup", { name: "Part" }).className).toContain("ui-seg");
-    fireEvent.click(screen.getByRole("radio", { name: "Workout" }));
-    expect(screen.getByRole("radio", { name: "Workout" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
-    // Combined plans stay visible under Workout; Part column reads Workout.
-    const table = screen.getByRole("table");
-    expect(within(table).getAllByRole("row").slice(1).length).toBeGreaterThan(0);
-    expect(table.textContent).toContain("Workout");
-    fireEvent.change(screen.getByRole("combobox", { name: "Status" }), {
-      target: { value: "superseded" },
-    });
-    await waitFor(() =>
-      expect(api.listPlans).toHaveBeenCalledWith(REL, {
-        cursor: undefined,
-        limit: 20,
-        versionStatus: "superseded",
-      }),
-    );
+    const card = await screen.findByTestId("plan-versions");
+    const alert = await within(card).findByRole("alert");
+    expect(alert.textContent).not.toContain("boom");
+    expect(within(alert).getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Fat loss · phase 2" })).toBeTruthy();
   });
 
-  it("is read-only for an ended client: no adjust actions, no app-today copy", () => {
+  it("is read-only for an ended client: the plan can be read, nothing can be changed", () => {
     renderPage({ plan: true, ended: true });
-    expect(screen.queryByRole("button", { name: "Adjust plan" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Replace from template" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Adjust|Replace|Save as template/ })).toBeNull();
     expect(screen.getByText("Coaching has ended. This plan is read-only.")).toBeTruthy();
-    expect(document.body.textContent).not.toContain("sees in the app today");
+    expect(screen.getByRole("tablist", { name: "Day of the week" })).toBeTruthy();
   });
 });
 
@@ -554,7 +514,7 @@ describe("template picker on the plan page", () => {
 
   async function open() {
     renderPage({ plan: true });
-    const opener = screen.getByRole("button", { name: "Replace from template" });
+    const opener = screen.getByRole("button", { name: /^Replace from template/ });
     opener.focus();
     fireEvent.click(opener);
     const dialog = await screen.findByRole("dialog", { name: "Replace from template" });
