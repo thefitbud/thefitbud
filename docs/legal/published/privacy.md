@@ -4,8 +4,8 @@ FitBud is a tool your personal trainer uses to coach you, or that you use to coa
 
 The short version:
 
-- **If you are a client, your trainer sees everything you enter — including your health information and your photos. Nobody else does.** There is no private section. No other trainer on FitBud can see anything about you.
-- **We do not advertise, and we do not sell or share your information** with anyone except the service providers who run the software for us. They are all listed in §7.
+- **If you are a client, your trainer sees everything you enter — including your health information and your photos. Nobody else does**, unless your trainer connects an AI app of their own (§7.3). There is no private section. No other trainer on FitBud can see anything about you.
+- **We do not advertise, and we do not sell or share your information** with anyone except the service providers who run the software for us. They are all listed in §7. The one other case is an AI app your trainer chooses to connect, which §7.3 explains and which is switched off today.
 - **We run no analytics and no trackers.** FitBud contains no advertising identifier, no tracking SDK and no analytics code. We do not record your location.
 - **We do not read your messages.** When FitBud opens WhatsApp for you, you press Send. We never see the conversation.
 - **Nothing is decided about you automatically.** FitBud has no scores, no percentages, no streaks and no risk ratings, and it never makes a coaching decision. Your trainer does that.
@@ -81,7 +81,7 @@ We have kept this list as short as the software allows, and it is short.
 - No advertising identifier, and no advertising or marketing profile. We do not advertise in FitBud.
 - No location data, of any precision.
 - No access to your contacts, calendar, photo library (other than a photograph you deliberately choose), microphone or camera feed.
-- Nothing you enter is used to train artificial-intelligence or machine-learning models.
+- We do not use anything you enter to train artificial-intelligence or machine-learning models, and our service providers may not either. An AI app your trainer connects has its own terms; see §7.3.
 - No message content, from WhatsApp or anywhere else.
 - No device fingerprint and no record of your browser or device's user-agent string.
 - No identity numbers (Aadhaar, PAN or any other), bank details, card details or UPI identifiers. Our Trainer Terms forbid a trainer from asking you for them through FitBud. **If a trainer asks you for any of these inside FitBud, tell us at tech@thefitbud.com.**
@@ -98,6 +98,7 @@ We would rather tell you about these now than quietly switch them on later. **No
 
 - **Step counts.** FitBud has a step-count feature, built to read your daily step count from Apple Health or Health Connect, and designed to be visible to your trainer. It is **switched off**: FitBud asks for no health permission, reads nothing, and the app shows no step count. When we switch it on, we will ask for your permission on your device first, and you can refuse.
 - **FitBud-sent WhatsApp messages.** FitBud can send reminders and sign-in codes over WhatsApp. It is **switched off**, and no WhatsApp message has ever been sent by FitBud. When we switch it on, we will ask for your explicit opt-in, record it, and you can withdraw it. Today, WhatsApp works only when **you** press Send.
+- **AI apps connected by trainers.** FitBud can let a trainer connect an AI app they already use, so they can ask it about the clients they coach. It is **switched off**, and no information has been sent to an AI app. §7.3 says what would be shared if we switch it on.
 - **Crash reporting.** We intend to add crash and error reporting (Sentry), configured to report errors only and to strip personal information before sending. It is **not yet in the app**.
 
 ## 6. Why we are allowed to hold this, and what we use it for
@@ -138,9 +139,17 @@ We would rather tell you about these now than quietly switch them on later. **No
 
 Two providers are **configured but not in use**: Sentry (crash reporting, not yet added) and Meta Platforms (WhatsApp Cloud API, switched off). See §5.
 
-**7.3 Nobody else.** We do not disclose your information to anyone else, except where the law requires it — a valid order, a lawful request from an authority with the power to make it, or to establish or defend a legal claim. If we are permitted to tell you about such a request, we will.
+**7.3 An AI app your trainer connects.** This feature is switched off today; see §5. When it is on, a trainer may connect an AI app they already use, such as an AI assistant, and ask it about the clients they coach. If your trainer does this:
 
-**7.4 If the business changes hands.** If FitBud is incorporated, sold or transferred, your information may transfer with it. The new operator will be bound by this policy or one no less protective, and we will tell you.
+- **Your trainer chooses the app**, and its own terms and privacy policy apply. The company behind it is not one of our service providers in §7.2. It does not work for us, we do not control what it does with the information, and it may hold it outside India.
+- **FitBud sends only what your trainer can already see, and not all of that.** It can send your first name (or the name your trainer uses for you), your age range, plan, workouts, meals, check-ins, measurements, your trainer's notes, and the health information you entered. It leaves out your email address, mobile number, date of birth and photographs. We also hide contact details we find in what you typed, but we cannot promise to find every one.
+- **The app cannot act for you or on you.** It cannot change your plan, send you a message or close anything your trainer needs to look at. If your trainer allows it, it can save private notes for your trainer.
+- **We keep a record** of when the app asked and which client it asked about, for up to 365 days. The record does not hold what was asked or what was sent.
+- **You have a say.** Your trainer must tell you before they connect an AI app, and you can ask them to disconnect it at any time. If they do not, write to tech@thefitbud.com. Disconnecting stops new access. It does not delete what the company behind the app already received, so ask your trainer to have that deleted.
+
+**7.4 Nobody else.** We do not disclose your information to anyone else, except where the law requires it — a valid order, a lawful request from an authority with the power to make it, or to establish or defend a legal claim. If we are permitted to tell you about such a request, we will.
+
+**7.5 If the business changes hands.** If FitBud is incorporated, sold or transferred, your information may transfer with it. The new operator will be bound by this policy or one no less protective, and we will tell you.
 
 ## 8. Where your information is
 

@@ -8,6 +8,8 @@ FitBud is software. It does not create plans, set targets, prescribe exercises o
 
 **Everything of that sort in FitBud comes from your trainer**, a person you chose, who is solely responsible for it. We do not write it, review it, approve it or check that it is safe or suitable for you.
 
+**The same goes for AI.** FitBud does not use AI to coach you. If your trainer connects an AI app of their own, what that app says is not advice or a diagnosis from FitBud. Your trainer decides what to do with it, and is responsible for that.
+
 ## 2. FitBud is not medical care
 
 FitBud is **not** a medical device, a diagnostic tool or a monitoring system. It does not diagnose, treat, cure, prevent or monitor any disease, injury or condition, and it does not watch over your health. Nothing in FitBud is a substitute for advice from a qualified doctor or other healthcare professional.

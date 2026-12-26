@@ -78,7 +78,7 @@ export const LEGAL_SUPPORT_EMAIL = "tech@thefitbud.com";
 /** Date the documents take effect (supplied by Firoz in the drafts, 24 Nov 2026). */
 export const LEGAL_EFFECTIVE_DATE = "1 December 2026";
 /** Date of the last change to the published text. */
-export const LEGAL_LAST_UPDATED = "1 December 2026";
+export const LEGAL_LAST_UPDATED = "26 December 2026";
 
 /**
  * Counsel sign-off. `null` until Firoz records who approved the text and when

@@ -8,7 +8,7 @@ import { MCP_CONSENT_COPY, MCP_CONSENT_TEXT_VERSION } from "./mcp-consent.js";
  * a line here with the new version; never edit an old one after release.
  */
 const PUBLISHED: Record<string, string> = {
-  "2026-12-26": "13ce3771b0ca4352b52e65a58dbf208ede35eba1f577a98d15369b717171ece9",
+  "2026-12-26": "5a43787b2ebb962eae6facbd53642f6e0792931a6e815c4ea2b19e2b5bfa6a56",
 };
 
 describe("AI connection opt-in text (D-AIMCP-8, D-AIMCP-24)", () => {
@@ -23,6 +23,7 @@ describe("AI connection opt-in text (D-AIMCP-8, D-AIMCP-24)", () => {
     expect(text).toMatch(/You choose the app\. FitBud does not run it/);
     expect(text).toMatch(/can't publish plans, message your clients or send WhatsApp/);
     expect(text).toMatch(/disconnect it here at any time/);
+    expect(text).toMatch(/Tell your clients before you connect one/);
     expect(text).toMatch(/not advice or a diagnosis from FitBud/);
   });
 });
