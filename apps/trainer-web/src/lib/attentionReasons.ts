@@ -49,19 +49,31 @@ const TYPES: Record<
   },
 };
 
+/** The parts of an open item the reasons need; a workspace exception has them too. */
+type ReasonItem = Pick<AttentionItem, "type" | "severity"> &
+  Partial<Pick<AttentionItem, "summary" | "details">>;
+
 /**
  * Why this client is on the list, as counts per kind of open item, the lead
  * item's kind first (D-WEB-19). It only counts what the API returned.
  */
 export function attentionReasons(group: AttentionGroup, today: string): AttentionReason[] {
   const open = group.items.filter(isOpenAttention);
-  const items = open.length > 0 ? open : group.items;
-  const lead = leadItem(group);
-  const byType = new Map<AttentionItem["type"], AttentionItem[]>();
+  const reasons = itemReasons(open.length > 0 ? open : group.items, leadItem(group)?.type);
+  const quiet = quietReason(group.lastLoggedOn, today);
+  return quiet ? [...reasons, quiet] : reasons;
+}
+
+/** The same chips for one client's own list of items. */
+export function itemReasons(
+  items: readonly ReasonItem[],
+  leadType: AttentionItem["type"] | undefined = items[0]?.type,
+): AttentionReason[] {
+  const byType = new Map<AttentionItem["type"], ReasonItem[]>();
   for (const item of items) {
     byType.set(item.type, [...(byType.get(item.type) ?? []), item]);
   }
-  const reasons = [...byType.entries()]
+  return [...byType.entries()]
     .map(([type, rows]) => ({
       type,
       count: rows.length,
@@ -70,7 +82,7 @@ export function attentionReasons(group: AttentionGroup, today: string): Attentio
     .sort(
       (a, b) =>
         a.rank - b.rank ||
-        Number(b.type === lead?.type) - Number(a.type === lead?.type) ||
+        Number(b.type === leadType) - Number(a.type === leadType) ||
         b.count - a.count,
     )
     .map(({ type, count, rank }): AttentionReason => {
@@ -83,12 +95,10 @@ export function attentionReasons(group: AttentionGroup, today: string): Attentio
         tone: rank === 0 ? "critical" : "attention",
       };
     });
-  const quiet = quietReason(group.lastLoggedOn, today);
-  return quiet ? [...reasons, quiet] : reasons;
 }
 
 /** "Lunch" for a single meal item, when the API names it. */
-function mealName(item: AttentionItem): string | null {
+function mealName(item: ReasonItem): string | null {
   const named = item.details?.mealName;
   if (typeof named === "string" && named.trim()) return named.trim();
   const match = /^(?:Missed|Skipped) (breakfast|lunch|dinner|snack)$/i.exec(item.summary?.trim() ?? "");

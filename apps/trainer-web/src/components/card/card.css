@@ -1,0 +1,289 @@
+/* The card every client page is built from (D-WEB-25). */
+.fc-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.fc-col {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.fc {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--e1);
+}
+
+.fc-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 60px;
+  padding: 12px 14px 8px 20px;
+}
+
+.fc-h-tx {
+  min-width: 0;
+}
+
+.fc-h h2,
+.fc-h h3 {
+  margin: 0;
+  color: var(--head);
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
+}
+
+.fc-h p {
+  margin: 1px 0 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.fc-h-act {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.fc-body {
+  padding: 4px 20px 20px;
+}
+
+.fc-none {
+  margin: 0;
+  padding: 2px 20px 20px;
+  color: var(--ink3);
+  font: var(--t-body);
+}
+
+a.fc-link,
+button.fc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 36px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--brand);
+  font: var(--t-meta);
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.fc-link:hover,
+button.fc-link:hover {
+  background: var(--brand-tint);
+}
+
+button.fc-link:disabled {
+  color: var(--ink4);
+  cursor: not-allowed;
+}
+
+.fc-tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--ink2);
+}
+
+.fc-tile.is-workout,
+.fc-tile.is-checkin {
+  background: var(--brand-tint);
+  color: var(--brand);
+}
+
+.fc-tile.is-meal {
+  background: var(--meal-tint);
+  color: var(--meal);
+}
+
+.fc-tile.is-attention {
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+}
+
+.fc-tile.is-critical {
+  background: var(--crit-tint);
+  color: var(--crit);
+}
+
+.fc-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 11px 16px 11px 20px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  color: var(--ink3);
+  font: var(--t-meta);
+  text-align: left;
+  text-decoration: none;
+}
+
+.fc-row.is-open {
+  cursor: pointer;
+}
+
+.fc-row.is-open:hover {
+  background: var(--row-hover);
+}
+
+.fc-link:focus-visible,
+.fc-row:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.fc > .fc-row:last-child,
+.fc > ul:last-child > li:last-child .fc-row {
+  border-radius: 0 0 var(--r-card) var(--r-card);
+}
+
+.fc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-row-tx {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+
+.fc-row-tx > b {
+  color: var(--ink);
+  font: var(--t-h3);
+  overflow-wrap: anywhere;
+}
+
+.fc-row-end {
+  flex: none;
+  max-width: 45%;
+  text-align: right;
+}
+
+.fc-chev {
+  flex: none;
+  color: var(--ink4);
+  transition: transform var(--fast) var(--ease);
+}
+
+.fc-row.is-open:hover .fc-chev {
+  color: var(--brand);
+  transform: translateX(2px);
+}
+
+/* The one dark card on a page: what waits for the trainer first. */
+.fc-focus {
+  border: 0;
+  background: linear-gradient(135deg, var(--navy), var(--brand));
+  box-shadow: var(--e2);
+  color: var(--white);
+  padding: 20px;
+}
+
+.fc-focus-h {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.fc-focus-h svg {
+  color: var(--navy-badge);
+}
+
+.fc-focus h2 {
+  flex: 1;
+  margin: 0;
+  color: var(--white);
+  font: var(--t-h3);
+  font-weight: 700;
+}
+
+.fc-focus-h span {
+  color: var(--navy-text);
+  font: var(--t-meta);
+}
+
+.fc-focus blockquote,
+.fc-focus-say {
+  margin: 14px 0 16px;
+  color: var(--white);
+  font: 400 17px/26px var(--font-family);
+  overflow-wrap: anywhere;
+}
+
+.fc-focus a.ui-btn,
+.fc-focus a.ui-btn:hover {
+  border-color: transparent;
+  background: var(--white);
+  color: var(--brand);
+}
+
+.fc-focus a.ui-btn:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1194px), (pointer: coarse) {
+  a.fc-link,
+  button.fc-link {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .fc-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The side cards sit two by two instead of one long column. */
+  .fc-cols > aside.fc-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+@media (max-width: 767px) {
+  .fc-cols > aside.fc-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fc-h {
+    flex-wrap: wrap;
+    padding-inline: 16px 10px;
+  }
+
+  .fc-body {
+    padding-inline: 16px;
+  }
+
+  .fc-row {
+    padding-inline: 16px 12px;
+  }
+}

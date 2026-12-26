@@ -1,10 +1,11 @@
-import type { MouseEvent, ReactNode } from "react";
+import type { MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import type { ClientDirectoryItem, RecentDaysItem } from "@fitbud/contracts";
 import { formatCivilDate, formatPersonName } from "@fitbud/core";
 import { ChevronRight } from "lucide-react";
 import { ClientDayTracks } from "./day-marks/AttentionSignals";
 import type { RecentDaysStatus } from "./day-marks/useRecentDays";
+import { ClientStatusChip } from "./ClientStatusChip";
 import { StatusChip } from "./StatusChip";
 import { directoryWorkspaceHref, onboardingStepText } from "../lib/clients";
 import { checkinDueText, localToday } from "../lib/checkinDue";
@@ -37,14 +38,6 @@ type Props = {
   dates?: readonly string[];
 };
 
-function NeutralChip({ value, children }: { value: string; children: ReactNode }) {
-  return (
-    <span className="status-chip status-chip-neutral" data-kind="lifecycle" data-value={value}>
-      <span>{children}</span>
-    </span>
-  );
-}
-
 /**
  * One client. The row is the link (D-WEB-21): no button that changes its name
  * from row to row. A click anywhere opens the client; the name is a real link for
@@ -72,19 +65,14 @@ export function ClientRow({
   const active = item.status === "active";
   const step = onboardingStepText(item.status);
 
-  // One chip says where the client stands: their stage until coaching starts, then
-  // how it is going. "Active" beside "On track" said the same thing twice.
-  const status = item.pausedAt ? (
-    <NeutralChip value="paused">Paused</NeutralChip>
-  ) : active && item.adherenceState !== "not_available" ? (
-    <StatusChip kind="adherence" value={item.adherenceState} />
-  ) : (
-    <StatusChip
-      kind="lifecycle"
-      value={item.status}
-      {...(item.status === "ended" && endedOn
-        ? { label: `Ended ${formatCivilDate(endedOn)}` }
-        : {})}
+  const status = (
+    <ClientStatusChip
+      status={item.status}
+      adherenceState={item.adherenceState}
+      paused={Boolean(item.pausedAt)}
+      label={
+        item.status === "ended" && endedOn ? `Ended ${formatCivilDate(endedOn)}` : undefined
+      }
     />
   );
   const logged = active ? lastLoggedText(item.lastLoggedOn, today) : null;

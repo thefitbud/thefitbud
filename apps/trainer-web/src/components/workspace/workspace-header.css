@@ -14,10 +14,32 @@
   gap: var(--s4);
 }
 
+.wsh-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 36px;
+  margin: -8px 0 6px -6px;
+  padding: 0 10px 0 4px;
+  border-radius: var(--r-sm);
+  color: var(--ink2);
+  font: var(--t-h3);
+  text-decoration: none;
+}
+
+.wsh-back:hover {
+  background: var(--fill);
+  color: var(--brand);
+}
+
+.wsh-back:focus-visible {
+  outline: 2px solid var(--brand);
+}
+
 .wsh-v3 .workspace-avatar.wsh-avatar {
-  width: 56px;
-  height: 56px;
-  flex: 0 0 56px;
+  width: 64px;
+  height: 64px;
+  flex: 0 0 64px;
   border-radius: var(--r-full);
   box-shadow: 0 0 0 3px var(--card);
   font: var(--t-modal);
@@ -190,16 +212,13 @@
   }
 
   /* 44 px hit areas at iPad landscape too (tap-targets.css starts at 1024).
-     The crumb keeps a real 44 px box. The plan link (a flex item of its meta
+     The way back keeps a real 44 px box. The plan link (a flex item of its meta
      item) gets a real 44 px box from 12 px block padding, cancelled by an
      equal negative margin, so the meta line keeps its 20 px text lines and no
      separator starts a line. Its item sits above the next wrapped line's
      items, so the whole box takes taps; the focus ring hugs the text. */
-  .wsh-v3 .wsh-crumb a {
-    display: inline-flex;
-    align-items: center;
+  .wsh-back {
     min-height: 44px;
-    padding-inline: 0;
   }
 
   .wsh-v3 .wsh-meta-item.is-plan {
@@ -227,10 +246,6 @@
     outline: 2px solid var(--brand);
     outline-offset: 1px;
     pointer-events: none;
-  }
-
-  .wsh-v3 .wsh-crumb {
-    margin-bottom: var(--s1);
   }
 
   .wsh-v3 .wsh-tab {

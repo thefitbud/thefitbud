@@ -364,10 +364,11 @@ describe("WorkspaceHeader ended state (frame 179)", () => {
     expect(screen.getByTestId("screen-TW-30")).toBeTruthy();
   });
 
-  it("active client: lifecycle and adherence chips, no TW-30 hook", () => {
+  it("active client: one status chip, the same one as in the Clients list (D-WEB-21)", () => {
     renderHeader(workspace("active", null, { adherenceState: "on_track" }));
-    expect(document.querySelector('.status-chip[data-kind="lifecycle"]')?.textContent).toBe("Active");
-    expect(document.querySelector('.status-chip[data-kind="adherence"]')).not.toBeNull();
+    const chips = document.querySelectorAll(".status-chip");
+    expect(chips).toHaveLength(1);
+    expect(chips[0]!.textContent).toBe("On track");
     expect(screen.queryByTestId("screen-TW-30")).toBeNull();
   });
 });

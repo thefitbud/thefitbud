@@ -167,3 +167,47 @@ export function useBackTo(path: string): (event: ReactMouseEvent<HTMLAnchorEleme
     [navigate, path],
   );
 }
+
+/** The pages a client can be opened from, by the name in the side menu. */
+const ORIGINS: Record<string, string> = {
+  "/": "Home",
+  "/home/attention": "Needs attention",
+  "/home/renewals": "Renewals",
+  "/home/asks": "Asks",
+  "/clients": "Clients",
+  "/checkins": "Check-ins",
+};
+
+function originIndex(): number {
+  const list = readVisits();
+  for (let i = at; i >= 0; i -= 1) {
+    if (ORIGINS[list[i]!.path.split("?")[0]!]) return i;
+  }
+  return -1;
+}
+
+/**
+ * "‹ Home" or "‹ Clients" on a client's page: the list the trainer opened the
+ * client from, however many of the client's tabs they have been on since. It goes
+ * back to that list as they left it; after a deep link it opens Clients.
+ */
+export function useOrigin(): {
+  label: string;
+  to: string;
+  onClick: (event: ReactMouseEvent<HTMLAnchorElement>) => void;
+} {
+  const navigate = useNavigate();
+  const index = originIndex();
+  const to = index < 0 ? "/clients" : readVisits()[index]!.path;
+  return {
+    label: ORIGINS[to.split("?")[0]!]!,
+    to,
+    onClick: (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+      const steps = originIndex() - at;
+      if (originIndex() < 0 || steps >= 0) return;
+      event.preventDefault();
+      navigate(steps);
+    },
+  };
+}
