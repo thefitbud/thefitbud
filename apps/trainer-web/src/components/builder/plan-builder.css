@@ -5,6 +5,8 @@
  */
 
 .page.pb {
+  /* Screen-reader text is placed against the page, so it can never make the window scroll. */
+  position: relative;
   gap: var(--s4);
   min-width: 0;
 }
@@ -305,12 +307,6 @@
   height: 28px;
 }
 
-/* Touch sizes make the field 44px tall; the line under it stays close. */
-@media (max-width: 1280px), (pointer: coarse) {
-  .pb-name .pb-grow {
-    margin-block: -9px;
-  }
-}
 
 .pb-card-actions {
   display: flex;
@@ -489,11 +485,13 @@
   overflow-wrap: anywhere;
 }
 
+/* One line in the row; the whole cue opens from the row's menu. */
 .pb-cue {
+  display: -webkit-box;
   overflow: hidden;
   color: var(--ink2);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
 }
 
 /* ---------- cells ---------- */
@@ -1326,11 +1324,36 @@
 }
 
 .pb-preview-part .pb-cue {
+  display: block;
   white-space: pre-line;
 }
 
 @media (max-width: 599px) {
   .pb-compare {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- touch: 44px to hit, the same page to look at ---------- */
+
+@media (max-width: 1280px), (pointer: coarse) {
+  .pb-back {
+    min-height: 44px;
+    margin-block: -11px;
+  }
+
+  .pb-name .pb-grow {
+    margin-block: -9px;
+  }
+
+  .pb-in-each,
+  .pb .ui-input:not(.is-area) {
+    min-height: 44px;
+  }
+
+  .pb-lib .ui-chip,
+  .pb-preview-days .ui-chip {
+    min-width: 44px;
+    justify-content: center;
   }
 }

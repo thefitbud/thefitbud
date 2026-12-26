@@ -98,7 +98,7 @@ export function SetTable({
                 onCommit={(restSeconds) => onUpdate(set.id, { restSeconds })}
               />
             </td>
-            <td className="pb-sets-note">
+            <td>
               <CellInput
                 col="set-note"
                 label={`Set ${set.order} note`}

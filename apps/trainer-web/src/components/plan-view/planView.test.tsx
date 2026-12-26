@@ -117,4 +117,11 @@ describe("plan view (D-WEB-23)", () => {
     // Saturday has no lunch in this plan.
     expect(screen.queryByRole("region", { name: "Lunch" })).toBeNull();
   });
+
+  it("names the half on show for a screen reader when the plan has both", () => {
+    render(<PlanReadView content={plan()} />);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Weekly schedule");
+    fireEvent.click(screen.getByRole("radio", { name: "Nutrition" }));
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("Meals by day");
+  });
 });

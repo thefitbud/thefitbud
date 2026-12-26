@@ -179,7 +179,7 @@ export function MealEditorCard({
       {settings ? (
         <div className="pb-panel pb-settings" id={settingsId} data-testid="meal-settings">
           <Field label="Time">
-            <span className="ui-input pb-time">
+            <span className="ui-input">
               <input
                 type="time"
                 aria-label="Time"
