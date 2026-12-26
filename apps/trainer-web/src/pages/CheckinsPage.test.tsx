@@ -387,7 +387,8 @@ describe("CheckinsPage desk", () => {
 
   it("follows the address", async () => {
     renderAt("/checkins?tab=to-review&checkin=c2");
-    expect(await screen.findByRole("heading", { name: "Priya Nair" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Priya Nair", level: 2 })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What Priya said", level: 3 })).toBeTruthy();
     expect(row(/Priya/).getAttribute("aria-current")).toBe("true");
     expect(api.getCheckinReviewContext).toHaveBeenCalledWith("c2");
   });

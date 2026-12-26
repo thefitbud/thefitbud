@@ -380,7 +380,7 @@ describe("CheckinReviewPage answers (Z6-2c / Z12-8)", () => {
 
 describe("CheckinReviewPage week (D-WEB-22)", () => {
   async function loaded() {
-    await screen.findByRole("heading", { name: "How the week went" });
+    await screen.findByRole("heading", { name: "How the week went", level: 2 });
     await screen.findByTestId("ckr-day");
   }
 

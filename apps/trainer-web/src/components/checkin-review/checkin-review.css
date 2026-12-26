@@ -52,7 +52,7 @@
   margin-bottom: 10px;
 }
 
-.ckr-section-h h3 {
+.ckr-section-h :is(h2, h3) {
   margin: 0;
   color: var(--head);
   font: var(--t-h3);

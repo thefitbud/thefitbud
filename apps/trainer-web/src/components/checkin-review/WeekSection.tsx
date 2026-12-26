@@ -21,11 +21,13 @@ export function WeekSection({
   endDate,
   timeZone,
   refreshKey,
+  heading: Heading,
 }: {
   relationshipId: string;
   endDate: string;
   timeZone: string;
   refreshKey?: unknown;
+  heading: "h2" | "h3";
 }) {
   const start = addDaysToLocalDate(endDate, -6);
   const today = formatLocalDate(new Date(), timeZone);
@@ -43,7 +45,7 @@ export function WeekSection({
   return (
     <section className="ckr-section ckr-week" aria-labelledby="ckr-week-h">
       <div className="ckr-section-h">
-        <h3 id="ckr-week-h">How the week went</h3>
+        <Heading id="ckr-week-h">How the week went</Heading>
         <p>{dayRange(start, endDate)}</p>
       </div>
       {failed ? (
@@ -98,11 +100,13 @@ export function WeekChanges({
   endDate,
   timeZone,
   refreshKey,
+  heading: Heading,
 }: {
   relationshipId: string;
   endDate: string;
   timeZone: string;
   refreshKey?: unknown;
+  heading: "h2" | "h3";
 }) {
   const [events, setEvents] = useState<ActivityFeedEvent[]>([]);
   const [failed, setFailed] = useState(false);
@@ -140,7 +144,7 @@ export function WeekChanges({
   return (
     <section className="ckr-section ckr-changes" aria-labelledby="ckr-changes-h">
       <div className="ckr-section-h">
-        <h3 id="ckr-changes-h">Changes that week</h3>
+        <Heading id="ckr-changes-h">Changes that week</Heading>
         <CardLink to={`/clients/${relationshipId}/activity`}>Activity</CardLink>
       </div>
       {failed ? (

@@ -52,13 +52,19 @@ function Answers({ answers }: { answers: ReviewAnswer[] }) {
   );
 }
 
-function Photos({ photos }: { photos: CheckinReviewContext["photos"] }) {
+function Photos({
+  photos,
+  heading: Heading,
+}: {
+  photos: CheckinReviewContext["photos"];
+  heading: "h2" | "h3";
+}) {
   const [compare, setCompare] = useState(false);
   if (photos.length === 0) return null;
   return (
     <section className="ckr-section" aria-labelledby="ckr-photos-h">
       <div className="ckr-section-h">
-        <h3 id="ckr-photos-h">Photos</h3>
+        <Heading id="ckr-photos-h">Photos</Heading>
         {photos.length >= 2 ? (
           <Button variant="secondary" aria-pressed={compare} onClick={() => setCompare((v) => !v)}>
             Compare with last
@@ -105,6 +111,8 @@ export function ReadingColumn({
   const relationshipId = checkin.coachingRelationshipId;
   const firstName = clientName.trim().split(/\s+/)[0] || "Client";
   const answers = reviewAnswers(context, timeZone);
+  // The client is an h2 on the desk; on their own page the check-in is the h1.
+  const Heading = desk ? "h3" : "h2";
   const waiting =
     checkin.status === "due" || checkin.status === "overdue" || checkin.status === "scheduled";
 
@@ -143,9 +151,9 @@ export function ReadingColumn({
       {notice}
 
       <section className="ckr-section" aria-labelledby="ckr-said-h">
-        <h3 id="ckr-said-h" className="sr-only">
+        <Heading id="ckr-said-h" className="sr-only">
           What {firstName} said
-        </h3>
+        </Heading>
         {waiting ? (
           <p className="ckr-none">Due by {formatCivilDate(checkin.localDate)}, 11:59 pm</p>
         ) : null}
@@ -162,18 +170,20 @@ export function ReadingColumn({
 
       <WeekSection
         key={checkin.id}
+        heading={Heading}
         relationshipId={relationshipId}
         endDate={checkin.localDate}
         timeZone={timeZone}
         refreshKey={refreshKey}
       />
       <WeekChanges
+        heading={Heading}
         relationshipId={relationshipId}
         endDate={checkin.localDate}
         timeZone={timeZone}
         refreshKey={refreshKey}
       />
-      <Photos photos={context.photos} />
+      <Photos photos={context.photos} heading={Heading} />
     </article>
   );
 }
