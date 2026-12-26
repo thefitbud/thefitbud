@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageBand, clientNames, isContactQuestion, maskContacts, maskPayload } from "./pii.js";
+import { ageBand, bandAgeAnswer, clientNames, isContactQuestion, maskContacts, maskPayload } from "./pii.js";
 import { formatDay, formatDayTime } from "./time.js";
 
 describe("maskContacts", () => {
@@ -61,11 +61,17 @@ describe("clientNames", () => {
     expect(names([null, "Priya Sharma"], [null, "priya Singh"])).toEqual(["Priya Sh.", "priya Si."]);
     expect(names([null, "Priya"], [null, "Priya Singh"])).toEqual(["Priya", "Priya S."]);
   });
+  it("never spells out a last name, and numbers people it cannot tell apart", () => {
+    expect(names([null, "Priya Sharma"], [null, "Priya Sharma"])).toEqual(["Priya Sha. (1)", "Priya Sha. (2)"]);
+    expect(names([null, "Priya Rao"], [null, "Priya Raodeo"])).toEqual(["Priya Ra.", "Priya Rao."]);
+    expect(names([null, "Priya"], [null, "priya"], ["Priya", "Asha Rao"])).toEqual(["Priya (1)", "priya (2)", "Priya (3)"]);
+    expect(names([null, "Asha K."], [null, "Asha K"])).toEqual(["Asha K. (1)", "Asha K. (2)"]);
+  });
   it("keeps the next word when the first is an initial or a title", () => {
     expect(names([null, "S. Rajan"], [null, "K Srinivas Rao"], [null, "Dr Meera Iyer"])).toEqual(["S. Rajan", "K Srinivas", "Dr Meera"]);
   });
   it("never uses an email or a phone number as a name", () => {
-    expect(names([null, "rohan@example.com"], ["9876543210", "Asha Rao"], [null, null])).toEqual(["Client", "Asha", "Client"]);
+    expect(names([null, "rohan@example.com"], ["9876543210", "Asha Rao"], [null, null])).toEqual(["Client (1)", "Asha", "Client (2)"]);
   });
 });
 
@@ -73,6 +79,13 @@ it("gives an age band, never an age", () => {
   expect([null, 15, 18, 29, 30, 39, 67, 81].map(ageBand)).toEqual([
     null, "under 18", "18-29", "18-29", "30-39", "30-39", "60-69", "80 or over",
   ]);
+});
+
+it("bands an age asked for in the trainer's own form", () => {
+  expect(bandAgeAnswer("Age", "34")).toBe("30-39");
+  expect(bandAgeAnswer("How old are you?", "34 years")).toBe("30-39");
+  expect(bandAgeAnswer("Average steps", "34")).toBe("34");
+  expect(bandAgeAnswer("Training age (years)", "3")).toBe("3");
 });
 
 it("writes dates with their weekday, in the client's own time", () => {

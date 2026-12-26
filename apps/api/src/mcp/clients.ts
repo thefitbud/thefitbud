@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { coachingRelationships, traineeProfiles, users } from "../db/schema.js";
 import { clientNames } from "./pii.js";
@@ -30,7 +30,9 @@ export async function loadClientRoster(db: Db, trainerUserId: string): Promise<M
     .from(coachingRelationships)
     .innerJoin(users, eq(users.id, coachingRelationships.traineeUserId))
     .leftJoin(traineeProfiles, eq(traineeProfiles.userId, coachingRelationships.traineeUserId))
-    .where(eq(coachingRelationships.trainerUserId, trainerUserId));
+    .where(eq(coachingRelationships.trainerUserId, trainerUserId))
+    // Steady, so "Priya S. (1)" is the same person in every answer.
+    .orderBy(asc(coachingRelationships.createdAt), asc(coachingRelationships.id));
   const names = clientNames(new Map(rows.map((row) => [row.relationshipId, row])));
   return new Map(
     rows.map((row) => [

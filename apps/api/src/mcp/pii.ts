@@ -54,6 +54,14 @@ export function ageBand(age: number | null | undefined): string | null {
   return `${decade}-${decade + 9}`;
 }
 
+const AGE_LABEL = /^\W*(?:(?:your|client|current)\s+)*age\b|\bhow old\b/i;
+
+/** A form's own age question gets the same band as the profile age. */
+export function bandAgeAnswer(label: string, answer: string): string {
+  const age = /^\s*(\d{1,3})\b/.exec(answer);
+  return age && AGE_LABEL.test(label) ? ageBand(Number(age[1]))! : answer;
+}
+
 type NameSource = { trainerSetName: string | null; profileName: string | null };
 
 const looksLikeContact = (name: string) => name.includes("@") || maskContacts(name) !== name;
@@ -76,41 +84,45 @@ export function shortClientName(source: NameSource, fallback: string): string {
   return splitName(profile).first;
 }
 
-/**
- * Names for one trainer's clients. Where two would read the same, letters of the
- * last name are added until they differ ("Priya S.", or "Priya Sh." and
- * "Priya Si."): a note saved to the wrong Priya is worse than one more letter.
- */
-export function clientNames(sources: ReadonlyMap<string, NameSource>): Map<string, string> {
-  const names = new Map([...sources].map(([id, source]) => [id, shortClientName(source, "Client")]));
+/** Never a whole last name: at most this many letters of it, and always one fewer than it has. */
+const MAX_LAST_NAME_LETTERS = 3;
+
+function sameNames(names: ReadonlyMap<string, string>): string[][] {
   const byName = new Map<string, string[]>();
   for (const [id, name] of names) {
     const key = name.toLowerCase();
     byName.set(key, [...(byName.get(key) ?? []), id]);
   }
-  for (const ids of byName.values()) {
-    if (ids.length < 2) continue;
+  return [...byName.values()].filter((ids) => ids.length > 1);
+}
+
+/**
+ * Names for one trainer's clients. Where two would read the same, the first
+ * letters of the last name are added until they differ ("Priya S.", or
+ * "Priya Sh." and "Priya Si."), and a number in the order given where that is
+ * not enough: a note saved to the wrong Priya is worse than a letter more.
+ */
+export function clientNames(sources: ReadonlyMap<string, NameSource>): Map<string, string> {
+  const names = new Map([...sources].map(([id, source]) => [id, shortClientName(source, "Client")]));
+  for (const ids of sameNames(names)) {
     const lastNames = new Map<string, string>();
     for (const id of ids) {
       const source = sources.get(id)!;
       const isTrainerSet = names.get(id) === source.trainerSetName?.trim();
       const rest = isTrainerSet || !source.profileName ? "" : splitName(source.profileName).rest;
-      if (rest && !looksLikeContact(rest)) lastNames.set(id, rest.split(" ").at(-1)!);
+      if (rest && !looksLikeContact(rest)) lastNames.set(id, rest.split(" ").at(-1)!.replace(/\.$/, ""));
     }
     for (const [id, lastName] of lastNames) {
-      const others = [...lastNames].filter(([other]) => other !== id).map(([, name]) => name);
+      const others = [...lastNames].filter(([other]) => other !== id).map(([, name]) => name.toLowerCase());
+      const most = Math.max(1, Math.min(MAX_LAST_NAME_LETTERS, lastName.length - 1));
+      const start = (letters: number) => lastName.slice(0, letters).toLowerCase();
       let letters = 1;
-      while (
-        letters < lastName.length &&
-        others.some((other) =>
-          other.toLowerCase().startsWith(lastName.slice(0, letters).toLowerCase()),
-        )
-      ) {
-        letters += 1;
-      }
-      const shown = lastName.slice(0, letters);
-      names.set(id, `${names.get(id)} ${shown}${letters < lastName.length ? "." : ""}`);
+      while (letters < most && others.some((other) => other.startsWith(start(letters)))) letters += 1;
+      names.set(id, `${names.get(id)} ${lastName.slice(0, letters)}.`);
     }
+  }
+  for (const ids of sameNames(names)) {
+    ids.forEach((id, index) => names.set(id, `${names.get(id)} (${index + 1})`));
   }
   return names;
 }

@@ -7,6 +7,7 @@ import {
   coachingRelationships,
   onboardingFormResponses,
   onboardingFormVersions,
+  traineeProfiles,
   trainerMcpAudit,
   userIdentities,
 } from "../../db/schema.js";
@@ -138,7 +139,7 @@ describe("needs you (AI-MCP-5)", () => {
 describe("clients and activity (AI-MCP-6)", () => {
   it("matches the Clients page, with names cut to first names", async () => {
     const mcp = await tool<{ clients: Array<{ relationshipId: string | null; name: string; status: string }> } & Page>("list_clients", { limit: 50 });
-    const page = await rest<ClientDirectoryListResponse>("/clients?limit=50&sort=name");
+    const page = await rest<ClientDirectoryListResponse>("/clients?limit=50");
     expect(mcp.data.clients.map((c) => c.relationshipId)).toEqual(page.data.items.map((i) => i.relationshipId));
     const names = mcp.data.clients.map((c) => c.name);
     expect(names).toContain("Rohan");
@@ -365,6 +366,31 @@ describe("whose clients", () => {
 });
 
 describe("what leaves FitBud", () => {
+  it("puts no name or email in a page marker, which anyone can decode", async () => {
+    const rohan = await relationshipOf("rohan.slipping@demo.fitbud.test");
+    const roster = await db
+      .select({ name: traineeProfiles.displayName })
+      .from(coachingRelationships)
+      .innerJoin(traineeProfiles, eq(traineeProfiles.userId, coachingRelationships.traineeUserId))
+      .where(eq(coachingRelationships.trainerUserId, rahul.userId));
+    const words = roster.flatMap(({ name }) => name!.toLowerCase().split(" ")).filter((word) => word.length > 2);
+    expect(words).toContain("mehta");
+    const paged = MCP_TOOLS.filter((t) => "cursor" in t.input.shape);
+    expect(paged.length).toBeGreaterThanOrEqual(7);
+    for (const { name, input } of paged) {
+      let cursor: string | null = null;
+      for (let page = 0; page < 12; page += 1) {
+        const args = { limit: 1, ...("relationshipId" in input.shape ? { relationshipId: rohan } : {}), ...(name === "list_client_activity" ? { type: "meal" } : {}) };
+        const reply: { data: Page } = await tool<Page>(name, cursor ? { ...args, cursor } : args);
+        cursor = reply.data.nextCursor;
+        if (!cursor) break;
+        const plain = Buffer.from(cursor, "base64url").toString().toLowerCase();
+        expect(plain, name).not.toContain("@");
+        for (const word of words) expect(plain, name).not.toContain(word);
+      }
+    }
+  });
+
   it("has no contact detail, account id, photo or raw timestamp in any read, for any client", async () => {
     const roster = await db
       .select({ id: coachingRelationships.id, userId: coachingRelationships.traineeUserId })

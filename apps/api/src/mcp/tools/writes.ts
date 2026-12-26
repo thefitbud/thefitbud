@@ -86,7 +86,7 @@ export const recordInterventionNote = defineTool({
   name: "record_intervention_note",
   title: "Record what the trainer did",
   description:
-    "Records an action the trainer took for one client, such as \"Called about the missed sessions, moving Friday to Saturday\", in the client's coaching history. Only the trainer sees it. It does not close the item. Show the trainer the exact text and get their agreement first.",
+    "Records an action the trainer took for one client, such as \"Called about the missed sessions, moving Friday to Saturday\", next to the open item it was about. The client can't see it and the item stays open. list_client_interventions reads it back, but FitBud's screens do not show it: use create_private_note for anything the trainer wants to read in FitBud. Show the trainer the exact text and get their agreement first.",
   input: {
     relationshipId,
     summary: z.string().trim().min(1).max(500).describe("What the trainer did, exactly as they agreed it."),
@@ -108,7 +108,7 @@ export const recordInterventionNote = defineTool({
       interventionId: saved.id,
       result: isRepeat(ctx, saved.createdAt)
         ? "This was already recorded today. Nothing new was added."
-        : "Recorded in the client's history. Only the trainer sees it.",
+        : "Recorded. You can read it back here; FitBud's screens do not show it. The client can't see it.",
     };
   },
 });

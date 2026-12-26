@@ -27,7 +27,7 @@ const ACCESS: Array<{ value: McpTokenScopes; label: string; help: string }> = [
   {
     value: "read_write",
     label: "Read and notes",
-    help: "It can also save private notes and mark Needs you items as noted.",
+    help: "It can also save private notes, record what you did, and mark Needs you items as noted.",
   },
 ];
 
@@ -50,7 +50,7 @@ export function McpSettingsPage() {
   const { me } = useAuth();
   const timezone = me?.timezone ?? "Asia/Kolkata";
   const [state, setState] = useState<PageState>({ kind: "loading" });
-  const [secret, setSecret] = useState<{ token: string; name: string } | null>(null);
+  const [secret, setSecret] = useState<{ token: string; item: McpToken } | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const latest = useRef(0);
@@ -118,7 +118,7 @@ export function McpSettingsPage() {
           mcpUrl={consent.mcpUrl}
           onDone={() => {
             setSecret(null);
-            setStatus(`${secret.name} is ready. Its token is no longer shown.`);
+            setStatus(`${secret.item.name} is ready. Its token is no longer shown.`);
           }}
         />
       ) : consent.consented ? (
@@ -126,7 +126,7 @@ export function McpSettingsPage() {
           liveCount={tokens.filter((t) => new Date(t.expiresAt).getTime() > Date.now()).length}
           onCreated={(token, item) => {
             setStatus(null);
-            setSecret({ token, name: item.name });
+            setSecret({ token, item });
             setState({ kind: "ready", consent, tokens: [item, ...tokens] });
           }}
           onFailed={() => void load(true)}
@@ -176,7 +176,8 @@ export function McpSettingsPage() {
           onClose={() => setConfirm(null)}
           onDone={(message, next) => {
             setConfirm(null);
-            setSecret(null);
+            // Revoking an older connection must not take away a token not copied yet.
+            if (confirm.kind === "turn-off" || confirm.token.id === secret?.item.id) setSecret(null);
             setStatus(message);
             setState({
               kind: "ready",
@@ -350,7 +351,7 @@ function SecretCard({
   mcpUrl,
   onDone,
 }: {
-  secret: { token: string; name: string };
+  secret: { token: string; item: McpToken };
   mcpUrl: string;
   onDone: () => void;
 }) {
@@ -359,7 +360,7 @@ function SecretCard({
 
   return (
     <SettingsCard
-      title={`Connect ${secret.name}`}
+      title={`Connect ${secret.item.name}`}
       testId="mcp-secret"
       footer={<Button onClick={onDone}>I have copied it</Button>}
     >

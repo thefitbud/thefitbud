@@ -76,10 +76,10 @@ From PR #148's `manual-steps-w5-w11.md`, with task IDs renumbered (PLAN-v2 mappi
 ### AI connections for trainers (AI-MCP, 26 Dec 2026)
 In this order. Nothing is visible to trainers until the flag is on.
 - [ ] **AI-MCP · FitBud UI (my computer).** Staging: apply migration `0046_trainer_mcp` (`pnpm --filter @fitbud/api db:migrate:staging`), then deploy the API and trainer web. No new secret.
-- [ ] **AI-MCP · Firoz.** Turn `trainer_mcp` on in staging, connect Claude from Settings → AI connections, ask it about two clients, save one private note, then revoke the connection and check that Claude loses access.
+- [ ] **AI-MCP · Firoz.** Turn `trainer_mcp` on in staging (from `apps/api`: `wrangler d1 execute fitbud-staging --env staging --remote --command "INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('trainer_mcp', 1, strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(key) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at"`; the same command with `0` turns it off at once), connect Claude from Settings → AI connections, ask it about two clients, save one private note, then revoke the connection and check that Claude loses access.
 - [ ] **AI-MCP · Firoz (only he can).** Lawyer's review of the changed privacy policy, trainer terms, client terms and health notice. The questions are in [AI-MCP/REPORT.md](AI-MCP/REPORT.md).
 - [ ] **AI-MCP · Firoz.** Before production: tell trainers and clients by email and in the app (privacy §15), remove "switched off" from privacy §1, §5 and §7.3, client terms 4.3, and check the current Workers Logs price.
-- [ ] **AI-MCP · FitBud UI (my computer).** Production: migration, deploy, then the flag. Turning the flag off stops every connection at once.
+- [ ] **AI-MCP · FitBud UI (my computer).** Production: migration, deploy, then the same flag command with `fitbud-prod --env production`.
 
 ## P1 · decisions
 - None open. Answered or decided on 3 Nov: D-W5-11 (W5), D-W11-9..10 (W11), D-W6-7..9 (W6: account archive, reactivation, immediate deletion by email, backup token scope), D-W7-6..8 (W7 copy and frames), D-W9-5..6 (W9 health libraries), D-W12-4..6 (W12: Phase 10 to W16, BP1 frames and copy), D-W16-1..9 (W16).

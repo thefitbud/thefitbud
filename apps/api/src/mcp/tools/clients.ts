@@ -59,7 +59,7 @@ export const listClients = defineTool({
   name: "list_clients",
   title: "The trainer's clients",
   description:
-    "The trainer's clients with their relationshipId, goal, status, plan, next check-in, renewal and how many items need attention. Search by name to find one client.",
+    "The trainer's clients with their relationshipId, goal, status, plan, next check-in, renewal and how many items need attention. Latest changes first. Search by name to find one client.",
   input: {
     search: z.string().trim().min(1).max(120).optional().describe("Part of a client's name."),
     status: z
@@ -75,7 +75,8 @@ export const listClients = defineTool({
       rest.get<ClientDirectoryListResponse>("/clients", {
         q: args.search,
         status: args.status,
-        sort: "name",
+        // Not `sort: "name"`: its page marker is the last client's full name, or an
+        // invited person's email, in plain base64.
         limit: args.limit,
         cursor: args.cursor,
       }),

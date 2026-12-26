@@ -41,7 +41,7 @@ Prices are from Cloudflare's pages for [D1](https://developers.cloudflare.com/d1
 | Gap | What was done |
 |---|---|
 | Clients can type text that tries to steer the AI ("ignore your rules…") | The server tells the AI that client text is information only, read-only is the default, and nothing it writes reaches a client (D-AIMCP-18). This lowers the risk; it does not remove it |
-| Two clients with the same first name | Enough letters of the last name are added to tell them apart (D-AIMCP-16, 30) |
+| Two clients with the same first name | Up to three letters of the last name, then a number, tell them apart (D-AIMCP-16, 30) |
 | Clients' half-finished answers | Left out until the client submits (D-AIMCP-17) |
 | Phone numbers and emails typed into free text | Masked, as a second line of defence |
 | One REST route answers 403 for another trainer's client and 404 for an unknown one, which confirms that a client exists | Ownership is checked first, and both read "Client not found." (D-AIMCP-15) |
@@ -56,15 +56,31 @@ Prices are from Cloudflare's pages for [D1](https://developers.cloudflare.com/d1
 
 The steps are in [manual-steps.md](../manual-steps.md). In short: apply migration `0046_trainer_mcp`, deploy the API and trainer web to staging, turn the flag on there and connect a real AI app. For production, first get the lawyer's review and tell users, which privacy §15 promises before a feature in §5 is switched on.
 
+**Question for Firoz:** the plan's `record_intervention_note` tool saves a record that no FitBud screen shows today; only the AI app can read it back. Show these records in History, or drop the tool? (D-AIMCP-34)
+
 **Questions for the lawyer:** is telling clients enough, or must each one agree (D-AIMCP-31)? Is 365 days right for the audit rows? Is a per-client opt-out needed (D-AIMCP-32)?
 
 ## Known limits
 
 - **ChatGPT was not tested**, so Settings gives steps for Claude and a general instruction for other apps. No hosted AI app was connected from here, because that needs the staging deploy.
 - Two identical writes that arrive at exactly the same moment could both be saved. This is how the REST idempotency check works today for every route.
+- Searching clients also matches an invited person's email address, as the Clients page does. The address itself is never sent.
 - Masking finds emails and phone numbers. It cannot find every personal detail someone types, such as a relative's name.
 - `pnpm --filter @fitbud/api legal:check` fails, as it does on `main`: 13 legal values are still empty in `legal-config.ts`.
 
 ## Checks
 
-CHECKS_PLACEHOLDER
+| Check | Result |
+|---|---|
+| `pnpm build:packages`, `pnpm lint`, `pnpm typecheck` | Pass |
+| Tests in all packages | API 2,090, trainer web 1,285, core 269, contracts, api-client, tokens and ui-mobile pass. Mobile: 2,831 pass and 2 fail, see below |
+| Banned-wording scan (Playwright, trainer web) | Pass. Its route list does not include Settings → AI connections, so that page's text was checked against the same list separately: no hits |
+| Safeguards removed one at a time | The tests caught all 17, for example the ownership check, an expired token, the notes permission and a name in a page marker |
+| Official MCP client against the local API | Connects on protocol versions 2025-11-25 and 2026-07-28, finds 22 tools, 17 calls in about half a second |
+| Settings page in Chromium | Whole flow by keyboard, no console errors, no sideways scroll at 1024 or 390 px. Captures in `docs/qa/AI-MCP-3/` and `docs/qa/AI-MCP-9/` |
+
+**The two mobile failures are not from this branch**, which changes nothing in `apps/mobile`. `DietTab.edit.render.test.tsx` expects "now + 23 hours" to be tomorrow, which is false between midnight and 1 am in India (18:30 to 19:30 UTC). Both runs fell in that hour; the same file passed 21 of 21 just after it. CI will fail the same way at that time of day until the test is fixed.
+
+**Fresh review:** it found no way past sign-in, between trainers or out of the allowed routes, and four bugs. All four are fixed, each with a test that fails without the fix: a page marker that carried a client's full name (D-AIMCP-33), names that could spell out a whole last name, a tool that claimed its record shows in History (D-AIMCP-34), and a new token that vanished from the page when another connection was revoked. The fixes have not had a second review.
+
+**Not run:** the full Playwright e2e suite, a deploy, and any hosted AI app.

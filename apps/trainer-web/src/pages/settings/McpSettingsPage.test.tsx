@@ -184,6 +184,26 @@ describe("AI connections", () => {
     expect(screen.getByRole("status").textContent).toBe("Claude on my laptop is disconnected.");
   });
 
+  it("keeps a token that is not copied yet when another connection is revoked", async () => {
+    const older = connection({ id: "6f8f1f51-43a4-4e36-9a1f-0f6c5f0f8a09", name: "Old laptop" });
+    api.createMcpToken.mockResolvedValue({ token: SECRET, item: connection() });
+    api.revokeMcpToken.mockResolvedValue({ item: older });
+    open(agreed, [older]);
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Claude" } });
+    fireEvent.click(button("Create token"));
+    await screen.findByTestId("mcp-token");
+    const revoke = async (name: string) => {
+      fireEvent.click(button(`Revoke ${name}`));
+      fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Revoke" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    };
+    await revoke("Old laptop");
+    expect(screen.getByTestId("mcp-token").textContent).toBe(SECRET);
+    // Revoking the new connection itself does take its token off the screen.
+    await revoke("Claude on my laptop");
+    expect(screen.queryByTestId("mcp-token")).toBeNull();
+  });
+
   it("turns everything off and goes back to the agreement", async () => {
     api.revokeMcpConsent.mockResolvedValue(none);
     open(agreed, [connection()]);

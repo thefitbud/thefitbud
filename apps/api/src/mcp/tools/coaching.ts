@@ -19,7 +19,7 @@ import { checkinAnswerEntries, formatOnboardingAnswer } from "@fitbud/core";
 import { NUTRIENT_SCALE } from "@fitbud/contracts";
 import { z } from "zod4";
 import { McpRestError } from "../dispatch.js";
-import { isContactQuestion } from "../pii.js";
+import { bandAgeAnswer, isContactQuestion } from "../pii.js";
 import { dayOfOrNull, dayTimeOrNull, formatDay, formatDayTime } from "../time.js";
 import { defineTool } from "../tool.js";
 import {
@@ -118,7 +118,10 @@ function checkinAnswers(fields: CheckinFieldDefinition[], answers: CheckinAnswer
     .filter((entry) => entry.type !== "photo_intent" && !isContactQuestion(entry.label))
     .map((entry) => ({
       question: entry.label,
-      answer: checkinAnswerText(entry, fields.find((field) => field.id === entry.fieldId)),
+      answer: bandAgeAnswer(
+        entry.label,
+        checkinAnswerText(entry, fields.find((field) => field.id === entry.fieldId)),
+      ),
     }));
 }
 
@@ -389,7 +392,7 @@ export const getOnboardingSummary = defineTool({
       answers: shown.map(({ field, answer }) => ({
         ...(field.section ? { section: field.section } : {}),
         question: field.label,
-        answer,
+        answer: bandAgeAnswer(field.label, answer),
       })),
       contactAnswersLeftOut: answered.length - shown.length,
     };

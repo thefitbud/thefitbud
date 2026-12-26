@@ -147,6 +147,13 @@ describe("record_intervention_note", () => {
     expect(rows.find((row) => row.id === first.data.interventionId)).toMatchObject({
       kind: "note", exceptionId: item.id, summary: args.summary, resultingPlanVersionId: null });
     expect((await stored(item.id)).status).toBe("active");
+
+    // What the tool promises about where to find it.
+    const back = await tool<{ interventions: Array<{ interventionId: string }> }>("list_client_interventions", { relationshipId: id.rohan });
+    expect(back.data.interventions.map((i) => i.interventionId)).toContain(first.data.interventionId);
+    const inApp = await api(env, "GET", `/history/relationships/${id.rohan}?limit=50`, { headers: rahul.headers });
+    expect(inApp.text).not.toContain(first.data.interventionId);
+    expect((await tool("record_intervention_note", { ...args, summary: "Sent a new warm-up." })).text).toContain("FitBud's screens do not show it");
   });
 
   it("takes no other kind, and no one else's item", async () => {
