@@ -363,6 +363,26 @@ export const QA_TABLE_PLAN: readonly QaTablePlan[] = [
   { table: "sync_mutations", pk: ["id"], resetOnly: true, userColumns: ["actor_user_id"] },
   { table: "idempotency_records", pk: ["id"], resetOnly: true, userColumns: ["actor_user_id"] },
   { table: "web_sessions", pk: ["id"], resetOnly: true, userColumns: ["user_id"] },
+  { table: "trainer_mcp_tokens", pk: ["id"], resetOnly: true, userColumns: ["trainer_user_id"] },
+  {
+    table: "trainer_mcp_consents",
+    pk: ["trainer_user_id"],
+    resetOnly: true,
+    userColumns: ["trainer_user_id"],
+  },
+  {
+    table: "trainer_mcp_audit",
+    pk: ["id"],
+    resetOnly: true,
+    userColumns: ["trainer_user_id"],
+    parents: [{ column: "relationship_id", table: "coaching_relationships" }],
+  },
+  {
+    table: "trainer_mcp_rate_limits",
+    pk: ["bucket_key"],
+    resetOnly: true,
+    userColumns: ["trainer_user_id"],
+  },
   {
     table: "auth_otps",
     pk: ["id"],

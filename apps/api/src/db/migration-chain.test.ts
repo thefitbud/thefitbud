@@ -155,6 +155,14 @@ function withoutDeletesFromMissingTables(sqlite: SqliteLike, seedSql: string): s
   );
 }
 
+/** New, empty tables of 0046 (AI-MCP-1); every test that applies the rest of the chain ends with them. */
+const TRAINER_MCP_TABLES_EMPTY = {
+  trainer_mcp_tokens: 0,
+  trainer_mcp_consents: 0,
+  trainer_mcp_audit: 0,
+  trainer_mcp_rate_limits: 0,
+};
+
 function tableRowCounts(sqlite: SqliteLike): Record<string, number> {
   const tables =
     sqlite.exec(
@@ -274,7 +282,7 @@ function insertPaymentFixtures(sqlite: SqliteLike): void {
 }
 
 describe("migration chain and seeds", () => {
-  it("places 0030 to 0043 in order after 0029, with 0043 last", async () => {
+  it("places 0030 to 0046 in order after 0029, with 0046 last", async () => {
     const journal = JSON.parse(
       readFileSync(join(drizzleDir, "meta/_journal.json"), "utf8"),
     ) as JournalEntry[];
@@ -297,7 +305,8 @@ describe("migration chain and seeds", () => {
     expect(tags[previous + 14]).toBe("0043_workout_session_note");
     expect(tags[previous + 15]).toBe("0044_relationship_paused");
     expect(tags[previous + 16]).toBe("0045_relationship_pause_reason");
-    expect(tags.at(-1)).toBe("0045_relationship_pause_reason");
+    expect(tags[previous + 17]).toBe("0046_trainer_mcp");
+    expect(tags.at(-1)).toBe("0046_trainer_mcp");
     expect(journal[previous + 1]?.idx).toBe(journal[previous]!.idx + 1);
     expect(journal[previous + 1]?.idx).toBe(30);
     expect(journal[previous + 2]?.idx).toBe(31);
@@ -333,7 +342,8 @@ describe("migration chain and seeds", () => {
     expect(files[previousFile + 14]).toBe("0043_workout_session_note.sql");
     expect(files[previousFile + 15]).toBe("0044_relationship_paused.sql");
     expect(files[previousFile + 16]).toBe("0045_relationship_pause_reason.sql");
-    expect(files.at(-1)).toBe("0045_relationship_pause_reason.sql");
+    expect(files[previousFile + 17]).toBe("0046_trainer_mcp.sql");
+    expect(files.at(-1)).toBe("0046_trainer_mcp.sql");
     expect(readFileSync(join(drizzleDir, "0030_perf_indexes.sql"), "utf8")).toBe(
       PERF_INDEXES_SQL,
     );
@@ -832,6 +842,7 @@ describe("migration chain and seeds", () => {
         expect(tableRowCounts(handle.sqlite)).toEqual({
           ...countsBefore,
           checkin_form_versions: countsBefore.checkin_form_versions! + 1, // 0041 inserts global v2
+          ...TRAINER_MCP_TABLES_EMPTY,
           payment_records: 0,
           daily_steps: 0,
           log_edit_events: 0,
@@ -1062,6 +1073,7 @@ describe("migration chain and seeds", () => {
         expect(tableRowCounts(handle.sqlite)).toEqual({
           ...countsBefore,
           checkin_form_versions: countsBefore.checkin_form_versions! + 1, // 0041 inserts global v2
+          ...TRAINER_MCP_TABLES_EMPTY,
           daily_steps: 0,
           log_edit_events: 0,
         });
@@ -1250,6 +1262,7 @@ describe("migration chain and seeds", () => {
         expect(tableRowCounts(handle.sqlite)).toEqual({
           ...countsBefore,
           checkin_form_versions: countsBefore.checkin_form_versions! + 1, // 0041 inserts global v2
+          ...TRAINER_MCP_TABLES_EMPTY,
           log_edit_events: 0,
         });
         assertNoForeignKeyViolations(handle.sqlite);
@@ -1624,6 +1637,7 @@ describe("migration chain and seeds", () => {
         expect(tableRowCounts(handle.sqlite)).toEqual({
           ...countsBefore,
           checkin_form_versions: countsBefore.checkin_form_versions! + 1, // 0041 inserts global v2
+          ...TRAINER_MCP_TABLES_EMPTY,
           log_edit_events: 0,
         });
         assertNoForeignKeyViolations(handle.sqlite);
@@ -1803,6 +1817,7 @@ describe("migration chain and seeds", () => {
         expect(tableRowCounts(handle.sqlite)).toEqual({
           ...countsBefore,
           checkin_form_versions: countsBefore.checkin_form_versions! + 1, // 0041 inserts global v2
+          ...TRAINER_MCP_TABLES_EMPTY,
         });
         assertNoForeignKeyViolations(handle.sqlite);
         expect(
@@ -1899,6 +1914,7 @@ describe("migration chain and seeds", () => {
       expect(countsAfter).toEqual({
         ...countsBefore,
         checkin_form_versions: countsBefore.checkin_form_versions! + 1,
+        ...TRAINER_MCP_TABLES_EMPTY,
       });
       const pinned = handle.sqlite.exec(
         "SELECT checkin_form_version_id FROM checkins WHERE id = 'past-checkin'",
@@ -2411,6 +2427,48 @@ describe("migration chain and seeds", () => {
     }, 120_000);
   });
 
+  it("0046 creates the four AI connection tables with their constraints, and touches nothing else", async () => {
+    const sqlText = readFileSync(join(drizzleDir, "0046_trainer_mcp.sql"), "utf8");
+    expect(sqlText).not.toMatch(/ALTER TABLE|DROP |UPDATE |DELETE FROM|INSERT INTO/);
+    const handle = await createMemoryDb();
+    try {
+      const { sqlite } = handle;
+      expect(indexColumns(sqlite, "trainer_mcp_tokens_token_hash_uidx")).toEqual(["token_hash"]);
+      expect(indexColumns(sqlite, "trainer_mcp_tokens_trainer_idx")).toEqual(["trainer_user_id"]);
+      expect(indexColumns(sqlite, "trainer_mcp_audit_trainer_created_idx")).toEqual([
+        "trainer_user_id",
+        "created_at",
+      ]);
+      // The log has no column that could hold arguments, note text or health data.
+      expect([...tableColumns(sqlite, "trainer_mcp_audit")].sort()).toEqual([
+        "created_at",
+        "id",
+        "outcome",
+        "relationship_id",
+        "token_id",
+        "tool_name",
+        "trainer_user_id",
+      ]);
+      const at = "2026-12-26T06:00:00.000Z";
+      sqlite.run(
+        "INSERT INTO users (id, firebase_uid, account_state, timezone, created_at, updated_at) VALUES ('mcp-trainer', 'mcp-trainer', 'active', 'Asia/Kolkata', ?, ?)",
+        [at, at],
+      );
+      const token = (id: string, hash: string, scopes: string, name: string) =>
+        sqlite.run(
+          "INSERT INTO trainer_mcp_tokens (id, trainer_user_id, token_hash, token_prefix, name, scopes, expires_at, created_at) VALUES (?, 'mcp-trainer', ?, 'fb_mcp_Ab3dEf9h', ?, ?, ?, ?)",
+          [id, hash, name, scopes, at, at],
+        );
+      token("t1", "hash-1", "read", "Claude");
+      expect(() => token("t2", "hash-1", "read", "Claude")).toThrow(/UNIQUE/);
+      expect(() => token("t3", "hash-3", "admin", "Claude")).toThrow(/CHECK/);
+      expect(() => token("t4", "hash-4", "read", "")).toThrow(/CHECK/);
+      expect(() => token("t5", "hash-5", "read", "x".repeat(65))).toThrow(/CHECK/);
+    } finally {
+      handle.close();
+    }
+  });
+
   describe("0042 index hygiene (Z14-4)", () => {
     type IndexShape = { table: string; columns: string[]; unique: boolean; partial: boolean };
 
@@ -2613,7 +2671,9 @@ describe("migration chain and seeds", () => {
         (sum, table) => sum + Object.keys(table.indexes).length + Object.keys(table.uniqueConstraints ?? {}).length,
         0,
       );
-      expect(snapshotIndexCount).toBe(declared.size);
+      // Tables added after 0042 are not in its snapshot; everything else is.
+      const declaredThen = [...declared.values()].filter(({ table }) => table in snapshot.tables);
+      expect(snapshotIndexCount).toBe(declaredThen.length);
     });
   });
 });

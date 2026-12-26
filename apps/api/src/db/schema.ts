@@ -2544,3 +2544,80 @@ export const whatsappOptOuts = sqliteTable("whatsapp_opt_outs", {
   at: text("at").notNull(),
   source: text("source").notNull(),
 });
+
+/**
+ * AI-MCP-1: a trainer's personal access tokens for `/mcp`. Only the SHA-256 of
+ * the token is stored; `token_prefix` is what Settings shows (D-AIMCP-3).
+ */
+export const trainerMcpTokens = sqliteTable(
+  "trainer_mcp_tokens",
+  {
+    id: text("id").primaryKey(),
+    trainerUserId: text("trainer_user_id")
+      .notNull()
+      .references(() => users.id),
+    tokenHash: text("token_hash").notNull(),
+    tokenPrefix: text("token_prefix").notNull(),
+    name: text("name").notNull(),
+    scopes: text("scopes", { enum: ["read", "read_write"] }).notNull(),
+    expiresAt: text("expires_at").notNull(),
+    revokedAt: text("revoked_at"),
+    lastUsedAt: text("last_used_at"),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("trainer_mcp_tokens_token_hash_uidx").on(table.tokenHash),
+    index("trainer_mcp_tokens_trainer_idx").on(table.trainerUserId),
+    check("trainer_mcp_tokens_scopes_chk", sql`${table.scopes} IN ('read', 'read_write')`),
+    check("trainer_mcp_tokens_name_chk", sql`length(${table.name}) BETWEEN 1 AND 64`),
+  ],
+);
+
+/** AI-MCP-1: the trainer's explicit opt-in, one row per trainer (D-AIMCP-8). */
+export const trainerMcpConsents = sqliteTable("trainer_mcp_consents", {
+  trainerUserId: text("trainer_user_id")
+    .primaryKey()
+    .references(() => users.id),
+  consentedAt: text("consented_at").notNull(),
+  consentTextVersion: text("consent_text_version").notNull(),
+  revokedAt: text("revoked_at"),
+});
+
+/**
+ * AI-MCP-1: which tool ran, for whom, and how it ended. Never arguments, note
+ * text or health data. `token_id` has no foreign key on purpose: these rows
+ * outlive the token (D-AIMCP-21).
+ */
+export const trainerMcpAudit = sqliteTable(
+  "trainer_mcp_audit",
+  {
+    id: text("id").primaryKey(),
+    trainerUserId: text("trainer_user_id")
+      .notNull()
+      .references(() => users.id),
+    tokenId: text("token_id"),
+    toolName: text("tool_name").notNull(),
+    relationshipId: text("relationship_id").references(() => coachingRelationships.id, {
+      onDelete: "cascade",
+    }),
+    outcome: text("outcome", { enum: ["ok", "denied", "error", "rate_limited"] }).notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("trainer_mcp_audit_trainer_created_idx").on(table.trainerUserId, table.createdAt),
+    check(
+      "trainer_mcp_audit_outcome_chk",
+      sql`${table.outcome} IN ('ok', 'denied', 'error', 'rate_limited')`,
+    ),
+  ],
+);
+
+/** AI-MCP-1: fixed-window counters for `/mcp` calls and token minting. */
+export const trainerMcpRateLimits = sqliteTable("trainer_mcp_rate_limits", {
+  bucketKey: text("bucket_key").primaryKey(),
+  trainerUserId: text("trainer_user_id")
+    .notNull()
+    .references(() => users.id),
+  windowStart: text("window_start").notNull(),
+  count: integer("count").notNull().default(0),
+});

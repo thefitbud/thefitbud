@@ -7,6 +7,7 @@ import * as schema from "../db/schema.js";
 import { createTestIdToken } from "../auth/firebase.js";
 import { hashPassword } from "../auth/password.js";
 import { createMemoryR2Bucket } from "../lib/memory-r2.js";
+import { createId } from "../lib/crypto.js";
 import { mediaKey } from "../lib/media-key.js";
 import {
   createMemoryDb,
@@ -597,6 +598,38 @@ describe("account purge (Z6-17)", () => {
       .set({ displayName: "Meera Krishnan", whatsappE164: "+919900011122" })
       .where(eq(schema.trainerProfiles.userId, trainer.userId));
 
+    // AI connections (AI-MCP-1): this trainer's go, another trainer's stay.
+    const otherTrainer = await trainerSession("nikhil.coach@example.com");
+    for (const owner of [trainer.userId, otherTrainer.userId]) {
+      const at = new Date().toISOString();
+      const tokenId = createId();
+      await db.insert(schema.trainerMcpTokens).values({
+        id: tokenId,
+        trainerUserId: owner,
+        tokenHash: `hash-${owner}`,
+        tokenPrefix: "fb_mcp_Ab3dEf9h",
+        name: "Claude on my laptop",
+        scopes: "read",
+        expiresAt: plusMs(at, 90 * 86_400_000).toISOString(),
+        createdAt: at,
+      });
+      await db
+        .insert(schema.trainerMcpConsents)
+        .values({ trainerUserId: owner, consentedAt: at, consentTextVersion: "1" });
+      await db.insert(schema.trainerMcpAudit).values({
+        id: createId(),
+        trainerUserId: owner,
+        tokenId,
+        toolName: "list_clients",
+        relationshipId: owner === trainer.userId ? client.relationshipId : null,
+        outcome: "ok",
+        createdAt: at,
+      });
+      await db
+        .insert(schema.trainerMcpRateLimits)
+        .values({ bucketKey: `trainer:${owner}`, trainerUserId: owner, windowStart: at, count: 1 });
+    }
+
     const endedRelationship = await call(`/relationships/${client.relationshipId}/end`, {
       method: "POST",
       headers: trainer.headers,
@@ -621,6 +654,18 @@ describe("account purge (Z6-17)", () => {
       .from(schema.clientInvitations)
       .where(eq(schema.clientInvitations.recipientEmail, "rohan.next@example.com"));
     expect(invite!.status).toBe("revoked");
+
+    for (const table of [
+      "trainer_mcp_tokens",
+      "trainer_mcp_consents",
+      "trainer_mcp_audit",
+      "trainer_mcp_rate_limits",
+    ]) {
+      const rows = (owner: string) =>
+        count(s, `SELECT count(*) FROM ${table} WHERE trainer_user_id = '${owner}'`);
+      expect(rows(trainer.userId), table).toBe(0);
+      expect(rows(otherTrainer.userId), table).toBe(1);
+    }
 
     // The client is untouched: still signs in and reads the ended coaching.
     expect((await userRow(db, client.userId)).accountState).toBe("active");

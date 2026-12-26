@@ -509,6 +509,11 @@ async function purgeRows(
 
     // Sign-in, settings and retry receipts that are only the person's.
     sql`DELETE FROM web_sessions WHERE user_id = ${userId} AND ${guard}`,
+    // AI connections (AI-MCP-1): the trainer's tokens, opt-in, tool log and counters.
+    sql`DELETE FROM trainer_mcp_rate_limits WHERE trainer_user_id = ${userId} AND ${guard}`,
+    sql`DELETE FROM trainer_mcp_audit WHERE trainer_user_id = ${userId} AND ${guard}`,
+    sql`DELETE FROM trainer_mcp_consents WHERE trainer_user_id = ${userId} AND ${guard}`,
+    sql`DELETE FROM trainer_mcp_tokens WHERE trainer_user_id = ${userId} AND ${guard}`,
     sql`DELETE FROM notification_preferences WHERE user_id = ${userId} AND ${guard}`,
     sql`DELETE FROM reminder_states WHERE trainee_user_id = ${userId} AND ${guard}`,
     sql`DELETE FROM whatsapp_opt_outs WHERE user_id = ${userId} AND ${guard}`,
