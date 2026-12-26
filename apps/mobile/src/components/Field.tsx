@@ -70,6 +70,7 @@ export function Field({ label, hint, error, onFocus, onBlur, ...inputProps }: Pr
         // accessible name only while it is unique on the screen; a screen with
         // two same-labelled fields passes its own label or a `testID`.
         accessibilityLabel={label || inputProps.accessibilityLabel || hint}
+        {...(error ? { accessibilityHint: error } : {})}
         {...inputProps}
       />
       {error ? (

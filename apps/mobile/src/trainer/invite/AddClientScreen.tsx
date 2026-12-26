@@ -148,7 +148,7 @@ export function AddClientScreen({
       const { invitationId, relationshipId } = err.details ?? {};
       if (err.code === "INVITE_PENDING" && typeof invitationId === "string") {
         return {
-          text: `${first} already has an invite that’s waiting.`,
+          text: `${first} already has an invite.`,
           action: {
             label: "Open it",
             run: () => {

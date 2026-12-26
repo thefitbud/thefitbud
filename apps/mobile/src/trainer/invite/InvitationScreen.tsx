@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { Invitation } from "@fitbud/contracts";
@@ -61,6 +61,14 @@ export function InvitationScreen({
   const [confirming, setConfirming] = useState(false);
   const [acting, setActing] = useState<Ask | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A tapped notification can replace this page while an answer is on its way.
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   const load = useCallback(async () => {
     setFailed(null);
@@ -92,8 +100,8 @@ export function InvitationScreen({
     try {
       // They may have joined, or the invite may be gone, since this page was read.
       const now = await api.getInvitation(invite.id);
-      const open = inviteState(now) === "waiting" || inviteState(now) === "expired";
-      if (!open) {
+      const usable = inviteState(now) === "waiting" || inviteState(now) === "expired";
+      if (!usable) {
         setInvite(now);
       } else if (what === "newLink") {
         const next = await api.reissueInvitation(invite.id);
@@ -101,7 +109,7 @@ export function InvitationScreen({
         setLink(next.inviteUrl);
       } else {
         await api.revokeInvitation(invite.id);
-        onBack();
+        if (open.current) onBack();
         return;
       }
       setConfirming(false);
@@ -224,7 +232,7 @@ export function InvitationScreen({
               <Text variant="body" tone="ink2" style={styles.body}>
                 {expired
                   ? `It stopped working ${inviteDay(invite.expiresAt)}. Create a new one to send ${first}.`
-                  : `The link you sent works until ${inviteDay(invite.expiresAt)}.`}
+                  : `The link works until ${inviteDay(invite.expiresAt)}.`}
               </Text>
               {expired ? (
                 <Button
@@ -280,7 +288,7 @@ export function InvitationScreen({
                 testID="invitation-new-link"
                 icon={(color) => <Glyph name="swap" size={18} color={color} />}
                 title="Create a new link"
-                subtitle="The one you sent stops working"
+                subtitle="The current one stops working"
                 onPress={() => ask("newLink")}
               />
             )}

@@ -182,7 +182,7 @@ describe("Add client", () => {
     const props = await openAdd();
     fillIn();
     press("Create invite");
-    await screen.findByText("Meera already has an invite that’s waiting.");
+    await screen.findByText("Meera already has an invite.");
     press("Open it");
     expect(props.onOpenInvitation).toHaveBeenCalledWith(INVITE, "Meera Iyer");
     // It may be revoked there, so the line is gone on the way back.

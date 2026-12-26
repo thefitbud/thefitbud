@@ -12,7 +12,7 @@ The prototype has the "Add client" button on Clients and a small popup with name
 |---|---|---|
 | 1 | "Add client" opens a page, not the prototype's popup. | It also carries the WhatsApp number and the intake form, as on the web, and a keyboard leaves a popup little room. |
 | 2 | The invite is sent from the coach's own WhatsApp, or shared or copied. The web's QR code and separate email button are left out. | The phone's share sheet covers email. A QR code needs a new library, and the coach is already holding the phone. |
-| 3 | A number without "+" has to be an Indian one: 10 digits, with or without a leading 0 or 91. | The web shows a fixed +91; here the field is plain, so a mistyped number must not pass as a foreign one. |
+| 3 | A number without "+" has to be an Indian one: 10 digits, with or without a leading 0 or 91. | The web shows a fixed +91; here the field is plain, so a mistyped number must not pass as a foreign one. A foreign number with 10 digits in all (Singapore, for example) is refused: the server would store it as an Indian one. |
 | 4 | The choice of intake form shows only when the coach has forms of their own. "See the questions" is always there. | Otherwise there is nothing to choose. |
 | 5 | If the email already has a waiting invite, or belongs to someone coached before, the page says so and opens that invite or client. | Same rules as the web. Reactivating is already on the client page. |
 | 6 | An invite whose last day has passed reads "Link expired" and offers a new link without a question. | The server still lists it as pending, but its link no longer works, so there is nothing to lose. |

@@ -11,7 +11,6 @@ import {
   formatCivilDate,
   formatLocalDate,
   formatPersonName,
-  normalizeWhatsappE164,
 } from "@fitbud/core";
 
 export const NAME_MAX = 120;
@@ -33,23 +32,31 @@ export function firstNameOf(name: string): string {
   return formatPersonName(name).split(" ")[0] ?? "";
 }
 
+const PHONE_SHAPE = "Enter a 10-digit number, or start with + and the country code.";
+/** The server reads any 10 digits as an Indian number, so these would become someone else's. */
+const PHONE_UNSUPPORTED =
+  "FitBud can’t save this number yet. Leave it empty and share the link another way.";
+
 /**
- * "+" and digits, null for an empty field, undefined when it can't be a number.
- * Without a country code it has to be an Indian mobile number: 10 digits, with
- * or without the 0 or 91 people put in front.
+ * "+" and digits, null for an empty field, or what is wrong with it. Without a
+ * country code it has to be an Indian mobile number: 10 digits, with or without
+ * the 0 or 91 people put in front.
  */
-export function invitePhone(raw: string): string | null | undefined {
+export function readPhone(raw: string): { phone: string | null } | { problem: string } {
   const text = raw.trim();
-  if (!text) return null;
-  let digits = text.replace(/\D/g, "");
-  if (!text.startsWith("+") && !digits.startsWith("00")) {
-    digits = digits.replace(/^0/, "");
-    if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
-    if (digits.length !== 10) return undefined;
-    return `+91${digits}`;
+  if (!text) return { phone: null };
+  const digits = text.replace(/\D/g, "").replace(/^00/, "");
+  const abroad = /^(\+|00)/.test(text);
+  if (!abroad || digits.startsWith("91")) {
+    const local = digits.replace(/^91(?=0?\d{10}$)/, "").replace(/^0/, "");
+    return local.length === 10 && !(abroad && local === digits)
+      ? { phone: `+91${local}` }
+      : { problem: PHONE_SHAPE };
   }
-  const e164 = normalizeWhatsappE164(digits);
-  return e164 ? `+${e164}` : undefined;
+  if (digits.length === 10) return { problem: PHONE_UNSUPPORTED };
+  return digits.length > 10 && digits.length <= 15
+    ? { phone: `+${digits}` }
+    : { problem: PHONE_SHAPE };
 }
 
 export function inviteErrors(form: InviteForm): InviteFieldErrors {
@@ -60,14 +67,14 @@ export function inviteErrors(form: InviteForm): InviteFieldErrors {
   else if (!createInvitationRequestSchema.shape.recipientEmail.safeParse(email).success) {
     errors.email = "Check this email. It should look like name@example.com.";
   }
-  if (invitePhone(form.phone) === undefined) {
-    errors.phone = "Enter a 10-digit number, or start with + and the country code.";
-  }
+  const phone = readPhone(form.phone);
+  if ("problem" in phone) errors.phone = phone.problem;
   return errors;
 }
 
 export function inviteRequest(form: InviteForm): CreateInvitationRequest {
-  const phone = invitePhone(form.phone);
+  const read = readPhone(form.phone);
+  const phone = "phone" in read ? read.phone : null;
   return {
     recipientDisplayName: form.name.trim(),
     recipientEmail: form.email.trim(),

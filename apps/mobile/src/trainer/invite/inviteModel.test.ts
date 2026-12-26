@@ -3,12 +3,12 @@ import { createInvitationRequestSchema } from "@fitbud/contracts";
 import {
   intakeFormName,
   inviteErrors,
-  invitePhone,
   inviteRequest,
   inviteState,
   invitedFormName,
   loadIntakeForms,
   phoneText,
+  readPhone,
 } from "./inviteModel";
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -19,17 +19,23 @@ describe("the number a coach types", () => {
     ["098765-43210", "+919876543210"],
     ["919876543210", "+919876543210"],
     ["+91 98765 43210", "+919876543210"],
+    ["+91 098765 43210", "+919876543210"],
+    ["9198765432", "+919198765432"],
     ["+971 50 123 4567", "+971501234567"],
     ["00971501234567", "+971501234567"],
   ])("%s is sent as %s", (typed, sent) => {
-    expect(invitePhone(typed)).toBe(sent);
+    expect(readPhone(typed)).toEqual({ phone: sent });
   });
 
   it("is left out when empty, and refused when it can't be a number", () => {
-    expect(invitePhone("  ")).toBeNull();
-    for (const typed of ["98765", "501234567", "98765432101", "+12", "abc"]) {
-      expect(invitePhone(typed), typed).toBeUndefined();
+    expect(readPhone("  ")).toEqual({ phone: null });
+    for (const typed of ["98765", "501234567", "98765432101", "+12", "+91 98765432", "abc"]) {
+      expect(readPhone(typed), typed).toEqual({ problem: expect.stringMatching(/10-digit/) });
     }
+  });
+
+  it("is refused when the server would turn it into an Indian one", () => {
+    expect(readPhone("+65 9123 4567")).toEqual({ problem: expect.stringMatching(/can’t save/) });
   });
 
   it("reads back in groups", () => {
