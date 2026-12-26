@@ -70,6 +70,21 @@ describe("bulk resolve by day", () => {
       },
     });
 
+  it("a skip has no planned time: it goes last in its day and reads as skipped", () => {
+    const skip = (type: BulkItem["type"], details: BulkItem["details"]) =>
+      item({ id: type, type, details, summary: "Skipped workout" });
+    const [day] = bulkDays([
+      skip("skipped_meal", { localDate: "2026-10-15", mealName: "Breakfast" }),
+      skip("skipped_workout", { localDate: "2026-10-15" }),
+      meal("2026-10-15", "Dinner", "16:30"),
+      meal("2026-10-15", "Lunch", "08:30"),
+    ]);
+    expect(bulkRowTitle(day!.items[2]!)).toBe("Breakfast skipped");
+    expect(bulkDayLine(day!.items)).toBe(
+      "Lunch, Dinner not logged · Breakfast skipped · Skipped workout",
+    );
+  });
+
   it("groups by day, oldest first, each day in planned order; no date goes last", () => {
     const days = bulkDays([
       meal(null, "Snack", null),

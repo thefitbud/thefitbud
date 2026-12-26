@@ -40,7 +40,7 @@ export function itemsLabel(count: number): string {
 /** What happened to a named meal: it reads after the meal's own name. */
 const MEAL_STATE: Partial<Record<BulkItem["type"], string>> = {
   overdue_meal: "not logged",
-  skipped_meal: "not logged",
+  skipped_meal: "skipped",
   meal_logged_later: "logged later",
 };
 
@@ -87,7 +87,10 @@ function byText(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
-/** One group per day, oldest first, each in the order the day was planned. */
+/**
+ * One group per day, oldest first, each in the order the day was planned. A
+ * skipped meal or workout carries no planned time, so it goes last in its day.
+ */
 export function bulkDays(items: readonly BulkItem[]): BulkDay[] {
   const sorted = [...items].sort(
     (a, b) =>

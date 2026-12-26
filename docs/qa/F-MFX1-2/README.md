@@ -23,10 +23,11 @@ With ten or more open items the days were out of order, the entry was easy to mi
 | # | Decision | Why |
 |---|---|---|
 | 8 | The entry is an outline button with the count: "Resolve several (10)…". | It says how much can go at once; Resolve… stays the primary action. |
-| 9 | Items are grouped by day, oldest first, in the order the day was planned. "Select day" shows when there is more than one day and the day has more than one item. | "All of Friday" is one tap. |
+| 9 | Items are grouped by day, oldest first, in the order the day was planned; a skipped meal or workout has no planned time on its item, so it goes last in its day. "Select day" shows when there is more than one day and the day has more than one item. | "All of Friday" is one tap. |
 | 10 | Meal changes sit in their own group, "Resolve one at a time". | It replaces the line above the button and "resolve on its own" in each row. |
 | 11 | The confirm step, and a result where everything was resolved, show one line per day. | Ten identical rows say nothing more. |
-| 12 | A partial result keeps a row per item, with the ones that were left first. | They are the part to read. |
+| 12 | A meal the client skipped reads "Breakfast skipped", not "Breakfast not logged". | They did log it, as a skip. |
+| 13 | A partial result keeps a row per item, with the ones that were left first. | They are the part to read. |
 
 ## Captures
 
