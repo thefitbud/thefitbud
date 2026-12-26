@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { BulkResolveItemResult } from "@fitbud/contracts";
 import {
+  bulkDayLine,
+  bulkDays,
   bulkItemLabel,
   bulkResultSummary,
+  bulkRowName,
   bulkRowSubline,
   bulkRowTitle,
-  canResolveSeveral,
+  severalCount,
   stillOpenText,
   type BulkItem,
 } from "./bulkResolveModel";
@@ -32,29 +35,82 @@ const skipped = (
 describe("bulk resolve rows", () => {
   it("names the meal, the workout, or falls back to the summary", () => {
     expect(bulkRowTitle(item())).toBe("Lunch not logged");
-    expect(bulkRowSubline(item())).toBe("Thu 15 Oct · Open 2 d");
+    expect(bulkRowName(item())).toBeNull();
+    expect(bulkRowSubline(item())).toBe("Thu 15 Oct");
+    expect(bulkRowTitle(item({ type: "meal_logged_later" }))).toBe("Lunch logged later");
     const workout = item({
       type: "missed_workout",
       ageMinutes: 60,
       details: { localDate: "2026-10-15", workoutDayName: "Lower body A" },
     });
     expect(bulkRowTitle(workout)).toBe("Missed workout");
-    expect(bulkRowSubline(workout)).toBe("Lower body A · Thu 15 Oct · Open today");
+    expect(bulkRowName(workout)).toBe("Lower body A");
+    expect(bulkRowSubline(workout)).toBe("Lower body A · Thu 15 Oct");
     const bare = item({ summary: "Missed lunch.", details: null });
     expect(bulkRowTitle(bare)).toBe("Missed lunch");
     expect(bulkItemLabel(bare)).toBe("Missed lunch");
   });
 
-  it("says when an item is resolved on its own", () => {
-    const change = item({ type: "meal_deviation", summary: "Meal change", details: null });
-    expect(bulkRowSubline(change)).toBe("Open 2 d · resolve on its own");
+  it("counts what goes together, and only from two open items", () => {
+    const change = item({ type: "meal_deviation" });
+    expect(severalCount([item(), change])).toBe(0);
+    expect(severalCount([item(), item({ status: "resolved" })])).toBe(0);
+    expect(severalCount([item(), item({ status: "acknowledged" }), change])).toBe(2);
+  });
+});
+
+describe("bulk resolve by day", () => {
+  const meal = (localDate: string | null, mealName: string, hour: string | null) =>
+    item({
+      id: `${localDate}-${mealName}`,
+      details: {
+        ...(localDate ? { localDate } : {}),
+        mealName,
+        ...(hour ? { windowEndsAt: `${localDate}T${hour}:00.000Z` } : {}),
+      },
+    });
+
+  it("a skip has no planned time: it goes last in its day and reads as skipped", () => {
+    const skip = (type: BulkItem["type"], details: BulkItem["details"]) =>
+      item({ id: type, type, details, summary: "Skipped workout" });
+    const [day] = bulkDays([
+      skip("skipped_meal", { localDate: "2026-10-15", mealName: "Breakfast" }),
+      skip("skipped_workout", { localDate: "2026-10-15" }),
+      meal("2026-10-15", "Dinner", "16:30"),
+      meal("2026-10-15", "Lunch", "08:30"),
+    ]);
+    expect(bulkRowTitle(day!.items[2]!)).toBe("Breakfast skipped");
+    expect(bulkDayLine(day!.items)).toBe(
+      "Lunch, Dinner not logged · Breakfast skipped · Skipped workout",
+    );
   });
 
-  it("offers resolve several only with two open items that go together", () => {
-    const change = item({ type: "meal_deviation" });
-    expect(canResolveSeveral([item(), change])).toBe(false);
-    expect(canResolveSeveral([item(), item({ status: "resolved" })])).toBe(false);
-    expect(canResolveSeveral([item(), item({ status: "acknowledged" }), change])).toBe(true);
+  it("groups by day, oldest first, each day in planned order; no date goes last", () => {
+    const days = bulkDays([
+      meal(null, "Snack", null),
+      meal("2026-10-16", "Dinner", "16:30"),
+      meal("2026-10-16", "Tea", null),
+      meal("2026-10-16", "Breakfast", "04:30"),
+      meal("2026-10-15", "Lunch", "08:30"),
+    ]);
+    expect(
+      days.map((day) => [day.label, day.items.map((entry) => entry.details?.mealName)]),
+    ).toEqual([
+      ["Thu 15 Oct", ["Lunch"]],
+      ["Fri 16 Oct", ["Breakfast", "Dinner", "Tea"]],
+      ["No date", ["Snack"]],
+    ]);
+  });
+
+  it("says a day in one line, meals together", () => {
+    expect(
+      bulkDayLine([
+        meal("2026-10-15", "Breakfast", null),
+        item({ type: "missed_workout", details: { localDate: "2026-10-15" }, summary: "Missed workout" }),
+        meal("2026-10-15", "Lunch", null),
+        item({ type: "meal_logged_later", details: { mealName: "Snack" } }),
+      ]),
+    ).toBe("Breakfast, Lunch not logged · Missed workout · Snack logged later");
   });
 });
 
