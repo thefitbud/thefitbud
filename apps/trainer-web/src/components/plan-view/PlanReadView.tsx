@@ -28,7 +28,8 @@ import {
 } from "./planView";
 import "./plan-view.css";
 
-const UNPLACED = "unplaced";
+/** The strip card for work the plan holds but has not put on a weekday. */
+export const UNPLACED = "unplaced";
 
 /** One session, every set visible. No inputs: this is for reading. */
 export function WorkoutDayCard({ day, title }: { day: WorkoutDay; title?: string }) {
@@ -143,7 +144,8 @@ export function MealCard({ meal, days }: { meal: MealPrescription; days?: string
   );
 }
 
-function trainingStrip(content: PlanContent): StripItem[] {
+/** The week as strip cards, plus one for workouts with no weekday. */
+export function trainingStrip(content: PlanContent): StripItem[] {
   const items = WEEK_ORDER.map((weekday): StripItem => {
     const days = workoutsOn(content, weekday);
     if (days.length === 0) {

@@ -41,6 +41,11 @@ export function unplacedWorkouts(content: PlanContent): WorkoutDay[] {
 const byTime = (a: MealPrescription, b: MealPrescription) =>
   (a.localTime ?? "99").localeCompare(b.localTime ?? "99") || a.order - b.order;
 
+/** Meals as a day runs; ones with no time come last, in the plan's order. */
+export function mealsInOrder(meals: readonly MealPrescription[]): MealPrescription[] {
+  return [...meals].sort(byTime);
+}
+
 export function mealsOn(content: PlanContent, weekday: number): MealPrescription[] {
   return content.mealPrescriptions
     .filter((meal) => (meal.applicableWeekdays ?? []).includes(weekday))
