@@ -1,24 +1,29 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import type { OnboardingFormTemplateDetail } from "@fitbud/contracts";
-import { Button } from "../../components/Button";
-import { OverflowMenu } from "../../components/OverflowMenu";
+import { ArrowDown, ArrowUp, Copy, Plus } from "lucide-react";
 import {
-  EmptyState,
-  ErrorState,
-  LoadingBlock,
-} from "../../components/StatePanels";
+  ChoicesEditor,
+  FormBuilder,
+  FormField,
+  FormSwitch,
+  QuestionRow,
+  type EditedQuestion,
+} from "../../components/form-builder/FormBuilder";
+import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { Button, Pill } from "../../components/ui";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
+import { typeRowIcon } from "./checkinIcons";
 import { FormPhonePreview } from "./FormPhonePreview";
+import { answerWords } from "./formWords";
 import {
   BUILDER_FIELD_TYPES,
   blankField,
   buildFields,
   draftsFromFields,
   duplicateFieldDraft,
-  fieldTypeLabel,
   fieldsMatchLatest,
   isChoiceType,
   isTextType,
@@ -26,7 +31,6 @@ import {
   type FieldDraft,
 } from "./onboardingBuilder";
 import { errorText } from "./shared";
-import "./OnboardingTemplateBuilderPage.css";
 
 function sortedVersions(detail: OnboardingFormTemplateDetail) {
   return [...detail.versions].sort((a, b) => a.version - b.version);
@@ -45,10 +49,7 @@ function duplicateLabels(drafts: FieldDraft[]): string[] {
 }
 
 function questionSubtitle(draft: FieldDraft): string {
-  const parts = [fieldTypeLabel(draft.type)];
-  if (draft.required) parts.push("required");
-  if (draft.highlight) parts.push("flagged for review");
-  return parts.join(" · ");
+  return `${answerWords(draft.type)} · ${draft.required ? "Required" : "Optional"}`;
 }
 
 export function OnboardingTemplateBuilderPage() {
@@ -63,7 +64,8 @@ export function OnboardingTemplateBuilderPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
-  const [showPreview, setShowPreview] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState("[]");
 
   const load = useCallback(() => {
     if (!templateId) return;
@@ -78,6 +80,7 @@ export function OnboardingTemplateBuilderPage() {
           sortedVersions(loaded).at(-1);
         const nextDrafts = draftsFromFields(latest?.fields ?? []);
         setDrafts(nextDrafts);
+        setSaved(JSON.stringify(nextDrafts));
         setSelectedId(nextDrafts[0]?.id ?? null);
       })
       .catch((err: unknown) =>
@@ -89,10 +92,8 @@ export function OnboardingTemplateBuilderPage() {
 
   const nextVersion = (detail?.latestVersionNumber ?? 0) + 1;
   const dupLabels = useMemo(() => duplicateLabels(drafts), [drafts]);
-  const selected = useMemo(
-    () => drafts.find((draft) => draft.id === selectedId) ?? null,
-    [drafts, selectedId],
-  );
+  const selectedIndex = drafts.findIndex((draft) => draft.id === selectedId);
+  const selected = drafts[selectedIndex] ?? null;
   const builtPreview = useMemo(() => {
     const built = buildFields(
       drafts.map((d) =>
@@ -120,10 +121,15 @@ export function OnboardingTemplateBuilderPage() {
     });
   }
 
+  function select(id: string) {
+    setSelectedId(id);
+    setEditing(true);
+  }
+
   function addQuestion() {
     const field = blankField();
     setDrafts((current) => [...current, field]);
-    setSelectedId(field.id);
+    select(field.id);
   }
 
   async function saveVersion() {
@@ -155,13 +161,14 @@ export function OnboardingTemplateBuilderPage() {
         sortedVersions(saved).at(-1);
       const nextDrafts = draftsFromFields(next?.fields ?? []);
       setDrafts(nextDrafts);
+      setSaved(JSON.stringify(nextDrafts));
       setSelectedId((current) =>
         nextDrafts.some((d) => d.id === current)
           ? current
           : (nextDrafts[0]?.id ?? null),
       );
       setMessage(
-        `Published as v${saved.latestVersionNumber}. Clients who already answered keep their version.`,
+        `Saved as v${saved.latestVersionNumber}. Clients who already answered keep their version.`,
       );
     } catch (err) {
       setSaveError(errorText(err, "Could not save this version."));
@@ -172,16 +179,16 @@ export function OnboardingTemplateBuilderPage() {
 
   if (loadError) {
     return (
-      <section className="page intake-builder" data-testid="screen-TW-24">
+      <section className="page" data-testid="screen-TW-24">
         <ErrorState message={loadError} onRetry={load} screenId="TW-24" />
-        <Link to="/templates/onboarding">Back to onboarding</Link>
+        <Link to="/templates/onboarding">Back to intake forms</Link>
       </section>
     );
   }
 
   if (!detail) {
     return (
-      <section className="page intake-builder" data-testid="screen-TW-24">
+      <section className="page" data-testid="screen-TW-24">
         <LoadingBlock label="Loading form…" />
       </section>
     );
@@ -194,7 +201,7 @@ export function OnboardingTemplateBuilderPage() {
 
   if (!online) {
     return (
-      <section className="page intake-builder" data-testid="screen-TW-24">
+      <section className="page" data-testid="screen-TW-24">
         <ErrorState
           kind="network"
           screenId="TW-24"
@@ -205,363 +212,209 @@ export function OnboardingTemplateBuilderPage() {
     );
   }
 
-  const questionCount = drafts.length;
-  const statusBadge = `Draft · v${nextVersion}`;
+  function labelProblem(draft: FieldDraft): string | null {
+    if (!draft.label.trim()) return "Enter a label.";
+    return dupLabels.includes(draft.label.trim().toLowerCase())
+      ? "Another question uses this label."
+      : null;
+  }
 
-  return (
-    <section className="page intake-builder" data-testid="screen-TW-24">
-      <header className="intake-builder-header">
-        <div>
-          <Link className="intake-builder-crumb" to={`/templates/onboarding/${detail.id}`}>
-            ‹ Back to the form
-          </Link>
-          <div className="intake-builder-title-row">
-            <h1>{detail.name}</h1>
-            <span className="intake-builder-badge">{statusBadge}</span>
-          </div>
-          <p className="intake-builder-meta">
-            Intake form · {questionCount}{" "}
-            {questionCount === 1 ? "question" : "questions"}
-            {" · Yours"}
-          </p>
-        </div>
-        <div className="intake-builder-actions">
-          <Button variant="secondary" onClick={() => setShowPreview(true)}>
-            Preview
-          </Button>
-          <Button
-            variant="primary"
-            disabled={acting}
-            onClick={() => void saveVersion()}
-          >
-            {acting ? "Publishing…" : `Publish v${nextVersion}`}
-          </Button>
-        </div>
+  function removeQuestion(index: number) {
+    const next = drafts.filter((_, at) => at !== index);
+    setDrafts(next);
+    setSelectedId(next[Math.max(0, index - 1)]?.id ?? null);
+    setEditing(false);
+  }
+
+  function duplicateQuestion(index: number) {
+    const copy = duplicateFieldDraft(drafts[index]!);
+    setDrafts([...drafts.slice(0, index + 1), copy, ...drafts.slice(index + 1)]);
+    select(copy.id);
+  }
+
+  const questions = (
+    <>
+      <header className="fb-list-h">
+        <h2>Questions</h2>
+        <p>A new client answers these once, before you set up their coaching.</p>
       </header>
-
-      {message ? (
-        <p className="form-success" role="status">
-          {message}
-        </p>
+      {drafts.length > 0 ? (
+        <ul className="fb-rows" aria-label="Questions">
+          {drafts.map((draft) => (
+            <QuestionRow
+              key={draft.id}
+              icon={typeRowIcon(draft.type)}
+              title={draft.label.trim() || "Untitled question"}
+              sub={questionSubtitle(draft)}
+              problem={labelProblem(draft)}
+              end={draft.highlight ? <Pill tone="info">Flagged</Pill> : null}
+              selected={draft.id === selectedId}
+              onSelect={() => select(draft.id)}
+            />
+          ))}
+        </ul>
       ) : null}
-      {saveError ? (
-        <p className="form-error" role="alert">
-          {saveError}
-        </p>
-      ) : null}
-      {dupLabels.length > 0 ? (
-        <p className="form-warning" role="status">
-          Duplicate labels: {dupLabels.join(", ")}
-        </p>
-      ) : null}
+      <div className="fb-add">
+        <Button variant="quiet" onClick={addQuestion}>
+          <Plus className="ui-i" strokeWidth={1.75} aria-hidden />
+          Add question
+        </Button>
+      </div>
+    </>
+  );
 
-      <div className="intake-builder-layout">
-        <div className="intake-builder-editor" tabIndex={0}>
-          {drafts.length === 0 ? (
-            <EmptyState title="No questions yet.">
-              <Button
-                variant="secondary"
-                onClick={addQuestion}
-              >
-                Add question
-              </Button>
-            </EmptyState>
-          ) : (
-            <ul className="intake-builder-list" aria-label="Questions">
-              {drafts.map((draft, index) => {
-                const selectedRow = draft.id === selectedId;
-                return (
-                  <li
-                    key={draft.id}
-                    className={
-                      selectedRow ? "intake-q-row is-selected" : "intake-q-row"
-                    }
-                  >
-                    <span className="intake-q-handle" aria-hidden>
-                      ⋮⋮
-                    </span>
-                    <button
-                      type="button"
-                      className="intake-q-select"
-                      aria-pressed={selectedRow}
-                      onClick={() => setSelectedId(draft.id)}
-                    >
-                      <span className="intake-q-label">
-                        {draft.label.trim() || "Untitled question"}
-                      </span>
-                      <span className="intake-q-sub">
-                        {questionSubtitle(draft)}
-                      </span>
-                    </button>
-                    <div className="intake-q-menu">
-                      <OverflowMenu
-                        label={`Actions for ${draft.label.trim() || "question"}`}
-                        items={[
-                          {
-                            id: "up",
-                            label: "Move up",
-                            disabled: index === 0,
-                            onSelect: () => move(index, -1),
-                          },
-                          {
-                            id: "down",
-                            label: "Move down",
-                            disabled: index === drafts.length - 1,
-                            onSelect: () => move(index, 1),
-                          },
-                          {
-                            id: "dup",
-                            label: "Duplicate",
-                            onSelect: () => {
-                              const copy = duplicateFieldDraft(draft);
-                              setDrafts((current) => {
-                                const next = [...current];
-                                next.splice(index + 1, 0, copy);
-                                return next;
-                              });
-                              setSelectedId(copy.id);
-                            },
-                          },
-                          {
-                            id: "delete",
-                            label: "Delete",
-                            destructive: true,
-                            dividerBefore: true,
-                            onSelect: () => {
-                              setDrafts((current) => {
-                                const next = current.filter(
-                                  (row) => row.id !== draft.id,
-                                );
-                                setSelectedId((currentId) =>
-                                  currentId === draft.id
-                                    ? (next[Math.max(0, index - 1)]?.id ??
-                                      null)
-                                    : currentId,
-                                );
-                                return next;
-                              });
-                            },
-                          },
-                        ]}
-                      />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          {drafts.length > 0 ? (
-            <Button
-              className="intake-builder-add"
-              variant="secondary"
-              onClick={addQuestion}
-            >
-              <span aria-hidden>+ </span>Add question
-            </Button>
-          ) : null}
-        </div>
-
-        <aside className="intake-question-panel" aria-label="Question">
-          <h2>Question</h2>
-          {!selected ? (
-            <p className="intake-question-empty">
-              Select a question to edit its wording and type.
-            </p>
-          ) : (
-            <>
-              <label className="field">
-                <span>Question</span>
+  const problem = selected ? labelProblem(selected) : null;
+  const edited: EditedQuestion | null = selected
+    ? {
+        id: selected.id,
+        title: `Question ${selectedIndex + 1} of ${drafts.length}`,
+        kind: "Your question",
+        removeLabel: "Delete",
+        onRemove: () => removeQuestion(selectedIndex),
+        body: (
+          <>
+            <FormField label="Question" error={problem}>
+              {(id, describedBy) => (
                 <input
+                  id={id}
+                  className="fb-input"
                   value={selected.label}
-                  aria-invalid={
-                    !selected.label.trim() ||
-                    dupLabels.includes(selected.label.trim().toLowerCase())
-                  }
-                  onChange={(event) =>
-                    updateDraft(selected.id, { label: event.target.value })
-                  }
+                  aria-invalid={problem !== null}
+                  aria-describedby={describedBy}
+                  onChange={(event) => updateDraft(selected.id, { label: event.target.value })}
                 />
-                {!selected.label.trim() ? (
-                  <span className="field-error">Enter a label.</span>
-                ) : null}
-                {selected.label.trim() &&
-                dupLabels.includes(selected.label.trim().toLowerCase()) ? (
-                  <span className="field-error">
-                    Another question uses this label.
-                  </span>
-                ) : null}
-              </label>
-              <label className="field">
-                <span>Help text</span>
-                <input
-                  value={selected.helpText}
-                  onChange={(event) =>
-                    updateDraft(selected.id, { helpText: event.target.value })
-                  }
-                />
-              </label>
-              <label className="field">
-                <span>Answer type</span>
+              )}
+            </FormField>
+            <FormField label="Answer type">
+              {(id) => (
                 <select
+                  id={id}
+                  className="fb-input"
                   value={selected.type}
                   onChange={(event) =>
                     updateDraft(
                       selected.id,
-                      withFieldType(
-                        selected,
-                        event.target.value as FieldDraft["type"],
-                      ),
+                      withFieldType(selected, event.target.value as FieldDraft["type"]),
                     )
                   }
                 >
                   {BUILDER_FIELD_TYPES.map((type) => (
                     <option key={type} value={type}>
-                      {fieldTypeLabel(type)}
+                      {answerWords(type)}
                     </option>
                   ))}
                 </select>
-              </label>
-              <label className="intake-switch-row">
-                <span>Required</span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={selected.required}
-                  aria-checked={selected.required}
-                  onChange={(event) =>
-                    updateDraft(selected.id, {
-                      required: event.target.checked,
-                    })
-                  }
-                />
-              </label>
-              <label className="intake-switch-row">
-                <span>Flag for review</span>
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={selected.highlight}
-                  aria-checked={selected.highlight}
-                  onChange={(event) =>
-                    updateDraft(selected.id, {
-                      highlight: event.target.checked,
-                    })
-                  }
-                />
-              </label>
-              {isTextType(selected.type) ? (
-                <label className="field">
-                  <span>Max length</span>
+              )}
+            </FormField>
+            {isChoiceType(selected.type) ? (
+              <ChoicesEditor
+                options={selected.options}
+                onChange={(options) => updateDraft(selected.id, { options })}
+              />
+            ) : null}
+            {selected.type === "number" ? (
+              <FormField label="Unit" hint="(optional)">
+                {(id) => (
                   <input
-                    value={selected.maxLength}
-                    onChange={(event) =>
-                      updateDraft(selected.id, {
-                        maxLength: event.target.value,
-                      })
-                    }
-                  />
-                </label>
-              ) : null}
-              {selected.type === "number" ? (
-                <label className="field">
-                  <span>Unit</span>
-                  <input
+                    id={id}
+                    className="fb-input"
                     value={selected.unit}
                     placeholder="kg"
+                    onChange={(event) => updateDraft(selected.id, { unit: event.target.value })}
+                  />
+                )}
+              </FormField>
+            ) : null}
+            <FormField label="Help text" hint="(optional)">
+              {(id) => (
+                <input
+                  id={id}
+                  className="fb-input"
+                  value={selected.helpText}
+                  placeholder="Shown under the question"
+                  onChange={(event) => updateDraft(selected.id, { helpText: event.target.value })}
+                />
+              )}
+            </FormField>
+            {isTextType(selected.type) ? (
+              <FormField label="Longest answer" hint="(letters, optional)">
+                {(id) => (
+                  <input
+                    id={id}
+                    className="fb-input"
+                    inputMode="numeric"
+                    value={selected.maxLength}
                     onChange={(event) =>
-                      updateDraft(selected.id, { unit: event.target.value })
+                      updateDraft(selected.id, { maxLength: event.target.value })
                     }
                   />
-                </label>
-              ) : null}
-              {isChoiceType(selected.type) ? (
-                <fieldset className="templates-options">
-                  <legend>Choices</legend>
-                  {selected.options.map((option, optionIndex) => (
-                    <div key={option.id} className="templates-option-row">
-                      <input
-                        value={option.label}
-                        placeholder={`Option ${optionIndex + 1}`}
-                        onChange={(event) =>
-                          updateDraft(selected.id, {
-                            options: selected.options.map((opt) =>
-                              opt.id === option.id
-                                ? { ...opt, label: event.target.value }
-                                : opt,
-                            ),
-                          })
-                        }
-                      />
-                      <Button
-                        variant="tertiary"
-                        disabled={selected.options.length <= 2}
-                        onClick={() =>
-                          updateDraft(selected.id, {
-                            options: selected.options.filter(
-                              (opt) => opt.id !== option.id,
-                            ),
-                          })
-                        }
-                      >
-                        Remove
-                      </Button>
-                    </div>
-                  ))}
-                  <Button
-                    variant="secondary"
-                    onClick={() =>
-                      updateDraft(selected.id, {
-                        options: [
-                          ...selected.options,
-                          { id: crypto.randomUUID(), label: "" },
-                        ],
-                      })
-                    }
-                  >
-                    Add option
-                  </Button>
-                  {selected.options.filter((o) => o.label.trim()).length < 2 ? (
-                    <p className="form-error">
-                      A choice question needs at least 2 options.
-                    </p>
-                  ) : null}
-                </fieldset>
-              ) : null}
-              <p className="intake-question-note">
-                {`Clients who already answered v${detail.latestVersionNumber} keep their answers. v${nextVersion} applies to new submissions.`}
-              </p>
-            </>
-          )}
-        </aside>
-      </div>
-
-      {showPreview ? (
-        <div
-          className="intake-preview-scrim"
-          role="presentation"
-          onClick={() => setShowPreview(false)}
-        >
-          <div
-            className="intake-preview-card"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Form preview"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="intake-preview-card-head">
-              <h2>Preview</h2>
+                )}
+              </FormField>
+            ) : null}
+            <div className="fb-switches">
+              <FormSwitch
+                label="Required"
+                checked={selected.required}
+                onChange={(required) => updateDraft(selected.id, { required })}
+              />
+              <FormSwitch
+                label="Flag for review"
+                checked={selected.highlight}
+                onChange={(highlight) => updateDraft(selected.id, { highlight })}
+              />
+            </div>
+            <div className="fb-moves">
               <Button
-                variant="tertiary"
-                onClick={() => setShowPreview(false)}
+                variant="quiet"
+                size="sm"
+                disabled={selectedIndex === 0}
+                onClick={() => move(selectedIndex, -1)}
               >
-                Close
+                <ArrowUp className="ui-i" strokeWidth={1.75} aria-hidden />
+                Up
+              </Button>
+              <Button
+                variant="quiet"
+                size="sm"
+                disabled={selectedIndex === drafts.length - 1}
+                onClick={() => move(selectedIndex, 1)}
+              >
+                <ArrowDown className="ui-i" strokeWidth={1.75} aria-hidden />
+                Down
+              </Button>
+              <Button variant="quiet" size="sm" onClick={() => duplicateQuestion(selectedIndex)}>
+                <Copy className="ui-i" strokeWidth={1.75} aria-hidden />
+                Duplicate
               </Button>
             </div>
-            <FormPhonePreview fields={builtPreview} title={detail.name} />
-          </div>
-        </div>
-      ) : null}
+          </>
+        ),
+      }
+    : null;
 
-    </section>
+  return (
+    <FormBuilder
+      testId="screen-TW-24"
+      back={`/templates/onboarding/${detail.id}`}
+      name={detail.name}
+      nextVersion={nextVersion}
+      count={drafts.length}
+      dirty={JSON.stringify(drafts) !== saved}
+      saving={acting}
+      onSave={() => void saveVersion()}
+      message={message}
+      error={saveError}
+      questions={questions}
+      edited={edited}
+      editing={editing}
+      onStopEditing={() => setEditing(false)}
+      preview={
+        <FormPhonePreview
+          fields={builtPreview}
+          title={detail.name}
+          activeIds={selected ? [selected.id] : undefined}
+        />
+      }
+    />
   );
 }

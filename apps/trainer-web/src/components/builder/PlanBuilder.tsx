@@ -28,7 +28,7 @@ import {
 import { PlanReadView, UNPLACED } from "../plan-view/PlanReadView";
 import { nutritionFacts, trainingFacts, weekdayLong } from "../plan-view/planView";
 import { Button, Pill, Seg, Toast } from "../ui";
-import { useBuilderMode } from "./BuilderLayout";
+import { useBuilderMode } from "./useBuilderMode";
 import { focusUnsavedField } from "./CellInput";
 import { CompareVersionsModal, ConflictBanner } from "./ConflictBanner";
 import { LibraryDrawer } from "./LibraryDrawer";

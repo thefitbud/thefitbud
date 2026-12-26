@@ -1,8 +1,8 @@
 /**
- * W13-4: check-in form builder and measure picker in the builder workspace
- * (frames W-171 and W-171b). Captures every target frame at 1440x900,
- * 1180x820 and 1024x1366, runs the check-web.mjs checks, and proves the
- * scroll model (window and .main never scroll, each pane scrolls itself).
+ * W13-4: check-in form builder and measure picker (frames W-171 and W-171b) as one
+ * page (D-WEB-26). Captures it at 1440x900, 1180x820 and 1024x1366, runs the
+ * check-web.mjs checks, and proves the scroll model: only .main scrolls, and the
+ * question being edited stays in view beside a long list.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -120,43 +120,29 @@ async function textProblems(page: Page) {
   }, brokenImages);
 }
 
-async function paneModel(page: Page) {
-  return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>(".builder-pane")].map((pane) => {
-      const box = pane.getBoundingClientRect();
-      pane.scrollTop = pane.scrollHeight;
-      const reached = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2;
-      pane.scrollTop = 0;
-      return {
-        id: pane.dataset.testid ?? "pane",
-        bottomGap: Math.round(window.innerHeight - box.bottom),
-        overflowY: getComputedStyle(pane).overflowY,
-        reached,
-      };
-    }),
-  );
-}
-
-async function expectWorkspace(page: Page, label: string, wantPanes: number) {
+/** The page scrolls as a whole, and the question being edited stays on screen. */
+async function expectOnePage(page: Page, label: string) {
   const locked = await windowLocked(page);
   expect(locked.windowScrolls, `${label} window`).toBe(false);
-  expect(locked.mainScrolls, `${label} .main`).toBe(false);
   expect(locked.mainOverflow, label).toBe("auto");
-  const panes = await paneModel(page);
-  expect(panes, label).toHaveLength(wantPanes);
-  for (const pane of panes) {
-    expect(pane.bottomGap, `${label} ${pane.id} reaches the bottom`).toBeLessThanOrEqual(1);
-    expect(pane.overflowY, `${label} ${pane.id}`).toBe("auto");
-    expect(pane.reached, `${label} ${pane.id} scrolls to its end`).toBe(true);
-  }
+  const cardTop = await page.evaluate(async () => {
+    const main = document.querySelector<HTMLElement>("main.main")!;
+    main.scrollTop = main.scrollHeight;
+    await new Promise((done) => requestAnimationFrame(done));
+    const card = document.querySelector<HTMLElement>("[data-testid=form-question-card]")!;
+    const top = card.getBoundingClientRect().top;
+    main.scrollTop = 0;
+    return top;
+  });
+  expect(cardTop, `${label} question card stays in view`).toBeGreaterThan(0);
 }
 
-/** Every button, switch and radio in the properties pane is at least 44 px (iPad widths). */
+/** Every button, switch and radio on the page is at least 44 px (iPad widths). */
 async function expectTargets44(page: Page, label: string) {
   const small = await page.evaluate(() =>
     [
       ...document.querySelectorAll<HTMLElement>(
-        ".builder-pane button, .builder-pane select, .builder-pane input:not([type=radio]):not([type=checkbox]), .builder-topbar button, .builder-topbar a",
+        ".page.fb button, .page.fb select, .page.fb input:not([type=radio]):not([type=checkbox]), .page.fb a",
       ),
     ]
       .filter((el) => {
@@ -183,8 +169,7 @@ async function shot(page: Page, name: string) {
 async function openForm(page: Page, id: string) {
   await page.goto(`/templates/checkins/${id}/edit`);
   await expect(page.getByTestId("screen-TW-25")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("builder-layout")).toBeVisible();
-  await expect(page.getByTestId("checkin-question-card")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("form-question-card")).toBeVisible({ timeout: 30_000 });
 }
 
 const SIZES: Array<[number, number]> = [
@@ -208,8 +193,7 @@ test.describe("W13-4 check-in form builder", () => {
       await openForm(page, id);
       await page.getByRole("button", { name: /How did training feel/ }).click();
       await expect(page.getByLabel("Answer type")).toBeVisible();
-      await expect(page.getByTestId("builder-pane-library")).toHaveCount(wide ? 1 : 0);
-      await expectWorkspace(page, `W-171 ${label}`, wide ? 3 : 2);
+      await expectOnePage(page, `W-171 ${label}`);
       await expect(page.getByTestId("builder-version-pill")).toBeVisible();
       if (!wide) {
         await expectTargets44(page, `W-171 ${label}`);
@@ -262,11 +246,11 @@ test.describe("W13-4 check-in form builder", () => {
     await expect(page.getByRole("radiogroup", { name: "Answer type" })).toHaveCount(0);
     await page.getByRole("combobox", { name: "Answer type" }).selectOption("scale_1_5");
     await expect(page.getByLabel("Label for 1")).toBeVisible();
-    await expectWorkspace(page, "after edits", 3);
+    await expectOnePage(page, "after edits");
 
     await page.getByRole("button", { name: "Save version" }).click();
     await expect(page.getByText(/Saved as v\d+/)).toBeVisible({ timeout: 20_000 });
-    await expectWorkspace(page, "after save", 3);
+    await expectOnePage(page, "after save");
   });
 
   test("a FitBud base form opens read only and has no editor", async ({ page }) => {
@@ -281,12 +265,25 @@ test.describe("W13-4 check-in form builder", () => {
     await expect(page.getByRole("button", { name: "Save version" })).toHaveCount(0);
   });
 
-  test("below 1024 the builder is read-only with no Save version", async ({ page }) => {
+  test("below 1024 a question opens in a panel, and unsaved work is not lost by a link", async ({
+    page,
+  }) => {
     const id = await ownForm();
     await page.setViewportSize({ width: 900, height: 1200 });
     await page.goto(`/templates/checkins/${id}/edit`);
-    await expect(page.getByTestId("builder-small-screen")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByText("Open on a larger screen to edit.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Save version" })).toHaveCount(0);
+    await page.getByRole("button", { name: /Anything hurting/ }).click();
+    const panel = page.getByRole("dialog", { name: /^Question \d+ of \d+$/ });
+    await panel.getByRole("textbox", { name: "Question" }).fill("Any pain this week?");
+    await panel.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByText("Unsaved changes", { exact: true })).toBeVisible();
+
+    await page.getByRole("link", { name: "Back to the form" }).click();
+    const leave = page.getByRole("dialog", { name: "Leave without saving?" });
+    await leave.getByRole("button", { name: "Keep editing" }).click();
+    await page.getByRole("button", { name: "Save version" }).click();
+    await expect(page.getByText(/Saved as v\d+/)).toBeVisible({ timeout: 20_000 });
+    await page.getByRole("link", { name: "Back to the form" }).click();
+    await expect(page).toHaveURL(new RegExp(`/templates/checkins/${id}$`));
+    await expect(page.getByText("Any pain this week?").first()).toBeVisible();
   });
 });

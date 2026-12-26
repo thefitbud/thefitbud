@@ -1,19 +1,16 @@
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import type { CheckinFormTemplateDetail } from "@fitbud/contracts";
+import { ArrowDown, ArrowUp, Copy, Plus } from "lucide-react";
 import {
-  ArrowLeft,
-  ArrowDown,
-  ArrowUp,
-  Copy,
-  Eye,
-  Pencil,
-  Plus,
-  Trash2,
-} from "lucide-react";
-import { Button, Pill, SidePanel, Toggle } from "../../components/ui";
-import { BuilderLayout, useBuilderMode } from "../../components/builder/BuilderLayout";
-import "../../components/builder/builder.css";
+  ChoicesEditor,
+  FormBuilder,
+  FormField,
+  FormSwitch,
+  QuestionRow,
+  type EditedQuestion,
+} from "../../components/form-builder/FormBuilder";
+import { Button, Pill } from "../../components/ui";
 import {
   ErrorState,
   LoadingBlock,
@@ -28,7 +25,6 @@ import {
   buildCheckinFields,
   CHECKIN_FIELD_TYPES,
   checkinDraftSections,
-  checkinFieldTypeLabel,
   draftsFromCheckinFields,
   duplicateCheckinFieldDraft,
   measurementTypeOptions,
@@ -48,6 +44,7 @@ import {
 import { CheckinMeasurePicker } from "./CheckinMeasurePicker";
 import { standardRowIcon, typeRowIcon } from "./checkinIcons";
 import { FormPhonePreview } from "./FormPhonePreview";
+import { answerWords } from "./formWords";
 import { errorText } from "./shared";
 import "./CheckinTemplateBuilderPage.css";
 
@@ -68,7 +65,7 @@ function duplicateCheckinLabels(drafts: CheckinFieldDraft[]): string[] {
 }
 
 function requiredText(required: boolean): string {
-  return required ? "required" : "optional";
+  return required ? "Required" : "Optional";
 }
 
 function standardSubtitle(
@@ -82,15 +79,14 @@ function standardSubtitle(
         (STANDARD_KEY_PICKER_COPY[draft.key!]?.label ?? draft.label).toLowerCase(),
       )
       .join(", ");
-    return group.id === "body"
-      ? `${picked} · cm · ${required}`
-      : `${picked} · ${required}`;
+    const words = picked.charAt(0).toUpperCase() + picked.slice(1);
+    return group.id === "body" ? `${words} · cm · ${required}` : `${words} · ${required}`;
   }
   return `${group.kind} · ${required}`;
 }
 
 function ownSubtitle(draft: CheckinFieldDraft): string {
-  return `${checkinFieldTypeLabel(draft.type).toLowerCase()} · ${requiredText(draft.required)}`;
+  return `${answerWords(draft.type)} · ${requiredText(draft.required)}`;
 }
 
 type Row =
@@ -116,18 +112,6 @@ function rowDraftIds(row: Row): string[] {
   return row.kind === "standard" ? row.drafts.map((draft) => draft.id) : [row.draft.id];
 }
 
-function RowIcon({ row }: { row: Row }) {
-  const Icon =
-    row.kind === "standard"
-      ? standardRowIcon(row.group.keys[0]!)
-      : typeRowIcon(row.draft.type);
-  return (
-    <span className="ck-tile" aria-hidden>
-      <Icon className="ui-i" strokeWidth={1.75} />
-    </span>
-  );
-}
-
 type PickerState =
   | null
   | { mode: "add" }
@@ -136,7 +120,6 @@ type PickerState =
 export function CheckinTemplateBuilderPage() {
   const { templateId = "" } = useParams();
   const online = useOnline();
-  const mode = useBuilderMode();
   const idBase = useId();
   const [detail, setDetail] = useState<CheckinFormTemplateDetail | null>(null);
   const [drafts, setDrafts] = useState<CheckinFieldDraft[]>([]);
@@ -146,7 +129,8 @@ export function CheckinTemplateBuilderPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
   const [picker, setPicker] = useState<PickerState>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saved, setSaved] = useState("[]");
 
   const load = useCallback(() => {
     if (!templateId) return;
@@ -159,9 +143,9 @@ export function CheckinTemplateBuilderPage() {
         const latest =
           sortedVersions(loaded).find((v) => v.id === loaded.latestVersionId) ??
           sortedVersions(loaded).at(-1);
-        setDrafts(
-          normalizeCheckinDraftOrder(draftsFromCheckinFields(latest?.fields ?? [])),
-        );
+        const next = normalizeCheckinDraftOrder(draftsFromCheckinFields(latest?.fields ?? []));
+        setDrafts(next);
+        setSaved(JSON.stringify(next));
       })
       .catch((err: unknown) =>
         setLoadError(errorText(err, "Could not load this check-in form.")),
@@ -208,10 +192,15 @@ export function CheckinTemplateBuilderPage() {
     );
   }
 
+  function select(id: string) {
+    setSelectedId(id);
+    setEditing(true);
+  }
+
   function addOwnQuestion() {
     const draft = blankCheckinField();
     setDrafts((current) => normalizeCheckinDraftOrder([...current, draft]));
-    setSelectedId(`own:${draft.id}`);
+    select(`own:${draft.id}`);
   }
 
   async function saveVersion() {
@@ -234,9 +223,9 @@ export function CheckinTemplateBuilderPage() {
       const next =
         sortedVersions(saved).find((v) => v.id === saved.latestVersionId) ??
         sortedVersions(saved).at(-1);
-      setDrafts(
-        normalizeCheckinDraftOrder(draftsFromCheckinFields(next?.fields ?? [])),
-      );
+      const nextDrafts = normalizeCheckinDraftOrder(draftsFromCheckinFields(next?.fields ?? []));
+      setDrafts(nextDrafts);
+      setSaved(JSON.stringify(nextDrafts));
       setMessage(
         `Saved as v${saved.latestVersionNumber}. Clients already invited keep their version.`,
       );
@@ -286,105 +275,124 @@ export function CheckinTemplateBuilderPage() {
   const standardRows = rows.filter((row) => row.kind === "standard");
   const ownRows = rows.filter((row) => row.kind === "own");
 
+  function labelProblem(draft: CheckinFieldDraft): string | null {
+    if (!draft.label.trim()) return "Enter a label.";
+    return dupLabels.includes(draft.label.trim().toLowerCase())
+      ? "Another question uses this label."
+      : null;
+  }
+
   function renderRow(row: Row) {
-    const isActive = active?.id === row.id;
-    const charted =
-      row.kind === "own"
-        ? ownQuestionFeedsChart(row.draft)
-        : false;
     return (
-      <li
+      <QuestionRow
         key={row.id}
-        className={isActive ? "ck-row is-selected" : "ck-row"}
-        data-testid={row.kind === "standard" ? `standard-question-${row.group.id}` : `own-question-${row.draft.id}`}
-      >
-        <button
-          type="button"
-          className="ck-row-btn"
-          aria-current={isActive ? "true" : undefined}
-          onClick={() => setSelectedId(row.id)}
-        >
-          <RowIcon row={row} />
-          <span className="ck-row-copy">
-            <span className="ck-row-title">{rowTitle(row)}</span>
-            <span className="ck-row-sub">{rowSubtitle(row)}</span>
-          </span>
-          {charted ? <Pill tone="done">Charted</Pill> : null}
-        </button>
-      </li>
+        testId={
+          row.kind === "standard"
+            ? `standard-question-${row.group.id}`
+            : `own-question-${row.draft.id}`
+        }
+        icon={
+          row.kind === "standard"
+            ? standardRowIcon(row.group.keys[0]!)
+            : typeRowIcon(row.draft.type)
+        }
+        title={rowTitle(row)}
+        sub={rowSubtitle(row)}
+        problem={row.kind === "own" ? labelProblem(row.draft) : null}
+        end={
+          row.kind === "own" && ownQuestionFeedsChart(row.draft) ? (
+            <Pill tone="done">Charted</Pill>
+          ) : null
+        }
+        selected={active?.id === row.id}
+        onSelect={() => select(row.id)}
+      />
     );
   }
 
   const questionList = (
-    <div className="ck-list">
-      <h2 className="ck-list-head">Standard · charted in Progress</h2>
+    <>
+      <header className="fb-list-h">
+        <h2>Standard questions</h2>
+        <p>Wording is fixed. Ratings and measurements chart in Progress.</p>
+      </header>
       {standardRows.length > 0 ? (
-        <ul className="ck-rows" aria-label="Standard questions">
+        <ul className="fb-rows" aria-label="Standard questions">
           {standardRows.map(renderRow)}
         </ul>
-      ) : (
-        <p className="ck-empty">No standard questions on this form.</p>
-      )}
-      {!allAdded ? (
-        <Button
-          variant="quiet"
-          className="ck-add"
-          onClick={() => setPicker({ mode: "add" })}
-        >
-          <Plus className="ui-i" strokeWidth={1.75} aria-hidden />
-          Add standard measure
-        </Button>
       ) : null}
-      <h2 className="ck-list-head ck-list-head-own">Your questions</h2>
-      <p className="ck-list-note">Shown in check-in review. Not charted.</p>
+      {!allAdded ? (
+        <div className="fb-add">
+          <Button variant="quiet" onClick={() => setPicker({ mode: "add" })}>
+            <Plus className="ui-i" strokeWidth={1.75} aria-hidden />
+            Add standard measure
+          </Button>
+        </div>
+      ) : null}
+      <header className="fb-list-h">
+        <h2>Your questions</h2>
+        <p>Shown in check-in review.</p>
+      </header>
       {ownRows.length > 0 ? (
-        <ul className="ck-rows" aria-label="Your own questions">
+        <ul className="fb-rows" aria-label="Your own questions">
           {ownRows.map(renderRow)}
         </ul>
-      ) : (
-        <p className="ck-empty">No questions of your own yet.</p>
-      )}
-      <Button variant="quiet" className="ck-add" onClick={addOwnQuestion}>
-        <Plus className="ui-i" strokeWidth={1.75} aria-hidden />
-        Add your own question
-      </Button>
-    </div>
+      ) : null}
+      <div className="fb-add">
+        <Button variant="quiet" onClick={addOwnQuestion}>
+          <Plus className="ui-i" strokeWidth={1.75} aria-hidden />
+          Add your own question
+        </Button>
+      </div>
+    </>
   );
+
+  function renderMoves(index: number, count: number, move: (delta: -1 | 1) => void, more?: ReactNode) {
+    return (
+      <div className="fb-moves">
+        <Button variant="quiet" size="sm" disabled={index === 0} onClick={() => move(-1)}>
+          <ArrowUp className="ui-i" strokeWidth={1.75} aria-hidden />
+          Up
+        </Button>
+        <Button variant="quiet" size="sm" disabled={index === count - 1} onClick={() => move(1)}>
+          <ArrowDown className="ui-i" strokeWidth={1.75} aria-hidden />
+          Down
+        </Button>
+        {more}
+      </div>
+    );
+  }
 
   function renderStandardCard(row: Extract<Row, { kind: "standard" }>) {
     const { group, drafts: groupDrafts } = row;
     const first = groupDrafts[0]!;
     const groupId: StandardCheckinGroupId = group.id;
-    const panelId = `${idBase}-std-${group.id}`;
+    const pickId = `${idBase}-std-${group.id}-pick`;
     const pickerTitle = group.id === "photos" ? "Photos to collect" : "Measurements to collect";
     const standardIndex = sections.standard.findIndex((entry) => entry.group.id === group.id);
     return (
       <>
-        <div className="ck-field">
-          <label className="ck-lbl" htmlFor={`${panelId}-question`}>
-            Question
-          </label>
-          <input
-            id={`${panelId}-question`}
-            className="ck-input"
-            value={group.title}
-            readOnly
-            disabled
-            aria-describedby={`${panelId}-fixed`}
-          />
-          <span id={`${panelId}-fixed`} className="ck-help">
-            Wording is fixed for standard questions.
-          </span>
-        </div>
+        <FormField label="Question" help="Wording is fixed for standard questions.">
+          {(id, describedBy) => (
+            <input
+              id={id}
+              className="fb-input"
+              value={group.title}
+              readOnly
+              disabled
+              aria-describedby={describedBy}
+            />
+          )}
+        </FormField>
         {group.keys.length > 1 ? (
-          <div className="ck-field">
-            <span className="ck-lbl" id={`${panelId}-pick`}>
+          <div className="fb-field">
+            <span className="fb-lbl" id={pickId}>
               {pickerTitle}
             </span>
             <button
               type="button"
               className="ck-picker-trigger"
-              aria-labelledby={`${panelId}-pick`}
+              aria-labelledby={pickId}
               aria-haspopup="dialog"
               onClick={() => setPicker({ mode: "edit", groupId })}
             >
@@ -397,29 +405,29 @@ export function CheckinTemplateBuilderPage() {
               </span>
               <span className="ck-picker-change">Change</span>
             </button>
-            <span className="ck-help">
+            <span className="fb-help">
               Clients see only the ones you pick.
               {group.id === "body" ? " Saved and charted in cm." : ""}
             </span>
           </div>
         ) : null}
-        <div className="ck-field">
-          <label className="ck-lbl" htmlFor={`${panelId}-tip`}>
-            Tip for the client
-          </label>
-          <input
-            id={`${panelId}-tip`}
-            className="ck-input"
-            value={first.helpText}
-            onChange={(event) =>
-              setDrafts((current) =>
-                updateStandardGroup(current, groupId, { helpText: event.target.value }),
-              )
-            }
-          />
-        </div>
-        <div className="ck-toggles">
-          <RequiredToggle
+        <FormField label="Tip for the client">
+          {(id) => (
+            <input
+              id={id}
+              className="fb-input"
+              value={first.helpText}
+              onChange={(event) =>
+                setDrafts((current) =>
+                  updateStandardGroup(current, groupId, { helpText: event.target.value }),
+                )
+              }
+            />
+          )}
+        </FormField>
+        <div className="fb-switches">
+          <FormSwitch
+            label="Required"
             checked={first.required}
             onChange={(required) =>
               setDrafts((current) => updateStandardGroup(current, groupId, { required }))
@@ -427,225 +435,166 @@ export function CheckinTemplateBuilderPage() {
           />
         </div>
         {group.id === "body" ? (
-          <p className="ck-help">
+          <p className="fb-help">
             Each value saves as a measurement and charts in Progress › Body. Need something we
             don&apos;t list? Add it as your own question; it shows in review but isn&apos;t
             charted.
           </p>
         ) : null}
-        <div className="ck-moves">
-          <Button
-            variant="quiet"
-            size="sm"
-            disabled={standardIndex === 0}
-            onClick={() => setDrafts((current) => moveStandardGroup(current, groupId, -1))}
-          >
-            <ArrowUp className="ui-i" strokeWidth={1.75} aria-hidden />
-            Up
-          </Button>
-          <Button
-            variant="quiet"
-            size="sm"
-            disabled={standardIndex === sections.standard.length - 1}
-            onClick={() => setDrafts((current) => moveStandardGroup(current, groupId, 1))}
-          >
-            <ArrowDown className="ui-i" strokeWidth={1.75} aria-hidden />
-            Down
-          </Button>
-        </div>
+        {renderMoves(standardIndex, sections.standard.length, (delta) =>
+          setDrafts((current) => moveStandardGroup(current, groupId, delta)),
+        )}
       </>
     );
   }
 
   function renderOwnCard(row: Extract<Row, { kind: "own" }>) {
     const draft = row.draft;
-    const panelId = `${idBase}-own-${draft.id}`;
     const ownIndex = sections.custom.findIndex((entry) => entry.id === draft.id);
-    const invalidLabel =
-      !draft.label.trim() || dupLabels.includes(draft.label.trim().toLowerCase());
+    const problem = labelProblem(draft);
     return (
       <>
-        <div className="ck-field">
-          <label className="ck-lbl" htmlFor={`${panelId}-label`}>
-            Question
-          </label>
-          <input
-            id={`${panelId}-label`}
-            className="ck-input"
-            value={draft.label}
-            aria-invalid={invalidLabel}
-            onChange={(event) => updateDraft(draft.id, { label: event.target.value })}
-          />
-          {!draft.label.trim() ? <span className="ck-error">Enter a label.</span> : null}
-          {draft.label.trim() && dupLabels.includes(draft.label.trim().toLowerCase()) ? (
-            <span className="ck-error">Another question uses this label.</span>
-          ) : null}
-        </div>
-        <div className="ck-field">
-          <label className="ck-lbl" htmlFor={`${panelId}-type`}>
-            Answer type
-          </label>
-          <select
-            id={`${panelId}-type`}
-            className="ck-input"
-            value={draft.type}
-            onChange={(event) =>
-              updateDraft(draft.id, {
-                type: event.target.value as CheckinFieldDraft["type"],
-              })
-            }
-          >
-            {CHECKIN_FIELD_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {checkinFieldTypeLabel(type)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <FormField label="Question" error={problem}>
+          {(id, describedBy) => (
+            <input
+              id={id}
+              className="fb-input"
+              value={draft.label}
+              aria-invalid={problem !== null}
+              aria-describedby={describedBy}
+              onChange={(event) => updateDraft(draft.id, { label: event.target.value })}
+            />
+          )}
+        </FormField>
+        <FormField label="Answer type">
+          {(id) => (
+            <select
+              id={id}
+              className="fb-input"
+              value={draft.type}
+              onChange={(event) =>
+                updateDraft(draft.id, {
+                  type: event.target.value as CheckinFieldDraft["type"],
+                })
+              }
+            >
+              {CHECKIN_FIELD_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {answerWords(type)}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
         {draft.type === "scale_1_5" ? (
-          <div className="ck-pair">
-            <div className="ck-field">
-              <label className="ck-lbl" htmlFor={`${panelId}-low`}>
-                Label for 1
-              </label>
-              <input
-                id={`${panelId}-low`}
-                className="ck-input"
-                value={draft.lowLabel}
-                onChange={(event) => updateDraft(draft.id, { lowLabel: event.target.value })}
-              />
-            </div>
-            <div className="ck-field">
-              <label className="ck-lbl" htmlFor={`${panelId}-high`}>
-                Label for 5
-              </label>
-              <input
-                id={`${panelId}-high`}
-                className="ck-input"
-                value={draft.highLabel}
-                onChange={(event) => updateDraft(draft.id, { highLabel: event.target.value })}
-              />
-            </div>
+          <div className="fb-pair">
+            <FormField label="Label for 1">
+              {(id) => (
+                <input
+                  id={id}
+                  className="fb-input"
+                  value={draft.lowLabel}
+                  onChange={(event) => updateDraft(draft.id, { lowLabel: event.target.value })}
+                />
+              )}
+            </FormField>
+            <FormField label="Label for 5">
+              {(id) => (
+                <input
+                  id={id}
+                  className="fb-input"
+                  value={draft.highLabel}
+                  onChange={(event) => updateDraft(draft.id, { highLabel: event.target.value })}
+                />
+              )}
+            </FormField>
           </div>
         ) : null}
         {draft.type === "measurement" ? (
           <>
-            <div className="ck-field">
-              <label className="ck-lbl" htmlFor={`${panelId}-metric`}>
-                Metric
-              </label>
-              <select
-                id={`${panelId}-metric`}
-                className="ck-input"
-                value={draft.measurementType}
-                onChange={(event) =>
-                  updateDraft(draft.id, {
-                    measurementType: event.target.value as CheckinFieldDraft["measurementType"],
-                  })
-                }
-              >
-                {measurementTypeOptions(draft.measurementType).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FormField label="Metric">
+              {(id) => (
+                <select
+                  id={id}
+                  className="fb-input"
+                  value={draft.measurementType}
+                  onChange={(event) =>
+                    updateDraft(draft.id, {
+                      measurementType: event.target.value as CheckinFieldDraft["measurementType"],
+                    })
+                  }
+                >
+                  {measurementTypeOptions(draft.measurementType).map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
             {draft.measurementType === "other" ? (
-              <div className="ck-field">
-                <label className="ck-lbl" htmlFor={`${panelId}-unit`}>
-                  Unit
-                </label>
-                <input
-                  id={`${panelId}-unit`}
-                  className="ck-input"
-                  value={draft.unit}
-                  onChange={(event) => updateDraft(draft.id, { unit: event.target.value })}
-                />
-              </div>
+              <FormField label="Unit">
+                {(id) => (
+                  <input
+                    id={id}
+                    className="fb-input"
+                    value={draft.unit}
+                    onChange={(event) => updateDraft(draft.id, { unit: event.target.value })}
+                  />
+                )}
+              </FormField>
             ) : null}
           </>
         ) : null}
         {draft.type === "photo_intent" ? (
-          <div className="ck-field">
-            <label className="ck-lbl" htmlFor={`${panelId}-slot`}>
-              Photo slot
-            </label>
-            <select
-              id={`${panelId}-slot`}
-              className="ck-input"
-              value={draft.photoSlot}
-              onChange={(event) =>
-                updateDraft(draft.id, {
-                  photoSlot: event.target.value as CheckinFieldDraft["photoSlot"],
-                })
-              }
-            >
-              <option value="front">Front</option>
-              <option value="side">Side</option>
-              <option value="back">Back</option>
-              <option value="any">Any</option>
-            </select>
-          </div>
-        ) : null}
-        {draft.type === "single_choice" || draft.type === "multiple_choice" ? (
-          <fieldset className="ck-choices">
-            <legend className="ck-lbl">Choices</legend>
-            {draft.options.map((option, optionIndex) => (
-              <input
-                key={option.id}
-                className="ck-input"
-                value={option.label}
-                aria-label={`Choice ${optionIndex + 1}`}
-                placeholder={`Option ${optionIndex + 1}`}
+          <FormField label="Photo slot">
+            {(id) => (
+              <select
+                id={id}
+                className="fb-input"
+                value={draft.photoSlot}
                 onChange={(event) =>
                   updateDraft(draft.id, {
-                    options: draft.options.map((opt) =>
-                      opt.id === option.id ? { ...opt, label: event.target.value } : opt,
-                    ),
+                    photoSlot: event.target.value as CheckinFieldDraft["photoSlot"],
                   })
                 }
-              />
-            ))}
-          </fieldset>
+              >
+                <option value="front">Front</option>
+                <option value="side">Side</option>
+                <option value="back">Back</option>
+                <option value="any">Any</option>
+              </select>
+            )}
+          </FormField>
         ) : null}
-        <div className="ck-field">
-          <label className="ck-lbl" htmlFor={`${panelId}-help`}>
-            Help text <span className="ck-opt">(optional)</span>
-          </label>
-          <input
-            id={`${panelId}-help`}
-            className="ck-input"
-            value={draft.helpText}
-            placeholder="Shown under the question"
-            onChange={(event) => updateDraft(draft.id, { helpText: event.target.value })}
+        {draft.type === "single_choice" || draft.type === "multiple_choice" ? (
+          <ChoicesEditor
+            options={draft.options}
+            onChange={(options) => updateDraft(draft.id, { options })}
           />
-        </div>
-        <div className="ck-toggles">
-          <RequiredToggle
+        ) : null}
+        <FormField label="Help text" hint="(optional)">
+          {(id) => (
+            <input
+              id={id}
+              className="fb-input"
+              value={draft.helpText}
+              placeholder="Shown under the question"
+              onChange={(event) => updateDraft(draft.id, { helpText: event.target.value })}
+            />
+          )}
+        </FormField>
+        <div className="fb-switches">
+          <FormSwitch
+            label="Required"
             checked={draft.required}
             onChange={(required) => updateDraft(draft.id, { required })}
           />
         </div>
-        <div className="ck-moves">
-          <Button
-            variant="quiet"
-            size="sm"
-            disabled={ownIndex === 0}
-            onClick={() => setDrafts((current) => moveCustomDraft(current, draft.id, -1))}
-          >
-            <ArrowUp className="ui-i" strokeWidth={1.75} aria-hidden />
-            Up
-          </Button>
-          <Button
-            variant="quiet"
-            size="sm"
-            disabled={ownIndex === sections.custom.length - 1}
-            onClick={() => setDrafts((current) => moveCustomDraft(current, draft.id, 1))}
-          >
-            <ArrowDown className="ui-i" strokeWidth={1.75} aria-hidden />
-            Down
-          </Button>
+        {renderMoves(
+          ownIndex,
+          sections.custom.length,
+          (delta) => setDrafts((current) => moveCustomDraft(current, draft.id, delta)),
           <Button
             variant="quiet"
             size="sm"
@@ -657,13 +606,13 @@ export function CheckinTemplateBuilderPage() {
                 next.splice(at + 1, 0, copy);
                 return next;
               });
-              setSelectedId(`own:${copy.id}`);
+              select(`own:${copy.id}`);
             }}
           >
             <Copy className="ui-i" strokeWidth={1.75} aria-hidden />
             Duplicate
-          </Button>
-        </div>
+          </Button>,
+        )}
       </>
     );
   }
@@ -678,152 +627,51 @@ export function CheckinTemplateBuilderPage() {
       setDrafts((current) => current.filter((row) => row.id !== id));
     }
     setSelectedId(null);
+    setEditing(false);
   }
 
-  const propertiesCard = active ? (
-    <section className="ck-card" aria-label="Question details" data-testid="checkin-question-card">
-      <header className="ck-card-head">
-        <h2 className="ck-card-title">
-          Question {activeIndex + 1} of {total}
-        </h2>
-        <span className="ck-card-kind">
-          {active.kind === "standard"
+  const edited: EditedQuestion | null = active
+    ? {
+        id: active.id,
+        title: `Question ${activeIndex + 1} of ${total}`,
+        kind:
+          active.kind === "standard"
             ? active.group.charted
               ? "Standard · charted"
               : "Standard"
             : ownQuestionFeedsChart(active.draft)
               ? "Your question · charted"
-              : "Your question"}
-        </span>
-        <Button variant="quiet" size="sm" onClick={removeActive}>
-          <Trash2 className="ui-i" strokeWidth={1.75} aria-hidden />
-          {active.kind === "standard" ? "Remove" : "Delete"}
-        </Button>
-      </header>
-      <div className="ck-card-body" key={active.id}>
-        {active.kind === "standard" ? renderStandardCard(active) : renderOwnCard(active)}
-      </div>
-    </section>
-  ) : (
-    <section className="ck-card" aria-label="Question details">
-      <p className="ck-empty">Add a question to start.</p>
-    </section>
-  );
+              : "Your question",
+        removeLabel: active.kind === "standard" ? "Remove" : "Delete",
+        onRemove: removeActive,
+        body: active.kind === "standard" ? renderStandardCard(active) : renderOwnCard(active),
+      }
+    : null;
 
-  const previewPane = (
-    <div className="ck-preview">
-      <header className="ck-preview-head">
-        <h2 className="builder-pane-title">Preview</h2>
-        <span className="ck-preview-note">As a client sees it</span>
-      </header>
-      <FormPhonePreview
-        fields={previewFields}
-        title={detail.name}
-        activeIds={active ? rowDraftIds(active) : undefined}
-      />
-    </div>
-  );
-
-  const countText = `${total} ${total === 1 ? "question" : "questions"}`;
-  const topbar = (
-    <>
-      <div className="builder-topbar-main">
-        <Link
-          className="builder-back"
-          to={`/templates/checkins/${detail.id}`}
-          aria-label="Back to the form"
-          title="Back to the form"
-        >
-          <ArrowLeft className="ui-i" strokeWidth={1.75} aria-hidden />
-        </Link>
-        <div className="builder-titleline">
-          <div className="builder-title-row">
-            <h1 className="ck-title">{detail.name}</h1>
-            <span className="builder-draft-pill" data-testid="builder-version-pill">
-              <Pill
-                tone="neutral"
-                icon={<Pencil className="ui-i" strokeWidth={1.75} aria-hidden />}
-              >
-                {`Draft · v${nextVersion}`}
-              </Pill>
-            </span>
-            <p className="builder-status">{countText}</p>
-          </div>
-        </div>
-      </div>
-      <div className="builder-topbar-actions">
-        {mode === "narrow" ? (
-          <Button
-            variant="secondary"
-            aria-expanded={previewOpen}
-            onClick={() => setPreviewOpen(true)}
-          >
-            <Eye className="ui-i" strokeWidth={1.75} aria-hidden />
-            Preview
-          </Button>
-        ) : null}
-        {mode === "small" ? null : (
-          <Button variant="primary" disabled={acting} onClick={() => void saveVersion()}>
-            {acting ? "Saving…" : "Save version"}
-          </Button>
-        )}
-      </div>
-    </>
-  );
-
-  const banner =
-    message || saveError ? (
-      <>
-        {message ? (
-          <p className="builder-banner is-info" role="status">
-            {message}
-          </p>
-        ) : null}
-        {saveError ? (
-          <p className="builder-banner is-attention" role="alert">
-            {saveError}
-          </p>
-        ) : null}
-      </>
-    ) : null;
-
-  const smallScreen = (
-    <article className="ck-readonly" data-testid="checkin-readonly-summary">
-      <ul className="ck-rows" aria-label="Questions">
-        {rows.map((row) => (
-          <li key={row.id} className="ck-row">
-            <div className="ck-row-btn">
-              <RowIcon row={row} />
-              <span className="ck-row-copy">
-                <span className="ck-row-title">{rowTitle(row)}</span>
-                <span className="ck-row-sub">{rowSubtitle(row)}</span>
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </article>
-  );
-
-  const wide = mode === "wide";
   return (
-    <section className="page builder-v3 checkin-builder-page" data-testid="screen-TW-25">
-      <BuilderLayout
-        mode={mode}
-        topbar={topbar}
-        banner={banner}
-        left={questionList}
-        center={wide ? propertiesCard : questionList}
-        right={wide ? previewPane : propertiesCard}
-        smallScreen={smallScreen}
-      />
-      <SidePanel open={previewOpen && mode === "narrow"} onClose={() => setPreviewOpen(false)} title="Preview">
+    <FormBuilder
+      testId="screen-TW-25"
+      back={`/templates/checkins/${detail.id}`}
+      name={detail.name}
+      nextVersion={nextVersion}
+      count={total}
+      dirty={JSON.stringify(drafts) !== saved}
+      saving={acting}
+      onSave={() => void saveVersion()}
+      message={message}
+      error={saveError}
+      questions={questionList}
+      edited={edited}
+      editing={editing}
+      onStopEditing={() => setEditing(false)}
+      preview={
         <FormPhonePreview
           fields={previewFields}
           title={detail.name}
           activeIds={active ? rowDraftIds(active) : undefined}
         />
-      </SidePanel>
+      }
+    >
       {picker?.mode === "add" ? (
         <CheckinMeasurePicker
           mode="add"
@@ -834,7 +682,7 @@ export function CheckinTemplateBuilderPage() {
             const first = STANDARD_CHECKIN_GROUPS.find((group) =>
               group.keys.some((key) => keys.includes(key)),
             );
-            if (first) setSelectedId(`std:${first.id}`);
+            if (first) select(`std:${first.id}`);
             setPicker(null);
           }}
         />
@@ -859,24 +707,6 @@ export function CheckinTemplateBuilderPage() {
           }}
         />
       ) : null}
-    </section>
-  );
-}
-
-function RequiredToggle({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="ck-toggle-row">
-      <Toggle checked={checked} labelledBy={id} onChange={onChange} />
-      <span id={id} className="ck-toggle-label">
-        Required
-      </span>
-    </div>
+    </FormBuilder>
   );
 }

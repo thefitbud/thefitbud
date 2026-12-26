@@ -318,6 +318,6 @@
 .templates-hub-v3 .ui-tabs { flex-shrink: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 .templates-hub-v3 .ui-tabs button { flex: none; }
 
-.templates-hub-table.is-forms :is(.col-schedule, .col-total) {
+.templates-hub-table.is-forms :is(.col-schedule, .col-total, .col-used) {
   display: none;
 }
