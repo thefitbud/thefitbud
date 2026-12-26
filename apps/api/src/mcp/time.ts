@@ -24,6 +24,11 @@ export function formatDayTime(instant: string, timeZone: string): string {
   return `${formatDay(formatLocalDate(date, timeZone))} ${time}`;
 }
 
+/** The day an instant falls on for the client. */
+export function dayOfOrNull(instant: string | null | undefined, timeZone: string): string | null {
+  return instant ? formatDay(formatLocalDate(new Date(instant), timeZone)) : null;
+}
+
 /** The same, for a field that may be empty. */
 export function dayOrNull(localDate: string | null | undefined): string | null {
   return localDate ? formatDay(localDate) : null;

@@ -9,6 +9,7 @@ import { app } from "../index.js";
 import { createTestIdToken } from "../auth/firebase.js";
 import { createMemoryR2Bucket } from "../lib/memory-r2.js";
 import type { Env } from "../types.js";
+import { loginHeaders } from "./query-count.js";
 
 export function mcpTestEnv(overrides: Partial<Env> = {}): Env {
   return {
@@ -93,4 +94,17 @@ export async function mintToken(
   });
   expect(result.status).toBe(201);
   return result.data;
+}
+
+/** Signs a demo trainer in, opts in and connects an AI app, all through the product's routes. */
+export async function connectDemoTrainer(
+  env: Env,
+  email: string,
+  scopes: McpTokenScopes = "read",
+): Promise<{ userId: string; token: string; tokenId: string; headers: Record<string, string> }> {
+  const headers = await loginHeaders(email, "trainer", env);
+  const me = await api<{ userId: string }>(env, "GET", "/me", { headers });
+  await optIn(env, headers);
+  const { token, item } = await mintToken(env, headers, scopes);
+  return { userId: me.data.userId, token, tokenId: item.id, headers };
 }
