@@ -96,7 +96,8 @@ async function openActivity(page: Page) {
 }
 
 async function openHistory(page: Page) {
-  await page.goto(`/clients/${ROHAN}/history`);
+  // Everything on record, by day; the page itself opens on Decisions.
+  await page.goto(`/clients/${ROHAN}/history?view=all`);
   await expect(page.getByTestId("screen-TW-21")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("history-row").first()).toBeVisible({ timeout: 20_000 });
   await page.waitForLoadState("networkidle");

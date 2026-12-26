@@ -104,19 +104,17 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await expect(pop).toHaveCount(0);
   });
 
-  test("item 7: Plan versions chevron toggles aria-expanded", async ({ page }) => {
+  test("item 7: earlier plan versions are listed, and a row opens one read only", async ({ page }) => {
     await page.goto(`/clients/${ROHAN}/plan`);
-    const toggle = page.getByRole("button", { name: "Versions" });
-    await expect(toggle).toBeVisible({ timeout: 30_000 });
-    await expect(toggle).not.toContainText(/Hide|Show/);
-    const initial = await toggle.getAttribute("aria-expanded");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", initial === "true" ? "false" : "true");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", initial ?? "false");
-    if (initial !== "true") await toggle.click();
-    await expect(page.locator(".plan-versions-chevron.is-open")).toBeVisible();
+    const card = page.getByTestId("plan-versions");
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    const rows = card.getByRole("link");
+    await expect(rows.first()).toBeVisible({ timeout: 20_000 });
+    await expect(rows.first()).toContainText(/v\d+/);
     await shot(page, "plan-versions");
+    await rows.first().click();
+    await expect(page).toHaveURL(/\/plan\/[^/]+\/versions\/[^/]+\/edit/);
+    await expect(page.getByRole("button", { name: /^Publish & schedule$/ })).toHaveCount(0);
   });
 
   test("item 8: three rapid Remind taps never show an error page; limit shows inline copy", async ({ page }) => {

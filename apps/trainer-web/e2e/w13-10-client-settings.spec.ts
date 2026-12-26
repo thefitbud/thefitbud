@@ -300,9 +300,9 @@ test.describe("W13-10 client header, tabs and Settings tab", () => {
 
   test("Plan keeps a Coaching setup link into Settings", async ({ page }) => {
     await page.goto(`/clients/${ROHAN}/plan`);
-    const link = page.getByRole("navigation", { name: "Plan sections" }).getByRole("link", {
-      name: "Coaching setup",
-    });
+    const link = page
+      .locator("section", { has: page.getByRole("heading", { name: "Coaching setup" }) })
+      .getByRole("link");
     await expect(link).toBeVisible({ timeout: 30_000 });
     await link.click();
     await expect(page).toHaveURL(new RegExp(`/settings#coaching$`));
@@ -330,10 +330,7 @@ test.describe("W13-10 client header, tabs and Settings tab", () => {
   test("Reminders still opens from the Overview as a drawer", async ({ page }) => {
     await page.goto(`/clients/${ROHAN}/overview`);
     await expect(page.getByTestId("screen-TW-09a")).toBeVisible({ timeout: 30_000 });
-    await page
-      .locator("section", { has: page.getByRole("heading", { name: "Reminders", exact: true }) })
-      .getByRole("button", { name: "Details", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Details", exact: true }).click();
     // TWF2-3: the shared modal's footer sits outside the screen-TW-31 body.
     await expect(page.getByTestId("screen-TW-31")).toBeVisible();
     const drawer = page.getByRole("dialog", { name: /^Reminders · / });

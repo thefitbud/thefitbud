@@ -96,7 +96,7 @@ async function openClient(page: Page, name: string) {
   // depends on the day).
   const viewAll = page.getByRole("button", { name: "View all" });
   if (!(await row.count()) && (await viewAll.count())) await viewAll.click();
-  const who = row.locator(".home-who");
+  const who = row.locator(".dm-who");
   await expect(who).toBeVisible({ timeout: 30_000 });
   await who.click({ timeout: 30_000 });
   await expect(page.getByTestId("screen-TW-05")).toBeVisible();

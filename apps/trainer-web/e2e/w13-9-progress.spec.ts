@@ -169,7 +169,7 @@ test.describe("W13-9 progress", () => {
     }
   });
 
-  test("Strength view: the Chart value toggle is styled, selectable and 44 px at iPad widths", async ({
+  test("Exercise history: the Chart value toggle is styled, selectable and 44 px at iPad widths", async ({
     page,
   }) => {
     test.setTimeout(240_000);
@@ -182,12 +182,17 @@ test.describe("W13-9 progress", () => {
       await page.setViewportSize({ width: w, height: h });
       await openProgress(page);
       const rail = page.getByRole("complementary", { name: "Metrics" });
-      for (const [tab, file] of [
-        ["Workouts done", "workouts"],
-        ["Exercise progress", "exercise"],
-      ] as const) {
+      // "Workouts done" is its own view of weeks, with nothing to switch (D-WEB-25).
+      await rail.getByRole("tab", { name: /Workouts done/ }).click();
+      await expect(page.getByRole("heading", { name: "Workouts done", level: 2 })).toBeVisible({
+        timeout: 30_000,
+      });
+      await expect(page.getByRole("radiogroup", { name: "Chart value" })).toHaveCount(0);
+      if (w < 1440) expect(await undersizedTargets(page), `${w}x${h} workouts`).toEqual([]);
+      await shot(page, `W-160-strength-workouts-${w}x${h}.png`);
+      for (const [tab, file] of [["Exercise history", "exercise"]] as const) {
         await rail.getByRole("tab", { name: new RegExp(tab) }).click();
-        await expect(page.getByRole("heading", { name: "Exercise progress", level: 2 })).toBeVisible({
+        await expect(page.getByRole("heading", { name: "Exercise history", level: 2 })).toBeVisible({
           timeout: 30_000,
         });
         await expect(page.locator(".pg-skel")).toHaveCount(0, { timeout: 30_000 });
@@ -196,7 +201,6 @@ test.describe("W13-9 progress", () => {
         await expect(page.getByTestId("pg-chart-svg").first()).toBeVisible();
         const top = group.getByRole("radio", { name: "Top set" });
         const total = group.getByRole("radio", { name: /^Total reps/ });
-        // The chosen value carries over between the two Strength views; start from Top set.
         await top.click();
         await expect(top).toHaveAttribute("aria-checked", "true");
         await expect(top).toHaveClass(/is-on/);
@@ -254,17 +258,11 @@ test.describe("W13-9 progress", () => {
       const rail = page.getByRole("complementary", { name: "Metrics" });
       for (const [radio, scope] of scopes) {
         await page.getByRole("radio", { name: radio, exact: true }).click();
-        const done = rail.getByRole("tab", { name: /Workouts done/ });
-        await expect(done.getByTestId("pg-rail-scope")).toHaveText(scope, {
+        // The range is said once, on top of the list.
+        await expect(rail.getByTestId("pg-rail-scope")).toHaveText(scope, {
           timeout: 30_000,
         });
         await expect(page.locator(".pg-skel")).toHaveCount(0, { timeout: 30_000 });
-        const kpi = page.getByTestId("pg-kpi-workouts");
-        if (await kpi.count()) {
-          await expect(kpi.locator(".pg-kpi-v")).toHaveText(
-            (await done.locator(".pg-rail-value").textContent()) ?? "",
-          );
-        }
         // Both sides settle on the new range at their own pace: compare once they agree.
         const num = (text: string | null) => (text ?? "").replace(/[^−+\d.]/g, "");
         const railWeight = rail.getByRole("tab", { name: /Weight/ });
@@ -287,10 +285,15 @@ test.describe("W13-9 progress", () => {
         }
       }
       await page.getByRole("radio", { name: "12 wk", exact: true }).click();
-      await rail.getByRole("tab", { name: /Workouts done/ }).click();
-      await expect(page.getByRole("heading", { name: "Exercise progress", level: 2 })).toBeVisible({
+      // The rail's count and the view's own count are the same.
+      const done = rail.getByRole("tab", { name: /Workouts done/ });
+      const count = (await done.locator(".pg-rail-value").textContent()) ?? "";
+      expect(count).toMatch(/^\d+ of \d+$/);
+      await done.click();
+      await expect(page.getByRole("heading", { name: "Workouts done", level: 2 })).toBeVisible({
         timeout: 30_000,
       });
+      await expect(page.locator("#pg-panel .pg-subtitle")).toContainText(count);
       await expect(page.locator(".pg-skel")).toHaveCount(0, { timeout: 30_000 });
       await expect(page.locator("main.main")).not.toContainText("w/c");
       await shot(page, `W-160-strength-workouts-${w}x${h}.png`, OUT_18);

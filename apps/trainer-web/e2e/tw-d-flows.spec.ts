@@ -19,8 +19,10 @@ async function expectNoBannedStrings(page: Page) {
 async function discardDraftIfAny(page: Page) {
   await page.goto(`/clients/${ROHAN}/plan`);
   await page.getByTestId("screen-TW-12").waitFor();
+  // The draft card replaces "Change this plan" once the draft lookup has answered.
+  await page.waitForLoadState("networkidle");
   const discard = page.getByRole("button", { name: /^discard$/i });
-  if (await discard.isVisible({ timeout: 3_000 }).catch(() => false)) {
+  if (await discard.isVisible()) {
     await discard.click();
     await page.getByRole("button", { name: /^discard draft$/i }).click();
     await expect(page.getByTestId("draft-banner")).toBeHidden();
@@ -48,30 +50,23 @@ test.describe("TW-D plan and builders", () => {
     await page.close();
   });
 
-  test("TW-12 plan tab: current plan, week strip, collapsed versions", async ({ page }) => {
+  test("TW-12 plan tab: current plan, week cards, earlier versions", async ({ page }) => {
     await page.goto(`/clients/${ROHAN}/plan`);
     await expect(page.getByTestId("screen-TW-12")).toBeVisible();
-    await expect(page.getByTestId("plan-effective-line")).toContainText(/Effective since .* · v\d+ ·/);
-    const strip = page.getByTestId("week-strip");
-    await expect(strip.getByRole("listitem")).toHaveCount(7);
+    await expect(page.getByTestId("plan-effective-line")).toContainText(/^Version \d+ · .*since /);
+    const strip = page.getByRole("tablist", { name: "Days" });
+    await expect(strip.getByRole("tab")).toHaveCount(7);
     await expect(strip).toContainText("Mon");
     await expect(strip).toContainText("Sun");
     await expect(strip).toContainText(/Rest|Upper|Lower|Push|Pull|Legs|Full/i);
     await expect(strip).toContainText(/\d meals?/);
-    // The current-plan card's own actions. The demo seed's configuration (3
-    // sessions) differs from Rohan's plan (4), so the plan/configuration
-    // banner adds a second "Adjust plan" above it.
-    const planActions = page.locator(".current-plan-actions");
-    await expect(planActions.getByRole("button", { name: /^Adjust plan$/ })).toBeVisible();
-    await expect(planActions.getByRole("button", { name: /Replace from template/ })).toBeVisible();
-    await page.getByRole("button", { name: /more plan actions/i }).click();
-    await expect(page.getByRole("menuitem", { name: /Duplicate as template/ })).toBeVisible();
-    await page.keyboard.press("Escape");
-    // Z8-8 (frame 150): versions are open by default; the toggle collapses them.
-    await expect(page.locator(".versions-table")).toBeVisible();
+    // One "Adjust plan" on the page, even while the setup asks for other numbers (D-WEB-25).
+    await expect(page.getByRole("button", { name: /^Adjust plan$/ })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: /Replace from template/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Save as template/ })).toBeVisible();
+    await expect(page.getByTestId("plan-versions")).toBeVisible();
+    await expect(page.getByTestId("plan-versions").getByText("Loading…")).toHaveCount(0);
     await expectNoBannedStrings(page);
-    await page.getByRole("button", { name: /Versions/ }).click();
-    await expect(page.locator(".versions-table")).toBeHidden();
   });
 
   test("Deepak plan tab renders in the client's timezone", async ({ page }) => {
@@ -83,10 +78,7 @@ test.describe("TW-D plan and builders", () => {
 
   test("Adjust plan opens the builder; Publish… opens the schedule modal", async ({ page }) => {
     await discardDraftIfAny(page);
-    await page
-      .locator(".current-plan-actions")
-      .getByRole("button", { name: /^Adjust plan$/ })
-      .click();
+    await page.getByRole("button", { name: /^Adjust plan$/ }).click();
     await expect(page).toHaveURL(new RegExp(`/clients/${ROHAN}/plan/[^/]+/versions/[^/]+/edit`));
     await expect(page.getByTestId("screen-TW-13")).toBeVisible();
     await expect(page.getByTestId("builder-version-pill")).toHaveText(/^Draft · v\d+$/);
@@ -158,10 +150,7 @@ test.describe("TW-D plan and builders", () => {
   test("publishing for a client in another timezone schedules the plan", async ({ page }) => {
     await page.goto(`/clients/${DEEPAK}/plan`);
     await page.getByTestId("screen-TW-12").waitFor();
-    await page
-      .locator(".current-plan-actions")
-      .getByRole("button", { name: /^Adjust plan$/ })
-      .click();
+    await page.getByRole("button", { name: /^Adjust plan$/ }).click();
     await expect(page.getByTestId("screen-TW-13")).toBeVisible();
     await page.getByRole("button", { name: /^Publish & schedule$/ }).click();
     const modal = page.getByTestId("screen-TW-16");
@@ -183,10 +172,7 @@ test.describe("TW-D plan and builders", () => {
     await page.setViewportSize({ width: 768, height: 900 });
     await page.goto(`/clients/${ROHAN}/plan`);
     await page.getByTestId("screen-TW-12").waitFor();
-    await page
-      .locator(".current-plan-actions")
-      .getByRole("button", { name: /^Adjust plan$/ })
-      .click();
+    await page.getByRole("button", { name: /^Adjust plan$/ }).click();
     await expect(page.getByTestId("builder-small-screen")).toContainText("Open on a larger screen");
     await expect(page.getByRole("button", { name: /^Publish & schedule$/ })).toBeDisabled();
   });

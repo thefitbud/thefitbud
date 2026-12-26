@@ -206,15 +206,21 @@ test.describe("W13-22 44 px targets up to 1280 wide", () => {
       { name: "templates", url: "/templates/workouts", ready: byId("screen-TW-23") },
       {
         name: "builder-workout",
-        url: `/templates/workouts/${workoutId}`,
+        url: `/templates/workouts/${workoutId}/edit`,
         ready: byId("screen-TW-13"),
       },
-      { name: "builder-diet", url: `/templates/diets/${dietId}`, ready: byId("screen-TW-14") },
+      { name: "builder-diet", url: `/templates/diets/${dietId}/edit`, ready: byId("screen-TW-14") },
       {
-        name: "builder-checkin",
-        url: `/templates/checkins/${GLOBAL_CHECKIN}`,
-        ready: byId("screen-TW-25"),
+        name: "template-view",
+        url: `/templates/workouts/${workoutId}`,
+        ready: byId("screen-template-view"),
       },
+      {
+        name: "form-view",
+        url: `/templates/checkins/${GLOBAL_CHECKIN}`,
+        ready: byId("screen-form-view"),
+      },
+      { name: "plan", url: `/clients/${ROHAN}/plan`, ready: byId("screen-TW-12") },
       { name: "settings-profile", url: "/settings/profile", ready: byId("screen-TW-28") },
       {
         name: "settings-notifications",

@@ -198,7 +198,7 @@ async function shot(page: Page, name: string) {
 }
 
 /** Where a template is edited. */
-const builderPath = (hub: "workouts" | "diets", id: string) => `/templates/${hub}/${id}`;
+const builderPath = (hub: "workouts" | "diets", id: string) => `/templates/${hub}/${id}/edit`;
 
 async function openTemplate(page: Page, hub: "workouts" | "diets", id: string) {
   await page.goto(builderPath(hub, id));
@@ -219,9 +219,7 @@ async function libraryLoaded(page: Page) {
 async function discardDraftIfAny(page: Page, relationshipId: string) {
   await page.goto(`/clients/${relationshipId}/plan`);
   await page.getByTestId("screen-TW-12").waitFor();
-  await expect(
-    page.locator(".current-plan-actions").getByRole("button", { name: /^Adjust plan$/ }),
-  ).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("#current-plan-heading")).toBeVisible({ timeout: 20_000 });
   // The draft banner loads after the plan; give it a moment before deciding.
   await page.waitForLoadState("networkidle");
   const banner = page.getByTestId("draft-banner");
@@ -513,10 +511,7 @@ test.describe("W13-3 workout and diet builders", () => {
     expect(rohan?.relationshipId).toBeTruthy();
     await page.setViewportSize({ width: 1440, height: 900 });
     await discardDraftIfAny(page, rohan!.relationshipId!);
-    await page
-      .locator(".current-plan-actions")
-      .getByRole("button", { name: /^Adjust plan$/ })
-      .click();
+    await page.getByRole("button", { name: /^Adjust plan$/ }).click();
     await expect(page.getByTestId("screen-TW-13")).toBeVisible({ timeout: 30_000 });
     await expect(
       page.getByRole("link", { name: `${rohan!.traineeDisplayName}'s plan` }),

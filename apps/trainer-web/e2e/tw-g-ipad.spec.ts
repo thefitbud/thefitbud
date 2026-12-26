@@ -169,14 +169,22 @@ test.describe("TW-G iPad shell smoke", () => {
     });
     await assertTapTargets(page.locator("body"), "Inbox");
   });
+
+  test("the Reminders window: Close and the footer are at least 44 px", async ({ page }) => {
+    await page.goto("/clients/c422296e-ed7b-4196-a2b4-647096af3002/overview");
+    await page.getByRole("button", { name: "Details", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: /^Reminders · / });
+    await expect(dialog.getByTestId("screen-TW-31")).toBeVisible({ timeout: 20_000 });
+    await assertTapTargets(dialog, "Reminders");
+  });
 });
 
 /**
- * IP1a — reminders Close and ⋯ overflow rows, measured in CSS pixels.
+ * IP1a — ⋯ overflow rows, measured in CSS pixels.
  * Fixture only: no API. Stylesheets load in the same order as main.tsx.
  */
 test.describe("IP1a iPad hit targets", () => {
-  test("reminders Close is ≥44×44 and overflow items are ≥44px tall", async ({
+  test("overflow items are ≥44px tall", async ({
     page,
   }) => {
     const origin = process.env.TRAINER_WEB_URL ?? "http://127.0.0.1:5173";
@@ -195,12 +203,6 @@ test.describe("IP1a iPad hit targets", () => {
           <link rel="stylesheet" href="/src/styles/tap-targets.css" />
         </head>
         <body>
-          <aside class="drawer-panel" data-testid="screen-TW-31">
-            <header class="drawer-head">
-              <h2>Reminders</h2>
-              <button type="button" class="icon-btn reminders-close" aria-label="Close">×</button>
-            </header>
-          </aside>
           <div class="overflow-menu">
             <ul class="overflow-menu-list" role="menu">
               <li role="none">
@@ -216,19 +218,6 @@ test.describe("IP1a iPad hit targets", () => {
       { waitUntil: "load" },
     );
 
-    const size = await page.locator(".reminders-close").evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      return { w: rect.width, h: rect.height };
-    });
-    expect(
-      size.w + 0.5,
-      `reminders Close width ${size.w}`,
-    ).toBeGreaterThanOrEqual(44);
-    expect(
-      size.h + 0.5,
-      `reminders Close height ${size.h}`,
-    ).toBeGreaterThanOrEqual(44);
-
     const items = page.locator(".overflow-menu-item");
     expect(await items.count()).toBe(2);
     const heights = await items.evaluateAll((nodes) =>
@@ -243,12 +232,12 @@ test.describe("IP1a iPad hit targets", () => {
 });
 
 /**
- * IP1b — Plan Versions/Show, Progress check-in links, Settings "Forgot it?".
+ * IP1b — Progress check-in links, Settings "Forgot it?".
  * Fixture only: no API. Stylesheets load in the same order as the app
  * (page CSS, then tap-targets.css). Landscape project viewport is 1024×768.
  */
 test.describe("IP1b iPad hit targets", () => {
-  test("versions toggle, check-in links, and Forgot it? are at least 44px", async ({
+  test("check-in links and Forgot it? are at least 44px", async ({
     page,
   }) => {
     const origin = process.env.TRAINER_WEB_URL ?? "http://127.0.0.1:5173";
@@ -264,10 +253,6 @@ test.describe("IP1b iPad hit targets", () => {
           <link rel="stylesheet" href="/src/styles/tap-targets.css" />
         </head>
         <body>
-          <button type="button" class="plan-versions-toggle" aria-expanded="false">
-            <h2 id="plan-versions-heading">Versions</h2>
-            <span>Show</span>
-          </button>
           <table class="progress-data-table">
             <tbody>
               <tr><td><a class="progress-checkin-link" href="/clients/1/check-ins/a">From check-in · 12 Oct</a></td></tr>
@@ -289,26 +274,6 @@ test.describe("IP1b iPad hit targets", () => {
     expect(viewport?.width, "tablet query is max-width 1024px").toBeLessThanOrEqual(
       1024,
     );
-
-    const toggle = await page.locator(".plan-versions-toggle").evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      const heading = el.querySelector("h2");
-      const show = el.querySelector("span");
-      return {
-        w: rect.width,
-        h: rect.height,
-        headingFont: heading ? getComputedStyle(heading).fontSize : "",
-        showFont: show ? getComputedStyle(show).fontSize : "",
-      };
-    });
-    expect(toggle.w + 0.5, `versions toggle width ${toggle.w}`).toBeGreaterThanOrEqual(
-      44,
-    );
-    expect(toggle.h + 0.5, `versions toggle height ${toggle.h}`).toBeGreaterThanOrEqual(
-      44,
-    );
-    expect(toggle.headingFont, "Versions heading type stays 1rem").toBe("16px");
-    expect(toggle.showFont, "Show label type stays 1rem").toBe("16px");
 
     const links = page.locator(".progress-checkin-link");
     expect(await links.count()).toBe(4);
