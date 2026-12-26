@@ -12,7 +12,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   UserPlus,
   Wallet,
@@ -33,6 +33,7 @@ import {
 import type { ClientDirectoryItem, CoachAsk } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
 import { readHomeUpdates } from "../lib/homePrefs";
+import { Card, CardLink, CardRow } from "../components/card/Card";
 import { Button } from "../components/Button";
 import { ExceptionDrawer } from "../components/ExceptionDrawer";
 import { CoachAskDrawer } from "../components/CoachAskDrawer";
@@ -49,6 +50,7 @@ import { lastSevenDates } from "../components/day-marks/marks";
 import { useRecentDays } from "../components/day-marks/useRecentDays";
 import { attentionReasons } from "../lib/attentionReasons";
 import { ErrorState } from "../components/StatePanels";
+import { checkinExcerpt } from "../lib/checkinExcerpt";
 import { apiClient } from "../lib/api";
 import {
   issueLine,
@@ -283,7 +285,6 @@ export function HomePage() {
     "UTC";
   const todayLocal = formatLocalDate(new Date(), timeZone);
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const drawerExceptionId = params.get("exception");
   const drawerAskId = params.get("ask");
   const clientPanelId = params.get("client");
@@ -1464,63 +1465,38 @@ export function HomePage() {
             />
           ) : null}
           {checkins.length > 0 ? (
-            <section className="home-card">
-              <div className="home-card-h">
-                <div className="home-card-ttl h3">
-                  <h2>Check-ins to review</h2>
-                  <span className="home-count">{checkinCount}</span>
-                </div>
-                <Link className="link" to="/checkins?tab=to-review" style={{ fontSize: 13 }}>
-                  All
-                </Link>
-              </div>
-              <div className="home-list">
+            <Card
+              title="Check-ins to review"
+              count={checkinCount}
+              action={<CardLink to="/checkins?tab=to-review" label="All check-ins to review">All</CardLink>}
+            >
+              <ul className="fc-list">
                 {checkins.slice(0, SECTION_CAP).map((row) => {
                   const name =
                     nameByRid.get(row.coachingRelationshipId) ?? "Client";
+                  const words = checkinExcerpt(row.checkin.answers, 90);
                   return (
-                    <div
-                      key={row.checkin.id}
-                      className="home-li is-target"
-                      onClick={(event) => {
-                        if (event.button !== 0) return;
-                        if (isRowControlTarget(event.target)) return;
-                        navigate(
-                          `/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}`,
-                        );
-                      }}
-                    >
-                      <span className={avatarClass(name)}>
-                        {initials(name)}
-                      </span>
-                      <div className="home-li-tx">
-                        <b>
-                          <Link
-                            className="home-li-name"
-                            to={`/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}`}
-                          >
-                            {name}
-                          </Link>
-                        </b>
-                        <span>
-                          Submitted{" "}
-                          {row.checkin.submittedAt
-                            ? formatRelative(row.checkin.submittedAt)
-                            : "recently"}
-                        </span>
-                      </div>
-                      <Link
-                        className="button-tinted button-sm"
+                    <li key={row.checkin.id}>
+                      <CardRow
                         to={`/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}`}
-                        onKeyDown={stopRowControl}
-                      >
-                        Review
-                      </Link>
-                    </div>
+                        lead={
+                          <span className={avatarClass(name)} aria-hidden>
+                            {initials(name)}
+                          </span>
+                        }
+                        title={name}
+                        sub={words ? `“${words}”` : "Sent without a written note"}
+                        end={
+                          row.checkin.submittedAt
+                            ? formatRelative(row.checkin.submittedAt)
+                            : null
+                        }
+                      />
+                    </li>
                   );
                 })}
-              </div>
-            </section>
+              </ul>
+            </Card>
           ) : null}
 
           {renewals.length === 0 ? (
@@ -1532,57 +1508,30 @@ export function HomePage() {
             />
           ) : null}
           {renewals.length > 0 ? (
-            <section className="home-card">
-              <div className="home-card-h">
-                <div className="home-card-ttl h3">
-                  <h2>Renewals</h2>
-                  <span className="home-count">{renewalCount}</span>
-                </div>
-              </div>
-              <div className="home-list">
-                {renewals.slice(0, SECTION_CAP).map((item) => {
-                  const name =
-                    nameByRid.get(item.coachingRelationshipId) ??
-                    item.planName;
-                  return (
-                    <div
-                      key={item.coachingRelationshipId}
-                      className="home-li is-target"
-                      onClick={(event) => {
-                        if (event.button !== 0) return;
-                        if (isRowControlTarget(event.target)) return;
-                        navigate(
-                          `/clients/${item.coachingRelationshipId}/settings#subscription`,
-                        );
-                      }}
-                    >
-                      <div className="home-li-tx">
-                        <b>
-                          <Link
-                            className="home-li-name"
-                            to={`/clients/${item.coachingRelationshipId}/settings#subscription`}
-                          >
-                            {name}
-                          </Link>
-                        </b>
-                        <span>
-                          {item.renewalState === "expired" ? "Ended" : "Due"}{" "}
-                          {formatCivilDate(item.renewsOn)}
-                        </span>
-                      </div>
-                      <StatusChip
-                        kind="renewal"
-                        value={item.renewalState}
-                        label={labelFor("renewal_state", item.renewalState)}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="home-foot" style={{ padding: "10px 16px" }}>
-                <span className="muted">Open settings to renew</span>
-              </div>
-            </section>
+            <Card
+              title="Renewals"
+              count={renewalCount}
+              action={<CardLink to="/home/renewals" label="All renewals">All</CardLink>}
+            >
+              <ul className="fc-list">
+                {renewals.slice(0, SECTION_CAP).map((item) => (
+                  <li key={item.coachingRelationshipId}>
+                    <CardRow
+                      to={`/clients/${item.coachingRelationshipId}/settings#subscription`}
+                      title={nameByRid.get(item.coachingRelationshipId) ?? item.planName}
+                      sub={`${item.renewalState === "expired" ? "Ended" : "Due"} ${formatCivilDate(item.renewsOn)}`}
+                      end={
+                        <StatusChip
+                          kind="renewal"
+                          value={item.renewalState}
+                          label={labelFor("renewal_state", item.renewalState)}
+                        />
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Card>
           ) : null}
 
           {showRecentChanges && activity.length === 0 && sectionLoading.activity ? (

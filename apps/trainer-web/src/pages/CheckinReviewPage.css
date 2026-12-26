@@ -14,21 +14,6 @@
   gap: var(--s2) var(--s4);
 }
 
-.checkin-review-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s1);
-  min-height: 44px;
-  color: var(--ink2);
-  font: var(--t-body);
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.checkin-review-back:hover {
-  color: var(--ink);
-}
-
 .checkin-review-pager {
   display: flex;
   align-items: center;

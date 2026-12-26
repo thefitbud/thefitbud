@@ -9,6 +9,7 @@ import {
   formatLocalDate,
   labelFor,
 } from "@fitbud/core";
+import { BackLink } from "../../components/BackLink";
 import { useAuth } from "../../auth/AuthProvider";
 import { CoachAskDrawer } from "../../components/CoachAskDrawer";
 import { ErrorState } from "../../components/StatePanels";
@@ -206,10 +207,7 @@ export function AsksViewPage() {
 
   return (
     <div className="hv-page" data-testid="screen-home-asks">
-      <Link className="hv-back" to="/" onClick={goHome}>
-        <ChevronLeft size={16} strokeWidth={2} aria-hidden />
-        Home
-      </Link>
+      <BackLink to="/" onClick={goHome}>Home</BackLink>
 
       <header className="hv-hdr">
         <div className="hv-hdr-main">

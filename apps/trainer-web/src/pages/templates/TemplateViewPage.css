@@ -7,23 +7,6 @@
   color: var(--ink);
 }
 
-.tpv-back {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  margin-bottom: calc(-1 * var(--s3));
-  padding-right: 8px;
-  border-radius: var(--r-ctl);
-  color: var(--brand);
-  font: var(--t-body);
-  font-weight: 600;
-  text-decoration: none;
-}
-.tpv-back:hover { text-decoration: underline; }
-.tpv-back:focus-visible { outline: none; box-shadow: var(--focus); }
-
 .tpv-head {
   display: flex;
   flex-wrap: wrap;

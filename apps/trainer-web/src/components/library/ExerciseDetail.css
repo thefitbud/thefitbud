@@ -215,44 +215,6 @@
   gap: var(--s5);
   min-width: 0;
 }
-.exd-crumb {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font: var(--t-meta);
-  color: var(--ink3);
-}
-.exd-crumb a {
-  color: var(--ink3);
-  text-decoration: none;
-}
-.exd-crumb a:hover {
-  color: var(--ink);
-}
-.exd-crumb [aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-}
-.exd-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  width: max-content;
-  color: var(--ink2);
-  font-weight: 500;
-  text-decoration: none;
-  border-radius: var(--r-sm);
-}
-.exd-back:hover {
-  color: var(--ink);
-}
-.exd-back:focus-visible,
-.exd-crumb a:focus-visible,
 .exd-open-full:focus-visible {
   outline: none;
   box-shadow: var(--focus);

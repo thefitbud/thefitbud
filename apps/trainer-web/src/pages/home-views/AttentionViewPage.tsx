@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
+import { BackLink } from "../../components/BackLink";
 import { ErrorState, errorKindFromFailure } from "../../components/StatePanels";
 import type { ErrorKind } from "../../components/StatePanels";
 import { StatusChip } from "../../components/StatusChip";
@@ -239,10 +240,7 @@ export function AttentionViewPage() {
 
   return (
     <div className="hv-page" data-testid="screen-home-attention">
-      <Link className="hv-back" to="/" onClick={goHome}>
-        <ChevronLeft size={16} strokeWidth={2} aria-hidden />
-        Home
-      </Link>
+      <BackLink to="/" onClick={goHome}>Home</BackLink>
 
       <header className="hv-hdr">
         <div className="hv-hdr-main">

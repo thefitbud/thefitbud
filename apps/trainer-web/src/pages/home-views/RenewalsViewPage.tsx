@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Wallet } from "lucide-react";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { SubscriptionAttentionItem } from "@fitbud/contracts";
 import { formatCivilDate, formatLocalDate, labelFor } from "@fitbud/core";
+import { BackLink } from "../../components/BackLink";
 import { useAuth } from "../../auth/AuthProvider";
 import { ErrorState, errorKindFromFailure } from "../../components/StatePanels";
 import type { ErrorKind } from "../../components/StatePanels";
@@ -237,10 +238,7 @@ export function RenewalsViewPage() {
 
   return (
     <div className="hv-page" data-testid="screen-home-renewals">
-      <Link className="hv-back" to="/" onClick={goHome}>
-        <ChevronLeft size={16} strokeWidth={2} aria-hidden />
-        Home
-      </Link>
+      <BackLink to="/" onClick={goHome}>Home</BackLink>
 
       <header className="hv-hdr">
         <div className="hv-hdr-main">
@@ -372,11 +370,8 @@ export function RenewalsViewPage() {
                               label={chip}
                             />
                           </span>
-                          <span className="hv-open" aria-hidden>
-                            Open subscription
-                          </span>
                           <ChevronRight
-                            className="hv-chev hv-chev-phone"
+                            className="hv-chev"
                             size={18}
                             strokeWidth={1.75}
                             aria-hidden

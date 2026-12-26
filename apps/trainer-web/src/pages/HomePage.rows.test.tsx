@@ -381,47 +381,29 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     expect(loc()).not.toContain("/home/asks");
   });
 
-  it("opens check-in review from the row or Enter, and the Review link is its own target", async () => {
+  it("a check-in row is one link to its review, with the client's words, and no button", async () => {
     await renderHome();
     const section = screen.getByRole("heading", { name: "Check-ins to review" }).closest("section");
     if (!section) throw new Error("no check-in section");
-    fireEvent.click(within(section).getByText("Rohan Mehta"));
-    expect(loc()).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
-
-    cleanup();
-    seedPopulated();
-    await renderHome();
-    const again = screen.getByRole("heading", { name: "Check-ins to review" }).closest("section");
-    if (!again) throw new Error("no check-in section");
-    const nameLink = within(again).getByRole("link", { name: "Rohan Mehta" });
-    expect(nameLink.getAttribute("href")).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
-    fireEvent.click(nameLink);
-    expect(loc()).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
-
-    cleanup();
-    seedPopulated();
-    await renderHome();
-    const review = screen.getByRole("link", { name: "Review" });
-    fireEvent.click(review);
+    const row = within(section).getByRole("link", { name: /Rohan Mehta/ });
+    expect(row.getAttribute("href")).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
+    expect(row.textContent).toContain("Sent without a written note");
+    expect(within(section).queryByRole("link", { name: "Review" })).toBeNull();
+    expect(
+      within(section).getByRole("link", { name: "All check-ins to review" }).getAttribute("href"),
+    ).toBe("/checkins?tab=to-review");
+    fireEvent.click(row);
     expect(loc()).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
   });
 
   it("sends each renewal row to that client's subscription, including the second row", async () => {
     await renderHome();
     expect(screen.queryByRole("link", { name: "Open settings" })).toBeNull();
-    expect(screen.getByText("Open settings to renew")).toBeTruthy();
-
-    fireEvent.click(screen.getByText("Meera Iyer"));
+    const row = screen.getByRole("link", { name: /^Meera Iyer/ });
+    expect(row.getAttribute("href")).toBe(`/clients/${MEERA}/settings#subscription`);
+    fireEvent.click(row);
     expect(loc()).toBe(`/clients/${MEERA}/settings#subscription`);
     expect(loc()).not.toContain(ROHAN);
-
-    cleanup();
-    seedPopulated();
-    await renderHome();
-    const nameLink = screen.getByRole("link", { name: "Meera Iyer" });
-    expect(nameLink.getAttribute("href")).toBe(`/clients/${MEERA}/settings#subscription`);
-    fireEvent.click(nameLink);
-    expect(loc()).toBe(`/clients/${MEERA}/settings#subscription`);
   });
 
   it("links count cards to full views and leaves a zero card out of the tab order", async () => {

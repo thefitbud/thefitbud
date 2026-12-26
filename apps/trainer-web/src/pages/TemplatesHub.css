@@ -317,3 +317,7 @@
 /* Type and library tabs scroll sideways where they do not fit, never the page. */
 .templates-hub-v3 .ui-tabs { flex-shrink: 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 .templates-hub-v3 .ui-tabs button { flex: none; }
+
+.templates-hub-table.is-forms :is(.col-schedule, .col-total) {
+  display: none;
+}

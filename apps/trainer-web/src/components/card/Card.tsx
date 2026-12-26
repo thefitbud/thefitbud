@@ -6,6 +6,7 @@ import "./card.css";
 /** The white card every client page is made of: a title, one link or button, a body. */
 export function Card({
   title,
+  count,
   sub,
   action,
   children,
@@ -14,6 +15,8 @@ export function Card({
   level = 2,
 }: {
   title: string;
+  /** How many there are, beside the title. */
+  count?: number;
   sub?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
@@ -26,7 +29,14 @@ export function Card({
     <section className={`fc${className ? ` ${className}` : ""}`} data-testid={testId}>
       <header className="fc-h">
         <div className="fc-h-tx">
-          <Heading>{title}</Heading>
+          {count === undefined ? (
+            <Heading>{title}</Heading>
+          ) : (
+            <div className="fc-h-n">
+              <Heading>{title}</Heading>
+              <span>{count}</span>
+            </div>
+          )}
           {sub ? <p>{sub}</p> : null}
         </div>
         {action ? <div className="fc-h-act">{action}</div> : null}
@@ -61,6 +71,7 @@ export function IconTile({ icon: Icon, tone = "neutral" }: { icon: LucideIcon; t
  * a chevron; without them it is only read.
  */
 export function CardRow({
+  lead,
   icon,
   tone,
   title,
@@ -70,6 +81,8 @@ export function CardRow({
   onClick,
   testId,
 }: {
+  /** A person's initials, in place of an icon. */
+  lead?: ReactNode;
   icon?: LucideIcon;
   tone?: TileTone;
   title: ReactNode;
@@ -81,6 +94,7 @@ export function CardRow({
 }) {
   const body = (
     <>
+      {lead}
       {icon ? <IconTile icon={icon} tone={tone} /> : null}
       <span className="fc-row-tx">
         <b>{title}</b>

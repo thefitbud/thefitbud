@@ -2,7 +2,6 @@ import { userFacingMessage } from "@fitbud/api-client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Ban,
-  ChevronLeft,
   CircleOff,
   NotebookPen,
   Pause,
@@ -18,6 +17,7 @@ import {
   labelFor,
   resolveIntlTimeZone,
 } from "@fitbud/core";
+import { BackLink } from "../BackLink";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button as UiButton } from "../ui";
 import { OverflowMenu, type OverflowMenuItem } from "../OverflowMenu";
@@ -377,10 +377,7 @@ export function WorkspaceHeader({
         className="wsh-in"
         data-testid={ended ? "screen-TW-30" : undefined}
       >
-        <Link className="wsh-back" to={origin.to} onClick={origin.onClick}>
-          <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
-          {origin.label}
-        </Link>
+        <BackLink to={origin.to} onClick={origin.onClick}>{origin.label}</BackLink>
         <div className="wsh-r1">
           <span
             className={`avatar workspace-avatar lg wsh-avatar ${clientToneClass(header.traineeDisplayName)}`}

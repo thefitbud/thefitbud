@@ -7,6 +7,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { BackLink } from "../components/BackLink";
 import { useAuth } from "../auth/AuthProvider";
 import { CardColumns } from "../components/card/Card";
 import { ReadingColumn } from "../components/checkin-review/ReadingColumn";
@@ -117,14 +118,12 @@ function Review({ checkinId }: { checkinId: string }) {
   return (
     <div className="workspace-page checkin-review-page" data-testid="screen-TW-20">
       <div className="checkin-review-top">
-        <Link
-          className="checkin-review-back"
+        <BackLink
           to={fromInbox || !relationshipId ? "/checkins" : `/clients/${relationshipId}/check-ins`}
           onClick={fromInbox ? backToInbox : undefined}
         >
-          <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
           Check-ins
-        </Link>
+        </BackLink>
         {pager ? (
           <nav className="checkin-review-pager" aria-label="Check-ins to review">
             <span>

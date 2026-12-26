@@ -47,6 +47,24 @@
   font: var(--t-meta);
 }
 
+/* A title with how many there are. */
+.fc-h-n {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fc-h-n > span {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--r-full);
+  background: var(--fill);
+  color: var(--ink2);
+  font: var(--t-cap);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 .fc-h-act {
   display: flex;
   flex: none;

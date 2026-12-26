@@ -7,25 +7,6 @@
   min-width: 0;
 }
 
-.hv-back {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 8px 0 0;
-  color: var(--brand);
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: none;
-  border-radius: 8px;
-}
-
-.hv-back:hover {
-  text-decoration: underline;
-}
-
-.hv-back:focus-visible,
 .hv-btn:focus-visible,
 .hv-chip:focus-visible,
 .hv-row:focus-visible {
@@ -402,8 +383,8 @@ button.hv-row:focus-visible {
 }
 
 .hv-row-rn {
-  grid-template-columns: minmax(150px, 200px) minmax(0, 1fr) 150px 120px 172px;
-  min-height: 72px;
+  grid-template-columns: minmax(150px, 200px) minmax(0, 1fr) 150px 120px 18px;
+  min-height: 64px;
 }
 
 .hv-row-ask {
@@ -424,29 +405,6 @@ button.hv-row:focus-visible {
 
 .hv-row-rn .hv-sev {
   justify-self: center;
-}
-
-.hv-open {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 1px solid var(--border-default, var(--line));
-  border-radius: 12px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 15px;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-a.hv-row-rn:hover .hv-open {
-  border-color: var(--brand-line);
-}
-
-.hv-chev-phone {
-  display: none;
 }
 
 .hv-row-ask .hv-sev {
@@ -498,7 +456,7 @@ a.hv-row-rn:hover .hv-open {
 
 @media (max-width: 1100px) {
   .hv-row-rn {
-    grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) 140px 112px 168px;
+    grid-template-columns: minmax(120px, 170px) minmax(0, 1fr) 140px 112px 18px;
   }
 
   .hv-row-ask {
@@ -542,8 +500,6 @@ a.hv-row-rn:hover .hv-open {
     color: var(--ink-500, var(--ink3));
   }
   .hv-when { grid-area: when; }
-  .hv-open { display: none; }
-  .hv-chev-phone { display: block; }
 }
 
 /* Needs attention rows use the shared .dm-row layout (components/day-marks). */

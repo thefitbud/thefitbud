@@ -668,7 +668,12 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
 
         {scoped.length > 0 ? (
           <div className="templates-hub-table-wrap">
-            <table className="ui-table templates-hub-table">
+            <table
+              className={`ui-table templates-hub-table${
+                // A form has no week and no totals: those columns would sit empty.
+                scoped.every((row) => !row.plan) ? " is-forms" : ""
+              }`}
+            >
               <thead>
                 <tr>
                   <th scope="col">Template</th>

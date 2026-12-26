@@ -1,6 +1,6 @@
 import type { MouseEvent } from "react";
-import { ChevronLeft } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
+import { BackLink } from "../../components/BackLink";
 import { previousPath } from "../../layout/pageScroll";
 
 /** The list itself: all of Templates, or one of its type tabs. */
@@ -20,9 +20,6 @@ export function BackToTemplates() {
     navigate(-1);
   }
   return (
-    <Link className="tpv-back" to="/templates" onClick={onClick}>
-      <ChevronLeft className="ui-i" size={16} strokeWidth={2} aria-hidden />
-      Templates
-    </Link>
+    <BackLink to="/templates" onClick={onClick}>Templates</BackLink>
   );
 }
