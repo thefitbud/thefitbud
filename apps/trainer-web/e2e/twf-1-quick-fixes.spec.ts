@@ -45,18 +45,10 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await expect(page.locator("[data-client-row]").first()).toBeVisible();
     await shot(page, "clients");
 
-    // Every row button shares x-position and width.
-    const boxes = await page
-      .locator("[data-client-row] .client-row-cta")
-      .evaluateAll((els) =>
-        els.map((el) => {
-          const r = el.getBoundingClientRect();
-          return { x: Math.round(r.x), w: Math.round(r.width) };
-        }),
-      );
-    expect(boxes.length).toBeGreaterThan(1);
-    expect(new Set(boxes.map((b) => b.x)).size).toBe(1);
-    expect(new Set(boxes.map((b) => b.w)).size).toBe(1);
+    // The row is the link: no button changes its name from row to row (D-WEB-21).
+    const rows = page.locator("[data-client-row]");
+    await expect(rows.getByRole("button")).toHaveCount(0);
+    expect(await rows.getByRole("link").count()).toBe(await rows.count());
   });
 
   test("item 5: no Remind in the client header; Activity keeps reminding", async ({ page }) => {

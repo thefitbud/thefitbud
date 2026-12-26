@@ -25,7 +25,6 @@ import {
   OctagonAlert,
 } from "lucide-react";
 import {
-  addDaysToLocalDate,
   formatCivilDate,
   formatLocalDate,
   formatRelative,
@@ -46,6 +45,7 @@ import {
   SignalsHead,
 } from "../components/day-marks/AttentionSignals";
 import { DayMarkLegend } from "../components/day-marks/DayMarks";
+import { lastSevenDates } from "../components/day-marks/marks";
 import { useRecentDays } from "../components/day-marks/useRecentDays";
 import { attentionReasons } from "../lib/attentionReasons";
 import { ErrorState } from "../components/StatePanels";
@@ -419,10 +419,7 @@ export function HomePage() {
   const visibleIds = visibleOpen.map((row) => row.group.relationshipId);
   const visibleKey = visibleIds.join("|");
   const recentDays = useRecentDays(visibleIds, groups);
-  const trackDates = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => addDaysToLocalDate(todayLocal, i - 6)),
-    [todayLocal],
-  );
+  const trackDates = useMemo(() => lastSevenDates(todayLocal), [todayLocal]);
   // Index of the selected client in the current order (-1: none on screen).
   const focusIdx =
     selectedRid == null ? 0 : visibleIds.indexOf(selectedRid);

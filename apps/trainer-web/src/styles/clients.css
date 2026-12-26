@@ -1035,38 +1035,81 @@
   background: var(--row-hover);
 }
 
-/* Current: Client, Status, Adherence, Next check-in, Plan, Renewal, Action.
-   Fixed widths fit the widest chip on one line ("Needs attention", "Expired")
-   and the Action button ("Review intake" / "Resend invite"); Plan takes a
-   share and Client takes the remainder. */
+/* Current: Client, Status, Last 7 days, Next check-in, Plan, Renewal. Client
+   takes what is left; the chevron says the row opens. */
 .clients-table .col-client { width: auto; }
-.clients-table .col-status { width: 120px; }
-.clients-table .col-adherence { width: 172px; }
-.clients-table .col-checkin { width: 156px; }
-.clients-table .col-plan { width: 13%; }
-.clients-table .col-renewal { width: 124px; }
-.clients-table .col-action {
-  width: 152px;
-  padding-right: 16px;
-  text-align: right;
-}
+.clients-table .col-status { width: 160px; }
+.clients-table .col-week { width: 326px; }
+.clients-table .col-checkin { width: 122px; }
+.clients-table .col-plan { width: 12%; }
+.clients-table .col-renewal { width: 116px; }
+.clients-table .col-go { width: 44px; }
 
-/* Icon-rail widths (1024–1279): narrower fixed columns so Client keeps room;
-   longer chips may wrap to two lines here. */
+/* Icon-rail widths (1024–1279): the client's name matters more than the plan's,
+   which is on the next page. */
 @media (max-width: 1279px) {
-  .clients-table .col-status { width: 104px; }
-  .clients-table .col-adherence { width: 124px; }
-  .clients-table .col-checkin { width: 90px; }
-  .clients-table .col-plan { width: 13%; }
-  .clients-table .col-renewal { width: 108px; }
+  .clients-table .col-status { width: 156px; }
+  .clients-table .col-week { width: 292px; }
+  .clients-table .col-checkin { width: 122px; }
+  .clients-table:not(.clients-table-ended) .col-plan { display: none; }
+  .clients-table .col-renewal { width: 112px; }
+  .clients-table .col-go { width: 34px; }
 }
 
-/* Ended (frame 140): Client, Status, Coached, Last plan, Action. Shares
-   follow the frame; the Action column keeps its fixed 152px. */
-.clients-table-ended .col-client { width: 20%; }
+.clients-table thead td {
+  background: var(--row-hover);
+}
+
+.clients-table .dm-track {
+  --dm-h: 22px;
+}
+
+.clients-table th .dm-track {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.clients-table-ended .col-client { width: 26%; }
 .clients-table-ended .col-status { width: 21%; }
-.clients-table-ended .col-coached { width: 24%; }
+.clients-table-ended .col-coached { width: 26%; }
 .clients-table-ended .col-plan { width: auto; }
+
+.client-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.client-name a:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: var(--focus);
+}
+
+[data-client-row]:hover .client-name a {
+  color: var(--brand);
+}
+
+.roster-chev {
+  display: block;
+  flex: none;
+  color: var(--ink4);
+  transition: transform var(--fast) var(--ease);
+}
+
+[data-client-row]:hover .roster-chev {
+  color: var(--brand);
+  transform: translateX(2px);
+}
+
+.roster-step {
+  color: var(--ink2);
+  font: var(--t-meta);
+}
+
+.roster-ready {
+  color: var(--brand);
+  font-weight: 700;
+}
 
 .clients-table .roster-coached {
   display: block;
@@ -1106,40 +1149,6 @@
 .clients-table .status-chip {
   max-width: 100%;
   white-space: normal;
-}
-
-/* The CTA never spills out of the Action cell: with a wider fallback font
-   ("Resend invite", "Review intake") it wraps inside the button instead. */
-.clients-table .client-row-cta {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 128px;
-  max-width: 100%;
-  height: auto !important;
-  min-height: 30px;
-  padding-block: 4px !important;
-  white-space: normal;
-  text-align: center;
-  overflow-wrap: anywhere;
-  line-height: 1.2;
-}
-
-/* Open is outlined (frame 136): border, transparent fill, navy text. */
-.clients-table .client-row-cta-outline,
-.client-card .client-row-cta-outline {
-  background: transparent;
-  box-shadow: none;
-  border-color: var(--border-strong, var(--line2));
-  color: var(--ink);
-}
-
-.clients-table .client-row-cta-outline:hover,
-.clients-table .client-row-cta-outline:focus-visible,
-.client-card .client-row-cta-outline:hover,
-.client-card .client-row-cta-outline:focus-visible {
-  background: var(--hover, var(--bg));
 }
 
 .clients-ended-note {
@@ -1206,10 +1215,6 @@
   white-space: nowrap;
 }
 
-.client-row-cta {
-  text-decoration: none;
-}
-
 .btn-sm {
   height: 30px !important;
   padding: 0 12px !important;
@@ -1237,10 +1242,16 @@
   box-shadow: 0 0 0 2px var(--brand);
 }
 
-.client-card-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.client-card-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.client-card .dm-track {
+  --dm-w: 1fr;
+  --dm-total-w: 52px;
 }
 
 .client-card-meta {
@@ -1509,20 +1520,19 @@
   font: var(--t-meta);
 }
 
-/* Client cards: two across on iPad, the action beside the check-in date. */
 .client-card {
-  grid-template-columns: minmax(0, 1fr) auto;
   align-content: start;
-}
-
-.client-card > :not(.client-card-meta, .client-card-action) {
-  grid-column: 1 / -1;
+  cursor: pointer;
 }
 
 .client-card-meta {
-  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
 }
 
+/* Client cards: two across on iPad. */
 @media (min-width: 700px) {
   .client-card-stack {
     display: grid;

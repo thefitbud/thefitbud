@@ -1,5 +1,5 @@
 import type { WeekDay } from "@fitbud/contracts";
-import { formatCivilDate } from "@fitbud/core";
+import { addDaysToLocalDate, formatCivilDate } from "@fitbud/core";
 
 /**
  * One client's day as a single mark (D-WEB-18). The API decides the day's state;
@@ -150,4 +150,9 @@ export function trackSentence(
   if (skipped) parts.push(`skipped ${skipped}`);
   if (named("open")) parts.push("today still open");
   return parts.join("; ");
+}
+
+/** The 7 dates that end on `today`, oldest first: the columns of every list. */
+export function lastSevenDates(today: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => addDaysToLocalDate(today, i - 6));
 }

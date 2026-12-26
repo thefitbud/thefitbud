@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { addDaysToLocalDate } from "@fitbud/core";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { ErrorState, errorKindFromFailure } from "../../components/StatePanels";
@@ -12,6 +11,7 @@ import {
   SignalsHead,
 } from "../../components/day-marks/AttentionSignals";
 import { DayMarkLegend } from "../../components/day-marks/DayMarks";
+import { lastSevenDates } from "../../components/day-marks/marks";
 import { useRecentDays } from "../../components/day-marks/useRecentDays";
 import { useBackTo } from "../../layout/pageScroll";
 import { apiClient } from "../../lib/api";
@@ -198,10 +198,7 @@ export function AttentionViewPage() {
     [groups],
   );
   const today = localToday();
-  const dates = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => addDaysToLocalDate(today, i - 6)),
-    [today],
-  );
+  const dates = useMemo(() => lastSevenDates(today), [today]);
   const recentDays = useRecentDays(relationshipIds, groups);
   useRealtimeHints(apiClient, relationshipIds, () => {
     void load({ quiet: true });
