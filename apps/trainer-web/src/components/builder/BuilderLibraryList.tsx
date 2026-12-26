@@ -7,7 +7,7 @@ import {
   type WorkoutDay,
 } from "@fitbud/contracts";
 import { calculateServingNutrients, formatNumber, labelFor } from "@fitbud/core";
-import { GripVertical, Info, Plus, Search } from "lucide-react";
+import { Info, Plus, Search } from "lucide-react";
 import { apiClient } from "../../lib/api";
 import { Button, Chip, LibraryThumb } from "../ui";
 import { rememberExerciseThumbnails } from "../ui/LibraryThumb";
@@ -59,11 +59,14 @@ function defaultFoodServingId(item: FoodLibraryItem): string | null {
 
 export function BuilderExerciseLibrary({
   day,
+  startsOn,
   onAdd,
   searchRef,
   usedIds,
 }: {
   day: WorkoutDay | null;
+  /** The chosen rest day, "Wednesday": the first exercise added starts a workout on it. */
+  startsOn?: string;
   onAdd: (item: ExerciseLibraryItem) => void;
   searchRef: RefObject<HTMLInputElement>;
   /** Library ids already in this plan; browsing lists them early. */
@@ -89,7 +92,7 @@ export function BuilderExerciseLibrary({
   }, [page.items]);
   const atLimit =
     day != null && day.exercises.length >= PLAN_COMPOSITION_LIMITS.exercisesPerDay;
-  const canAdd = Boolean(day) && !atLimit;
+  const canAdd = Boolean(day || startsOn) && !atLimit;
 
   return (
     <div className="builder-library-pane" data-testid="builder-exercise-library">
@@ -102,7 +105,8 @@ export function BuilderExerciseLibrary({
           value={q}
           onChange={(event) => setQ(event.target.value)}
           onKeyDown={(event) => {
-            const first = page.items[0];
+            // Only what the list shows for this search, never the list before it.
+            const first = q === nameQuery && !page.loading ? page.items[0] : undefined;
             if (event.key === "Enter" && first && canAdd) {
               event.preventDefault();
               onAdd(first);
@@ -128,10 +132,16 @@ export function BuilderExerciseLibrary({
         ))}
       </div>
       {!day ? (
-        <p className="muted">Select a session before adding an exercise.</p>
+        <p className="muted">
+          {startsOn
+            ? `Adding an exercise starts a workout on ${startsOn}.`
+            : "Choose a workout to add exercises to."}
+        </p>
       ) : null}
       {atLimit ? (
-        <p className="muted">This day already has the maximum number of exercises.</p>
+        <p className="muted">
+          This workout is full. It holds up to {PLAN_COMPOSITION_LIMITS.exercisesPerDay} exercises.
+        </p>
       ) : null}
       {page.error ? (
         <p className="form-error" role="alert">
@@ -157,6 +167,19 @@ export function BuilderExerciseLibrary({
               <li key={item.id} className="builder-library-row">
                 <button
                   type="button"
+                  className="builder-library-info"
+                  aria-label={`Details for ${item.name}`}
+                  title="Details"
+                  onClick={(event) => {
+                    event.currentTarget.focus();
+                    setDetailItem({ id: item.id, name: item.name });
+                  }}
+                >
+                  <LibraryThumb name={item.name} thumbnailUrl={item.thumbnailUrl ?? null} />
+                  <Info className="pb-info" size={15} strokeWidth={2} aria-hidden />
+                </button>
+                <button
+                  type="button"
                   className="builder-library-card"
                   disabled={!canAdd}
                   onClick={() => onAdd(item)}
@@ -164,12 +187,6 @@ export function BuilderExerciseLibrary({
                     meta ? `Add ${item.name}, ${meta}` : `Add ${item.name}`
                   }
                 >
-                  <GripVertical
-                    className="builder-library-handle ui-i"
-                    strokeWidth={1.75}
-                    aria-hidden
-                  />
-                  <LibraryThumb name={item.name} thumbnailUrl={item.thumbnailUrl ?? null} />
                   <span className="builder-library-copy">
                     <span className="builder-library-name">{item.name}</span>
                     {meta ? (
@@ -179,17 +196,6 @@ export function BuilderExerciseLibrary({
                   <span className="builder-library-add" aria-hidden="true">
                     <Plus className="ui-i" strokeWidth={1.75} />
                   </span>
-                </button>
-                <button
-                  type="button"
-                  className="builder-library-info"
-                  aria-label={`Details for ${item.name}`}
-                  onClick={(event) => {
-                    event.currentTarget.focus();
-                    setDetailItem({ id: item.id, name: item.name });
-                  }}
-                >
-                  <Info className="ui-i" size={18} strokeWidth={1.75} aria-hidden />
                 </button>
               </li>
             );
@@ -248,7 +254,8 @@ export function BuilderFoodLibrary({
           value={q}
           onChange={(event) => setQ(event.target.value)}
           onKeyDown={(event) => {
-            const first = page.items[0];
+            // Only what the list shows for this search, never the list before it.
+            const first = q === nameQuery && !page.loading ? page.items[0] : undefined;
             const servingId = first ? defaultFoodServingId(first) : null;
             if (event.key === "Enter" && first && servingId && canAdd) {
               event.preventDefault();
@@ -259,9 +266,11 @@ export function BuilderFoodLibrary({
           autoComplete="off"
         />
       </label>
-      {!meal ? <p className="muted">Select a meal before adding a food.</p> : null}
+      {!meal ? <p className="muted">Add a meal first, then its foods.</p> : null}
       {atLimit ? (
-        <p className="muted">This meal already has the maximum number of foods.</p>
+        <p className="muted">
+          This meal is full. It holds up to {PLAN_COMPOSITION_LIMITS.itemsPerMeal} foods.
+        </p>
       ) : null}
       {page.error ? (
         <p className="form-error" role="alert">
@@ -298,11 +307,6 @@ export function BuilderFoodLibrary({
                     meta ? `Add ${item.name}, ${meta}` : `Add ${item.name}`
                   }
                 >
-                  <GripVertical
-                    className="builder-library-handle ui-i"
-                    strokeWidth={1.75}
-                    aria-hidden
-                  />
                   <span className="builder-library-copy">
                     <span className="builder-library-name">{item.name}</span>
                     <span className="builder-library-meta">{meta}</span>

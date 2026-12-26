@@ -28,7 +28,8 @@ import {
 } from "./planView";
 import "./plan-view.css";
 
-const UNPLACED = "unplaced";
+/** The strip card for work the plan holds but has not put on a weekday. */
+export const UNPLACED = "unplaced";
 
 /** One session, every set visible. No inputs: this is for reading. */
 export function WorkoutDayCard({
@@ -152,7 +153,8 @@ export function MealCard({ meal, days }: { meal: MealPrescription; days?: string
   );
 }
 
-function trainingStrip(content: PlanContent): StripItem[] {
+/** The week as strip cards, plus one for workouts with no weekday. */
+export function trainingStrip(content: PlanContent): StripItem[] {
   const items = WEEK_ORDER.map((weekday): StripItem => {
     const days = workoutsOn(content, weekday);
     if (days.length === 0) {
@@ -284,24 +286,27 @@ export function PlanReadView({
   const meals = weekday === null ? unplacedMeals(content) : mealsOn(content, weekday);
   const dayName = weekday === null ? "Not on a day yet" : weekdayLong(weekday);
   const showStrip = !everyDay && !(half === "training" && view === "all");
+  const heading =
+    half === "training" ? "Weekly schedule" : everyDay ? "Every day" : "Meals by day";
 
   return (
     <div className="pv">
       <div className="pv-bar">
         {hasTraining && hasMeals ? (
-          <Seg
-            aria-label="Part of the plan"
-            value={half}
-            onChange={setHalf}
-            options={[
-              { value: "training", label: "Training" },
-              { value: "nutrition", label: "Nutrition" },
-            ]}
-          />
+          <>
+            <h2 className="sr-only">{heading}</h2>
+            <Seg
+              aria-label="Part of the plan"
+              value={half}
+              onChange={setHalf}
+              options={[
+                { value: "training", label: "Training" },
+                { value: "nutrition", label: "Nutrition" },
+              ]}
+            />
+          </>
         ) : (
-          <h2 className="pv-bar-t">
-            {half === "training" ? "Weekly schedule" : everyDay ? "Every day" : "Meals by day"}
-          </h2>
+          <h2 className="pv-bar-t">{heading}</h2>
         )}
         <Seg
           aria-label="How much to show"

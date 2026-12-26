@@ -4,7 +4,7 @@ import type { ExerciseLibraryItem, WorkoutExercise } from "@fitbud/contracts";
 import { labelFor } from "@fitbud/core";
 import { apiClient } from "../../lib/api";
 import { Button } from "../ui";
-import { firstSet } from "./formatters";
+import { exerciseTargets } from "../plan-view/planView";
 
 type State =
   | { status: "loading" }
@@ -63,9 +63,10 @@ export function ExerciseSwap({
     };
   }, [libraryId, attempt]);
 
-  const sample = firstSet(exercise);
   const sets = exercise.setTargets.length;
-  const reps = sample?.reps ?? null;
+  // Every set's own reps when they differ, so the preview never flattens a pyramid.
+  const reps = exerciseTargets(exercise).reps;
+  const totalReps = exercise.setTargets.reduce((sum, target) => sum + (target.reps ?? 0), 0);
   const items = state.status === "ready" ? state.items : [];
   const chosen = items.find((item) => item.id === picked) ?? null;
   const hadLoad = exercise.setTargets.some((target) => target.loadLabel);
@@ -81,7 +82,7 @@ export function ExerciseSwap({
       {state.status === "error" ? (
         <p className="form-error" role="alert">
           {state.message}{" "}
-          <button type="button" className="link" onClick={() => setAttempt((n) => n + 1)}>
+          <button type="button" className="button-link" onClick={() => setAttempt((n) => n + 1)}>
             Try again
           </button>
         </p>
@@ -115,7 +116,7 @@ export function ExerciseSwap({
         <div className="builder-swap-preview" role="status">
           <p>
             Keeps {sets} {sets === 1 ? "set" : "sets"}
-            {reps !== null ? ` × ${reps} reps (${sets * reps} reps in total)` : " with no rep target"}.
+            {reps !== null ? ` × ${reps} reps (${totalReps} reps in total)` : " with no rep target"}.
           </p>
           <p>
             {exercise.equipment.length > 0

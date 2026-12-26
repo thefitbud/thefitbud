@@ -1,6 +1,8 @@
 /* One look for a plan, read or edited (D-WEB-23): week cards, one day in full, or
    everything side by side. Workouts are indigo, meals are green. */
 .pv {
+  /* Holds the screen-reader headings, so they can never make the window scroll. */
+  position: relative;
   display: grid;
   gap: var(--s4);
   min-width: 0;
@@ -480,7 +482,7 @@ button.pv-col-h:focus-visible {
     border-top: 1px solid var(--line);
   }
 
-  .pv-table tbody th {
+  .pv-table tbody th:first-child {
     grid-column: 1 / -1;
     padding: 0 0 8px;
     border: 0;

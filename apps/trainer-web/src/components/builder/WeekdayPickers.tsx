@@ -1,27 +1,49 @@
-import type { MealPrescription, PlanContent, WorkoutDay } from "@fitbud/contracts";
+import type { KeyboardEvent } from "react";
+import type { MealPrescription, WorkoutDay } from "@fitbud/contracts";
 import { Check, TriangleAlert } from "lucide-react";
 import { moveSessionToWeekday, updateMeal } from "../plan-composition";
+import { Button } from "../ui";
+import type { Change } from "./change";
 import { WEEK_ORDER, weekdayShort } from "./weekdays";
 
-type Change = (update: (current: PlanContent) => PlanContent) => void;
+/**
+ * Arrow keys look at the other days without choosing one: every choice moves a
+ * workout, and may swap it with another. Space or Enter chooses.
+ */
+function lookWithArrows(event: KeyboardEvent<HTMLElement>): void {
+  if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
+    event.preventDefault();
+    event.target.click();
+    return;
+  }
+  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  const days = [
+    ...event.currentTarget.querySelectorAll<HTMLInputElement>("input:not(:disabled)"),
+  ];
+  const at = days.indexOf(event.target as HTMLInputElement);
+  days[(at + step + days.length) % days.length]?.focus();
+}
 
 /** The workout's weekday, chosen on the workout itself. */
 export function WorkoutWeekdayPicker({
   day,
   days,
   onChange,
-  readOnly,
+  onPicked,
 }: {
   day: WorkoutDay;
   days: readonly WorkoutDay[];
   onChange: Change;
-  readOnly: boolean;
+  onPicked: (weekday: number) => void;
 }) {
   const unset = day.weekday == null;
+  const swaps = !unset && days.some((other) => other.id !== day.id && other.weekday != null);
   return (
-    <fieldset className="weekday-pick" data-schedule-focus="workout">
-      <legend>Weekday</legend>
-      <div className="weekday-pick-row">
+    <fieldset className="pb-days" data-schedule-focus="workout">
+      <legend>{unset ? "Pick a weekday" : "Move to"}</legend>
+      <div className="pb-days-row" onKeyDown={lookWithArrows}>
         {WEEK_ORDER.map((weekday) => {
           const holder = days.find((other) => other.id !== day.id && other.weekday === weekday);
           const on = day.weekday === weekday;
@@ -35,7 +57,7 @@ export function WorkoutWeekdayPicker({
           return (
             <label
               key={weekday}
-              className={["weekday-chip", on ? "is-on" : "", taken ? "is-taken" : ""]
+              className={["pb-day", on ? "is-on" : "", taken ? "is-taken" : ""]
                 .filter(Boolean)
                 .join(" ")}
               title={hint}
@@ -45,10 +67,11 @@ export function WorkoutWeekdayPicker({
                 name={`weekday-${day.id}`}
                 aria-label={hint}
                 checked={on}
-                disabled={readOnly || taken}
-                onChange={() =>
-                  onChange((current) => moveSessionToWeekday(current, day.id, weekday))
-                }
+                disabled={taken}
+                onChange={() => {
+                  onChange((current) => moveSessionToWeekday(current, day.id, weekday));
+                  onPicked(weekday);
+                }}
               />
               {on ? <Check size={14} strokeWidth={2.5} aria-hidden /> : null}
               {weekdayShort(weekday)}
@@ -57,10 +80,12 @@ export function WorkoutWeekdayPicker({
         })}
       </div>
       {unset ? (
-        <p className="weekday-missing">
+        <p className="pb-warn">
           <TriangleAlert size={14} strokeWidth={2} aria-hidden />
           No weekday yet, so this workout won&apos;t be scheduled.
         </p>
+      ) : swaps ? (
+        <p className="pb-hint">Picking a day that has a workout swaps the two.</p>
       ) : null}
     </fieldset>
   );
@@ -70,27 +95,24 @@ export function WorkoutWeekdayPicker({
 export function MealDaysPicker({
   meal,
   onChange,
-  readOnly,
 }: {
   meal: MealPrescription;
   onChange: Change;
-  readOnly: boolean;
 }) {
   const applicable = meal.applicableWeekdays ?? [];
   const set = (days: number[]) =>
     onChange((current) => updateMeal(current, meal.id, { applicableWeekdays: days }));
   return (
-    <fieldset className="weekday-pick" data-schedule-focus="nutrition">
+    <fieldset className="pb-days" data-schedule-focus="nutrition">
       <legend>Days</legend>
-      <div className="weekday-pick-row">
+      <div className="pb-days-row">
         {WEEK_ORDER.map((weekday) => {
           const on = applicable.includes(weekday);
           return (
-            <label key={weekday} className={on ? "weekday-chip is-on" : "weekday-chip"}>
+            <label key={weekday} className={on ? "pb-day is-on" : "pb-day"}>
               <input
                 type="checkbox"
                 checked={on}
-                disabled={readOnly}
                 onChange={() =>
                   set(
                     on
@@ -105,13 +127,13 @@ export function MealDaysPicker({
           );
         })}
       </div>
-      {!readOnly && applicable.length < 7 ? (
-        <button type="button" className="button-link weekday-all" onClick={() => set([0, 1, 2, 3, 4, 5, 6])}>
+      {applicable.length < 7 ? (
+        <Button variant="ghost" className="pb-link" onClick={() => set([0, 1, 2, 3, 4, 5, 6])}>
           Every day
-        </button>
+        </Button>
       ) : null}
       {applicable.length === 0 ? (
-        <p className="weekday-missing">
+        <p className="pb-warn">
           <TriangleAlert size={14} strokeWidth={2} aria-hidden />
           No days yet, so this meal won&apos;t be scheduled.
         </p>

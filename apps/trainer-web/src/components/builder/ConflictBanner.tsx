@@ -1,6 +1,6 @@
 import { CloudOff } from "lucide-react";
 import { formatClockTime } from "@fitbud/core";
-import { Button } from "../ui";
+import { Button, Modal } from "../ui";
 
 export function ConflictBanner({
   at,
@@ -17,15 +17,13 @@ export function ConflictBanner({
 }) {
   const when = at ? formatClockTime(at) : null;
   return (
-    <div className="builder-conflict" role="alert" data-testid="builder-conflict">
-      <div className="builder-conflict-copy">
-        <CloudOff className="builder-conflict-icon ui-i" strokeWidth={1.75} aria-hidden />
-        <p>
-          Couldn&apos;t save. This plan was changed on another device
-          {when ? ` at ${when}` : ""}. Your edits are kept here.
-        </p>
-      </div>
-      <div className="builder-conflict-actions">
+    <div className="pb-banner is-warn" role="alert" data-testid="builder-conflict">
+      <CloudOff size={18} strokeWidth={1.75} aria-hidden />
+      <p>
+        Couldn&apos;t save. This plan was changed on another device
+        {when ? ` at ${when}` : ""}. Your edits are kept here.
+      </p>
+      <div className="pb-banner-actions">
         <Button variant="secondary" aria-pressed={comparing} onClick={onCompare}>
           Compare versions
         </Button>
@@ -51,47 +49,41 @@ export function CompareVersionsModal({
   onClose: () => void;
 }) {
   return (
-    <div className="builder-compare-backdrop" role="presentation" onClick={onClose}>
-      <div
-        className="builder-compare"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="builder-compare-title"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <header className="builder-compare-head">
-          <h2 id="builder-compare-title">Compare versions</h2>
-          <Button variant="ghost" onClick={onClose}>
-            Close
-          </Button>
-        </header>
-        <div className="builder-compare-grid">
-          <section>
-            <h3>Your edits</h3>
-            <ul>
-              {localSummary.map((line) => (
-                <li key={`local-${line}`}>{line}</li>
-              ))}
-            </ul>
-          </section>
-          <section>
-            <h3>Saved on the other device</h3>
-            <ul>
-              {remoteSummary.map((line) => (
-                <li key={`remote-${line}`}>{line}</li>
-              ))}
-            </ul>
-          </section>
-        </div>
-        <footer className="builder-compare-foot">
+    <Modal
+      open
+      onClose={onClose}
+      title="Compare versions"
+      size="lg"
+      footer={
+        <>
+          <span className="ui-sp" />
           <Button variant="secondary" onClick={onTakeTheirs}>
             Take theirs
           </Button>
           <Button variant="primary" onClick={onKeepMine}>
             Keep mine
           </Button>
-        </footer>
+        </>
+      }
+    >
+      <div className="pb-compare">
+        <section>
+          <h3>Your edits</h3>
+          <ul>
+            {localSummary.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h3>Saved on the other device</h3>
+          <ul>
+            {remoteSummary.map((line, index) => (
+              <li key={index}>{line}</li>
+            ))}
+          </ul>
+        </section>
       </div>
-    </div>
+    </Modal>
   );
 }

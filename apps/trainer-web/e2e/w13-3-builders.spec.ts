@@ -1,9 +1,9 @@
 /**
- * W13-3: workout and diet builders as a full-height three-pane workspace
- * (frames W-152, W-152 iPad, W-154). Captures every target frame at
- * 1440x900, 1180x820 and 1024x1366, runs the check-web.mjs checks, and proves
- * the scroll model: the window and .main never scroll, each pane scrolls on
- * its own, and no blank band is left under a pane.
+ * The workout and diet builders as one calm page (D-WEB-20, D-WEB-23): the week
+ * as cards, the chosen day or meal as a table to type into, and the library
+ * beside it (a drawer below 1280). Captures 1440x900, 1180x820 and 1024x1366,
+ * runs the check-web.mjs checks, and proves the scroll rule: only `.main`
+ * scrolls, and everything on the page can be reached by scrolling it.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -126,78 +126,63 @@ async function textProblems(page: Page) {
   }, broken);
 }
 
-/** Panes reach the bottom of the window and every pane's content is reachable. */
-async function paneModel(page: Page) {
-  return page.evaluate(() => {
-    const panes = [...document.querySelectorAll<HTMLElement>(".builder-pane")];
-    return panes.map((pane) => {
-      const box = pane.getBoundingClientRect();
-      const overflows = pane.scrollHeight > pane.clientHeight + 1;
-      pane.scrollTop = pane.scrollHeight;
-      const reached = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 2;
-      pane.scrollTop = 0;
-      return {
-        id: pane.dataset.testid ?? "pane",
-        bottomGap: Math.round(window.innerHeight - box.bottom),
-        overflowY: getComputedStyle(pane).overflowY,
-        overflows,
-        reached,
-      };
-    });
-  });
-}
-
-async function expectWorkspace(page: Page, label: string, wantPanes: number) {
-  const locked = await windowLocked(page);
-  expect(locked.windowScrolls, `${label} window`).toBe(false);
-  expect(locked.mainScrolls, `${label} .main`).toBe(false);
-  expect(locked.mainOverflow, label).toBe("auto");
-  const panes = await paneModel(page);
-  expect(panes, label).toHaveLength(wantPanes);
-  for (const pane of panes) {
-    expect(pane.bottomGap, `${label} ${pane.id} reaches the bottom`).toBeLessThanOrEqual(1);
-    expect(pane.overflowY, `${label} ${pane.id}`).toBe("auto");
-    expect(pane.reached, `${label} ${pane.id} scrolls to its end`).toBe(true);
-  }
-  return panes;
-}
-
-/**
- * Every weekday tab is on screen in full: inside the canvas pane, never cut
- * by a scroll strip, and the selected tab is visible.
- */
-async function expectDayTabsFit(page: Page, label: string) {
-  const result = await page.evaluate(() => {
-    const strip = document.querySelector<HTMLElement>(".builder-day-tabs[aria-label='Training days']");
-    const pane = document.querySelector<HTMLElement>("[data-testid='builder-pane-canvas']");
-    if (!strip || !pane) return null;
-    const paneBox = pane.getBoundingClientRect();
-    const tabs = [...strip.querySelectorAll<HTMLElement>("[role='tab']")];
+/** One scroll: the page's own, with the library list as the only scroller inside it. */
+async function expectOneScroll(page: Page, label: string) {
+  const state = await page.evaluate(() => {
+    const main = document.querySelector<HTMLElement>("main.main")!;
+    const doc = document.documentElement;
+    const scrollers = [...main.querySelectorAll<HTMLElement>("*")]
+      .filter((el) => {
+        const { overflowY } = getComputedStyle(el);
+        return (
+          (overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight + 1
+        );
+      })
+      .map((el) => el.className);
+    main.scrollTop = main.scrollHeight;
+    const page = main.querySelector<HTMLElement>(".page")!.getBoundingClientRect();
+    const reached = page.bottom <= main.getBoundingClientRect().bottom + 1;
+    main.scrollTop = 0;
     return {
-      count: tabs.length,
-      stripScrolls: strip.scrollWidth > strip.clientWidth + 1,
-      cut: tabs
-        .filter((tab) => {
-          const box = tab.getBoundingClientRect();
-          return (
-            box.left < paneBox.left - 1 ||
-            box.right > paneBox.right + 1 ||
-            tab.scrollWidth > tab.clientWidth + 1
-          );
-        })
-        .map((tab) => tab.textContent ?? ""),
-      selectedVisible: tabs.some((tab) => {
-        if (tab.getAttribute("aria-selected") !== "true") return false;
-        const box = tab.getBoundingClientRect();
-        return box.left >= paneBox.left - 1 && box.right <= paneBox.right + 1;
-      }),
+      windowScrolls: doc.scrollHeight > doc.clientHeight + 1,
+      sideways: main.scrollWidth > main.clientWidth + 1,
+      mainOverflow: getComputedStyle(main).overflowY,
+      scrollers,
+      reached,
     };
   });
-  expect(result, `${label} day tabs`).not.toBeNull();
-  expect(result!.count, `${label} every weekday`).toBeGreaterThanOrEqual(7);
-  expect(result!.stripScrolls, `${label} strip scrolls`).toBe(false);
-  expect(result!.cut, `${label} cut tabs`).toEqual([]);
-  expect(result!.selectedVisible, `${label} selected tab`).toBe(true);
+  expect(state.windowScrolls, `${label} window`).toBe(false);
+  expect(state.sideways, `${label} sideways`).toBe(false);
+  expect(state.mainOverflow, label).toBe("auto");
+  expect(state.reached, `${label} scrolls to its end`).toBe(true);
+  expect(
+    state.scrollers.filter((name) => name !== "builder-library-list"),
+    `${label} scrollers inside the page`,
+  ).toEqual([]);
+}
+
+/** Every weekday card is on screen in full, and one of them is open. */
+async function expectWeekFits(page: Page, label: string) {
+  const strip = page.getByRole("tablist", { name: "Day of the week" });
+  const result = await strip.evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const cards = [...el.querySelectorAll<HTMLElement>("[role='tab']")];
+    return {
+      count: cards.length,
+      stripScrolls: el.scrollWidth > el.clientWidth + 1,
+      cut: cards
+        .filter((card) => {
+          const c = card.getBoundingClientRect();
+          return c.left < box.left - 1 || c.right > box.right + 1;
+        })
+        .map((card) => card.textContent ?? ""),
+      open: cards.filter((card) => card.getAttribute("aria-selected") === "true").length,
+    };
+  });
+  expect(result.count, `${label} every weekday`).toBeGreaterThanOrEqual(7);
+  expect(result.stripScrolls, `${label} week scrolls`).toBe(false);
+  expect(result.cut, `${label} cut cards`).toEqual([]);
+  expect(result.open, `${label} open day`).toBe(1);
 }
 
 async function shot(page: Page, name: string) {
@@ -212,13 +197,15 @@ async function shot(page: Page, name: string) {
   expect(problems.clip, name).toEqual([]);
 }
 
+/** Where a template is edited. */
+const builderPath = (hub: "workouts" | "diets", id: string) => `/templates/${hub}/${id}`;
+
 async function openTemplate(page: Page, hub: "workouts" | "diets", id: string) {
-  await page.goto(`/templates/${hub}/${id}`);
+  await page.goto(builderPath(hub, id));
   const screen = hub === "workouts" ? "screen-TW-13" : "screen-TW-14";
   await expect(page.getByTestId(screen)).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("builder-layout")).toBeVisible();
   if (hub === "workouts") {
-    await expect(page.getByTestId("session-board")).toBeVisible();
+    await expect(page.getByTestId("session-board").first()).toBeVisible();
   } else {
     await expect(page.getByTestId("meals-board")).toBeVisible();
   }
@@ -247,14 +234,15 @@ async function discardDraftIfAny(page: Page, relationshipId: string) {
   }
 }
 
-test.describe("W13-3 builder workspace", () => {
+/** A cell in the open workout or meal, by its label. */
+const cell = (page: Page, name: string | RegExp) => page.getByRole("textbox", { name });
+
+test.describe("W13-3 workout and diet builders", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page);
   });
 
-  test("captures W-152 and W-154 at 1440, 1180 and 1024 with the pane scroll model", async ({
-    page,
-  }) => {
+  test("captures both builders at 1440, 1180 and 1024 on one scrolling page", async ({ page }) => {
     test.setTimeout(240_000);
     const workout = await ownTemplate("workout", "Demo strength block");
     const diet = await ownTemplate("nutrition", "Demo Indian meals");
@@ -263,52 +251,62 @@ test.describe("W13-3 builder workspace", () => {
       [1180, 820],
       [1024, 1366],
     ];
-    for (const [frame, hub, id] of [
-      ["W-152", "workouts", workout.id],
-      ["W-154", "diets", diet.id],
+    for (const [hub, id] of [
+      ["workouts", workout.id],
+      ["diets", diet.id],
     ] as const) {
+      const training = hub === "workouts";
       for (const [width, height] of sizes) {
         await page.setViewportSize({ width, height });
         await openTemplate(page, hub, id);
         const wide = width >= 1280;
+        const label = `${training ? "workout" : "diet"}-${width}x${height}`;
+        const drawer = page.getByTestId("library-drawer");
         if (wide) {
           await libraryLoaded(page);
-          await expect(page.getByTestId("library-drawer")).toBeVisible();
-          await expect(page.getByRole("button", { name: "Library", exact: true })).toHaveCount(0);
+          const box = await drawer.boundingBox();
+          expect(box!.width, `${label} library`).toBeGreaterThanOrEqual(280);
+          expect(box!.width, `${label} library`).toBeLessThanOrEqual(300);
         } else {
-          await expect(page.getByTestId("builder-pane-library")).toHaveCount(0);
-          await expect(page.getByRole("button", { name: "Library", exact: true })).toBeVisible();
+          await expect(drawer).toHaveCount(0);
         }
-        const label = `${frame}-${width}x${height}`;
-        await expectWorkspace(page, label, wide ? 3 : 2);
+        await expectOneScroll(page, label);
         // A template has no draft state, so no status pill (D-WEB-14).
         await expect(page.getByTestId("builder-version-pill")).toHaveCount(0);
-        if (hub === "workouts") {
-          await expectDayTabsFit(page, label);
-          await expect(page.getByRole("button", { name: "Duplicate day" })).toBeVisible();
-          await expect(page.locator(".ui-stepper[aria-label='Reps']")).toBeVisible();
+        await expect(page.getByTestId("autosave-status")).toHaveText("Saved");
+        if (training) {
+          await expect(page.getByRole("heading", { name: "Weekly schedule" })).toBeVisible();
+          await expect(page.locator(".pb-facts")).toContainText(/\d+ training days?/);
+          await expect(page.locator(".pb-facts")).toContainText(/\d+ sets per week/);
+          await expectWeekFits(page, label);
+          await expect(page.getByRole("button", { name: "Copy day" })).toBeVisible();
+          await expect(cell(page, /^Sets for /).first()).toBeVisible();
           if (wide) {
             await expect(page.getByRole("group", { name: "Muscle group" })).toBeVisible();
           }
         } else {
-          await expect(page.getByTestId("meal-day-tabs")).toBeVisible();
-        }
-        if (wide) {
-          const widths = await page.evaluate(() =>
-            [...document.querySelectorAll<HTMLElement>(".builder-pane")].map((pane) =>
-              Math.round(pane.getBoundingClientRect().width),
-            ),
+          await expect(page.getByRole("heading", { name: "Daily nutrition" })).toBeVisible();
+          await expect(page.locator(".pb-facts")).toContainText(/kcal per day/);
+          await expect(cell(page, /^Quantity of /).first()).toBeVisible();
+          await expect(page.getByTestId("day-total-bar")).toHaveText(/^[\d,]+ kcal a day$/);
+          await expect(page.getByRole("region", { name: "Calories by meal" })).not.toContainText(
+            "%",
           );
-          expect(widths[0], `${label} library`).toBe(300);
-          expect(widths[2], `${label} properties`).toBe(340);
         }
         await shot(page, `${label}.png`);
-        if (width === 1440) {
-          // Phone preview (restyled with the Chip primitive): opens, renders, closes.
+
+        // The whole week or day side by side, on the same page.
+        await page.getByRole("radio", { name: training ? "Full week" : "Full day" }).click();
+        await expect(page.getByTestId(training ? "day-editor" : "meals-board")).toHaveCount(0);
+        await shot(page, `${label}-full.png`);
+        await page.getByRole("radio", { name: training ? "Day editor" : "Meal editor" }).click();
+
+        if (wide) {
+          // Preview: opens beside the page, renders, closes.
           await page.getByRole("button", { name: "Preview", exact: true }).click();
           const preview = page.getByRole("dialog", { name: /^Preview as / });
           await expect(preview).toBeVisible({ timeout: 15_000 });
-          await shot(page, `${frame}-preview-${label.slice(frame.length + 1)}.png`);
+          await shot(page, `${label}-preview.png`);
           await preview.getByRole("button", { name: "Close" }).click();
           await expect(preview).toHaveCount(0);
         }
@@ -316,48 +314,74 @@ test.describe("W13-3 builder workspace", () => {
     }
   });
 
-  test("short plans leave no blank band and no pane scrollbars", async ({ page }) => {
+  test("typing in the table edits the plan; sets that differ stay different", async ({ page }) => {
     test.setTimeout(120_000);
-    const workout = await ownTemplate("workout", "Demo strength block");
-    const diet = await ownTemplate("nutrition", "Demo Indian meals");
-    const shortWorkout = await shortCopy(workout, "workout");
-    const shortDiet = await shortCopy(diet, "nutrition");
+    const copyId = await shortCopy(await ownTemplate("workout", "Demo strength block"), "workout");
     await page.setViewportSize({ width: 1440, height: 900 });
+    await openTemplate(page, "workouts", copyId);
+    const rows = page.getByTestId("exercise-row");
+    await expect(rows).toHaveCount(2);
 
-    await openTemplate(page, "workouts", shortWorkout);
-    await libraryLoaded(page);
-    await expect(page.locator(".exercise-card-row")).toHaveCount(2);
-    let panes = await expectWorkspace(page, "short workout", 3);
-    expect(panes.find((pane) => pane.id === "builder-pane-canvas")?.overflows).toBe(false);
-    expect(panes.find((pane) => pane.id === "builder-pane-properties")?.overflows).toBe(false);
-    await shot(page, "W-152-short-plan-1440x900.png");
+    // Sets, then along the row by Tab, then down the column by arrow.
+    const sets = cell(page, /^Sets for /).first();
+    await sets.fill("4");
+    await sets.press("Tab");
+    await expect(cell(page, /^Reps for /).first()).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(cell(page, /^Reps for /).nth(1)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
 
-    await openTemplate(page, "diets", shortDiet);
-    await libraryLoaded(page);
-    await expect(page.locator(".meal-card-row")).toHaveCount(1);
-    panes = await expectWorkspace(page, "short diet", 3);
-    expect(panes.find((pane) => pane.id === "builder-pane-canvas")?.overflows).toBe(false);
-    await shot(page, "W-154-short-plan-1440x900.png");
+    // What can't be used stays in the cell with the reason, and Save goes to it.
+    const reps = cell(page, /^Reps for /).first();
+    await reps.fill("0");
+    await reps.press("Enter");
+    await expect(rows.first()).toContainText("1 to 100");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(reps).toBeFocused();
+    await reps.fill("10");
+    await reps.press("Enter");
+    await expect(rows.first()).not.toContainText("1 to 100");
 
-    // A FitBud (global) template opens read-only in the same workspace, with "Make a copy".
-    const globals = await api<{ items: Template[] }>("GET", "/templates?limit=50&templateType=workout");
-    const global = globals.items.find((item) => item.ownership !== "trainer");
-    if (global) {
-      await page.goto(`/templates/workouts/${global.id}`);
-      await expect(page.getByTestId("builder-layout")).toBeVisible({ timeout: 30_000 });
-      await expect(page.getByRole("button", { name: "Make a copy" })).toBeVisible();
-      await expect(page.getByTestId("builder-pane-library")).toContainText(
-        "Library is available when you can edit.",
-      );
-      await expectWorkspace(page, "read-only template", 3);
-      await expect(page.getByTestId("builder-version-pill")).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Duplicate day" })).toHaveCount(0);
-      await expectDayTabsFit(page, "read-only template");
-      await shot(page, "W-152-read-only-1440x900.png");
-    }
+    // One set of its own: the row shows every set, and the others keep theirs.
+    await page.getByRole("button", { name: /^Actions for / }).nth(1).click();
+    await page.getByRole("menuitem", { name: "Edit each set" }).click();
+    await cell(page, "Set 1 reps").fill("12");
+    await cell(page, "Set 1 reps").press("Enter");
+    await expect(rows.first()).toContainText("12, 10, 10, 10");
+    await shot(page, "workout-each-set-1440x900.png");
+    await expect(page.getByTestId("autosave-status")).toHaveText(/^Saved \d/, { timeout: 15_000 });
+
+    const saved = await api<Template>("GET", `/templates/${copyId}`);
+    const first = saved.content.workoutDays[0]!.exercises[0] as {
+      setTargets: Array<{ reps: number }>;
+    };
+    expect(first.setTargets.map((set) => set.reps)).toEqual([12, 10, 10, 10]);
   });
 
-  test("at 1180 the Library button opens the drawer and adds an exercise", async ({ page }) => {
+  test("a FitBud template reads as a plan, with Make a copy and nothing to edit", async ({
+    page,
+  }) => {
+    const { items } = await api<{ items: Template[] }>(
+      "GET",
+      "/templates?limit=50&templateType=workout",
+    );
+    const global = items.find((item) => item.ownership !== "trainer");
+    test.skip(!global, "no FitBud workout template in this seed");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(builderPath("workouts", global!.id));
+    await expect(page.getByTestId("builder-readonly-summary")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Make a copy" })).toBeVisible();
+    await expect(page.getByTestId("library-drawer")).toHaveCount(0);
+    await expect(page.locator("main.main").getByRole("textbox")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Copy day" })).toHaveCount(0);
+    await expect(page.getByTestId("builder-version-pill")).toHaveCount(0);
+    await expectOneScroll(page, "read-only template");
+    await shot(page, "workout-read-only-1440x900.png");
+  });
+
+  test("at 1180 Add exercise opens the library drawer and adds to the open day", async ({
+    page,
+  }) => {
     test.setTimeout(120_000);
     const workout = await ownTemplate("workout", "Demo strength block");
     const copyId = await shortCopy(workout, "workout");
@@ -365,15 +389,12 @@ test.describe("W13-3 builder workspace", () => {
     await openTemplate(page, "workouts", copyId);
     await expect(page.getByTestId("library-drawer")).toHaveCount(0);
 
-    const library = page.getByRole("button", { name: "Library", exact: true });
-    const box = await library.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    await library.click();
+    const add = page.getByRole("button", { name: "Add exercise" });
+    await add.click();
     const drawer = page.getByTestId("library-drawer");
     await expect(drawer).toBeVisible();
     await expect(page.getByRole("searchbox", { name: "Search exercises" })).toBeFocused();
     await libraryLoaded(page);
-    await expectWorkspace(page, "drawer open", 2);
     // Muscle chips filter the drawer's list through the API.
     const chips = drawer.getByRole("group", { name: "Muscle group" });
     await expect(chips.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "true");
@@ -387,41 +408,46 @@ test.describe("W13-3 builder workspace", () => {
       "true",
     );
     await libraryLoaded(page);
-    await shot(page, "W-152-library-drawer-1180x820.png");
+    await shot(page, "workout-library-drawer-1180x820.png");
 
-    // Targets in the header row and the cards are at least 44 px at iPad widths.
+    // Everything on the page and in the drawer is at least 44 px to hit.
     const small = await page.evaluate(() =>
       [
         ...document.querySelectorAll<HTMLElement>(
-          ".builder-topbar button, .builder-topbar a, .exercise-card, .overflow-menu-trigger, .builder-day-tab, .ui-stepper button, .builder-library-chips button, .session-board-duplicate, .builder-reps-clear",
+          ".pb a, .pb button, .pb input:not([type='radio'], [type='checkbox']), .pb [role='tab']",
         ),
       ]
-        .filter((el) => el.getBoundingClientRect().height > 0)
-        .filter((el) => el.getBoundingClientRect().height < 44)
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return box.width > 0 && box.height > 0 && Math.min(box.width, box.height) < 43.5;
+        })
         .map((el) => el.getAttribute("aria-label") ?? el.textContent?.trim() ?? el.tagName),
     );
     expect(small).toEqual([]);
 
     await drawer.locator(".builder-library-card").first().click();
-    await expect(page.locator(".exercise-card-row")).toHaveCount(3);
-    await expect(page.getByTestId("autosave-status")).toContainText(/saved/i, {
+    await expect(page.getByTestId("exercise-row")).toHaveCount(3);
+    await expect(drawer.getByRole("status")).toContainText(/ added to /);
+    await expect(page.getByTestId("autosave-status")).toHaveText(/^Saved \d/, {
       timeout: 15_000,
     });
 
     await drawer.getByRole("button", { name: "Close" }).click();
     await expect(drawer).toHaveCount(0);
+    await expect(add).toBeFocused();
 
-    // Remove through the card menu: still the same behaviour.
+    // Remove from the row's menu, then take it back.
     await page.getByRole("button", { name: /^Actions for / }).last().click();
-    await page.getByRole("menuitem", { name: "Delete" }).click();
-    await expect(page.locator(".exercise-card-row")).toHaveCount(2);
+    await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
+    await expect(page.getByTestId("exercise-row")).toHaveCount(2);
+    await page.locator(".ui-toast").getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByTestId("exercise-row")).toHaveCount(3);
   });
 
-  test("W13-20: Every day calories, tappable small controls, one food-row layout", async ({
+  test("Every day counts only every-day meals, and every food row lays out the same", async ({
     page,
   }) => {
     test.setTimeout(180_000);
-    const workout = await ownTemplate("workout", "Demo strength block");
     const diet = await ownTemplate("nutrition", "Demo Indian meals");
     const everyDay = [0, 1, 2, 3, 4, 5, 6];
     const meals = (diet.content.mealPrescriptions as Array<Record<string, unknown>>).slice(0, 2);
@@ -436,78 +462,44 @@ test.describe("W13-3 builder workspace", () => {
         ],
       },
     });
-    const sizes: Array<[number, number]> = [
+    for (const [width, height] of [
       [1440, 900],
       [1180, 820],
       [1024, 1366],
-    ];
-    for (const [width, height] of sizes) {
+    ] as const) {
       await page.setViewportSize({ width, height });
       const label = `${width}x${height}`;
 
-      // Diet: the weekday-only meal is listed but left out of the Every day tiles.
+      // The weekday-only meal is listed but left out of the day's total.
       await openTemplate(page, "diets", mixed.id);
-      await expect(page.locator(".meal-card-row")).toHaveCount(2);
-      const note = page.getByTestId("tiles-every-day-note");
-      await expect(note).toHaveText("Counts the meals that apply every day.");
-      const everyDayTiles = await page.getByTestId("macro-tiles").innerText();
-      await page.locator(".meal-card-row .meal-summary-card").first().click();
-      const props = page.getByTestId("meal-properties");
-      await expect(props).toBeVisible();
-      // Every food row: serving select full width, quantity and Remove on the row beneath.
-      const rows = await props.locator(".builder-meal-item").evaluateAll((items) =>
-        items.map((item) => {
-          const controls = item.querySelector<HTMLElement>(".builder-meal-item-controls");
-          const select = item.querySelector<HTMLElement>(".builder-meal-item-serving");
-          const qty = item.querySelector<HTMLElement>(".builder-meal-item-qty");
-          const remove = item.querySelector<HTMLElement>(".builder-meal-item-remove");
-          const c = controls?.getBoundingClientRect();
-          const sel = select?.getBoundingClientRect();
-          const q = qty?.getBoundingClientRect();
-          const r = remove?.getBoundingClientRect();
-          return {
-            hasSelect: !!sel,
-            selectFull: sel && c ? Math.abs(sel.width - c.width) <= 1 : true,
-            sameRow: q && r ? Math.abs(q.top + q.height / 2 - (r.top + r.height / 2)) <= 4 : false,
-            below: sel && q ? q.top >= sel.bottom - 1 : true,
-            removeHeight: r?.height ?? 0,
+      await expect(page.getByRole("tablist", { name: "Meals" }).getByRole("tab")).toHaveCount(2);
+      await expect(page.getByTestId("tiles-every-day-note")).toHaveText(
+        "Counts the meals that apply every day.",
+      );
+
+      // Every food row: quantity, serving, energy and the menu on one line.
+      const rows = await page.getByTestId("food-row").evaluateAll((items) =>
+        items.map((row) => {
+          const middle = (selector: string) => {
+            const box = row.querySelector(selector)?.getBoundingClientRect();
+            return box ? box.top + box.height / 2 : null;
           };
+          const at = [".pb-in", ".pb-serving, .pb-serving-one", ".overflow-menu-trigger"].map(middle);
+          return at.every((y) => y !== null && Math.abs(y - at[0]!) <= 4);
         }),
       );
       expect(rows.length, `${label} food rows`).toBeGreaterThan(0);
-      for (const row of rows) {
-        expect(row.selectFull, `${label} select full width`).toBe(true);
-        expect(row.sameRow, `${label} quantity and Remove share a row`).toBe(true);
-        expect(row.below, `${label} quantity sits under the select`).toBe(true);
-        if (width <= 1180) expect(row.removeHeight, `${label} Remove`).toBeGreaterThanOrEqual(44);
-      }
-      const library = page.locator(".meals-open-library");
-      if (width < 1280) {
-        const box = await library.boundingBox();
-        expect(box?.height ?? 0, `${label} Open food library`).toBeGreaterThanOrEqual(44);
-      }
-      await shot(page, `W-154-every-day-${label}.png`);
+      expect(rows, `${label} one line each`).not.toContain(false);
 
-      // Training days: the listed meals are counted, no note.
-      const training = page.getByTestId("meal-day-tabs").getByRole("tab", { name: "Training days" });
-      if (await training.count()) {
-        await training.click();
-        await expect(note).toHaveCount(0);
-        expect(await page.getByTestId("macro-tiles").innerText()).not.toBe(everyDayTiles);
-      }
-
-      // Workout: "Clear reps" reads as an action and is a 44 px target.
-      await openTemplate(page, "workouts", workout.id);
-      await page.locator(".exercise-card-row .exercise-card").first().click();
-      const clear = page.getByRole("button", { name: "Clear reps" });
-      await expect(clear).toHaveText("Clear reps");
-      const clearBox = await clear.boundingBox();
-      expect(clearBox?.height ?? 0, `${label} Clear reps`).toBeGreaterThanOrEqual(44);
-      await shot(page, `W-152-clear-reps-${label}.png`);
+      await page.getByRole("button", { name: "Meal settings" }).click();
+      await expect(page.getByLabel("Time")).toBeVisible();
+      await expect(page.getByRole("checkbox", { name: "Sun" })).toBeVisible();
+      await expect(cell(page, "Swaps allowed")).toBeVisible();
+      await shot(page, `diet-every-day-${label}.png`);
     }
   });
 
-  test("client plan builder: both tabs fill the workspace", async ({ page }) => {
+  test("client plan builder: training and nutrition on one page", async ({ page }) => {
     test.setTimeout(120_000);
     const token = await apiToken();
     const clients = unwrap<{
@@ -526,21 +518,37 @@ test.describe("W13-3 builder workspace", () => {
       .getByRole("button", { name: /^Adjust plan$/ })
       .click();
     await expect(page.getByTestId("screen-TW-13")).toBeVisible({ timeout: 30_000 });
+    await expect(
+      page.getByRole("link", { name: `${rohan!.traineeDisplayName}'s plan` }),
+    ).toBeVisible();
     await libraryLoaded(page);
-    await expectWorkspace(page, "client workout", 3);
-    await expect(page.getByTestId("builder-version-pill").first()).toHaveText(/^Draft · v\d+$/);
-    await expectDayTabsFit(page, "client workout");
+    await expectOneScroll(page, "client workout");
+    await expect(page.getByTestId("builder-version-pill")).toHaveText(/^Draft · v\d+$/);
+    await expectWeekFits(page, "client workout");
     await shot(page, "client-plan-workout-1440x900.png");
 
-    await page.getByRole("tab", { name: "Nutrition" }).click();
+    await page.getByRole("radio", { name: "Nutrition" }).click();
     await expect(page.getByTestId("screen-TW-14")).toBeVisible();
     await expect(page.getByTestId("day-total-bar")).toBeVisible();
-    // Rohan's plan has training and rest days: the diet day row offers both.
-    const dayRow = page.getByTestId("meal-day-tabs");
-    await expect(dayRow.getByRole("tab")).toHaveText(["Every day", "Training days", "Rest days"]);
     await libraryLoaded(page);
-    await expectWorkspace(page, "client nutrition", 3);
+    await expectOneScroll(page, "client nutrition");
     await shot(page, "client-plan-nutrition-1440x900.png");
+
+    // The same meals every day: nothing to tell apart. Take breakfast off the rest days and
+    // training and rest days can each be looked at.
+    await expect(page.getByTestId("meal-day-tabs")).toHaveCount(0);
+    const meals = page.getByRole("tablist", { name: "Meals" }).getByRole("tab");
+    const all = await meals.count();
+    await page.getByRole("button", { name: "Meal settings" }).click();
+    for (const day of ["Wed", "Fri", "Sun"]) {
+      await page.getByRole("checkbox", { name: day }).uncheck();
+    }
+    const dayRow = page.getByTestId("meal-day-tabs");
+    await expect(dayRow.getByRole("radio")).toHaveText(["Every day", "Training days", "Rest days"]);
+    await dayRow.getByRole("radio", { name: "Rest days" }).click();
+    await expect(meals).toHaveCount(all - 1);
+    await dayRow.getByRole("radio", { name: "Training days" }).click();
+    await expect(meals).toHaveCount(all);
 
     // Leave no draft behind for later specs.
     await discardDraftIfAny(page, rohan!.relationshipId!);

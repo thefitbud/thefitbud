@@ -89,12 +89,13 @@ test.describe("TW-D plan and builders", () => {
       .click();
     await expect(page).toHaveURL(new RegExp(`/clients/${ROHAN}/plan/[^/]+/versions/[^/]+/edit`));
     await expect(page.getByTestId("screen-TW-13")).toBeVisible();
-    await expect(page.getByTestId("autosave-status")).toContainText(/Draft v\d+/);
+    await expect(page.getByTestId("builder-version-pill")).toHaveText(/^Draft · v\d+$/);
+    await expect(page.getByTestId("autosave-status")).toHaveText("Saved");
     await expect(page.getByTestId("library-drawer")).toBeVisible();
     // Z12-11: topbar is Preview + Publish & schedule (not “Preview as client” / “Publish…”).
     await expect(page.getByRole("button", { name: /^Preview$/ })).toBeVisible();
 
-    await page.getByRole("tab", { name: "Nutrition" }).click();
+    await page.getByRole("radio", { name: "Nutrition" }).click();
     await expect(page.getByTestId("screen-TW-14")).toBeVisible();
     await expect(page.getByTestId("day-total-bar")).toBeVisible();
     await expectNoBannedStrings(page);
@@ -111,8 +112,8 @@ test.describe("TW-D plan and builders", () => {
     await page.getByRole("button", { name: "Cancel" }).click();
     await expect(dietModal).toBeHidden();
 
-    // Workout tab → full Publish & schedule modal (TW-16) with civil start options.
-    await page.getByRole("tab", { name: "Workout" }).click();
+    // Training → full Publish & schedule modal (TW-16) with civil start options.
+    await page.getByRole("radio", { name: "Training" }).click();
     await expect(page.getByTestId("screen-TW-13")).toBeVisible();
     await page.getByRole("button", { name: /^Publish & schedule$/ }).click();
     const modal = page.getByTestId("screen-TW-16");
