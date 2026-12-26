@@ -1,4 +1,3 @@
-import { createMcpHandler } from "@modelcontextprotocol/server";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { createDb } from "../db/client.js";
@@ -10,8 +9,6 @@ import { authenticateMcp, type McpCaller } from "./auth.js";
 import { createMcpRest } from "./dispatch.js";
 import { logMcpFailure } from "./log.js";
 import { consumeMcpRateLimit, mcpCallBuckets } from "./rate-limit.js";
-import { createFitbudMcpServer } from "./server.js";
-import { MCP_TOOLS } from "./tools/index.js";
 
 /**
  * AI-MCP-4: the Remote MCP endpoint. Stateless Streamable HTTP: one POST, one
@@ -156,13 +153,11 @@ async function serveMessage(
   const log = { audited: false };
   const requestId = c.get("requestId");
   const report = (error: Error) => logMcpFailure("mcp.protocol_error", { caller, requestId, error });
-  const handler = createMcpHandler(
-    () => createFitbudMcpServer(MCP_TOOLS, { db, caller, rest, requestId, log }),
-    // `logger: {}` keeps the SDK's per-request advice out of Workers Logs; real
-    // errors come through `onerror`, without their text.
-    { legacy: "stateless", responseMode: "json", keepAliveMs: 0, onerror: report, logger: {} },
-  );
-  const response = await handler.fetch(c.req.raw, { parsedBody: message });
+  // Loaded here and not at the top: the MCP library and zod 4 take tens of
+  // milliseconds to start, which every cold start of the whole API would pay,
+  // also while the feature is off (D-AIMCP-29).
+  const { fetchMcpMessage, findMcpToolName } = await import("./server.js");
+  const response = await fetchMcpMessage(c.req.raw, message, report, { db, caller, rest, requestId, log });
   // Older clients get their answer as an event stream, and the tool runs while it
   // is read. Reading it here means the call, and its audit row, are finished
   // before anything is sent.
@@ -170,7 +165,7 @@ async function serveMessage(
 
   if (method === "tools/call" && !log.audited) {
     // The SDK refused it first: no such tool, or arguments that do not fit.
-    const name = MCP_TOOLS.find((tool) => tool.name === params?.name)?.name ?? UNKNOWN_TOOL;
+    const name = findMcpToolName(params?.name) ?? UNKNOWN_TOOL;
     await recordMcpAudit(db, caller, { toolName: name, relationshipId: null, outcome: "error" });
   }
   await rest.flush();

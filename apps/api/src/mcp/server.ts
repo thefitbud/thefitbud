@@ -1,6 +1,7 @@
-import { McpServer } from "@modelcontextprotocol/server";
-import type { McpCallLog, McpToolDefinition } from "./tool.js";
+import { McpServer, createMcpHandler } from "@modelcontextprotocol/server";
+import type { McpCallLog } from "./tool.js";
 import { runTool } from "./tool.js";
+import { MCP_TOOLS } from "./tools/index.js";
 
 export const MCP_SERVER_INFO = { name: "fitbud", title: "FitBud", version: "1.0.0" };
 
@@ -19,16 +20,15 @@ export const MCP_INSTRUCTIONS = [
   "Dates and times are already in the client's own time zone. Write dates like \"Wed 21 Oct\".",
 ].join("\n");
 
+type McpServerDeps = Parameters<typeof runTool>[2] & { log: McpCallLog };
+
 /** A new server per request: nothing is remembered between calls. */
-export function createFitbudMcpServer(
-  tools: readonly McpToolDefinition[],
-  deps: Parameters<typeof runTool>[2] & { log: McpCallLog },
-): McpServer {
+function createFitbudMcpServer(deps: McpServerDeps): McpServer {
   const server = new McpServer(MCP_SERVER_INFO, {
     instructions: MCP_INSTRUCTIONS,
     capabilities: { tools: {} },
   });
-  for (const tool of tools) {
+  for (const tool of MCP_TOOLS) {
     server.registerTool(
       tool.name,
       {
@@ -41,4 +41,24 @@ export function createFitbudMcpServer(
     );
   }
   return server;
+}
+
+/** The registered tool of that name, so an audit row never stores a caller's own text. */
+export function findMcpToolName(name: unknown): string | undefined {
+  return MCP_TOOLS.find((tool) => tool.name === name)?.name;
+}
+
+export function fetchMcpMessage(
+  request: Request,
+  message: unknown,
+  onerror: (error: Error) => void,
+  deps: McpServerDeps,
+): Promise<Response> {
+  const handler = createMcpHandler(
+    () => createFitbudMcpServer(deps),
+    // `logger: {}` keeps the SDK's per-request advice out of Workers Logs; real
+    // errors come through `onerror`, without their text.
+    { legacy: "stateless", responseMode: "json", keepAliveMs: 0, onerror, logger: {} },
+  );
+  return handler.fetch(request, { parsedBody: message });
 }
