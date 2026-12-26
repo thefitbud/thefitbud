@@ -120,6 +120,12 @@ export function useBuilderDraft({
   };
   useEffect(() => () => leave.current(), []);
 
+  /** True while the last edit is not on the server: waiting, on its way, or refused. */
+  const hasUnsaved = useCallback(
+    () => JSON.stringify(latest.current) !== savedJson.current,
+    [],
+  );
+
   const setContent = useCallback(
     (update: (current: PlanContent) => PlanContent) => {
       setContentState((current) => {
@@ -178,6 +184,7 @@ export function useBuilderDraft({
     undo,
     canUndo: undoDepth > 0,
     saveState,
+    hasUnsaved,
     flush,
     keepMine,
     takeTheirs,

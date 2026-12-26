@@ -507,6 +507,30 @@ describe("PlanBuilder cells", () => {
     expect(setsOf(await lastSaved(save))).toEqual([[8, "60 kg", 120]]);
   });
 
+  it("asks before the tab closes on an edit that is not saved, and not otherwise", async () => {
+    /** True when the browser would ask. */
+    const closing = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const { save } = renderBuilder();
+    expect(closing()).toBe(false);
+    const reps = cell("Reps for Back squat");
+    reps.focus();
+    fireEvent.change(reps, { target: { value: "8" } });
+    expect(closing()).toBe(true);
+    expect(setsOf(await lastSaved(save))).toEqual([[8, "60 kg", 120]]);
+    await waitFor(() => expect(closing()).toBe(false));
+    save.mockRejectedValue(new Error("down"));
+    type("Reps for Back squat", "9");
+    await waitFor(
+      () => expect(screen.getByTestId("autosave-status").textContent).toContain("Couldn't save"),
+      { timeout: 4000 },
+    );
+    expect(closing()).toBe(true);
+  });
+
   it("sets that differ are shown one by one and edited one by one, never flattened", async () => {
     const pyramid: PlanContent = {
       ...workoutContent,

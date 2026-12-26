@@ -504,11 +504,14 @@ test.describe("W13-3 workout and diet builders", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/templates/workouts/${copyId}`);
     await expect(page.getByTestId("screen-template-view")).toBeVisible({ timeout: 30_000 });
-    await openTemplate(page, "workouts", copyId);
+    // In the app, as a trainer gets there: Back is then a step, not a page load.
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(page.getByTestId("screen-TW-13")).toBeVisible();
     const rest = page.getByRole("textbox", { name: /^Rest for / }).first();
     await rest.fill("105");
     const saved = page.waitForResponse(
       (res) => res.request().method() === "PUT" && res.url().includes(copyId),
+      { timeout: 15_000 },
     );
     await page.goBack();
     expect((await saved).ok()).toBe(true);

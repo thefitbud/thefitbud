@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { flushSync } from "react-dom";
 import type {
   ExerciseLibraryItem,
   FoodLibraryItem,
@@ -210,7 +211,7 @@ export function PlanBuilder({
   // Below 1024 a plan is read, not edited: no title or draft writes.
   const editable = !readOnly && !small;
   const [title, setTitle] = useState(initialTitle);
-  const { content, setContent, undo, canUndo, saveState, flush, keepMine, takeTheirs } =
+  const { content, setContent, undo, canUndo, saveState, hasUnsaved, flush, keepMine, takeTheirs } =
     useBuilderDraft({
       initialContent,
       title,
@@ -257,14 +258,23 @@ export function PlanBuilder({
 
   // The browser's own Back does not take the cursor out of a cell, so what was just
   // typed there is put in the plan before the page goes.
-  useEffect(
-    () =>
-      onBeforeBack(() => {
-        const field = document.activeElement;
-        if (field instanceof HTMLElement && field.dataset.planField !== undefined) field.blur();
-      }),
-    [],
-  );
+  useEffect(() => {
+    const leaveCell = () => {
+      const field = document.activeElement;
+      if (field instanceof HTMLElement && field.dataset.planField !== undefined) field.blur();
+    };
+    // Closing or reloading the tab would cut the save short, so the browser asks first.
+    const onUnload = (event: BeforeUnloadEvent) => {
+      flushSync(leaveCell);
+      if (hasUnsaved()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onUnload);
+    const offBack = onBeforeBack(leaveCell);
+    return () => {
+      window.removeEventListener("beforeunload", onUnload);
+      offBack();
+    };
+  }, [hasUnsaved]);
   // Fixed when the builder opens, so the list does not reorder while adding.
   const [usedExerciseIds] = useState(() => [
     ...new Set(
