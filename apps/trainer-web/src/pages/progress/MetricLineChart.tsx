@@ -86,6 +86,8 @@ function niceStep(span: number, targetTicks: number): number {
 export function valueTicks(
   values: number[],
   fixed?: [number, number],
+  /** Reps are counted: the axis never shows half of one. */
+  whole = false,
 ): { min: number; max: number; ticks: number[] } {
   if (fixed) {
     const ticks: number[] = [];
@@ -102,7 +104,7 @@ export function valueTicks(
     low -= 1;
     high += 1;
   }
-  const step = niceStep(high - low, 4);
+  const step = Math.max(niceStep(high - low, 4), whole ? 1 : 0);
   const min = Math.floor(low / step) * step;
   const max = Math.ceil(high / step) * step;
   const ticks: number[] = [];
@@ -218,6 +220,7 @@ export function MetricLineChart({
   const left = valueTicks(
     leftSeries.flatMap((row) => row.points).map((point) => point.value),
     fixedDomain,
+    unit === "reps",
   );
   const right = rightAxis
     ? valueTicks(

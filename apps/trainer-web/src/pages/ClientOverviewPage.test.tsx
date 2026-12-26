@@ -303,8 +303,9 @@ describe("ClientOverviewPage recent changes", () => {
     expect(row.textContent).toContain("Thu 12 Nov · Set 2");
     expect(row.textContent).toContain("Planned 10 × 12 kg");
     expect(row.textContent).toContain("Logged 8 × 12 kg");
+    // The link opens the session at the set that changed.
     expect(row.getAttribute("href")).toBe(
-      `/clients/${REL_ID}/activity?item=workout:${assignmentId}`,
+      `/clients/${REL_ID}/activity?item=workout:${assignmentId}&set=12121212-1212-4212-8212-121212121212`,
     );
   });
 

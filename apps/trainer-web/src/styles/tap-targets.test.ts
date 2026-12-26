@@ -7,7 +7,7 @@ const modals = readFileSync(
   "utf8",
 );
 const progressPage = readFileSync(
-  new URL("../pages/ClientProgressPage.tsx", import.meta.url),
+  new URL("../pages/progress/EntriesCard.tsx", import.meta.url),
   "utf8",
 );
 const profilePage = readFileSync(
