@@ -38,12 +38,12 @@ export function ActivityDayGroup({
   return (
     <section className="activity-day-group" data-testid="activity-day-group">
       <header className="activity-day-head">
-        <h2 className="activity-day-header">{dayHeading(date, today)}</h2>
+        <h3 className="activity-day-header">{dayHeading(date, today)}</h3>
         {headerSuffix ? (
           <p className="activity-day-meta">{headerSuffix}</p>
         ) : null}
       </header>
-      <ul className="activity-feed-list">
+      <ul className="fc-list">
         {items.map((item) => (
           <ActivityRow
             key={`${item.type}:${item.id}`}

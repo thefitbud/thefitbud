@@ -47,8 +47,7 @@
   margin: 0;
 }
 
-.clients-page .kpi,
-.checkins-page .kpi {
+.clients-page .kpi {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -60,8 +59,7 @@
   box-shadow: var(--shadow);
 }
 
-.clients-page .kpi dt,
-.checkins-page .kpi dt {
+.clients-page .kpi dt {
   margin: 0;
   max-width: none;
   color: var(--mid-grey);
@@ -70,8 +68,7 @@
   line-height: 1.2;
 }
 
-.clients-page .kpi dd,
-.checkins-page .kpi dd {
+.clients-page .kpi dd {
   margin: 0.45rem 0 0;
   font-size: 2rem;
   font-weight: 700;
@@ -81,14 +78,6 @@
 
 .kpi-accent dd {
   color: var(--brand);
-}
-
-.roster-card {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-  overflow: hidden;
 }
 
 .roster-toolbar {
@@ -174,58 +163,45 @@
   flex: 1 1 auto;
 }
 
-.clients-page .segment,
-.checkins-page .segment {
+.clients-page .segment {
   gap: 0.2rem;
 }
 
-.clients-page .segment-btn,
-.checkins-page .segment-btn {
+.clients-page .segment-btn {
   min-height: 2rem;
   padding: 0.28rem 0.7rem;
   font-size: 0.8125rem;
   font-weight: 600;
 }
 
-.clients-page .segment-btn:not(.is-on) .segment-count,
-.checkins-page .segment-btn:not(.is-on) .segment-count {
+.clients-page .segment-btn:not(.is-on) .segment-count {
   background: transparent;
   padding: 0 0.1rem;
   font-weight: 700;
 }
 
-.clients-page .segment-btn[data-filter="invited"] .segment-count,
-.checkins-page .segment-btn[data-filter="scheduled"] .segment-count {
+.clients-page .segment-btn[data-filter="invited"] .segment-count {
   color: var(--brand);
 }
 
-.clients-page .segment-btn[data-filter="onboarding_pending"] .segment-count,
-.checkins-page .segment-btn[data-filter="due"] .segment-count {
+.clients-page .segment-btn[data-filter="onboarding_pending"] .segment-count {
   color: var(--warn);
 }
 
-.clients-page .segment-btn[data-filter="onboarding_submitted"] .segment-count,
-.checkins-page .segment-btn[data-filter="submitted"] .segment-count {
+.clients-page .segment-btn[data-filter="onboarding_submitted"] .segment-count {
   color: var(--info);
 }
 
-.clients-page .segment-btn[data-filter="coaching_ready"] .segment-count,
-.checkins-page .segment-btn[data-filter="reviewed"] .segment-count {
+.clients-page .segment-btn[data-filter="coaching_ready"] .segment-count {
   color: var(--done);
 }
 
-.checkins-page .segment-btn[data-filter="overdue"] .segment-count {
-  color: var(--crit);
-}
-
-.clients-page .segment-btn.is-on,
-.checkins-page .segment-btn.is-on {
+.clients-page .segment-btn.is-on {
   background: var(--brand);
   color: var(--white);
 }
 
-.clients-page .segment-btn.is-on .segment-count,
-.checkins-page .segment-btn.is-on .segment-count {
+.clients-page .segment-btn.is-on .segment-count {
   background: rgb(255 255 255 / 18%);
   color: var(--white);
 }
@@ -240,138 +216,12 @@
   color: var(--mid-grey);
 }
 
-.roster-card > .empty-state,
 .roster-toolbar + .empty-state {
   margin: 0;
   border: none;
   border-radius: 0;
   background: var(--white);
   box-shadow: none;
-}
-
-.roster-scroll {
-  overflow-x: auto;
-}
-
-.roster-table {
-  width: 100%;
-  min-width: 40rem;
-  border-collapse: collapse;
-}
-
-.checkins-page .inbox-table {
-  min-width: 36rem;
-}
-
-.checkins-page .inbox-card-list {
-  display: none;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.checkins-page .inbox-card {
-  padding: 0.9rem 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.checkins-page .inbox-card:last-child {
-  border-bottom: none;
-}
-
-.checkins-page .inbox-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.checkins-page .inbox-card-when {
-  margin: 0.45rem 0 0.65rem;
-  font-size: 0.875rem;
-  color: var(--ink3);
-  white-space: nowrap;
-}
-
-.checkins-page .inbox-more {
-  display: flex;
-  justify-content: center;
-  padding: 0.85rem 1rem 1.1rem;
-  border-top: 1px solid var(--border);
-}
-
-@media (max-width: 900px) {
-  .checkins-page .inbox-table-wrap {
-    display: none;
-  }
-
-  .checkins-page .inbox-card-list {
-    display: block;
-  }
-
-  .checkins-page .inbox-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-}
-
-.clients-page .roster-table {
-  min-width: 64rem;
-}
-
-.roster-table th,
-.roster-table td {
-  padding: 0.65rem 1.05rem;
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--border);
-}
-
-.roster-table th {
-  white-space: nowrap;
-  font: var(--t-cap);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink3);
-  background: var(--row-hover);
-}
-
-.roster-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.roster-table tbody tr:hover td {
-  background: var(--bg);
-}
-
-.roster-table tbody tr:focus-within td {
-  background: var(--bg);
-  box-shadow: inset 3px 0 0 var(--brand);
-}
-
-.roster-table tbody tr:focus-within td:not(:first-child) {
-  box-shadow: none;
-}
-
-.roster-table a:focus-visible,
-.roster-table .button-secondary:focus-visible,
-.roster-table .button-primary:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.roster-table th:last-child,
-.roster-table td:last-child {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.roster-table .button-primary,
-.roster-table .button-secondary {
-  min-height: 2.15rem;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.84rem;
 }
 
 .roster-person {
@@ -435,18 +285,6 @@
   height: 0.4rem;
 }
 
-.roster-table .status-badge,
-.roster-table .status-pill {
-  white-space: nowrap;
-}
-
-.roster-table .status-pill {
-  min-height: 1.35rem;
-  padding: 0.1rem 0.5rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-}
-
 .roster-meta {
   color: var(--mid-grey);
   font-size: 0.75rem;
@@ -460,15 +298,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.4rem;
-}
-
-.roster-table .muted-action {
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
-.clients-page .roster-table td {
-  vertical-align: top;
 }
 
 .roster-checkin {
@@ -487,80 +316,11 @@
   font-weight: 600;
 }
 
-.roster-table .adherence-on_track {
-  background: var(--done-tint);
-  color: var(--done);
-}
-
-.roster-table .adherence-needs_attention {
-  background: var(--warn-tint);
-  color: var(--warn);
-}
-
-.roster-table .adherence-no_recent_data {
-  background: var(--light-grey);
-  color: var(--dark-grey);
-}
-
-.roster-table .adherence-not_available {
-  background: var(--bg);
-  color: var(--mid-grey);
-}
-
 .roster-more {
   display: flex;
   justify-content: center;
   padding: 0.85rem 1.05rem 1rem;
   border-top: 1px solid var(--border);
-}
-
-.roster-table .status-pill.status-scheduled {
-  background: var(--light-grey);
-  color: var(--dark-grey);
-}
-
-.roster-table .status-pill.status-due {
-  background: var(--warn-tint);
-  color: var(--warn);
-}
-
-.roster-table .status-pill.status-submitted {
-  background: var(--info-tint);
-  color: var(--info);
-}
-
-.roster-table .status-pill.status-reviewed {
-  background: var(--done-tint);
-  color: var(--done);
-}
-
-.roster-table .status-pill.status-overdue {
-  background: rgb(239 68 68 / 12%);
-  color: var(--crit);
-}
-
-.add-client-page .workspace-card,
-.onboarding-review-page .workspace-card,
-.review-page .workspace-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.onboarding-review-page .workspace-card .empty-state h2 {
-  font-size: 1.05rem;
-  color: var(--ink);
-}
-
-.add-client-page .workspace-card .detail-list,
-.onboarding-review-page .workspace-card .detail-list,
-.review-page .workspace-card .detail-list {
-  margin: 0;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
 }
 
 .add-client-page .button-row,
@@ -581,14 +341,6 @@
 @media (max-width: 720px) {
   .kpi-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .roster-table {
-    min-width: 32rem;
-  }
-
-  .clients-page .roster-table {
-    min-width: 52rem;
   }
 }
 
@@ -962,29 +714,6 @@
   }
 }
 
-
-.filter-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid var(--border, var(--line));
-  background: var(--white);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-700, var(--ink2));
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.filter-pill.is-selected {
-  background: var(--pale-lavender, var(--coach-tint));
-  color: var(--brand);
-  border-color: transparent;
-}
-
 .filter-pill-count {
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
@@ -1035,38 +764,81 @@
   background: var(--row-hover);
 }
 
-/* Current: Client, Status, Adherence, Next check-in, Plan, Renewal, Action.
-   Fixed widths fit the widest chip on one line ("Needs attention", "Expired")
-   and the Action button ("Review intake" / "Resend invite"); Plan takes a
-   share and Client takes the remainder. */
+/* Current: Client, Status, Last 7 days, Next check-in, Plan, Renewal. Client
+   takes what is left; the chevron says the row opens. */
 .clients-table .col-client { width: auto; }
-.clients-table .col-status { width: 120px; }
-.clients-table .col-adherence { width: 172px; }
-.clients-table .col-checkin { width: 156px; }
-.clients-table .col-plan { width: 13%; }
-.clients-table .col-renewal { width: 124px; }
-.clients-table .col-action {
-  width: 152px;
-  padding-right: 16px;
-  text-align: right;
-}
+.clients-table .col-status { width: 160px; }
+.clients-table .col-week { width: 326px; }
+.clients-table .col-checkin { width: 122px; }
+.clients-table .col-plan { width: 12%; }
+.clients-table .col-renewal { width: 116px; }
+.clients-table .col-go { width: 44px; }
 
-/* Icon-rail widths (1024–1279): narrower fixed columns so Client keeps room;
-   longer chips may wrap to two lines here. */
+/* Icon-rail widths (1024–1279): the client's name matters more than the plan's,
+   which is on the next page. */
 @media (max-width: 1279px) {
-  .clients-table .col-status { width: 104px; }
-  .clients-table .col-adherence { width: 124px; }
-  .clients-table .col-checkin { width: 90px; }
-  .clients-table .col-plan { width: 13%; }
-  .clients-table .col-renewal { width: 108px; }
+  .clients-table .col-status { width: 156px; }
+  .clients-table .col-week { width: 292px; }
+  .clients-table .col-checkin { width: 122px; }
+  .clients-table:not(.clients-table-ended) .col-plan { display: none; }
+  .clients-table .col-renewal { width: 112px; }
+  .clients-table .col-go { width: 34px; }
 }
 
-/* Ended (frame 140): Client, Status, Coached, Last plan, Action. Shares
-   follow the frame; the Action column keeps its fixed 152px. */
-.clients-table-ended .col-client { width: 20%; }
+.clients-table thead td {
+  background: var(--row-hover);
+}
+
+.clients-table .dm-track {
+  --dm-h: 22px;
+}
+
+.clients-table th .dm-track {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.clients-table-ended .col-client { width: 26%; }
 .clients-table-ended .col-status { width: 21%; }
-.clients-table-ended .col-coached { width: 24%; }
+.clients-table-ended .col-coached { width: 26%; }
 .clients-table-ended .col-plan { width: auto; }
+
+.client-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.client-name a:focus-visible {
+  outline: none;
+  border-radius: 4px;
+  box-shadow: var(--focus);
+}
+
+[data-client-row]:hover .client-name a {
+  color: var(--brand);
+}
+
+.roster-chev {
+  display: block;
+  flex: none;
+  color: var(--ink4);
+  transition: transform var(--fast) var(--ease);
+}
+
+[data-client-row]:hover .roster-chev {
+  color: var(--brand);
+  transform: translateX(2px);
+}
+
+.roster-step {
+  color: var(--ink2);
+  font: var(--t-meta);
+}
+
+.roster-ready {
+  color: var(--brand);
+  font-weight: 700;
+}
 
 .clients-table .roster-coached {
   display: block;
@@ -1106,40 +878,6 @@
 .clients-table .status-chip {
   max-width: 100%;
   white-space: normal;
-}
-
-/* The CTA never spills out of the Action cell: with a wider fallback font
-   ("Resend invite", "Review intake") it wraps inside the button instead. */
-.clients-table .client-row-cta {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 128px;
-  max-width: 100%;
-  height: auto !important;
-  min-height: 30px;
-  padding-block: 4px !important;
-  white-space: normal;
-  text-align: center;
-  overflow-wrap: anywhere;
-  line-height: 1.2;
-}
-
-/* Open is outlined (frame 136): border, transparent fill, navy text. */
-.clients-table .client-row-cta-outline,
-.client-card .client-row-cta-outline {
-  background: transparent;
-  box-shadow: none;
-  border-color: var(--border-strong, var(--line2));
-  color: var(--ink);
-}
-
-.clients-table .client-row-cta-outline:hover,
-.clients-table .client-row-cta-outline:focus-visible,
-.client-card .client-row-cta-outline:hover,
-.client-card .client-row-cta-outline:focus-visible {
-  background: var(--hover, var(--bg));
 }
 
 .clients-ended-note {
@@ -1182,7 +920,6 @@
   font-weight: 700;
 }
 
-
 .client-name {
   margin: 0;
   font-weight: 600;
@@ -1206,17 +943,6 @@
   white-space: nowrap;
 }
 
-.client-row-cta {
-  text-decoration: none;
-}
-
-.btn-sm {
-  height: 30px !important;
-  padding: 0 12px !important;
-  font-size: 13px !important;
-  border-radius: 8px !important;
-}
-
 .client-card-stack {
   display: flex;
   flex-direction: column;
@@ -1237,10 +963,16 @@
   box-shadow: 0 0 0 2px var(--brand);
 }
 
-.client-card-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.client-card-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.client-card .dm-track {
+  --dm-w: 1fr;
+  --dm-total-w: 52px;
 }
 
 .client-card-meta {
@@ -1481,48 +1213,19 @@
   height: 100%;
 }
 
-/* Check-ins cards: who and when on the left, status and the action on the right. */
-.checkins-page .inbox-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 12px;
-  align-items: center;
-}
-
-.checkins-page .inbox-card-top {
-  grid-column: 1 / -1;
-  align-items: center;
-}
-
-.checkins-page .inbox-card .client-name,
-.checkins-page .inbox-card .roster-person p {
-  margin: 0;
-}
-
-.checkins-page .inbox-card .roster-person .muted {
-  font: var(--t-meta);
-}
-
-.checkins-page .inbox-card-when {
-  margin: 0;
-  padding-left: 42px;
-  font: var(--t-meta);
-}
-
-/* Client cards: two across on iPad, the action beside the check-in date. */
 .client-card {
-  grid-template-columns: minmax(0, 1fr) auto;
   align-content: start;
-}
-
-.client-card > :not(.client-card-meta, .client-card-action) {
-  grid-column: 1 / -1;
+  cursor: pointer;
 }
 
 .client-card-meta {
-  align-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
 }
 
+/* Client cards: two across on iPad. */
 @media (min-width: 700px) {
   .client-card-stack {
     display: grid;

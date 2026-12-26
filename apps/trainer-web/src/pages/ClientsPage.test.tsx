@@ -14,10 +14,13 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { ApiClientError, USER_FACING_SERVER } from "@fitbud/api-client";
 
 const api = vi.hoisted(() => ({ listClients: vi.fn() }));
+const stage1 = vi.hoisted(() => ({ getRecentDays: vi.fn() }));
 vi.mock("../lib/api", () => ({ apiClient: api }));
+vi.mock("../lib/stage1-api", () => ({ stage1Api: stage1 }));
 vi.mock("../hooks/useMediaQuery", () => ({ useMediaQuery: () => false }));
 
 import { ClientsPage } from "./ClientsPage";
+import { localToday } from "../lib/checkinDue";
 
 const NOW = "2026-10-21T04:30:00.000Z";
 const FACETS = {
@@ -82,6 +85,7 @@ function renderAt(url: string) {
 }
 
 beforeEach(() => {
+  stage1.getRecentDays.mockResolvedValue({ items: [] });
   api.listClients.mockImplementation(async (query: { status?: string[] }) => ({
     items: query.status?.includes("ended") ? ENDED : CURRENT,
     facets: FACETS,
@@ -154,10 +158,8 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
       "Status",
       "Coached",
       "Last plan",
-      "Action",
     ]);
     expect(screen.getByText("Ended Sat 3 Oct")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Reactivate" })).toBeTruthy();
     expect(
       screen.getByText(
         "Ended clients are read-only. Their history and progress stay visible.",
@@ -170,16 +172,17 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
   it("keeps the current table columns", async () => {
     renderAt("/clients");
     await screen.findByText("Rohan Mehta");
-    expect(
-      screen.getAllByRole("columnheader").map((th) => th.textContent),
-    ).toEqual([
+    // The day heads under "Last 7 days" are for the eye; each row says its own week.
+    const spoken = screen
+      .getAllByRole("columnheader")
+      .map((th) => (th.querySelector(".sr-only") ?? th).textContent);
+    expect(spoken).toEqual([
       "Client",
       "Status",
-      "Adherence",
+      "Last 7 days",
       "Next check-in",
       "Plan",
       "Renewal",
-      "Action",
     ]);
   });
 
@@ -218,7 +221,7 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
   });
 
-  it("renders each row action as one shared Button: tinted for a task, outlined for Open (D-WEB-7)", async () => {
+  it("has no button in a row: the row and the client's name both open the client (D-WEB-21)", async () => {
     api.listClients.mockImplementation(async () => ({
       items: [
         ...CURRENT,
@@ -228,16 +231,60 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
       facets: FACETS,
     }));
     renderAt("/clients");
-    await screen.findByText("Rohan Mehta");
-    for (const [label, variant] of [
-      ["Open", "button-secondary"],
-      ["Set up plan", "button-tinted"],
-    ] as const) {
-      const btn = screen.getByRole("button", { name: label });
-      expect(btn.className).toContain(variant);
-      expect(btn.className).not.toContain("button-primary");
-      expect(btn.className).toContain("client-row-cta");
+    const rohan = (await screen.findByText("Rohan Mehta")).closest("tr") as HTMLElement;
+    const vikram = screen.getByText("Vikram Singh").closest("tr") as HTMLElement;
+    for (const tr of [rohan, vikram]) {
+      expect(within(tr).queryAllByRole("button")).toHaveLength(0);
+      expect(within(tr).getAllByRole("link")).toHaveLength(1);
     }
+    expect(within(vikram).getByText("Intake reviewed. Set up a plan next.")).toBeTruthy();
+    fireEvent.click(vikram);
+    expect(lastPath).toBe("/clients/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/plan");
+  });
+
+  it("shows one status chip per client", async () => {
+    renderAt("/clients");
+    const tr = (await screen.findByText("Rohan Mehta")).closest("tr") as HTMLElement;
+    const cell = tr.querySelector(".col-status") as HTMLElement;
+    expect(cell.querySelectorAll(".status-chip")).toHaveLength(1);
+    expect(cell.textContent).toContain("Needs attention");
+  });
+
+  it("asks for the week of active clients only and draws it", async () => {
+    const id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const today = localToday();
+    stage1.getRecentDays.mockResolvedValue({
+      items: [
+        {
+          relationshipId: id,
+          today,
+          days: [
+            {
+              date: today,
+              workoutState: "completed",
+              workoutLabel: "Push",
+              mealsLogged: 1,
+              mealsPlanned: 4,
+            },
+          ],
+        },
+      ],
+    });
+    api.listClients.mockImplementation(async () => ({
+      items: [
+        ...CURRENT,
+        row("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", "Vikram Singh", "onboarding_pending"),
+      ],
+      nextCursor: null,
+      facets: FACETS,
+    }));
+    renderAt("/clients");
+    await waitFor(() => expect(stage1.getRecentDays).toHaveBeenCalledWith([id]));
+    const tr = screen.getByText("Rohan Mehta").closest("tr") as HTMLElement;
+    await waitFor(() =>
+      expect(within(tr).getByRole("img", { name: /^Workouts/ })).toBeTruthy(),
+    );
+    expect(within(tr).getByRole("img", { name: /^Meals/ })).toBeTruthy();
   });
 });
 
@@ -287,7 +334,7 @@ describe("ClientsPage updates, sort and row targets", () => {
     );
   });
 
-  it("opens the workspace from the client's identity and the task from the action", async () => {
+  it("says a sent check-in is ready to review", async () => {
     api.listClients.mockImplementation(async () => ({
       items: [
         row("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "Rohan Mehta", "active", {
@@ -302,12 +349,8 @@ describe("ClientsPage updates, sort and row targets", () => {
       facets: FACETS,
     }));
     renderAt("/clients");
-    await screen.findByText("Rohan Mehta");
-
-    fireEvent.click(screen.getByRole("button", { name: "Review check-in" }));
-    expect(lastPath).toBe(
-      "/clients/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/check-ins/dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-    );
+    const tr = (await screen.findByText("Rohan Mehta")).closest("tr") as HTMLElement;
+    expect(within(tr).getByText("Ready to review")).toBeTruthy();
   });
 
   it("marks a paused client in words and filters to paused clients", async () => {

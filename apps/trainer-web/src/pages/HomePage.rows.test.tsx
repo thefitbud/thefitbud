@@ -13,6 +13,7 @@ const CHECKIN = "33333333-3333-4333-8333-333333333333";
 
 const api = vi.hoisted(() => ({
   getAttentionGroups: vi.fn(),
+  getRecentDays: vi.fn(),
   listCoachAsks: vi.fn(),
   getReengagementCandidates: vi.fn(),
   getActivityFeed: vi.fn(),
@@ -28,6 +29,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../lib/stage1-api", () => ({
   stage1Api: {
     getAttentionGroups: api.getAttentionGroups,
+    getRecentDays: api.getRecentDays,
     listCoachAsks: api.listCoachAsks,
     getReengagementCandidates: api.getReengagementCandidates,
     getActivityFeed: api.getActivityFeed,
@@ -66,6 +68,7 @@ vi.mock("../components/CoachAskDrawer", () => ({
   CoachAskDrawer: () => <div role="dialog" aria-label="Ask" />,
 }));
 
+import { addDaysToLocalDate, formatCivilDate, formatLocalDate } from "@fitbud/core";
 import { HomePage } from "./HomePage";
 
 function Probe() {
@@ -81,6 +84,29 @@ function Probe() {
 
 function loc() {
   return screen.getByTestId("loc").textContent ?? "";
+}
+
+const TODAY = formatLocalDate(new Date(), "Asia/Kolkata");
+const MISSED_ON = addDaysToLocalDate(TODAY, -2);
+
+/** Two workout days, one done and one missed, and a workout still open today. */
+function recentDays(relationshipId: string) {
+  return {
+    relationshipId,
+    today: TODAY,
+    days: [-6, -5, -4, -3, -2, -1, 0].map((offset) => {
+      const planned = offset === 0 || offset === -2 || offset === -4;
+      const meals = offset === -2 || offset === -4 || offset === -1;
+      return {
+        date: addDaysToLocalDate(TODAY, offset),
+        state: !planned ? "rest" : offset === 0 ? "due" : offset === -2 ? "missed" : "done",
+        workoutLabel: planned ? "Lower body A" : null,
+        mealsLogged: meals ? 3 : 0,
+        mealsAssigned: meals ? 4 : 0,
+        mealSlots: meals ? ["logged", "logged", "logged", "missed"] : [],
+      };
+    }),
+  };
 }
 
 function attentionGroup() {
@@ -117,6 +143,7 @@ function askItem() {
 
 function seedPopulated() {
   api.getAttentionGroups.mockResolvedValue({ groups: [attentionGroup()] });
+  api.getRecentDays.mockImplementation(async (ids: string[]) => ({ items: ids.map(recentDays) }));
   api.listCoachAsks.mockResolvedValue({ items: [askItem()] });
   api.getReengagementCandidates.mockResolvedValue({ items: [] });
   api.getActivityFeed.mockResolvedValue({ events: [] });
@@ -235,7 +262,7 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     }
   });
 
-  it("opens the client panel from a Needs attention row click or Enter, and Review stays the drawer", async () => {
+  it("opens the client panel from a Needs attention row click or Enter", async () => {
     await renderHome();
     const grid = screen.getByRole("grid", { name: "Needs attention" });
     fireEvent.click(within(grid).getByText("Rohan Mehta"));
@@ -252,21 +279,6 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     fireEvent.keyDown(row, { key: "Enter" });
     expect(loc()).toContain(`client=${ROHAN}`);
     // Z7-3 (D-W7-2): ?client= mounts the side panel.
-    expect(screen.getByRole("dialog", { name: "Exception" })).toBeTruthy();
-
-    cleanup();
-    seedPopulated();
-    await renderHome();
-    const review = within(screen.getByRole("grid", { name: "Needs attention" })).getByRole(
-      "button",
-      { name: "Review" },
-    );
-    fireEvent.keyDown(review, { key: "Enter" });
-    expect(loc()).not.toContain("client=");
-    fireEvent.click(review);
-    // W13-11 (FLOW 6.5): Review opens list mode, the same panel as the row.
-    expect(loc()).toContain(`client=${ROHAN}`);
-    expect(loc()).not.toContain("exception=");
     expect(screen.getByRole("dialog", { name: "Exception" })).toBeTruthy();
   });
 
@@ -291,7 +303,7 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     ).toBe("");
   });
 
-  it("selects the row on a touch tap of Review, and the click still reaches the Review handler (HM5)", async () => {
+  it("selects and opens the row on a touch tap, only when the tap ends as a click (HM5)", async () => {
     const meera = {
       ...attentionGroup(),
       relationshipId: MEERA,
@@ -302,27 +314,39 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     await renderHome();
     const rows = screen.getAllByRole("row");
     expect(rows[0]!.className).toContain("is-focused");
-    const review = within(rows[1]!).getByRole("button", { name: "Review" });
-    // A touch tap: pointerdown does not select, the click does (so it must bubble).
-    fireEvent.pointerDown(review, { pointerType: "touch" });
-    fireEvent.click(review, { detail: 1 });
+    const name = within(rows[1]!).getByText("Meera Iyer");
+    // A touch may be the start of a scroll: pointerdown does not select.
+    fireEvent.pointerDown(name, { pointerType: "touch" });
+    expect(screen.getAllByRole("row")[0]!.className).toContain("is-focused");
+    fireEvent.click(name, { detail: 1 });
     expect(loc()).toContain(`client=${MEERA}`);
     expect(screen.getAllByRole("row")[1]!.className).toContain("is-focused");
     expect(screen.getAllByRole("row")[0]!.className).not.toContain("is-focused");
   });
 
-  it("stacks the issue line under the client name in one column (W-02)", async () => {
+  it("shows who, the client's last 7 days and why, with no button of its own (D-WEB-19)", async () => {
     await renderHome();
-    const grid = screen.getByRole("grid", { name: "Needs attention" });
-    const row = within(grid).getByRole("button", { name: "More actions for Rohan Mehta" }).closest("[role=row]")!;
-    const who = row.querySelector(".home-who")!;
-    const tx = who.querySelector(".home-who-tx")!;
-    expect(tx.children[0]!.tagName).toBe("B");
-    expect(tx.children[0]!.textContent).toBe("Rohan Mehta");
-    expect(tx.children[1]!.classList.contains("home-issue")).toBe(true);
-    expect(tx.children[1]!.querySelector(".home-issue-txt")).not.toBeNull();
-    // name+issue, chip, age, review, menu: five cells, the issue is not its own cell.
-    expect(row.children).toHaveLength(5);
+    const row = screen.getAllByRole("row")[0]!;
+    expect(within(row).getByText("Rohan Mehta")).toBeTruthy();
+    expect(within(row).getByText("Critical")).toBeTruthy();
+    const workouts = await within(row).findByRole("img", { name: /^Workouts:/ });
+    expect(workouts.getAttribute("aria-label")).toBe(
+      `Workouts: 1 of 2 workout days done; missed ${formatCivilDate(MISSED_ON)}; today still open`,
+    );
+    expect(workouts.querySelectorAll("[data-mark]")).toHaveLength(7);
+    expect(within(row).getByRole("img", { name: /^Meals: 9 of 12 meals done/ })).toBeTruthy();
+    expect(within(row).queryByRole("button", { name: "Review" })).toBeNull();
+    expect(within(row).getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("keeps the rows and offers a retry when the last 7 days do not load", async () => {
+    api.getRecentDays.mockRejectedValueOnce(new Error("offline"));
+    await renderHome();
+    expect(await screen.findByText(/Couldn't load the last 7 days/)).toBeTruthy();
+    expect(screen.getAllByRole("row")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByRole("img", { name: /^Workouts:/ })).toBeTruthy();
+    expect(screen.queryByText(/Couldn't load the last 7 days/)).toBeNull();
   });
 
   it("clicking the open overflow menu's own padding does not open the client panel", async () => {
@@ -357,47 +381,29 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     expect(loc()).not.toContain("/home/asks");
   });
 
-  it("opens check-in review from the row or Enter, and the Review link is its own target", async () => {
+  it("a check-in row is one link to its review, with the client's words, and no button", async () => {
     await renderHome();
     const section = screen.getByRole("heading", { name: "Check-ins to review" }).closest("section");
     if (!section) throw new Error("no check-in section");
-    fireEvent.click(within(section).getByText("Rohan Mehta"));
-    expect(loc()).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
-
-    cleanup();
-    seedPopulated();
-    await renderHome();
-    const again = screen.getByRole("heading", { name: "Check-ins to review" }).closest("section");
-    if (!again) throw new Error("no check-in section");
-    const nameLink = within(again).getByRole("link", { name: "Rohan Mehta" });
-    expect(nameLink.getAttribute("href")).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
-    fireEvent.click(nameLink);
-    expect(loc()).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
-
-    cleanup();
-    seedPopulated();
-    await renderHome();
-    const review = screen.getByRole("link", { name: "Review" });
-    fireEvent.click(review);
+    const row = within(section).getByRole("link", { name: /Rohan Mehta/ });
+    expect(row.getAttribute("href")).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
+    expect(row.textContent).toContain("Sent without a written note");
+    expect(within(section).queryByRole("link", { name: "Review" })).toBeNull();
+    expect(
+      within(section).getByRole("link", { name: "All check-ins to review" }).getAttribute("href"),
+    ).toBe("/checkins?tab=to-review");
+    fireEvent.click(row);
     expect(loc()).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
   });
 
   it("sends each renewal row to that client's subscription, including the second row", async () => {
     await renderHome();
     expect(screen.queryByRole("link", { name: "Open settings" })).toBeNull();
-    expect(screen.getByText("Open settings to renew")).toBeTruthy();
-
-    fireEvent.click(screen.getByText("Meera Iyer"));
+    const row = screen.getByRole("link", { name: /^Meera Iyer/ });
+    expect(row.getAttribute("href")).toBe(`/clients/${MEERA}/settings#subscription`);
+    fireEvent.click(row);
     expect(loc()).toBe(`/clients/${MEERA}/settings#subscription`);
     expect(loc()).not.toContain(ROHAN);
-
-    cleanup();
-    seedPopulated();
-    await renderHome();
-    const nameLink = screen.getByRole("link", { name: "Meera Iyer" });
-    expect(nameLink.getAttribute("href")).toBe(`/clients/${MEERA}/settings#subscription`);
-    fireEvent.click(nameLink);
-    expect(loc()).toBe(`/clients/${MEERA}/settings#subscription`);
   });
 
   it("links count cards to full views and leaves a zero card out of the tab order", async () => {

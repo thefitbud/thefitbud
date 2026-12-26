@@ -1,39 +1,77 @@
-import { ClipboardCheck, Dumbbell, ListChecks, UtensilsCrossed } from "lucide-react";
-
 export type ActivityView = "changes" | "workout" | "meal" | "checkin";
+export type ActivityLogType = Exclude<ActivityView, "changes">;
 
-const OPTIONS = [
-  ["changes", "Changes", ListChecks],
-  ["workout", "Workouts", Dumbbell],
-  ["meal", "Meals", UtensilsCrossed],
-  ["checkin", "Check-ins", ClipboardCheck],
-] as const;
+function Segment<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: ReadonlyArray<readonly [T, string]>;
+  value: T;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <div className="ui-seg act-seg" role="group" aria-label={label}>
+      {options.map(([option, text]) => (
+        <button
+          key={option}
+          type="button"
+          className={value === option ? "is-on" : undefined}
+          aria-pressed={value === option}
+          onClick={() => {
+            if (value !== option) onChange(option);
+          }}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /**
- * Changes is the chronological list of deviations; the other three are the
- * full log of every workout, meal and check-in ("View log").
+ * Changes is what the client did differently, newest first; Full log is every
+ * workout, meal and check-in, one kind at a time.
  */
+export function ActivityViewSegment({
+  view,
+  onChange,
+}: {
+  view: "changes" | "log";
+  onChange: (next: "changes" | "log") => void;
+}) {
+  return (
+    <Segment
+      label="Activity view"
+      options={[
+        ["changes", "Changes"],
+        ["log", "Full log"],
+      ]}
+      value={view}
+      onChange={onChange}
+    />
+  );
+}
+
 export function ActivityTypeSegment({
   value,
   onChange,
 }: {
-  value: ActivityView;
-  onChange: (next: ActivityView) => void;
+  value: ActivityLogType;
+  onChange: (next: ActivityLogType) => void;
 }) {
   return (
-    <div className="ui-seg activity-type-segment" role="group" aria-label="Activity type">
-      {OPTIONS.map(([type, label, TypeIcon]) => (
-        <button
-          key={type}
-          type="button"
-          className={value === type ? "is-on" : undefined}
-          aria-pressed={value === type}
-          onClick={() => onChange(type)}
-        >
-          <TypeIcon className="ui-i" aria-hidden="true" />
-          {label}
-        </button>
-      ))}
-    </div>
+    <Segment
+      label="Activity type"
+      options={[
+        ["workout", "Workouts"],
+        ["meal", "Meals"],
+        ["checkin", "Check-ins"],
+      ]}
+      value={value}
+      onChange={onChange}
+    />
   );
 }

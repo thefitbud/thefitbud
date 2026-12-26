@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { HistoryItem, HistoryItemKind } from "@fitbud/contracts";
 import { formatCivilDate, labelFor } from "@fitbud/core";
+import type { TileTone } from "../components/card/Card";
 
 /** Replace civil ISO dates embedded in API title strings. */
 export function humanizeHistoryText(text: string): string {
@@ -40,6 +41,23 @@ const KIND_ICON: Record<HistoryItemKind, LucideIcon> = {
   trainer_note: StickyNote,
   intervention: HeartHandshake,
 };
+
+const KIND_TILE: Partial<Record<HistoryItemKind, TileTone>> = {
+  plan_version: "workout",
+  workout_execution: "workout",
+  meal_compliance: "meal",
+  checkin_submitted: "checkin",
+  checkin_reviewed: "checkin",
+  onboarding_submitted: "checkin",
+  onboarding_reviewed: "checkin",
+  exception: "attention",
+};
+
+/** Tint of a line's icon tile; anything else stays grey. */
+export function historyKindTile(item: Pick<HistoryItem, "kind" | "status">): TileTone {
+  if (item.status === "skipped") return "attention";
+  return KIND_TILE[item.kind] ?? "neutral";
+}
 
 export function historyKindIcon(kind: HistoryItemKind): LucideIcon {
   return KIND_ICON[kind] ?? HeartHandshake;
@@ -69,73 +87,6 @@ function toCivilString(date: Date): string {
   const m = String(date.getUTCMonth() + 1).padStart(2, "0");
   const d = String(date.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
-}
-
-/** Monday-start week key (civil date of that Monday in `timeZone`). */
-export function historyWeekStartKey(iso: string, timeZone: string): string {
-  const civil = civilDateInZone(iso, timeZone);
-  const parts = parseCivilParts(civil);
-  if (!parts) return civil;
-  const date = new Date(Date.UTC(parts.y, parts.m - 1, parts.d));
-  const dow = date.getUTCDay();
-  const diff = dow === 0 ? -6 : 1 - dow;
-  date.setUTCDate(date.getUTCDate() + diff);
-  return toCivilString(date);
-}
-
-export function historyWeekHeading(weekStartCivil: string): string {
-  return `Week of ${formatCivilDate(weekStartCivil, { includeWeekday: false })}`;
-}
-
-export type HistoryWeekGroup = {
-  weekStart: string;
-  heading: string;
-  items: HistoryItem[];
-};
-
-export function groupHistoryByWeek(
-  items: HistoryItem[],
-  timeZone: string,
-): HistoryWeekGroup[] {
-  const byWeek = new Map<string, HistoryItem[]>();
-  for (const item of items) {
-    const key = historyWeekStartKey(item.occurredAt, timeZone);
-    const bucket = byWeek.get(key);
-    if (bucket) bucket.push(item);
-    else byWeek.set(key, [item]);
-  }
-  return [...byWeek.entries()]
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([weekStart, weekItems]) => ({
-      weekStart,
-      heading: historyWeekHeading(weekStart),
-      items: weekItems,
-    }));
-}
-
-/** Tint of a row's icon tile: the v3 semantic tones, never raw colours. */
-export type HistoryTone = "done" | "neutral" | "crit" | "warn" | "info" | "coach";
-
-export function historyKindTone(
-  item: Pick<HistoryItem, "kind" | "status">,
-): HistoryTone {
-  switch (item.kind) {
-    case "meal_compliance":
-      return item.status === "confirmed" ? "done" : "warn";
-    case "workout_execution":
-      return item.status === "skipped" ? "warn" : "done";
-    case "checkin_submitted":
-    case "checkin_reviewed":
-    case "onboarding_submitted":
-      return "info";
-    case "exception":
-      return "crit";
-    case "intervention":
-    case "onboarding_reviewed":
-      return "coach";
-    default:
-      return "neutral";
-  }
 }
 
 /** Who a row is about: the client, the trainer, or FitBud itself. */
@@ -373,59 +324,37 @@ export function civilDaysAgo(
   return addDays(civilDateInZone(now.toISOString(), timeZone), -days);
 }
 
+/** Where a line's own record lives; null when there is nothing more to open. */
 export function historySourceHref(
   relationshipId: string,
   item: HistoryItem,
 ): string | null {
+  const base = `/clients/${relationshipId}`;
   switch (item.kind) {
     case "plan_version":
+      return `${base}/plan`;
     case "configuration_activated":
+      return `${base}/settings#coaching`;
     case "subscription_revision":
-      return `/clients/${relationshipId}/plan`;
-    case "checkin_submitted":
-      return `/clients/${relationshipId}/check-ins/${item.sourceEntityId}`;
-    case "checkin_reviewed":
-      return `/clients/${relationshipId}/check-ins`;
-    case "exception":
-      return `/clients/${relationshipId}/overview?exception=${item.sourceEntityId}`;
-    case "trainer_note":
+      return `${base}/settings#subscription`;
     case "onboarding_submitted":
     case "onboarding_reviewed":
-      return `/clients/${relationshipId}/overview`;
+      return `${base}/settings#onboarding`;
+    case "checkin_submitted":
+      return `${base}/check-ins/${item.sourceEntityId}`;
+    case "checkin_reviewed":
+      return item.checkinId ? `${base}/check-ins/${item.checkinId}` : `${base}/check-ins`;
+    case "exception":
+      return `${base}/overview?exception=${item.sourceEntityId}`;
     case "workout_execution":
-      return `/clients/${relationshipId}/activity?type=workout`;
+      return `${base}/activity?type=workout`;
     case "meal_compliance":
-      return `/clients/${relationshipId}/activity?type=meal`;
+      return `${base}/activity?type=meal`;
     case "measurement":
     case "progress_entry":
     case "progress_photo":
-      return `/clients/${relationshipId}/progress`;
-    case "intervention":
-      return `/clients/${relationshipId}/overview`;
+      return `${base}/progress`;
     default:
       return null;
-  }
-}
-
-export function historySourceLabel(item: HistoryItem): string {
-  switch (item.kind) {
-    case "plan_version":
-      return "View plan";
-    case "checkin_submitted":
-    case "checkin_reviewed":
-      return "View check-in";
-    case "exception":
-      return "View item";
-    case "trainer_note":
-      return "View overview";
-    case "workout_execution":
-    case "meal_compliance":
-      return "View activity";
-    case "measurement":
-    case "progress_entry":
-    case "progress_photo":
-      return "View progress";
-    default:
-      return "View source";
   }
 }

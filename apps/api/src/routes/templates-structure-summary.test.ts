@@ -85,7 +85,16 @@ function content(days: number, exercisesPerDay: number, meals: number) {
   };
 }
 
-type Summary = { workoutDays: number; exercises: number; meals: number };
+type Range = { min: number; max: number } | null;
+type Summary = {
+  workoutDays: number;
+  exercises: number;
+  meals: number;
+  sets: number;
+  trainingWeekdays: number[];
+  mealsPerDay: Range;
+  kcalPerDay: Range;
+};
 type Item = { id: string; structureSummary?: Summary };
 
 async function list(cookie: string): Promise<Item[]> {
@@ -170,12 +179,73 @@ describe("template list structureSummary", () => {
         workoutDays: c.workoutDays.length,
         exercises: c.workoutDays.reduce((n, d) => n + d.exercises.length, 0),
         meals: c.mealPrescriptions.length,
+        sets: c.workoutDays.flatMap((d) => d.exercises).flatMap((e) => e.setTargets).length,
+        // Nothing in these templates is placed on a day yet.
+        trainingWeekdays: [],
+        mealsPerDay: null,
+        kcalPerDay: null,
       });
     }
-    expect(items.find((i) => i.id === ids.combined)?.structureSummary).toEqual({
+    expect(items.find((i) => i.id === ids.combined)?.structureSummary).toMatchObject({
       workoutDays: 2,
       exercises: 6,
       meals: 4,
+    });
+  });
+
+  it("says which days train, and the meals and planned energy of the lightest and fullest day", async () => {
+    const coach = await createTrainerSession("summary-days@example.com");
+    const mineId = await trainerUserId(coach.cookie);
+    const now = nowIso();
+    const base = content(3, 2, 3);
+    const food = (n: number, calories: number | null) => ({
+      name: `Food ${n}`,
+      portionLabel: "1 katori",
+      calories,
+      proteinGrams: null,
+      carbsGrams: null,
+      fatGrams: null,
+    });
+    const plan = (dinnerKcal: number | null) => ({
+      // Friday, Monday, and Monday again: two training days, in week order.
+      workoutDays: base.workoutDays.map((day, d) => ({ ...day, weekday: [5, 1, 1][d] })),
+      mealPrescriptions: base.mealPrescriptions.map((meal, m) => ({
+        ...meal,
+        localTime: "08:00",
+        // Breakfast and dinner every day; a snack on Monday only.
+        applicableWeekdays: m === 1 ? [1] : [0, 1, 2, 3, 4, 5, 6],
+        items: [food(m, [400, 150, dinnerKcal][m]!)],
+      })),
+    });
+    const row = (id: string, value: ReturnType<typeof plan>) => ({
+      id,
+      ownership: "trainer" as const,
+      trainerUserId: mineId,
+      title: `Days ${id.slice(0, 4)}`,
+      templateType: "combined" as const,
+      contentJson: JSON.stringify(value),
+      recordVersion: 0,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await (handle.db as Db)
+      .insert(planTemplates)
+      .values([row(uuid(21), plan(600)), row(uuid(22), plan(null))]);
+
+    const items = await list(coach.cookie);
+    expect(items.find((item) => item.id === uuid(21))?.structureSummary).toEqual({
+      workoutDays: 3,
+      exercises: 6,
+      meals: 3,
+      sets: 6,
+      trainingWeekdays: [1, 5],
+      mealsPerDay: { min: 2, max: 3 },
+      kcalPerDay: { min: 1000, max: 1150 },
+    });
+    // One food without energy: the day's total would be wrong, so there is none.
+    expect(items.find((item) => item.id === uuid(22))?.structureSummary).toMatchObject({
+      mealsPerDay: { min: 2, max: 3 },
+      kcalPerDay: null,
     });
   });
 
@@ -199,9 +269,9 @@ describe("template list structureSummary", () => {
 
     const mine = (await list(coach.cookie)).filter((i) => Object.values(ids).includes(i.id));
     expect(mine.map((i) => i.id)).toEqual([ids.good, ids.badJson, ids.badShape, ids.good2]);
-    expect(mine[0]!.structureSummary).toEqual({ workoutDays: 2, exercises: 6, meals: 4 });
+    expect(mine[0]!.structureSummary).toMatchObject({ workoutDays: 2, exercises: 6, meals: 4 });
     expect(mine[1]).not.toHaveProperty("structureSummary");
     expect(mine[2]).not.toHaveProperty("structureSummary");
-    expect(mine[3]!.structureSummary).toEqual({ workoutDays: 0, exercises: 0, meals: 5 });
+    expect(mine[3]!.structureSummary).toMatchObject({ workoutDays: 0, exercises: 0, meals: 5 });
   });
 });

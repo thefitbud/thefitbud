@@ -47,21 +47,22 @@ describe("Remind limit (TWF-1 item 8)", () => {
     expect(screen.getByTestId("remind-limit-note").textContent).toBe(
       "You've already reminded Rohan today. You can remind again tomorrow.",
     );
-    const btn = screen.getByRole("button", { name: "Remind" }) as HTMLButtonElement;
+    const btn = screen.getByRole("button", { name: /^Remind about / }) as HTMLButtonElement;
     expect(btn.disabled).toBe(true);
   });
 
   it("keeps Remind enabled after an unexpected failure, with a plain note", () => {
     renderRow({ kind: "failed", message: "Something went wrong on our side. Try again." });
-    expect((screen.getByRole("button", { name: "Remind" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: /^Remind about / }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole("status").textContent).not.toMatch(/\d{3}|NUDGE/);
   });
 
-  it("keeps both row actions Quiet (TWF2-4b)", () => {
-    renderRow();
-    expect(screen.getByRole("button", { name: "Remind" }).className).toContain("ui-btn-quiet");
-    const view = screen.getByRole("button", { name: /^View/ });
-    expect(view.className).toContain("ui-btn-quiet");
-    expect(view.className).not.toContain("ui-btn-secondary");
+  it("opens the entry from the whole line; Remind is the only other button, and Quiet (TWF2-4b)", () => {
+    const { container } = renderRow();
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(2);
+    expect(container.querySelector("button button")).toBeNull();
+    expect(buttons[0]!.className).toContain("fc-row");
+    expect(screen.getByRole("button", { name: /^Remind about / }).className).toContain("ui-btn-quiet");
   });
 });

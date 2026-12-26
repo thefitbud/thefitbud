@@ -34,33 +34,6 @@ export type FieldDraft = {
   unit: string;
 };
 
-export function fieldTypeLabel(type: OnboardingFieldType): string {
-  switch (type) {
-    case "text":
-      return "Text";
-    case "textarea":
-      return "Text area";
-    case "select":
-      return "Select";
-    case "short_text":
-      return "Short text";
-    case "long_text":
-      return "Long text";
-    case "single_choice":
-      return "Single choice";
-    case "multiple_choice":
-      return "Multiple choice";
-    case "number":
-      return "Number";
-    case "yes_no":
-      return "Yes / no";
-    default: {
-      const _exhaustive: never = type;
-      return _exhaustive;
-    }
-  }
-}
-
 export function isChoiceType(
   type: BuilderFieldType,
 ): type is "single_choice" | "multiple_choice" {
@@ -261,6 +234,8 @@ function canonicalField(field: OnboardingFieldDefinition) {
     label: field.label,
     required: field.required,
     helpText: field.helpText ?? null,
+    highlight: field.highlight === true,
+    unit: field.type === "number" ? (field.unit ?? null) : null,
   };
   if (type === "single_choice" || type === "multiple_choice") {
     const options =

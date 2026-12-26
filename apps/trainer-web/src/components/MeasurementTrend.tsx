@@ -66,16 +66,16 @@ export function WeightCard({
   const first = shown[0];
 
   return (
-    <section className="ov-card ov-weight" data-testid="ov-weight">
+    <section className="fc ov-weight" data-testid="ov-weight">
       <div className="ov-weight-h">
-        <h3>Weight</h3>
+        <h2>Body weight</h2>
         {last ? (
-          <div className="ov-range" role="group" aria-label="Range">
+          <div className="ov-seg" role="group" aria-label="Range">
             {(Object.keys(RANGE_LABEL) as Range[]).map((key) => (
               <button
                 key={key}
                 type="button"
-                className="ov-range-btn"
+                className="ov-seg-btn"
                 aria-pressed={range === key}
                 onClick={() => setRange(key)}
               >

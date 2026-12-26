@@ -296,6 +296,7 @@ describe("rawEnumGuard: web", () => {
       ),
     ].slice(0, 5);
 
+    let withNotes = 0;
     for (const [index, { status, renewal }] of renders.entries()) {
       const exceptionType = exceptionTypeSchema.options[
         index % exceptionTypeSchema.options.length
@@ -354,11 +355,17 @@ describe("rawEnumGuard: web", () => {
       await waitFor(() =>
         expect(view.container.querySelector('[data-testid="screen-TW-09"]')).not.toBeNull(),
       );
-      await waitFor(() => expect(api.listTrainerNotes).toHaveBeenCalled());
+      // Before coaching starts the page is its checklist; after, the notes card is on it.
+      const notes = view.container.querySelector('[data-testid="coach-notes"]');
+      if (notes) {
+        await waitFor(() => expect(notes.textContent).toContain("Note 0"));
+        withNotes += 1;
+      }
       await new Promise((r) => setTimeout(r, 0));
       expect(rawEnumHits(view.container), `${status}/${renewal}`).toEqual([]);
       cleanup();
     }
+    expect(withNotes).toBeGreaterThan(0);
   });
 
   it("Check-in review: outcome, severity, cadence and measurement enums read as labels", async () => {
@@ -698,7 +705,12 @@ describe("rawEnumGuard: web", () => {
         </Routes>
       </MemoryRouter>,
     );
-    await waitFor(() => expect(view.container.querySelector("table")).not.toBeNull());
+    await waitFor(() =>
+      expect(view.container.querySelector('[data-testid="checkins-list"]')).not.toBeNull(),
+    );
+    expect(view.container.querySelectorAll('[data-testid="checkins-list"] .ck-row')).toHaveLength(
+      checkinStatusSchema.options.length + outcomes.length,
+    );
     expect(rawEnumHits(view.container)).toEqual([]);
     expect(view.container.textContent).toContain("Needs follow-up");
   });
@@ -774,7 +786,7 @@ describe("rawEnumGuard: web", () => {
     expect(document.body.textContent).toContain("FitBud base");
     cleanup();
 
-    // Current plan: the versions table lists every version status.
+    // Current plan: the other versions, whatever their status, in the card beside it.
     const withPlan = render(
       tree({
         plan: { id: uuid(420), title: "Strength block" },
@@ -788,12 +800,16 @@ describe("rawEnumGuard: web", () => {
         },
       }),
     );
-    // Versions are open by default (Z8-8, frame 150).
-    await waitFor(() => expect(withPlan.container.querySelector(".versions-table")).not.toBeNull());
-    expect(rawEnumHits(withPlan.container)).toEqual([]);
-    expect(withPlan.container.querySelectorAll(".status-pill")).toHaveLength(
-      planVersionStatusSchema.options.length,
+    // The current version is the page itself, and a draft has its own strip.
+    const others = planVersionStatusSchema.options.filter(
+      (status, i) => status !== "draft" && uuid(430 + i) !== uuid(430),
     );
+    await waitFor(() =>
+      expect(
+        withPlan.container.querySelectorAll('[data-testid="plan-versions"] .fc-row'),
+      ).toHaveLength(others.length),
+    );
+    expect(rawEnumHits(withPlan.container)).toEqual([]);
   });
 
   // Payment frequency moved to Client settings (Z8-3); Configure keeps cadence, photo rule and status.

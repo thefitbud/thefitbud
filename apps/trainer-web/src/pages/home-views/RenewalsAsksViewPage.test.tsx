@@ -56,6 +56,7 @@ vi.mock("../../components/CoachAskDrawer", () => ({
   ),
 }));
 
+import { resetVisits, usePageScroll } from "../../layout/pageScroll";
 import { RenewalsViewPage, renewalChipLabel } from "./RenewalsViewPage";
 import { AsksViewPage, askedWhen } from "./AsksViewPage";
 
@@ -143,6 +144,12 @@ function asks(): CoachAsk[] {
   }).items;
 }
 
+/** The app frame keeps the visited pages that "‹ Home" goes back through. */
+function Shell() {
+  usePageScroll();
+  return null;
+}
+
 function LocationProbe() {
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -186,6 +193,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  sessionStorage.clear();
+  resetVisits();
   cleanup();
   vi.useRealTimers();
 });
@@ -277,6 +286,7 @@ describe("RenewalsViewPage", () => {
             }
           />
         </Routes>
+        <Shell />
         <LocationProbe />
       </MemoryRouter>,
     );

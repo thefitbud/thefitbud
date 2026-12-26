@@ -135,11 +135,10 @@ function insertRelationship(input: {
 
 function buildTrainerTemplates(now: string, lib: DemoLibraryIndex): string {
   const rahul = userId("rahul.coach@demo.fitbud.test");
-  const workoutContent = buildStandardPlanContent(lib, "v2");
-  const dietContent: PlanContent = {
-    workoutDays: [],
-    mealPrescriptions: buildStandardPlanContent(lib, "v2").mealPrescriptions,
-  };
+  // One half each: the API refuses to save a workout template that also holds meals.
+  const { workoutDays, mealPrescriptions } = buildStandardPlanContent(lib, "v2");
+  const workoutContent: PlanContent = { workoutDays, mealPrescriptions: [] };
+  const dietContent: PlanContent = { workoutDays: [], mealPrescriptions };
   const workoutId = demoUuid("plan-template", "rahul-workout");
   const dietId = demoUuid("plan-template", "rahul-diet");
   return [

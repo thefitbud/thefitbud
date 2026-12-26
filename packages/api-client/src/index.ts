@@ -1972,6 +1972,8 @@ export class FitBudApiClient {
       cursor?: string;
       limit?: number;
       kind?: HistoryItemKind;
+      /** Several kinds at once. */
+      kinds?: readonly HistoryItemKind[];
       occurredFrom?: string;
       occurredTo?: string;
     },
@@ -1980,6 +1982,7 @@ export class FitBudApiClient {
     if (query?.cursor) params.set("cursor", query.cursor);
     if (query?.limit != null) params.set("limit", String(query.limit));
     if (query?.kind) params.set("kind", query.kind);
+    if (query?.kinds?.length) params.set("kinds", query.kinds.join(","));
     if (query?.occurredFrom) params.set("occurredFrom", query.occurredFrom);
     if (query?.occurredTo) params.set("occurredTo", query.occurredTo);
     const suffix = queryString(params);

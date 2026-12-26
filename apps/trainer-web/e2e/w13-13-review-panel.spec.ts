@@ -180,7 +180,7 @@ async function openFromHome(page: Page, name: string) {
   // depends on the day).
   const viewAll = page.getByRole("button", { name: "View all" });
   if (!(await row.count()) && (await viewAll.count())) await viewAll.click();
-  const who = row.locator(".home-who");
+  const who = row.locator(".dm-who");
   await expect(who).toBeVisible({ timeout: 30_000 });
   await who.click({ timeout: 30_000 });
   return panelLoaded(page);
@@ -297,25 +297,24 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const rohan = await clientNamed("Rohan");
     await page.goto(`/clients/${rohan.relationshipId}`);
-    await expect(page.locator(".ov-card").first()).toBeVisible({ timeout: 30_000 });
-    // Wait for the full list: until it loads the card shows only the most
-    // severe item from the workspace read model.
+    const card = page.getByTestId("ov-attention");
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    // Until the full list loads the card knows only the most severe item from
+    // the workspace read model; the panel then counts every open item.
+    await page.waitForLoadState("networkidle");
     const nOpen = (await openItems(rohan.relationshipId)).length;
-    await expect(page.locator(".ov-att-tx b")).toHaveText(
-      nOpen === 1 ? "1 item needs attention" : `${nOpen} items need attention`,
-      { timeout: 20_000 },
-    );
-    await page.locator(".ov-att").getByRole("button", { name: "Review" }).first().click();
+    await page.getByTestId("ov-attention").getByRole("button", { name: "Review" }).click();
     const panel = await panelLoaded(page);
     await expect(panel).toHaveClass(/sp-panel-modal/);
-    await expect(panel.getByText(/^1 of \d+$/)).toBeVisible();
+    await expect(panel.getByText(`1 of ${nOpen}`, { exact: true })).toBeVisible();
     await expect(panel.getByRole("button", { name: /more actions/i })).toHaveCount(0);
     await expect(panel.getByTestId("panel-client-link")).toContainText("Rohan");
     await expect(panel.getByRole("button", { name: /^resolve…$/i })).toBeVisible();
     expect((await windowLocked(page)).windowScrolls).toBe(false);
-    // The first card row is item 1 of n in the modal (one order everywhere).
-    const firstRow = (await page.locator(".ov-att .ov-att-tx span").first().getAttribute("title"))?.trim() ?? "";
-    // The card row is titled from the list payload ("Overdue meal · Tue 24 Nov");
+    // The item the card leads with is item 1 of n in the modal (one order everywhere).
+    const firstRow =
+      (await card.locator(".ov-attention-tx span").getAttribute("title"))?.trim() ?? "";
+    // The card is titled from the list payload ("Overdue meal · Tue 24 Nov");
     // the panel resolves the meal name too ("Overdue meal · Dinner · Tue 24 Nov").
     // Compare what both share: the type up front and the date at the end.
     const [rowType, ...rowRest] = firstRow.split(" · ");
@@ -435,14 +434,10 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
 
       console.log("STEP W-03x modal");
       await page.goto(`/clients/${rohan.relationshipId}`);
-      await expect(page.locator(".ov-card").first()).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("ov-attention")).toBeVisible({ timeout: 30_000 });
       await expect(page.locator("[class*=skel]")).toHaveCount(0, { timeout: 20_000 });
-      const nOpenX = (await openItems(rohan.relationshipId)).length;
-      await expect(page.locator(".ov-att-tx b")).toHaveText(
-        nOpenX === 1 ? "1 item needs attention" : `${nOpenX} items need attention`,
-        { timeout: 20_000 },
-      );
-      await page.locator(".ov-att").getByRole("button", { name: "Review" }).first().click();
+      await page.waitForLoadState("networkidle");
+      await page.getByTestId("ov-attention").getByRole("button", { name: "Review" }).click();
       panel = await panelLoaded(page);
       await shot(page, "W-03x-review-modal", size);
       await stepToOpenItem(panel);

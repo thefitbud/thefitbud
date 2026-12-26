@@ -1,3 +1,4 @@
+import { Plus } from "lucide-react";
 import type {
   ProgressMetricKey,
   ProgressMetricSeries,
@@ -14,8 +15,11 @@ import { KpiRow, kpiDifference, kpiValue, workoutsKpi, type Kpi, type WorkoutsKp
 
 type Props = {
   kind: "body" | "ratings";
-  /** Keys in legend order: the focused key first. */
+  /** The lines on the chart: the focused key first. */
   keys: ProgressMetricKey[];
+  /** Every key of the group with entries; the ones not on the chart can be added from the key. */
+  available: ProgressMetricKey[];
+  onToggle: (key: ProgressMetricKey) => void;
   series: Partial<Record<ProgressMetricKey, ProgressMetricSeries>>;
   clientFirstName: string;
   /** Finished and planned workouts in the range, from the logs; the KPI is left out when null. */
@@ -26,26 +30,60 @@ function entriesText(count: number): string {
   return count === 1 ? "1 entry" : `${count} entries`;
 }
 
-function Legend({ rows }: { rows: ChartSeries[] }) {
+function Swatch({ style }: { style: ChartSeries["style"] }) {
   return (
-    <ul className="pg-legend" aria-label="Chart key">
-      {rows.map((row) => (
-        <li key={row.key}>
-          <svg width="18" height="6" aria-hidden="true">
-            <line
-              x1="1"
-              x2="17"
-              y1="3"
-              y2="3"
-              style={{ stroke: seriesColor(row.style) }}
-              strokeWidth="3"
-              strokeDasharray={row.style.dash}
-              strokeLinecap="round"
-            />
-          </svg>
-          {row.label} · {row.style.name}
-        </li>
-      ))}
+    <svg width="18" height="6" aria-hidden="true">
+      <line
+        x1="1"
+        x2="17"
+        y1="3"
+        y2="3"
+        style={{ stroke: seriesColor(style) }}
+        strokeWidth="3"
+        strokeDasharray={style.dash}
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/** The chart key is also where lines are added and removed: one place for both. */
+function LineKey({
+  rows,
+  available,
+  onToggle,
+}: {
+  rows: ChartSeries[];
+  available: ProgressMetricKey[];
+  onToggle: (key: ProgressMetricKey) => void;
+}) {
+  const [focus] = rows;
+  const order = [
+    ...rows.slice(0, 1).map((row) => row.key),
+    ...available.filter((key) => key !== focus?.key),
+  ] as ProgressMetricKey[];
+  return (
+    <ul className="pg-lines" aria-label="Chart key">
+      {order.map((key) => {
+        const row = rows.find((candidate) => candidate.key === key);
+        const only = Boolean(row) && rows.length === 1;
+        return (
+          <li key={key}>
+            <label className={row ? "is-on" : undefined}>
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={Boolean(row)}
+                disabled={only}
+                aria-label={`Show ${metricLabel(key)} on the chart`}
+                onChange={() => onToggle(key)}
+              />
+              {row ? <Swatch style={row.style} /> : <Plus size={13} aria-hidden />}
+              {row ? `${row.label} · ${row.style.name}` : metricLabel(key)}
+            </label>
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -54,6 +92,8 @@ function Legend({ rows }: { rows: ChartSeries[] }) {
 export function MultiSeriesPanel({
   kind,
   keys,
+  available,
+  onToggle,
   series,
   clientFirstName,
   workouts = null,
@@ -66,16 +106,22 @@ export function MultiSeriesPanel({
     style: styleAt(index),
   }));
   const withData = rows.filter((row) => row.points.length > 0);
+  // One metric only: the title names it and the numbers above the chart cover it.
+  const alone = rows.length === 1 && available.length === 1;
   const counts = new Set(rows.map((row) => row.points.length));
-  const names = rows.map((row) => row.label.toLowerCase()).join(", ");
 
-  const title = kind === "ratings" ? "Ratings, 1 to 5" : "Body measurements";
+  const title =
+    kind === "ratings"
+      ? "Ratings, 1 to 5"
+      : rows.length === 1
+        ? rows[0]!.label
+        : "Body measurements";
   const subtitle =
     kind === "ratings"
-      ? `Standard rating questions (energy, sleep quality, stress, hunger) · ${clientFirstName}'s own answers · 1 very low, 5 very high · ratings, not hours or device data`
-      : `Body measurements question · ${names} · ${
+      ? `${clientFirstName}'s own answers in check-ins · 1 is very low, 5 is very high`
+      : `Measured in check-ins and logged entries · ${
           counts.size === 1
-            ? `${entriesText(rows[0]?.points.length ?? 0)} each`
+            ? `${entriesText(rows[0]?.points.length ?? 0)}${rows.length > 1 ? " each" : ""}`
             : `entries: ${rows.map((row) => `${row.label.toLowerCase()} ${row.points.length}`).join(", ")}`
         }`;
 
@@ -125,7 +171,7 @@ export function MultiSeriesPanel({
       {withData.length && first && last ? (
         <>
           <KpiRow items={kpis} />
-          <Legend rows={rows} />
+          {alone ? null : <LineKey rows={rows} available={available} onToggle={onToggle} />}
           <MetricLineChart
             area={withData.length === 1}
             label={`${title}: ${rows.map((row) => row.label).join(", ")}, from ${formatPointDate(first)} to ${formatPointDate(last)}`}
@@ -157,7 +203,7 @@ export function MultiSeriesPanel({
                 );
               })}
             </dl>
-          ) : (
+          ) : alone ? null : (
             <table className="pg-table pg-change-table">
               <thead>
                 <tr>

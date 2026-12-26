@@ -1,0 +1,91 @@
+/* A template or form to read before using it (D-WEB-24). */
+.tpv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  min-width: 0;
+  color: var(--ink);
+}
+
+.tpv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3) var(--s6);
+}
+.tpv-titles { flex: 1 1 20rem; min-width: 0; }
+.tpv-titles h1 {
+  margin: 0;
+  color: var(--head);
+  font: var(--t-title);
+  letter-spacing: var(--track-title);
+  overflow-wrap: anywhere;
+}
+.tpv-titles p { margin: 4px 0 0; color: var(--ink3); font: var(--t-body); }
+.tpv-titles p.tpv-kind { color: var(--ink2); }
+.tpv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+.tpv-actions .ui-btn { min-height: 44px; }
+
+.tpv-note { margin: 0; color: var(--ink3); font: var(--t-body); }
+.tpv-note a { color: var(--brand); font-weight: 600; }
+
+/* A form: its questions in order, the phone beside them. */
+.tpv-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  gap: var(--s5);
+}
+.tpv-questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--e1);
+}
+.tpv-q {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+.tpv-q:last-child { border-bottom: 0; }
+.tpv-q-n {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-ctl);
+  background: var(--brand-tint);
+  color: var(--brand);
+  font: var(--t-cap);
+  font-variant-numeric: tabular-nums;
+}
+.tpv-q h3 { margin: 0; font: var(--t-h3); overflow-wrap: anywhere; }
+.tpv-q p { margin: 4px 0 0; color: var(--ink3); font: var(--t-meta); overflow-wrap: anywhere; }
+.tpv-q p.tpv-q-help { color: var(--ink2); }
+.tpv-options { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.tpv-options li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--ink2);
+  font: var(--t-meta);
+  overflow-wrap: anywhere;
+}
+.tpv-phone { position: sticky; top: var(--stick); }
+
+@media (max-width: 1023px) {
+  .tpv-form { grid-template-columns: minmax(0, 1fr); }
+  .tpv-phone { position: static; justify-self: center; width: min(100%, 360px); }
+}
+
+@media (max-width: 599px) {
+  .tpv-actions { width: 100%; }
+  .tpv-actions .ui-btn { flex: 1 1 auto; justify-content: center; }
+  .tpv-q { padding: 14px 16px; }
+}

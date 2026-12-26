@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 
 const ACTIVE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ENDED = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -13,8 +13,23 @@ const api = vi.hoisted(() => ({
   listTrainerCheckinInbox: vi.fn(),
   listCheckins: vi.fn(),
   nudgeActivity: vi.fn(),
+  getCheckinReviewContext: vi.fn(),
+  getClientWorkspace: vi.fn(),
+  recordCheckinReview: vi.fn(),
+  createTrainerNote: vi.fn(),
 }));
+const media = vi.hoisted(() => ({ desk: false }));
 vi.mock("../lib/api", () => ({ apiClient: api }));
+vi.mock("../lib/stage1-api", () => ({
+  stage1Api: {
+    getWorkspaceWeek: vi.fn(async () => ({ days: [] })),
+    getActivityFeed: vi.fn(async () => ({ events: [] })),
+  },
+}));
+vi.mock("../hooks/useMediaQuery", () => ({ useMediaQuery: () => media.desk }));
+vi.mock("../auth/AuthProvider", () => ({
+  useAuth: () => ({ me: { timezone: "Asia/Kolkata" } }),
+}));
 
 import { CheckinsPage } from "./CheckinsPage";
 
@@ -59,10 +74,15 @@ function seed() {
   }));
 }
 
+function Address() {
+  return <output data-testid="address">{useLocation().search}</output>;
+}
+
 function renderAt(url: string) {
-  render(
+  return render(
     <MemoryRouter initialEntries={[url]}>
       <CheckinsPage />
+      <Address />
     </MemoryRouter>,
   );
 }
@@ -93,6 +113,20 @@ describe("CheckinsPage (Z7-3)", () => {
     await waitFor(() =>
       expect(screen.getAllByText("Kavya Rao").length).toBeGreaterThan(0),
     );
+  });
+
+  it("counts a tab only once its rows are loaded, and keeps the open counts on Reviewed", async () => {
+    renderAt("/checkins?tab=to-review");
+    const tab = (name: RegExp) => screen.getByRole("tab", { name });
+    await waitFor(() => expect(tab(/^To review/).textContent).toBe("To review1"));
+    expect(screen.getByText("1 to review")).toBeTruthy();
+    // Not loaded yet: no count, never a 0 that reads as "none".
+    expect(tab(/^Reviewed/).textContent).toBe("Reviewed");
+    api.listTrainerCheckinInbox.mockResolvedValue({ items: [], nextCursor: null });
+    fireEvent.click(tab(/^Reviewed/));
+    await waitFor(() => expect(tab(/^Reviewed/).textContent).toBe("Reviewed0"));
+    expect(tab(/^To review/).textContent).toBe("To review1");
+    expect(screen.queryByText("Nothing to review")).toBeNull();
   });
 
   it("the Reviewed tab makes one segment=reviewed inbox call, no per-client reads, and skips ended clients", async () => {
@@ -174,7 +208,7 @@ describe("CheckinsPage (Z7-3)", () => {
     expect(screen.getByText("1 to review")).toBeTruthy();
     const tab = screen.getByRole("tab", { name: /Upcoming/ });
     expect(tab.getAttribute("aria-selected")).toBe("true");
-    const open = screen.getAllByRole("link", { name: "Open" })[0] as HTMLAnchorElement;
+    const open = screen.getByRole("link", { name: /Rohan Mehta/ });
     expect(open.getAttribute("href")).toBe(`/clients/${ACTIVE}/check-ins`);
   });
 
@@ -195,7 +229,7 @@ describe("CheckinsPage (Z7-3)", () => {
       nextCursor: null,
     });
     renderAt("/checkins?tab=reviewed");
-    const view = (await screen.findAllByRole("link", { name: "View" }))[0] as HTMLAnchorElement;
+    const view = await screen.findByRole("link", { name: /Rohan Mehta/ });
     expect(view.getAttribute("href")).toBe(
       `/clients/${ACTIVE}/check-ins/r1?from=inbox`,
     );
@@ -236,13 +270,13 @@ describe("CheckinsPage (Z7-3)", () => {
     ).toBeTruthy();
   });
 
-  it("shows the lede and a weekday in the When column", async () => {
+  it("shows the lede and when each was sent, with the weekday", async () => {
     renderAt("/checkins");
     expect(await screen.findByText("1 to review")).toBeTruthy();
-    expect(screen.getAllByText("Wed 21 Oct, 10:00 am").length).toBeGreaterThan(0);
+    expect(screen.getByText("Sent Wed 21 Oct, 10:00 am")).toBeTruthy();
   });
 
-  it("offers Remind on Due and Overdue rows, and a Review link on submitted rows (W-166)", async () => {
+  it("offers only Remind on Due and Overdue rows, and makes each row the link", async () => {
     api.listTrainerCheckinInbox.mockResolvedValue({
       items: [
         item(ACTIVE, "Rohan Mehta", "c1", "due"),
@@ -252,8 +286,12 @@ describe("CheckinsPage (Z7-3)", () => {
     });
     api.nudgeActivity.mockResolvedValue({ deduped: false, delivery: "push", inboxReason: null });
     renderAt("/checkins?tab=due");
-    const table = await screen.findByRole("table", { name: "Check-ins inbox" });
-    fireEvent.click(await within(table).findByRole("button", { name: "Remind" }));
+    const list = await screen.findByRole("list", { name: "Check-ins inbox" });
+    expect(within(list).getAllByRole("button")).toHaveLength(1);
+    expect(within(list).getByRole("link").getAttribute("href")).toBe(
+      `/clients/${ACTIVE}/check-ins`,
+    );
+    fireEvent.click(within(list).getByRole("button", { name: "Remind Rohan Mehta" }));
     await waitFor(() => expect(api.nudgeActivity).toHaveBeenCalledTimes(1));
     expect(api.nudgeActivity.mock.calls[0]![1]).toEqual({
       activityType: "checkin",
@@ -264,15 +302,14 @@ describe("CheckinsPage (Z7-3)", () => {
     );
     fireEvent.click(screen.getByRole("tab", { name: /Overdue/ }));
     expect(
-      await within(await screen.findByRole("table", { name: "Check-ins inbox" })).findByRole(
-        "button",
-        { name: "Remind" },
-      ),
+      await screen.findByRole("button", { name: "Remind Arjun Kapoor" }),
     ).toBeTruthy();
+    expect(screen.getByText(/days late$/)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /To review/ }));
     expect(
-      (await screen.findAllByRole("link", { name: "Review" }))[0]!.getAttribute("href"),
-    ).toContain("/check-ins/c4?from=inbox");
+      (await screen.findByRole("link", { name: /Neha Reddy/ })).getAttribute("href"),
+    ).toBe("/clients/dddddddd-dddd-4ddd-8ddd-dddddddddddd/check-ins/c4?from=inbox");
+    expect(screen.queryByRole("button", { name: /Remind/ })).toBeNull();
   });
 
   it("says so when Remind fails, in plain words", async () => {
@@ -281,9 +318,203 @@ describe("CheckinsPage (Z7-3)", () => {
     });
     api.nudgeActivity.mockRejectedValue(new Error("boom"));
     renderAt("/checkins?tab=overdue");
-    fireEvent.click((await screen.findAllByRole("button", { name: "Remind" }))[0]!);
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Remind/ }))[0]!);
     const notice = await screen.findByTestId("inbox-remind-notice");
     expect(notice.textContent).not.toMatch(/boom/);
     expect(notice.textContent).toBeTruthy();
+  });
+});
+
+describe("CheckinsPage desk", () => {
+  const SECOND = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+  function context(checkinId: string) {
+    const rid = checkinId === "c1" ? ACTIVE : SECOND;
+    const at = "2026-10-21T04:30:00.000Z";
+    return {
+      checkin: {
+        id: checkinId,
+        coachingRelationshipId: rid,
+        localDate: "2026-10-21",
+        recordStatus: "submitted",
+        status: "submitted",
+        submittedAt: at,
+        answers: null,
+        review: null,
+      },
+      pinnedForm: { fields: [] },
+      measurements: [],
+      photos: [],
+      activeExceptions: [],
+    };
+  }
+
+  beforeEach(() => {
+    media.desk = true;
+    seed();
+    api.listTrainerCheckinInbox.mockResolvedValue({
+      items: [
+        item(ACTIVE, "Rohan Mehta", "c1", "submitted"),
+        item(SECOND, "Priya Nair", "c2", "submitted"),
+      ],
+    });
+    api.getCheckinReviewContext.mockImplementation(async (id: string) => context(id));
+    api.getClientWorkspace.mockResolvedValue({
+      header: { clientWhatsappE164: "+919800000000", endedAt: null },
+      plan: { plan: null, version: null },
+    });
+    api.recordCheckinReview.mockResolvedValue({});
+    api.createTrainerNote.mockResolvedValue({});
+  });
+  afterEach(() => {
+    media.desk = false;
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  const row = (name: RegExp) =>
+    within(screen.getByRole("list", { name: "Check-ins to review" })).getByRole("button", { name });
+  const note = () => screen.findByPlaceholderText("Optional note") as Promise<HTMLTextAreaElement>;
+  const address = () => screen.getByTestId("address").textContent;
+
+  it("picks the first check-in and names it in the address", async () => {
+    renderAt("/checkins");
+    expect(await screen.findByRole("heading", { name: "Rohan Mehta" })).toBeTruthy();
+    expect(row(/Rohan/).getAttribute("aria-current")).toBe("true");
+    expect(row(/Priya/).getAttribute("aria-current")).toBeNull();
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));
+  });
+
+  it("follows the address", async () => {
+    renderAt("/checkins?tab=to-review&checkin=c2");
+    expect(await screen.findByRole("heading", { name: "Priya Nair", level: 2 })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "What Priya said", level: 3 })).toBeTruthy();
+    expect(row(/Priya/).getAttribute("aria-current")).toBe("true");
+    expect(api.getCheckinReviewContext).toHaveBeenCalledWith("c2");
+  });
+
+  it("keeps an unsaved note through another row and back, and says so on the row", async () => {
+    renderAt("/checkins");
+    fireEvent.change(await note(), { target: { value: "Half written" } });
+    fireEvent.click(row(/Priya/));
+    await screen.findByRole("heading", { name: "Priya Nair" });
+    expect((await note()).value).toBe("");
+    expect(row(/Rohan/).textContent).toContain("Note not saved");
+    fireEvent.click(row(/Rohan/));
+    await screen.findByRole("heading", { name: "Rohan Mehta" });
+    expect((await note()).value).toBe("Half written");
+  });
+
+  it("moves through the queue with the arrow keys, taking focus along", async () => {
+    renderAt("/checkins");
+    await screen.findByRole("heading", { name: "Rohan Mehta" });
+    row(/Rohan/).focus();
+    fireEvent.keyDown(row(/Rohan/), { key: "ArrowDown" });
+    await screen.findByRole("heading", { name: "Priya Nair" });
+    expect(document.activeElement).toBe(row(/Priya/));
+    fireEvent.keyDown(row(/Priya/), { key: "ArrowUp" });
+    await screen.findByRole("heading", { name: "Rohan Mehta" });
+    expect(document.activeElement).toBe(row(/Rohan/));
+  });
+
+  it("advances to the next after a save, then shows the empty state", async () => {
+    renderAt("/checkins");
+    fireEvent.click(await screen.findByRole("button", { name: "Save review" }));
+    expect((await screen.findByTestId("inbox-saved-notice")).textContent).toBe(
+      "Rohan's review is saved.",
+    );
+    await screen.findByRole("heading", { name: "Priya Nair" });
+    expect(screen.queryByRole("button", { name: /Rohan/ })).toBeNull();
+    expect(screen.getByRole("tab", { name: /To review/ }).textContent).toContain("1");
+    await waitFor(() => expect(document.activeElement).toBe(row(/Priya/)));
+    expect(address()).toBe("?tab=to-review&checkin=c2");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Save review" }));
+    expect(await screen.findByText("No check-ins waiting")).toBeTruthy();
+    expect(screen.getByTestId("inbox-saved-notice").textContent).toBe("Priya's review is saved.");
+    expect(api.recordCheckinReview.mock.calls.map((call) => call[0])).toEqual(["c1", "c2"]);
+  });
+
+  describe("a save that returns after the trainer has picked another client", () => {
+    const third = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    const neha = () => screen.findByRole("heading", { name: "Neha Reddy" });
+    async function saveThenPickNeha() {
+      let settle: { ok: () => void; fail: () => void } | null = null;
+      api.recordCheckinReview.mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            settle = { ok: () => resolve({}), fail: () => reject(new Error("D1_ERROR")) };
+          }),
+      );
+      api.listTrainerCheckinInbox.mockResolvedValue({
+        items: [
+          item(ACTIVE, "Rohan Mehta", "c1", "submitted"),
+          item(SECOND, "Priya Nair", "c2", "submitted"),
+          item(third, "Neha Reddy", "c3", "submitted"),
+        ],
+      });
+      renderAt("/checkins");
+      fireEvent.click(await screen.findByRole("button", { name: "Save review" }));
+      await waitFor(() => expect(settle).not.toBeNull());
+      fireEvent.click(row(/Neha/));
+      await neha();
+      return settle!;
+    }
+
+    it("stays with their pick and only takes the saved row off the list", async () => {
+      const save = await saveThenPickNeha();
+      save.ok();
+      expect((await screen.findByTestId("inbox-saved-notice")).textContent).toBe(
+        "Rohan's review is saved.",
+      );
+      await waitFor(() => expect(screen.queryByRole("button", { name: /Rohan/ })).toBeNull());
+      expect(await neha()).toBeTruthy();
+      expect(address()).toBe("?tab=to-review&checkin=c3");
+    });
+
+    it("says when it was not saved, and keeps the row", async () => {
+      const save = await saveThenPickNeha();
+      save.fail();
+      expect((await screen.findByTestId("inbox-saved-notice")).textContent).toBe(
+        "Rohan's review wasn't saved. Open it and try again.",
+      );
+      expect(row(/Rohan/)).toBeTruthy();
+      expect(address()).toBe("?tab=to-review&checkin=c3");
+    });
+  });
+
+  it("after the last row is saved, chooses the one before it, not the first", async () => {
+    const third = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+    api.listTrainerCheckinInbox.mockResolvedValue({
+      items: [
+        item(ACTIVE, "Rohan Mehta", "c1", "submitted"),
+        item(SECOND, "Priya Nair", "c2", "submitted"),
+        item(third, "Neha Reddy", "c3", "submitted"),
+      ],
+    });
+    renderAt("/checkins?tab=to-review&checkin=c3");
+    await screen.findByRole("heading", { name: "Neha Reddy" });
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    expect(await screen.findByRole("heading", { name: "Priya Nair" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Neha Reddy/ })).toBeNull());
+    expect(address()).toBe("?tab=to-review&checkin=c2");
+  });
+
+  it("keeps the row and the note when saving fails, without raw text", async () => {
+    api.recordCheckinReview.mockRejectedValue(new Error("D1_ERROR constraint"));
+    const { container } = renderAt("/checkins");
+    fireEvent.change(await note(), { target: { value: "Keep me" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    expect(await screen.findByRole("button", { name: /Try again|Retry/ })).toBeTruthy();
+    expect(container.textContent).not.toMatch(/D1_ERROR/);
+    expect((await note()).value).toBe("Keep me");
+    expect(row(/Rohan/)).toBeTruthy();
+  });
+
+  it("shows no ISO date or percentage anywhere", async () => {
+    const { container } = renderAt("/checkins");
+    await screen.findByRole("button", { name: "Save review" });
+    const shown = container.textContent!.replace(address() ?? "", "");
+    expect(shown).not.toMatch(/\d{4}-\d{2}-\d{2}|%/);
   });
 });

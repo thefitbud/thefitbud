@@ -133,7 +133,7 @@ test("apply a workout template from the library", async ({ page }) => {
   expect(applied.ok).toBeTruthy();
 
   await page.goto(`/templates/workouts/${template!.id}`);
-  await page.getByTestId("screen-TW-13").waitFor();
+  await page.getByTestId("screen-template-view").waitFor();
   await page.goto(`/clients/${aarav.relationshipId}/plan`);
   await page.getByTestId("screen-TW-12").waitFor();
   await expect(page.getByRole("link", { name: /continue editing/i })).toBeVisible({

@@ -1,116 +1,64 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useOutletContext, useParams, useSearchParams } from "react-router-dom";
+import { useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import type {
-  ActivityFeedEvent,
   Checkin,
   ClientWorkspace,
   Exception as ClientException,
   ProgressMetricPoint,
   MealComplianceItem,
-  TrainerNote,
-  WeekReadModel,
-  WorkspaceActivityItem,
   WorkoutAdherenceItem,
 } from "@fitbud/contracts";
 import {
   formatCivilDate,
   formatClockTime,
-  formatInstant,
-  formatKcal,
   formatLocalDate,
-  formatNumber,
-  formatRelative,
   formatWeight,
-  labelFor,
 } from "@fitbud/core";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
 import { openForSentence } from "../lib/attentionRow";
 import {
   AlertOctagon,
   AlertTriangle,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  CircleDashed,
-  Info,
-  type LucideIcon,
 } from "lucide-react";
-import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
+import { userFacingMessage } from "@fitbud/api-client";
 import { useAuth } from "../auth/AuthProvider";
-import {
-  chipValueForActivity,
-  mealChipLabel,
-  workoutChipLabel,
-} from "../components/activity/activityUtils";
-import { Button as UiButton } from "../components/ui/Button";
 import { ExceptionDrawer } from "../components/ExceptionDrawer";
 import {
   compareReviewOrder,
   itemTitle,
 } from "../components/side-panel/panelModel";
 import { ErrorState } from "../components/StatePanels";
+import { Button as UiButton } from "../components/ui/Button";
 import { WeightCard } from "../components/MeasurementTrend";
-import { StatusChip } from "../components/StatusChip";
 import {
   RemindersDrawer,
   ResponsivenessPanel,
 } from "../components/workspace/ResponsivenessPanel";
-import { formatSetValue } from "../components/activity/ActivityRow";
-import { WorkspaceDialog } from "../components/workspace/WorkspaceModals";
-import { WeekCircle } from "../components/WeekCircle";
 import { apiClient } from "../lib/api";
-import { createIdempotencyKey } from "../lib/idempotency";
-import { stage1Api } from "../lib/stage1-api";
 import { isWorkspaceReadOnly } from "../hooks/useWorkspaceReadOnly";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import {
   StartChecklist,
   isGettingStarted,
 } from "../components/workspace/StartChecklist";
+import { Card, CardColumns, IconTile } from "../components/card/Card";
+import { CoachNotesCard, useCoachNotes } from "../components/coach-notes/CoachNotesCard";
+import { ReasonChips } from "../components/day-marks/AttentionSignals";
+import { itemReasons } from "../lib/attentionReasons";
+import { ConsistencyCard } from "./overview/ConsistencyCard";
+import { RecentChangesCard } from "./overview/RecentChangesCard";
 import {
-  checkinDueText,
-  isCheckinPastDue,
-} from "../lib/checkinDue";
+  CheckinToReviewCard,
+  NextCheckinCard,
+  NoPlanCard,
+  PlanCard,
+  RenewalCard,
+} from "./overview/SideCards";
 import "./ClientOverviewPage.css";
-
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
-const DAY_MS = 86_400_000;
 
 function civilParts(date: string) {
   const [y, m, d] = date.slice(0, 10).split("-").map(Number);
   return { y: y!, m: m!, d: d! };
-}
-
-/** Monday of the civil week containing `date` (trainee-local YYYY-MM-DD). */
-function mondayOfWeek(date: string): string {
-  const { y, m, d } = civilParts(date);
-  const utc = new Date(Date.UTC(y, m - 1, d));
-  const day = utc.getUTCDay(); // 0 Sun … 6 Sat
-  const delta = day === 0 ? -6 : 1 - day;
-  utc.setUTCDate(utc.getUTCDate() + delta);
-  const yy = utc.getUTCFullYear();
-  const mm = String(utc.getUTCMonth() + 1).padStart(2, "0");
-  const dd = String(utc.getUTCDate()).padStart(2, "0");
-  return `${yy}-${mm}-${dd}`;
-}
-
-function todayCivilUtc(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function weekdayLabel(date: string, today: string): string {
-  if (date === today) return "Today";
-  const { y, m, d } = civilParts(date);
-  const utc = new Date(Date.UTC(y, m - 1, d));
-  return WEEKDAYS[utc.getUTCDay()]!;
-}
-
-function dayNum(date: string): number {
-  return civilParts(date).d;
 }
 
 /** Civil date `days` after `date` (YYYY-MM-DD, negative goes back). */
@@ -118,121 +66,6 @@ function addCivilDays(date: string, days: number): string {
   const { y, m, d } = civilParts(date);
   const utc = new Date(Date.UTC(y, m - 1, d + days));
   return utc.toISOString().slice(0, 10);
-}
-
-const WEEK_MS = 7 * DAY_MS;
-
-/** Same current-week index as WorkspaceHeader; past weeks subtract the Monday offset. */
-function coachingWeekNumber(
-  startedAt: string | null | undefined,
-  weekMonday: string,
-  timeZone: string,
-  nowMs = Date.now(),
-): number | null {
-  if (!startedAt) return null;
-  const started = Date.parse(startedAt);
-  if (Number.isNaN(started)) return null;
-  const current = Math.max(1, Math.floor((nowMs - started) / WEEK_MS) + 1);
-  const thisMonday = mondayOfWeek(formatLocalDate(new Date(nowMs), timeZone));
-  const a = civilParts(thisMonday);
-  const b = civilParts(weekMonday);
-  const offsetWeeks = Math.round(
-    (Date.UTC(b.y, b.m - 1, b.d) - Date.UTC(a.y, a.m - 1, a.d)) / WEEK_MS,
-  );
-  return Math.max(1, current + offsetWeeks);
-}
-
-function overviewActivityLabel(item: WorkspaceActivityItem): string {
-  if (item.type === "meal") {
-    return mealChipLabel(item.state) ?? labelFor("meal_assignment_status", item.state);
-  }
-  if (item.type === "workout") {
-    if (item.state === "completed") return "Done";
-    return workoutChipLabel(item.state) ?? labelFor("workout_assignment_status", item.state);
-  }
-  return labelFor("checkin_status", item.state);
-}
-
-type ChipTone = "critical" | "attention" | "positive" | "info" | "neutral";
-
-function overviewActivityTone(item: WorkspaceActivityItem): ChipTone {
-  if (item.type === "meal") {
-    if (item.state === "confirmed" || item.state === "logged_later") return "positive";
-    if (item.state === "overdue" || item.state === "pending") return "attention";
-    return "neutral";
-  }
-  if (item.type === "workout") {
-    if (item.state === "completed") return "positive";
-    if (item.state === "missed") return "attention";
-    return "neutral";
-  }
-  if (item.state === "reviewed") return "positive";
-  if (item.state === "submitted") return "info";
-  if (item.state === "overdue" || item.state === "due") return "attention";
-  return "neutral";
-}
-
-function OverviewActivityChip({ item }: { item: WorkspaceActivityItem }) {
-  const tone = overviewActivityTone(item);
-  const Icon: LucideIcon =
-    tone === "attention"
-      ? AlertTriangle
-      : tone === "positive"
-        ? CheckCircle2
-        : tone === "info"
-          ? Info
-          : CircleDashed;
-  return (
-    <span
-      className={`status-chip status-chip-${tone}`}
-      data-kind={item.type}
-      data-value={chipValueForActivity(item)}
-    >
-      <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
-      <span>{overviewActivityLabel(item)}</span>
-    </span>
-  );
-}
-
-type WeekDayView = WeekReadModel["days"][number];
-
-function mealSlotsFor(day: WeekDayView) {
-  if (day.mealSlots) return day.mealSlots;
-  const assigned = day.mealsAssigned ?? 0;
-  const logged = day.mealsLogged ?? 0;
-  return Array.from({ length: assigned }, (_, i) =>
-    i < logged ? ("logged" as const) : ("missed" as const),
-  );
-}
-
-function mealCountLabel(day: WeekDayView, isToday: boolean): string | null {
-  const assigned = day.mealsAssigned ?? mealSlotsFor(day).length;
-  if (assigned === 0) return null;
-  const slots = mealSlotsFor(day);
-  if (slots.length > 0 && slots.every((slot) => slot === "upcoming")) {
-    return `${slots.length} planned`;
-  }
-  const logged = day.mealsLogged ?? slots.filter((slot) => slot === "logged").length;
-  const suffix = isToday && slots.some((slot) => slot === "later") ? " so far" : "";
-  return `${logged} of ${assigned}${suffix}`;
-}
-
-/** Thin progress bar; the figures are printed beside it, never colour alone. */
-function MacroBar({
-  value,
-  max,
-  tone,
-}: {
-  value: number;
-  max: number;
-  tone: "kcal" | "protein" | "carbs" | "fat";
-}) {
-  const width = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
-  return (
-    <div className="ov-bar" aria-hidden="true">
-      <i className={`is-${tone}`} style={{ width: `${width}%` }} />
-    </div>
-  );
 }
 
 export function ClientOverviewPage() {
@@ -265,163 +98,13 @@ export function ClientOverviewPage() {
       cancelled = true;
     };
   }, [relationshipId, refreshEpoch, drawerId]);
-  // The client's latest changed set (planned next to logged), from the same
-  // feed as Home and Activity. An extra: if it cannot be read, the card is hidden.
-  const [latestChange, setLatestChange] = useState<Pick<
-    ActivityFeedEvent,
-    "type" | "summary" | "occurredAt" | "setChange"
-  > | null>(null);
-  useEffect(() => {
-    if (!relationshipId) return;
-    let cancelled = false;
-    void Promise.resolve()
-      .then(() => stage1Api.getActivityFeed({ rid: relationshipId, limit: 1, changes: true }))
-      .then((feed) => {
-        if (cancelled) return;
-        const latest = (feed as unknown as { events: ActivityFeedEvent[] }).events[0];
-        setLatestChange(latest ?? null);
-      })
-      .catch(() => {
-        if (!cancelled) setLatestChange(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [relationshipId, refreshEpoch]);
   const { me } = useAuth();
   const viewerTz = me?.timezone ?? "Asia/Kolkata";
-  const thisWeekMonday = mondayOfWeek(todayCivilUtc());
-  const [weekStart, setWeekStart] = useState(thisWeekMonday);
-  const [selectedDate, setSelectedDate] = useState(todayCivilUtc());
-  const [week, setWeek] = useState<WeekReadModel | null>(null);
-  const [notes, setNotes] = useState<TrainerNote[]>([]);
-  const [weekError, setWeekError] = useState(false);
 
   // Reminders details open as the shared modal; `useDialog` returns focus to Details on close.
   const [remindersOpen, setRemindersOpen] = useState(false);
   const closeReminders = useCallback(() => setRemindersOpen(false), []);
 
-  const [noteBusyId, setNoteBusyId] = useState<string | null>(null);
-  const [noteError, setNoteError] = useState<string | null>(null);
-  const [notePendingDelete, setNotePendingDelete] = useState<TrainerNote | null>(
-    null,
-  );
-  const [notesLoadError, setNotesLoadError] = useState<{
-    message: string;
-    requestId: string | null;
-  } | null>(null);
-
-  const loadNotes = useCallback(() => {
-    if (!relationshipId) return;
-    void apiClient
-      .listTrainerNotes(relationshipId)
-      .then((res) => {
-        setNotesLoadError(null);
-        setNotes(res.items.slice(0, 3));
-      })
-      .catch((err: unknown) => {
-        setNotes([]);
-        const apiError = err instanceof ApiClientError ? err : null;
-        const rid = apiError?.requestId;
-        setNotesLoadError({
-          message: apiError?.message ?? "Could not load notes.",
-          requestId: rid && rid !== "unknown" ? rid : null,
-        });
-      });
-  }, [relationshipId]);
-
-  async function makeNotePrivate(note: TrainerNote) {
-    setNoteBusyId(note.id);
-    setNoteError(null);
-    try {
-      await stage1Api.patchTrainerNote(
-        relationshipId,
-        note.id,
-        { visibility: "private" },
-        createIdempotencyKey(),
-      );
-      loadNotes();
-    } catch (err) {
-      setNoteError(
-        userFacingMessage(err, { fallback: "Could not update note." }),
-      );
-    } finally {
-      setNoteBusyId(null);
-    }
-  }
-
-  async function confirmDeleteNote() {
-    const note = notePendingDelete;
-    if (!note) return;
-    setNotePendingDelete(null);
-    setNoteBusyId(note.id);
-    setNoteError(null);
-    try {
-      await apiClient.deleteTrainerNote(relationshipId, note.id);
-      loadNotes();
-    } catch (err) {
-      setNoteError(
-        userFacingMessage(err, { fallback: "Could not delete note." }),
-      );
-    } finally {
-      setNoteBusyId(null);
-    }
-  }
-
-  const workspaceLoaded = workspace != null;
-  const endedWorkspace = isWorkspaceReadOnly(workspace);
-
-  const loadWeek = useCallback(
-    (start: string) => {
-      if (!relationshipId) return;
-      setWeekError(false);
-      void stage1Api
-        .getWorkspaceWeek(relationshipId, start)
-        .then((model) => {
-          setWeek(model);
-          setSelectedDate((prev) => {
-            const inWeek = (date: string) =>
-              model.days.some((day) => day.date === date);
-            const nutritionDay = model.todayNutrition?.date;
-            // Prefer trainee-local today when this payload is the current week.
-            // Browser-local today can disagree across the IST/UTC date line.
-            if (
-              nutritionDay &&
-              inWeek(nutritionDay) &&
-              mondayOfWeek(nutritionDay) === model.start
-            ) {
-              if (!inWeek(prev) || prev === todayCivilUtc()) {
-                return nutritionDay;
-              }
-              return prev;
-            }
-            if (inWeek(prev)) return prev;
-            return model.days[model.days.length - 1]?.date ?? prev;
-          });
-        })
-        .catch(() => {
-          setWeek(null);
-          setWeekError(true);
-        });
-    },
-    [relationshipId],
-  );
-
-  useEffect(() => {
-    if (!relationshipId || !workspaceLoaded) return;
-    loadNotes();
-    // Frame 179: an ended client's Overview has no live week, so skip the fetch.
-    if (endedWorkspace) return;
-    loadWeek(weekStart);
-  }, [
-    relationshipId,
-    refreshEpoch,
-    loadNotes,
-    workspaceLoaded,
-    endedWorkspace,
-    weekStart,
-    loadWeek,
-  ]);
 
   if (!workspace) {
     return (
@@ -433,9 +116,6 @@ export function ClientOverviewPage() {
 
   const { header, overview, plan } = workspace;
   const version = plan.version;
-  const planStartsLater =
-    version?.effectiveFrom != null &&
-    Date.parse(version.effectiveFrom) > Date.now();
   const ended = isWorkspaceReadOnly(workspace);
   const coachingReady =
     ended ||
@@ -458,9 +138,6 @@ export function ClientOverviewPage() {
         relationshipId={relationshipId}
         refreshEpoch={refreshEpoch}
         viewerTz={viewerTz}
-        latestNote={notes[0] ?? null}
-        notesLoadError={notesLoadError}
-        onRetryNotes={loadNotes}
       />
     );
   }
@@ -483,758 +160,155 @@ export function ClientOverviewPage() {
   const notedCount = attentionRows.filter(
     (row) => row.status === "acknowledged",
   ).length;
-  const nutrition = week?.todayNutrition;
   const traineeTz = resolveTraineeTimezone(header).timezone;
-  const todayDate =
-    nutrition?.date ?? formatLocalDate(new Date(), traineeTz);
-  const currentWeekMonday = mondayOfWeek(todayDate);
-  const weekEnd = week?.days[week.days.length - 1]?.date;
-  const isCurrentWeek = weekStart === currentWeekMonday;
-  const weekNumber = coachingWeekNumber(
-    header.startedAt,
-    weekStart,
-    traineeTz,
-  );
-  const coachingStartMonday = header.startedAt
-    ? mondayOfWeek(formatLocalDate(new Date(header.startedAt), traineeTz))
+  const todayDate = formatLocalDate(new Date(), traineeTz);
+  const startedOn = header.startedAt
+    ? formatLocalDate(new Date(header.startedAt), traineeTz)
     : null;
-  const canGoPrev =
-    coachingStartMonday == null || weekStart > coachingStartMonday;
-  const canGoNext = !isCurrentWeek;
-  const selectedDay =
-    week?.days.find((day) => day.date === selectedDate) ?? null;
-  const showNutritionRings =
-    nutrition != null && selectedDate === nutrition.date;
-  const selectedMealLabel = selectedDay
-    ? mealCountLabel(selectedDay, selectedDate === todayDate)
-    : null;
-  const goToWeek = (nextMonday: string, preferredDate?: string) => {
-    const clamped =
-      coachingStartMonday && nextMonday < coachingStartMonday
-        ? coachingStartMonday
-        : nextMonday > currentWeekMonday
-          ? currentWeekMonday
-          : nextMonday;
-    setWeekStart(clamped);
-    setWeek(null);
-    if (preferredDate && mondayOfWeek(preferredDate) === clamped) {
-      setSelectedDate(preferredDate);
-    } else if (clamped === currentWeekMonday) {
-      setSelectedDate(todayDate);
-    } else {
-      setSelectedDate(addCivilDays(clamped, 6));
-    }
-  };
-
-  const stepDay = (delta: number) => {
-    const next = addCivilDays(selectedDate, delta);
-    const nextMonday = mondayOfWeek(next);
-    if (nextMonday !== weekStart) {
-      if (coachingStartMonday && nextMonday < coachingStartMonday) return;
-      if (nextMonday > currentWeekMonday) return;
-      goToWeek(nextMonday, next);
-      return;
-    }
-    setSelectedDate(next);
-  };
-
-  const configured = workspace.configuration.configuration;
-  // The Plan card describes the plan itself: the days it schedules, not the
-  // target typed in coaching setup, which can differ (D-WEB-13).
-  const planDays = plan.version?.content.workoutDays ?? [];
-  const scheduledDays = planDays.filter((day) => day.weekday != null).length;
-  const sessionsPerWeek = plan.version
-    ? scheduledDays || planDays.length
-    : configured?.workout.sessionsPerWeek;
-  const mealsPerDay = plan.version
-    ? plan.version.content.mealPrescriptions.length
-    : configured?.nutrition.mealsPerDay;
   const gettingStarted = isGettingStarted(workspace);
   // Before coaching is active there is no week to show, only the steps left.
   const showWeek = header.onboardingStatus === "active" || plan.version != null;
-  // Both week totals stop at today (the API's workout total already does), so
-  // meals still to come are not read as meals not logged (D-WEB-13).
-  const mealsSoFar = (() => {
-    const total = week?.meals ?? { logged: 0, assigned: 0 };
-    if (!week || !isCurrentWeek) return total;
-    const soFar = { logged: 0, assigned: 0 };
-    for (const day of week.days) {
-      if (day.mealsLogged == null || day.mealsAssigned == null) return total;
-      if (day.date > todayDate) continue;
-      soFar.logged += day.mealsLogged;
-      soFar.assigned += day.mealsAssigned;
-    }
-    return soFar;
-  })();
-  const planWorkoutsLabel =
-    sessionsPerWeek != null && sessionsPerWeek > 0
-      ? `${sessionsPerWeek} a week`
-      : null;
-  const planMealsLabel =
-    mealsPerDay != null && mealsPerDay > 0
-      ? `${mealsPerDay} a day${
-          nutrition?.assigned?.kcal
-            ? ` · ${formatKcal(nutrition.assigned.kcal)}`
-            : ""
-        }`
-      : null;
+  const toReview = overview.pendingReviewCheckin ?? null;
 
   return (
-    <div className="overview-grid" data-testid="screen-TW-09">
-      <div className="overview-main">
-        {gettingStarted ? (
-          <StartChecklist
-            workspace={workspace}
-            relationshipId={relationshipId}
-          />
-        ) : null}
-        {topItem ? (
-          <section className="ov-card ov-attention" data-testid="ov-attention">
-            <div className="ov-card-h">
-              <h2 className="t-h3">Needs attention</h2>
-            </div>
-            <div className="ov-att">
-              <span
-                className={`ov-att-ico is-${topItem.severity}`}
-                aria-hidden="true"
-              >
-                {topItem.severity === "critical" ? (
-                  <AlertOctagon size={20} strokeWidth={1.75} />
-                ) : (
-                  <AlertTriangle size={20} strokeWidth={1.75} />
-                )}
-              </span>
-              <div className="ov-att-tx">
-                <b>
-                  {attentionRows.length === 1
-                    ? "1 item needs attention"
-                    : `${attentionRows.length} items need attention`}
-                </b>
-                <span title={topTitle}>
-                  Most severe: {topTitle} · {openForSentence(
-                    Math.floor((Date.now() - Date.parse(topItem.detectedAt)) / 60_000),
-                  )}
-                  {notedCount > 0 ? ` · ${notedCount} noted by you` : ""}
-                </span>
-              </div>
-              <StatusChip kind="severity" value={topItem.severity} />
-              <UiButton
-                variant="quiet"
-                disabled={!online}
-                onClick={(e) => {
-                  reviewBtnRef.current = e.currentTarget;
-                  setParams({ exception: topItem.id });
-                }}
-              >
-                Review
-              </UiButton>
-            </div>
-          </section>
-        ) : null}
-
-        {showWeek ? (
-        <section className="ov-card">
-          <div className="ov-card-h">
-            <div className="ov-week-head">
-              <div className="ov-week-head-main">
-                <div>
-                  <h2 className="t-h3">
-                    {isCurrentWeek
-                      ? "This week"
-                      : weekNumber != null
-                        ? `Week ${weekNumber}`
-                        : "Week"}
-                  </h2>
-                  {week ? (
-                    <div className="t-cap muted ov-week-range">
-                      {formatCivilDate(week.start)}
-                      {weekEnd ? ` – ${formatCivilDate(weekEnd)}` : ""}
-                      {isCurrentWeek && weekNumber != null
-                        ? ` · week ${weekNumber}`
-                        : ""}
-                    </div>
-                  ) : null}
-                </div>
-                <div className="ov-wnav" aria-label="Week">
-                  <button
-                    type="button"
-                    className="ov-wnav-btn"
-                    aria-label="Previous week"
-                    disabled={!canGoPrev}
-                    onClick={() => goToWeek(addCivilDays(weekStart, -7))}
-                  >
-                    <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className="ov-wnav-btn"
-                    aria-label="Next week"
-                    disabled={!canGoNext}
-                    onClick={() => goToWeek(addCivilDays(weekStart, 7))}
-                  >
-                    <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
-                  </button>
-                  {!isCurrentWeek ? (
-                    <button
-                      type="button"
-                      className="ov-wnav-pill"
-                      onClick={() => goToWeek(currentWeekMonday, todayDate)}
-                    >
-                      This week
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-              <div className="ov-legend" aria-label="Legend">
-                <span>
-                  <i className="is-workout-done" />
-                  Workout done
-                </span>
-                <span>
-                  <i className="is-workout-missed" />
-                  Missed
-                </span>
-                {week?.days.some((day) => day.workoutSkipped) ? (
-                  <span>
-                    <i className="is-workout-skipped" />
-                    Skipped
-                  </span>
-                ) : null}
-                <span>
-                  <i className="is-meal-logged" />
-                  Meal logged
-                </span>
-                <span>
-                  <i className="is-meal-no" />
-                  Not logged
-                </span>
-              </div>
-            </div>
-          </div>
-          {week ? (
-            <>
-              <div className="ov-week" role="list" aria-label="Week consistency">
-                {week.days.map((day) => {
-                  const isToday = todayDate === day.date;
-                  const isSelected = selectedDate === day.date;
-                  const slots = mealSlotsFor(day);
-                  const countLabel = mealCountLabel(day, isToday);
-                  const label = day.workoutLabel ?? "Rest";
-                  const isRestLabel = day.state === "rest" || label === "Rest";
-                  return (
-                    <div
-                      key={day.date}
-                      className={`ov-day${isToday ? " is-today" : ""}${
-                        isSelected ? " is-selected" : ""
-                      }`}
-                      role="listitem"
-                    >
-                      <button
-                        type="button"
-                        className="ov-day-btn"
-                        aria-pressed={isSelected}
-                        aria-label={formatCivilDate(day.date)}
-                        onClick={() => setSelectedDate(day.date)}
-                      >
-                        <div className="ov-dn">
-                          {weekdayLabel(day.date, todayDate)}
-                        </div>
-                        <div className="ov-dd">{dayNum(day.date)}</div>
-                        {/* D-W7-10: the API day-state as is; a started past day is partial, unlogged today is To do. */}
-                        <WeekCircle state={day.state} skipped={day.workoutSkipped} className="ov-wk" />
-                        <div className={`ov-wl${isRestLabel ? " is-muted" : ""}`}>
-                          {label}
-                        </div>
-                        <div className="ov-meals" aria-hidden="true">
-                          {slots.map((slot, index) => (
-                            <i key={index} className={`is-${slot}`} />
-                          ))}
-                        </div>
-                        <div className="ov-ml">{countLabel ?? "\u00a0"}</div>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="ov-stats">
-                <div className="ov-stat">
-                  <div className="ov-stat-v">
-                    {week.workouts.completed}{" "}
-                    <small>of {week.workouts.assigned}</small>
-                  </div>
-                  <div className="ov-stat-l">
-                    {isCurrentWeek ? "Workouts done so far" : "Workouts done"}
-                  </div>
-                </div>
-                <div className="ov-stat">
-                  <div className="ov-stat-v">
-                    {mealsSoFar.logged}{" "}
-                    <small>of {mealsSoFar.assigned}</small>
-                  </div>
-                  <div className="ov-stat-l">
-                    {isCurrentWeek ? "Meals logged so far" : "Meals logged"}
-                  </div>
-                </div>
-                <div className="ov-stat">
-                  <div className="ov-stat-v">
-                    {overview.pendingReviewCheckin
-                      ? formatCivilDate(
-                          overview.pendingReviewCheckin.localDate,
-                          { includeWeekday: true },
-                        ).split(" ")[0]
-                      : overview.nextCheckin
-                        ? formatCivilDate(overview.nextCheckin.localDate, {
-                            includeWeekday: true,
-                          }).split(" ")[0]
-                        : "—"}
-                  </div>
-                  <div className="ov-stat-l">
-                    {overview.pendingReviewCheckin
-                      ? "Check-in submitted"
-                      : overview.nextCheckin
-                        ? isCheckinPastDue(
-                            overview.nextCheckin.localDate,
-                            todayDate,
-                          )
-                          ? "Check-in still due"
-                          : "Next check-in"
-                        : "No check-in"}
-                  </div>
-                </div>
-              </div>
-            </>
-          ) : weekError ? (
-            <p className="form-error" role="alert">
-              Could not load this week.{" "}
-              <UiButton
-                variant="ghost"
-                size="sm"
-                onClick={() => loadWeek(weekStart)}
-              >
-                Retry
-              </UiButton>
-            </p>
-          ) : (
-            <p className="muted">Loading week…</p>
-          )}
-        </section>
-        ) : null}
-
-        {showWeek && week ? (
-          <section className="ov-card ov-food" data-testid="ov-food">
-            <div className="ov-card-h">
-              <h2 className="t-h3">
-                {selectedDate === todayDate ? "Today\u2019s food" : "Food"}
-              </h2>
-              <div className="ov-food-nav">
-                <span className="t-cap muted">
-                  {formatCivilDate(selectedDate)}
-                </span>
-                <div className="ov-dnav" aria-label="Day">
-                  <button
-                    type="button"
-                    className="ov-dnav-btn"
-                    aria-label={`Previous day, ${formatCivilDate(addCivilDays(selectedDate, -1))}`}
-                    disabled={
-                      coachingStartMonday != null &&
-                      addCivilDays(selectedDate, -1) < coachingStartMonday
-                    }
-                    onClick={() => stepDay(-1)}
-                  >
-                    <ChevronLeft size={16} strokeWidth={1.75} aria-hidden />
-                  </button>
-                  <button
-                    type="button"
-                    className="ov-dnav-btn"
-                    aria-label={
-                      selectedDate >= todayDate
-                        ? "Next day"
-                        : `Next day, ${formatCivilDate(addCivilDays(selectedDate, 1))}`
-                    }
-                    disabled={selectedDate >= todayDate}
-                    onClick={() => stepDay(1)}
-                  >
-                    <ChevronRight size={16} strokeWidth={1.75} aria-hidden />
-                  </button>
-                </div>
-                <Link
-                  className="text-link ov-food-link"
-                  to={`/clients/${relationshipId}/activity?date=${selectedDate}`}
-                >
-                  Review day
-                  <ChevronRight size={14} strokeWidth={1.75} aria-hidden />
-                </Link>
-              </div>
-            </div>
-            {showNutritionRings && nutrition ? (
-              <div className="ov-food-body">
-                <div className="ov-food-kcal">
-                  <b>{formatNumber(nutrition.logged.kcal)}</b>
-                  <span>
-                    {nutrition.assigned?.kcal
-                      ? `of ${formatNumber(nutrition.assigned.kcal)} kcal planned`
-                      : "kcal logged"}
-                  </span>
-                </div>
-                <MacroBar
-                  value={nutrition.logged.kcal}
-                  max={nutrition.assigned?.kcal ?? 0}
-                  tone="kcal"
-                />
-                <div className="ov-macros">
-                  {(
-                    [
-                      ["Protein", nutrition.logged.proteinG, nutrition.assigned?.proteinG, "protein"],
-                      ["Carbs", nutrition.logged.carbsG, nutrition.assigned?.carbsG, "carbs"],
-                      ["Fat", nutrition.logged.fatG, nutrition.assigned?.fatG, "fat"],
-                    ] as const
-                  ).map(([label, logged, planned, tone]) => (
-                    <div className="ov-macro" key={label}>
-                      <div className="ov-macro-h">
-                        <span>{label}</span>
-                        <b>
-                          {formatNumber(logged)}
-                          {planned ? ` / ${formatNumber(planned)}` : ""} g
-                        </b>
-                      </div>
-                      <MacroBar value={logged} max={planned ?? 0} tone={tone} />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <p className="muted ov-pad">
-                {selectedMealLabel
-                  ? `Nutrition logged · ${selectedMealLabel} meals`
-                  : "Nutrition logged"}
-              </p>
-            )}
-          </section>
-        ) : null}
-
-        {latestChange ? (
-          <section className="ov-card" data-testid="ov-latest-change">
-            <div className="ov-card-h">
-              <h2 className="t-h3">Latest change</h2>
-              <Link
-                className="text-link"
-                to={
-                  latestChange.setChange
-                    ? `/clients/${relationshipId}/activity?type=workout&item=workout:${latestChange.setChange.assignmentId}`
-                    : `/clients/${relationshipId}/activity`
-                }
-              >
-                View in Activity
-              </Link>
-            </div>
-            <p className="ov-pad">
-              {latestChange.setChange ? (
-                <>
-                  <b>
-                    {latestChange.setChange.exerciseName} · set {latestChange.setChange.setOrder}
-                  </b>
-                  <span className="muted s">
-                    Planned {formatSetValue(latestChange.setChange.planned)} · Logged{" "}
-                    {formatSetValue(latestChange.setChange.logged)} ·{" "}
-                    {formatInstant(latestChange.occurredAt, viewerTz)}
-                  </span>
-                </>
-              ) : (
-                <>
-                  <b>{latestChange.summary}</b>
-                  <span className="muted s">{formatInstant(latestChange.occurredAt, viewerTz)}</span>
-                </>
-              )}
-            </p>
-          </section>
-        ) : null}
-
-        <section className="ov-card">
-          <div className="ov-card-h">
-            <h2 className="t-h3">Recent activity</h2>
-            <Link
-              className="text-link"
-              to={`/clients/${relationshipId}/activity`}
-            >
-              View all activity
-            </Link>
-          </div>
-          {overview.recentActivity.length === 0 ? (
-            <p className="muted ov-pad">
-              No activity logged yet. Activity appears once {firstName} starts
-              logging.
-            </p>
-          ) : (
-            <ul className="ov-activity">
-              {overview.recentActivity.slice(0, 5).map((item) => (
-                <li key={`${item.type}:${item.id}`}>
-                  <div>
-                    <b>{item.title}</b>
-                    <span className="muted s">
-                      {labelFor("workspace_activity_type", item.type)}
-                    </span>
-                  </div>
-                  <OverviewActivityChip item={item} />
-                  <time
-                    className="ov-when"
-                    title={formatInstant(item.occurredAt, viewerTz)}
-                    dateTime={item.occurredAt}
-                  >
-                    {formatCivilDate(item.localDate)}
-                  </time>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-
-      <aside className="overview-side">
-        <WeightCard
-          progressHref={`/clients/${relationshipId}/progress`}
-          points={overview.progress.measurements
-            .filter((m) => m.type === "body_weight_kg")
-            .map((m) => ({
-              id: m.id,
-              value: m.value,
-              unit: m.unit,
-              observedAt: m.observedAt,
-            }))}
-        />
-
-        {overview.pendingReviewCheckin || overview.nextCheckin ? (
-          <section className="ov-card ov-side">
-            {(() => {
-              const checkin =
-                overview.pendingReviewCheckin ?? overview.nextCheckin!;
-              return (
-                <>
-                  <div className="ov-side-h">
-                    <h3>
-                      {overview.pendingReviewCheckin ||
-                      isCheckinPastDue(checkin.localDate, todayDate)
-                        ? "Check-in"
-                        : "Next check-in"}
-                    </h3>
-                    <Link
-                      className="text-link"
-                      to={`/clients/${relationshipId}/check-ins/${checkin.id}`}
-                    >
-                      Open
-                    </Link>
-                  </div>
-                  <div className="ov-big">
-                    {labelFor("checkin_status", checkin.status)} check-in
-                  </div>
-                  <div className="ov-sub">
-                    {overview.pendingReviewCheckin
-                      ? formatCivilDate(checkin.localDate)
-                      : checkinDueText(checkin.localDate, todayDate)}
-                    {checkin.status === "submitted"
-                      ? " · waiting for your review"
-                      : ""}
-                  </div>
-                </>
-              );
-            })()}
-          </section>
-        ) : null}
-
-        {plan.plan && version ? (
-          <section className="ov-card ov-side">
-            <div className="ov-side-h">
-              <h3>Plan</h3>
-              <Link
-                className="text-link"
-                to={`/clients/${relationshipId}/plan`}
-              >
-                Open plan
-              </Link>
-            </div>
-            <div className="ov-big">{plan.plan.title}</div>
-            <div className="ov-sub">
-              {planStartsLater ? "Starts" : "Since"}{" "}
-              {version.effectiveFrom
-                ? formatCivilDate(
-                    formatLocalDate(
-                      new Date(version.effectiveFrom),
-                      resolveTraineeTimezone(header).timezone,
-                    ),
-                  )
-                : "—"}{" "}
-              · Version {version.versionNumber}
-            </div>
-            {header.hasCustomMealTimes ? (
-              <div className="ov-sub">Custom meal times</div>
-            ) : null}
-            {planWorkoutsLabel ? (
-              <div className="ov-kv">
-                <span>Workouts</span>
-                <b>{planWorkoutsLabel}</b>
-              </div>
-            ) : null}
-            {planMealsLabel ? (
-              <div className="ov-kv">
-                <span>Meals</span>
-                <b>{planMealsLabel}</b>
-              </div>
-            ) : null}
-          </section>
-        ) : (
-          <section className="ov-card ov-side">
-            <div className="ov-side-h">
-              <h3>Plan</h3>
-            </div>
-            <div className="ov-big">No plan yet</div>
-            <Link
-              className="ui-btn ui-btn-secondary ov-setup-plan"
-              to={`/clients/${relationshipId}/plan`}
-            >
-              Set up plan
-            </Link>
-          </section>
-        )}
-
-        <section className="ov-card ov-side">
-          <div className="ov-side-h">
-            <h3>Reminders</h3>
-            <UiButton
-              variant="ghost"
-              size="sm"
-              aria-haspopup="dialog"
-              aria-expanded={remindersOpen}
-              onClick={() => setRemindersOpen(true)}
-            >
-              Details
-            </UiButton>
-          </div>
-          <ResponsivenessPanel
-            relationshipId={relationshipId}
-            refreshEpoch={refreshEpoch}
-            compact
-            gender={header.traineeProfile.gender}
-            traineeFirstName={firstName}
-            clientWhatsappE164={header.clientWhatsappE164}
-          />
-        </section>
-
-        {header.renewalState && header.renewalState !== "current" ? (
-          <section className="ov-card ov-side">
-            <div className="ov-side-h">
-              <h3>Renewal</h3>
-              <Link
-                className="text-link"
-                to={`/clients/${relationshipId}/configure`}
-              >
-                Open settings
-              </Link>
-            </div>
-            <StatusChip kind="renewal" value={header.renewalState} />
-          </section>
-        ) : null}
-
-        <section className="ov-card ov-side">
-          <div className="ov-side-h">
-            <h3>Coach notes</h3>
-            <UiButton
-              variant="ghost"
-              size="sm"
-              disabled={!online}
-              onClick={() => openWorkspaceModal({ type: "note" })}
-            >
-              Add note
-            </UiButton>
-          </div>
-          {noteError ? (
-            <p className="form-error" role="alert">
-              {noteError}
-            </p>
-          ) : null}
-          {notesLoadError ? (
-            <ErrorState
-              kind="server"
-              title="We couldn't load notes"
-              message={notesLoadError.message}
-              requestId={notesLoadError.requestId}
-              onRetry={loadNotes}
-              screenId="TW-09"
-            />
-          ) : notes.length === 0 ? (
-            <p className="muted">No notes yet</p>
-          ) : (
-            <ul className="ov-notes">
-              {notes.map((note) => (
-                <li key={note.id}>
-                  <p>{note.body}</p>
-                  <div className="ov-note-meta">
-                    <span
-                      className={`note-vis-badge is-${note.visibility === "client" ? "client" : "private"}`}
-                    >
-                      {labelFor("trainer_note_visibility", note.visibility)}
-                    </span>
-                    <time dateTime={note.createdAt}>
-                      {formatRelative(note.createdAt)}
-                    </time>
-                  </div>
-                  <div className="ov-note-actions">
-                    <UiButton
-                      variant="ghost"
-                      size="sm"
-                      disabled={!online || noteBusyId === note.id}
-                      onClick={() => openWorkspaceModal({ type: "note", note })}
-                    >
-                      Edit
-                    </UiButton>
-                    {note.visibility === "client" ? (
-                      <UiButton
-                      variant="ghost"
-                      size="sm"
-                      disabled={!online || noteBusyId === note.id}
-                      onClick={() => void makeNotePrivate(note)}
-                    >
-                      Make private
-                    </UiButton>
-                    ) : null}
-                    <UiButton
-                      variant="ghost"
-                      size="sm"
-                      disabled={!online || noteBusyId === note.id}
-                      onClick={() => setNotePendingDelete(note)}
-                    >
-                      Delete
-                    </UiButton>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </aside>
-
-      {notePendingDelete ? (
-        <WorkspaceDialog
-          screenId="screen-TW-34-delete"
-          title="Delete this note?"
-          onClose={() => setNotePendingDelete(null)}
-          footer={
-            <>
-              <span className="ui-sp" />
-              <UiButton variant="secondary" onClick={() => setNotePendingDelete(null)}>
-                Cancel
-              </UiButton>
-              <UiButton
-                variant="danger"
-                disabled={!online}
-                onClick={() => void confirmDeleteNote()}
-              >
-                Delete note
-              </UiButton>
-            </>
-          }
-        >
-          <p className="muted">This cannot be undone.</p>
-        </WorkspaceDialog>
+    <div className="overview-page" data-testid="screen-TW-09">
+      {gettingStarted ? (
+        <StartChecklist workspace={workspace} relationshipId={relationshipId} />
       ) : null}
+
+      {topItem ? (
+        <section className="fc ov-attention" data-testid="ov-attention" aria-label="Needs attention">
+          <IconTile
+            icon={topItem.severity === "critical" ? AlertOctagon : AlertTriangle}
+            tone={topItem.severity === "critical" ? "critical" : "attention"}
+          />
+          <div className="ov-attention-tx">
+            <h2>Needs attention</h2>
+            <span title={topTitle}>
+              {openForSentence(
+                Math.floor((Date.now() - Date.parse(topItem.detectedAt)) / 60_000),
+              ).replace(/^o/, "O")}
+              {notedCount > 0 ? ` · ${notedCount} noted by you` : ""}
+            </span>
+          </div>
+          <ReasonChips reasons={itemReasons(attentionRows)} max={6} />
+          <UiButton
+            variant="primary"
+            disabled={!online}
+            onClick={(e) => {
+              reviewBtnRef.current = e.currentTarget;
+              setParams({ exception: topItem.id });
+            }}
+          >
+            Review
+          </UiButton>
+        </section>
+      ) : null}
+
+      <CardColumns
+        main={
+          <>
+            {showWeek ? (
+              <ConsistencyCard
+                relationshipId={relationshipId}
+                timeZone={traineeTz}
+                startedOn={startedOn}
+                refreshKey={refreshEpoch}
+              />
+            ) : null}
+            <RecentChangesCard
+              relationshipId={relationshipId}
+              firstName={firstName}
+              refreshKey={refreshEpoch}
+            />
+            <WeightCard
+              progressHref={`/clients/${relationshipId}/progress`}
+              points={overview.progress.measurements
+                .filter((m) => m.type === "body_weight_kg")
+                .map((m) => ({
+                  id: m.id,
+                  value: m.value,
+                  unit: m.unit,
+                  observedAt: m.observedAt,
+                }))}
+            />
+          </>
+        }
+        side={
+          <>
+            {toReview ? (
+              <CheckinToReviewCard
+                checkin={toReview}
+                relationshipId={relationshipId}
+                timeZone={traineeTz}
+              />
+            ) : overview.nextCheckin ? (
+              <NextCheckinCard
+                checkin={overview.nextCheckin}
+                relationshipId={relationshipId}
+                today={todayDate}
+              />
+            ) : null}
+
+            {plan.plan && version ? (
+              <PlanCard
+                title={plan.plan.title}
+                version={version}
+                relationshipId={relationshipId}
+                timeZone={traineeTz}
+                customMealTimes={header.hasCustomMealTimes}
+              />
+            ) : (
+              <NoPlanCard relationshipId={relationshipId} />
+            )}
+
+            {header.renewalState && header.renewalState !== "current" ? (
+              <RenewalCard
+                state={header.renewalState}
+                renewsOn={header.renewsOn}
+                relationshipId={relationshipId}
+              />
+            ) : null}
+
+            <CoachNotesCard
+              relationshipId={relationshipId}
+              refreshEpoch={refreshEpoch}
+              online={online}
+              first={3}
+              screenId="TW-09"
+              onAdd={() => openWorkspaceModal({ type: "note" })}
+              onEdit={(note) => openWorkspaceModal({ type: "note", note })}
+            />
+
+            <Card
+              title="Reminders"
+              testId="ov-reminders"
+              action={
+                <button
+                  type="button"
+                  className="fc-link"
+                  aria-haspopup="dialog"
+                  aria-expanded={remindersOpen}
+                  onClick={() => setRemindersOpen(true)}
+                >
+                  Details
+                </button>
+              }
+            >
+              <div className="fc-body">
+                <ResponsivenessPanel
+                  relationshipId={relationshipId}
+                  refreshEpoch={refreshEpoch}
+                  compact
+                  gender={header.traineeProfile.gender}
+                  traineeFirstName={firstName}
+                  clientWhatsappE164={header.clientWhatsappE164}
+                />
+              </div>
+            </Card>
+          </>
+        }
+      />
 
       {remindersOpen ? (
         <RemindersDrawer
@@ -1318,37 +392,13 @@ async function loadAllCheckins(
   return items;
 }
 
-const endedRowsStyle = {
-  display: "grid",
-  gap: "0.75rem",
-  margin: 0,
-  padding: "0.5rem 1.25rem 1.5rem 2rem",
-} as const;
-const endedRowStyle = {
-  display: "grid",
-  gridTemplateColumns: "minmax(7rem, 11rem) minmax(0, 1fr)",
-  gap: "1rem",
-  alignItems: "baseline",
-} as const;
-const endedLabelStyle = {
-  margin: 0,
-  fontSize: "0.875rem",
-  color: "var(--ink-500)",
-} as const;
-const endedValueStyle = {
-  margin: 0,
-  fontSize: "0.875rem",
-  color: "var(--deep-navy)",
-  fontVariantNumeric: "tabular-nums",
-} as const;
-
 function EndedRows({ label, rows }: { label: string; rows: Array<[string, string]> }) {
   return (
-    <dl aria-label={label} style={endedRowsStyle}>
+    <dl aria-label={label} className="ov-facts">
       {rows.map(([rowLabel, value]) => (
-        <div key={rowLabel} style={endedRowStyle}>
-          <dt style={endedLabelStyle}>{rowLabel}</dt>
-          <dd style={endedValueStyle}>{value}</dd>
+        <div key={rowLabel}>
+          <dt>{rowLabel}</dt>
+          <dd>{value}</dd>
         </div>
       ))}
     </dl>
@@ -1360,19 +410,19 @@ function EndedOverviewBody({
   relationshipId,
   refreshEpoch,
   viewerTz,
-  latestNote,
-  notesLoadError,
-  onRetryNotes,
 }: {
   workspace: ClientWorkspace;
   relationshipId: string;
   refreshEpoch: number;
   viewerTz: string;
-  latestNote: TrainerNote | null;
-  notesLoadError: { message: string; requestId: string | null } | null;
-  onRetryNotes: () => void;
 }) {
   const { header, plan } = workspace;
+  const { notes, loadError: notesLoadError, reload: onRetryNotes } = useCoachNotes(
+    relationshipId,
+    true,
+    refreshEpoch,
+  );
+  const latestNote = notes?.[0] ?? null;
   const traineeTz = resolveTraineeTimezone(header).timezone;
   const startedAt = header.startedAt ?? null;
   const endedAt = header.endedAt ?? null;
@@ -1442,7 +492,7 @@ function EndedOverviewBody({
   ]);
 
   const range = (from: string, to: string) =>
-    `${formatCivilDate(from)} — ${formatCivilDate(to)}`;
+    `${formatCivilDate(from)} – ${formatCivilDate(to)}`;
 
   const summaryRows: Array<[string, string]> = [];
   const lastWeekRows: Array<[string, string]> = [];
@@ -1511,7 +561,7 @@ function EndedOverviewBody({
 
   const loading = !data && !loadError && endDate != null && startDate != null;
   const errorLine = loadError ? (
-    <p className="form-error ov-pad" role="alert">
+    <p className="fc-none form-error" role="alert">
       {loadError}{" "}
       <UiButton
         variant="ghost"
@@ -1524,54 +574,41 @@ function EndedOverviewBody({
   ) : null;
 
   return (
-    <div
-      className="overview-grid overview-ended"
-      data-testid="screen-TW-09"
-      data-state="ended"
-    >
-      <div className="overview-main">
-        <section className="ov-card" aria-labelledby="ov-ended-summary">
-          <div className="ov-card-h">
-            <h2 className="t-h3" id="ov-ended-summary">
-              Summary
-              {startDate && endDate ? ` · ${range(startDate, endDate)}` : ""}
-            </h2>
-          </div>
-          {errorLine}
-          {loading ? <p className="muted ov-pad">Loading summary…</p> : null}
-          {summaryRows.length > 0 ? (
-            <EndedRows label="Summary" rows={summaryRows} />
-          ) : null}
-          {!loading && !loadError && summaryRows.length === 0 ? (
-            <p className="muted ov-pad">Nothing was logged while coaching ran.</p>
-          ) : null}
-        </section>
+    <div className="overview-page" data-testid="screen-TW-09" data-state="ended">
+      <CardColumns
+        main={
+          <>
+            <Card
+              title="Summary"
+              sub={startDate && endDate ? range(startDate, endDate) : undefined}
+            >
+              {errorLine}
+              {loading ? <p className="fc-none">Loading summary…</p> : null}
+              {summaryRows.length > 0 ? (
+                <EndedRows label="Summary" rows={summaryRows} />
+              ) : null}
+              {!loading && !loadError && summaryRows.length === 0 ? (
+                <p className="fc-none">Nothing was logged while coaching ran.</p>
+              ) : null}
+            </Card>
 
-        {endDate && lastWeekStart ? (
-          <section className="ov-card" aria-labelledby="ov-ended-week">
-            <div className="ov-card-h">
-              <h2 className="t-h3" id="ov-ended-week">
-                Last week · {range(lastWeekStart, endDate)}
-              </h2>
-              <span className="t-cap muted">Read-only</span>
-            </div>
-            {loadError ? null : loading ? (
-              <p className="muted ov-pad">Loading last week…</p>
-            ) : (
-              <EndedRows label="Last week" rows={lastWeekRows} />
-            )}
-          </section>
-        ) : null}
-      </div>
-
-      <aside className="overview-side">
-        <section className="ov-card" aria-labelledby="ov-ended-notes">
-          <div className="ov-card-h">
-            <h2 className="t-h3" id="ov-ended-notes">
-              Your notes
-            </h2>
-          </div>
-          <div className="ov-ended-notes-body">
+            {endDate && lastWeekStart ? (
+              <Card
+                title="Last week"
+                sub={range(lastWeekStart, endDate)}
+                action={<span className="ov-readonly">Read only</span>}
+              >
+                {loadError ? null : loading ? (
+                  <p className="fc-none">Loading last week…</p>
+                ) : (
+                  <EndedRows label="Last week" rows={lastWeekRows} />
+                )}
+              </Card>
+            ) : null}
+          </>
+        }
+        side={
+          <Card title="Your notes">
             {notesLoadError ? (
               <ErrorState
                 kind="server"
@@ -1582,25 +619,20 @@ function EndedOverviewBody({
                 screenId="TW-09"
               />
             ) : latestNote ? (
-              <div>
-                <p className="ov-ended-note-text">
-                  {latestNote.body}
-                </p>
-                <time
-                  className="t-cap muted ov-ended-note-time"
-                  dateTime={latestNote.createdAt}
-                >
+              <div className="fc-body">
+                <p className="ov-ended-note-text">{latestNote.body}</p>
+                <time className="cn-meta" dateTime={latestNote.createdAt}>
                   {`${formatCivilDate(
                     formatLocalDate(new Date(latestNote.createdAt), viewerTz),
                   )}, ${formatClockTime(latestNote.createdAt, viewerTz)}`}
                 </time>
               </div>
             ) : (
-              <p className="muted">No notes yet</p>
+              <p className="fc-none">No notes yet</p>
             )}
-          </div>
-        </section>
-      </aside>
+          </Card>
+        }
+      />
     </div>
   );
 }

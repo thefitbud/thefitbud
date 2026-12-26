@@ -215,44 +215,6 @@
   gap: var(--s5);
   min-width: 0;
 }
-.exd-crumb {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--s2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font: var(--t-meta);
-  color: var(--ink3);
-}
-.exd-crumb a {
-  color: var(--ink3);
-  text-decoration: none;
-}
-.exd-crumb a:hover {
-  color: var(--ink);
-}
-.exd-crumb [aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-}
-.exd-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  width: max-content;
-  color: var(--ink2);
-  font-weight: 500;
-  text-decoration: none;
-  border-radius: var(--r-sm);
-}
-.exd-back:hover {
-  color: var(--ink);
-}
-.exd-back:focus-visible,
-.exd-crumb a:focus-visible,
 .exd-open-full:focus-visible {
   outline: none;
   box-shadow: var(--focus);
@@ -324,45 +286,6 @@
   text-decoration: underline;
   border-radius: var(--r-sm);
 }
-
-/* Info button on a builder library row: its own 44 px target beside the row's add button. */
-.builder .builder-library-row {
-  position: relative;
-}
-.builder .builder-library-info {
-  position: absolute;
-  top: 50%;
-  right: var(--s1);
-  transform: translateY(-50%);
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-ctl);
-  background: transparent;
-  color: var(--ink3);
-  cursor: pointer;
-}
-.builder .builder-library-info:hover {
-  background: var(--row-hover);
-  color: var(--ink);
-}
-.builder .builder-library-info:focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
-  color: var(--ink);
-}
-/* The add button used to sit at the right edge on hover; move it left of the info button. */
-.builder .builder-library-row .builder-library-add {
-  right: 52px;
-}
-.builder .builder-library-row .builder-library-card {
-  padding-right: 92px;
-}
-
 @media (max-width: 1180px) {
   .exd-body.is-page {
     grid-template-columns: minmax(0, 1fr);

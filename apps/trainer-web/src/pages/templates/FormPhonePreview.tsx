@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import type { OnboardingFieldDefinition } from "@fitbud/contracts";
-import { checkinFieldTypeLabel } from "./checkinBuilder";
 import "./FormPhonePreview.css";
 
 type PreviewField = {
@@ -154,9 +153,7 @@ export function FormPhonePreview({
                 return (
                   <div key={field.id} className={qClass(field)}>
                     <p>{label}</p>
-                    <p className="muted">
-                      Photo slot · {checkinFieldTypeLabel("photo_intent")}
-                    </p>
+                    <p className="muted">Photo</p>
                   </div>
                 );
               }

@@ -151,7 +151,7 @@ export function CheckinMeasurePicker(props: AddProps | EditProps) {
                           disabled={locked || lastOne}
                           onChange={(event) => toggle(key, event.target.checked)}
                         />
-                        <span className="ck-tile" aria-hidden>
+                        <span className="fb-tile" aria-hidden>
                           <Icon className="ui-i" strokeWidth={1.75} />
                         </span>
                         <span className="ck-picker-copy">

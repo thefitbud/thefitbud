@@ -1037,24 +1037,6 @@ label.sp-bulk-row-inner:hover {
   border-radius: var(--r-modal);
   box-shadow: 0 24px 64px rgb(26 18 72 / 24%);
   overflow: hidden;
-  animation: sp-modal-in 160ms ease-out;
-}
-
-@keyframes sp-modal-in {
-  from {
-    transform: translateY(8px);
-    opacity: 0.6;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .drawer-panel.sp-panel.sp-panel-modal {
-    animation: none;
-  }
 }
 
 @media (max-width: 599px) {

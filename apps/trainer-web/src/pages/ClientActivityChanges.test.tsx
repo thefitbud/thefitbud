@@ -155,8 +155,36 @@ beforeEach(() => {
     localDate: "2026-11-12",
     windowEndsAt: "2026-11-12T18:00:00.000Z",
     scheduleStatus: "scheduled",
+    workoutDayId: DAY_ID,
+    status: "modified",
     workoutDay: { exercises: [] },
-    execution: null,
+    execution: { id: setEvent.setChange.workoutExecutionId },
+  });
+  api.getWorkoutExecution.mockResolvedValue({
+    id: setEvent.setChange.workoutExecutionId,
+    status: "modified",
+    startedAt: "2026-11-12T10:30:00.000Z",
+    completedAt: "2026-11-12T11:20:00.000Z",
+    updatedAt: "2026-11-12T11:20:00.000Z",
+    sessionRpe: null,
+    sessionNote: null,
+    exercises: [
+      {
+        id: "34343434-3434-4434-8434-343434343434",
+        name: "Dumbbell press",
+        sets: [
+          {
+            id: SET_ID,
+            order: 2,
+            status: "modified",
+            prescribedReps: 10,
+            prescribedLoadLabel: "12 kg",
+            actualReps: 8,
+            actualLoadLabel: "12 kg",
+          },
+        ],
+      },
+    ],
   });
   api.getMealAssignment.mockResolvedValue({
     id: MEAL_ASSIGNMENT,
@@ -167,7 +195,7 @@ beforeEach(() => {
     status: "modified",
     scheduleStatus: "scheduled",
     prescription: { items: [] },
-    compliance: null,
+    compliance: { id: "56565656-5656-4656-8656-565656565656", outcome: "modified", loggedAt: "2026-11-11T07:00:00.000Z", loggedItems: [], loggedTotals: null, notes: null, mediaAssetId: null },
   });
   api.createTrainerNote.mockResolvedValue({});
   api.listNotifications.mockResolvedValue({ items: [] });
@@ -180,9 +208,11 @@ afterEach(() => {
 });
 
 const rowFor = (text: RegExp | string) =>
-  screen.getAllByTestId(/activity-(change|set-change)-row/).find((row) =>
+  screen.getAllByTestId("activity-change-row").find((row) =>
     typeof text === "string" ? row.textContent?.includes(text) : text.test(row.textContent ?? ""),
   )!;
+
+const lineOf = (text: RegExp | string) => within(rowFor(text)).getByRole("link");
 
 describe("Activity · Changes", () => {
   it("asks the server for changes only, newest first under date headings", async () => {
@@ -193,11 +223,11 @@ describe("Activity · Changes", () => {
       limit: 30,
       changes: true,
     });
-    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(headings).toEqual(["Thu 12 Nov", "Wed 11 Nov", "Tue 10 Nov"]);
-    const rows = screen.getAllByTestId(/activity-(change|set-change)-row/);
+    const rows = screen.getAllByTestId("activity-change-row");
     expect(rows).toHaveLength(7);
-    expect(within(rows[0]!).getByText(/Dumbbell press · set 2/)).toBeTruthy();
+    expect(within(rows[0]!).getByText("Dumbbell press")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /acknowledge|resolve|later|reviewed/i })).toBeNull();
   });
 
@@ -207,55 +237,58 @@ describe("Activity · Changes", () => {
     const set = rowFor("Dumbbell press");
     expect(set.textContent).toContain("Planned 10 × 12 kg");
     expect(set.textContent).toContain("Logged 8 × 12 kg");
-    expect(rowFor("Skipped Lower body B").textContent).toContain("Planned Thu 12 Nov");
-    expect(rowFor("Missed Upper body B").textContent).toContain("Planned Tue 10 Nov · nothing logged");
+    expect(set.textContent).toContain("Set 2");
+    // The day is the heading; the planned day is only named when it is another one.
+    expect(rowFor("Lower body B").textContent).toContain("Skipped");
+    expect(rowFor("Lower body B").textContent).not.toContain("Planned");
+    expect(rowFor("Upper body B").textContent).toContain("Planned Tue 10 Nov · Nothing logged");
+    expect(rowFor("Upper body B").textContent).toContain("Missed");
     const note = rowFor("Note on Upper body A");
-    expect(note.querySelector("blockquote")?.textContent).toBe("Left knee felt tight on the last set");
-    expect(rowFor("Lunch modified").textContent).toContain("900 kcal logged");
-    expect(rowFor("Edited breakfast").textContent).toContain("was 520 kcal");
+    expect(note.querySelector("q")?.textContent).toBe("Left knee felt tight on the last set");
+    expect(rowFor("Lunch").textContent).toContain("900 kcal logged");
+    expect(rowFor("Lunch").textContent).toContain("Changed");
+    expect(rowFor("Edited breakfast").textContent).toContain("Was 520 kcal");
     expect(rowFor(/removed their dinner log/).textContent).toContain("was 1,120 kcal");
   });
 
-  it("opens the session or the meal an entry is about, and the meal-log edit in the full log", async () => {
+  it("is one click: the whole line opens what it is about, with no buttons of its own", async () => {
     render(pageTree());
     await screen.findAllByTestId("activity-day-group");
-    fireEvent.click(within(rowFor("Skipped Lower body B")).getByRole("button", { name: /View workout/ }));
-    await waitFor(() => expect(api.getWorkoutAssignment).toHaveBeenCalledWith(ASSIGNMENT));
-    cleanup();
-
-    render(pageTree());
-    await screen.findAllByTestId("activity-day-group");
-    fireEvent.click(within(rowFor("Lunch modified")).getByRole("button", { name: /View meal: Lunch/ }));
-    await waitFor(() => expect(api.getMealAssignment).toHaveBeenCalledWith(MEAL_ASSIGNMENT));
-
-    const link = within(rowFor("Edited breakfast")).getByRole("link", { name: "View log" });
-    expect(link.getAttribute("href")).toBe(
+    for (const row of screen.getAllByTestId("activity-change-row")) {
+      expect(within(row).queryByRole("button")).toBeNull();
+    }
+    expect(lineOf("Edited breakfast").getAttribute("href")).toBe(
       `/clients/${REL_ID}/activity?type=meal&date=2026-11-10&entry=cccccccc-cccc-4ccc-8ccc-cccccccccccc`,
     );
+    // A removed log has nothing left to open.
+    expect(within(rowFor(/removed their dinner log/)).queryByRole("link")).toBeNull();
+
+    fireEvent.click(lineOf("Lower body B"));
+    const panel = await screen.findByRole("dialog");
+    await waitFor(() => expect(api.getWorkoutAssignment).toHaveBeenCalledWith(ASSIGNMENT));
+    expect((await within(panel).findByRole("link", { name: "Adjust plan" })).getAttribute("href")).toBe(
+      `/clients/${REL_ID}/plan?adjust=${DAY_ID}`,
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "Close panel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    fireEvent.click(lineOf("Lunch"));
+    await waitFor(() => expect(api.getMealAssignment).toHaveBeenCalledWith(MEAL_ASSIGNMENT));
+    expect(await screen.findByTestId("meal-panel")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Adjust plan" })).toBeNull();
   });
 
-  it("links Adjust plan to the matching session for a changed set, a skip and a miss", async () => {
-    render(pageTree());
-    await screen.findAllByTestId("activity-day-group");
-    for (const text of ["Dumbbell press", "Skipped Lower body B", "Missed Upper body B"]) {
-      expect(within(rowFor(text)).getByRole("link", { name: "Adjust plan" }).getAttribute("href")).toBe(
-        `/clients/${REL_ID}/plan?adjust=${DAY_ID}`,
-      );
-    }
-    expect(within(rowFor("Lunch modified")).queryByRole("link", { name: "Adjust plan" })).toBeNull();
-  });
-
-  describe("optional feedback", () => {
+  describe("optional feedback, in the panel", () => {
     it.each([
-      ["Dumbbell press", "workout_set", SET_ID, /Dumbbell press, set 2/],
-      ["Skipped Lower body B", "workout_session", ASSIGNMENT, /Lower body B/],
-      ["Note on Upper body A", "workout_session", ASSIGNMENT, /Upper body A/],
-      ["Lunch modified", "meal", MEAL_ASSIGNMENT, /Lunch/],
+      ["Dumbbell press", "workout_set", SET_ID, "Dumbbell press, set 2"],
+      ["Lower body B", "workout_session", ASSIGNMENT, "Upper body A"],
+      ["Note on Upper body A", "workout_session", ASSIGNMENT, "Upper body A"],
+      ["Lunch", "meal", MEAL_ASSIGNMENT, "Lunch"],
     ])("%s: sends a client-shared note anchored to what it is about, and keeps the row", async (text, subjectType, subjectId, label) => {
       render(pageTree());
       await screen.findAllByTestId("activity-day-group");
-      fireEvent.click(within(rowFor(text)).getByRole("button", { name: "Feedback" }));
-      fireEvent.change(screen.getByLabelText(new RegExp(`Feedback for ${label.source}`)), {
+      fireEvent.click(lineOf(text));
+      fireEvent.change(await screen.findByLabelText(`Feedback for ${label}`), {
         target: { value: "  Good call  " },
       });
       fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
@@ -267,30 +300,39 @@ describe("Activity · Changes", () => {
         ),
       );
       expect(await screen.findByText("Feedback sent to the client.")).toBeTruthy();
-      expect(screen.getAllByTestId(/activity-(change|set-change)-row/)).toHaveLength(7);
+      expect(screen.getAllByTestId("activity-change-row")).toHaveLength(7);
     });
 
     it("keeps what was typed when the send fails, and closing sends nothing", async () => {
       api.createTrainerNote.mockRejectedValue(new Error("boom"));
       render(pageTree());
       await screen.findAllByTestId("activity-day-group");
-      fireEvent.click(within(rowFor("Lunch modified")).getByRole("button", { name: "Feedback" }));
-      fireEvent.change(screen.getByLabelText(/Feedback for Lunch/), { target: { value: "Try the dal" } });
+      fireEvent.click(lineOf("Lunch"));
+      fireEvent.change(await screen.findByLabelText("Feedback for Lunch"), {
+        target: { value: "Try the dal" },
+      });
       fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
       const alert = await screen.findByRole("alert");
       expect(alert.textContent).not.toContain("boom");
-      expect((screen.getByLabelText(/Feedback for Lunch/) as HTMLTextAreaElement).value).toBe("Try the dal");
-      fireEvent.click(screen.getByRole("button", { name: "Close" }));
-      expect(screen.queryByLabelText(/Feedback for Lunch/)).toBeNull();
+      expect((screen.getByLabelText("Feedback for Lunch") as HTMLTextAreaElement).value).toBe("Try the dal");
+      fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
       expect(api.createTrainerNote).toHaveBeenCalledTimes(1);
+      // Opened again, the words are still there to send.
+      fireEvent.click(lineOf("Lunch"));
+      expect(
+        ((await screen.findByLabelText("Feedback for Lunch")) as HTMLTextAreaElement).value,
+      ).toBe("Try the dal");
     });
 
     it("has no feedback or Adjust plan for an ended client, but the entries stay readable", async () => {
       render(pageTree({ ended: true }));
       await screen.findAllByTestId("activity-day-group");
-      expect(screen.queryByRole("button", { name: "Feedback" })).toBeNull();
+      expect(screen.getAllByTestId("activity-change-row")).toHaveLength(7);
+      fireEvent.click(lineOf("Lunch"));
+      await screen.findByTestId("meal-panel");
+      expect(screen.queryByLabelText(/Feedback/)).toBeNull();
       expect(screen.queryByRole("link", { name: "Adjust plan" })).toBeNull();
-      expect(screen.getAllByTestId(/activity-(change|set-change)-row/)).toHaveLength(7);
     });
   });
 
@@ -298,23 +340,23 @@ describe("Activity · Changes", () => {
     api.getActivityFeed.mockResolvedValueOnce({ events: [setEvent], nextCursor: "cur-1" });
     api.getActivityFeed.mockResolvedValueOnce({ events: [missedEvent], nextCursor: null });
     render(pageTree());
-    fireEvent.click(await screen.findByRole("button", { name: "Load more" }));
-    await screen.findByText("Missed Upper body B");
+    fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
+    await screen.findByText("Upper body B");
     expect(api.getActivityFeed).toHaveBeenLastCalledWith({
       rid: REL_ID,
       limit: 30,
       changes: true,
       cursor: "cur-1",
     });
-    expect(screen.getAllByTestId(/activity-(change|set-change)-row/)).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(screen.getAllByTestId("activity-change-row")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
   it("says so when there are no changes, and offers the full log", async () => {
     api.getActivityFeed.mockResolvedValue({ events: [], nextCursor: null });
     render(pageTree());
-    expect(await screen.findByText("No changes yet")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "View log" }));
+    expect(await screen.findByText(/^No changes yet/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Full log" }));
     expect(await screen.findByRole("button", { name: /^Workouts$/ })).toBeTruthy();
     await waitFor(() => expect(api.listWorkspaceActivity).toHaveBeenCalled());
   });

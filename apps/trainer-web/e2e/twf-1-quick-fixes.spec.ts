@@ -45,18 +45,10 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await expect(page.locator("[data-client-row]").first()).toBeVisible();
     await shot(page, "clients");
 
-    // Every row button shares x-position and width.
-    const boxes = await page
-      .locator("[data-client-row] .client-row-cta")
-      .evaluateAll((els) =>
-        els.map((el) => {
-          const r = el.getBoundingClientRect();
-          return { x: Math.round(r.x), w: Math.round(r.width) };
-        }),
-      );
-    expect(boxes.length).toBeGreaterThan(1);
-    expect(new Set(boxes.map((b) => b.x)).size).toBe(1);
-    expect(new Set(boxes.map((b) => b.w)).size).toBe(1);
+    // The row is the link: no button changes its name from row to row (D-WEB-21).
+    const rows = page.locator("[data-client-row]");
+    await expect(rows.getByRole("button")).toHaveCount(0);
+    expect(await rows.getByRole("link").count()).toBe(await rows.count());
   });
 
   test("item 5: no Remind in the client header; Activity keeps reminding", async ({ page }) => {
@@ -112,19 +104,17 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await expect(pop).toHaveCount(0);
   });
 
-  test("item 7: Plan versions chevron toggles aria-expanded", async ({ page }) => {
+  test("item 7: earlier plan versions are listed, and a row opens one read only", async ({ page }) => {
     await page.goto(`/clients/${ROHAN}/plan`);
-    const toggle = page.getByRole("button", { name: "Versions" });
-    await expect(toggle).toBeVisible({ timeout: 30_000 });
-    await expect(toggle).not.toContainText(/Hide|Show/);
-    const initial = await toggle.getAttribute("aria-expanded");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", initial === "true" ? "false" : "true");
-    await toggle.click();
-    await expect(toggle).toHaveAttribute("aria-expanded", initial ?? "false");
-    if (initial !== "true") await toggle.click();
-    await expect(page.locator(".plan-versions-chevron.is-open")).toBeVisible();
+    const card = page.getByTestId("plan-versions");
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    const rows = card.getByRole("link");
+    await expect(rows.first()).toBeVisible({ timeout: 20_000 });
+    await expect(rows.first()).toContainText(/v\d+/);
     await shot(page, "plan-versions");
+    await rows.first().click();
+    await expect(page).toHaveURL(/\/plan\/[^/]+\/versions\/[^/]+\/edit/);
+    await expect(page.getByRole("button", { name: /^Publish & schedule$/ })).toHaveCount(0);
   });
 
   test("item 8: three rapid Remind taps never show an error page; limit shows inline copy", async ({ page }) => {
@@ -141,7 +131,7 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     expect(firstIdx, "a remindable row").not.toBeUndefined();
     const row = rows.nth(firstIdx!);
     // Three taps in the same tick, as a fast double or triple click would send.
-    await row.getByRole("button", { name: "Remind" }).evaluate((el) => {
+    await row.getByRole("button", { name: /^Remind about / }).evaluate((el) => {
       for (let i = 0; i < 3; i += 1) (el as HTMLButtonElement).click();
     });
     await expect(row.getByRole("button", { name: /^Sent / })).toBeVisible({ timeout: 20_000 });
@@ -169,10 +159,10 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });
     const [again] = await remindable();
     const other = rows.nth(again!);
-    await other.getByRole("button", { name: "Remind", exact: true }).click();
+    await other.getByRole("button", { name: /^Remind about / }).click();
     const note = page.getByTestId("remind-limit-note");
     await expect(note).toHaveText("You've already reminded Rohan today. You can remind again tomorrow.");
-    await expect(other.getByRole("button", { name: "Remind", exact: true })).toBeDisabled();
+    await expect(other.getByRole("button", { name: /^Remind about / })).toBeDisabled();
     await shot(page, "activity-remind-limit");
   });
 });

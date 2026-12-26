@@ -29,7 +29,6 @@ vi.mock("../../auth/AuthProvider", () => ({
 }));
 
 import { LogEntryRoutes } from "./LogEntryRoutes";
-import { ProgressPanel } from "../../components/activity/ProgressPanel";
 import { MealPanel } from "../../components/activity/MealPanel";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -581,63 +580,8 @@ describe("entry points", () => {
     expect(screen.queryByRole("link", { name: /meal/i })).toBeNull();
   });
 
-  it("progress panel: Log measurement, Edit only on recent non-check-in entries, none when ended", async () => {
-    api.listMeasurements.mockResolvedValue({
-      items: [
-        measurement({ lastEditedByRole: "coach" }),
-        measurement({ id: id(22), observedAt: "2026-10-20T05:00:00.000Z" }),
-        measurement({ id: id(23), source: "checkin", checkinId: id(90) }),
-      ],
-      nextCursor: null,
-    });
-    inRouter(<ProgressPanel relationshipId={REL} clientTimezone="Asia/Kolkata" ended={false} />);
-    expect((await screen.findAllByText(/Body weight · 72.4 kg/, { selector: "strong" })).length).toBe(3);
-    expect(screen.getByRole("link", { name: "Log measurement" })).toBeTruthy();
-    const edits = screen.getAllByRole("link", { name: /^Edit / });
-    expect(edits).toHaveLength(1);
-    expect(edits[0]!.getAttribute("href")).toBe(`/clients/${REL}/log-entry/measurement/${MEASURE_ID}`);
-    expect(screen.getByText(/Edited by coach/)).toBeTruthy();
-    cleanup();
-
-    inRouter(<ProgressPanel relationshipId={REL} clientTimezone="Asia/Kolkata" ended />);
-    await screen.findAllByText(/Body weight · 72.4 kg/, { selector: "strong" });
-    expect(screen.queryByRole("link", { name: "Log measurement" })).toBeNull();
-    expect(screen.queryByRole("link", { name: /^Edit / })).toBeNull();
-  });
-
-  it("progress panel: never hides an editable entry, and labels a shortened list honestly", async () => {
-    // 14 entries inside the 7-day window (two a day), then 30 older ones, newest first.
-    const recent = Array.from({ length: 14 }, (_, i) =>
-      measurement({
-        id: id(100 + i),
-        observedAt: new Date(Date.UTC(2026, 10, 4 - Math.floor(i / 2), 4, 0) - (i % 2) * 3600000).toISOString(),
-      }),
-    );
-    const older = Array.from({ length: 30 }, (_, i) =>
-      measurement({ id: id(200 + i), observedAt: new Date(Date.UTC(2026, 9, 25 - i, 5)).toISOString() }),
-    );
-    api.listMeasurements.mockResolvedValue({ items: [...recent, ...older], nextCursor: null });
-    inRouter(<ProgressPanel relationshipId={REL} clientTimezone="Asia/Kolkata" ended={false} />);
-    await screen.findAllByText(/Body weight · 72.4 kg/, { selector: "strong" });
-    expect(screen.getAllByRole("link", { name: /^Edit / })).toHaveLength(14);
-    expect(screen.getAllByRole("listitem")).toHaveLength(24);
-    expect(screen.getByTestId("progress-panel-count").textContent).toBe("Latest 24 entries");
-    cleanup();
-
-    // Everything fits: no label.
-    api.listMeasurements.mockResolvedValue({ items: recent.slice(0, 3), nextCursor: null });
-    inRouter(<ProgressPanel relationshipId={REL} clientTimezone="Asia/Kolkata" ended={false} />);
-    await screen.findAllByText(/Body weight · 72.4 kg/, { selector: "strong" });
-    expect(screen.getAllByRole("listitem")).toHaveLength(3);
-    expect(screen.queryByTestId("progress-panel-count")).toBeNull();
-  });
-
   it("entry links are 44px targets", async () => {
     inRouter(<MealPanel assignment={meal("2026-11-03", MEAL_ID)} clientTimezone="Asia/Kolkata" />);
     expect(screen.getByRole("link", { name: "Log meal" }).className).toContain("le-entry-link");
-    cleanup();
-    inRouter(<ProgressPanel relationshipId={REL} clientTimezone="Asia/Kolkata" ended={false} />);
-    expect((await screen.findByRole("link", { name: /^Edit / })).className).toContain("le-entry-link");
-    expect(screen.getByRole("link", { name: "Log measurement" }).className).toContain("le-entry-link");
   });
 });

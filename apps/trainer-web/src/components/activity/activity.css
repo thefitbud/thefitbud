@@ -1,21 +1,24 @@
 /**
- * Activity (W13-8, frame W-158). Colocated; v3 tokens only (styles/tokens.css,
- * @fitbud/tokens). One toolbar row, one card per day, rows of
- * time | tile | title and meta | status pills | action.
+ * Activity (D-WEB-25): one card, day headings inside it, one line per entry, and
+ * the session or meal beside the page. v3 tokens only (styles/tokens.css).
  */
 
 .activity-page {
-  gap: var(--s4);
   font-variant-numeric: tabular-nums;
 }
 
-/* One toolbar row: type segment left, Status and date chips right. */
+.act-seg button {
+  height: 34px;
+}
+
+/* The full log's filters, under the card's title. */
 .activity-page .activity-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
+  padding: 4px 20px 16px;
 }
 
 .activity-page .activity-toolbar-end {
@@ -24,16 +27,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--s2);
-}
-
-.activity-page .activity-type-segment button {
-  height: 36px;
-  padding: 0 var(--s4);
-}
-
-.activity-page .activity-type-segment .ui-i {
-  width: 16px;
-  height: 16px;
 }
 
 /* Dropdown chips (ChipMenu). */
@@ -136,173 +129,102 @@
 
 .activity-page .activity-events {
   margin: 0;
-}
-
-.activity-page .activity-feed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s4);
-  min-width: 0;
-}
-
-.activity-page .activity-feed-card-meta {
-  margin: 0;
-  font: var(--t-meta);
+  padding: 0 20px 16px;
   color: var(--ink3);
+  font: var(--t-meta);
 }
 
-/* One card per day. */
-.activity-page .activity-day-group {
-  margin: 0;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  box-shadow: var(--e1);
-  padding: var(--s4) var(--s6) var(--s2);
-  min-width: 0;
-}
-
+/* A day: a quiet band across the card, then its lines. */
 .activity-page .activity-day-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--s1) var(--s4);
-  padding-bottom: var(--s3);
+  gap: 2px var(--s3);
+  padding: 9px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
 }
 
 .activity-page .activity-day-header {
-  position: static;
   margin: 0;
-  padding: 0;
-  background: transparent;
-  font: var(--t-h2);
-  letter-spacing: -0.005em;
-  color: var(--ink);
+  color: var(--ink2);
+  font: var(--t-meta);
+  font-weight: 600;
 }
 
 .activity-page .activity-day-meta {
   margin: 0;
-  font: var(--t-meta);
   color: var(--ink3);
+  font: var(--t-meta);
 }
 
-.activity-page .activity-feed-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.activity-page .activity-feed-row {
-  display: grid;
-  grid-template-columns: 72px 40px minmax(0, 1fr) auto auto;
-  gap: var(--s3) var(--s4);
+.act-row {
+  display: flex;
   align-items: center;
-  padding: var(--s3) 0;
   border-top: 1px solid var(--line);
-  border-bottom: 0;
-  min-height: 64px;
 }
 
-.activity-page .activity-feed-row:first-child {
+.act-row .fc-row {
+  flex: 1;
+  min-width: 0;
   border-top: 0;
 }
 
-.activity-page .activity-feed-time {
-  font: var(--t-meta);
-  color: var(--ink3);
-  font-variant-numeric: tabular-nums;
+/* With Remind beside it the status sits next to the button, not behind a chevron. */
+.act-row:has(.act-nudge) .fc-chev {
+  display: none;
 }
 
-.activity-page .activity-tile {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-ctl);
-  background: var(--fill);
-  color: var(--ink2);
-}
-
-.activity-page .activity-tile.is-meal {
-  background: var(--meal-tint);
-  color: var(--meal);
-}
-
-.activity-page .activity-tile.is-workout {
-  background: var(--brand-tint);
-  color: var(--brand);
-}
-
-.activity-page .activity-tile.is-positive {
-  background: var(--done-tint);
-  color: var(--done-ink);
-}
-
-.activity-page .activity-tile.is-info {
-  background: var(--info-tint);
-  color: var(--info-ink);
-}
-
-.activity-page .activity-tile.is-attention {
-  background: var(--warn-tint);
-  color: var(--warn-ink);
-}
-
-.activity-page .activity-tile.is-critical {
-  background: var(--crit-tint);
-  color: var(--crit-ink);
-}
-
-.activity-page .activity-feed-main {
-  min-width: 0;
-}
-
-.activity-page .activity-feed-title {
-  margin: 0;
-  font: var(--t-h3);
-  color: var(--ink);
-}
-
-.activity-page .activity-feed-detail {
-  margin: 2px 0 0;
-  font: var(--t-meta);
-  color: var(--ink3);
-}
-
-.activity-page .activity-feed-thumb {
-  margin-top: var(--s2);
-}
-
-.activity-page .activity-feed-trail {
+.act-tags {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   justify-content: flex-end;
-  gap: var(--s2);
+  gap: 6px;
 }
 
-/* A removed log has no action column: its tag takes both right-hand cells. */
-.activity-page .activity-feed-row > .activity-feed-trail:last-child {
-  grid-column: 4 / span 2;
-}
-
-.activity-page .activity-feed-actions {
+.act-nudge {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: flex-end;
   gap: var(--s2);
-  min-width: 0;
+  max-width: 45%;
+  padding-right: 16px;
 }
 
-.activity-page .activity-nudge-note {
-  font: var(--t-meta);
+.activity-nudge-note {
   color: var(--ink3);
-  max-width: 240px;
+  font: var(--t-meta);
 }
 
-/* Status pills: the v3 pill (24 px, tint + ink), same markup as before. */
+.act-more {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--r-card) var(--r-card);
+  background: none;
+  color: var(--brand);
+  font: var(--t-h3);
+  cursor: pointer;
+}
+
+.act-more:hover {
+  background: var(--brand-tint);
+}
+
+.act-more:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.act-more:disabled {
+  color: var(--ink3);
+  cursor: default;
+}
+
 .activity-status {
   display: inline-flex;
   align-items: center;
@@ -351,238 +273,273 @@
   background: var(--coral);
 }
 
-.activity-page .activity-load-more {
-  align-self: center;
-}
-
-/* iPad widths: every target is at least 44 px. */
-@media (max-width: 1180px), (pointer: coarse) {
-  .activity-page .activity-type-segment button,
-  .chip-menu-btn,
-  .chip-menu-item,
-  .activity-page .activity-date-field input,
-  .activity-page .activity-feed-actions .ui-btn,
-  .activity-page .activity-load-more {
-    min-height: 44px;
-  }
-
-  .activity-page .activity-type-segment button,
-  .chip-menu-btn,
-  .activity-page .activity-feed-actions .ui-btn {
-    height: 44px;
-  }
-
-  .activity-page .activity-day-group {
-    padding-inline: var(--s4);
-  }
-
-  .activity-page .activity-feed-row {
-    grid-template-columns: 64px 40px minmax(0, 1fr) auto auto;
-    gap: var(--s3);
-  }
-}
-
-/* Meal panel (frame 159) */
+/* The session or meal beside the page. */
 .activity-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-}
-
-.activity-panel-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-}
-
-.activity-panel-head h2 {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.activity-panel-head .muted {
-  margin: 0.2rem 0 0;
-  font-size: 0.8125rem;
-}
-
-.activity-panel-compare {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-@media (max-width: 420px) {
-  .activity-panel-compare {
-    grid-template-columns: 1fr;
-  }
-}
-
-.activity-panel-compare-card {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 0.75rem 0.85rem;
-  background: var(--bg);
+  gap: 20px;
   min-width: 0;
-}
-
-.activity-panel-compare-card h3 {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--ink3);
-  text-transform: none;
-  letter-spacing: 0;
-}
-
-.activity-panel-kcal {
-  margin: 0.25rem 0 0.5rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
-.activity-panel-list {
+.activity-panel p {
+  margin: 0;
+}
+
+.activity-panel .muted {
+  font: var(--t-meta);
+}
+
+.act-panel-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font: var(--t-meta);
+}
+
+.activity-panel-tag {
+  font: var(--t-meta);
+}
+
+/* Planned beside logged, on the tint that marks what the client did. */
+.act-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  border-left: 3px solid var(--brand);
+  border-radius: var(--r-ctl);
+  background: var(--brand-tint);
+}
+
+.act-compare section {
+  min-width: 0;
+  padding: 16px 18px;
+}
+
+.act-compare h3,
+.act-words h3 {
+  margin: 0;
+  color: var(--ink2);
+  font: var(--t-meta);
+  font-weight: 600;
+}
+
+.act-compare-kcal {
+  color: var(--ink);
+  font: var(--t-h2);
+}
+
+.act-compare .is-logged .act-compare-kcal {
+  color: var(--brand);
+}
+
+.act-compare ul,
+.act-planned ul,
+.act-exercises,
+.act-sets {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+}
+
+.act-compare ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.act-compare li {
+  display: grid;
   color: var(--ink2);
+  font: var(--t-meta);
 }
 
-.activity-panel-list li + li {
-  margin-top: 0.25rem;
-}
-
-.activity-panel-meta {
-  display: grid;
-  gap: 0.45rem 0.75rem;
-  margin: 0;
-}
-
-.activity-panel-meta > div {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
-  gap: 0.5rem;
-  align-items: baseline;
-  font-size: 0.8125rem;
-}
-
-.activity-panel-meta dt {
-  margin: 0;
-  color: var(--ink3);
-  font-weight: 500;
-}
-
-.activity-panel-meta dd {
-  margin: 0;
+.act-compare li b {
   color: var(--ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
+.act-compare .act-compare-diff {
+  grid-column: 1 / -1;
+  padding: 12px 18px;
+  border-top: 1px solid var(--brand-tint2);
+  color: var(--ink);
+  font: var(--t-meta);
   font-weight: 600;
 }
 
-.activity-panel-delta {
-  color: var(--warn-ink);
-  font-variant-numeric: tabular-nums;
+.act-words blockquote {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
+.act-exercises {
+  display: grid;
+  gap: 18px;
+}
+
+.act-exercises > li > p,
+.act-planned li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.act-exercises > li > p b,
+.act-planned li b {
+  color: var(--ink);
+  font: var(--t-h3);
+}
+
+.act-exercises > li > p span,
+.act-planned li span {
+  flex: none;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.act-planned li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.act-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.act-sets li {
+  display: grid;
+  align-content: start;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.act-sets b {
+  color: var(--ink);
+  font: var(--t-h3);
+}
+
+.act-sets .is-changed {
+  border-color: transparent;
+  background: var(--brand-tint);
+  color: var(--ink2);
+}
+
+.act-sets .is-changed b {
+  color: var(--brand);
+}
+
+.act-sets .is-open {
+  background: var(--bg);
+}
+
+.act-sets .is-open b {
+  color: var(--ink3);
+}
+
+/* The set the panel was opened for. */
+.act-sets .is-here {
+  box-shadow: inset 0 0 0 1.5px var(--brand);
+}
+
+.act-feedback {
+  display: grid;
+  gap: 8px;
+}
+
+.act-feedback label {
+  color: var(--ink);
+  font: var(--t-h3);
+}
+
+.act-feedback textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--ink);
+  font: var(--t-body);
+  resize: vertical;
+}
+
+.act-feedback p[role="alert"] {
+  color: var(--crit);
+  font: var(--t-meta);
+}
+
+.act-feedback-end {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.act-feedback-end [role="status"] {
+  flex: 1;
+  color: var(--done-ink);
+  font: var(--t-meta);
+  font-weight: 600;
 }
 
 .activity-panel-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding-top: 0.25rem;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
 }
 
-.activity-panel-actions .button-secondary,
-.activity-panel-actions .button-whatsapp {
-  min-height: 44px;
+.activity-panel .linked-media {
+  max-width: 100%;
+  border-radius: var(--r-ctl);
 }
 
-.activity-panel-note-link {
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--brand);
-  background: none;
-  border: 0;
-  padding: 0.5rem 0;
-  min-height: 44px;
-  cursor: pointer;
+@media (max-width: 1194px), (pointer: coarse) {
+  .act-seg button,
+  .activity-page .chip-menu-btn,
+  .chip-menu-item,
+  .activity-panel-actions .ui-btn,
+  .act-feedback .ui-btn,
+  .act-nudge .ui-btn {
+    height: 44px;
+  }
 }
 
-.activity-panel-note-link:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.activity-drawer {
-  padding: 1rem 1.15rem 1.5rem;
-}
-
-.activity-drawer-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 0.5rem;
-}
-
-/* Optional feedback on a changed set: an inline form under the row text. */
-.activity-page .activity-set-feedback {
-  display: grid;
-  gap: var(--s2);
-  margin-top: var(--s2);
-}
-
-.activity-page .activity-set-feedback textarea {
-  width: 100%;
-  font: inherit;
-  padding: var(--s2);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-
-.activity-page .activity-set-feedback-actions {
-  display: flex;
-  gap: var(--s2);
-}
-
-.activity-page .activity-feed-quote {
-  margin: var(--s2) 0 0;
-  padding-left: var(--s2);
-  border-left: 3px solid var(--line);
-  font: var(--t-meta);
-  color: var(--ink2, inherit);
-  overflow-wrap: anywhere;
-}
-
-/* Phones: the text keeps the full width and the buttons move under it. */
+/* Phones: the outcome sits under the words, and Remind under the line. */
 @media (max-width: 767px) {
-  .activity-page .activity-feed-row {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+  .activity-page .activity-toolbar,
+  .activity-page .activity-toolbar-end {
+    justify-content: flex-start;
   }
 
-  .activity-page .activity-feed-row > .activity-tile {
-    grid-area: 1 / 1;
+  .activity-page .activity-toolbar,
+  .activity-page .activity-day-head {
+    padding-inline: 16px;
   }
 
-  .activity-page .activity-feed-row > .activity-tile + * {
-    grid-area: 1 / 2;
+  .act-row {
+    flex-wrap: wrap;
   }
 
-  .activity-page .activity-feed-row > .activity-feed-time {
-    grid-area: 1 / 3;
-    align-self: start;
+  .act-row .fc-row {
+    flex-basis: 100%;
   }
 
-  .activity-page .activity-feed-row > .activity-feed-actions,
-  .activity-page .activity-feed-row > .activity-feed-trail,
-  .activity-page .activity-feed-row > .activity-feed-trail:last-child {
-    grid-column: 2 / -1;
-    justify-self: start;
+  .act-nudge {
+    max-width: none;
+    width: 100%;
+    padding: 0 16px 12px 62px;
+    justify-content: flex-start;
   }
 }

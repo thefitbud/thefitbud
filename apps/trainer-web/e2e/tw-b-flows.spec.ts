@@ -336,7 +336,7 @@ test.describe("TW-B roster + invite", () => {
     });
 
     // Z8-19: the toolbar is one row (search, dropdowns, toggles, sort) and
-    // the table's Action cells sit fully inside the table. Wait for the counts
+    // the table's last cells sit fully inside the table. Wait for the counts
     // and rows first so the check runs against the loaded layout.
     async function assertToolbarAndActionUnclipped(width: number) {
       await expect(
@@ -360,7 +360,7 @@ test.describe("TW-B roster + invite", () => {
         const wrap = document.querySelector(".clients-table-wrap");
         const wrapBox = wrap?.getBoundingClientRect();
         const actions = Array.from(
-          document.querySelectorAll(".clients-table td.col-action > *"),
+          document.querySelectorAll(".clients-table tbody td.col-go > *"),
         );
         const actionsInside =
           !!wrapBox &&
@@ -379,8 +379,8 @@ test.describe("TW-B roster + invite", () => {
         return { toolbarInside, actionsInside, noScroll, count: actions.length };
       });
       expect(result.toolbarInside, `toolbar inside bar at ${width}`).toBe(true);
-      expect(result.count, `action cells at ${width}`).toBeGreaterThan(0);
-      expect(result.actionsInside, `Action column unclipped at ${width}`).toBe(
+      expect(result.count, `last cells at ${width}`).toBeGreaterThan(0);
+      expect(result.actionsInside, `last column unclipped at ${width}`).toBe(
         true,
       );
       expect(result.noScroll, `table does not scroll at ${width}`).toBe(true);
@@ -469,7 +469,7 @@ test.describe("TW-B roster + invite", () => {
         const wrap = document.querySelector(".clients-table-wrap");
         const wrapBox = wrap?.getBoundingClientRect();
         const actions = Array.from(
-          document.querySelectorAll(".clients-table td.col-action > *"),
+          document.querySelectorAll(".clients-table tbody td.col-go > *"),
         );
         return (
           !!wrapBox &&

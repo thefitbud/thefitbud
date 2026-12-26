@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { MealAssignment, WorkoutAssignment, WorkoutExecution } from "@fitbud/contracts";
+import { formatCivilDate } from "@fitbud/core";
 import { apiClient } from "../../lib/api";
 import { LoadingBlock } from "../StatePanels";
-import { Button } from "../Button";
+import { SidePanel } from "../ui/SidePanel";
 import { MealPanel } from "./MealPanel";
 import { WorkoutPanel } from "./WorkoutPanel";
 
@@ -12,12 +13,16 @@ type PanelTarget =
   | { type: "workout"; id: string }
   | null;
 
+/** The session or meal behind a line, beside the page: planned next to logged. */
 export function ActivityDrawer({
   target,
+  setId = null,
   clientTimezone,
   onClose,
 }: {
   target: PanelTarget;
+  /** The changed set the panel was opened for; it is marked, and feedback is about it. */
+  setId?: string | null;
   clientTimezone: string;
   onClose: () => void;
 }) {
@@ -27,8 +32,10 @@ export function ActivityDrawer({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const type = target?.type ?? null;
+  const id = target?.id ?? null;
   useEffect(() => {
-    if (!target) {
+    if (!type || !id) {
       setMeal(null);
       setWorkout(null);
       setExecution(null);
@@ -37,13 +44,16 @@ export function ActivityDrawer({
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setMeal(null);
+    setWorkout(null);
+    setExecution(null);
     void (async () => {
       try {
-        if (target.type === "meal") {
-          const result = await apiClient.getMealAssignment(target.id);
+        if (type === "meal") {
+          const result = await apiClient.getMealAssignment(id);
           if (!cancelled) setMeal(result);
         } else {
-          const assignment = await apiClient.getWorkoutAssignment(target.id);
+          const assignment = await apiClient.getWorkoutAssignment(id);
           if (!cancelled) setWorkout(assignment);
           if (assignment.execution?.id) {
             const full = await apiClient.getWorkoutExecution(
@@ -67,42 +77,40 @@ export function ActivityDrawer({
     return () => {
       cancelled = true;
     };
-  }, [target]);
+  }, [type, id]);
 
   if (!target) return null;
 
+  const shown = type === "meal" ? meal : workout;
   return (
-    <div className="activity-drawer-backdrop" role="presentation" onClick={onClose}>
-      <aside
-        className="activity-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Activity details"
-        onClick={(event) => event.stopPropagation()}
-        data-testid="activity-drawer"
-      >
-        <div className="activity-drawer-toolbar">
-          <Button type="button" variant="tertiary" onClick={onClose}>
-            Close
-          </Button>
-        </div>
-        {loading ? <LoadingBlock label="Loading details…" /> : null}
-        {error ? (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {!loading && !error && target.type === "meal" && meal ? (
-          <MealPanel assignment={meal} clientTimezone={clientTimezone} />
-        ) : null}
-        {!loading && !error && target.type === "workout" && workout ? (
-          <WorkoutPanel
-            assignment={workout}
-            execution={execution}
-            clientTimezone={clientTimezone}
-          />
-        ) : null}
-      </aside>
-    </div>
+    <SidePanel
+      open
+      scrim
+      onClose={onClose}
+      testId="activity-drawer"
+      title={
+        (type === "meal" ? meal?.mealName : workout?.workoutDayName) ??
+        (type === "meal" ? "Meal" : "Workout")
+      }
+      sub={shown ? formatCivilDate(shown.localDate) : undefined}
+    >
+      {loading ? <LoadingBlock label="Loading details…" /> : null}
+      {error ? (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {!loading && !error && type === "meal" && meal ? (
+        <MealPanel assignment={meal} clientTimezone={clientTimezone} />
+      ) : null}
+      {!loading && !error && type === "workout" && workout ? (
+        <WorkoutPanel
+          assignment={workout}
+          execution={execution}
+          clientTimezone={clientTimezone}
+          setId={setId}
+        />
+      ) : null}
+    </SidePanel>
   );
 }

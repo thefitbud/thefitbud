@@ -46,33 +46,6 @@ export type CheckinFieldDraft = {
   maxLength: number | null;
 };
 
-export function checkinFieldTypeLabel(type: CheckinBuilderFieldType): string {
-  switch (type) {
-    case "short_text":
-      return "Short text";
-    case "long_text":
-      return "Long text";
-    case "single_choice":
-      return "Single choice";
-    case "multiple_choice":
-      return "Multiple choice";
-    case "number":
-      return "Number";
-    case "yes_no":
-      return "Yes / no";
-    case "measurement":
-      return "Measurement";
-    case "photo_intent":
-      return "Progress photos";
-    case "scale_1_5":
-      return "Scale 1–5";
-    default: {
-      const _exhaustive: never = type;
-      return _exhaustive;
-    }
-  }
-}
-
 function newOption(): CheckinOptionDraft {
   return { id: crypto.randomUUID(), label: "" };
 }
