@@ -361,19 +361,6 @@ html:has(.app-shell) body {
   text-align: left;
 }
 
-.shell-kbd {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 5px;
-  border: 1px solid var(--line2);
-  background: var(--white);
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-500, var(--ink3));
-}
-
 .shell-bell-wrap {
   position: relative;
 }
@@ -650,8 +637,7 @@ html:has(.app-shell) body {
     flex: 1;
   }
 
-  .shell-search span,
-  .shell-kbd {
+  .shell-search span {
     display: none;
   }
 

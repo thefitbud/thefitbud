@@ -80,14 +80,6 @@
   color: var(--brand);
 }
 
-.roster-card {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-
 .roster-toolbar {
   display: flex;
   flex-direction: column;
@@ -224,81 +216,12 @@
   color: var(--mid-grey);
 }
 
-.roster-card > .empty-state,
 .roster-toolbar + .empty-state {
   margin: 0;
   border: none;
   border-radius: 0;
   background: var(--white);
   box-shadow: none;
-}
-
-.roster-scroll {
-  overflow-x: auto;
-}
-
-.roster-table {
-  width: 100%;
-  min-width: 40rem;
-  border-collapse: collapse;
-}
-
-.clients-page .roster-table {
-  min-width: 64rem;
-}
-
-.roster-table th,
-.roster-table td {
-  padding: 0.65rem 1.05rem;
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--border);
-}
-
-.roster-table th {
-  white-space: nowrap;
-  font: var(--t-cap);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink3);
-  background: var(--row-hover);
-}
-
-.roster-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.roster-table tbody tr:hover td {
-  background: var(--bg);
-}
-
-.roster-table tbody tr:focus-within td {
-  background: var(--bg);
-  box-shadow: inset 3px 0 0 var(--brand);
-}
-
-.roster-table tbody tr:focus-within td:not(:first-child) {
-  box-shadow: none;
-}
-
-.roster-table a:focus-visible,
-.roster-table .button-secondary:focus-visible,
-.roster-table .button-primary:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.roster-table th:last-child,
-.roster-table td:last-child {
-  text-align: right;
-  white-space: nowrap;
-}
-
-.roster-table .button-primary,
-.roster-table .button-secondary {
-  min-height: 2.15rem;
-  padding: 0.3rem 0.8rem;
-  font-size: 0.84rem;
 }
 
 .roster-person {
@@ -362,18 +285,6 @@
   height: 0.4rem;
 }
 
-.roster-table .status-badge,
-.roster-table .status-pill {
-  white-space: nowrap;
-}
-
-.roster-table .status-pill {
-  min-height: 1.35rem;
-  padding: 0.1rem 0.5rem;
-  font-size: 0.6875rem;
-  font-weight: 700;
-}
-
 .roster-meta {
   color: var(--mid-grey);
   font-size: 0.75rem;
@@ -387,15 +298,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.4rem;
-}
-
-.roster-table .muted-action {
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
-.clients-page .roster-table td {
-  vertical-align: top;
 }
 
 .roster-checkin {
@@ -414,80 +316,11 @@
   font-weight: 600;
 }
 
-.roster-table .adherence-on_track {
-  background: var(--done-tint);
-  color: var(--done);
-}
-
-.roster-table .adherence-needs_attention {
-  background: var(--warn-tint);
-  color: var(--warn);
-}
-
-.roster-table .adherence-no_recent_data {
-  background: var(--light-grey);
-  color: var(--dark-grey);
-}
-
-.roster-table .adherence-not_available {
-  background: var(--bg);
-  color: var(--mid-grey);
-}
-
 .roster-more {
   display: flex;
   justify-content: center;
   padding: 0.85rem 1.05rem 1rem;
   border-top: 1px solid var(--border);
-}
-
-.roster-table .status-pill.status-scheduled {
-  background: var(--light-grey);
-  color: var(--dark-grey);
-}
-
-.roster-table .status-pill.status-due {
-  background: var(--warn-tint);
-  color: var(--warn);
-}
-
-.roster-table .status-pill.status-submitted {
-  background: var(--info-tint);
-  color: var(--info);
-}
-
-.roster-table .status-pill.status-reviewed {
-  background: var(--done-tint);
-  color: var(--done);
-}
-
-.roster-table .status-pill.status-overdue {
-  background: rgb(239 68 68 / 12%);
-  color: var(--crit);
-}
-
-.add-client-page .workspace-card,
-.onboarding-review-page .workspace-card,
-.review-page .workspace-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.onboarding-review-page .workspace-card .empty-state h2 {
-  font-size: 1.05rem;
-  color: var(--ink);
-}
-
-.add-client-page .workspace-card .detail-list,
-.onboarding-review-page .workspace-card .detail-list,
-.review-page .workspace-card .detail-list {
-  margin: 0;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
 }
 
 .add-client-page .button-row,
@@ -508,14 +341,6 @@
 @media (max-width: 720px) {
   .kpi-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .roster-table {
-    min-width: 32rem;
-  }
-
-  .clients-page .roster-table {
-    min-width: 52rem;
   }
 }
 
@@ -889,28 +714,6 @@
   }
 }
 
-.filter-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 28px;
-  padding: 0 8px;
-  border-radius: 999px;
-  border: 1px solid var(--border, var(--line));
-  background: var(--white);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-700, var(--ink2));
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.filter-pill.is-selected {
-  background: var(--pale-lavender, var(--coach-tint));
-  color: var(--brand);
-  border-color: transparent;
-}
-
 .filter-pill-count {
   font-variant-numeric: tabular-nums;
   opacity: 0.75;
@@ -1138,13 +941,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.btn-sm {
-  height: 30px !important;
-  padding: 0 12px !important;
-  font-size: 13px !important;
-  border-radius: 8px !important;
 }
 
 .client-card-stack {

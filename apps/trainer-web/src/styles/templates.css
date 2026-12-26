@@ -309,14 +309,6 @@
   overflow: auto;
 }
 
-.form-warning {
-  color: #8a5a00;
-  background: var(--warn-tint);
-  border: 1px solid var(--warn-line);
-  padding: 0.65rem 0.85rem;
-  border-radius: 12px;
-}
-
 .lib-thumb-photo {
   display: inline-block;
   width: 2.5rem;

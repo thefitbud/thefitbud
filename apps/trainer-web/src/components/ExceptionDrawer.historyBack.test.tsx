@@ -235,11 +235,11 @@ describe("Esc then browser Back reopens a usable drawer (DR2 / DR1 QA F-C)", () 
     await expectUsable(dialog);
   });
 
-  // The Review button opens the client's list mode (`?client=`), not a deep
+  // The row opens the client's list mode (`?client=`), not a deep
   // link to one item. List mode closes by replacing its own history entry, so
   // Esc clears `?client=` and Back leaves Home rather than reopening it; the
   // drawer must still be usable on open and close cleanly.
-  it("Home: Review button opens list mode; 'n' nudges and Esc closes and clears ?client=", async () => {
+  it("Home: a row opens list mode; 'n' nudges and Esc closes and clears ?client=", async () => {
     window.history.replaceState(null, "", "/");
     render(
       <BrowserRouter>
@@ -247,7 +247,7 @@ describe("Esc then browser Back reopens a usable drawer (DR2 / DR1 QA F-C)", () 
       </BrowserRouter>,
     );
     await screen.findByText("Rohan Mehta");
-    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("row", { name: /Rohan Mehta/ }));
     const dialog = await screen.findByRole("dialog");
     await within(dialog).findByRole("button", { name: /^Remind/ });
     expect(new URLSearchParams(window.location.search).get("client")).toBe(REL);

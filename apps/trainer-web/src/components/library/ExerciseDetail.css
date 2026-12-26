@@ -286,45 +286,6 @@
   text-decoration: underline;
   border-radius: var(--r-sm);
 }
-
-/* Info button on a builder library row: its own 44 px target beside the row's add button. */
-.builder .builder-library-row {
-  position: relative;
-}
-.builder .builder-library-info {
-  position: absolute;
-  top: 50%;
-  right: var(--s1);
-  transform: translateY(-50%);
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--r-ctl);
-  background: transparent;
-  color: var(--ink3);
-  cursor: pointer;
-}
-.builder .builder-library-info:hover {
-  background: var(--row-hover);
-  color: var(--ink);
-}
-.builder .builder-library-info:focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
-  color: var(--ink);
-}
-/* The add button used to sit at the right edge on hover; move it left of the info button. */
-.builder .builder-library-row .builder-library-add {
-  right: 52px;
-}
-.builder .builder-library-row .builder-library-card {
-  padding-right: 92px;
-}
-
 @media (max-width: 1180px) {
   .exd-body.is-page {
     grid-template-columns: minmax(0, 1fr);

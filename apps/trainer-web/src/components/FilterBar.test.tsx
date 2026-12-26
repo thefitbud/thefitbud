@@ -142,13 +142,11 @@ describe("Clients toolbar and table styles", () => {
     );
   });
 
-  it("sizes the table to fit instead of scrolling the Action column away", () => {
+  it("sizes the table to fit instead of scrolling the last column away", () => {
     const wrap = ruleBody(css, ".clients-table-wrap {");
     expect(wrap).not.toMatch(/overflow-x:\s*auto/);
     expect(ruleBody(css, ".clients-table {")).toMatch(/table-layout:\s*fixed/);
-    expect(ruleBody(css, ".clients-table .col-action {")).toMatch(
-      /width:\s*\d+px/,
-    );
+    expect(ruleBody(css, ".clients-table .col-go {")).toMatch(/width:\s*\d+px/);
     const truncate = ruleBody(css, ".clients-table .client-name,");
     expect(truncate).toMatch(/text-overflow:\s*ellipsis/);
     expect(truncate).toMatch(/white-space:\s*nowrap/);

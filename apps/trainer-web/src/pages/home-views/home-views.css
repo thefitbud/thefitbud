@@ -181,7 +181,6 @@ a.hv-row:focus-visible {
   font-weight: 700;
 }
 
-
 .hv-issue {
   display: flex;
   align-items: center;
@@ -193,18 +192,6 @@ a.hv-row:focus-visible {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.hv-more {
-  flex: none;
-  margin-left: 8px;
-  padding: 2px 7px;
-  border-radius: 10px;
-  background: var(--pale-lavender, var(--coach-tint));
-  color: var(--brand);
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
 }
 
 .hv-sev {
@@ -347,10 +334,6 @@ a.hv-row:focus-visible {
   .hv-issue-txt {
     white-space: normal;
     margin-right: 8px;
-  }
-
-  .hv-more {
-    margin-left: 0;
   }
   .hv-sev { grid-area: sev; }
   .hv-age { grid-area: age; align-self: start; font-size: 13px; }

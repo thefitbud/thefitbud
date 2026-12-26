@@ -41,6 +41,12 @@ export function WorkoutDayCard({
   title?: string;
   action?: ReactNode;
 }) {
+  const rows = [...day.exercises]
+    .sort((a, b) => a.order - b.order)
+    .map((exercise) => ({ exercise, targets: exerciseTargets(exercise) }));
+  // A column nobody filled in only adds dashes.
+  const showLoad = rows.some(({ targets }) => targets.load != null);
+  const showRest = rows.some(({ targets }) => targets.rest != null);
   return (
     <section className="pv-card" aria-label={day.name}>
       <header className="pv-card-h">
@@ -64,15 +70,12 @@ export function WorkoutDayCard({
                 <th scope="col">Exercise</th>
                 <th scope="col">Sets</th>
                 <th scope="col">Reps</th>
-                <th scope="col">Load</th>
-                <th scope="col">Rest</th>
+                {showLoad ? <th scope="col">Load</th> : null}
+                {showRest ? <th scope="col">Rest</th> : null}
               </tr>
             </thead>
             <tbody>
-              {[...day.exercises]
-                .sort((a, b) => a.order - b.order)
-                .map((exercise) => {
-                  const targets = exerciseTargets(exercise);
+              {rows.map(({ exercise, targets }) => {
                   const where = exerciseWhere(exercise);
                   return (
                     <tr key={exercise.id}>
@@ -93,8 +96,8 @@ export function WorkoutDayCard({
                       </th>
                       <td data-label="Sets">{targets.sets}</td>
                       <td data-label="Reps">{targets.reps ?? "–"}</td>
-                      <td data-label="Load">{targets.load ?? "–"}</td>
-                      <td data-label="Rest">{targets.rest ?? "–"}</td>
+                      {showLoad ? <td data-label="Load">{targets.load ?? "–"}</td> : null}
+                      {showRest ? <td data-label="Rest">{targets.rest ?? "–"}</td> : null}
                     </tr>
                   );
                 })}

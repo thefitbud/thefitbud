@@ -203,23 +203,6 @@
   outline-offset: 1px;
 }
 
-.pp-status-filter select.is-filtered {
-  border-color: var(--brand);
-  color: var(--brand);
-  font-weight: 600;
-}
-
-.pp-version-plan-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.pp-version-plan-cell svg {
-  flex: none;
-  color: var(--ink-500, var(--ink3));
-}
-
 /* Template picker: search and tabs stay put, only the list scrolls. */
 .ui-modal:has(.tpl-pick) {
   height: min(720px, calc(100vh - 48px));

@@ -77,98 +77,6 @@
   margin-top: 14px;
 }
 
-/* The chosen day, in words. */
-.ov-daybox {
-  padding: 12px 20px 18px;
-  border-top: 1px solid var(--line);
-}
-
-.ov-daybox-h {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  margin-right: -6px;
-}
-
-.ov-daybox h3 {
-  margin: 0;
-  color: var(--ink);
-  font: var(--t-h3);
-  font-weight: 700;
-}
-
-.ov-daybox-b {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 8px;
-}
-
-.ov-dayline {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  color: var(--ink3);
-  font: var(--t-meta);
-}
-
-.ov-food {
-  display: grid;
-  grid-template-columns: 1.3fr repeat(3, 1fr);
-  gap: 12px 20px;
-  margin-top: 16px;
-}
-
-.ov-macro {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  color: var(--ink3);
-  font: var(--t-meta);
-}
-
-.ov-macro b {
-  color: var(--ink);
-  font: var(--t-h3);
-  font-variant-numeric: tabular-nums;
-}
-
-.ov-macro small {
-  color: var(--ink3);
-  font: var(--t-meta);
-}
-
-.ov-bar {
-  display: block;
-  height: 6px;
-  margin-top: 3px;
-  border-radius: var(--r-full);
-  background: var(--fill);
-  overflow: hidden;
-}
-
-.ov-bar i {
-  display: block;
-  height: 100%;
-  border-radius: var(--r-full);
-  background: var(--brand);
-}
-
-.ov-bar i.is-protein {
-  background: var(--protein);
-}
-
-.ov-bar i.is-carbs {
-  background: var(--carbs);
-}
-
-.ov-bar i.is-fat {
-  background: var(--fat);
-}
-
 /* Notes: the words first, what can be done with them in the menu. */
 /* Weight card */
 .ov-weight-h {
@@ -385,17 +293,6 @@
 }
 
 @media (max-width: 767px) {
-  .ov-daybox-b {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ov-food {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .ov-macro.is-kcal {
-    grid-column: 1 / -1;
-  }
 
   .ov-attention .dm-reasons {
     flex: 1 0 100%;

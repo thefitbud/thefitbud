@@ -147,10 +147,6 @@
     white-space: nowrap;
   }
 
-  .app-shell .shell-search .shell-kbd {
-    display: inline-flex !important;
-  }
-
   .app-shell .shell-main {
     min-width: 0;
     width: 100%;
@@ -316,7 +312,6 @@
   background: var(--page-bg, var(--bg));
   color: var(--ink-700, var(--ink2));
 }
-
 
 .shell-palette-row-text {
   flex: 1 1 auto;
