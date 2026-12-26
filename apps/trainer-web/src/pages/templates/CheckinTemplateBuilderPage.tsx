@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import type { CheckinFormTemplateDetail } from "@fitbud/contracts";
 import {
   ArrowLeft,
   ArrowDown,
   ArrowUp,
-  Check,
   Copy,
   Eye,
   Pencil,
@@ -16,7 +15,6 @@ import { Button, Pill, SidePanel, Toggle } from "../../components/ui";
 import { BuilderLayout, useBuilderMode } from "../../components/builder/BuilderLayout";
 import "../../components/builder/builder.css";
 import {
-  EmptyState,
   ErrorState,
   LoadingBlock,
 } from "../../components/StatePanels";
@@ -50,7 +48,6 @@ import {
 import { CheckinMeasurePicker } from "./CheckinMeasurePicker";
 import { standardRowIcon, typeRowIcon } from "./checkinIcons";
 import { FormPhonePreview } from "./FormPhonePreview";
-import { ForkTemplateModal } from "./ForkTemplateModal";
 import { errorText } from "./shared";
 import "./CheckinTemplateBuilderPage.css";
 
@@ -138,7 +135,6 @@ type PickerState =
 
 export function CheckinTemplateBuilderPage() {
   const { templateId = "" } = useParams();
-  const navigate = useNavigate();
   const online = useOnline();
   const mode = useBuilderMode();
   const idBase = useId();
@@ -149,7 +145,6 @@ export function CheckinTemplateBuilderPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
-  const [showFork, setShowFork] = useState(false);
   const [picker, setPicker] = useState<PickerState>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
@@ -176,7 +171,6 @@ export function CheckinTemplateBuilderPage() {
   useEffect(() => load(), [load]);
 
   const nextVersion = (detail?.latestVersionNumber ?? 0) + 1;
-  const readOnly = detail?.ownership === "global";
   const sections = useMemo(() => checkinDraftSections(drafts), [drafts]);
   const rows = useMemo<Row[]>(
     () => [
@@ -221,7 +215,7 @@ export function CheckinTemplateBuilderPage() {
   }
 
   async function saveVersion() {
-    if (!detail || readOnly) return;
+    if (!detail) return;
     const built = buildCheckinFields(drafts);
     if (!built.ok) {
       setSaveError(built.error);
@@ -257,7 +251,7 @@ export function CheckinTemplateBuilderPage() {
     return (
       <section className="page" data-testid="screen-TW-25">
         <ErrorState message={loadError} onRetry={load} screenId="TW-25" />
-        <Link to="/templates/checkins">Back to check-ins</Link>
+        <Link to="/templates/checkins">Back to check-in forms</Link>
       </section>
     );
   }
@@ -268,6 +262,11 @@ export function CheckinTemplateBuilderPage() {
         <LoadingBlock label="Loading form…" />
       </section>
     );
+  }
+
+  // FitBud's forms are read and copied, never edited (D-WEB-24).
+  if (detail.ownership === "global") {
+    return <Navigate to={`/templates/checkins/${detail.id}`} replace />;
   }
 
   if (!online) {
@@ -318,45 +317,37 @@ export function CheckinTemplateBuilderPage() {
 
   const questionList = (
     <div className="ck-list">
-      {drafts.length === 0 && readOnly ? (
-        <EmptyState title="No questions yet." />
+      <h2 className="ck-list-head">Standard · charted in Progress</h2>
+      {standardRows.length > 0 ? (
+        <ul className="ck-rows" aria-label="Standard questions">
+          {standardRows.map(renderRow)}
+        </ul>
       ) : (
-        <>
-          <h2 className="ck-list-head">Standard · charted in Progress</h2>
-          {standardRows.length > 0 ? (
-            <ul className="ck-rows" aria-label="Standard questions">
-              {standardRows.map(renderRow)}
-            </ul>
-          ) : (
-            <p className="ck-empty">No standard questions on this form.</p>
-          )}
-          {!readOnly && !allAdded ? (
-            <Button
-              variant="quiet"
-              className="ck-add"
-              onClick={() => setPicker({ mode: "add" })}
-            >
-              <Plus className="ui-i" strokeWidth={1.75} aria-hidden />
-              Add standard measure
-            </Button>
-          ) : null}
-          <h2 className="ck-list-head ck-list-head-own">Your questions</h2>
-          <p className="ck-list-note">Shown in check-in review. Not charted.</p>
-          {ownRows.length > 0 ? (
-            <ul className="ck-rows" aria-label="Your own questions">
-              {ownRows.map(renderRow)}
-            </ul>
-          ) : (
-            <p className="ck-empty">No questions of your own yet.</p>
-          )}
-          {!readOnly ? (
-            <Button variant="quiet" className="ck-add" onClick={addOwnQuestion}>
-              <Plus className="ui-i" strokeWidth={1.75} aria-hidden />
-              Add your own question
-            </Button>
-          ) : null}
-        </>
+        <p className="ck-empty">No standard questions on this form.</p>
       )}
+      {!allAdded ? (
+        <Button
+          variant="quiet"
+          className="ck-add"
+          onClick={() => setPicker({ mode: "add" })}
+        >
+          <Plus className="ui-i" strokeWidth={1.75} aria-hidden />
+          Add standard measure
+        </Button>
+      ) : null}
+      <h2 className="ck-list-head ck-list-head-own">Your questions</h2>
+      <p className="ck-list-note">Shown in check-in review. Not charted.</p>
+      {ownRows.length > 0 ? (
+        <ul className="ck-rows" aria-label="Your own questions">
+          {ownRows.map(renderRow)}
+        </ul>
+      ) : (
+        <p className="ck-empty">No questions of your own yet.</p>
+      )}
+      <Button variant="quiet" className="ck-add" onClick={addOwnQuestion}>
+        <Plus className="ui-i" strokeWidth={1.75} aria-hidden />
+        Add your own question
+      </Button>
     </div>
   );
 
@@ -393,7 +384,6 @@ export function CheckinTemplateBuilderPage() {
             <button
               type="button"
               className="ck-picker-trigger"
-              disabled={readOnly}
               aria-labelledby={`${panelId}-pick`}
               aria-haspopup="dialog"
               onClick={() => setPicker({ mode: "edit", groupId })}
@@ -421,7 +411,6 @@ export function CheckinTemplateBuilderPage() {
             id={`${panelId}-tip`}
             className="ck-input"
             value={first.helpText}
-            disabled={readOnly}
             onChange={(event) =>
               setDrafts((current) =>
                 updateStandardGroup(current, groupId, { helpText: event.target.value }),
@@ -432,7 +421,6 @@ export function CheckinTemplateBuilderPage() {
         <div className="ck-toggles">
           <RequiredToggle
             checked={first.required}
-            disabled={readOnly}
             onChange={(required) =>
               setDrafts((current) => updateStandardGroup(current, groupId, { required }))
             }
@@ -445,28 +433,26 @@ export function CheckinTemplateBuilderPage() {
             charted.
           </p>
         ) : null}
-        {!readOnly ? (
-          <div className="ck-moves">
-            <Button
-              variant="quiet"
-              size="sm"
-              disabled={standardIndex === 0}
-              onClick={() => setDrafts((current) => moveStandardGroup(current, groupId, -1))}
-            >
-              <ArrowUp className="ui-i" strokeWidth={1.75} aria-hidden />
-              Up
-            </Button>
-            <Button
-              variant="quiet"
-              size="sm"
-              disabled={standardIndex === sections.standard.length - 1}
-              onClick={() => setDrafts((current) => moveStandardGroup(current, groupId, 1))}
-            >
-              <ArrowDown className="ui-i" strokeWidth={1.75} aria-hidden />
-              Down
-            </Button>
-          </div>
-        ) : null}
+        <div className="ck-moves">
+          <Button
+            variant="quiet"
+            size="sm"
+            disabled={standardIndex === 0}
+            onClick={() => setDrafts((current) => moveStandardGroup(current, groupId, -1))}
+          >
+            <ArrowUp className="ui-i" strokeWidth={1.75} aria-hidden />
+            Up
+          </Button>
+          <Button
+            variant="quiet"
+            size="sm"
+            disabled={standardIndex === sections.standard.length - 1}
+            onClick={() => setDrafts((current) => moveStandardGroup(current, groupId, 1))}
+          >
+            <ArrowDown className="ui-i" strokeWidth={1.75} aria-hidden />
+            Down
+          </Button>
+        </div>
       </>
     );
   }
@@ -487,7 +473,6 @@ export function CheckinTemplateBuilderPage() {
             id={`${panelId}-label`}
             className="ck-input"
             value={draft.label}
-            disabled={readOnly}
             aria-invalid={invalidLabel}
             onChange={(event) => updateDraft(draft.id, { label: event.target.value })}
           />
@@ -504,7 +489,6 @@ export function CheckinTemplateBuilderPage() {
             id={`${panelId}-type`}
             className="ck-input"
             value={draft.type}
-            disabled={readOnly}
             onChange={(event) =>
               updateDraft(draft.id, {
                 type: event.target.value as CheckinFieldDraft["type"],
@@ -528,7 +512,6 @@ export function CheckinTemplateBuilderPage() {
                 id={`${panelId}-low`}
                 className="ck-input"
                 value={draft.lowLabel}
-                disabled={readOnly}
                 onChange={(event) => updateDraft(draft.id, { lowLabel: event.target.value })}
               />
             </div>
@@ -540,7 +523,6 @@ export function CheckinTemplateBuilderPage() {
                 id={`${panelId}-high`}
                 className="ck-input"
                 value={draft.highLabel}
-                disabled={readOnly}
                 onChange={(event) => updateDraft(draft.id, { highLabel: event.target.value })}
               />
             </div>
@@ -556,7 +538,6 @@ export function CheckinTemplateBuilderPage() {
                 id={`${panelId}-metric`}
                 className="ck-input"
                 value={draft.measurementType}
-                disabled={readOnly}
                 onChange={(event) =>
                   updateDraft(draft.id, {
                     measurementType: event.target.value as CheckinFieldDraft["measurementType"],
@@ -579,7 +560,6 @@ export function CheckinTemplateBuilderPage() {
                   id={`${panelId}-unit`}
                   className="ck-input"
                   value={draft.unit}
-                  disabled={readOnly}
                   onChange={(event) => updateDraft(draft.id, { unit: event.target.value })}
                 />
               </div>
@@ -595,7 +575,6 @@ export function CheckinTemplateBuilderPage() {
               id={`${panelId}-slot`}
               className="ck-input"
               value={draft.photoSlot}
-              disabled={readOnly}
               onChange={(event) =>
                 updateDraft(draft.id, {
                   photoSlot: event.target.value as CheckinFieldDraft["photoSlot"],
@@ -617,7 +596,6 @@ export function CheckinTemplateBuilderPage() {
                 key={option.id}
                 className="ck-input"
                 value={option.label}
-                disabled={readOnly}
                 aria-label={`Choice ${optionIndex + 1}`}
                 placeholder={`Option ${optionIndex + 1}`}
                 onChange={(event) =>
@@ -640,62 +618,58 @@ export function CheckinTemplateBuilderPage() {
             className="ck-input"
             value={draft.helpText}
             placeholder="Shown under the question"
-            disabled={readOnly}
             onChange={(event) => updateDraft(draft.id, { helpText: event.target.value })}
           />
         </div>
         <div className="ck-toggles">
           <RequiredToggle
             checked={draft.required}
-            disabled={readOnly}
             onChange={(required) => updateDraft(draft.id, { required })}
           />
         </div>
-        {!readOnly ? (
-          <div className="ck-moves">
-            <Button
-              variant="quiet"
-              size="sm"
-              disabled={ownIndex === 0}
-              onClick={() => setDrafts((current) => moveCustomDraft(current, draft.id, -1))}
-            >
-              <ArrowUp className="ui-i" strokeWidth={1.75} aria-hidden />
-              Up
-            </Button>
-            <Button
-              variant="quiet"
-              size="sm"
-              disabled={ownIndex === sections.custom.length - 1}
-              onClick={() => setDrafts((current) => moveCustomDraft(current, draft.id, 1))}
-            >
-              <ArrowDown className="ui-i" strokeWidth={1.75} aria-hidden />
-              Down
-            </Button>
-            <Button
-              variant="quiet"
-              size="sm"
-              onClick={() => {
-                const copy = duplicateCheckinFieldDraft(draft);
-                setDrafts((current) => {
-                  const at = current.findIndex((entry) => entry.id === draft.id);
-                  const next = [...current];
-                  next.splice(at + 1, 0, copy);
-                  return next;
-                });
-                setSelectedId(`own:${copy.id}`);
-              }}
-            >
-              <Copy className="ui-i" strokeWidth={1.75} aria-hidden />
-              Duplicate
-            </Button>
-          </div>
-        ) : null}
+        <div className="ck-moves">
+          <Button
+            variant="quiet"
+            size="sm"
+            disabled={ownIndex === 0}
+            onClick={() => setDrafts((current) => moveCustomDraft(current, draft.id, -1))}
+          >
+            <ArrowUp className="ui-i" strokeWidth={1.75} aria-hidden />
+            Up
+          </Button>
+          <Button
+            variant="quiet"
+            size="sm"
+            disabled={ownIndex === sections.custom.length - 1}
+            onClick={() => setDrafts((current) => moveCustomDraft(current, draft.id, 1))}
+          >
+            <ArrowDown className="ui-i" strokeWidth={1.75} aria-hidden />
+            Down
+          </Button>
+          <Button
+            variant="quiet"
+            size="sm"
+            onClick={() => {
+              const copy = duplicateCheckinFieldDraft(draft);
+              setDrafts((current) => {
+                const at = current.findIndex((entry) => entry.id === draft.id);
+                const next = [...current];
+                next.splice(at + 1, 0, copy);
+                return next;
+              });
+              setSelectedId(`own:${copy.id}`);
+            }}
+          >
+            <Copy className="ui-i" strokeWidth={1.75} aria-hidden />
+            Duplicate
+          </Button>
+        </div>
       </>
     );
   }
 
   function removeActive() {
-    if (!active || readOnly) return;
+    if (!active) return;
     if (active.kind === "standard") {
       const groupId = active.group.id;
       setDrafts((current) => setStandardGroupKeys(current, groupId, []));
@@ -721,12 +695,10 @@ export function CheckinTemplateBuilderPage() {
               ? "Your question · charted"
               : "Your question"}
         </span>
-        {!readOnly ? (
-          <Button variant="quiet" size="sm" onClick={removeActive}>
-            <Trash2 className="ui-i" strokeWidth={1.75} aria-hidden />
-            {active.kind === "standard" ? "Remove" : "Delete"}
-          </Button>
-        ) : null}
+        <Button variant="quiet" size="sm" onClick={removeActive}>
+          <Trash2 className="ui-i" strokeWidth={1.75} aria-hidden />
+          {active.kind === "standard" ? "Remove" : "Delete"}
+        </Button>
       </header>
       <div className="ck-card-body" key={active.id}>
         {active.kind === "standard" ? renderStandardCard(active) : renderOwnCard(active)}
@@ -734,9 +706,7 @@ export function CheckinTemplateBuilderPage() {
     </section>
   ) : (
     <section className="ck-card" aria-label="Question details">
-      <p className="ck-empty">
-        {readOnly ? "No questions on this form." : "Add a question to start."}
-      </p>
+      <p className="ck-empty">Add a question to start.</p>
     </section>
   );
 
@@ -760,9 +730,9 @@ export function CheckinTemplateBuilderPage() {
       <div className="builder-topbar-main">
         <Link
           className="builder-back"
-          to="/templates/checkins"
-          aria-label="Back to check-in forms"
-          title="Back to check-in forms"
+          to={`/templates/checkins/${detail.id}`}
+          aria-label="Back to the form"
+          title="Back to the form"
         >
           <ArrowLeft className="ui-i" strokeWidth={1.75} aria-hidden />
         </Link>
@@ -771,24 +741,13 @@ export function CheckinTemplateBuilderPage() {
             <h1 className="ck-title">{detail.name}</h1>
             <span className="builder-draft-pill" data-testid="builder-version-pill">
               <Pill
-                tone={readOnly ? "info" : "neutral"}
-                icon={
-                  readOnly ? (
-                    <Check className="ui-i" strokeWidth={2} aria-hidden />
-                  ) : (
-                    <Pencil className="ui-i" strokeWidth={1.75} aria-hidden />
-                  )
-                }
+                tone="neutral"
+                icon={<Pencil className="ui-i" strokeWidth={1.75} aria-hidden />}
               >
-                {readOnly
-                  ? `FitBud base · v${detail.latestVersionNumber}`
-                  : `Draft · v${nextVersion}`}
+                {`Draft · v${nextVersion}`}
               </Pill>
             </span>
-            <p className="builder-status">
-              {readOnly ? "Read-only · " : ""}
-              {countText}
-            </p>
+            <p className="builder-status">{countText}</p>
           </div>
         </div>
       </div>
@@ -803,11 +762,7 @@ export function CheckinTemplateBuilderPage() {
             Preview
           </Button>
         ) : null}
-        {mode === "small" ? null : readOnly ? (
-          <Button variant="primary" onClick={() => setShowFork(true)}>
-            Fork to edit
-          </Button>
-        ) : (
+        {mode === "small" ? null : (
           <Button variant="primary" disabled={acting} onClick={() => void saveVersion()}>
             {acting ? "Saving…" : "Save version"}
           </Button>
@@ -904,33 +859,21 @@ export function CheckinTemplateBuilderPage() {
           }}
         />
       ) : null}
-      {showFork ? (
-        <ForkTemplateModal
-          templateId={detail.id}
-          templateTitle={detail.name}
-          hubSlug="checkins"
-          kind="checkin"
-          onClose={() => setShowFork(false)}
-          onForked={(id) => navigate(`/templates/checkins/${id}`)}
-        />
-      ) : null}
     </section>
   );
 }
 
 function RequiredToggle({
   checked,
-  disabled,
   onChange,
 }: {
   checked: boolean;
-  disabled: boolean;
   onChange: (checked: boolean) => void;
 }) {
   const id = useId();
   return (
     <div className="ck-toggle-row">
-      <Toggle checked={checked} disabled={disabled} labelledBy={id} onChange={onChange} />
+      <Toggle checked={checked} labelledBy={id} onChange={onChange} />
       <span id={id} className="ck-toggle-label">
         Required
       </span>

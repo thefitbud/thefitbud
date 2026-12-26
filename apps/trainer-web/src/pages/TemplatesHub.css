@@ -164,10 +164,24 @@
 .templates-hub-table th:first-child,
 .templates-hub-table td:first-child { width: 100%; }
 .templates-hub-table .col-use { text-align: right; width: 1%; white-space: nowrap; padding-right: 16px; }
-.templates-hub-table .col-owner,
-.templates-hub-table .col-status,
-.templates-hub-table .col-used,
-.templates-hub-table .col-edited { width: 1%; white-space: nowrap; }
+.templates-hub-table .col-schedule,
+.templates-hub-table .col-total,
+.templates-hub-table .col-used { width: 1%; white-space: nowrap; }
+.templates-hub-table .col-schedule { min-width: 150px; }
+.templates-hub-table .col-total { min-width: 120px; }
+/* The row opens the template (D-WEB-21). */
+.templates-hub-table tbody tr { cursor: pointer; }
+
+/* Schedule: the week (or a day's meals) as small bars, with the words above. */
+.tpl-sched { display: inline-grid; gap: 4px; justify-items: start; }
+.tpl-sched-t { font: var(--t-body); color: var(--ink); }
+.tpl-bars { display: flex; gap: 3px; }
+.tpl-bars i { width: 8px; height: 6px; border-radius: 2px; background: var(--fill2); }
+.tpl-bars i.is-on { background: var(--brand); }
+.tpl-bars.is-meal i { width: 14px; }
+.tpl-bars.is-meal i.is-on { background: var(--meal); }
+.tpl-total { font: var(--t-body); font-variant-numeric: tabular-nums; }
+.tpl-none { color: var(--ink3); }
 
 .templates-hub-row-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
 
@@ -191,7 +205,6 @@
 .templates-used { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
 .templates-used-n { color: var(--ink2); font: var(--t-body); }
 .templates-used-none { color: var(--ink3); font: var(--t-body); }
-.templates-edited { color: var(--ink2); font: var(--t-body); white-space: nowrap; }
 
 .templates-hub-row-actions { display: inline-flex; align-items: center; gap: 8px; }
 .templates-hub-use-btn { min-height: 44px; }
@@ -219,18 +232,24 @@
 }
 .templates-hub-showall:focus-visible { outline: none; box-shadow: var(--focus); border-radius: var(--r-sm); }
 
-/* iPad: Edited goes; every target stays 44 and nothing scrolls sideways. */
+/* iPad: every target stays 44 and nothing scrolls sideways. */
 @media (max-width: 1279px) {
-  .templates-hub-table .col-edited { display: none; }
   .templates-hub-table th:first-child,
   .templates-hub-table td:first-child { padding-left: 16px; }
   .templates-hub-table th,
   .templates-hub-table td { padding-left: 12px; padding-right: 12px; }
   .templates-hub-table .col-use { padding-right: 12px; }
+  .templates-hub-table .col-schedule,
+  .templates-hub-table .col-total { min-width: 0; }
   .templates-hub-foot { padding: 0 16px; }
   .templates-hub-new-btn,
   .libraries-header .ui-btn { min-height: 44px; }
   .templates-hub-row-actions .overflow-menu-trigger { min-width: 44px; min-height: 44px; }
+}
+
+/* Narrow iPad: "Used by" is on the preview's way in; the plan facts matter more. */
+@media (max-width: 899px) and (min-width: 721px) {
+  .templates-hub-table .col-used { display: none; }
 }
 
 /* Phone: each row is a card with its name on top, facts and actions below. */
@@ -241,7 +260,7 @@
   .templates-hub-table thead { display: none; }
   .templates-hub-table tr {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto auto minmax(0, 1fr);
     align-items: center;
     gap: 8px 12px;
     padding: 14px 16px;
@@ -259,7 +278,10 @@
     background: transparent;
   }
   .templates-hub-table tr > td:first-child { grid-column: 1 / -1; }
-  .templates-hub-table tr > td.col-status { display: none; }
+  .templates-hub-table tr > td.col-schedule,
+  .templates-hub-table tr > td.col-total { min-width: 0; }
+  .templates-hub-table tr > td:empty { display: none; }
+  .templates-hub-table tr > td.col-used { justify-self: end; grid-column: 3; }
   .templates-hub-table tr > td.col-use { grid-column: 1 / -1; }
   .templates-hub-row-actions { display: flex; justify-content: space-between; }
 }

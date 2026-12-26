@@ -73,12 +73,10 @@ function detail(
 
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={[`/templates/onboarding/${TEMPLATE_ID}`]}>
+    <MemoryRouter initialEntries={[`/templates/onboarding/${TEMPLATE_ID}/edit`]}>
       <Routes>
-        <Route
-          path="/templates/onboarding/:templateId"
-          element={<OnboardingTemplateBuilderPage />}
-        />
+        <Route path="/templates/onboarding/:templateId/edit" element={<OnboardingTemplateBuilderPage />} />
+        <Route path="/templates/onboarding/:templateId" element={<p data-testid="read-only-page" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -137,12 +135,11 @@ describe("OnboardingTemplateBuilderPage", () => {
     expect(screen.getByRole("dialog", { name: "Form preview" })).toBeTruthy();
   });
 
-  it("shows Fork to edit for FitBud base forms", async () => {
+  it("sends a FitBud form to its read-only page: there is no editor for it", async () => {
     api.getOnboardingFormTemplate.mockResolvedValue(detail("global", 4));
     renderPage();
-    expect(await screen.findByRole("button", { name: /Fork to edit/ })).toBeTruthy();
+    expect(await screen.findByTestId("read-only-page")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Publish/ })).toBeNull();
-    expect(screen.getByText(/FitBud base · read-only/)).toBeTruthy();
   });
 
   it("publishes a new version", async () => {

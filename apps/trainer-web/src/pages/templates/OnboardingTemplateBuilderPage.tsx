@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams } from "react-router-dom";
 import type { OnboardingFormTemplateDetail } from "@fitbud/contracts";
 import { Button } from "../../components/Button";
 import { OverflowMenu } from "../../components/OverflowMenu";
@@ -12,7 +12,6 @@ import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { FormPhonePreview } from "./FormPhonePreview";
-import { ForkTemplateModal } from "./ForkTemplateModal";
 import {
   BUILDER_FIELD_TYPES,
   blankField,
@@ -54,7 +53,6 @@ function questionSubtitle(draft: FieldDraft): string {
 
 export function OnboardingTemplateBuilderPage() {
   const { templateId = "" } = useParams();
-  const navigate = useNavigate();
   const online = useOnline();
   const [detail, setDetail] = useState<OnboardingFormTemplateDetail | null>(
     null,
@@ -65,7 +63,6 @@ export function OnboardingTemplateBuilderPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
-  const [showFork, setShowFork] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
   const load = useCallback(() => {
@@ -91,7 +88,6 @@ export function OnboardingTemplateBuilderPage() {
   useEffect(() => load(), [load]);
 
   const nextVersion = (detail?.latestVersionNumber ?? 0) + 1;
-  const readOnly = detail?.ownership === "global";
   const dupLabels = useMemo(() => duplicateLabels(drafts), [drafts]);
   const selected = useMemo(
     () => drafts.find((draft) => draft.id === selectedId) ?? null,
@@ -131,7 +127,7 @@ export function OnboardingTemplateBuilderPage() {
   }
 
   async function saveVersion() {
-    if (!detail || readOnly) return;
+    if (!detail) return;
     const built = buildFields(drafts);
     if (!built.ok) {
       setSaveError(built.error);
@@ -191,6 +187,11 @@ export function OnboardingTemplateBuilderPage() {
     );
   }
 
+  // FitBud's forms are read and copied, never edited (D-WEB-24).
+  if (detail.ownership === "global") {
+    return <Navigate to={`/templates/onboarding/${detail.id}`} replace />;
+  }
+
   if (!online) {
     return (
       <section className="page intake-builder" data-testid="screen-TW-24">
@@ -205,16 +206,14 @@ export function OnboardingTemplateBuilderPage() {
   }
 
   const questionCount = drafts.length;
-  const statusBadge = readOnly
-    ? `v${detail.latestVersionNumber}`
-    : `Draft · v${nextVersion}`;
+  const statusBadge = `Draft · v${nextVersion}`;
 
   return (
     <section className="page intake-builder" data-testid="screen-TW-24">
       <header className="intake-builder-header">
         <div>
-          <Link className="intake-builder-crumb" to="/templates/onboarding">
-            Templates › Intake forms
+          <Link className="intake-builder-crumb" to={`/templates/onboarding/${detail.id}`}>
+            ‹ Back to the form
           </Link>
           <div className="intake-builder-title-row">
             <h1>{detail.name}</h1>
@@ -223,26 +222,20 @@ export function OnboardingTemplateBuilderPage() {
           <p className="intake-builder-meta">
             Intake form · {questionCount}{" "}
             {questionCount === 1 ? "question" : "questions"}
-            {readOnly ? " · FitBud base · read-only" : " · Mine"}
+            {" · Yours"}
           </p>
         </div>
         <div className="intake-builder-actions">
           <Button variant="secondary" onClick={() => setShowPreview(true)}>
             Preview
           </Button>
-          {readOnly ? (
-            <Button variant="primary" onClick={() => setShowFork(true)}>
-              Fork to edit
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              disabled={acting}
-              onClick={() => void saveVersion()}
-            >
-              {acting ? "Publishing…" : `Publish v${nextVersion}`}
-            </Button>
-          )}
+          <Button
+            variant="primary"
+            disabled={acting}
+            onClick={() => void saveVersion()}
+          >
+            {acting ? "Publishing…" : `Publish v${nextVersion}`}
+          </Button>
         </div>
       </header>
 
@@ -268,7 +261,6 @@ export function OnboardingTemplateBuilderPage() {
             <EmptyState title="No questions yet.">
               <Button
                 variant="secondary"
-                disabled={readOnly}
                 onClick={addQuestion}
               >
                 Add question
@@ -301,66 +293,64 @@ export function OnboardingTemplateBuilderPage() {
                         {questionSubtitle(draft)}
                       </span>
                     </button>
-                    {!readOnly ? (
-                      <div className="intake-q-menu">
-                        <OverflowMenu
-                          label={`Actions for ${draft.label.trim() || "question"}`}
-                          items={[
-                            {
-                              id: "up",
-                              label: "Move up",
-                              disabled: index === 0,
-                              onSelect: () => move(index, -1),
+                    <div className="intake-q-menu">
+                      <OverflowMenu
+                        label={`Actions for ${draft.label.trim() || "question"}`}
+                        items={[
+                          {
+                            id: "up",
+                            label: "Move up",
+                            disabled: index === 0,
+                            onSelect: () => move(index, -1),
+                          },
+                          {
+                            id: "down",
+                            label: "Move down",
+                            disabled: index === drafts.length - 1,
+                            onSelect: () => move(index, 1),
+                          },
+                          {
+                            id: "dup",
+                            label: "Duplicate",
+                            onSelect: () => {
+                              const copy = duplicateFieldDraft(draft);
+                              setDrafts((current) => {
+                                const next = [...current];
+                                next.splice(index + 1, 0, copy);
+                                return next;
+                              });
+                              setSelectedId(copy.id);
                             },
-                            {
-                              id: "down",
-                              label: "Move down",
-                              disabled: index === drafts.length - 1,
-                              onSelect: () => move(index, 1),
+                          },
+                          {
+                            id: "delete",
+                            label: "Delete",
+                            destructive: true,
+                            dividerBefore: true,
+                            onSelect: () => {
+                              setDrafts((current) => {
+                                const next = current.filter(
+                                  (row) => row.id !== draft.id,
+                                );
+                                setSelectedId((currentId) =>
+                                  currentId === draft.id
+                                    ? (next[Math.max(0, index - 1)]?.id ??
+                                      null)
+                                    : currentId,
+                                );
+                                return next;
+                              });
                             },
-                            {
-                              id: "dup",
-                              label: "Duplicate",
-                              onSelect: () => {
-                                const copy = duplicateFieldDraft(draft);
-                                setDrafts((current) => {
-                                  const next = [...current];
-                                  next.splice(index + 1, 0, copy);
-                                  return next;
-                                });
-                                setSelectedId(copy.id);
-                              },
-                            },
-                            {
-                              id: "delete",
-                              label: "Delete",
-                              destructive: true,
-                              dividerBefore: true,
-                              onSelect: () => {
-                                setDrafts((current) => {
-                                  const next = current.filter(
-                                    (row) => row.id !== draft.id,
-                                  );
-                                  setSelectedId((currentId) =>
-                                    currentId === draft.id
-                                      ? (next[Math.max(0, index - 1)]?.id ??
-                                        null)
-                                      : currentId,
-                                  );
-                                  return next;
-                                });
-                              },
-                            },
-                          ]}
-                        />
-                      </div>
-                    ) : null}
+                          },
+                        ]}
+                      />
+                    </div>
                   </li>
                 );
               })}
             </ul>
           )}
-          {!readOnly && drafts.length > 0 ? (
+          {drafts.length > 0 ? (
             <Button
               className="intake-builder-add"
               variant="secondary"
@@ -383,7 +373,6 @@ export function OnboardingTemplateBuilderPage() {
                 <span>Question</span>
                 <input
                   value={selected.label}
-                  disabled={readOnly}
                   aria-invalid={
                     !selected.label.trim() ||
                     dupLabels.includes(selected.label.trim().toLowerCase())
@@ -406,7 +395,6 @@ export function OnboardingTemplateBuilderPage() {
                 <span>Help text</span>
                 <input
                   value={selected.helpText}
-                  disabled={readOnly}
                   onChange={(event) =>
                     updateDraft(selected.id, { helpText: event.target.value })
                   }
@@ -416,7 +404,6 @@ export function OnboardingTemplateBuilderPage() {
                 <span>Answer type</span>
                 <select
                   value={selected.type}
-                  disabled={readOnly}
                   onChange={(event) =>
                     updateDraft(
                       selected.id,
@@ -440,7 +427,6 @@ export function OnboardingTemplateBuilderPage() {
                   type="checkbox"
                   role="switch"
                   checked={selected.required}
-                  disabled={readOnly}
                   aria-checked={selected.required}
                   onChange={(event) =>
                     updateDraft(selected.id, {
@@ -455,7 +441,6 @@ export function OnboardingTemplateBuilderPage() {
                   type="checkbox"
                   role="switch"
                   checked={selected.highlight}
-                  disabled={readOnly}
                   aria-checked={selected.highlight}
                   onChange={(event) =>
                     updateDraft(selected.id, {
@@ -469,7 +454,6 @@ export function OnboardingTemplateBuilderPage() {
                   <span>Max length</span>
                   <input
                     value={selected.maxLength}
-                    disabled={readOnly}
                     onChange={(event) =>
                       updateDraft(selected.id, {
                         maxLength: event.target.value,
@@ -483,7 +467,6 @@ export function OnboardingTemplateBuilderPage() {
                   <span>Unit</span>
                   <input
                     value={selected.unit}
-                    disabled={readOnly}
                     placeholder="kg"
                     onChange={(event) =>
                       updateDraft(selected.id, { unit: event.target.value })
@@ -498,7 +481,6 @@ export function OnboardingTemplateBuilderPage() {
                     <div key={option.id} className="templates-option-row">
                       <input
                         value={option.label}
-                        disabled={readOnly}
                         placeholder={`Option ${optionIndex + 1}`}
                         onChange={(event) =>
                           updateDraft(selected.id, {
@@ -512,7 +494,7 @@ export function OnboardingTemplateBuilderPage() {
                       />
                       <Button
                         variant="tertiary"
-                        disabled={readOnly || selected.options.length <= 2}
+                        disabled={selected.options.length <= 2}
                         onClick={() =>
                           updateDraft(selected.id, {
                             options: selected.options.filter(
@@ -527,7 +509,6 @@ export function OnboardingTemplateBuilderPage() {
                   ))}
                   <Button
                     variant="secondary"
-                    disabled={readOnly}
                     onClick={() =>
                       updateDraft(selected.id, {
                         options: [
@@ -547,9 +528,7 @@ export function OnboardingTemplateBuilderPage() {
                 </fieldset>
               ) : null}
               <p className="intake-question-note">
-                {readOnly
-                  ? "FitBud base forms are read-only. Fork to edit your own copy."
-                  : `Clients who already answered v${detail.latestVersionNumber} keep their answers. v${nextVersion} applies to new submissions.`}
+                {`Clients who already answered v${detail.latestVersionNumber} keep their answers. v${nextVersion} applies to new submissions.`}
               </p>
             </>
           )}
@@ -583,16 +562,6 @@ export function OnboardingTemplateBuilderPage() {
         </div>
       ) : null}
 
-      {showFork ? (
-        <ForkTemplateModal
-          templateId={detail.id}
-          templateTitle={detail.name}
-          hubSlug="onboarding"
-          kind="onboarding"
-          onClose={() => setShowFork(false)}
-          onForked={(id) => navigate(`/templates/onboarding/${id}`)}
-        />
-      ) : null}
     </section>
   );
 }
