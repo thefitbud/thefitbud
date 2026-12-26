@@ -5,6 +5,12 @@ import { Text } from "../../components/Text";
 import { useHardwareBack } from "../../lib/useHardwareBack";
 import { ThemeScope, createThemedStyles } from "../../providers/ThemeProvider";
 
+const LOG_QUESTION = {
+  title: "Discard this log?",
+  body: "What you entered won’t be saved.",
+  keepLabel: "Keep editing",
+};
+
 /**
  * Z14-18: the one back for a client log screen. The on-screen Back and the
  * hardware back both call `requestBack`: with nothing typed it goes back; with
@@ -16,6 +22,7 @@ export function useDiscardGuard(
   dirty: boolean,
   onBack: () => void,
   stepBack?: () => boolean,
+  question: Pick<DiscardDialogProps, "title" | "body" | "keepLabel" | "discardLabel"> = LOG_QUESTION,
 ): { requestBack: () => void; dialog: ReactNode } {
   const [asking, setAsking] = useState(false);
   const requestBack = () => {
@@ -33,9 +40,7 @@ export function useDiscardGuard(
   });
   const dialog = (
     <DiscardDialog
-      title="Discard this log?"
-      body="What you entered won’t be saved."
-      keepLabel="Keep editing"
+      {...question}
       visible={asking}
       onKeep={() => setAsking(false)}
       onDiscard={() => {

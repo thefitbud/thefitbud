@@ -49,6 +49,7 @@ export function Field({ label, hint, onFocus, onBlur, ...inputProps }: Props) {
           styles.input,
           focused ? styles.inputFocused : undefined,
           inputProps.multiline ? styles.multiline : undefined,
+          inputProps.multiline && inputProps.numberOfLines === 2 ? styles.twoLines : undefined,
         ]}
         onFocus={(event) => {
           setFocused(true);
@@ -106,6 +107,7 @@ const useStyles = createThemedStyles((t) => ({
     minHeight: 84,
     textAlignVertical: "top",
   },
+  twoLines: { minHeight: 66 },
   hint: {
     marginTop: 6,
     marginHorizontal: 2,

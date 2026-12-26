@@ -198,7 +198,9 @@ export function rowState(item: ClientDirectoryItem): {
     signals.push({ key: "renewal", icon: "clock", label: "Renewal due", tab: "overview" });
   }
   // Nothing waits: what comes next for this client.
-  if (signals.length === 0 && !item.effectivePlan) {
+  if (signals.length === 0 && item.status === "coaching_ready") {
+    signals.push({ key: "setup", icon: "target", label: "Coaching to set up", tab: "overview" });
+  } else if (signals.length === 0 && !item.effectivePlan) {
     signals.push({ key: "plan", icon: "book", label: "No plan running yet", tab: "plan" });
   } else if (signals.length === 0 && item.nextCheckin && checkin === "scheduled") {
     signals.push({

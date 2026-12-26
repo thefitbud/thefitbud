@@ -92,4 +92,5 @@ Device runs: agents never dispatch `device.yml`. After `ci`, `e2e` and `banned-s
 - **F-MFX1-2** Attention batch resolve on mobile (Q2): built, see [`docs/qa/F-MFX1-2/README.md`](../../qa/F-MFX1-2/README.md).
 - **F-MFX1-3** Real check-in photo uploads, if D-MFX1-12 finds no API path.
 - **F-MFX1-4** TWL-M1 (one trainer socket), scheduled with the next mobile build.
+- **F-MFX1-5** Intake review and first coaching setup on mobile: built, see [`docs/qa/F-MFX1-5/README.md`](../../qa/F-MFX1-5/README.md).
 - **F-MFX1-5** ~~Staging push-credential checks~~ Done by FitBud Tech, 1 Dec 2026: Android needs EAS `GOOGLE_SERVICES_JSON` in the `preview` env (Firoz, before build 8); iOS APNs and Expo project id PASS.

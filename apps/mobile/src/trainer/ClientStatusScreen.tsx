@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Linking, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
@@ -85,6 +85,8 @@ import {
   RecentCard,
 } from "./clientStatus/OverviewTab";
 import { PlanTab } from "./clientStatus/PlanTab";
+import { IntakeReviewScreen } from "./intake/IntakeReviewScreen";
+import { CoachingSetupScreen } from "./setup/CoachingSetupScreen";
 import type { PlanEditorTarget } from "./plan/openPlan";
 import { ProgressTab } from "./clientStatus/ProgressTab";
 import { SectionLoading } from "./clientStatus/SectionState";
@@ -233,6 +235,10 @@ export function ClientStatusScreen({
   const [loggingOther, setLoggingOther] = useState<"meal" | "measurement" | null>(null);
   const [dietDayOpen, setDietDayOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  // Each of these opens over the one before it: info, intake, coaching setup.
+  const [intakeOpen, setIntakeOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
+  const setupBack = useRef<(() => void) | null>(null);
   // One sheet for the menu and "Log in person": iOS cannot swap two modals.
   /** "Build a plan" on Overview: Plan opens with its picker up. */
   const [startPlan, setStartPlan] = useState(false);
@@ -551,6 +557,10 @@ export function ClientStatusScreen({
   // registers its own handler (it is mounted later, so it answers first); sheets
   // are Modals that close themselves. Anything left falls through to the shell.
   useHardwareBack(() => {
+    if (intakeOpen) {
+      setIntakeOpen(false);
+      return true;
+    }
     if (dietDayOpen) {
       setDietDayOpen(false);
       void load();
@@ -710,9 +720,59 @@ export function ClientStatusScreen({
         relationshipId={relationshipId}
         displayName={header?.traineeDisplayName || displayName}
         workspace={data?.workspace ?? null}
+        onOpenIntake={() => setIntakeOpen(true)}
         onBack={() => setInfoOpen(false)}
       />
     );
+  }
+  const layers: { key: string; onBack: () => void; swipe?: boolean; screen: ReactNode }[] = [];
+  if (subScreen && closeSubScreen) {
+    layers.push({ key: subKey, onBack: closeSubScreen, screen: subScreen });
+  }
+  if (intakeOpen) {
+    const close = () => setIntakeOpen(false);
+    layers.push({
+      key: "intake",
+      onBack: close,
+      screen: (
+        <IntakeReviewScreen
+          relationshipId={relationshipId}
+          displayName={header?.traineeDisplayName || displayName}
+          backLabel={infoOpen ? "Goal and intake" : first}
+          onBack={close}
+          onReviewed={() => void reload()}
+          onSetUpCoaching={() => setSetupOpen(true)}
+        />
+      ),
+    });
+  }
+  if (setupOpen) {
+    layers.push({
+      key: "setup",
+      // It asks before typed input is lost, so the screen decides when to go.
+      swipe: false,
+      onBack: () => setupBack.current?.(),
+      screen: (
+        <CoachingSetupScreen
+          relationshipId={relationshipId}
+          displayName={header?.traineeDisplayName || displayName}
+          backLabel={intakeOpen ? "Intake" : first}
+          backRef={setupBack}
+          onBack={() => setSetupOpen(false)}
+          onSaved={() => {
+            setIntakeOpen(false);
+            setInfoOpen(false);
+            void reload();
+          }}
+          onBuildPlan={() => {
+            setSetupOpen(false);
+            setToast(`${first} is set up`);
+            setStartPlan(true);
+            setTab("plan");
+          }}
+        />
+      ),
+    });
   }
 
   const actionsDisabled = ended || offline;
@@ -813,11 +873,10 @@ export function ClientStatusScreen({
           </Text>
           {header?.onboardingStatus === "onboarding_submitted" ? (
             <Button
-              label="Review intake on web"
-              variant="tint"
-              onPress={() =>
-                void Linking.openURL(`${trainerWebUrl()}/clients/${relationshipId}`)
-              }
+              testID="client-review-intake"
+              label="Review intake"
+              disabled={offline}
+              onPress={() => setIntakeOpen(true)}
             />
           ) : (
             <Button
@@ -864,6 +923,8 @@ export function ClientStatusScreen({
       (item) => !NOT_YET.has(item.state),
     );
     const plan = data?.workspace.plan;
+    // Nothing goes on the client's schedule until coaching is set up.
+    const toSetUp = !ended && data != null && !data.workspace.configuration.configuration;
     const latestNote = data?.notes[0];
     const mealsDone = todayMeals.filter((item) => isMealLoggedForCount(item.status)).length;
     const submitted = checkin?.status === "submitted" ? checkin : null;
@@ -968,7 +1029,25 @@ export function ClientStatusScreen({
               </LeadCard>
             ) : null}
 
-            {!ended && onEditPlan && !plan?.version ? (
+            {toSetUp ? (
+              <LeadCard
+                eyebrow="Next step"
+                title={
+                  plan?.version
+                    ? `${first}’s plan isn’t on the schedule yet`
+                    : `Set up coaching for ${first}`
+                }
+              >
+                <HeroButton
+                  testID="client-set-up"
+                  label="Set up coaching"
+                  disabled={offline}
+                  onPress={() => setSetupOpen(true)}
+                />
+              </LeadCard>
+            ) : null}
+
+            {!ended && !toSetUp && onEditPlan && !plan?.version ? (
               <LeadCard eyebrow="Next step" title={`${first} has no plan yet`}>
                 <HeroButton
                   label="Build a plan"
@@ -1320,7 +1399,7 @@ export function ClientStatusScreen({
     <View style={styles.stack}>
       <View
         style={styles.stack}
-        {...(subScreen ? HIDDEN_FROM_READERS : {})}
+        {...(layers.length > 0 ? HIDDEN_FROM_READERS : {})}
       >
         {mainView}
         {sheets}
@@ -1330,11 +1409,17 @@ export function ClientStatusScreen({
           </ThemeScope>
         ) : null}
       </View>
-      {subScreen && closeSubScreen ? (
-        <PushedScreen key={subKey} onBack={closeSubScreen}>
-          {subScreen}
-        </PushedScreen>
-      ) : null}
+      {layers.map(({ key, onBack: close, swipe, screen }, index) => (
+        <View
+          key={key}
+          style={StyleSheet.absoluteFill}
+          {...(index === layers.length - 1 ? {} : HIDDEN_FROM_READERS)}
+        >
+          <PushedScreen onBack={close} swipe={swipe}>
+            {screen}
+          </PushedScreen>
+        </View>
+      ))}
     </View>
   );
 }
