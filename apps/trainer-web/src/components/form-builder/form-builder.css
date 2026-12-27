@@ -69,11 +69,11 @@
   gap: var(--s2);
 }
 
-/* ---------- questions | the one being edited | the phone ---------- */
+/* ---------- questions | the one being edited ---------- */
 
 .fb-cols {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) 340px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   align-items: start;
   gap: var(--s5);
 }
@@ -87,8 +87,7 @@
   box-shadow: var(--e1);
 }
 
-.fb-card,
-.fb-phone {
+.fb-card {
   position: sticky;
   top: var(--stick);
 }

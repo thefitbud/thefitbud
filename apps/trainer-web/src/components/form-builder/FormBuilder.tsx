@@ -9,6 +9,7 @@ import { SaveNewModal } from "./SaveNewModal";
 import { LeaveDialog } from "../LeaveDialog";
 import { useLeaveGuard } from "./useLeaveGuard";
 import { useNewTemplate } from "./useNewTemplate";
+import "../phone/phone-preview.css";
 import "./form-builder.css";
 
 /** The question being edited: its place, its fields and what can be done with it. */
@@ -104,7 +105,7 @@ export function FormBuilder({
   ) : null;
 
   return (
-    <section className="page fb" data-testid={testId}>
+    <section className={narrow ? "page fb" : "page fb has-phone"} data-testid={testId}>
       {newForm ? (
         <BackToTemplates />
       ) : (
@@ -231,7 +232,7 @@ export function FormBuilder({
           </section>
         )}
         {narrow ? null : (
-          <aside className="fb-phone" aria-label="Preview">
+          <aside className="phone-col" aria-label="Preview">
             {preview}
           </aside>
         )}

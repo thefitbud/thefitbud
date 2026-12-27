@@ -55,7 +55,7 @@ import {
   workoutsFor,
 } from "./TrainingEditor";
 import type { Change } from "./change";
-import type { MealDay } from "./mealDays";
+import { trainingWeekdays, type MealDay } from "./mealDays";
 import { publishIssues, type PublishIssues } from "./validation";
 import { scheduleProblems, type ScheduleProblem } from "./schedule";
 import { useBuilderDraft, type SaveState } from "./useBuilderDraft";
@@ -348,6 +348,16 @@ export function PlanBuilder({
   if (activeMeal && activeMeal.id !== activeMealId) setActiveMealId(activeMeal.id);
   const training = tab === "workout";
   const everything = training ? wholeWeek : wholeDay;
+  // The weekday being edited, for the preview to open on. "Every day" and a workout with no day have none.
+  const dayOnScreen = training
+    ? card === UNPLACED
+      ? undefined
+      : Number(card)
+    : mealDay === "all"
+      ? undefined
+      : WEEK_ORDER.find(
+          (weekday) => trainingWeekdays(content).includes(weekday) === (mealDay === "training"),
+        );
 
   const conflict = saveState.kind === "conflict";
   // The first thing that would not reach the client, shown under the header.
@@ -944,7 +954,14 @@ export function PlanBuilder({
         />
       ) : null}
       {preview ? (
-        <PlanPreview content={preview} clientName={clientName} onClose={() => setPreview(null)} />
+        <PlanPreview
+          content={preview}
+          clientName={clientName}
+          planName={title}
+          half={tab}
+          weekday={dayOnScreen}
+          onClose={() => setPreview(null)}
+        />
       ) : null}
       {newTemplate ? <SaveNewModal flow={creation} /> : null}
     </section>

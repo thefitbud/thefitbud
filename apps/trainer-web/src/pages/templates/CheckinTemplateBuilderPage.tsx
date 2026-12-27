@@ -10,6 +10,7 @@ import {
   QuestionRow,
   type EditedQuestion,
 } from "../../components/form-builder/FormBuilder";
+import { PhonePreview } from "../../components/phone/PhonePreview";
 import { Button, Pill } from "../../components/ui";
 import {
   ErrorState,
@@ -43,7 +44,6 @@ import {
 } from "./checkinBuilder";
 import { CheckinMeasurePicker } from "./CheckinMeasurePicker";
 import { standardRowIcon, typeRowIcon } from "./checkinIcons";
-import { FormPhonePreview } from "./FormPhonePreview";
 import { answerWords } from "./formWords";
 import { DeleteTemplateModal } from "./DeleteTemplateModal";
 import { errorText } from "./shared";
@@ -221,7 +221,7 @@ function CheckinBuilder({ templateId }: { templateId: string }) {
         d.label.trim() ? d : { ...d, label: d.label || "Untitled" },
       ),
     );
-    return built.ok ? built.fields : [];
+    return built.ok ? built.fields : null;
   }, [drafts]);
 
   function updateDraft(id: string, patch: Partial<CheckinFieldDraft>) {
@@ -738,10 +738,10 @@ function CheckinBuilder({ templateId }: { templateId: string }) {
       editing={editing}
       onStopEditing={() => setEditing(false)}
       preview={
-        <FormPhonePreview
+        <PhonePreview
+          kind="checkin"
           fields={previewFields}
-          title={detail?.name ?? (name.trim() || "New form")}
-          activeIds={active ? rowDraftIds(active) : undefined}
+          pickedIds={active ? rowDraftIds(active) : undefined}
         />
       }
     >

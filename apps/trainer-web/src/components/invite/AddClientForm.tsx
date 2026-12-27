@@ -14,10 +14,10 @@ import {
 import { Clock } from "lucide-react";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../Button";
+import { PhonePreviewDialog } from "../phone/PhonePreview";
 import { InviteShareCard } from "./InviteShareCard";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
-import { intakeFieldPreview } from "../../lib/intakePrefill";
 import { intakeFormName } from "../../lib/intakeFormName";
 import { useOnline } from "../../hooks/useOnline";
 
@@ -437,33 +437,12 @@ export function AddClientForm({
       </div>
 
       {showPreview && definition ? (
-        <div
-          className="modal-scrim"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Intake form preview"
-        >
-          <div className="modal-card">
-            <header className="card-h">
-              <h3>What your client will see</h3>
-              <button
-                type="button"
-                className="button-ghost"
-                onClick={() => setShowPreview(false)}
-              >
-                Close
-              </button>
-            </header>
-            <ul className="template-bases-list">
-              {intakeFieldPreview(definition).map((field) => (
-                <li key={field.id}>
-                  {field.label}
-                  {field.required ? " · required" : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <PhonePreviewDialog
+          title={displayName.trim() ? `What ${firstName} will see` : "What your client will see"}
+          kind="onboarding"
+          fields={definition.fields}
+          onClose={() => setShowPreview(false)}
+        />
       ) : null}
     </form>
   );

@@ -1,0 +1,90 @@
+/* The phone's place on a page (D-WEB-30). It is always whole: as tall as the window allows, never taller. */
+.phone-try {
+  /* What sits above and below it. The default is a dialog's header, padding and margins. */
+  --phone-room: 136px;
+}
+
+.phone-try-in {
+  display: flex;
+  max-height: calc(100vh - var(--phone-room));
+  max-height: calc(100dvh - var(--phone-room));
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  outline: none;
+}
+
+.phone-try-box {
+  width: 100%;
+  max-width: 419px;
+  min-height: 0;
+  flex: 0 1 auto;
+  aspect-ratio: 419 / 878;
+}
+
+.phone-try-f {
+  display: flex;
+  min-height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+}
+
+.phone-try-f p {
+  margin: 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+  text-align: center;
+}
+
+.phone-try-f .ui-btn {
+  flex: none;
+  min-height: 44px;
+}
+
+/* The shape of the phone while it loads. */
+.phone-try-wait {
+  height: 100%;
+  margin: 0 auto;
+  aspect-ratio: 419 / 878;
+  border: 1px solid var(--line);
+  border-radius: 16% / 7.6%;
+  background: var(--fill);
+}
+
+.ui-panel .phone-try {
+  --phone-room: 124px;
+}
+
+/* Beside a page, the phone keeps the right side from the top, so it is whole before any scrolling. */
+.page.has-phone {
+  --phone-room: calc(var(--top-h) + var(--stick) + var(--s2));
+  position: relative;
+  /* The page's own foot is lent to the phone, so a short page does not scroll. */
+  min-height: calc(100dvh - var(--phone-room));
+  margin-bottom: calc(var(--s2) - var(--s12));
+  padding-right: calc(var(--rail-w) + var(--s6));
+  padding-bottom: calc(var(--s12) - var(--s2));
+}
+
+.phone-col {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--rail-w);
+}
+
+.phone-col .phone-try {
+  --phone-room: inherit;
+  position: sticky;
+  top: var(--stick);
+}
+
+.ui-modal:has(.phone-try) {
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+}
+
+.ui-modal-b:has(> .phone-try) {
+  padding: var(--s4) var(--s5) var(--s1);
+}

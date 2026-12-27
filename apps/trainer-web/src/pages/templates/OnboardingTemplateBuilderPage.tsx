@@ -10,13 +10,13 @@ import {
   QuestionRow,
   type EditedQuestion,
 } from "../../components/form-builder/FormBuilder";
+import { PhonePreview } from "../../components/phone/PhonePreview";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
 import { Button, Pill } from "../../components/ui";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { typeRowIcon } from "./checkinIcons";
-import { FormPhonePreview } from "./FormPhonePreview";
 import { answerWords } from "./formWords";
 import {
   BUILDER_FIELD_TYPES,
@@ -127,7 +127,7 @@ function IntakeBuilder({ templateId }: { templateId: string }) {
         d.label.trim() ? d : { ...d, label: d.label || "Untitled" },
       ),
     );
-    return built.ok ? built.fields : [];
+    return built.ok ? built.fields : null;
   }, [drafts]);
 
   function updateDraft(id: string, patch: Partial<FieldDraft>) {
@@ -471,10 +471,10 @@ function IntakeBuilder({ templateId }: { templateId: string }) {
       editing={editing}
       onStopEditing={() => setEditing(false)}
       preview={
-        <FormPhonePreview
+        <PhonePreview
+          kind="onboarding"
           fields={builtPreview}
-          title={detail?.name ?? (name.trim() || "New form")}
-          activeIds={selected ? [selected.id] : undefined}
+          pickedIds={selected ? [selected.id] : undefined}
         />
       }
     >

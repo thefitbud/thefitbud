@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Pencil } from "lucide-react";
+import { Copy, Pencil, Smartphone } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { PlanTemplate } from "@fitbud/contracts";
+import { PhonePreview, PhonePreviewDialog } from "../../components/phone/PhonePreview";
 import { PlanReadView } from "../../components/plan-view/PlanReadView";
 import { nutritionFacts, trainingFacts } from "../../components/plan-view/planView";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
 import { OverflowMenu } from "../../components/OverflowMenu";
 import { Button } from "../../components/ui";
 import { useAuth } from "../../auth/AuthProvider";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import { BackToTemplates } from "./BackToTemplates";
@@ -32,6 +34,8 @@ export function TemplateViewPage() {
   const [copying, setCopying] = useState(false);
   const [using, setUsing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const roomForPhone = useMediaQuery("(min-width: 1280px)");
+  const [phoneOpen, setPhoneOpen] = useState(false);
   const { clients, preparing, loadClientsThen } = useApplyClients();
 
   const load = useCallback(() => {
@@ -91,8 +95,12 @@ export function TemplateViewPage() {
     },
   };
 
+  const planned = content.workoutDays.length > 0 || content.mealPrescriptions.length > 0;
+  const beside = planned && roomForPhone;
+  const phone = { kind: "plan", content, planName: template.title } as const;
+
   return (
-    <section className="page tpv" data-testid="screen-template-view">
+    <section className={beside ? "page tpv has-phone" : "page tpv"} data-testid="screen-template-view">
       <BackToTemplates />
       <header className="tpv-head">
         <div className="tpv-titles">
@@ -103,6 +111,12 @@ export function TemplateViewPage() {
           <p>{facts.join(" · ")}</p>
         </div>
         <div className="tpv-actions">
+          {planned && !beside ? (
+            <Button variant="secondary" onClick={() => setPhoneOpen(true)}>
+              <Smartphone className="ui-i" strokeWidth={1.75} aria-hidden />
+              Preview on a phone
+            </Button>
+          ) : null}
           <Button variant="secondary" disabled={!online} onClick={() => setCopying(true)}>
             <Copy className="ui-i" strokeWidth={1.75} aria-hidden />
             Make a copy
@@ -146,8 +160,13 @@ export function TemplateViewPage() {
       {empty ? (
         <p className="tpv-note">This template is empty, so it can&apos;t be used yet.</p>
       ) : null}
-      {content.workoutDays.length > 0 || content.mealPrescriptions.length > 0 ? (
-        <PlanReadView content={content} />
+      {planned ? <PlanReadView content={content} /> : null}
+      {beside ? (
+        <div className="phone-col">
+          <PhonePreview {...phone} />
+        </div>
+      ) : phoneOpen ? (
+        <PhonePreviewDialog {...phone} title={template.title} onClose={() => setPhoneOpen(false)} />
       ) : null}
 
       {using ? (

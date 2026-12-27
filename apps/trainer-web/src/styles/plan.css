@@ -1589,28 +1589,6 @@
   font-weight: 700;
 }
 
-.phone-frame {
-  padding: 0.625rem;
-  border-radius: 28px;
-  background: var(--ink);
-}
-
-.phone-screen {
-  display: grid;
-  gap: 0.625rem;
-  min-height: 22rem;
-  padding: 1rem;
-  border-radius: 20px;
-  background: var(--page-bg, var(--bg));
-  align-content: start;
-}
-
-.phone-title {
-  margin: 0;
-  font-weight: 700;
-  color: var(--ink);
-}
-
 /* ---------- responsive ---------- */
 
 @media (max-width: 767px) {
