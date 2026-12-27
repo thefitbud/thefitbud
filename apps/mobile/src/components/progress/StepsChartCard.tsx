@@ -49,9 +49,11 @@ export function StepsChartCard({
   const [pickedDate, setPickedDate] = useState<string | null>(null);
   const [width, setWidth] = useState(0);
 
-  // A week by default; the month when the week holds nothing to draw.
-  const range: StepsRangeId =
-    pickedRange ?? (hasSavedSteps(stepsChartDays(saved, today, "1w")) ? "1w" : "1m");
+  // A week by default; the month when the week holds nothing to draw. A chart
+  // that opened on the month stays there when a sync fills the week.
+  const weekHasSteps = hasSavedSteps(stepsChartDays(saved, today, "1w"));
+  const [openedOnMonth] = useState(!weekHasSteps);
+  const range: StepsRangeId = pickedRange ?? (openedOnMonth || !weekHasSteps ? "1m" : "1w");
   const days = stepsChartDays(saved, today, range);
   const pickedIndex = days.findIndex((day) => day.localDate === pickedDate);
   const chosenIndex = pickedIndex >= 0 ? pickedIndex : openingDay(days);
