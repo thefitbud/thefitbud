@@ -23,12 +23,12 @@ Settings → AI connections lets the trainer pick a preset or set each area's ac
 - Gap: one access choice for every situation. No per-area controls. No edit of grants.
 
 ## Implementation spec
-Decisions **D-AIMCPV2-2**, **D-AIMCPV2-5**, **D-AIMCPV2-8**, **D-AIMCPV2-22**.
+Decisions **D-AIMCPV2-2**, **D-AIMCPV2-5**, **D-AIMCPV2-8**, **D-AIMCPV2-22**, **D-AIMCPV2-25**, **D-AIMCPV2-26**, **D-AIMCPV2-28**.
 
 - Create form: name, preset chips (Look only, Look and notes, Coaching drafts, Full coaching, Custom), then seven area rows. Each row shows only the levels that area uses.
 - Default preset: Look only. Full coaching leaves Client messages **off**.
 - Client messages `write` shows a callout: client questions can try to steer the AI; allowing send lets a steered model reach the client. The trainer must tick that they understand before Create enables.
-- Plan publish, invite, and messaging send each show a one-line risk note when set to write.
+- Plan publish, onboarding write (invite email + activate coaching), and messaging send each show a one-line risk note when set to write. Look only, Look and notes, and Coaching drafts leave onboarding write off.
 - Connection list: name, prefix, short grant summary (for example "Look and notes"), created, last used, Edit access, Revoke.
 - Edit access opens the same area controls and PATCHes. Raising a client-facing write asks for confirm.
 - Keyboard reachable. No layout break at 1440×900 or 390 px. Capture `docs/qa/AI-MCP-V2-3/`.

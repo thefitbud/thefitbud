@@ -18,7 +18,7 @@ model: sonnet
 size: S
 ---
 ## Goal
-Each MCP token can store a per-capability grant map. Existing `read` / `read_write` tokens keep working through a documented mapping. Flag `trainer_mcp_writes` exists and defaults off. No Settings UI and no new MCP tools in this task.
+Each MCP token can store a per-capability grant map. Existing `read` / `read_write` tokens keep working through a documented mapping. Flag `trainer_mcp_writes` exists and defaults off. This flag is part of the same AI-MCP-V2 sequence as the legal copy in V2-12 (D-AIMCPV2-27). No Settings UI and no new MCP tools in this task.
 
 ## Verified live-main context / gaps
 Written against `main` at `ec1dec11`. Re-check on latest `main`.
@@ -39,7 +39,7 @@ Decisions **D-AIMCPV2-2**, **D-AIMCPV2-3**, **D-AIMCPV2-6**, **D-AIMCPV2-21**.
    - helpers `mcpCapabilitiesFromV1Scopes(scopes)` and `mcpScopesFromCapabilities(map)`
    - extend `mcpTokenSchema` with `capabilities`
    - keep `scopes` on the token for one release
-3. `trainer_mcp_writes` in `FEATURE_FLAG_KEYS`, default false. `GET /config` includes it. Env override `FLAG_TRAINER_MCP_WRITES`.
+3. `trainer_mcp_writes` in `FEATURE_FLAG_KEYS`, default false. `GET /config` includes it. Env override `FLAG_TRAINER_MCP_WRITES`. Do not turn it on. V2-12 is the legal readiness task; Firoz turns the flag on only after that lands.
 4. List/mint responses include `capabilities` derived from the column or the v1 mapping. Mint request may stay `{ name, scopes }` until AI-MCP-V2-2.
 
 Normalize illegal maps on read: unknown keys dropped; `draft` on a read-only area becomes `read`; `write` on `templates` becomes `draft`; missing area becomes `off` for new maps and the v1 mapping for legacy rows.

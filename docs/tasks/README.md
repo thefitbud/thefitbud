@@ -15,7 +15,7 @@
 | [AI-MCP/](AI-MCP/README.md) | Trainer Remote MCP server on Workers (read + bounded writes; no plan generation) | Built 26 Dec 2026 with the flag off ([report](AI-MCP/REPORT.md)); OAuth (AI-MCP-10) not started. Not in PRIORITY.md |
 | [AGREE/](AGREE/README.md) | Read the terms and agree, on web and phone, with a record of the version | Built 27 Dec 2026. Not in PRIORITY.md |
 | [AI-SUM/](AI-SUM/README.md) | On-demand cached Needs You and client activity summaries (Workers AI) | Post-MVP. Ready for pickup (24 Dec 2026). Not in PRIORITY.md |
-| [AI-MCP-V2/](AI-MCP-V2/README.md) | Granular MCP permissions and full coaching actions (low tool-call / token use) | Post-MVP. Ready for pickup (27 Dec 2026). Not in PRIORITY.md |
+| [AI-MCP-V2/](AI-MCP-V2/README.md) | Granular MCP permissions and full coaching actions (low tool-call / token use) | Post-MVP. Decisions confirmed 27 Dec 2026. Ready for pickup. Not in PRIORITY.md |
 | W14-build6/ | Build 6 fix batch | Done (record only) |
 
 The per-batch `RUN-*-prompt.md` files describe the old parallel coordinator runs. On Claude Pro, don't use them to start parallel waves; use PRIORITY.md. Their product and safety rules still apply.

@@ -1,7 +1,7 @@
 # AI-MCP-V2 · Granular MCP permissions and full coaching actions
 
-**Status:** Post-MVP. Ready for pickup after Firoz confirms the open product questions at the bottom of this file. **Do not add these rows to [PRIORITY.md](../PRIORITY.md).**
-**Written:** 27 Dec 2026 against `main` at `ec1dec11`.
+**Status:** Post-MVP. Ready for pickup. Firoz confirmed the five product decisions on 27 Dec 2026 (D-AIMCPV2-24 to D-AIMCPV2-28). **Do not add these rows to [PRIORITY.md](../PRIORITY.md).**
+**Written:** 27 Dec 2026 against `main` at `ec1dec11`. Activation and invite routes re-checked on `main` at `d9210825`.
 **Depends on:** [AI-MCP](../AI-MCP/README.md) AI-MCP-1 to AI-MCP-9, already on `main` with `trainer_mcp` off. OAuth (AI-MCP-10) is still not started and is not required here.
 **Decisions:** [DECISIONS.md](DECISIONS.md) (`D-AIMCPV2-n`). v1 decisions `D-AIMCP-15` to `D-AIMCP-36` stay in force unless a V2 decision names the change.
 **Surface:** API + trainer web. No mobile build.
@@ -140,15 +140,18 @@ Do not invent paths. Dispatch allow-list entries must match these exactly.
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/clients` | Already an MCP read. |
-| POST | `/invitations` | Idempotency-Key required. Body needs `recipientEmail`. Optional WhatsApp, display name, `sendEmail`, `expiresInDays`, `onboardingFormTemplateId`. Response includes `token` and `inviteUrl` once. Pending same email → `INVITE_PENDING`. |
+| POST | `/invitations` | Idempotency-Key required. Body needs `recipientEmail`. Optional WhatsApp, display name, `sendEmail`, `expiresInDays`, `onboardingFormTemplateId`. Trainer web sends `sendEmail: true` (`AddClientForm.tsx`). If `sendEmail` is true, REST calls `sendSystemEmail` with template `invite`; a delivery failure still returns the invitation. Response includes `token` and `inviteUrl` once. Pending same email → `INVITE_PENDING`. Archived recipient → `RECIPIENT_UNAVAILABLE`. Ended prior client → `CLIENT_ENDED`. **No invite-specific REST rate limit** on this route. |
 | GET | `/invitations`, `/invitations/:invitationId` | List returns `recipientEmail` and WhatsApp. MCP must strip those. |
-| POST | `/invitations/:invitationId/reissue` | Returns a new link. |
+| POST | `/invitations/:invitationId/reissue` | Revokes the prior invite and returns a new token and URL. REST does not send email on reissue. No Idempotency-Key. |
 | POST | `/invitations/:invitationId/revoke` | **Out of MCP** (destructive). |
 | GET | `/onboarding/relationships/:id`, `/onboarding/forms/current` | Already MCP reads. Unsubmitted answers stay hidden (D-AIMCP-17). |
 | PUT | `/onboarding/relationships/:id/draft` | Trainee path. **Out of MCP.** |
 | POST | `/onboarding/relationships/:id/submit` | Trainee only. **Out of MCP.** |
 | POST | `/onboarding/relationships/:id/review` | Trainer. Idempotency-Key required. Outcome is only `coaching_ready`. |
-| GET/PUT/POST | `/configurations/relationships/:id…` including `/activate` | Coaching setup and go-live. **Out of this folder** unless Firoz adds it (open question). |
+| GET | `/configurations/relationships/:relationshipId` | Current configuration or null. Trainer or trainee. |
+| PUT | `/configurations/relationships/:relationshipId/draft` | Trainer. Body `saveConfigurationDraftRequestSchema` (`expectedVersion`, optional goal and sections). Requires `coaching_ready` or `active` (`canEditCoachingConfiguration`) else `RELATIONSHIP_NOT_READY`. Active row cannot be overwritten (`CONFIGURATION_NOT_EDITABLE`). Version mismatch → `CONFIGURATION_VERSION_CONFLICT`. Ended → `RELATIONSHIP_ENDED`. |
+| POST | `/configurations/relationships/:relationshipId/activate` | Trainer. Idempotency-Key required. Body `{ expectedVersion }`. Same ownership / writable / coaching-ready guards. Needs a saved draft (`CONFIGURATION_NOT_FOUND` if missing). Only `draft` can activate. Incomplete sections → `CONFIGURATION_INCOMPLETE` with `missingSections` goal, expectations, checkins, tracking. First activation starts the schedule today. |
+| POST | `/configurations/relationships/:relationshipId/versions`, `.../copy`, `DELETE .../draft`, deprecated `POST .../configure` | **Out of MCP.** Later configuration revisions stay in FitBud for this folder. |
 | POST | `/relationships/:id/end`, `/pause`, `/resume`, `/reactivate…` | **Out of MCP.** |
 
 **Coach asks and client-facing messages** (`coach-asks.ts`, `notifications.ts`)
@@ -166,7 +169,7 @@ Do not invent paths. Dispatch allow-list entries must match these exactly.
 - Tokens store a single `read` / `read_write` switch. Settings has two radios.
 - `tools/list` always returns all 21 tools, including writes a read token cannot use.
 - Dispatch cannot PUT, so plan drafts, library edits and template edits cannot reuse REST.
-- No MCP tools for libraries, templates, plan writes, invites, resolve, check-in review, coach-ask answers or nudges.
+- No MCP tools for libraries, templates, plan writes, invites, configuration activate, resolve, check-in review, coach-ask answers or nudges.
 - `whoami` reports only "read only" or "read and notes".
 - Consent and published legal text still promise v1 limits.
 - Library and food writes, and coach-ask answer, have no REST idempotency. MCP must still be retry-safe (D-AIMCP-19 pattern, plus a content lookup).
@@ -182,7 +185,7 @@ Seven areas. Each area has its own access. There is no single all-or-nothing but
 | `libraries` | Exercises and libraries | hidden | search / get exercises and foods | — | add and edit trainer-owned exercises and foods |
 | `templates` | Templates | hidden | list / get templates | create and edit trainer-owned workout and diet templates | — (same as draft) |
 | `plans` | Client plans | hidden | current plan, drafts, versions | create and edit drafts from templates and libraries | publish, schedule, or assign a live plan |
-| `onboarding` | Client onboarding | hidden | onboarding answers, pending invites (no email) | — | invite, reissue link, review to coaching-ready |
+| `onboarding` | Client onboarding | hidden | onboarding answers, pending invites (no email), configuration status | — | native invite email, reissue link, review to coaching-ready, save and activate coaching configuration |
 | `client_messaging` | Client messages | **default** | list coach asks | — | answer a coach ask, send a nudge |
 
 `draft` on a read-only area is stored as `read`. `write` on `templates` is stored as `draft`. The UI does not offer levels an area does not use.
@@ -194,7 +197,7 @@ Seven areas. Each area has its own access. There is no single all-or-nothing but
 | Look only | every area `read`, `client_messaging` `read` |
 | Look and notes | Look only, plus `exceptions_reviews` `draft` (v1 `read_write`) |
 | Coaching drafts | Look and notes, plus `libraries` `write`, `templates` `draft`, `plans` `draft`, `onboarding` `read` |
-| Full coaching | Coaching drafts, plus `exceptions_reviews` `write`, `plans` `write`, `onboarding` `write`. **`client_messaging` stays `off`.** |
+| Full coaching | Coaching drafts, plus `exceptions_reviews` `write`, `plans` `write`, `onboarding` `write` (invite email + activate coaching). **`client_messaging` stays `off`.** |
 | Custom | trainer sets each area |
 
 Default for a new connection: **Look only**. Messaging stays off until the trainer turns it on and reads the prompt-injection warning.
@@ -210,7 +213,7 @@ Existing tokens keep working. New mints write `capabilities_json` and a derived 
 
 ## Tool catalog and token / call efficiency budget
 
-### Catalog (37 registered names: 35 unique actions + 2 v1 aliases)
+### Catalog (38 registered names: 36 unique actions + 2 v1 aliases)
 
 Always listed (1): `whoami` — now returns the granted capability map, not a two-value scope.
 
@@ -270,16 +273,17 @@ Check-in lists used while reviewing sit with exceptions. `list_client_checkins` 
 | `edit_plan_draft` | draft | load draft, apply ≤20 ops, PUT with `expectedRecordVersion` |
 | `publish_client_plan` | write | preview, then publish or assign. Requires `confirm: true`. |
 
-**Onboarding** — 4
+**Onboarding** — 5
 
 | Tool | Level | REST |
 |---|---|---|
-| `get_onboarding_summary` | read | already exists |
+| `get_onboarding_summary` | read | already exists; may add compact configuration status from `GET /configurations/relationships/:id` |
 | `list_invitations` | read | `GET /invitations`, emails and phones stripped |
-| `invite_client` | write | `POST /invitations` or reissue. Returns `inviteUrl` only. |
+| `invite_client` | write | `POST /invitations` with native `sendEmail: true`, or reissue. Returns `inviteUrl`. |
 | `review_onboarding` | write | `POST /onboarding/relationships/:id/review` |
+| `activate_client_coaching` | write | optional `PUT .../configurations/.../draft`, then `POST .../activate` |
 
-That is 4 onboarding tools if `get_onboarding_summary` is counted here; it is also a clients_activity read. List it once, grant it when **either** `clients_activity` or `onboarding` is at least `read`.
+`get_onboarding_summary` is also a clients_activity read. List it once, grant it when **either** `clients_activity` or `onboarding` is at least `read`.
 
 **Client messaging** — 3
 
@@ -299,11 +303,11 @@ That is 4 onboarding tools if `get_onboarding_summary` is counted here; it is al
 | `libraries` | 2 |
 | `templates` | 2 |
 | `plans` | 4 |
-| `onboarding` | 4 |
+| `onboarding` | 5 |
 | `client_messaging` | 3 |
-| **Catalog total** | **35** unique actions, plus aliases `acknowledge_exception` and `get_active_plans` (37 registered names) |
+| **Catalog total** | **36** unique actions, plus aliases `acknowledge_exception` and `get_active_plans` (38 registered names) |
 
-A Look-only token lists about 22 tools (v1 reads + library/template/plan/invite reads). A Full-coaching token without messaging lists about 32. A v1-style unfiltered 37-name list is what we refuse to send.
+A Look-only token lists about 22 tools (v1 reads + library/template/plan/invite reads). A Full-coaching token without messaging lists about 33. A v1-style unfiltered 38-name list is what we refuse to send.
 
 ### Common workflows (target calls)
 
@@ -314,7 +318,8 @@ A Look-only token lists about 22 tools (v1 reads + library/template/plan/invite 
 | Add exercise X, update template Y, assign as draft to Z and tweak Tuesday | **3** | `upsert_library_items` → `save_template` → `draft_client_plan` (from template + Tuesday ops) |
 | Same job with chatty REST-shaped tools | 8–12 | search, create, get template, put template, list clients, from-template, get draft, put draft, … |
 | Resolve Monday's missed meals for one client | 1–2 | `list_client_exceptions` → `resolve_exceptions` |
-| Invite a new client and copy the link | 1 | `invite_client` |
+| Invite a new client (native email, same as the app) | 1 | `invite_client` with `confirm: true` |
+| After they submit, mark coaching-ready and activate setup | 2 | `review_onboarding` → `activate_client_coaching` |
 | Publish the draft I just edited | 1 | `publish_client_plan` with `confirm: true` |
 
 `list_clients` can be skipped when the trainer already named a `relationshipId` from an earlier turn.
@@ -328,7 +333,7 @@ Planning estimate (order of magnitude, not a measured capture):
 | Catalog sent | Tools | Est. schema tokens |
 |---|---|---|
 | v1 today, unfiltered | 21 | ~6,000–8,000 |
-| V2 if unfiltered | 37 | ~12,000–16,000 |
+| V2 if unfiltered | 38 | ~12,000–16,000 |
 | Look only, filtered | ~22 | ~6,000–8,000 |
 | Notes only, filtered | ~24 | ~7,000–9,000 |
 | Plans draft, no messaging | ~28 | ~9,000–11,000 |
@@ -358,10 +363,11 @@ V2 additions:
 
 - Capability check **before** the tool runs. A hidden tool called by name still returns a static refusal and audit `denied`.
 - Write-tier tools (`plans` write, `onboarding` write, `client_messaging` write, `exceptions_reviews` write, library writes, template drafts, plan drafts) also require `trainer_mcp_writes`. Default **off**.
-- High-impact tools require `confirm: true` after the model has shown the trainer the exact action: `publish_client_plan`, `invite_client`, `answer_coach_ask`, `send_client_nudge`, `resolve_exceptions`, `review_onboarding`.
+- High-impact tools require `confirm: true` after the model has shown the trainer the exact action: `publish_client_plan`, `invite_client`, `activate_client_coaching`, `answer_coach_ask`, `send_client_nudge`, `resolve_exceptions`, `review_onboarding`.
+- MCP invite creates and reissues are capped at **10 per trainer per hour**, tighter than REST (which has no invite-specific limit) and far tighter than the general MCP 300/trainer/minute. Idempotency is per normalized email + UTC day so a retry never double-sends the invite email.
 - Draft-first for plans: `plans` `draft` cannot publish. Live plans stay immutable; editing live means a new draft version (`POST /plans/:planId/versions`).
 - `client_messaging` defaults **off**. Settings shows a prompt-injection callout: client questions and meal names can try to steer the model; a send grant lets a steered model reach the client.
-- Invite results never include email, WhatsApp, or the raw invitation `token`. The trainer already typed the email. `inviteUrl` is the one secret-like value returned, once, like the REST create response.
+- Invite results never include email, WhatsApp, or the raw invitation `token`. The trainer already typed the email. Native send uses the same REST email path as the app. `inviteUrl` may still be returned so the trainer can share it if mail fails.
 - Audit still stores tool name, trainer, relationship, outcome. Never invite emails, note bodies, plan JSON, or nudge text.
 - Published privacy §7.3 and trainer terms §4.11 must be updated **before** `trainer_mcp_writes` is turned on (AI-MCP-V2-12). Lawyer review before production writes.
 
@@ -372,7 +378,9 @@ V2 additions:
 - Per-capability grants and presets in Settings, including edit of a live connection's grants.
 - Dynamic `tools/list`.
 - Composite tools listed above.
-- Legal and consent copy for the new actions.
+- Coaching-configuration draft save and activation after onboarding review.
+- Native invite email, matching the trainer-web Add client form.
+- Legal and consent copy for the new actions, in the same task sequence as `trainer_mcp_writes` (V2-1 adds the flag off; V2-12 updates published docs).
 
 **Out**
 
@@ -381,7 +389,7 @@ V2 additions:
 - Account purge, billing, payments, subscriptions.
 - WhatsApp send, auto-send, auto-resolve.
 - Trainee MCP. Mobile UI. OAuth (AI-MCP-10).
-- Coaching-configuration activate and subscription setup (open question).
+- Subscription setup. Later configuration revisions (`POST .../versions`, copy, discard draft).
 - Changing `PRIORITY.md`.
 - Workers AI.
 
@@ -400,13 +408,13 @@ One task, one PR, off the latest `main`. Sonnet. Re-check the gap list on latest
 | [AI-MCP-V2-7](AI-MCP-V2-7.md) | Write tools: draft and edit client plans | api | M | V2-6 |
 | [AI-MCP-V2-8](AI-MCP-V2-8.md) | Write tools: publish / assign a plan | api | M | V2-7 |
 | [AI-MCP-V2-9](AI-MCP-V2-9.md) | Write tools: resolve exceptions and review check-ins | api | M | V2-4 |
-| [AI-MCP-V2-10](AI-MCP-V2-10.md) | Write tools: invite, reissue, review onboarding | api | M | V2-5 |
+| [AI-MCP-V2-10](AI-MCP-V2-10.md) | Write tools: native invite, reissue, review, activate coaching | api | M | V2-5 |
 | [AI-MCP-V2-11](AI-MCP-V2-11.md) | Write tools: answer coach asks and send nudges | api | M | V2-4 |
-| [AI-MCP-V2-12](AI-MCP-V2-12.md) | Consent, privacy, trainer terms, health disclaimer | docs + web | S | V2-3, V2-8, V2-10, V2-11 |
+| [AI-MCP-V2-12](AI-MCP-V2-12.md) | Consent, published legal docs, and `trainer_mcp_writes` readiness | docs + web | S | V2-3, V2-8, V2-10, V2-11 |
 
 On Claude Pro, one implementer at a time. V2-9, V2-10 and V2-11 touch different tool modules and may run as a `∥` pair only if PRIORITY later allows it. This folder is not on PRIORITY.
 
-V2-5 to V2-11 must not turn `trainer_mcp_writes` on. Legal lands in V2-12. Firoz turns flags on.
+V2-1 adds `trainer_mcp_writes` default off. V2-5 to V2-11 must not turn it on. V2-12 lands the published legal and consent copy in this same folder. Firoz turns flags on only after V2-12 and lawyer review (D-AIMCPV2-27).
 
 ## Secrets and manual steps (Firoz)
 
@@ -423,16 +431,6 @@ No new Worker secret.
 2. Re-check the task's gap list on latest `main`. Drop anything already done.
 3. Stay inside `files_owned`. One branch, one PR. No remote or deploy commands. No secrets in the repo.
 4. Run `pnpm build:packages`, then `pnpm lint && pnpm typecheck && pnpm test`.
-
-## Open product questions for Firoz
-
-Planning defaults are recorded as decisions so an agent is not blocked. Confirm or override before V2-1 starts if you disagree:
-
-1. Check-in review and onboarding review are in MCP write (D-AIMCPV2-12). Coaching-configuration activate stays out (D-AIMCPV2-13).
-2. Client messaging includes coach-ask answers **and** nudges, both off by default (D-AIMCPV2-8).
-3. Invite create defaults `sendEmail` to false; the tool returns the link (D-AIMCPV2-14).
-4. `trainer_mcp_writes` stays off until legal copy lands (D-AIMCPV2-6).
-5. Trainers may edit a live connection's grants without minting a new token (D-AIMCPV2-5).
 
 ## Out of scope for the whole folder
 
