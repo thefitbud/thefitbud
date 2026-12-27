@@ -213,7 +213,8 @@ function Section({
   );
 }
 
-function InfoLine({ row, divider }: { row: InfoRow; divider: boolean }) {
+/** A label and its value on one line of a card. */
+export function InfoLine({ row, divider }: { row: InfoRow; divider: boolean }) {
   const styles = useStyles();
   return (
     <View>
@@ -241,7 +242,8 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 13,
   },
   lineLabel: { maxWidth: "42%" },
-  lineValue: { flex: 1, textAlign: "right" },
+  // A long email wraps instead of running off the card.
+  lineValue: { flex: 1, minWidth: 0, textAlign: "right" },
   limit: { gap: 9, padding: 13 },
   skel: { gap: 10, marginTop: 12 },
   skelBar: {

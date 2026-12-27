@@ -198,7 +198,7 @@ describe("snapshot paint", () => {
 
   it("Clients paints the roster, makes one clients call and no attention or asks call", async () => {
     seed("trainer:clients", { items: roster.items, savedAt: "2026-11-10T04:00:00.000Z" });
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
     expect(screen.getByText("Rohan Mehta")).toBeTruthy();
     await waitFor(() => expect(api.listClients).toHaveBeenCalled());
     expect(await screen.findByText("Updating…")).toBeTruthy();
@@ -224,7 +224,7 @@ describe("snapshot paint", () => {
     clearTrainerCache();
     setTrainerCacheOwner(null);
     setTrainerCacheOwner(TRAINER_B);
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
     expect(screen.queryByText("Rohan Mehta")).toBeNull();
   });
 
@@ -277,7 +277,7 @@ describe("snapshot paint, then refresh", () => {
     seed("trainer:clients", { items: roster.items, savedAt: "2026-11-10T04:00:00.000Z" });
     let answer: (value: unknown) => void = () => undefined;
     api.listClients.mockReturnValue(new Promise((resolve) => (answer = resolve)));
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
     expect(screen.getByText("Rohan Mehta")).toBeTruthy();
     expect(await screen.findByText("Updating…")).toBeTruthy();
 

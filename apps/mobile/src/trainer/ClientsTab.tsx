@@ -31,7 +31,6 @@ import { SegmentedControl } from "../components/SegmentedControl";
 import { StateHero } from "../components/StateHero";
 import { StatusChip } from "../components/StatusChip";
 import { reportError } from "../lib/reportError";
-import { trainerWebUrl } from "../lib/legalLinks";
 import { ActivityFeedScreen } from "./ActivityFeedScreen";
 import type { ActivityFilter } from "./activity/model";
 import { ClientAvatar } from "./ClientAvatar";
@@ -84,7 +83,9 @@ type Props = {
   active?: boolean;
   /** Bumped when a detail screen closes: refresh underneath whatever the age. */
   returnNonce?: number;
+  /** A client's page, or the invite of someone who hasn't joined yet. */
   onOpenClient: (row: ClientDirectoryRow, tab?: ClientTab) => void;
+  onAddClient: () => void;
   /** Activity avatar tap: pushes the client's profile over this tab (Z14-19). */
   onOpenClientProfile?: (relationshipId: string) => void;
   initialSegment?: Segment;
@@ -256,6 +257,7 @@ export function ClientsTab({
   active = true,
   returnNonce = 0,
   onOpenClient,
+  onAddClient,
   onOpenClientProfile,
   initialSegment = "clients",
   initialActivityFilter,
@@ -292,7 +294,6 @@ export function ClientsTab({
   countsRef.current = counts;
   const lastLoadedAt = useRef(0);
   const [offlineAt, setOfflineAt] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const searchRef = useRef<TextInput>(null);
 
   // The search box debounces; chips and the segment apply at once.
@@ -442,19 +443,6 @@ export function ClientsTab({
   const error =
     paged.error && !offlineClock ? "Couldn't load. Pull to try again." : null;
 
-  async function copyWebLink() {
-    // Dynamic import keeps expo-clipboard out of the ClientsTab module graph
-    // for render tests that do not mock it.
-    try {
-      const { setStringAsync } = await import("expo-clipboard");
-      const ok = await setStringAsync(trainerWebUrl());
-      setCopied(Boolean(ok));
-      if (ok) setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      reportError("clients.copy-web-link", err);
-    }
-  }
-
   function closeSearch() {
     setSearchOpen(false);
     setQuery("");
@@ -474,9 +462,7 @@ export function ClientsTab({
         initialFilter={activityFilter}
         header={
           <>
-            <ClientsHeader
-              eyebrow="Last 7 days"
-            />
+            <ClientsHeader eyebrow="Last 7 days" onAddClient={onAddClient} />
             <SegmentBar segment={segment} onChange={switchSegment} />
           </>
         }
@@ -510,7 +496,7 @@ export function ClientsTab({
 
   const header = (
     <>
-      {searchOpen ? null : <ClientsHeader eyebrow={eyebrow} />}
+      {searchOpen ? null : <ClientsHeader eyebrow={eyebrow} onAddClient={onAddClient} />}
       {searchOpen ? null : (
         <SegmentBar segment={segment} onChange={switchSegment} />
       )}
@@ -613,7 +599,7 @@ export function ClientsTab({
         style={styles.state}
       />
     ) : (
-      <EmptyState copied={copied} onCopy={() => void copyWebLink()} />
+      <EmptyState onAddClient={onAddClient} />
     )
   ) : null;
 
@@ -632,11 +618,6 @@ export function ClientsTab({
       {chip === "ended" && rows.length > 0 && !paged.hasMore ? (
         <Text variant="caption" style={styles.endedNote}>
           Ended clients are read only. Reactivate from a client’s page.
-        </Text>
-      ) : null}
-      {chip === "invites" && rows.length > 0 && !paged.hasMore ? (
-        <Text variant="caption" style={styles.endedNote}>
-          Invite new clients on FitBud web.
         </Text>
       ) : null}
     </>
@@ -674,8 +655,7 @@ function ClientCard({
   const styles = useStyles();
   const { status, signals } = rowState(item);
   const quiet = isEndedClient(item) || item.status === "invited";
-  // Invites without a relationship are not tappable into overview.
-  const canOpen = Boolean(row.relationshipId);
+  const canOpen = Boolean(row.relationshipId ?? row.invitationId);
   const name = formatPersonName(row.name);
   const rowId = `client-row-${name
     .toLowerCase()
@@ -746,8 +726,30 @@ function ClientCard({
   );
 }
 
-function ClientsHeader({ eyebrow }: { eyebrow: string | null }) {
-  return <Mast plain title="Clients" subtitle={eyebrow} />;
+function ClientsHeader({
+  eyebrow,
+  onAddClient,
+}: {
+  eyebrow: string | null;
+  onAddClient: () => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Mast
+      plain
+      title="Clients"
+      subtitle={eyebrow}
+      actions={
+        <Button
+          testID="clients-add"
+          label="Add client"
+          size="sm"
+          icon={<Glyph name="plus" size={16} color={colors.onSolid} />}
+          onPress={onAddClient}
+        />
+      }
+    />
+  );
 }
 
 function SegmentBar({
@@ -772,36 +774,16 @@ function SegmentBar({
   );
 }
 
-function EmptyState({
-  copied,
-  onCopy,
-}: {
-  copied: boolean;
-  onCopy: () => void;
-}) {
-  const { colors } = useTheme();
+function EmptyState({ onAddClient }: { onAddClient: () => void }) {
   const styles = useStyles();
   return (
     <StateHero
       icon="people"
       title="No clients yet"
-      body="Invite your first client from FitBud web. They’ll show up here once they accept."
+      body="Invite your first client. They’ll show up here as soon as the invite is made."
       style={styles.state}
     >
-      <Button
-        label={copied ? "Copied" : "Copy web link"}
-        accessibilityLabel="Copy web link"
-        variant="tint"
-        icon={
-          <Glyph
-            name={copied ? "check" : "globe"}
-            size={17}
-            color={colors.brandInk}
-          />
-        }
-        onPress={onCopy}
-        style={styles.copyBtn}
-      />
+      <Button label="Add your first client" onPress={onAddClient} style={styles.emptyBtn} />
     </StateHero>
   );
 }
@@ -878,7 +860,7 @@ const useStyles = createThemedStyles((t) => ({
   signalText: { flexShrink: 1, fontWeight: "600" },
   endedNote: { marginHorizontal: 2, marginTop: 4 },
   state: { paddingTop: 44 },
-  copyBtn: { alignSelf: "stretch", marginTop: 18 },
+  emptyBtn: { alignSelf: "stretch", marginTop: 18 },
   skelBlock: { backgroundColor: t.colors.skel1, borderRadius: 8 },
   skelAvatar: { borderRadius: 19, height: 38, width: 38 },
   skelLines: { flex: 1, gap: 7 },

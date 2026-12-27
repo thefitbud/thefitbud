@@ -90,6 +90,7 @@ import { CoachingSetupScreen } from "./setup/CoachingSetupScreen";
 import type { PlanEditorTarget } from "./plan/openPlan";
 import { ProgressTab } from "./clientStatus/ProgressTab";
 import { SectionLoading } from "./clientStatus/SectionState";
+import { StepList } from "./StepList";
 import { openContextualWhatsApp } from "./whatsapp";
 import type { NudgePickItem } from "./sheets/NudgePickSheet";
 import { NudgeSheet } from "./sheets/NudgeSheet";
@@ -894,25 +895,7 @@ export function ClientStatusScreen({
           )}
         </Card>
         <SectionTitle title="Steps" style={styles.section} />
-        <Card flush>
-          {steps.map((step, index) => (
-            <View
-              key={step.id}
-              style={[styles.stepRow, index > 0 ? styles.stepRule : null]}
-            >
-              <View style={[styles.stepMark, step.done ? styles.stepDone : null]}>
-                {step.done ? <Glyph name="check" size={14} color={colors.onSolid} /> : null}
-              </View>
-              <Text
-                variant={step.done ? "bodyStrong" : "body"}
-                tone={step.done ? "ink" : "ink2"}
-                style={styles.flex}
-              >
-                {step.label}
-              </Text>
-            </View>
-          ))}
-        </Card>
+        <StepList steps={steps} />
       </View>
     );
   }
@@ -1424,7 +1407,7 @@ export function ClientStatusScreen({
   );
 }
 
-const useStyles = createThemedStyles((t) => ({
+const useStyles = createThemedStyles(() => ({
   stack: { flex: 1 },
   flex: { flex: 1 },
   sections: { gap: 12 },
@@ -1433,25 +1416,6 @@ const useStyles = createThemedStyles((t) => ({
   ended: { gap: 12 },
   endedLine: { flexDirection: "row", gap: 10 },
   waitingBody: { marginBottom: 14, marginTop: 5 },
-  stepRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: 11,
-    minHeight: 50,
-    paddingHorizontal: 13,
-    paddingVertical: 11,
-  },
-  stepRule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
-  stepMark: {
-    alignItems: "center",
-    borderColor: t.colors.inputEdge,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    height: 24,
-    justifyContent: "center",
-    width: 24,
-  },
-  stepDone: { backgroundColor: t.colors.tickDone, borderColor: t.colors.tickDone },
   actions: { flexDirection: "row", gap: 9 },
   hint: { marginHorizontal: 2, marginTop: 7 },
   state: { paddingTop: 56 },
