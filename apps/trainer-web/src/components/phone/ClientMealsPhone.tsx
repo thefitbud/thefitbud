@@ -327,7 +327,7 @@ function NutritionPanel({ nutrition }: { nutrition: DayNutrition }) {
                 </span>
               </span>
               <i className={`is-${key}`}>
-                <i style={{ transform: `scaleX(${share(nutrition[key].eaten, nutrition[key].goal)})` }} />
+                <i style={{ width: `${share(nutrition[key].eaten, nutrition[key].goal) * 100}%` }} />
               </i>
             </div>
           ))}

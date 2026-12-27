@@ -702,11 +702,11 @@
 
 .phn-ticks .is-bar::after {
   position: absolute;
-  inset: 0;
+  inset: 0 auto 0 0;
+  width: calc(var(--share) * 100%);
   border-radius: 4px;
   content: "";
-  transform: translateX(calc((var(--share) - 1) * 100%));
-  transition: transform 300ms ease-out;
+  transition: width 300ms ease-out;
 }
 
 .phn-note {
@@ -1223,8 +1223,9 @@
   display: block;
   height: 100%;
   background: var(--track);
-  transform-origin: 0 0;
-  transition: transform 300ms ease-out;
+  /* Width, not a transform: an animated transform in here makes Chrome stop rounding the
+     screen's corners. */
+  transition: width 300ms ease-out;
 }
 
 .is-log .phn-body {
@@ -1600,11 +1601,10 @@
 
 .phn-restbar > i {
   position: absolute;
-  inset: auto 0 0;
+  inset: auto auto 0 0;
   height: 3px;
   background: var(--coral);
-  transform-origin: 0 0;
-  transition: transform 500ms linear;
+  transition: width 500ms linear;
 }
 
 .phn-restbar > div {
@@ -2083,8 +2083,7 @@
   display: block;
   height: 100%;
   border-radius: 4px;
-  transform-origin: 0 0;
-  transition: transform 500ms ease-out;
+  transition: width 500ms ease-out;
 }
 
 .phn-macros .is-protein i {

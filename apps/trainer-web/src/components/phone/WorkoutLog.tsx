@@ -229,7 +229,7 @@ export function WorkoutLog({
               </div>
             </div>
             <div className="phn-logbar">
-              <i style={{ transform: `scaleX(${counts.total ? counts.done / counts.total : 0})` }} />
+              <i style={{ width: `${(counts.total ? counts.done / counts.total : 0) * 100}%` }} />
             </div>
           </>
         }
@@ -675,7 +675,7 @@ function RestBar({
   const spent = Math.min(1, Math.max(0, 1 - (rest.endsAt - now) / (rest.seconds * 1000)));
   return (
     <div className="phn-restbar">
-      <i style={{ transform: `scaleX(${spent})` }} />
+      <i style={{ width: `${spent * 100}%` }} />
       <div>
         <span>{label}</span>
         <b role="timer" aria-label={`Rest, ${clock(left)} left`}>

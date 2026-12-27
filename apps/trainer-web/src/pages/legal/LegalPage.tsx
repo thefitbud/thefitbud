@@ -211,10 +211,10 @@ export function LegalPage({ path }: { path: LegalPath }) {
           <Dates />
           {path === "/credits" ? <CreditsBody doc={credits} /> : <DocumentBody path={path} />}
         </main>
-        <p className="legal-help">
+        <footer className="legal-help">
           {LEGAL_CHROME.questionsPrefix}{" "}
           <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-        </p>
+        </footer>
       </div>
     </div>
   );
