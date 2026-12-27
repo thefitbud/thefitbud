@@ -11,7 +11,7 @@ Step-by-step help for secrets, Apple and push: the W2 manual-steps guide (shared
 | 1 | P0 | Expo/EAS: **run** the Android dev build (AB1 and #139 are merged) and install on your phone; iOS dev build after AB5 merges (FitBud UI runs it, you install) | X3, LA1/LA1b/LA1c device checks (W2); X4e, X4d, X4g, LA2, LA3, LA3b, LA3c checks (W3) | now unblocked |
 | 2 | P0 | Apple: register your iPhone via the Expo link; App IDs, App Groups and Push are created by EAS (Team ID and ASC API key linked 3 Nov) | LA1 (W2), X4e (W3) | now |
 | 3 | P0 | ZeptoMail: Mail Agent restored and `ZEPTOMAIL_TOKEN` set | I5 check, I6 (W2) | before W2 ends |
-| 4 | P0 | DS5 legal frame and counsel's legal text | BT3 (W3), BT3b (W3), BT1 (W4) | before W3 (text by Mon 9 Nov) |
+| 4 | P0 | DS5 legal frame (counsel's text dropped 26 Dec 2026, D-W15-6); in both Sentry projects turn on "Prevent Storing of IP Addresses" and keep retention at 90 days or less, before the policy goes live (D-W15-14) | BT3 (W3), BT3b (W3), BT1 (W4) | before W3 (text by Mon 9 Nov) |
 | 6 | P0 | I6 staging: signed-in browser smoke test (deploy done 2 Nov) | X4c/X4e/X4d staging checks (W3); BT5 (W4) | before W3 ends |
 | 7 | P0 | APNs key (FitBud UI creates it with EAS after AB5 merges); FCM V1 for production Android (staging done 2 Nov) | X4e, X4d device checks (W3); BT5 (W4) | before W3 |
 | 8 | P0 | App Store Connect record and TestFlight testers (hold lifted 3 Nov) | BT1 (W4) | before W4 |
@@ -33,7 +33,7 @@ Step-by-step help for secrets, Apple and push: the W2 manual-steps guide (shared
 
 **3. ZeptoMail (P0, W2).** Done: `thefitbud.com` verified (DKIM and bounce CNAME live), SPF includes `zoho.in`, DMARC `_dmarc` `p=none` added 1 Nov. Left: `mail_agent_1` shows "shutdown"; a Zoho support request was sent 1 Nov, so follow it up until the agent is active. Then generate the Send Mail token and set `ZEPTOMAIL_TOKEN` (staging, production) with `wrangler secret put ZEPTOMAIL_TOKEN --env <env>` from `apps/api`; check with `wrangler secret list --env <env>`.
 
-**4. Legal (P0, W3).** Put the DS5 frames (Privacy, Terms, Credits; web and mobile) in `docs/design/mockups/png/`; get counsel's text by Mon 9 Nov (or an interim policy counsel signs off); commit it (D-W3-4, decided) as `docs/legal/privacy.md`, `terms.md`, `credits.md`. The privacy text says deletion is by email to `tech@thefitbud.com` during the beta.
+**4. Legal (P0, W3).** Put the DS5 frames (Privacy, Terms, Credits; web and mobile) in `docs/design/mockups/png/`; get counsel's text by Mon 9 Nov (or an interim policy counsel signs off); commit it (D-W3-4, decided) as `docs/legal/privacy.md`, `terms.md`, `credits.md`. The privacy text says deletion is by email to `tech@thefitbud.com` during the beta. **Superseded 26 Dec 2026 (D-W15-6 to D-W15-11):** no counsel text; the published documents live in `docs/legal/published/`. Firoz still sends the Hyderabad business address and the production data locations.
 
 **6. I6 staging (P0, W3).** Done 2 Nov: the API and web Workers are live at `api-staging.thefitbud.com` and `app-staging.thefitbud.com`, remote migrations applied up to `0033`, library seed loaded, curl smoke test passed. Left: the signed-in browser smoke test on `app-staging.thefitbud.com` (sign in, open the trainer home, one round trip to the API). Check with `wrangler tail --env staging` if it fails.
 

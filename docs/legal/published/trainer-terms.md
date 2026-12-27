@@ -46,11 +46,11 @@ By using FitBud as a trainer you confirm, each time you use it, that:
 
 This section is the heart of this agreement. Read it.
 
-**4.1 Our role and yours.** FitBud is the Data Fiduciary for the personal data in the platform under the Digital Personal Data Protection Act, 2023. You access your clients' personal data as an **authorised user** of FitBud, under this agreement. You are separately and fully responsible for any personal data you take out of FitBud and hold yourself.
+**4.1 Our role and yours.** FitBud is the Data Fiduciary for the personal data in the platform under the Digital Personal Data Protection Act, 2023. You access your clients' personal data as an **authorised user** of FitBud, under this agreement. You are separately and fully responsible for any personal data you take out of FitBud and hold yourself. You will comply with data-protection law for that data, keep your devices locked and up to date, and let nobody else view client data through your account.
 
 **4.2 Purpose limitation.** You may use a client's personal data **only** to coach that client. You must not use it for marketing, for research, to train any model, to build a mailing list, to sell or share with anyone, or for any purpose that client would not expect from the coaching they asked for.
 
-**4.3 Confidentiality.** Treat everything you learn about a client through FitBud as confidential: their health information, body measurements, photographs, check-in answers, eating and training behaviour, and what they tell you. Do not disclose any of it to anyone without that client's explicit, specific permission, unless the law requires you to.
+**4.3 Confidentiality.** Treat everything you learn about a client through FitBud as confidential: their health information, body measurements, step counts, photographs, check-in answers, eating and training behaviour, and what they tell you. Do not disclose any of it to anyone without that client's explicit, specific permission, unless the law requires you to.
 
 **4.4 What you may ask for.** You can compose your own onboarding and check-in questions. When you do:
 
@@ -66,7 +66,7 @@ We may remove a question or a form that breaks this clause, and may suspend your
 
 **4.6 Data you keep yourself.** If you copy a client's information into your own notes, spreadsheets, phone or WhatsApp, that copy is yours and you are responsible for it: for keeping it secure, for using it only for coaching, for deleting it when it is no longer needed, and for answering that client if they ask you about it. Our deletion of data from FitBud does not delete your copies, and we cannot do it for you.
 
-**4.7 When coaching ends.** When a relationship ends, your access becomes read-only, limited to the history of the coaching you delivered. You must stop using that client's data for anything other than keeping your own records and meeting your own legal obligations. If the client later coaches with someone else, that trainer gets nothing from your relationship, and you get nothing from theirs.
+**4.7 When coaching ends.** When a relationship ends, your access becomes read-only, limited to the history of the coaching you delivered and the client's name, age, gender and mobile number. If the client later deletes their account, that history stays readable under the name "Deleted user", without their contact details or photographs. Do not try to use it to contact them. You must stop using that client's data for anything other than keeping your own records and meeting your own legal obligations. If the client later coaches with someone else, that trainer gets nothing from your relationship, and you get nothing from theirs.
 
 **4.8 Requests from clients.** If a client asks you to give them their data, correct it or delete it, send them to tech@thefitbud.com and tell us at the same address. Do not try to handle a data-protection request yourself, and do not refuse one. If a client withdraws consent, their account changes accordingly and you must stop using any copy you hold.
 
@@ -96,13 +96,13 @@ We may remove a question or a form that breaks this clause, and may suspend your
 
 **7.2** Your client's account is **theirs**, not yours. You must not sign in to it, ask for their password, or record their logs or answers for them as if you were them.
 
-**7.3** During the beta you maintain a client's sign-in email and mobile number on their behalf. Change them only when the client asks you to.
+**7.3** You can update the contact number you hold for a client. That does not change what they sign in with. To change a sign-in email or mobile number, the client emails tech@thefitbud.com.
 
 **7.4** You may end a coaching relationship in FitBud. Doing so does not end any contract you have with that client outside FitBud.
 
 ## 8. Indemnity
 
-You will indemnify us against any claim, loss, liability, cost or expense (including reasonable legal costs) arising from: your coaching or anything you prescribe; any injury, illness or loss suffered by a client of yours as a result of your coaching; your breach of §4; any claim by a client about their personal data where the cause was your act or omission; or your breach of this agreement.
+You will indemnify us against any third-party claim (including by your client or a regulator), and the resulting loss, liability, cost or reasonable legal expense, to the extent the law permits and to the extent it arises from your coaching or anything you prescribe, your breach of §2 or §4, or your breach of data-protection law — except to the extent caused by our own breach or negligence. We will tell you promptly about any such claim, let you take part in its defence at your cost, and not admit fault on your behalf without your consent.
 
 ## 9. Suspension
 
@@ -110,4 +110,4 @@ As well as the grounds in the Terms of Service, we may suspend or close your tra
 
 ## 10. Term
 
-This agreement runs for as long as you hold a trainer account. Clauses 4.3, 4.5, 4.6, 6.3, 8 and anything that by its nature should continue survive its end.
+This agreement runs for as long as you hold a trainer account. Clauses 4.2, 4.3, 4.5, 4.6, 4.7, 4.10, 6.3 and 8, and anything that by its nature should continue, survive its end.

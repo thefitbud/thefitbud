@@ -104,7 +104,6 @@ const UnitsLanguagePage = page(() => import("./pages/settings/UnitsLanguagePage"
 const SpecimensPage = page(() => import("./pages/SpecimensPage"), "SpecimensPage");
 const DesignSystemPage = page(() => import("./pages/DesignSystemPage"), "DesignSystemPage");
 const AcceptableUsePage = page(() => import("./pages/legal/LegalPage"), "AcceptableUsePage");
-const BetaTermsPage = page(() => import("./pages/legal/LegalPage"), "BetaTermsPage");
 const CreditsPage = page(() => import("./pages/legal/LegalPage"), "CreditsPage");
 const HealthPage = page(() => import("./pages/legal/LegalPage"), "HealthPage");
 const PrivacyPage = page(() => import("./pages/legal/LegalPage"), "PrivacyPage");
@@ -136,7 +135,6 @@ export function App() {
         <Route path="/terms/trainee" element={<TraineeTermsPage />} />
         <Route path="/health" element={<HealthPage />} />
         <Route path="/acceptable-use" element={<AcceptableUsePage />} />
-        <Route path="/beta" element={<BetaTermsPage />} />
         <Route path="/credits" element={<CreditsPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/welcome" element={<WelcomePage />} />

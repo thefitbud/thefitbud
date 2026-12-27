@@ -3,11 +3,8 @@ import { Linking, Modal, Pressable, View } from "react-native";
 import { ModalPages } from "../components/SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
 import {
-  LEGAL_BANNER,
-  LEGAL_COUNSEL_SIGNOFF,
   LEGAL_EFFECTIVE_DATE,
   LEGAL_LAST_UPDATED,
-  isLegalInForce,
 } from "@fitbud/core";
 import type { Block, Inline } from "../../../../docs/legal/published/markdown";
 import { inlineText } from "../../../../docs/legal/published/markdown";
@@ -29,9 +26,7 @@ import { Glyph } from "../components/Glyph";
  * In-app legal documents (Z14-27, D-W14-31): the same published text as the
  * public web pages, shown in the app so no native module and no extra build is
  * needed, and reachable signed out (sign-in, Accept invite) and signed in
- * (More, Privacy). Counsel has not approved the text, so every document keeps
- * its "pending counsel review, not yet in force" banner until sign-off is
- * recorded in `legal-config.ts`.
+ * (More, Privacy).
  */
 
 function openExternal(href: string) {
@@ -157,28 +152,7 @@ function BlockView({ block }: { block: Block }) {
   }
 }
 
-function Banner() {
-  const styles = useStyles();
-  const theme = useTheme();
-  if (isLegalInForce(LEGAL_COUNSEL_SIGNOFF)) return null;
-  return (
-    <View
-      accessible
-      accessibilityRole="text"
-      accessibilityLabel={`${LEGAL_BANNER.title}. ${LEGAL_BANNER.text}`}
-      style={styles.banner}
-      testID="legal-draft-notice"
-    >
-      <Glyph name="alert" color={theme.colors.warn} size={20} />
-      <Text style={styles.bannerText}>
-        <Text style={styles.strong}>{LEGAL_BANNER.title}. </Text>
-        {LEGAL_BANNER.text}
-      </Text>
-    </View>
-  );
-}
-
-/** One legal document: nav bar with Back, dates, banner, the text, then "Open in browser". */
+/** One legal document: nav bar with Back, dates, the text, then "Open in browser". */
 export function LegalDocumentScreen({
   path,
   onBack,
@@ -196,7 +170,6 @@ export function LegalDocumentScreen({
       <Text style={styles.dates} testID="legal-dates">
         Effective {LEGAL_EFFECTIVE_DATE} · Last updated {LEGAL_LAST_UPDATED}
       </Text>
-      <Banner />
       <View style={styles.doc}>
         {blocks.map((block, i) => (
           <BlockView key={i} block={block} />
@@ -254,7 +227,6 @@ function LegalIndexScreen({
       onBack={onBack}
       testID="legal-index"
     >
-      <Banner />
       <LegalDocumentList onOpen={onOpen} />
     </M2Page>
   );
@@ -358,19 +330,6 @@ export function LegalEntryLinks({
 
 const useStyles = createThemedStyles((t) => ({
   dates: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, paddingHorizontal: 4 },
-  banner: {
-    alignItems: "flex-start",
-    backgroundColor: t.colors.warnTint,
-    borderColor: t.colors.warn,
-    borderRadius: 12,
-    borderStyle: "dashed",
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 10,
-    marginVertical: spacing.md,
-    padding: 12,
-  },
-  bannerText: { color: t.colors.warn, flex: 1, fontSize: 13, lineHeight: 18 },
   doc: { gap: spacing.md },
   body: { color: t.colors.ink2, fontSize: 14, lineHeight: 20 },
   strong: { fontWeight: "700" },

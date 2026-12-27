@@ -5,7 +5,8 @@ import { zonedDateTimeFormat } from "./zone.js";
  * Account deletion and reactivation copy (Z12-29, D-W12-6), shared by the
  * trainee app and trainer web (Z12-30). The archive rule is D-W6-7: deleting
  * archives the account for 6 months; signing in again in that time offers to
- * bring it back; after that it is purged. TR-20d's sample copy ("30 days") is
+ * bring it back; after that it is purged, and the coaching
+ * record stays under "Deleted user" (D-W15-8). TR-20d's sample copy ("30 days") is
  * not used (D-W12-25).
  */
 
@@ -23,7 +24,7 @@ export const ACCOUNT_DELETION_CONFIRM_WORD = "DELETE";
 export const accountDeletionCopy = {
   title: "Delete account",
   body:
-    "We'll archive your account for 6 months. Sign in again any time in those 6 months to bring it back, with everything as you left it. After 6 months your account and its data are deleted for good.",
+    "We'll archive your account for 6 months. Sign in again any time in those 6 months to bring it back, with everything as you left it. After 6 months your account, contact details and photos are deleted for good. Past coaching records stay under the name \"Deleted user\".",
   /** Split around the email so it can render as a link. */
   emailLead: "Want it deleted permanently right away? Email ",
   emailTail: " from the email or phone number on this account and we'll delete it.",

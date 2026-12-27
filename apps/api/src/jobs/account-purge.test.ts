@@ -1170,6 +1170,11 @@ describe("account purge on the full demo seed (Z6-17)", () => {
       `SELECT count(*) FROM workout_executions WHERE trainee_user_id = '${userId}'`,
     );
     expect(historyBefore).toBeGreaterThan(0);
+    // D-W15-15: a workout note is free text the client types, so it is scrubbed too.
+    handle.sqlite.run(
+      "UPDATE workout_executions SET session_note = ? WHERE id = (SELECT id FROM workout_executions WHERE trainee_user_id = ? LIMIT 1)",
+      [`Felt strong. ${profile!.displayName}, ${email}`, userId],
+    );
 
     const login = await call("/auth/login", {
       method: "POST",
@@ -1193,6 +1198,9 @@ describe("account purge on the full demo seed (Z6-17)", () => {
     expect(
       count(handle.sqlite, `SELECT count(*) FROM workout_executions WHERE trainee_user_id = '${userId}'`),
     ).toBe(historyBefore);
+    expect(
+      count(handle.sqlite, "SELECT count(*) FROM workout_executions WHERE session_note LIKE 'Felt strong. Deleted user%'"),
+    ).toBe(1);
 
     // The coach reads the ended client as "Deleted user".
     const trainer = relationships[0]!;

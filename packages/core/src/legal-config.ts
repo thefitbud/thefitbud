@@ -7,47 +7,44 @@
  * Rules:
  * - A value Firoz has supplied is a string here. A value he has not supplied is
  *   `null` and renders as "To be confirmed". Never guess one: an unfilled value
- *   is correct until Firoz or counsel supplies it.
+ *   is correct until Firoz supplies it.
  * - `assertLegalPublishable()` fails if any value is still `null`. The
  *   production deploy scripts call it, so an unfilled value cannot ship to
  *   production. Staging, local runs and tests render the marker and carry on.
- * - Counsel has not signed off. Until `LEGAL_COUNSEL_SIGNOFF` is filled (or
- *   Firoz asks in writing to drop the banner), every page says it is pending
- *   counsel review and not yet in force.
+ * - Firoz approved publishing without a lawyer's review (D-W15-6). Never say or
+ *   imply anywhere that a lawyer approved this text.
  */
 
 export type LegalValues = {
-  /** Contracting party (Terms §1, Privacy §2, Beta Terms §1). Supplied by Firoz, 24 Nov 2026. */
+  /** Contracting party (Terms §1, Privacy §2). Supplied by Firoz, 24 Nov 2026. */
   partyName: string | null;
-  /** Registered address. Supplied by Firoz, 24 Nov 2026. Keep it in this file only. */
+  /** Business address in Hyderabad, never a home address (D-W15-7). Keep it in this file only. */
   ownerAddress: string | null;
   /** Grievance Officer (Privacy §14). Supplied by Firoz, 24 Nov 2026. */
   grievanceOfficer: string | null;
-  /** Floor of the liability cap, for example "₹5,000" (Terms §12.3). Counsel to confirm. */
+  /** Floor of the liability cap (Terms §12.3). */
   liabilityCapFloor: string | null;
-  /** Notice before any trainer fee, for example "30 days" (Terms §15.2). */
+  /** Notice before any trainer fee (Terms §15.2). */
   noticePeriod: string | null;
-  /** Notice of a material change to the Terms, for example "30 days" (Terms §16). */
+  /** Notice of a material change to the Terms (Terms §16). */
   changeNoticePeriod: string | null;
-  /** Time we ask for to settle a dispute before proceedings, for example "30 days" (Terms §17.4). */
+  /** Time we ask for to settle a dispute before proceedings (Terms §17.4). */
   disputeResolutionPeriod: string | null;
-  /** Age from which medical clearance is specifically urged, for example "40" (Health notice §4). */
+  /** Age from which medical clearance is specifically urged (Health notice §4). */
   medicalClearanceAge: string | null;
   /** Where the production database and media bucket are held (Privacy §8). A fact from the dashboard. */
   dataLocation: string | null;
-  /** The approved retention schedule in plain language (Privacy §9). Only what the code enforces. */
-  retentionSchedule: string | null;
-  /** Time to finish a deletion request, for example "30 days" (Privacy §9, §12). */
+  /** Time to finish a deletion asked for by email (Privacy §9, §12). */
   deletionPeriod: string | null;
   /** How long an ended coaching relationship is kept (Privacy §9). */
   endedRelationshipRetention: string | null;
-  /** How long backups are kept, for example "90 days" (Privacy §9, §12). */
+  /** How long backups are kept (Privacy §9, §12): D1 Time Travel, docs/runbooks/d1-restore.md. */
   backupRetention: string | null;
-  /** Statutory time to answer a rights request (Privacy §12). Counsel to confirm. */
+  /** Time to answer a rights request (Privacy §12). */
   rightsResponsePeriod: string | null;
-  /** Time to acknowledge a grievance (Privacy §14). */
+  /** Time to acknowledge a grievance (Privacy §14, Acceptable Use §6). IT Rules 2021, rule 3(2): 24 hours at most. */
   grievanceAckPeriod: string | null;
-  /** Licences of fonts, icons and other third-party components (Credits). Generate from the manifests. */
+  /** Licences of fonts, icons and other third-party components (Credits). From the packages' own licence files. */
   fontIconLicences: string | null;
 };
 
@@ -55,46 +52,30 @@ export type LegalKey = keyof LegalValues;
 
 export const LEGAL_VALUES: LegalValues = {
   partyName: "Shaik Firoz Basha",
-  ownerAddress: "22-216, Subbaiahathota, Chilakaluripet, Andhra Pradesh 522616, India",
+  ownerAddress: null,
   grievanceOfficer: "Shaik Firoz Basha",
-  liabilityCapFloor: null,
-  noticePeriod: null,
-  changeNoticePeriod: null,
-  disputeResolutionPeriod: null,
-  medicalClearanceAge: null,
+  liabilityCapFloor: "₹10,000",
+  noticePeriod: "30 days",
+  changeNoticePeriod: "30 days",
+  disputeResolutionPeriod: "30 days",
+  medicalClearanceAge: "45",
   dataLocation: null,
-  retentionSchedule: null,
-  deletionPeriod: null,
-  endedRelationshipRetention: null,
-  backupRetention: null,
-  rightsResponsePeriod: null,
-  grievanceAckPeriod: null,
-  fontIconLicences: null,
+  deletionPeriod: "30 days",
+  endedRelationshipRetention: "Until the client's account is deleted",
+  backupRetention: "30 days",
+  rightsResponsePeriod: "30 days",
+  grievanceAckPeriod: "24 hours",
+  fontIconLicences:
+    "FitBud's text is set in **DM Sans** and **Noto Sans Devanagari** on the web, and in **Inter** and **Noto Sans Devanagari** in the app. All three are licensed under the SIL Open Font License 1.1. Icons come from **Lucide** (ISC License); some of them are derived from **Feather**, copyright Cole Bemis (MIT License). FitBud also uses other open-source software, mostly under the MIT, Apache 2.0, BSD and ISC licences. Each package remains the property of its authors under its own licence.",
 };
 
 /** Support and legal contact, already used across the product. */
 export const LEGAL_SUPPORT_EMAIL = "tech@thefitbud.com";
 
-/** Date the documents take effect (supplied by Firoz in the drafts, 24 Nov 2026). */
-export const LEGAL_EFFECTIVE_DATE = "1 December 2026";
+/** Date the documents take effect. Set for the January 2027 launch (D-W15-6). */
+export const LEGAL_EFFECTIVE_DATE = "1 January 2027";
 /** Date of the last change to the published text. */
-export const LEGAL_LAST_UPDATED = "1 December 2026";
-
-/**
- * Counsel sign-off. `null` until Firoz records who approved the text and when
- * (or asks to drop the banner). While it is `null` every page keeps the banner.
- */
-export type LegalSignoff = { name: string; date: string };
-export const LEGAL_COUNSEL_SIGNOFF: LegalSignoff | null = null;
-
-export const LEGAL_BANNER = {
-  title: "Pending counsel review",
-  text: "A lawyer has not approved this text yet, so it is not yet in force. Do not rely on it as the terms or policy that apply to you.",
-} as const;
-
-export function isLegalInForce(signoff: LegalSignoff | null = LEGAL_COUNSEL_SIGNOFF): boolean {
-  return signoff !== null;
-}
+export const LEGAL_LAST_UPDATED = "26 December 2026";
 
 /** What a missing value shows. */
 export const TO_BE_CONFIRMED = "To be confirmed";
