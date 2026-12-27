@@ -14,6 +14,8 @@ import {
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/card/Card";
+import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
+import { LeaveDialog } from "../../components/LeaveDialog";
 import { OFFLINE_HINT, SaveBar } from "../../components/save-bar/SaveBar";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
 import { apiClient } from "../../lib/api";
@@ -254,6 +256,8 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
     setNotice(null);
     idempotency.current = null;
   }, [draftSourceId, mode]);
+
+  const guard = useLeaveGuard(!ended && changedSetCount(initialDrafts, drafts) > 0);
 
   function patchSet(
     exerciseId: string,
@@ -727,6 +731,7 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
           </Button>
         </SaveBar>
       ) : null}
+      <LeaveDialog guard={guard}>This workout is not saved yet.</LeaveDialog>
     </div>
   );
 }

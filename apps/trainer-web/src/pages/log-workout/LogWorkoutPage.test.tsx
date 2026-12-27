@@ -238,6 +238,19 @@ describe("trainer log workout (create)", () => {
     );
   });
 
+  it("asks before typed sets are lost, and leaves an untouched log without asking", async () => {
+    renderPage(`/clients/${REL}/log-workout/${id(11)}`);
+    const load = await screen.findByLabelText("Bench press set 2 load in kg");
+    fireEvent.change(load, { target: { value: "42.5" } });
+    fireEvent.click(screen.getByRole("link", { name: /Activity/ }));
+    expect(await screen.findByText("Leave without saving?")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect((load as HTMLInputElement).value).toBe("42.5");
+    fireEvent.change(load, { target: { value: "40" } });
+    fireEvent.click(screen.getByRole("link", { name: /Activity/ }));
+    expect(await screen.findByTestId("where")).toBeTruthy();
+  });
+
   it("shows Not saved on a network failure, keeps entries, and retries with the same key", async () => {
     api.logClientWorkout
       .mockRejectedValueOnce(new TypeError("Failed to fetch"))
