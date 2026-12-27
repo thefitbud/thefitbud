@@ -1,6 +1,6 @@
 # AI-MCP-V2 report
 
-Built 27 Dec 2026 on `cursor/ai-mcp-v2-implement-99f7` (PR #741). Tasks **AI-MCP-V2-1** through **AI-MCP-V2-12** are implemented. Flags `trainer_mcp` and `trainer_mcp_writes` stay **default false**. Decisions: [DECISIONS.md](DECISIONS.md).
+Built 27 Dec 2026 on `cursor/ai-mcp-v2-implement-99f7` (PR #741). Tasks **AI-MCP-V2-1** through **AI-MCP-V2-12** are implemented. An earlier version of this report said so too soon: several write tools failed on their success path and had no test for it. See "Fixed after the first version". Flags `trainer_mcp` and `trainer_mcp_writes` stay **default false**. Decisions: [DECISIONS.md](DECISIONS.md).
 
 ## Tasks
 
@@ -11,10 +11,10 @@ Built 27 Dec 2026 on `cursor/ai-mcp-v2-implement-99f7` (PR #741). Tasks **AI-MCP
 | V2-3 | done | Trainer-web Settings: presets, seven area Seg rows, messaging ack, Edit access via PATCH |
 | V2-4 | done | Dynamic `tools/list`; grant + writes-flag enforcement; PUT on write allow-list; hidden tools still refuse on call |
 | V2-5 | done | `search_library`, `get_templates`, `get_client_plan` (+ `get_active_plans` alias), `list_invitations`; compact configuration on `get_onboarding_summary` |
-| V2-6 | done | `upsert_library_items`, `save_template` |
+| V2-6 | done | `upsert_library_items`, `save_template` (create, fork, copy a plan version, edit) |
 | V2-7 | done | `draft_client_plan`, `edit_plan_draft` |
-| V2-8 | done | `publish_client_plan` (`confirm: true`) |
-| V2-9 | done | `resolve_exceptions`, `review_checkin` (`confirm: true`) |
+| V2-8 | done | `publish_client_plan`: now, scheduled or assign (`confirm: true`); shows differences from the coaching setup first |
+| V2-9 | done | `acknowledge_exceptions`, `resolve_exceptions`, `review_checkin` (`confirm: true` for the last two) |
 | V2-10 | done | `invite_client` (native email default, reissue, 10/hr, confirm), `review_onboarding`, `activate_client_coaching` |
 | V2-11 | done | `answer_coach_ask`, `send_client_nudge` under `client_messaging` (Full coaching leaves messaging **off**) |
 | V2-12 | done | Consent `2026-12-27`; published privacy / trainer-terms / trainee-terms / health bumps; shared via `packages/core` + `docs/legal/published` for **mobile and web** |
@@ -46,12 +46,12 @@ Shared sources only — both apps consume them:
 
 | Surface | Change |
 |---|---|
-| `packages/core/src/mcp-consent.ts` | `MCP_CONSENT_TEXT_VERSION` **2026-12-27**; per-area grants, confirm publish, invite/activation/messaging, steering |
+| `packages/core/src/mcp-consent.ts` | `MCP_CONSENT_TEXT_VERSION` **2026-12-27**; per-area grants, what needs a confirmation and who sends it, invite/activation/messaging, steering |
 | `packages/core/src/legal-agreements.ts` | privacy **2026-12-27.3**; trainer-terms / trainee-terms / health **2026-12-27.1** |
 | `docs/legal/published/privacy.md` | §5 writes built but flag-off; §7.3 grant-based actions (removed “cannot change your plan…”) |
 | `docs/legal/published/trainer-terms.md` §4.11 | grant-based AI write responsibility |
 | `docs/legal/published/trainee-terms.md` §4.3 | trainer AI may act under grants |
-| `docs/legal/published/health.md` | aligned |
+| `docs/legal/published/health.md` | aligned with §7.3 |
 | `docs/legal/published/documents.ts` | regenerated |
 | Web | `LegalPage` + Settings consent from core / `LEGAL_MARKDOWN` |
 | Mobile | `legalLinks.ts` → same `LEGAL_MARKDOWN`; Agreement screens → `LEGAL_AGREEMENT_*` from core |
@@ -62,16 +62,25 @@ No EAS / native binary changes.
 
 Still **zero extra Cloudflare product**: `/mcp` stays stateless on `fitbud-api`. No Durable Objects, KV, Workers AI, or new secrets.
 
+## Fixed after the first version
+
+- Publish, assign and the live-plan draft crashed or sent the wrong body.
+- Adding a library exercise to a template or draft crashed, so exercise → template → draft did not work. It now takes three calls, and a test holds it there.
+- `get_client_plan` with `detail=full` left out the content of drafts, so a draft could not be checked before publishing.
+- `list_coach_asks` and activity rows had no ids, so the answer and reminder tools could not be used.
+- Library edits wiped fields the trainer did not mention, and the "global rows cannot be edited" check never ran for exercises.
+- Several-item resolve named two item types that do not exist.
+- Check-in review notes were shown to the client while the tool said they were private (D-AIMCPV2-32).
+- `invite_client` reported an email as sent when it failed, and could replace an invite the client had already accepted.
+- A first coaching setup was filled with defaults the trainer never saw (D-AIMCPV2-33).
+
+`apps/api/src/mcp/tools/coaching-writes.test.ts` runs every write tool on the demo data: success, retry, missing `confirm`, stale version, limits, ended client, another trainer's client and the write flag off.
+
 ## Checks (this PR)
 
-All green locally on this branch:
+CHECKS_PLACEHOLDER
 
-| Check | Result |
-|---|---|
-| `pnpm build:packages` | Pass |
-| `pnpm lint` | Pass |
-| `pnpm typecheck` | Pass |
-| `pnpm test` | Pass — API 2122, trainer-web 146 files, mobile 283 files, core 32 files, contracts 6, api-client 4, tokens 3, ui-mobile 3 |
+Settings page: walked through on the local app against the real API, 1440×900 and 390 px. Captures in [docs/qa/AI-MCP-V2-3](../../qa/AI-MCP-V2-3).
 
 ## Manual steps left for Firoz
 
@@ -86,4 +95,4 @@ All green locally on this branch:
 - OAuth (still AI-MCP-10)
 - `docs/tasks/PRIORITY.md` (untouched per D-AIMCPV2-21)
 - Remote migrate / deploy / EAS
-- QA screenshots under `docs/qa/AI-MCP-V2-3/` (placeholder only)
+- Turning on `trainer_mcp` or `trainer_mcp_writes`
