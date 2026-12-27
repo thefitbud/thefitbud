@@ -8,7 +8,6 @@ const ROHAN = "c422296e-ed7b-4196-a2b4-647096af3002";
 const AARAV = "30e514e1-e3f4-4dac-ae4b-5f45e72c3df6";
 const DEEPAK = "f2a64fdb-96ad-46f3-a95e-99151b4a25f1";
 const HARPREET = "519b5b84-c1bf-4bf3-ab4f-3cbb71e12f84";
-const CHECKIN = "744e2975-255c-4469-9f9a-6da0a853c8f2";
 
 test.describe("TW-E activity, progress, check-ins", () => {
   test.beforeEach(async ({ page }) => {
@@ -55,7 +54,9 @@ test.describe("TW-E activity, progress, check-ins", () => {
 
   test("TW-20 review: Your review card visible at 1440 without scrolling", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
+    // Check-in ids follow the seed day, so open the newest one from the list.
+    await page.goto(`/clients/${ROHAN}/check-ins`);
+    await page.locator(`main a[href*="/clients/${ROHAN}/check-ins/"]`).first().click();
     await expect(page.getByTestId("screen-TW-20")).toBeVisible();
     const card = page.getByTestId("review-action-bar");
     await expect(card).toBeVisible();
