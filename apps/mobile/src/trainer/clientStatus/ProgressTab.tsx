@@ -15,6 +15,7 @@ import { MeasurementTrendCard } from "../../components/MeasurementTrend";
 import { ConsistencyCard } from "../../components/progress/ConsistencyCard";
 import { ExerciseProgressSheet } from "../../components/progress/ExerciseProgressSheet";
 import { StepsCard } from "../../components/progress/StepsCard";
+import { exercisesLoggedText } from "../../components/progress/strengthModel";
 import { Text } from "../../components/Text";
 import { localDateInTimezone } from "../../lib/dates";
 import { createThemedStyles } from "../../providers/ThemeProvider";
@@ -70,7 +71,7 @@ export function ProgressTab({
               title="Exercise progress"
               subtitle={
                 lead
-                  ? `${lifts.length} ${lifts.length === 1 ? "exercise" : "exercises"} logged · last 12 weeks`
+                  ? exercisesLoggedText(lifts.length)
                   : "No sets logged with weights or reps yet"
               }
               onPress={lead ? () => setLiftsOpen(true) : undefined}

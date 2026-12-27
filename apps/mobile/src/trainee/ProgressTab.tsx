@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { TextInput, View } from "react-native";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
@@ -7,10 +7,11 @@ import type {
   CoachingRelationship,
   MeasurementType,
   ProgressSummary,
-  StepsTodayResponse,
+  StepsDaysResponse,
+  StrengthReadModel,
   WorkoutAssignment,
 } from "@fitbud/contracts";
-import { formatCivilDate, formatClockTime, formatNumber } from "@fitbud/core";
+import { formatCivilDate, formatClockTime } from "@fitbud/core";
 import { weekRangeLabel } from "@fitbud/ui-mobile";
 import {
   ThemeScope,
@@ -29,6 +30,11 @@ import { IconTile } from "../components/IconTile";
 import { LinkButton } from "../components/LinkButton";
 import { ListRow } from "../components/ListRow";
 import { Mast, SectionTitle } from "../components/Mast";
+import { ConsistencyCard } from "../components/progress/ConsistencyCard";
+import { ExerciseProgressSheet } from "../components/progress/ExerciseProgressSheet";
+import { StepsChartCard } from "../components/progress/StepsChartCard";
+import { STEPS_CHART_DAYS } from "../components/progress/stepsChartModel";
+import { exercisesLoggedText, hasConsistency } from "../components/progress/strengthModel";
 import { WeekCard } from "./today/WeekCard";
 import { scheduledAssignments } from "./scheduledAssignments";
 import { useTraineeWeek } from "./useTraineeDayCache";
@@ -46,7 +52,8 @@ import { useStepsSyncStatus } from "../lib/health";
 import { reportError } from "../lib/reportError";
 import { isNetworkFailure } from "./checkinAnswers";
 import {
-  cacheKey as weekCacheKey,
+  cacheGeneration,
+  cacheKey as dataCacheKey,
   getCached,
   messageFromSyncResults,
   setCached,
@@ -173,7 +180,31 @@ function ProgressTabInner({
   const training = useWeekTraining(relationship.id, today);
   /** Ended coaching is read-only: history stays, nothing new is logged. */
   const ended = relationship.status === "ended";
-  const steps = useStepsToday(!ended && active !== false);
+  const shown = active !== false;
+  const strength = useKeptRead<StrengthReadModel>({
+    cacheKey: dataCacheKey("day", "strength", relationship.id),
+    enabled: shown,
+    again: today,
+    where: "ProgressTab.strength",
+    read: () => api.getStrength(relationship.id, { range: "12w" }),
+  });
+  const { syncedAt } = useStepsSyncStatus();
+  const stepsFrom = addDays(today, 1 - STEPS_CHART_DAYS);
+  const steps = useKeptRead<StepsDaysResponse>({
+    cacheKey: dataCacheKey("day", "steps", relationship.id),
+    enabled: shown && !ended,
+    // Also after each phone sync, which may have saved some of these days.
+    again: `${today} ${syncedAt ?? ""}`,
+    where: "ProgressTab.stepsDays",
+    read: () => api.getStepsDays(stepsFrom, today),
+  });
+  const weeks = strength.data?.workoutsPerWeek ?? [];
+  const lifts = strength.data?.exercises ?? [];
+  const [liftsOpen, setLiftsOpen] = useState(false);
+  const stepsDays = ended ? null : steps.data;
+  const openSteps = onOpenOverlay
+    ? () => onOpenOverlay({ screen: "steps_settings", from: "Progress" })
+    : undefined;
   /** The measurement on the chart. */
   const [metric, setMetric] = useState<MeasurementType>("body_weight_kg");
 
@@ -513,6 +544,7 @@ function ProgressTabInner({
         void loadCheckins();
         void refreshWeek();
         void training.refresh();
+        void strength.refresh();
         void steps.refresh();
       }}
     >
@@ -605,17 +637,35 @@ function ProgressTabInner({
           />
         ) : null}
 
-        {steps.today && onOpenOverlay ? (
+        {hasConsistency(weeks) ? (
+          <ConsistencyCard weeks={weeks} today={today} showThisWeek={false} wrapDates />
+        ) : null}
+        {lifts.length > 0 ? (
+          <Card flush>
+            <ListRow
+              title="Exercise progress"
+              subtitle={exercisesLoggedText(lifts.length)}
+              icon={(color) => <Glyph name="lift" size={18} color={color} />}
+              onPress={() => setLiftsOpen(true)}
+            />
+          </Card>
+        ) : null}
+
+        {stepsDays?.days.some((day) => day.localDate >= stepsFrom && day.localDate <= today) ? (
+          <StepsChartCard
+            key={relationship.id}
+            days={stepsDays.days}
+            target={stepsDays.target}
+            today={today}
+            onOpenSteps={openSteps}
+          />
+        ) : stepsDays && openSteps ? (
           <Card flush>
             <ListRow
               title="Daily steps"
-              subtitle={
-                steps.today.steps == null
-                  ? "Nothing saved today"
-                  : `${formatNumber(steps.today.steps)} of ${formatNumber(steps.today.target)} today`
-              }
+              subtitle="Nothing saved today"
               icon={(color) => <Glyph name="run" size={18} color={color} />}
-              onPress={() => onOpenOverlay({ screen: "steps_settings", from: "Progress" })}
+              onPress={openSteps}
             />
           </Card>
         ) : null}
@@ -697,6 +747,11 @@ function ProgressTabInner({
         ) : null}
       </View>
 
+      <ExerciseProgressSheet
+        visible={liftsOpen}
+        exercises={lifts}
+        onDismiss={() => setLiftsOpen(false)}
+      />
       <BottomSheet
         visible={logOpen}
         title={logTitle}
@@ -778,25 +833,51 @@ function trainingStatus(item: WorkoutAssignment, today: string): string {
 }
 
 /**
- * Today's step total, as Today shows it, read again after each phone sync. No
- * row until the server has answered.
+ * One read behind a section that is left out until it has an answer. The last
+ * answer stays while a new one loads or when that one fails, and belongs to
+ * its `cacheKey`: another relationship never sees it. Read again on `refresh`,
+ * when `again` changes and each time the page comes back on screen.
  */
-function useStepsToday(enabled: boolean) {
-  const { api } = useAuth();
-  const { syncedAt } = useStepsSyncStatus();
-  const [today, setToday] = useState<StepsTodayResponse | null>(null);
+function useKeptRead<T>({
+  cacheKey,
+  enabled,
+  again,
+  where,
+  read,
+}: {
+  cacheKey: string;
+  enabled: boolean;
+  again: string;
+  /** Name in the error report. */
+  where: string;
+  read: () => Promise<T>;
+}) {
+  const [kept, setKept] = useState<{ cacheKey: string; data: T } | null>(null);
+  const latest = useRef(read);
+  latest.current = read;
+  const started = useRef(0);
+  const answered = useRef(0);
   const refresh = useCallback(async () => {
     if (!enabled) return;
+    const run = ++started.current;
+    const generation = cacheGeneration(cacheKey);
     try {
-      setToday(await api.getStepsToday());
+      const data = await latest.current();
+      // A slower, older read never replaces a newer answer.
+      if (run < answered.current) return;
+      answered.current = run;
+      setCached(cacheKey, data, { generation });
+      setKept({ cacheKey, data });
     } catch (err) {
-      reportError("ProgressTab.stepsToday", err);
+      reportError(where, err);
     }
-  }, [api, enabled]);
+  }, [cacheKey, enabled, where]);
   useEffect(() => {
     void refresh();
-  }, [refresh, syncedAt]);
-  return { today, refresh };
+  }, [refresh, again]);
+  const data =
+    kept?.cacheKey === cacheKey ? kept.data : (getCached<T>(cacheKey) ?? null);
+  return { data, refresh };
 }
 
 /** This week's sessions, from the same read the Workout tab makes. */
@@ -804,7 +885,7 @@ function useWeekTraining(relationshipId: string, today: string) {
   const { api } = useAuth();
   const start = startOfWeekMonday(today);
   const end = addDays(start, 7);
-  const key = weekCacheKey("workouts", relationshipId, start, end);
+  const key = dataCacheKey("workouts", relationshipId, start, end);
   const [items, setItems] = useState<WorkoutAssignment[]>(
     () => getCached<WorkoutAssignment[]>(key) ?? [],
   );

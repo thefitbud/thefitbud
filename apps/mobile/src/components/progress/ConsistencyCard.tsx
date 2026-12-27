@@ -10,9 +10,15 @@ import { consistencyWeeks, weekSpan } from "./strengthModel";
 export function ConsistencyCard({
   weeks,
   today,
+  showThisWeek = true,
+  wrapDates = false,
 }: {
   weeks: StrengthReadModel["workoutsPerWeek"];
   today: string;
+  /** False where the page already has its own "This week". */
+  showThisWeek?: boolean;
+  /** Large text takes a second line for the week's date instead of cutting it. */
+  wrapDates?: boolean;
 }) {
   const styles = useStyles();
   const thisWeek = startOfWeekMonday(today);
@@ -32,7 +38,7 @@ export function ConsistencyCard({
           {shown.map((week) => (
             <View
               key={week.weekStart}
-              style={styles.week}
+              style={[styles.week, wrapDates ? styles.weekWrap : null]}
               accessible
               accessibilityLabel={
                 week.planned > 0
@@ -40,7 +46,7 @@ export function ConsistencyCard({
                   : `Week of ${week.label}: no workouts planned`
               }
             >
-              <Text variant="caption" tone="heroSub" numberOfLines={1}>
+              <Text variant="caption" tone="heroSub" numberOfLines={wrapDates ? 2 : 1}>
                 {week.label}
               </Text>
               <View style={styles.bar}>
@@ -61,7 +67,7 @@ export function ConsistencyCard({
           ))}
         </View>
       ) : null}
-      {current && current.planned > 0 ? (
+      {showThisWeek && current && current.planned > 0 ? (
         <View style={styles.now}>
           <Text variant="caption" tone="heroSub">
             {`This week · ${weekSpan(current.weekStart)}`}
@@ -79,6 +85,8 @@ export function ConsistencyCard({
 const useStyles = createThemedStyles((t) => ({
   weeks: { flexDirection: "row", gap: 9, marginTop: 14 },
   week: { flex: 1, minWidth: 0 },
+  /** Keeps the bars level when only some dates wrap. */
+  weekWrap: { justifyContent: "flex-end" },
   bar: {
     backgroundColor: `${t.colors.heroFg}33`,
     borderRadius: 4,
