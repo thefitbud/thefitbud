@@ -52,6 +52,7 @@
   justify-content: center;
   color: var(--ink);
   font-family: "Inter Variable", "Noto Sans Devanagari Variable", system-ui, sans-serif;
+  font-feature-settings: normal;
   font-size: 14px;
   font-weight: 400;
   letter-spacing: 0;
@@ -328,6 +329,15 @@
   align-self: center;
 }
 
+/* The app's text links are as tall as their words; the space to tap comes on top. */
+.phn-options + .phn-link {
+  margin-top: -8px;
+}
+
+.phn-group + .phn-stackbtns {
+  margin-top: 4px;
+}
+
 /* ---------------------------------------------------------------- pages */
 
 .phn-tabview,
@@ -389,7 +399,6 @@
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  overscroll-behavior: contain;
   background: var(--bg);
   outline: none;
   scrollbar-width: none;
@@ -865,8 +874,12 @@
   gap: 10px;
 }
 
-.phn-sheet-h .phn-h2 {
+.phn-sheet-h > :first-child {
   flex: 1;
+}
+
+.phn-sheet-h .phn-sub {
+  margin: 0;
 }
 
 .phn-sheet-h .phn-iconbtn {
@@ -880,7 +893,6 @@
   margin: 14px -21px 0;
   padding: 0 21px 58px;
   overflow-y: auto;
-  overscroll-behavior: contain;
   scrollbar-width: none;
 }
 
@@ -942,7 +954,7 @@
     color 180ms;
 }
 
-.phn-day span:first-child {
+.phn-day > span {
   color: var(--ink3);
   font-size: 12px;
   font-weight: 500;
@@ -962,7 +974,7 @@
 }
 
 .phn-day.is-on,
-.phn-day.is-on span:first-child {
+.phn-day.is-on > span {
   background: var(--day);
   color: #fff;
 }
@@ -1787,7 +1799,11 @@
   min-height: 60px;
   align-items: center;
   gap: 10px;
-  padding: 10px 0;
+  padding: 8px 0;
+}
+
+.phn-group .phn-row-t {
+  gap: 0;
 }
 
 .phn-group > div + div,
@@ -1852,7 +1868,7 @@
 
 .phn-field span {
   display: block;
-  margin-bottom: 6px;
+  margin: 0 2px 5px;
   font-size: 13px;
   font-weight: 600;
   line-height: 18px;
@@ -1875,7 +1891,7 @@
 
 .phn-screen textarea {
   min-height: 84px;
-  padding: 12px;
+  padding: 10px 12px;
   resize: none;
 }
 
@@ -2296,7 +2312,7 @@
 
 /* The question being edited beside the phone. */
 .phn-screen [data-question].is-picked {
-  border-radius: 14px;
+  border-radius: 6px;
   outline: 2px solid var(--current-edge);
   outline-offset: 5px;
   animation: phn-picked 900ms ease-out;
@@ -2428,7 +2444,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 3px;
   border: 1.5px dashed var(--line2);
   border-radius: 19px;
   background: var(--input);

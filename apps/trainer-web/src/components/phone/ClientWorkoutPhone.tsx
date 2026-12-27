@@ -54,6 +54,13 @@ export function ClientWorkoutPhone({ content, coachFirst, date, onDate, onTab }:
   const [runs, setRuns] = useState<Record<string, WorkoutRun | undefined>>({});
   const [open, setOpen] = useState<Open[]>([]);
   const [finishAsked, setFinishAsked] = useState(false);
+  const [openDate, setOpenDate] = useState(date);
+  if (openDate !== date) {
+    // The page beside the phone picked another day: back to the tab, on that day.
+    setOpenDate(date);
+    setOpen([]);
+    setFinishAsked(false);
+  }
 
   const week = weekOf(date);
   const dayOn = (localDate: string): WorkoutDay | null => workoutsOn(content, weekdayOf(localDate))[0] ?? null;

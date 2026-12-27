@@ -11,7 +11,7 @@ let stage: typeof PhoneStage | null = null;
  * What the client sees, on a phone the trainer can use (D-WEB-30). The phone, its styles and the
  * app's typeface arrive with the first preview. A failed download leaves the page around it alone.
  */
-export function PhonePreview(props: PhoneContent) {
+export function PhonePreview(props: PhoneContent & { switcher?: boolean }) {
   const me = useOptionalAuth()?.me;
   const [Stage, setStage] = useState(() => stage);
   const [failed, setFailed] = useState(false);
@@ -68,7 +68,7 @@ export function PhonePreviewDialog({
 }: PhoneContent & { title: string; onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title={title}>
-      <PhonePreview {...content} />
+      <PhonePreview {...content} switcher />
     </Modal>
   );
 }

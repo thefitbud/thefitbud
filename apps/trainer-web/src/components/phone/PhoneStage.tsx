@@ -26,12 +26,20 @@ export type PhoneContent =
       kind: "plan";
       content: PlanContent;
       planName?: string;
-      /** Where to open. Left out: today if the plan has something on it, else its first day. */
+      /**
+       * The day and half on the page; the phone follows them. With no day it opens on today if
+       * something is planned then, else on the first day that has something.
+       */
       weekday?: number;
       tab?: PlanTab;
     };
 
-export type PhoneStageProps = PhoneContent & { coachFirst: string; today: string };
+export type PhoneStageProps = PhoneContent & {
+  coachFirst: string;
+  today: string;
+  /** Shows a Training and Nutrition switch over a full plan. A page beside the phone has its own. */
+  switcher?: boolean;
+};
 
 /** The phone with its one line underneath. Trying it changes nothing outside it. */
 export function PhoneStage(props: PhoneStageProps) {
@@ -98,12 +106,12 @@ function FormPhone(props: Exclude<PhoneStageProps, { kind: "plan" }>) {
   );
 }
 
-function firstDate({ content, weekday, today }: Extract<PhoneStageProps, { kind: "plan" }>): string {
-  const hasWork = (day: number) => workoutsOn(content, day).length > 0;
+function firstDate({ content, weekday, tab, today }: Extract<PhoneStageProps, { kind: "plan" }>): string {
+  const hasWork = (day: number) => tab !== "diet" && workoutsOn(content, day).length > 0;
   const hasAny = (day: number) => hasWork(day) || mealsOn(content, day).length > 0;
   const day =
     weekday ??
-    [weekdayOf(today)].find(content.workoutDays.length > 0 ? hasWork : hasAny) ??
+    [weekdayOf(today)].find(content.workoutDays.length > 0 && tab !== "diet" ? hasWork : hasAny) ??
     WEEK_ORDER.find(hasWork) ??
     WEEK_ORDER.find(hasAny);
   return day === undefined ? today : dateOnWeekday(today, day);
@@ -116,11 +124,17 @@ function PlanPhone(props: Extract<PhoneStageProps, { kind: "plan" }>) {
   const both = hasWorkouts && hasMeals;
   const [date, setDate] = useState(() => firstDate(props));
   const [picked, setTab] = useState<PlanTab>(props.tab ?? "workout");
+  const [page, setPage] = useState({ tab: props.tab, weekday: props.weekday });
+  if (page.tab !== props.tab || page.weekday !== props.weekday) {
+    setPage({ tab: props.tab, weekday: props.weekday });
+    if (props.tab) setTab(props.tab);
+    if (props.weekday !== undefined) setDate(dateOnWeekday(date, props.weekday));
+  }
   const tab = both ? picked : hasMeals ? "diet" : "workout";
   const shared = { content, coachFirst, date, onDate: setDate, onTab: both ? setTab : undefined };
   return (
     <>
-      {both ? (
+      {both && props.switcher ? (
         <Seg
           aria-label="Part of the plan"
           options={[

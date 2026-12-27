@@ -89,7 +89,8 @@
 
 .fb-card {
   position: sticky;
-  top: var(--stick);
+  /* Level with the phone beside it: #main's own top padding stays clear. */
+  top: 0;
 }
 
 .fb-list-h {

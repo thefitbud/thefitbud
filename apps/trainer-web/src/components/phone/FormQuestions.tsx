@@ -1,6 +1,5 @@
-import { useState } from "react";
 import type { CheckinFieldDefinition, OnboardingFieldDefinition } from "@fitbud/contracts";
-import { cx, Glyph, PhotoSheet, Tap } from "./appKit";
+import { cx, Glyph, Tap } from "./appKit";
 import {
   choiceOptions,
   cleanDecimal,
@@ -79,13 +78,14 @@ export function MeasureQuestion({
 export function PhotoQuestion({
   field,
   answer,
-  onAnswer,
+  onOpen,
+  onRemove,
 }: {
   field: Extract<CheckinFieldDefinition, { type: "photo_intent" }>;
   answer: Answer | undefined;
-  onAnswer: OnAnswer;
+  onOpen: () => void;
+  onRemove: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const slot = photoSlot(field);
   const added = !isBlank(answer);
   return (
@@ -93,30 +93,16 @@ export function PhotoQuestion({
       <Tap
         className={cx("phn-photo", added && "is-added")}
         aria-label={`${slot} photo, ${added ? "added" : "add photo"}`}
-        onClick={() => setOpen(true)}
+        onClick={onOpen}
       >
         <b>{slot}</b>
         <span>{added ? "Photo added" : "Add photo"}</span>
       </Tap>
       {added ? (
-        <Tap className="phn-photo-x" aria-label={`Remove ${slot} photo`} onClick={() => onAnswer(undefined)}>
+        <Tap className="phn-photo-x" aria-label={`Remove ${slot} photo`} onClick={onRemove}>
           <Glyph name="close" size={16} stroke={2.5} />
         </Tap>
       ) : null}
-      <PhotoSheet
-        open={open}
-        title={`${slot} photo`}
-        added={added}
-        onAdd={() => {
-          setOpen(false);
-          onAnswer("added");
-        }}
-        onRemove={() => {
-          setOpen(false);
-          onAnswer(undefined);
-        }}
-        onClose={() => setOpen(false)}
-      />
     </>
   );
 }

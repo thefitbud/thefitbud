@@ -670,7 +670,8 @@ function RestBar({
   onMove: (delta: number) => void;
   onSkip: () => void;
 }) {
-  const left = Math.max(1, Math.ceil((rest.endsAt - now) / 1000));
+  // The clock ticks every half second, so it can lag behind the start of the rest.
+  const left = Math.min(rest.seconds, Math.max(1, Math.ceil((rest.endsAt - now) / 1000)));
   const spent = Math.min(1, Math.max(0, 1 - (rest.endsAt - now) / (rest.seconds * 1000)));
   return (
     <div className="phn-restbar">

@@ -36,7 +36,6 @@ import {
 } from "./mealRules";
 import { longDate, weekdayOf, weekOf } from "./weekDates";
 
-
 /** The client's Diet tab: tap "Eaten as planned" and the day's totals fill. Nothing leaves the page. */
 export function ClientMealsPhone({
   content,
@@ -55,6 +54,15 @@ export function ClientMealsPhone({
   const [sheetId, setSheetId] = useState<string | null>(null);
   const [insteadId, setInsteadId] = useState<string | null>(null);
   const [photoId, setPhotoId] = useState<string | null>(null);
+  const [openDate, setOpenDate] = useState(date);
+  if (openDate !== date) {
+    setOpenDate(date);
+    setOpenId(null);
+    setClosed(false);
+    setSheetId(null);
+    setInsteadId(null);
+    setPhotoId(null);
+  }
 
   const week = weekOf(date);
   const meals = mealsOn(content, weekdayOf(date));
@@ -102,11 +110,7 @@ export function ClientMealsPhone({
             <DateStrip
               week={week}
               selected={date}
-              onSelect={(next) => {
-                setOpenId(null);
-                setClosed(false);
-                onDate(next);
-              }}
+              onSelect={onDate}
               onWeek={(step) => onDate(addDaysToLocalDate(date, 7 * step))}
               mark={(localDate) => {
                 const state = logged(localDate);
@@ -249,6 +253,7 @@ export function ClientMealsPhone({
       <Sheet
         open={instead != null}
         title="What did you have instead?"
+        stacked
         subtitle={
           instead
             ? [

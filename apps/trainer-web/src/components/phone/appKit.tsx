@@ -419,12 +419,15 @@ export function Sheet({
   open,
   title,
   subtitle,
+  stacked = false,
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
   subtitle?: string;
+  /** The subtitle sits beside the close button, right under the title. */
+  stacked?: boolean;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -433,6 +436,7 @@ export function Sheet({
   const ref = useRef<HTMLDivElement>(null);
   useFocusOn(open, ref);
   if (!state || !shown) return null;
+  const subline = shown.subtitle ? <p className="phn-sub">{shown.subtitle}</p> : null;
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key !== "Escape") return;
@@ -446,10 +450,13 @@ export function Sheet({
       <Tap className="phn-scrim" aria-label="Dismiss sheet" tabIndex={-1} onClick={onClose} />
       <div className="phn-sheet" role="group" aria-label={shown.title} ref={ref} tabIndex={-1}>
         <div className="phn-sheet-h">
-          <p className="phn-h2">{shown.title}</p>
+          <div>
+            <p className="phn-h2">{shown.title}</p>
+            {stacked && subline}
+          </div>
           <IconButton icon="close" label="Close" brand onPress={onClose} />
         </div>
-        {shown.subtitle ? <p className="phn-sub">{shown.subtitle}</p> : null}
+        {!stacked && subline}
         <div className="phn-sheet-b" data-phone-scroll>
           {shown.children}
         </div>

@@ -300,10 +300,11 @@ test.describe("W13-3 workout and diet builders", () => {
         await page.getByRole("radio", { name: training ? "Day editor" : "Meal editor" }).click();
 
         if (wide) {
-          // Preview: opens beside the page, renders, closes.
+          // Preview: opens over the page with the client's phone, closes.
           await page.getByRole("button", { name: "Preview", exact: true }).click();
           const preview = page.getByRole("dialog", { name: /^Preview as / });
           await expect(preview).toBeVisible({ timeout: 15_000 });
+          await expect(preview.getByRole("group", { name: "Phone screen" })).toBeVisible();
           await shot(page, `${label}-preview.png`);
           await preview.getByRole("button", { name: "Close" }).click();
           await expect(preview).toHaveCount(0);

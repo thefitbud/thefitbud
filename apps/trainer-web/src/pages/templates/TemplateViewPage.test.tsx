@@ -16,15 +16,20 @@ const api = vi.hoisted(() => ({
   listClients: vi.fn(),
 }));
 
+const signedIn = vi.hoisted(() => ({
+  me: { trainerProfile: { displayName: "Rahul Verma" }, timezone: "Asia/Kolkata" },
+}));
+
 vi.mock("../../lib/api", () => ({ apiClient: api }));
 vi.mock("../../lib/http-api", () => ({ listPlanTemplatesExtended: vi.fn() }));
 vi.mock("../../auth/AuthProvider", () => ({
-  useAuth: () => ({
-    me: { trainerProfile: { displayName: "Rahul Verma" }, timezone: "Asia/Kolkata" },
-  }),
+  useAuth: () => signedIn,
+  useOptionalAuth: () => signedIn,
 }));
 vi.mock("../../hooks/useOnline", () => ({ useOnline: () => true }));
 
+// The phone is a lazy chunk; loaded here, it is ready when a test opens it.
+import "../../components/phone/PhoneStage";
 import { TemplatesHub } from "../TemplatesHub";
 
 const ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
@@ -83,7 +88,11 @@ function open(path: string) {
 
 const path = () => screen.getByTestId("path").textContent;
 
+const setWidth = (width: number) =>
+  (window as unknown as { happyDOM: { setViewport(size: { width: number }): void } }).happyDOM.setViewport({ width });
+
 beforeEach(() => {
+  setWidth(1024);
   api.getPlanTemplate.mockResolvedValue(template("global"));
 });
 
@@ -105,6 +114,21 @@ describe("template preview (D-WEB-24)", () => {
     expect(screen.queryAllByRole("textbox")).toEqual([]);
     expect(screen.getByText("10, 8")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Templates" }).getAttribute("href")).toBe("/templates");
+  });
+
+  it("keeps a phone beside a wide page, on the day the page shows", async () => {
+    const wide = template("global");
+    const [first] = wide.content.workoutDays;
+    wide.content.workoutDays.push({ ...first!, id: "d2", name: "Lower body A", order: 1, weekday: 3 });
+    api.getPlanTemplate.mockResolvedValue(wide);
+    setWidth(1440);
+    open(`/templates/workouts/${ID}`);
+    const phone = within(await screen.findByRole("region", { name: "Trainee phone preview" }));
+    expect(await phone.findByRole("button", { name: "Upper body A, workout details" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Preview on a phone" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: /^Wed/ }));
+    expect(phone.getByRole("button", { name: "Lower body A, workout details" })).toBeTruthy();
   });
 
   it("redirects a FitBud template's /edit to the preview", async () => {
@@ -211,7 +235,12 @@ describe("form preview (D-WEB-24)", () => {
     expect(screen.getByText(/Version 2 is live\./)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Use for client" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Edit/ })).toBeNull();
-    expect(screen.getByLabelText("Trainee phone preview")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "Preview on a phone" }));
+    const phone = within(screen.getByRole("dialog", { name: "Weekly check-in" }));
+    const poor = await phone.findByRole("button", { name: "Poor" });
+    fireEvent.click(poor);
+    expect(poor.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("redirects a FitBud intake form's /edit to the preview", async () => {

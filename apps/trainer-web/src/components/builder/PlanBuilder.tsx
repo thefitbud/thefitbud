@@ -32,7 +32,7 @@ import {
   sortedByOrder,
   sortedMealsByTime,
 } from "../plan-composition";
-import { PlanReadView, UNPLACED } from "../plan-view/PlanReadView";
+import { PlanReadView, UNPLACED, type PlanShown } from "../plan-view/PlanReadView";
 import { nutritionFacts, trainingFacts, weekdayLong } from "../plan-view/planView";
 import { Button, Pill, Seg, Toast } from "../ui";
 import { useBuilderMode } from "./useBuilderMode";
@@ -296,6 +296,8 @@ export function PlanBuilder({
   const [notice, setNotice] = useState<{ message: string; content: PlanContent } | null>(null);
   const dismissNotice = useCallback(() => setNotice(null), []);
   const [preview, setPreview] = useState<PlanContent | null>(null);
+  /** The half and day on screen when the plan is only read. */
+  const [reading, setReading] = useState<PlanShown | null>(null);
   const [comparing, setComparing] = useState(false);
   const [remoteSummary, setRemoteSummary] = useState<string[]>([]);
   const [remotePayload, setRemotePayload] = useState<{
@@ -711,12 +713,10 @@ export function PlanBuilder({
               Discard
             </Button>
           ) : null}
-          {small ? null : (
-            <Button variant="secondary" onClick={() => void openPreview()}>
-              <Eye className="ui-i" strokeWidth={1.75} aria-hidden />
-              Preview
-            </Button>
-          )}
+          <Button variant="secondary" onClick={() => void openPreview()}>
+            <Eye className="ui-i" strokeWidth={1.75} aria-hidden />
+            Preview
+          </Button>
           {onPublish && !readOnly ? (
             <Button
               variant="primary"
@@ -926,6 +926,7 @@ export function PlanBuilder({
             key={tab}
             content={content}
             initialHalf={training ? "training" : "nutrition"}
+            onShow={setReading}
           />
         </div>
       ) : (
@@ -958,8 +959,8 @@ export function PlanBuilder({
           content={preview}
           clientName={clientName}
           planName={title}
-          half={tab}
-          weekday={dayOnScreen}
+          half={editable || !reading ? tab : reading.half === "training" ? "workout" : "nutrition"}
+          weekday={editable || !reading ? dayOnScreen : reading.weekday}
           onClose={() => setPreview(null)}
         />
       ) : null}

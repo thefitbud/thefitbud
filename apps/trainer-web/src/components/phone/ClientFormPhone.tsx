@@ -10,6 +10,7 @@ import {
   IconTile,
   LinkText,
   Mast,
+  PhotoSheet,
   Push,
   Screen,
   SectionTitle,
@@ -26,6 +27,7 @@ import {
   isBlank,
   isWeight,
   measureProblem,
+  photoSlot,
   type Answer,
   type Answers,
   type CheckinSection,
@@ -113,9 +115,13 @@ function CheckinPhone({
   const { answers, answer } = useAnswers(fields);
   const [stage, setStage] = useState<"form" | "review" | "sent">("form");
   const [missing, setMissing] = useState(false);
+  const [photoId, setPhotoId] = useState<string | null>(null);
   const steps = checkinSteps(fields);
   const stepIds = steps.map((step) => step.sections.flatMap((section) => section.fields.map((field) => field.id)));
-  const { index, go, pane, stepClass, picked } = useSteps(stepIds, pickedIds, () => setStage("form"));
+  const { index, go, pane, stepClass, picked } = useSteps(stepIds, pickedIds, () => {
+    setStage("form");
+    setPhotoId(null);
+  });
   const step = steps[index]!;
 
   const question = (field: CheckinFieldDefinition, className: string, inside: ReactNode) => (
@@ -173,7 +179,12 @@ function CheckinPhone({
               ? question(
                   field,
                   "phn-photo-slot",
-                  <PhotoQuestion field={field} answer={answers[field.id]} onAnswer={answer(field.id)} />,
+                  <PhotoQuestion
+                    field={field}
+                    answer={answers[field.id]}
+                    onOpen={() => setPhotoId(field.id)}
+                    onRemove={() => answer(field.id)(undefined)}
+                  />,
                 )
               : question(
                   field,
@@ -184,6 +195,12 @@ function CheckinPhone({
         </div>
       </div>
     );
+  }
+
+  const photo = fields.find((field) => field.id === photoId);
+  function setPhoto(value: Answer | undefined) {
+    if (photoId) answer(photoId)(value);
+    setPhotoId(null);
   }
 
   const answered = fields.filter((field) => !isBlank(answers[field.id]));
@@ -232,6 +249,15 @@ function CheckinPhone({
           {step.sections.map(renderSection)}
         </div>
       </Screen>
+
+      <PhotoSheet
+        open={photo !== undefined}
+        title={photo?.type === "photo_intent" ? `${photoSlot(photo)} photo` : ""}
+        added={photo !== undefined && !isBlank(answers[photo.id])}
+        onAdd={() => setPhoto("added")}
+        onRemove={() => setPhoto(undefined)}
+        onClose={() => setPhotoId(null)}
+      />
 
       <Push open={stage !== "form"} covered={stage === "sent"}>
         <Screen

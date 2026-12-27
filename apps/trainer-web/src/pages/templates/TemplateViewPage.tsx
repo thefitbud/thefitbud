@@ -3,7 +3,7 @@ import { Copy, Pencil, Smartphone } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { PlanTemplate } from "@fitbud/contracts";
 import { PhonePreview, PhonePreviewDialog } from "../../components/phone/PhonePreview";
-import { PlanReadView } from "../../components/plan-view/PlanReadView";
+import { PlanReadView, type PlanShown } from "../../components/plan-view/PlanReadView";
 import { nutritionFacts, trainingFacts } from "../../components/plan-view/planView";
 import { LoadingBlock } from "../../components/StatePanels";
 import { OverflowMenu } from "../../components/OverflowMenu";
@@ -36,6 +36,8 @@ export function TemplateViewPage() {
   const [deleting, setDeleting] = useState(false);
   const roomForPhone = useMediaQuery("(min-width: 1280px)");
   const [phoneOpen, setPhoneOpen] = useState(false);
+  /** The half and day on the page, for the phone to follow. */
+  const [shown, setShown] = useState<PlanShown | null>(null);
   const { clients, preparing, loadClientsThen } = useApplyClients();
 
   const load = useCallback(() => {
@@ -95,7 +97,13 @@ export function TemplateViewPage() {
 
   const planned = content.workoutDays.length > 0 || content.mealPrescriptions.length > 0;
   const beside = planned && roomForPhone;
-  const phone = { kind: "plan", content, planName: template.title } as const;
+  const phone = {
+    kind: "plan",
+    content,
+    planName: template.title,
+    tab: shown?.half === "nutrition" ? "diet" : "workout",
+    weekday: shown?.weekday,
+  } as const;
 
   return (
     <section className={beside ? "page tpv has-phone" : "page tpv"} data-testid="screen-template-view">
@@ -158,7 +166,7 @@ export function TemplateViewPage() {
       {empty ? (
         <p className="tpv-note">This template is empty, so it can&apos;t be used yet.</p>
       ) : null}
-      {planned ? <PlanReadView content={content} /> : null}
+      {planned ? <PlanReadView content={content} onShow={setShown} /> : null}
       {beside ? (
         <div className="phone-col">
           <PhonePreview {...phone} />
