@@ -177,9 +177,10 @@ test.describe("W13-2 shell, nav and settings", () => {
         await expect(phone).not.toHaveValue("");
         const phoneBox = await phone.boundingBox();
         const codeBox = await page.locator(".settings-phone-code").boundingBox();
-        expect(codeBox?.width ?? 0).toBeGreaterThan(80);
-        expect(codeBox?.width ?? 999).toBeLessThan(120);
-        expect(phoneBox?.width ?? 0).toBeGreaterThan(120);
+        // "+91" fits its box, and the number gets the rest of the row.
+        expect(codeBox?.width ?? 0).toBeGreaterThan(48);
+        expect(codeBox?.width ?? 999).toBeLessThan(80);
+        expect(phoneBox?.width ?? 0).toBeGreaterThan(160);
       }
       if (url.includes("notifications")) {
         await expect(page.getByTestId("screen-TW-29")).toBeVisible({ timeout: 20_000 });
