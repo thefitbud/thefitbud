@@ -350,10 +350,13 @@ h3 { letter-spacing: -0.01em; }
 .ui-select { padding: 0; }
 .ui-select select {
   appearance: none;
-  width: 100%;
-  height: 100%;
+  /* Over the box's own border, so all of what looks like the control opens it. */
+  flex: none;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
   min-height: 0 !important;
-  padding: 0 36px 0 12px;
+  margin: -1px;
+  padding: 0 37px 0 13px;
   border: 0;
   outline: 0;
   border-radius: inherit;
@@ -368,7 +371,7 @@ h3 { letter-spacing: -0.01em; }
 .ui-select.is-fit { display: inline-flex; width: auto; max-width: 100%; vertical-align: middle; }
 .ui-select.is-fit select { text-overflow: ellipsis; }
 .ui-select.is-quiet { display: inline-flex; width: auto; min-width: 0; border-color: transparent; background: transparent; color: var(--ink2); font: var(--t-meta); }
-.ui-select.is-quiet select { padding: 0 24px 0 8px; text-overflow: ellipsis; }
+.ui-select.is-quiet select { padding: 0 25px 0 9px; text-overflow: ellipsis; }
 .ui-select.is-quiet > .ui-i { right: 6px; width: 14px; height: 14px; }
 .ui-select.is-quiet:hover { border-color: var(--line2); background: var(--card); }
 .ui-select.is-quiet:focus-within { border-color: var(--brand); background: var(--card); }
