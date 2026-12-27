@@ -16,9 +16,18 @@ test.describe("TW-G history, settings, ended, reminders", () => {
     await signIn(page);
   });
 
-  test("TW-21 history: type and date menus, day headings, times, no clinical copy", async ({ page }) => {
+  test("TW-21 history: decisions first, then everything by day with type and date menus", async ({ page }) => {
     await page.goto(`/clients/${ROHAN}/history`);
     await expect(page.getByTestId("screen-TW-21")).toBeVisible({ timeout: 30_000 });
+    // It opens on the coach's own decisions, by month (D-WEB-25).
+    const show = page.getByRole("group", { name: "What to show" });
+    await expect(show.getByRole("button", { name: "Decisions" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByTestId("history-row").first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("button", { name: /^Type/ })).toHaveCount(0);
+    await show.getByRole("button", { name: "Everything" }).click();
     await expect(page.getByRole("button", { name: /^Type/ })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("history-row").first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("history-day").first().getByRole("heading")).toContainText(

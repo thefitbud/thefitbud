@@ -1,0 +1,502 @@
+/* One look for a plan, read or edited (D-WEB-23): week cards, one day in full, or
+   everything side by side. Workouts are indigo, meals are green. */
+.pv {
+  /* Holds the screen-reader headings, so they can never make the window scroll. */
+  position: relative;
+  display: grid;
+  gap: var(--s4);
+  min-width: 0;
+}
+
+.pv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+
+.pv-bar-t {
+  margin: 0;
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
+  color: var(--ink);
+}
+
+/* Week cards */
+.pv-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(92px, 1fr);
+  gap: 8px;
+  padding: 2px;
+  margin: -2px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+}
+
+.pv-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 92px;
+  padding: 12px 10px 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--e1);
+  color: var(--ink2);
+  font: var(--t-meta);
+  text-align: left;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: border-color var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.pv-day:hover {
+  border-color: var(--brand-line);
+}
+
+.pv-day:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.pv-day-t {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font: var(--t-h3);
+  font-weight: 700;
+}
+
+.pv-day-flag {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--coral-strong);
+}
+
+.pv-day-n {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.pv-day-m {
+  color: var(--ink3);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-day.is-empty {
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink3);
+}
+
+.pv-bars {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  display: flex;
+  gap: 3px;
+}
+
+.pv-bars i {
+  width: 10px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--brand-line);
+}
+
+.pv-strip.is-meal .pv-bars i {
+  background: color-mix(in srgb, var(--meal) 45%, var(--white));
+}
+
+.pv-day.is-on {
+  border-color: transparent;
+  background: var(--brand-grad);
+  color: rgb(255 255 255 / 88%);
+}
+
+.pv-day.is-on .pv-day-t,
+.pv-day.is-on .pv-day-m {
+  color: var(--white);
+}
+
+.pv-day.is-on .pv-bars i {
+  background: var(--soft-coral, var(--navy-edge));
+}
+
+.pv-day.is-on .pv-day-flag {
+  background: var(--navy-badge);
+}
+
+/* Cards */
+.pv-stack {
+  display: grid;
+  gap: var(--s4);
+}
+
+.pv-meals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--s4);
+  align-items: start;
+}
+
+.pv-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--e1);
+  overflow: hidden;
+}
+
+.pv-card-h {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 16px 20px 14px;
+}
+
+.pv-card-h h3 {
+  margin: 0;
+  color: var(--ink);
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
+}
+
+.pv-card-h p {
+  margin: 2px 0 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.pv-tag {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--fill);
+  color: var(--ink2);
+  font: var(--t-cap);
+}
+
+.pv-kcal {
+  flex: none;
+  color: var(--meal);
+  font: var(--t-h3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-cue {
+  margin: 0 20px 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--coach-tint);
+  color: var(--ink2);
+  font: var(--t-meta);
+  white-space: pre-line;
+}
+
+.pv-none,
+.pv-rest {
+  margin: 0;
+  padding: 0 20px 18px;
+  color: var(--ink3);
+  font: var(--t-body);
+}
+
+.pv-rest {
+  padding: 32px 20px;
+  border: 1px dashed var(--line2);
+  border-radius: var(--r-card);
+  text-align: center;
+}
+
+.pv-table-wrap {
+  overflow-x: auto;
+}
+
+.pv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-table thead th {
+  padding: 9px 12px;
+  border-block: 1px solid var(--line);
+  background: var(--row-hover);
+  color: var(--ink3);
+  font: var(--t-cap);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pv-table th:first-child {
+  padding-left: 20px;
+}
+
+.pv-table td:last-child,
+.pv-table thead th:last-child {
+  padding-right: 20px;
+}
+
+.pv-table tbody th,
+.pv-table tbody td {
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font: var(--t-body);
+  font-weight: 600;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.pv-table tbody tr:first-child > * {
+  border-top: 0;
+}
+
+.pv-ex {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pv-ex > span:last-child {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.pv-ex b {
+  color: var(--ink);
+  font: var(--t-h3);
+}
+
+.pv-ex-cue {
+  max-width: 52ch;
+  color: var(--ink2);
+}
+
+.pv-foods {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.pv-foods li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink2);
+  font: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-foods li > span:first-child {
+  display: grid;
+  gap: 1px;
+  color: var(--ink3);
+}
+
+.pv-foods li > span:last-child {
+  flex: none;
+}
+
+.pv-foods b {
+  color: var(--ink);
+  font: var(--t-h3);
+}
+
+.pv-macros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 12px 20px 14px;
+  color: var(--ink3);
+  font: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-macros b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Everything side by side */
+.pv-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(148px, 1fr);
+  gap: 8px;
+  padding: 2px;
+  margin: -2px;
+  overflow-x: auto;
+}
+
+.pv-board:focus-visible {
+  outline: none;
+  border-radius: 12px;
+  box-shadow: var(--focus);
+}
+
+.pv-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--e1);
+  overflow: hidden;
+}
+
+.pv-col.is-on {
+  border-color: var(--brand);
+}
+
+.pv-col-h {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-height: 84px;
+  padding: 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--brand-tint);
+  color: var(--ink2);
+  font: var(--t-meta);
+  text-align: left;
+}
+
+.pv-board.is-meal .pv-col-h {
+  background: var(--meal-tint);
+}
+
+button.pv-col-h,
+button.pv-cell {
+  width: 100%;
+  cursor: pointer;
+}
+
+.pv-col-h b {
+  color: var(--ink);
+  font: var(--t-h3);
+  font-weight: 700;
+}
+
+.pv-col-h em {
+  color: var(--brand);
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pv-board.is-meal .pv-col-h em {
+  color: var(--meal);
+}
+
+.pv-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pv-cell {
+  display: grid;
+  gap: 2px;
+  padding: 11px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink3);
+  font: var(--t-meta);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.pv-cell b {
+  color: var(--ink);
+  font: var(--t-h3);
+  overflow-wrap: anywhere;
+}
+
+button.pv-cell:hover,
+button.pv-col-h:hover {
+  background: var(--row-hover);
+}
+
+button.pv-cell:focus-visible,
+button.pv-col-h:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.pv-col-none {
+  margin: 0;
+  padding: 14px 12px;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.pv-col-f {
+  padding: 4px;
+}
+
+/* On a narrow screen a set line reads better than five squeezed columns. */
+@media (max-width: 599px) {
+  .pv-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .pv-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .pv-table tbody th:first-child {
+    grid-column: 1 / -1;
+    padding: 0 0 8px;
+    border: 0;
+  }
+
+  .pv-table tbody td {
+    display: grid;
+    padding: 0;
+    border: 0;
+  }
+
+  .pv-table tbody td::before {
+    content: attr(data-label);
+    color: var(--ink3);
+    font: var(--t-cap);
+  }
+}

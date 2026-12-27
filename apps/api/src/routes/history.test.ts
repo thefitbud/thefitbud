@@ -387,6 +387,26 @@ describe("history view", () => {
       true,
     );
 
+    const several = await app.request(
+      `/history/relationships/${relationshipId}?kinds=onboarding_reviewed,configuration_activated`,
+      { headers: { Cookie: trainerCookie } },
+      testEnv(),
+    );
+    expect(several.status).toBe(200);
+    const severalBody = (await several.json()) as {
+      data: { items: Array<{ kind: string }> };
+    };
+    expect(new Set(severalBody.data.items.map((item) => item.kind))).toEqual(
+      new Set(["onboarding_reviewed", "configuration_activated"]),
+    );
+
+    const badKinds = await app.request(
+      `/history/relationships/${relationshipId}?kinds=measurement,risk_score`,
+      { headers: { Cookie: trainerCookie } },
+      testEnv(),
+    );
+    expect(badKinds.status).toBe(400);
+
     const empty = await app.request(
       `/history/relationships/${relationshipId}?kind=measurement&occurredFrom=1990-01-01T00:00:00.000Z&occurredTo=1990-01-02T00:00:00.000Z`,
       { headers: { Cookie: trainerCookie } },

@@ -85,6 +85,7 @@ function sheet(index: number) {
       onNextClient={vi.fn()}
       onNudge={vi.fn()}
       onResolve={vi.fn()}
+      onResolveSeveral={vi.fn()}
       onAddNote={vi.fn()}
       onWhatsApp={vi.fn()}
     />

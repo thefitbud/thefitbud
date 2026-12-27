@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 // HM4: the Home "Needs attention" single-key shortcuts (a / n / o) must not
 // fire from stray typing after a drawer closes and focus is restored by code.
@@ -107,13 +107,21 @@ function group(rel: string, name: string, exc: string, severity: "critical" | "a
   };
 }
 
-let assignSpy: ReturnType<typeof vi.fn>;
-let realLocation: Location;
+/** The page the shortcut opened, inside the app: nothing is loaded again. */
+let opened: string | null = null;
+
+function OpenedPage() {
+  opened = useLocation().pathname;
+  return null;
+}
 
 async function renderHome(initialUrl: string) {
   render(
     <MemoryRouter initialEntries={[initialUrl]}>
-      <HomePage />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="*" element={<OpenedPage />} />
+      </Routes>
     </MemoryRouter>,
   );
   const grid = await screen.findByRole("grid", { name: "Needs attention" });
@@ -155,7 +163,7 @@ function noActionTaken() {
   expect(screen.queryByText("Noted, kept open")).toBeNull();
   expect(api.getException).not.toHaveBeenCalled();
   expect(api.nudgeActivity).not.toHaveBeenCalled();
-  expect(assignSpy).not.toHaveBeenCalled();
+  expect(opened).toBeNull();
   advance(6000);
   expect(api.acknowledgeException).not.toHaveBeenCalled();
 }
@@ -183,21 +191,12 @@ describe("HomePage row shortcuts guard (HM4)", () => {
       sourceEntityId: "x",
     });
     api.nudgeActivity.mockResolvedValue({});
-    realLocation = window.location;
-    assignSpy = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...realLocation, assign: assignSpy },
-    });
+    opened = null;
   });
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
     vi.clearAllMocks();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: realLocation,
-    });
   });
 
   it("restored focus after the exception drawer closes: immediate 'ano' does nothing", async () => {
@@ -252,10 +251,10 @@ describe("HomePage row shortcuts guard (HM4)", () => {
     await closeExceptionDrawer();
     advance(1000);
     type("o");
-    expect(assignSpy).not.toHaveBeenCalled();
+    expect(opened).toBeNull();
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
     type("o");
-    expect(assignSpy).toHaveBeenCalledWith(`/clients/${FARHAN_REL}`);
+    expect(opened).toBe(`/clients/${FARHAN_REL}`);
   });
 
   it("a pointer click on a row arms the shortcuts", async () => {
@@ -264,7 +263,7 @@ describe("HomePage row shortcuts guard (HM4)", () => {
     fireEvent.pointerDown(row);
     act(() => row.focus());
     type("o");
-    expect(assignSpy).toHaveBeenCalledWith(`/clients/${ROHAN_REL}`);
+    expect(opened).toBe(`/clients/${ROHAN_REL}`);
   });
 
   it("click on row 3 then 'a' acknowledges row 3, not the last keyboard row", async () => {
@@ -306,16 +305,16 @@ describe("HomePage row shortcuts guard (HM4)", () => {
     type("k");
     expect(document.activeElement).toBe(rows()[2]);
     type("o");
-    expect(assignSpy).toHaveBeenCalledWith(`/clients/${PRIYA_REL}`);
+    expect(opened).toBe(`/clients/${PRIYA_REL}`);
   });
 
-  it("closing a drawer opened from row 3 restores focus to row 3, unarmed", async () => {
+  it("closing a panel opened from row 3 restores focus to row 3, unarmed", async () => {
     await renderHome("/");
-    const review = rows()[2]!.querySelector("button")!;
-    fireEvent.pointerDown(review);
-    act(() => review.focus());
+    const row = rows()[2]!;
+    fireEvent.pointerDown(row);
+    act(() => row.focus());
     await act(async () => {
-      fireEvent.click(review);
+      fireEvent.click(row, { detail: 1 });
     });
     await closeExceptionDrawer();
     expect(document.activeElement).toBe(rows()[2]);
@@ -342,10 +341,10 @@ describe("HomePage row shortcuts guard (HM4)", () => {
     advance(900);
     tabInto(grid);
     type("o");
-    expect(assignSpy).not.toHaveBeenCalled();
+    expect(opened).toBeNull();
     advance(150);
     type("o");
-    expect(assignSpy).toHaveBeenCalledWith(`/clients/${ROHAN_REL}`);
+    expect(opened).toBe(`/clients/${ROHAN_REL}`);
   });
 
   it("ignores Safari IME keydowns (keyCode 229, isComposing false)", async () => {
@@ -404,21 +403,12 @@ describe("HomePage row selection follows the client (HM5)", () => {
       sourceEntityId: "x",
     });
     api.nudgeActivity.mockResolvedValue({});
-    realLocation = window.location;
-    assignSpy = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...realLocation, assign: assignSpy },
-    });
+    opened = null;
   });
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
     vi.clearAllMocks();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: realLocation,
-    });
   });
 
   function rowOf(name: string) {
@@ -510,7 +500,7 @@ describe("HomePage row selection follows the client (HM5)", () => {
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });
     expect(document.activeElement).toBe(rowOf("Sana Khan"));
     type("o");
-    expect(assignSpy).toHaveBeenCalledWith(`/clients/${SANA_REL}`);
+    expect(opened).toBe(`/clients/${SANA_REL}`);
   });
 
   it("R2-2: acking the focused middle row hands focus to the next row", async () => {
@@ -716,21 +706,18 @@ describe("HomePage row selection follows the client (HM5)", () => {
     expect(document.activeElement?.tagName).toBe("H1");
   });
 
-  // DR1 QA F2: Esc then Review on the same row before the close commits keeps
-  // the same drawer mounted; Home must hand it a new open token.
-  // Z7-2: Enter on the row opens the client panel. Review is the drawer.
-  it("DR1/F2: Esc then Review on the same row gives the drawer a new open token", async () => {
+  // DR1 QA F2: Esc then a click on the same row before the close commits keeps
+  // the same panel mounted; Home must hand it a new open token.
+  it("DR1/F2: Esc then the same row again gives the panel a new open token", async () => {
     await renderHome("/");
     clickRow("Rohan Mehta");
-    const review = rowOf("Rohan Mehta").querySelector("button");
-    if (!review) throw new Error("no Review button");
-    fireEvent.click(review);
+    fireEvent.click(rowOf("Rohan Mehta"), { detail: 1 });
     expect(screen.getByRole("dialog")).toBeTruthy();
     const first = drawerProps.openSeq;
     expect(typeof first).toBe("number");
     act(() => {
       fireEvent.keyDown(rowOf("Rohan Mehta"), { key: "Escape" });
-      fireEvent.click(review);
+      fireEvent.click(rowOf("Rohan Mehta"), { detail: 1 });
     });
     expect(screen.getByRole("dialog")).toBeTruthy();
     expect(drawerProps.openSeq).toBeGreaterThan(first!);

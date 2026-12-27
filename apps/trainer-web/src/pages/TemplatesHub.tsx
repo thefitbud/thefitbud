@@ -1,10 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Check,
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+} from "react";
+import {
   ChevronDown,
   FilePlus2,
   Plus,
-  User,
 } from "lucide-react";
 import {
   Link,
@@ -26,7 +31,6 @@ import type {
 import { labelFor } from "@fitbud/core";
 import { blankContentForTemplateType } from "../components/plan-composition";
 import { Button } from "../components/ui";
-import { useAuth } from "../auth/AuthProvider";
 import { OverflowMenu } from "../components/OverflowMenu";
 import {
   ErrorState,
@@ -34,9 +38,11 @@ import {
 } from "../components/StatePanels";
 import { useOnline } from "../hooks/useOnline";
 import { apiClient } from "../lib/api";
-import { pageClientDirectory } from "../lib/clients";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { listPlanTemplatesExtended } from "../lib/http-api";
+import { FormViewPage } from "./templates/FormViewPage";
+import { TemplateViewPage } from "./templates/TemplateViewPage";
+import { useApplyClients } from "./templates/useApplyClients";
 import { CheckinTemplateBuilderPage } from "./templates/CheckinTemplateBuilderPage";
 import { ForkTemplateModal } from "./templates/ForkTemplateModal";
 import { LibrariesPanel } from "./templates/LibrariesPanel";
@@ -48,11 +54,8 @@ import {
   emptyMineBody,
   emptyMineTitle,
   errorText,
-  formatEditedDate,
-  hubRowSubtitle,
+  hubTypeLabel,
   matchesName,
-  structureSummary,
-  withRelationship,
   type ApplyClient,
 } from "./templates/shared";
 import {
@@ -65,6 +68,7 @@ import {
   type TemplateTypeFilter,
 } from "./templates/TemplateScopeToolbar";
 import { TypeTile } from "./templates/TypeTile";
+import { ScheduleCell, TotalCell } from "./templates/ScheduleCells";
 import { UsedByCell } from "./templates/UsedByCell";
 import { isEmptyTemplate } from "../components/plan/replacement";
 import { useCursorPage, useDebounced } from "./templates/useCursorPage";
@@ -99,20 +103,16 @@ export function TemplatesHub() {
   return (
     <Routes>
       <Route index element={<TemplatesHubChrome />} />
-      <Route
-        path="onboarding/:templateId"
-        element={<OnboardingTemplateBuilderPage />}
-      />
-      <Route
-        path="checkins/:templateId"
-        element={<CheckinTemplateBuilderPage />}
-      />
-      <Route path="workouts/:templateId" element={<PlanTemplateEditorPage />} />
-      <Route path="diets/:templateId" element={<PlanTemplateEditorPage />} />
-      <Route
-        path="full-plans/:templateId"
-        element={<PlanTemplateEditorPage />}
-      />
+      <Route path="onboarding/:templateId" element={<FormViewPage kind="onboarding" />} />
+      <Route path="onboarding/:templateId/edit" element={<OnboardingTemplateBuilderPage />} />
+      <Route path="checkins/:templateId" element={<FormViewPage kind="checkin" />} />
+      <Route path="checkins/:templateId/edit" element={<CheckinTemplateBuilderPage />} />
+      {["workouts", "diets", "full-plans"].map((slug) => (
+        <Fragment key={slug}>
+          <Route path={`${slug}/:templateId`} element={<TemplateViewPage />} />
+          <Route path={`${slug}/:templateId/edit`} element={<PlanTemplateEditorPage />} />
+        </Fragment>
+      ))}
       <Route path="libraries/:segment" element={<TemplatesHubChrome />} />
       <Route path=":type" element={<TemplatesHubChrome />} />
     </Routes>
@@ -146,22 +146,6 @@ function TemplatesHubChrome() {
   return <TemplatesHubList routeType={resolvedType} />;
 }
 
-/** Row text from the list's `structureSummary`; blank when an older API omits it. */
-function summaryText(
-  templateType: PlanTemplateType,
-  summary: PlanTemplateListItem["structureSummary"],
-): string {
-  if (!summary) return structureSummary(templateType, null);
-  const { workoutDays: days, exercises, meals } = summary;
-  if (templateType === "workout") {
-    return `${days} day${days === 1 ? "" : "s"} · ${exercises} exercise${exercises === 1 ? "" : "s"}`;
-  }
-  if (templateType === "nutrition") {
-    return `${meals} meal${meals === 1 ? "" : "s"}`;
-  }
-  return `${days} day${days === 1 ? "" : "s"} · ${meals} meal${meals === 1 ? "" : "s"}`;
-}
-
 function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   const navigate = useNavigate();
   const online = useOnline();
@@ -170,8 +154,6 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   const scope = readTemplateScope(params);
   const status = readTemplateStatus(params);
   const sort = readTemplateSort(params);
-  const { me } = useAuth();
-  const timeZone = me?.timezone ?? "UTC";
   const [showAll, setShowAll] = useState(false);
   const q = params.get("q") ?? "";
   const debouncedQ = useDebounced(q, 300);
@@ -213,7 +195,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
     apiClient.listCheckinFormTemplates({ cursor, limit: 50 }),
   );
 
-  const [clients, setClients] = useState<ApplyClient[]>([]);
+  const { clients, loadClientsThen } = useApplyClients();
   const [usePlan, setUsePlan] = useState<PlanTemplateListItem | PlanTemplateSummary | null>(null);
   const [useCheckin, setUseCheckin] =
     useState<CheckinFormTemplateSummary | null>(null);
@@ -227,32 +209,6 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   const [actionError, setActionError] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const newMenuRef = useRef<HTMLDivElement>(null);
-
-  // The client directory loads only when a Use flow opens (once per open),
-  // not on hub load (TWL-9b).
-  const [preparingUse, setPreparingUse] = useState(false);
-  const mountedRef = useRef(true);
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-  async function loadClientsThen(open: () => void) {
-    if (preparingUse) return;
-    setPreparingUse(true);
-    try {
-      const items = await pageClientDirectory((query) =>
-        apiClient.listClients(query),
-      );
-      if (mountedRef.current) setClients(withRelationship(items));
-    } catch {
-      if (mountedRef.current) setClients([]);
-    }
-    if (!mountedRef.current) return;
-    setPreparingUse(false);
-    open();
-  }
 
   useEffect(() => {
     if (!newOpen) return;
@@ -289,13 +245,12 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
           : kind === "combined"
             ? "full-plans"
             : "workouts";
-      const detail = summaryText(item.templateType, item.structureSummary);
       next.push({
         id: item.id,
         kind,
         title: item.title,
         ownership: item.ownership,
-        subtitle: hubRowSubtitle(kind, detail, item.recordVersion || undefined),
+        subtitle: hubTypeLabel(kind),
         hubSlug,
         updatedAt: item.updatedAt,
         usedBy: item.usedBy,
@@ -318,11 +273,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
         kind: "onboarding",
         title: item.name,
         ownership: item.ownership,
-        subtitle: hubRowSubtitle(
-          "onboarding",
-          "intake form",
-          item.latestVersionNumber,
-        ),
+        subtitle: hubTypeLabel("onboarding"),
         hubSlug: "onboarding",
         updatedAt: item.updatedAt,
         onboarding: item,
@@ -334,11 +285,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
         kind: "checkin",
         title: item.name,
         ownership: item.ownership,
-        subtitle: hubRowSubtitle(
-          "checkin",
-          "check-in form",
-          item.latestVersionNumber,
-        ),
+        subtitle: hubTypeLabel("checkin"),
         hubSlug: "checkins",
         updatedAt: item.updatedAt,
         checkin: item,
@@ -431,7 +378,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
           : templateType === "combined"
             ? "full-plans"
             : "workouts";
-      navigate(`/templates/${slug}/${created.id}`);
+      navigate(`/templates/${slug}/${created.id}/edit`);
     } catch (err) {
       setActionError(errorText(err, "Could not create a template."));
     } finally {
@@ -458,7 +405,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
         },
         createIdempotencyKey(),
       );
-      navigate(`/templates/onboarding/${created.id}`);
+      navigate(`/templates/onboarding/${created.id}/edit`);
     } catch (err) {
       setActionError(errorText(err, "Could not create an onboarding form."));
     } finally {
@@ -494,7 +441,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
         },
         createIdempotencyKey(),
       );
-      navigate(`/templates/checkins/${created.id}`);
+      navigate(`/templates/checkins/${created.id}/edit`);
     } catch (err) {
       setActionError(errorText(err, "Could not create a check-in form."));
     } finally {
@@ -535,15 +482,6 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
     if (row.checkin) {
       const checkin = row.checkin;
       void loadClientsThen(() => setUseCheckin(checkin));
-      return;
-    }
-    if (row.onboarding) {
-      setForkTarget({
-        id: row.id,
-        title: row.title,
-        hubSlug: "onboarding",
-        kind: "onboarding",
-      });
     }
   }
 
@@ -730,21 +668,23 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
 
         {scoped.length > 0 ? (
           <div className="templates-hub-table-wrap">
-            <table className="ui-table templates-hub-table">
+            <table
+              className={`ui-table templates-hub-table${
+                // A form has no week and no totals: those columns would sit empty.
+                scoped.every((row) => !row.plan) ? " is-forms" : ""
+              }`}
+            >
               <thead>
                 <tr>
                   <th scope="col">Template</th>
-                  <th scope="col" className="col-owner">
-                    Owner
+                  <th scope="col" className="col-schedule">
+                    Schedule
                   </th>
-                  <th scope="col" className="col-status">
-                    Status
+                  <th scope="col" className="col-total">
+                    Total
                   </th>
                   <th scope="col" className="col-used">
                     Used by
-                  </th>
-                  <th scope="col" className="col-edited">
-                    Edited
                   </th>
                   <th scope="col" className="col-use">
                     <span className="sr-only">Actions</span>
@@ -757,7 +697,6 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
                     key={`${row.kind}-${row.id}`}
                     row={row}
                     clients={clients}
-                    timeZone={timeZone}
                     onUse={() => onUse(row)}
                     onFork={() => onFork(row)}
                   />
@@ -787,9 +726,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
           templateId={usePlan.id}
           templateTitle={usePlan.title}
           template={usePlan}
-          templateMeta={
-            rowsById.get(usePlan.id)?.subtitle.replace(/ · v\d+$/, "")
-          }
+          templateMeta={rowsById.get(usePlan.id)?.subtitle}
           clients={clients}
           onClose={() => setUsePlan(null)}
         />
@@ -820,68 +757,57 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
 function HubTableRow({
   row,
   clients,
-  timeZone,
   onUse,
   onFork,
 }: {
   row: HubRow;
   clients: ApplyClient[];
-  timeZone: string;
   onUse: () => void;
   onFork: () => void;
 }) {
   const navigate = useNavigate();
   const isBase = row.ownership === "global";
-  const editPath = `/templates/${row.hubSlug}/${row.id}`;
+  const viewPath = `/templates/${row.hubSlug}/${row.id}`;
+  const editPath = `${viewPath}/edit`;
+  const summary = (row.plan as PlanTemplateListItem | undefined)?.structureSummary;
   // Nothing in it to give a client yet (the list only reports this for plans).
-  const empty = isEmptyTemplate((row.plan as PlanTemplateListItem | undefined)?.structureSummary);
+  const empty = isEmptyTemplate(summary);
+
+  /** The whole row opens the template; its own links and buttons keep their click. */
+  function onRowClick(event: MouseEvent<HTMLTableRowElement>) {
+    const target = event.target as HTMLElement;
+    if (target.closest("a, button, [role=menu]") || !event.currentTarget.contains(target)) return;
+    if (window.getSelection()?.toString()) return;
+    navigate(viewPath);
+  }
 
   return (
-    <tr>
+    <tr onClick={onRowClick}>
       <td>
         <div className="templates-hub-row-main">
           <TypeTile kind={row.kind} />
           <div className="templates-hub-row-copy">
             <p className="templates-hub-row-title">
-              {isBase ? (
-                row.title
-              ) : (
-                <Link to={editPath}>{row.title}</Link>
-              )}
+              <Link to={viewPath}>{row.title}</Link>
             </p>
-            <p className="templates-hub-row-meta">{row.subtitle}</p>
+            <p className="templates-hub-row-meta">
+              {row.subtitle} · {isBase ? "FitBud" : "Yours"}
+            </p>
           </div>
         </div>
       </td>
-      <td className="col-owner">
-        <span
-          className={
-            isBase
-              ? "ui-pill ui-p-neutral templates-owner"
-              : "ui-pill ui-p-coach templates-owner"
-          }
-        >
-          {isBase ? (
-            <Check className="ui-i" strokeWidth={2.5} aria-hidden="true" />
-          ) : (
-            <User className="ui-i" strokeWidth={2.5} aria-hidden="true" />
-          )}
-          {isBase ? "FitBud base" : "You"}
-        </span>
+      <td className="col-schedule">
+        {row.plan ? (
+          <ScheduleCell templateType={row.plan.templateType} summary={summary} />
+        ) : null}
       </td>
-      <td className="col-status">
-        <span className="ui-pill ui-p-done">
-          <Check className="ui-i" strokeWidth={2.5} aria-hidden="true" />
-          {labelFor("plan_version_status", "published")}
-        </span>
+      <td className="col-total">
+        {row.plan ? (
+          <TotalCell templateType={row.plan.templateType} summary={summary} />
+        ) : null}
       </td>
       <td className="col-used">
         <UsedByCell usedBy={row.usedBy} clients={clients} />
-      </td>
-      <td className="col-edited">
-        <span className="templates-edited">
-          {formatEditedDate(row.updatedAt, timeZone)}
-        </span>
       </td>
       <td className="col-use">
         <div className="templates-hub-row-actions">
@@ -897,7 +823,7 @@ function HubTableRow({
                 Finish it
               </Button>
             )
-          ) : (
+          ) : row.onboarding ? null : (
             <Button
               variant="quiet"
               size="sm"
@@ -912,13 +838,7 @@ function HubTableRow({
             items={
               isBase
                 ? [{ id: "fork", label: "Make a copy", onSelect: onFork }]
-                : [
-                    {
-                      id: "open",
-                      label: "Open in editor",
-                      onSelect: () => navigate(editPath),
-                    },
-                  ]
+                : [{ id: "edit", label: "Edit", onSelect: () => navigate(editPath) }]
             }
           />
         </div>

@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../../lib/api", () => ({ apiClient: api }));
 
 import { ExerciseSwap } from "./ExerciseSwap";
-import { ExerciseProperties } from "./ExerciseProperties";
+import { SessionCard } from "./SessionCard";
 import { swapExerciseFromLibrary } from "../plan-composition";
 
 const SQUAT_ID = "11111111-1111-4111-8111-111111111111";
@@ -85,6 +85,19 @@ describe("ExerciseSwap", () => {
     expect(onCancel).not.toHaveBeenCalled();
   });
 
+  it("keeps sets that differ as they are, and says so set by set", async () => {
+    api.getExerciseAlternatives.mockResolvedValue({ items: [legPress] });
+    const pyramid = {
+      ...exercise,
+      setTargets: exercise.setTargets.map((set, index) => ({ ...set, reps: [12, 10, 8][index]! })),
+    };
+    render(<ExerciseSwap exercise={pyramid} onUse={vi.fn()} onCancel={vi.fn()} />);
+    fireEvent.click(await screen.findByRole("radio", { name: /Leg press/ }));
+    expect(screen.getByRole("status").textContent).toContain(
+      "Keeps 3 sets × 12, 10, 8 reps (30 reps in total)",
+    );
+  });
+
   it("Cancel leaves the exercise alone", async () => {
     api.getExerciseAlternatives.mockResolvedValue({ items: [legPress] });
     const onUse = vi.fn();
@@ -148,7 +161,7 @@ describe("swapExerciseFromLibrary", () => {
   });
 });
 
-describe("ExerciseProperties swap", () => {
+describe("Swapping from a workout row", () => {
   it("opens from the actions menu and applies the swap to the draft only on Use in editor", async () => {
     api.getExerciseAlternatives.mockResolvedValue({ items: [legPress] });
     const day = {
@@ -160,7 +173,18 @@ describe("ExerciseProperties swap", () => {
       exercises: [exercise],
     };
     const onChange = vi.fn();
-    render(<ExerciseProperties day={day as never} exercise={exercise} onChange={onChange} />);
+    render(
+      <SessionCard
+        day={day as never}
+        days={[day] as never}
+        change={onChange}
+        onRemove={null}
+        onCopy={null}
+        onMoved={vi.fn()}
+        onActive={vi.fn()}
+        onAddExercise={vi.fn()}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Actions for Back squat" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Swap exercise" }));
     fireEvent.click(await screen.findByRole("radio", { name: /Leg press/ }));

@@ -93,6 +93,16 @@ describe("onboarding builder", () => {
     expect(fieldsMatchLatest(edited, legacyFields)).toBe(false);
   });
 
+  it("a change to only the review flag or a number's unit is a change to save", () => {
+    const latest: OnboardingFieldDefinition[] = [
+      { id: "f1", type: "number", label: "Weight", required: true, unit: "kg" },
+    ];
+    const drafts = draftsFromFields(latest);
+    expect(fieldsMatchLatest(drafts, latest)).toBe(true);
+    expect(fieldsMatchLatest([{ ...drafts[0]!, highlight: true }], latest)).toBe(false);
+    expect(fieldsMatchLatest([{ ...drafts[0]!, unit: "lb" }], latest)).toBe(false);
+  });
+
   it("duplicates a question with a new id and new option ids", () => {
     const original = draftsFromFields(legacyFields)[1]!;
     const copy = duplicateFieldDraft(original);

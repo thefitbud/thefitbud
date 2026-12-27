@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import type { WorkoutAssignment, WorkoutExecution } from "@fitbud/contracts";
 import { WorkoutPanel } from "./WorkoutPanel";
@@ -57,6 +57,7 @@ function renderPanel(
   a: WorkoutAssignment,
   e: WorkoutExecution | null,
   ended = false,
+  setId: string | null = null,
 ) {
   const context = { ended, online: true };
   return render(
@@ -65,7 +66,7 @@ function renderPanel(
         <Route path="/clients/:relationshipId" element={<Outlet context={context} />}>
           <Route
             path="activity"
-            element={<WorkoutPanel assignment={a} execution={e} clientTimezone={TZ} />}
+            element={<WorkoutPanel assignment={a} execution={e} clientTimezone={TZ} setId={setId} />}
           />
         </Route>
       </Routes>
@@ -101,10 +102,80 @@ describe("WorkoutPanel coach tags and actions", () => {
     );
   });
 
+  it("counts a set logged differently as done, and shows planned beside it", () => {
+    const set = (order: number, patch: Record<string, unknown>) => ({
+      id: id(400 + order),
+      exerciseExecutionId: id(399),
+      setTargetId: id(500 + order),
+      order,
+      status: "completed",
+      prescribedReps: 10,
+      prescribedLoadLabel: "12 kg",
+      actualReps: 10,
+      actualLoadLabel: "12 kg",
+      completedAt: null,
+      createdAt: NOW.toISOString(),
+      updatedAt: NOW.toISOString(),
+      ...patch,
+    });
+    renderPanel(
+      assignment("2026-11-02"),
+      execution({
+        status: "modified",
+        sessionNote: "Left knee felt tight",
+        sessionRpe: 8,
+        exercises: [
+          {
+            id: id(399),
+            workoutExecutionId: id(300),
+            exerciseId: id(70),
+            name: "Dumbbell press",
+            order: 1,
+            status: "completed",
+            sets: [
+              set(1, {}),
+              set(2, { status: "modified", actualReps: 8 }),
+              set(3, { status: "pending", actualReps: null, actualLoadLabel: null }),
+            ],
+            createdAt: NOW.toISOString(),
+            updatedAt: NOW.toISOString(),
+          },
+        ] as unknown as WorkoutExecution["exercises"],
+      }),
+      false,
+      id(402),
+    );
+    expect(screen.getByText("2 of 3 sets")).toBeTruthy();
+    const sets = within(screen.getByRole("list", { name: "Dumbbell press sets" })).getAllByRole("listitem");
+    expect(sets.map((row) => row.textContent)).toEqual([
+      "Set 110 × 12 kg",
+      "Set 28 × 12 kgPlan 10 × 12 kg",
+      "Set 3Not donePlan 10 × 12 kg",
+    ]);
+    expect(screen.getByText("Left knee felt tight")).toBeTruthy();
+    expect(screen.getByText("RPE 8 of 10")).toBeTruthy();
+    // Opened for that set: feedback is about it, not the whole session.
+    expect(screen.getByLabelText("Feedback for Dumbbell press, set 2")).toBeTruthy();
+  });
+
+  it("offers feedback and Adjust plan on a missed session, and neither when ended", () => {
+    const missed = { ...assignment("2026-11-02"), status: "missed" } as WorkoutAssignment;
+    renderPanel(missed, null);
+    expect(screen.getByText("Missed")).toBeTruthy();
+    expect(screen.getByLabelText("Feedback for Upper body A")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Adjust plan" }).getAttribute("href")).toBe(
+      `/clients/${REL}/plan?adjust=${id(50)}`,
+    );
+    cleanup();
+    renderPanel(missed, null, true);
+    expect(screen.queryByLabelText(/Feedback/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Adjust plan" })).toBeNull();
+  });
+
   it("writes the workout date like Mon 2 Nov, never ISO", () => {
-    renderPanel(assignment("2026-11-02"), execution({}));
-    expect(screen.getByText(/Mon 2 Nov · window ends/)).toBeTruthy();
-    expect(screen.queryByText(/2026-11-02/)).toBeNull();
+    const { container } = renderPanel(assignment("2026-11-02"), execution({}));
+    expect(screen.getByText(/^Logged .*2 Nov, 11:20 am$/)).toBeTruthy();
+    expect(container.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
   it("shows no tag for the client's own untouched entry", () => {

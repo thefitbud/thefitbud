@@ -12,6 +12,7 @@ import {
   dayMacrosFromScaledItems,
   formatCivilDate,
   formatClockTime,
+  formatInstant,
   formatLocalDate,
   weekdayFromLocalDate,
 } from "@fitbud/core";
@@ -106,6 +107,8 @@ export function activityMealChipLabel(state: string): string | undefined {
 
 export function workoutChipLabel(state: string): string | undefined {
   if (state === "assigned") return "Pending";
+  // The same word meals use.
+  if (state === "modified") return "Changed";
   return undefined;
 }
 
@@ -332,9 +335,11 @@ export function formatActivityTime(
   return { label, title };
 }
 
-export function dayHeaderLabel(date: string, suffix: string | null): string {
-  const base = formatCivilDate(date);
-  return suffix ? `${base} · ${suffix}` : base;
+/** "Window ends 9:00 pm" while it can still be logged, then when it closed. */
+export function windowLine(endsAt: string, clientTz: string, now: Date = new Date()): string {
+  return Date.parse(endsAt) > now.getTime()
+    ? `Window ends ${formatClockTime(endsAt, clientTz)}`
+    : `Window ended ${formatInstant(endsAt, clientTz)}`;
 }
 
 /** "Today · Wed 18 Nov" for the client’s today, else "Tue 17 Nov". */

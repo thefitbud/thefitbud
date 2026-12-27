@@ -1,26 +1,18 @@
 import { useEffect, useState } from "react";
-import { View } from "react-native";
-import type { ExceptionDetail, ResolveExceptionRequest } from "@fitbud/contracts";
+import type { ExceptionDetail } from "@fitbud/contracts";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
-import { ChoiceRow } from "../../components/ChoiceRow";
 import { Field } from "../../components/Field";
 import { Notice } from "../../components/Notice";
 import { Text } from "../../components/Text";
-import { createThemedStyles } from "../../providers/ThemeProvider";
 import {
-  RESOLVE_OUTCOMES,
   firstNameOf,
   resolveLockLine,
   resolveSheetSubtitle,
 } from "./exceptionSheetContent";
-import { resolvedOutcomePhrase } from "./exceptionStateContent";
+import { OutcomeChoices, type ResolveOutcome } from "./OutcomeChoices";
 
-export type ResolveOutcome = Exclude<
-  NonNullable<ResolveExceptionRequest["outcome"]>,
-  "other"
->;
-type Outcome = ResolveOutcome;
+export type { ResolveOutcome };
 
 type Props = {
   visible: boolean;
@@ -30,7 +22,7 @@ type Props = {
   /** Static, curated error text shown inside the sheet. */
   errorMessage?: string | null;
   onDismiss: () => void;
-  onConfirm: (input: { outcome: Outcome | null; note: string | null }) => void;
+  onConfirm: (input: { outcome: ResolveOutcome | null; note: string | null }) => void;
 };
 
 /**
@@ -48,8 +40,7 @@ export function ResolveSheet({
   onDismiss,
   onConfirm,
 }: Props) {
-  const styles = useStyles();
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [outcome, setOutcome] = useState<ResolveOutcome | null>(null);
   const [note, setNote] = useState("");
   const first = firstNameOf(traineeDisplayName);
 
@@ -84,25 +75,12 @@ export function ResolveSheet({
         </>
       }
     >
-      <View>
-        <Text style={styles.label}>Outcome</Text>
-        <View style={styles.rows} accessibilityRole="radiogroup">
-          {RESOLVE_OUTCOMES.map((option, index) => {
-            const selected = outcome === option.value;
-            return (
-              <ChoiceRow
-                key={option.value}
-                testID={`resolve-outcome-${option.value}`}
-                label={resolvedOutcomePhrase(option.value, first) ?? option.label}
-                selected={selected}
-                divider={index > 0}
-                // A second press clears the choice: the outcome stays optional.
-                onPress={() => setOutcome(selected ? null : option.value)}
-              />
-            );
-          })}
-        </View>
-      </View>
+      <OutcomeChoices
+        value={outcome}
+        firstName={first}
+        // A second press clears the choice: the outcome stays optional.
+        onPress={(next) => setOutcome(outcome === next ? null : next)}
+      />
       <Field
         label="Note (only you)"
         multiline
@@ -114,19 +92,3 @@ export function ResolveSheet({
     </BottomSheet>
   );
 }
-
-const useStyles = createThemedStyles((t) => ({
-  label: {
-    color: t.colors.ink2,
-    fontSize: 13,
-    fontWeight: "600",
-    lineHeight: 18,
-    marginBottom: 7,
-  },
-  rows: {
-    borderColor: t.colors.line2,
-    borderRadius: t.radii.card,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-  },
-}));

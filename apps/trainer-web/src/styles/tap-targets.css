@@ -26,10 +26,8 @@
   .button-whatsapp,
   .segment-tab,
   .segment-btn,
-  .filter-pill,
   .filter-more,
   .filter-clear,
-  .history-kind-pills .filter-pill,
   .workspace-tab,
   .wsh-tab,
   .workspace-plan-link,
@@ -38,13 +36,10 @@
   a.button-secondary,
   a.button-tinted,
   .skip-link,
-  /* Text links / breadcrumbs / overview CTAs (Home All, Open settings, etc.) */
   .link,
   a.link,
   button.link,
   .text-link,
-  .wsh-crumb a,
-  .overview-grid a:not([class*="button"], .ui-btn),
   .home-tile {
     box-sizing: border-box;
     min-width: 44px !important;
@@ -74,21 +69,6 @@
     padding: 0;
   }
 
-  /* IP1a: reminders drawer Close is an unstyled .icon-btn (~27×30). */
-  .reminders-close {
-    box-sizing: border-box !important;
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 44px;
-    width: 44px !important;
-    height: 44px !important;
-    min-width: 44px !important;
-    min-height: 44px !important;
-    padding: 0 !important;
-    line-height: 1;
-  }
-
   /* IP1a: ⋯ menu rows are ~42px from 0.55rem block padding. */
   .overflow-menu-item {
     box-sizing: border-box !important;
@@ -105,7 +85,6 @@
 
   .segment-tab,
   .segment-btn,
-  .filter-pill,
   .filter-more,
   .filter-clear,
   .workspace-plan-link,
@@ -128,9 +107,7 @@
   .link,
   a.link,
   button.link,
-  .text-link,
-  .wsh-crumb a,
-  .overview-grid a:not([class*="button"], .ui-btn) {
+  .text-link {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -233,10 +210,6 @@
     min-height: 44px;
   }
 
-  .builder-day-tab {
-    min-width: 44px !important;
-  }
-
   /* Fields: the box grows, the text size does not. */
   input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"]),
   select {
@@ -255,9 +228,4 @@
     margin-block: -12px;
   }
 
-  .client-checkins-open {
-    display: inline-flex;
-    align-items: center;
-    min-height: 44px;
-  }
 }

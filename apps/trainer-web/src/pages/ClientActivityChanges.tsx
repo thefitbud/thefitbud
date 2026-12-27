@@ -4,12 +4,11 @@ import { userFacingMessage } from "@fitbud/api-client";
 import type { ActivityFeedEvent } from "@fitbud/contracts";
 import { formatLocalDate } from "@fitbud/core";
 import { ActivityDrawer } from "../components/activity/ActivityDrawer";
-import { ActivityTypeSegment, type ActivityView } from "../components/activity/ActivityTypeSegment";
+import { ActivityViewSegment, type ActivityView } from "../components/activity/ActivityTypeSegment";
 import { ChangeRow } from "../components/activity/ChangeRow";
-import { SetChangeRow } from "../components/activity/ActivityRow";
 import { dayHeading, parseItemParam, todayInTimezone } from "../components/activity/activityUtils";
-import { Button } from "../components/ui";
-import { EmptyState, ErrorState, LoadingBlock } from "../components/StatePanels";
+import { Card } from "../components/card/Card";
+import { ErrorState, LoadingBlock } from "../components/StatePanels";
 import { stage1Api } from "../lib/stage1-api";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
 import { useAuth } from "../auth/AuthProvider";
@@ -21,8 +20,7 @@ const PAGE_SIZE = 30;
 /**
  * Activity, the default view (handoff 19 Dec 2026): what the client did
  * differently, newest first, under date headings (the only grouping). Routine
- * completions are not here; they are in the full log (Workouts, Meals,
- * Check-ins). Nothing is acknowledged, queued or resolved: reading or replying
+ * completions are not here; they are in the full log. Nothing is acknowledged, queued or resolved: reading or replying
  * leaves an entry where it is.
  */
 export function ClientActivityChanges({
@@ -34,7 +32,7 @@ export function ClientActivityChanges({
   const { me } = useAuth();
   const trainerTimezone =
     me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
-  const { workspace, refreshEpoch = 0, ended = false } =
+  const { workspace, refreshEpoch = 0 } =
     useOutletContext<WorkspaceOutletContext>();
   const header = workspace?.header;
   const { timezone: clientTimezone } = resolveTraineeTimezone(
@@ -111,14 +109,10 @@ export function ClientActivityChanges({
     return out;
   }, [events, clientTimezone]);
 
-  function openItem(type: "workout" | "meal", id: string) {
-    const next = new URLSearchParams(searchParams);
-    next.set("item", `${type}:${id}`);
-    setSearchParams(next);
-  }
   function closeItem() {
     const next = new URLSearchParams(searchParams);
     next.delete("item");
+    next.delete("set");
     setSearchParams(next);
   }
 
@@ -128,79 +122,60 @@ export function ClientActivityChanges({
   return (
     <div className="workspace-page activity-page" data-testid="screen-TW-17">
       <h1 className="sr-only">Activity</h1>
-      <div className="activity-toolbar" role="group" aria-label="Activity filters">
-        <ActivityTypeSegment value="changes" onChange={onViewChange} />
-        <div className="activity-toolbar-end">
-          <Button type="button" variant="secondary" onClick={() => onViewChange("workout")}>
-            View log
-          </Button>
-        </div>
-      </div>
-
-      {error ? <ErrorState message={error} onRetry={() => void load()} screenId="TW-17" /> : null}
-      {loading && events.length === 0 && !error ? <LoadingBlock label="Loading activity…" /> : null}
-      {!loading && !error && events.length === 0 ? (
-        <EmptyState title="No changes yet">
-          <p>
-            When {first} logs something differently from the plan, it appears here. Routine
-            completions are in the full log.
+      <Card
+        title="Changes"
+        sub={`What ${first} did differently from the plan, newest first`}
+        testId="activity-card"
+        action={
+          <ActivityViewSegment view="changes" onChange={() => onViewChange("workout")} />
+        }
+      >
+        {error ? <ErrorState message={error} onRetry={() => void load()} screenId="TW-17" /> : null}
+        {loading && events.length === 0 && !error ? <LoadingBlock label="Loading activity…" /> : null}
+        {!loading && !error && events.length === 0 ? (
+          <p className="fc-none">
+            No changes yet. When {first} logs something differently from the plan, it shows here.
+            Everything that went to plan is in the full log.
           </p>
-        </EmptyState>
-      ) : null}
+        ) : null}
+        {days.map(({ day, events: dayEvents }) => (
+          <section key={day} className="activity-day-group" data-testid="activity-day-group">
+            <header className="activity-day-head">
+              <h3 className="activity-day-header">{dayHeading(day, today)}</h3>
+            </header>
+            <ul className="fc-list">
+              {dayEvents.map((event) => (
+                <ChangeRow
+                  key={event.id}
+                  event={event}
+                  day={day}
+                  relationshipId={relationshipId}
+                  clientName={name}
+                  clientTimezone={clientTimezone}
+                  trainerTimezone={trainerTimezone}
+                />
+              ))}
+            </ul>
+          </section>
+        ))}
+        {nextCursor ? (
+          <button
+            type="button"
+            className="act-more"
+            disabled={loadingMore}
+            onClick={() => void load(nextCursor)}
+          >
+            {loadingMore ? "Loading…" : "Show more"}
+          </button>
+        ) : null}
+      </Card>
 
-      {days.length > 0 ? (
-        <section className="activity-feed" aria-label="Changes">
-          {days.map(({ day, events: dayEvents }) => (
-            <section key={day} className="activity-day-group" data-testid="activity-day-group">
-              <header className="activity-day-head">
-                <h2 className="activity-day-header">{dayHeading(day, today)}</h2>
-              </header>
-              <ul className="activity-feed-list">
-                {dayEvents.map((event) =>
-                  event.type === "workout_set_changed" && event.setChange ? (
-                    <SetChangeRow
-                      key={event.id}
-                      relationshipId={relationshipId}
-                      readOnly={ended}
-                      change={event.setChange}
-                      occurredAt={event.occurredAt}
-                      clientTimezone={clientTimezone}
-                      trainerTimezone={trainerTimezone}
-                      onView={(assignmentId) => openItem("workout", assignmentId)}
-                    />
-                  ) : (
-                    <ChangeRow
-                      key={event.id}
-                      event={event}
-                      relationshipId={relationshipId}
-                      clientName={name}
-                      readOnly={ended}
-                      clientTimezone={clientTimezone}
-                      trainerTimezone={trainerTimezone}
-                      onViewWorkout={(id) => openItem("workout", id)}
-                      onViewMeal={(id) => openItem("meal", id)}
-                    />
-                  ),
-                )}
-              </ul>
-            </section>
-          ))}
-        </section>
-      ) : null}
-
-      {nextCursor ? (
-        <Button
-          type="button"
-          variant="secondary"
-          className="activity-load-more"
-          disabled={loadingMore}
-          onClick={() => void load(nextCursor)}
-        >
-          {loadingMore ? "Loading…" : "Load more"}
-        </Button>
-      ) : null}
-
-      <ActivityDrawer target={drawer} clientTimezone={clientTimezone} onClose={closeItem} />
+      <ActivityDrawer
+        target={drawer}
+        setId={searchParams.get("set")}
+        clientTimezone={clientTimezone}
+        onClose={closeItem}
+      />
     </div>
   );
 }

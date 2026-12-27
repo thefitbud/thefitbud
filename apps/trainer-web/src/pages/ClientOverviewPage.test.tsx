@@ -174,9 +174,10 @@ describe("ClientOverviewPage renewal link (CE3)", () => {
     ["active", "due"],
     ["active", "expired"],
     ["coaching_ready", "due"],
-  ] as const)("%s client, renewal %s: the link still reads Open settings", async (status, renewal) => {
+  ] as const)("%s client, renewal %s: the Renewal row opens the coaching settings", async (status, renewal) => {
     renderPage(status, renewal);
-    const link = await screen.findByRole("link", { name: "Open settings" });
+    const card = await screen.findByTestId("ov-renewal");
+    const link = within(card).getByRole("link");
     expect(link.getAttribute("href")).toBe(`/clients/${REL_ID}/configure`);
     fireEvent.click(link);
     expect(await screen.findByText("configure route")).toBeTruthy();
@@ -184,7 +185,7 @@ describe("ClientOverviewPage renewal link (CE3)", () => {
 
   it("active client, renewal current: no Renewal card", async () => {
     renderPage("active", "current");
-    expect(await screen.findByRole("heading", { name: "Weight" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Body weight" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Renewal" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Open settings" })).toBeNull();
   });
@@ -193,7 +194,7 @@ describe("ClientOverviewPage renewal link (CE3)", () => {
 describe("ClientOverviewPage uses the shared button system (TWF2-4a)", () => {
   it("no legacy button-* classes or inline-styled Set up plan link; no plan: card link is Secondary", async () => {
     renderPage("active", "current");
-    await screen.findByRole("heading", { name: "Weight" });
+    await screen.findByRole("heading", { name: "Body weight" });
     const setUp = screen.getByRole("link", { name: "Set up plan" });
     expect(setUp.className).toContain("ui-btn-secondary");
     expect(setUp.getAttribute("style")).toBeNull();
@@ -268,152 +269,116 @@ describe("ClientOverviewPage Reminders card and drawer (03c, 181)", () => {
   });
 });
 
-describe("ClientOverviewPage latest change", () => {
+describe("ClientOverviewPage recent changes", () => {
   const assignmentId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
-  const setChange = (exerciseName: string, setOrder: number) => ({
-    workoutExecutionId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
-    setExecutionId: "12121212-1212-4212-8212-121212121212",
-    assignmentId,
-    workoutDayId: "11111111-1111-4111-8111-111111111111",
-    localDate: "2026-11-12",
-    exerciseName,
-    setOrder,
-    planned: { reps: 10, load: "12 kg" },
-    logged: { reps: 8, load: "12 kg" },
+  const change = (over: Record<string, unknown>) => ({
+    id: "change:1",
+    summary: "",
+    occurredAt: "2026-11-12T11:05:00.000Z",
+    ...over,
   });
 
-  it("shows the newest change from the changes feed: a set, planned next to logged, with a link to its session", async () => {
+  it("shows a changed set as planned next to logged, and opens its session", async () => {
     stage1.getActivityFeed.mockResolvedValue({
       events: [
-        {
-          id: "set:new",
+        change({
           type: "workout_set_changed",
-          summary: "Dumbbell press, set 2",
-          occurredAt: "2026-11-12T11:05:00.000Z",
-          setChange: setChange("Dumbbell press", 2),
-        },
+          setChange: {
+            workoutExecutionId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+            setExecutionId: "12121212-1212-4212-8212-121212121212",
+            assignmentId,
+            workoutDayId: "11111111-1111-4111-8111-111111111111",
+            localDate: "2026-11-12",
+            exerciseName: "Dumbbell press",
+            setOrder: 2,
+            planned: { reps: 10, load: "12 kg" },
+            logged: { reps: 8, load: "12 kg" },
+          },
+        }),
       ],
     });
     renderPage("active", "current");
-    const card = await screen.findByTestId("ov-latest-change");
-    expect(stage1.getActivityFeed).toHaveBeenCalledWith({ rid: REL_ID, limit: 1, changes: true });
-    expect(card.textContent).toContain("Dumbbell press · set 2");
-    expect(card.textContent).toContain("Planned 10 × 12 kg");
-    expect(card.textContent).toContain("Logged 8 × 12 kg");
-    expect(screen.getByRole("link", { name: "View in Activity" }).getAttribute("href")).toBe(
-      `/clients/${REL_ID}/activity?type=workout&item=workout:${assignmentId}`,
+    const row = await screen.findByRole("link", { name: /Dumbbell press/ });
+    expect(stage1.getActivityFeed).toHaveBeenCalledWith({ rid: REL_ID, limit: 5, changes: true });
+    expect(row.textContent).toContain("Thu 12 Nov · Set 2");
+    expect(row.textContent).toContain("Planned 10 × 12 kg");
+    expect(row.textContent).toContain("Logged 8 × 12 kg");
+    // The link opens the session at the set that changed.
+    expect(row.getAttribute("href")).toBe(
+      `/clients/${REL_ID}/activity?item=workout:${assignmentId}&set=12121212-1212-4212-8212-121212121212`,
     );
   });
 
-  it("shows any other change by its summary, and links to Activity", async () => {
+  it("names a missed workout and a meal eaten differently, each linked to its own item", async () => {
     stage1.getActivityFeed.mockResolvedValue({
       events: [
-        {
-          id: "skipped:1",
-          type: "workout_skipped",
-          summary: "Skipped Lower body B",
-          occurredAt: "2026-11-12T08:00:00.000Z",
-        },
+        change({
+          id: "missed:1",
+          type: "workout_missed",
+          workout: { assignmentId, workoutName: "Lower body B", localDate: "2026-11-11", note: null },
+        }),
+        change({
+          id: "meal:1",
+          type: "meal_changed",
+          kcal: 532,
+          meal: {
+            assignmentId: "abababab-abab-4bab-8bab-abababababab",
+            mealName: "Lunch",
+            localDate: "2026-11-10",
+            outcome: "modified",
+          },
+        }),
       ],
     });
     renderPage("active", "current");
-    const card = await screen.findByTestId("ov-latest-change");
-    expect(card.textContent).toContain("Skipped Lower body B");
-    expect(screen.getByRole("link", { name: "View in Activity" }).getAttribute("href")).toBe(
-      `/clients/${REL_ID}/activity`,
-    );
+    const missed = await screen.findByRole("link", { name: /Lower body B/ });
+    expect(missed.textContent).toContain("Missed");
+    expect(missed.getAttribute("href")).toContain(`item=workout:${assignmentId}`);
+    const lunch = screen.getByRole("link", { name: /Lunch/ });
+    expect(lunch.textContent).toContain("532 kcal logged");
+    expect(lunch.textContent).toContain("Changed");
+    expect(lunch.getAttribute("href")).toContain("item=meal:abababab");
   });
 
-  it("has no card when the client has changed nothing", async () => {
+  it("says so when the client has changed nothing", async () => {
     renderPage("active", "current");
-    await screen.findByRole("heading", { name: "Recent activity" });
-    expect(screen.queryByTestId("ov-latest-change")).toBeNull();
+    expect(await screen.findByText(/^Nothing yet\. When Kavya logs something differently/)).toBeTruthy();
+  });
+
+  it("a failed load offers Retry and names no cause", async () => {
+    stage1.getActivityFeed.mockRejectedValueOnce(new Error("boom"));
+    renderPage("active", "current");
+    const card = await screen.findByTestId("ov-changes");
+    fireEvent.click(await within(card).findByRole("button", { name: "Retry" }));
+    expect(await within(card).findByText(/^Nothing yet/)).toBeTruthy();
+    expect(document.body.textContent).not.toContain("boom");
   });
 });
 
-describe("ClientOverviewPage week strip uses WeekCircle (D-W7-10, D-W6-10)", () => {
-  function day(date: string, state: WeekReadModel["days"][number]["state"], workoutLabel: string) {
-    return { date, state, workoutLabel, mealsAssigned: 4, mealsLogged: 0, mealSlots: [] };
-  }
-
-  it("a started past day is partial, today unlogged is To do, a planned past day with no logs is missed", async () => {
-    const week: WeekReadModel = {
-      start: "2026-11-09",
-      workouts: { assigned: 4, completed: 1 },
-      meals: { assigned: 28, logged: 9 },
-      days: [
-        day("2026-11-09", "done", "Upper A"),
-        day("2026-11-10", "partial", "Lower A"),
-        day("2026-11-11", "missed", "Upper B"),
-        day("2026-11-12", "rest", "Rest"),
-        day("2026-11-13", "due", "Lower B"),
-        day("2026-11-14", "future", "Upper A"),
-        day("2026-11-15", "rest", "Rest"),
-      ],
-      todayNutrition: {
-        date: "2026-11-13",
-        logged: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
-        assigned: null,
-      },
-    };
-    stage1.getWorkspaceWeek.mockResolvedValue(week);
-    renderPage("active", "current");
-    const strip = await screen.findByRole("list", { name: "Week consistency" });
-    const states = within(strip)
-      .getAllByRole("img")
-      .map((el) => [el.getAttribute("data-state"), el.getAttribute("aria-label")]);
-    expect(states).toEqual([
-      ["done", "Done"],
-      ["partial", "Partial"],
-      ["missed", "Missed"],
-      ["rest", "Rest"],
-      ["due", "To do"],
-      ["future", "Upcoming"],
-      ["rest", "Rest"],
-    ]);
-    // The started past day is not drawn as rest; today is not drawn as partial.
-    const items = within(strip).getAllByRole("listitem");
-    expect(items[1]!.querySelector(".week-circle__dash")).toBeNull();
-    expect(items[1]!.querySelector(".week-circle__half")).not.toBeNull();
-    expect(items[4]!.className).toContain("is-today");
-    expect(items[4]!.querySelector(".week-circle__half")).toBeNull();
-  });
-});
-
-describe("ClientOverviewPage week nav + activity (Z12-6)", () => {
-  function day(
-    date: string,
-    state: WeekReadModel["days"][number]["state"] = "rest",
-    workoutLabel = "Rest",
-  ) {
-    return {
-      date,
-      state,
-      workoutLabel,
-      mealsAssigned: 4,
-      mealsLogged: 3,
-      mealSlots: ["logged", "logged", "logged", "missed"] as Array<
-        "logged" | "missed" | "later" | "upcoming"
-      >,
-    };
-  }
-
-  function weekModel(start: string, nutritionDate: string, assignedKcal = 1745): WeekReadModel {
-    const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
-      const d = new Date(`${start}T12:00:00.000Z`);
-      d.setUTCDate(d.getUTCDate() + i);
-      const iso = d.toISOString().slice(0, 10);
-      return day(iso, iso === nutritionDate ? "due" : "done", "Upper A");
-    });
+describe("ClientOverviewPage consistency (D-WEB-18, D-WEB-25)", () => {
+  type Day = WeekReadModel["days"][number];
+  /** The 7 days from `start`, as the API returns them for that request. */
+  function weekFrom(start: string, states: Day["state"][]): WeekReadModel {
     return {
       start,
-      workouts: { assigned: 4, completed: 3 },
-      meals: { assigned: 28, logged: 24 },
-      days,
+      workouts: { assigned: 4, completed: 1 },
+      meals: { assigned: 28, logged: 9 },
+      days: states.map((state, i) => {
+        const d = new Date(`${start}T12:00:00.000Z`);
+        d.setUTCDate(d.getUTCDate() + i);
+        return {
+          date: d.toISOString().slice(0, 10),
+          state,
+          workoutLabel: state === "rest" ? "Rest" : `Session ${i + 1}`,
+          mealsAssigned: 4,
+          mealsLogged: 3,
+          mealSlots: [],
+        } as Day;
+      }),
       todayNutrition: {
-        date: nutritionDate,
+        date: "2026-11-17",
         logged: { kcal: 620, proteinG: 40, carbsG: 68, fatG: 25 },
-        assigned: { kcal: assignedKcal, proteinG: 101, carbsG: 198, fatG: 77 },
+        assigned: { kcal: 1745, proteinG: 101, carbsG: 198, fatG: 77 },
       },
     };
   }
@@ -421,136 +386,65 @@ describe("ClientOverviewPage week nav + activity (Z12-6)", () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date("2026-11-17T10:00:00.000Z"));
+    stage1.getWorkspaceWeek.mockImplementation(async (_id: string, start: string) =>
+      weekFrom(start, ["done", "partial", "missed", "rest", "done", "partial", "due"]),
+    );
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it("shows week arrows, · week N, and drops the raw kcal prose line", async () => {
-    // Coaching started Mon 4 Aug 2026 → week of Mon 16 Nov is week 16.
-    stage1.getWorkspaceWeek.mockResolvedValue(weekModel("2026-11-16", "2026-11-17"));
-    renderPage("active", "current", {
-      header: { startedAt: "2026-08-04T04:30:00.000Z" },
-    });
-    expect(await screen.findByRole("heading", { name: "This week" })).toBeTruthy();
-    // Await the week caption: under load the mock can still read "Loading week…"
-    // after the heading paints (Z12-46fu CI flake on run 44486303892).
-    expect(
-      await screen.findByText(/Mon 16 Nov – Sun 22 Nov · week 16/),
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Previous week" })).toBeTruthy();
-    const next = screen.getByRole("button", { name: "Next week" });
-    expect(next.hasAttribute("disabled")).toBe(true);
-    expect(screen.queryByText(/620 kcal \/ 1,745 kcal/)).toBeNull();
-    expect(screen.queryByText(/P 40\/101/)).toBeNull();
-    const food = screen.getByTestId("ov-food");
-    expect(within(food).getByRole("heading", { name: "Today\u2019s food" })).toBeTruthy();
-    expect(within(food).getByText("Tue 17 Nov")).toBeTruthy();
-  });
-
-  it("previous week renames the card and shows the This week pill (03b)", async () => {
-    const current = weekModel("2026-11-16", "2026-11-17");
-    const previous = weekModel("2026-11-09", "2026-11-17");
-    stage1.getWorkspaceWeek.mockImplementation(async (_id: string, start?: string) => {
-      if (start === "2026-11-09") return previous;
-      return current;
-    });
-    renderPage("active", "current", {
-      header: { startedAt: "2026-08-04T04:30:00.000Z" },
-    });
-    await screen.findByRole("heading", { name: "This week" });
-    fireEvent.click(screen.getByRole("button", { name: "Previous week" }));
-    expect(await screen.findByRole("heading", { name: "Week 15" })).toBeTruthy();
-    expect(screen.getByText(/Mon 9 Nov – Sun 15 Nov/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "This week" })).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Next week" }).hasAttribute("disabled"),
-    ).toBe(false);
-    expect(stage1.getWorkspaceWeek).toHaveBeenCalledWith(REL_ID, "2026-11-09");
-    fireEvent.click(screen.getByRole("button", { name: "This week" }));
-    expect(await screen.findByRole("heading", { name: "This week" })).toBeTruthy();
-  });
-
-  it("Recent activity uses absolute civil dates and Logged/Changed status labels", async () => {
-    stage1.getWorkspaceWeek.mockResolvedValue(weekModel("2026-11-16", "2026-11-17"));
-    const workspaceOverrides = {
-      header: { startedAt: "2026-08-04T04:30:00.000Z" },
-    };
-    // renderPage builds overview.recentActivity as []; override via a custom render.
-    const workspace = {
-      header: {
-        relationshipId: REL_ID,
-        traineeDisplayName: "Rohan Mehta",
-        onboardingStatus: "active",
-        renewalState: "current",
-        traineeProfile: { displayName: "Rohan Mehta", age: 29, gender: "male" },
-        traineeTimezone: "Asia/Kolkata",
-        hasCustomMealTimes: false,
-        trainerWhatsappE164: null,
-        clientWhatsappE164: null,
-        startedAt: "2026-08-04T04:30:00.000Z",
-      },
-      overview: {
-        openException: null,
-        pendingReviewCheckin: null,
-        nextCheckin: null,
-        recentActivity: [
-          {
-            id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-            type: "meal",
-            state: "confirmed",
-            title: "Breakfast · logged as planned",
-            occurredAt: "2026-11-17T02:50:00.000Z",
-            localDate: "2026-11-17",
-            planVersionId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-          },
-          {
-            id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
-            type: "meal",
-            state: "modified",
-            title: "Dinner · something different",
-            occurredAt: "2026-11-16T15:35:00.000Z",
-            localDate: "2026-11-16",
-            planVersionId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-          },
-        ],
-        progress: { measurements: [] },
-      },
-      plan: { plan: null, version: null },
-      configuration: { configuration: null },
-    };
-    void workspaceOverrides;
-    render(
-      <MemoryRouter initialEntries={[`/clients/${REL_ID}/overview`]}>
-        <Routes>
-          <Route
-            path="/clients/:relationshipId"
-            element={
-              <Outlet
-                context={{
-                  workspace,
-                  openWorkspaceModal: vi.fn(),
-                  refreshEpoch: 0,
-                  relationshipId: REL_ID,
-                  online: true,
-                  ended: false,
-                }}
-              />
-            }
-          >
-            <Route path="overview" element={<ClientOverviewPage />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>,
+  it("shows the 7 days that end today, with today chosen and its food against the plan", async () => {
+    renderPage("active", "current", { header: { startedAt: "2026-08-04T04:30:00.000Z" } });
+    const card = await screen.findByTestId("ov-consistency");
+    expect(await within(card).findByRole("heading", { name: "Today, Tue 17 Nov" })).toBeTruthy();
+    expect(stage1.getWorkspaceWeek).toHaveBeenCalledWith(REL_ID, "2026-11-11");
+    expect(within(card).getByText("Wed 11 – Tue 17 Nov")).toBeTruthy();
+    expect(card.textContent).toContain("620 of 1,745 kcal");
+    expect(card.textContent).toContain("40 of 101 g");
+    expect(within(card).getByRole("button", { name: "Later 7 days" }).hasAttribute("disabled")).toBe(true);
+    expect(within(card).getByRole("link", { name: /everything logged on Tue 17 Nov/ }).getAttribute("href")).toBe(
+      `/clients/${REL_ID}/activity?date=2026-11-17`,
     );
-    expect(await screen.findByText("Logged")).toBeTruthy();
-    expect(screen.getByText("Changed")).toBeTruthy();
-    expect(screen.getAllByText("Tue 17 Nov").length).toBeGreaterThan(0);
-    expect(screen.getByText("Mon 16 Nov")).toBeTruthy();
-    expect(screen.queryByText(/ago/)).toBeNull();
-    expect(screen.queryByText("Confirmed")).toBeNull();
-    expect(screen.queryByText("Modified")).toBeNull();
+    expect(card.textContent).not.toMatch(/\d+\s*%|\d{4}-\d{2}-\d{2}/);
+  });
+
+  it("choosing a day says what happened on it, and leaves today's food out", async () => {
+    renderPage("active", "current");
+    const card = await screen.findByTestId("ov-consistency");
+    await within(card).findByRole("heading", { name: "Today, Tue 17 Nov" });
+    fireEvent.click(within(card).getByRole("button", { name: /Fri 13 Nov/ }));
+    const day = within(card).getByTestId("ov-day");
+    expect(within(day).getByRole("heading", { name: "Fri 13 Nov" })).toBeTruthy();
+    expect(within(day).getByText("Session 3")).toBeTruthy();
+    expect(within(day).getByText("Missed")).toBeTruthy();
+    expect(within(day).queryByText("Energy")).toBeNull();
+  });
+
+  it("pages back 7 days at a time, not past the start of coaching, and returns", async () => {
+    renderPage("active", "current", { header: { startedAt: "2026-11-06T04:30:00.000Z" } });
+    const card = await screen.findByTestId("ov-consistency");
+    const earlier = within(card).getByRole("button", { name: "Earlier 7 days" });
+    fireEvent.click(earlier);
+    expect(await within(card).findByText("Wed 4 – Tue 10 Nov")).toBeTruthy();
+    await waitFor(() =>
+      expect(stage1.getWorkspaceWeek).toHaveBeenCalledWith(REL_ID, "2026-11-04"),
+    );
+    expect(earlier.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(within(card).getByRole("button", { name: "Last 7 days" }));
+    expect(await within(card).findByText("Wed 11 – Tue 17 Nov")).toBeTruthy();
+  });
+
+  it("a failed load offers Retry", async () => {
+    stage1.getWorkspaceWeek.mockReset();
+    stage1.getWorkspaceWeek
+      .mockRejectedValueOnce(new Error("no week"))
+      .mockResolvedValue(weekFrom("2026-11-11", ["done", "done", "rest", "done", "rest", "done", "due"]));
+    renderPage("active", "current");
+    const card = await screen.findByTestId("ov-consistency");
+    fireEvent.click(await within(card).findByRole("button", { name: "Retry" }));
+    expect(await within(card).findByRole("heading", { name: "Today, Tue 17 Nov" })).toBeTruthy();
   });
 });
 
@@ -709,13 +603,14 @@ describe("ClientOverviewPage ended client body (frame 179, Z8-20)", () => {
     renderPage("ended", "due", { header: ENDED_HEADER, plan: ENDED_PLAN });
 
     const summary = (
-      await screen.findByRole("heading", { name: "Summary · Mon 6 Jul — Sat 3 Oct" })
+      await screen.findByRole("heading", { name: "Summary" })
     ).closest("section")!;
     const summaryList = await waitFor(() => {
       const el = summary.querySelector<HTMLElement>('dl[aria-label="Summary"]');
       expect(el).not.toBeNull();
       return el!;
     });
+    expect(summary.textContent).toContain("Mon 6 Jul – Sat 3 Oct");
     const rows = (list: HTMLElement) =>
       Array.from(list.querySelectorAll("div")).map((row) => [
         row.querySelector("dt")!.textContent,
@@ -729,9 +624,10 @@ describe("ClientOverviewPage ended client body (frame 179, Z8-20)", () => {
     ]);
 
     const week = screen
-      .getByRole("heading", { name: "Last week · Sun 27 Sep — Sat 3 Oct" })
+      .getByRole("heading", { name: "Last week" })
       .closest("section")!;
-    expect(within(week).getByText("Read-only")).toBeTruthy();
+    expect(week.textContent).toContain("Sun 27 Sep – Sat 3 Oct");
+    expect(within(week).getByText("Read only")).toBeTruthy();
     expect(rows(week.querySelector<HTMLElement>('dl[aria-label="Last week"]')!)).toEqual([
       ["Workouts", "3 of 4"],
       ["Meals logged", "3 of 4"],
@@ -766,9 +662,8 @@ describe("ClientOverviewPage ended client body (frame 179, Z8-20)", () => {
     expect(stage1.getWorkspaceWeek).not.toHaveBeenCalled();
 
     // No live week, nutrition, activity, reminders, plan or write actions.
-    expect(screen.queryByRole("list", { name: "Week consistency" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "This week" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Recent activity" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Consistency" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Recent changes" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Reminders" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Coach notes" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add note" })).toBeNull();
@@ -833,7 +728,7 @@ describe("ClientOverviewPage ended client body (frame 179, Z8-20)", () => {
     });
     renderPage("ended", null, { header: ENDED_HEADER });
     const week = (
-      await screen.findByRole("heading", { name: "Last week · Sun 27 Sep — Sat 3 Oct" })
+      await screen.findByRole("heading", { name: "Last week" })
     ).closest("section")!;
     expect(await within(week).findByText("Meals logged")).toBeTruthy();
     const weekRows = Array.from(
@@ -852,7 +747,7 @@ describe("ClientOverviewPage ended client body (frame 179, Z8-20)", () => {
   it("leaves out rows with no source and never invents counts", async () => {
     renderPage("ended", null, { header: ENDED_HEADER });
     const summary = (
-      await screen.findByRole("heading", { name: "Summary · Mon 6 Jul — Sat 3 Oct" })
+      await screen.findByRole("heading", { name: "Summary" })
     ).closest("section")!;
     expect(
       await within(summary).findByText("Nothing was logged while coaching ran."),
@@ -884,10 +779,10 @@ describe("ClientOverviewPage ended client body (frame 179, Z8-20)", () => {
     expect(api.getWorkoutAdherence).toHaveBeenCalledTimes(2);
   });
 
-  it("active client keeps the live Overview (This week, activity, Reminders)", async () => {
+  it("active client keeps the live Overview (Consistency, changes, Reminders)", async () => {
     renderPage("active", "current", { header: ENDED_HEADER });
-    expect(await screen.findByRole("heading", { name: "This week" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Recent activity" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Consistency" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recent changes" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Reminders" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Add note" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /^Summary/ })).toBeNull();
@@ -915,20 +810,18 @@ describe("ClientOverviewPage review modal (W13-6)", () => {
     expect(screen.queryByTestId("ov-attention")).toBeNull();
   });
 
-  it("one open item reads '1 item needs attention' with one Review", async () => {
-    api.listExceptions.mockResolvedValue({
-      items: [item(1, "critical")],
-      nextCursor: null,
-    });
+  it("one open item: its reason as a chip, how long it has been open, one Review", async () => {
+    api.listExceptions.mockResolvedValue({ items: [item(1, "critical")], nextCursor: null });
     renderPage("active", "current");
     const card = await screen.findByTestId("ov-attention");
-    expect(within(card).getByText("1 item needs attention")).toBeTruthy();
-    expect(within(card).getByText(/^Most severe: Item 1 summary · open /)).toBeTruthy();
+    expect(within(card).getByRole("heading", { name: "Needs attention" })).toBeTruthy();
+    expect(within(card).getByText("Workout missed")).toBeTruthy();
+    expect(within(card).getByText(/^Open /)).toBeTruthy();
     expect(within(card).queryByText(/noted by you/)).toBeNull();
     expect(within(card).getAllByRole("button", { name: "Review" })).toHaveLength(1);
   });
 
-  it("three items (one critical, one noted) render ONE row; Review opens the most severe", async () => {
+  it("three open items (one noted) count once each in one card; Review opens the most severe", async () => {
     api.listExceptions.mockResolvedValue({
       items: [
         item(1, "attention"),
@@ -940,52 +833,25 @@ describe("ClientOverviewPage review modal (W13-6)", () => {
     });
     renderPage("active", "current");
     const card = await screen.findByTestId("ov-attention");
-    await within(card).findByText("3 items need attention");
-    // Mutation check: more than one row (or one Review per item) fails here.
-    expect(card.querySelectorAll(".ov-att")).toHaveLength(1);
-    const rows = within(card).getAllByRole("button", { name: "Review" });
-    expect(rows).toHaveLength(1);
-    expect(within(card).getByText(/^Most severe: Item 2 summary · open .* · 1 noted by you$/)).toBeTruthy();
-    expect(within(card).queryByText("Item 1 summary")).toBeNull();
-    expect(within(card).queryByText(/Item 4/)).toBeNull();
+    // The resolved fourth item is not counted.
+    expect(await within(card).findByText("3 workouts missed")).toBeTruthy();
+    expect(within(card).getByText(/^Open .* · 1 noted by you$/)).toBeTruthy();
+    const reviews = within(card).getAllByRole("button", { name: "Review" });
+    expect(reviews).toHaveLength(1);
 
-    fireEvent.click(rows[0]!);
+    fireEvent.click(reviews[0]!);
     const stub = await screen.findByTestId("drawer-stub");
     expect(stub.getAttribute("data-variant")).toBe("modal");
     expect(stub.getAttribute("data-rid")).toBe(REL_ID);
     expect(stub.getAttribute("data-eid")).toBe(item(2, "critical").id);
   });
 
-  it("the single row targets the first item of the shared review order (D-W13-21)", async () => {
-    api.listExceptions.mockResolvedValue({
-      items: REVIEW_ORDER_ROWS,
-      nextCursor: null,
-    });
+  it("Review targets the first item of the shared review order (D-W13-21)", async () => {
+    api.listExceptions.mockResolvedValue({ items: REVIEW_ORDER_ROWS, nextCursor: null });
     renderPage("active", "current");
-    const review = await screen.findByRole("button", { name: "Review" });
-    await screen.findByText(`${REVIEW_ORDER_IDS.length} items need attention`);
-    fireEvent.click(review);
+    fireEvent.click(await screen.findByRole("button", { name: "Review" }));
     const stub = await screen.findByTestId("drawer-stub");
     expect(stub.getAttribute("data-eid")).toBe(REVIEW_ORDER_IDS[0]);
-  });
-
-  it("the most severe meal title carries its meal and date (W13-21)", async () => {
-    const meal = (n: number, mealName: string, localDate: string) => ({
-      ...item(n, "attention"),
-      type: "meal_overdue",
-      summary: "Overdue meal",
-      details: { mealName, localDate },
-    });
-    api.listExceptions.mockResolvedValue({
-      items: [meal(1, "Lunch", "2026-11-23"), meal(2, "Dinner", "2026-11-24")],
-      nextCursor: null,
-    });
-    renderPage("active", "current");
-    const card = await screen.findByTestId("ov-attention");
-    await within(card).findByText("2 items need attention");
-    expect(
-      within(card).getByText(/^Most severe: Overdue meal · Dinner · Tue 24 Nov · open /),
-    ).toBeTruthy();
   });
 
   it("closing the modal returns focus to the Review button that opened it", async () => {

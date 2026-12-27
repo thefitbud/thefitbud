@@ -1,0 +1,187 @@
+/**
+ * Check-ins: a queue, the review and what to do about it, side by side on a
+ * desk; one list below that.
+ */
+.checkins-page > .page-header h1 {
+  font: var(--t-title);
+  letter-spacing: var(--track-title);
+}
+
+.checkins-page > .ui-tabs {
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.checkins-page > .ui-tabs button {
+  flex: none;
+}
+
+.ci-notice {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: var(--r-ctl);
+  background: var(--done-tint);
+  color: var(--done-ink);
+  font: var(--t-meta);
+}
+
+.ci-desk {
+  display: grid;
+  grid-template-columns: minmax(248px, 24%) minmax(0, 1fr) minmax(280px, 28%);
+  gap: 16px;
+  align-items: start;
+}
+
+.ci-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ci-pending {
+  grid-column: 2 / -1;
+  padding: 20px;
+}
+
+.ci-queue,
+.ci-list {
+  overflow: hidden;
+}
+
+.ci-queue ul,
+.ci-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ci-queue li + li,
+.ci-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.ci-queue button,
+.ci-row {
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  min-height: 62px;
+  padding: 14px 16px;
+  border: 0;
+  background: none;
+  color: var(--ink3);
+  font: var(--t-meta);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ci-queue button:hover,
+.ci-list li:hover {
+  background: var(--row-hover);
+}
+
+.ci-queue button.is-on {
+  background: var(--brand-tint);
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+.ci-queue button:focus-visible,
+.ci-row:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.ci-tx {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ci-tx b {
+  color: var(--ink);
+  font: var(--t-h3);
+  overflow-wrap: anywhere;
+}
+
+.ci-excerpt {
+  display: -webkit-box;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ci-draft {
+  color: var(--warn-ink);
+  font-weight: 600;
+}
+
+.ci-list li {
+  display: flex;
+  align-items: center;
+}
+
+.ci-row {
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+}
+
+.ci-row .ci-excerpt {
+  -webkit-line-clamp: 1;
+  margin-top: 0;
+}
+
+.ci-chev {
+  flex: none;
+  color: var(--ink4);
+}
+
+.ci-list .ci-remind {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: 12px;
+}
+
+.ci-more {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.ci-empty {
+  text-align: center;
+}
+
+.ci-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 8px;
+  border-radius: 12px;
+  background: var(--brand-tint);
+  color: var(--brand);
+}
+
+.ci-none {
+  margin: 0;
+  padding: 20px;
+  color: var(--ink3);
+  font: var(--t-body);
+}
+
+@media (max-width: 1439px), (pointer: coarse) {
+  .ci-more button {
+    min-height: 44px;
+  }
+}

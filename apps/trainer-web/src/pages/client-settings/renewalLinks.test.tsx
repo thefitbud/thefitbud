@@ -133,9 +133,9 @@ describe("renewal rows point to Client settings (D14)", () => {
 
   it("Home renewal rows link and navigate to the settings subscription section", async () => {
     renderAt("/");
-    const link = await screen.findByRole("link", { name: "Meera Iyer" });
+    const link = await screen.findByRole("link", { name: /^Meera Iyer\b/ });
     expect(link.getAttribute("href")).toBe(`/clients/${MEERA}/settings#subscription`);
-    expect(screen.getByRole("link", { name: "Rohan Mehta" }).getAttribute("href")).toBe(
+    expect(screen.getByRole("link", { name: /^Rohan Mehta\b/ }).getAttribute("href")).toBe(
       `/clients/${ROHAN}/settings#subscription`,
     );
     // A click anywhere on the row goes to the same place.

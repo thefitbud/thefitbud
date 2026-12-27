@@ -53,9 +53,10 @@ function detail(
 
 function renderPage() {
   return render(
-    <MemoryRouter initialEntries={[`/templates/checkins/${TEMPLATE_ID}`]}>
+    <MemoryRouter initialEntries={[`/templates/checkins/${TEMPLATE_ID}/edit`]}>
       <Routes>
-        <Route path="/templates/checkins/:templateId" element={<CheckinTemplateBuilderPage />} />
+        <Route path="/templates/checkins/:templateId/edit" element={<CheckinTemplateBuilderPage />} />
+        <Route path="/templates/checkins/:templateId" element={<p data-testid="read-only-page" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -80,16 +81,16 @@ function savedFields(): CheckinFieldDefinition[] {
 }
 
 describe("CheckinTemplateBuilderPage", () => {
-  it("lists standard questions under the charted heading and own questions apart", async () => {
+  it("lists standard questions and the trainer's own apart", async () => {
     renderPage();
     const standard = await screen.findByRole("list", { name: "Standard questions" });
-    expect(screen.getByText("Standard · charted in Progress")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Standard questions" })).toBeTruthy();
     expect(within(standard).getAllByRole("listitem")).toHaveLength(8);
     expect(within(standard).getByText("Body measurements")).toBeTruthy();
-    expect(within(standard).getByText("waist, hip, chest, arm, thigh · cm · optional")).toBeTruthy();
+    expect(within(standard).getByText("Waist, hip, chest, arm, thigh · cm · Optional")).toBeTruthy();
     const own = screen.getByRole("list", { name: "Your own questions" });
     expect(within(own).getByText("What went well this week?")).toBeTruthy();
-    expect(screen.getByText("Shown in check-in review. Not charted.")).toBeTruthy();
+    expect(screen.getByText("Shown in check-in review.")).toBeTruthy();
   });
 
   it("selecting a row shows its question in the properties card", async () => {
@@ -103,9 +104,14 @@ describe("CheckinTemplateBuilderPage", () => {
     );
   });
 
-  it("saves an unedited keyed v2 form with all 14 standard keys", async () => {
+  it("keeps all 14 standard keys when only a tip changes, and has nothing to save before that", async () => {
     renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Save version" }));
+    const save = (await screen.findByRole("button", { name: "Save version" })) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Tip for the client"), {
+      target: { value: "Before breakfast" },
+    });
+    fireEvent.click(save);
     await waitFor(() => expect(api.createCheckinFormTemplateVersion).toHaveBeenCalled());
     const fields = savedFields();
     expect(fields.flatMap((field) => (field.key ? [field.key] : []))).toEqual([
@@ -157,7 +163,7 @@ describe("CheckinTemplateBuilderPage", () => {
     expect(within(dialog).getByText("4 selected")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByText("waist, hip, chest, arm · cm · optional")).toBeTruthy();
+    expect(screen.getByText("Waist, hip, chest, arm · cm · Optional")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Save version" }));
     await waitFor(() => expect(api.createCheckinFormTemplateVersion).toHaveBeenCalled());
@@ -172,7 +178,7 @@ describe("CheckinTemplateBuilderPage", () => {
     const dialog = screen.getByRole("dialog");
     fireEvent.click(within(dialog).getByRole("checkbox", { name: /Thigh/ }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(screen.getByText("waist, hip, chest, arm, thigh · cm · optional")).toBeTruthy();
+    expect(screen.getByText("Waist, hip, chest, arm, thigh · cm · Optional")).toBeTruthy();
   });
 
   it("Add standard measure lists the rest, searches, locks added rows and adds with the key", async () => {
@@ -217,13 +223,31 @@ describe("CheckinTemplateBuilderPage", () => {
     expect(screen.getAllByLabelText("Answer type")).toHaveLength(1);
     const select = screen.getByLabelText("Answer type") as HTMLSelectElement;
     expect(select.value).toBe("long_text");
-    expect([...select.options].map((option) => option.textContent)).toContain("Yes / no");
+    expect([...select.options].map((option) => option.textContent)).toContain("Yes or no");
     fireEvent.change(select, { target: { value: "scale_1_5" } });
     expect(screen.getByLabelText("Label for 1")).toBeTruthy();
     fireEvent.change(select, { target: { value: "photo_intent" } });
     expect(select.value).toBe("photo_intent");
     fireEvent.change(select, { target: { value: "short_text" } });
     expect(select.value).toBe("short_text");
+  });
+
+  it("a choice question takes more than two answers", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: /What went well/ }));
+    fireEvent.change(screen.getByLabelText("Answer type"), { target: { value: "single_choice" } });
+    const remove = screen.getByRole("button", { name: "Remove choice 1" }) as HTMLButtonElement;
+    expect(remove.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Add choice" }));
+    ["All", "Most", "None"].forEach((label, index) =>
+      fireEvent.change(screen.getByRole("textbox", { name: `Choice ${index + 1}` }), {
+        target: { value: label },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save version" }));
+    await waitFor(() => expect(api.createCheckinFormTemplateVersion).toHaveBeenCalled());
+    const last = savedFields().at(-1) as { options: Array<{ label: string }> };
+    expect(last.options.map((option) => option.label)).toEqual(["All", "Most", "None"]);
   });
 
   it("v1 fork: own charted measurement is not marked Not charted, and adding the standard one converts it", async () => {
@@ -264,16 +288,15 @@ describe("CheckinTemplateBuilderPage", () => {
     expect([...metric.options].map((option) => option.value)).toEqual(["other"]);
   });
 
-  it("global form is read-only with Fork to edit", async () => {
+  it("sends a FitBud form to its read-only page: there is no editor for it", async () => {
     api.getCheckinFormTemplate.mockResolvedValue(detail(forkFields(), 2, "global"));
     renderPage();
-    expect(await screen.findByRole("button", { name: "Fork to edit" })).toBeTruthy();
+    expect(await screen.findByTestId("read-only-page")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save version" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add standard measure" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Add your own question/ })).toBeNull();
   });
 
-  it("below 1024 shows the read-only notice and no Save version", async () => {
+  it("below 1024 a question opens in a panel, and the phone in another", async () => {
     const original = window.matchMedia;
     window.matchMedia = ((query: string) => ({
       matches: query.includes("max-width"),
@@ -287,8 +310,17 @@ describe("CheckinTemplateBuilderPage", () => {
     })) as unknown as typeof window.matchMedia;
     try {
       renderPage();
-      expect(await screen.findByText(/Open on a larger screen to edit/)).toBeTruthy();
-      expect(screen.queryByRole("button", { name: "Save version" })).toBeNull();
+      await screen.findByRole("list", { name: "Your own questions" });
+      expect(screen.queryByRole("region", { name: "Question details" })).toBeNull();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: /What went well/ }));
+      const panel = screen.getByRole("dialog", { name: /^Question \d+ of \d+$/ });
+      expect(within(panel).getByRole("textbox", { name: "Question" })).toBeTruthy();
+      fireEvent.click(within(panel).getByRole("button", { name: "Done" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+      expect(screen.getByLabelText("Trainee phone preview")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Save version" })).toBeTruthy();
     } finally {
       window.matchMedia = original;
     }

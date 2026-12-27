@@ -2,7 +2,6 @@ import { userFacingMessage } from "@fitbud/api-client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Ban,
-  ChevronRight,
   CircleOff,
   NotebookPen,
   Pause,
@@ -18,9 +17,11 @@ import {
   labelFor,
   resolveIntlTimeZone,
 } from "@fitbud/core";
+import { BackLink } from "../BackLink";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button as UiButton } from "../ui";
 import { OverflowMenu, type OverflowMenuItem } from "../OverflowMenu";
+import { ClientStatusChip } from "../ClientStatusChip";
 import { StatusChip } from "../StatusChip";
 import { WhatsAppGlyph } from "../WhatsAppGlyph";
 import { clientWhatsappHref, whatsappHref } from "../../lib/whatsapp";
@@ -39,6 +40,7 @@ import {
 import "./workspace-header.css";
 import { isCheckinPastDue } from "../../lib/checkinDue";
 import { clientToneClass } from "../../lib/avatar";
+import { useOrigin } from "../../layout/pageScroll";
 
 const WEEK_MS = 7 * 86_400_000;
 
@@ -72,7 +74,7 @@ function titleCaseGender(value: string): string {
 
 /**
  * The v3 client header (W13-10; frames W-03, W-209 and every client frame):
- * breadcrumb, avatar, name with status pills, a one-line subtitle, the actions
+ * the way back to the list it was opened from, avatar, name with status pills, a one-line subtitle, the actions
  * **WhatsApp · Remind · Note · ⋯**, and the seven tabs ending in Settings.
  */
 export function WorkspaceHeader({
@@ -93,6 +95,7 @@ export function WorkspaceHeader({
   const { me } = useAuth();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const origin = useOrigin();
   const tabsRef = useRef<HTMLElement>(null);
   // On phones the tabs scroll sideways: keep the open one in view.
   useEffect(() => {
@@ -374,11 +377,7 @@ export function WorkspaceHeader({
         className="wsh-in"
         data-testid={ended ? "screen-TW-30" : undefined}
       >
-        <nav className="wsh-crumb" aria-label="Breadcrumb">
-          <Link to="/clients">Clients</Link>
-          <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
-          <span aria-current="page">{header.traineeDisplayName}</span>
-        </nav>
+        <BackLink to={origin.to} onClick={origin.onClick}>{origin.label}</BackLink>
         <div className="wsh-r1">
           <span
             className={`avatar workspace-avatar lg wsh-avatar ${clientToneClass(header.traineeDisplayName)}`}
@@ -403,20 +402,11 @@ export function WorkspaceHeader({
                 </span>
               ) : (
                 <>
-                  <StatusChip kind="lifecycle" value={header.onboardingStatus} />
-                  {paused ? (
-                    <span
-                      className="status-chip status-chip-neutral"
-                      data-kind="lifecycle"
-                      data-value="paused"
-                    >
-                      <Pause size={14} strokeWidth={1.75} aria-hidden="true" />
-                      <span>Paused</span>
-                    </span>
-                  ) : null}
-                  {header.adherenceState !== "not_available" ? (
-                    <StatusChip kind="adherence" value={header.adherenceState} />
-                  ) : null}
+                  <ClientStatusChip
+                    status={header.onboardingStatus}
+                    adherenceState={header.adherenceState}
+                    paused={paused}
+                  />
                   {renewalPill}
                 </>
               )}

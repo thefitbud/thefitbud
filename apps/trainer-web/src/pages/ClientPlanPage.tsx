@@ -1,44 +1,38 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import {
-  Archive,
+  BookmarkPlus,
   CalendarDays,
   Check,
-  ClipboardList,
-  ChevronDown,
   ClipboardPlus,
-  Dumbbell,
+  Clock3,
+  LayoutTemplate,
   Pencil,
   Target,
-  Utensils,
 } from "lucide-react";
 import { userFacingMessage } from "@fitbud/api-client";
 import {
-  planVersionStatusSchema,
   type DietAdjustmentScope,
   type PlanContent,
-  type PlanVersionStatus,
   type PlanVersionSummary,
   type PlanWithVersions,
 } from "@fitbud/contracts";
 import {
   consistencyFingerprint,
-  dayMacrosFromScaledItems,
   formatCivilDate,
   formatHhMmTime,
-  formatKcal,
   formatLocalDate,
-  formatNumber,
   formatRelative,
   labelFor,
   planConsistencyWarnings,
 } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
-import { WEEK_ORDER, weekdayShort } from "../components/builder/weekdays";
+import { Card, CardColumns, CardRow } from "../components/card/Card";
+import { PlanReadView } from "../components/plan-view/PlanReadView";
+import { nutritionFacts, trainingFacts } from "../components/plan-view/planView";
 import { publishIssues } from "../components/builder/validation";
-import { OverflowMenu } from "../components/OverflowMenu";
 import { PlanConsistencyNotice } from "../components/PlanConsistencyNotice";
-import { Button, Seg } from "../components/ui";
+import { Button } from "../components/ui";
 import { AssignPlanModal } from "../components/plan/AssignPlanModal";
 import { AssignPartialFailureModal } from "../components/plan/AssignPartialFailureModal";
 import { TemplatePicker } from "../components/plan/TemplatePicker";
@@ -52,42 +46,7 @@ import type { WorkspaceOutletContext } from "./workspaceContext";
 import "../styles/plan.css";
 import "../components/plan/plan-modals.css";
 
-type PlanPartFilter = "all" | "workout" | "nutrition";
-
-type VersionPart = "workout" | "nutrition" | "combined";
-
-function partFromContent(content: PlanContent | null | undefined): VersionPart {
-  if (!content) return "combined";
-  const workouts = content.workoutDays.length > 0;
-  const meals = content.mealPrescriptions.length > 0;
-  if (workouts && meals) return "combined";
-  if (workouts) return "workout";
-  if (meals) return "nutrition";
-  return "combined";
-}
-
-function partLabel(part: VersionPart, filter: PlanPartFilter): string {
-  if (filter === "workout") return "Workout";
-  if (filter === "nutrition") return "Nutrition";
-  if (part === "workout") return "Workout";
-  if (part === "nutrition") return "Nutrition";
-  return "Workout · Nutrition";
-}
-
-function partMatches(part: VersionPart, filter: PlanPartFilter): boolean {
-  if (filter === "all") return true;
-  if (filter === "workout") return part === "workout" || part === "combined";
-  return part === "nutrition" || part === "combined";
-}
-
 type DraftRef = { planId: string; versionId: string; versionNumber: number; updatedAt: string; title: string };
-
-type NextVersion = {
-  planTitle: string;
-  versionNumber: number;
-  effectiveFrom: string;
-  samePlan: boolean;
-};
 
 type AssignTarget = {
   planId: string;
@@ -223,440 +182,151 @@ function programWeekLabel(
   return week > total ? null : `Week ${week} of ${total}`;
 }
 
-type DayNutrition = { meals: number; kcal: number; unknown: boolean };
-
-function nutritionForDay(content: PlanContent, weekday: number): DayNutrition {
-  const meals = content.mealPrescriptions.filter((meal) =>
-    (meal.applicableWeekdays ?? []).includes(weekday),
-  );
-  const totals = dayMacrosFromScaledItems(
-    meals.flatMap((meal) => (meal.items ?? []).map((item) => item.calculated)),
-  );
-  return { meals: meals.length, kcal: totals.kcal, unknown: totals.unknown };
-}
-
-function rangeText(values: number[], format: (n: number) => string): string {
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  return min === max ? format(max) : `${formatNumber(min)}–${format(max)}`;
-}
-
-function nutritionHeadline(days: DayNutrition[]): string {
-  const withMeals = days.filter((day) => day.meals > 0);
-  if (withMeals.length === 0) return "No meals in this plan";
-  const meals = rangeText(
-    withMeals.map((day) => day.meals),
-    (n) => `${formatNumber(n)} ${n === 1 ? "meal" : "meals"} a day`,
-  );
-  const withKcal = withMeals.filter((day) => day.kcal > 0 || day.unknown);
-  if (withKcal.length === 0) return meals;
-  const unknown = withKcal.some((day) => day.unknown);
-  const kcal = rangeText(
-    withKcal.map((day) => day.kcal),
-    (n) => formatKcal(n),
-  );
-  return `${unknown ? "≥ " : ""}${kcal} · ${meals}`;
-}
-
-function sessionsHeadline(content: PlanContent): string {
-  const count = content.workoutDays.length;
-  if (count === 0) return "No workouts in this plan";
-  return `${count} ${count === 1 ? "session" : "sessions"} a week`;
-}
-
-/**
- * Frame 150: workout row and nutrition row share one 7-day grid. Each day is
- * one list item holding its workout cell and its nutrition cell, so the list
- * reads Mon…Sun in order for assistive tech while CSS places the cells in rows.
- */
-function ProgramParts({
-  content,
-  provenance,
-  todayWeekday,
-  builderPath,
-}: {
-  content: PlanContent;
-  provenance: string;
-  todayWeekday: number | null;
-  builderPath: string;
-}) {
-  const days = WEEK_ORDER.map((weekday) => ({
-    weekday,
-    session: content.workoutDays.find((day) => day.weekday === weekday) ?? null,
-    nutrition: nutritionForDay(content, weekday),
-  }));
-  return (
-    <div className="pp-parts">
-      <div className="pp-part-label pp-part-workout">
-        <span className="pp-part-icon" aria-hidden="true">
-          <Dumbbell size={18} strokeWidth={2} />
-        </span>
-        <div className="pp-part-copy">
-          <p className="pp-part-kicker">Workout</p>
-          <h3 className="pp-part-title">{sessionsHeadline(content)}</h3>
-          <p className="pp-part-meta">{provenance}</p>
-        </div>
-      </div>
-      <Link
-        className="ui-btn ui-btn-secondary pp-open pp-open-workout"
-        to={`${builderPath}?tab=workout`}
-      >
-        Open builder
-        <span className="sr-only"> for workouts</span>
-      </Link>
-      <div className="pp-divider" aria-hidden="true" />
-      <div className="pp-part-label pp-part-nutrition">
-        <span className="pp-part-icon" aria-hidden="true">
-          <Utensils size={18} strokeWidth={2} />
-        </span>
-        <div className="pp-part-copy">
-          <p className="pp-part-kicker">Nutrition</p>
-          <h3 className="pp-part-title">{nutritionHeadline(days.map((day) => day.nutrition))}</h3>
-          <p className="pp-part-meta">{provenance}</p>
-        </div>
-      </div>
-      <Link
-        className="ui-btn ui-btn-secondary pp-open pp-open-nutrition"
-        to={`${builderPath}?tab=nutrition`}
-      >
-        Open builder
-        <span className="sr-only"> for nutrition</span>
-      </Link>
-      <ol className="week-strip pp-days" aria-label="Plan week" data-testid="week-strip">
-        {days.map(({ weekday, session, nutrition }, index) => {
-          const today = weekday === todayWeekday;
-          const dayClass = (base: string, rest: boolean) =>
-            [base, rest ? "is-rest" : "", today ? "is-today" : ""].filter(Boolean).join(" ");
-          return (
-            <li
-              key={weekday}
-              className="week-strip-day pp-day"
-              style={{ "--pp-col": index + 1 } as CSSProperties}
-              aria-current={today ? "date" : undefined}
-            >
-              <span className={dayClass("pp-cell pp-cell-workout", !session)}>
-                <span className="week-strip-name">
-                  {weekdayShort(weekday)}
-                  {today ? <span className="sr-only"> (today)</span> : null}
-                </span>
-                <span className={session ? "week-strip-session" : "week-strip-session is-rest"}>
-                  {session ? session.name : "Rest"}
-                </span>
-              </span>
-              <span className={dayClass("pp-cell pp-cell-nutrition", nutrition.meals === 0)}>
-                <span className="week-strip-name" aria-hidden="true">
-                  {weekdayShort(weekday)}
-                </span>
-                <span className="pp-cell-value">
-                  {nutrition.meals === 0
-                    ? "No meals"
-                    : `${nutrition.meals} ${nutrition.meals === 1 ? "meal" : "meals"}`}
-                </span>
-                {nutrition.meals > 0 && (nutrition.kcal > 0 || nutrition.unknown) ? (
-                  <span className="pp-cell-kcal">{formatKcal(nutrition.kcal, nutrition.unknown)}</span>
-                ) : null}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
-function MealTimesPanel({
+/** Meals the client moved from the plan's time. Nothing to show when they moved none. */
+function MovedMealsCard({
   content,
   overrides,
-  traineeFirstName,
+  firstName,
   timezone,
 }: {
   content: PlanContent;
   overrides: Array<{ slotKey: string; dayPattern: string; time: string; updatedAt?: string }>;
-  traineeFirstName: string;
+  firstName: string;
   timezone: string;
 }) {
-  const meals = sortedMealsByTime(content.mealPrescriptions);
-  if (meals.length === 0) return null;
+  const moved = sortedMealsByTime(content.mealPrescriptions).flatMap((meal) =>
+    overrides
+      .filter((row) => row.slotKey === mealSlotKey(meal) && row.time !== meal.localTime)
+      .map((row) => ({ meal, row })),
+  );
+  if (moved.length === 0) return null;
   return (
-    <section className="plan-card meal-times" aria-labelledby="meal-times-heading">
-      <h2 id="meal-times-heading">Meal times</h2>
-      <ul className="meal-times-list">
-        {meals.map((meal) => {
-          const planTime = meal.localTime ? formatHhMmTime(meal.localTime) : "no time set";
-          const slot = mealSlotKey(meal);
-          const changed = overrides.filter((row) => row.slotKey === slot && row.time !== meal.localTime);
-          return (
-            <li key={meal.id}>
-              <strong>{meal.name}</strong> · plan {planTime}
-              {changed.map((row) => (
-                <span key={`${row.slotKey}-${row.dayPattern}`} className="meal-time-override">
-                  {" "}
-                  · {traineeFirstName}: {formatHhMmTime(row.time)}
-                  {overrideAppliesToPattern(row.dayPattern)}
-                  {row.updatedAt
-                    ? ` (changed ${new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: timezone }).format(
-                        new Date(row.updatedAt),
-                      )})`
-                    : ""}
-                </span>
-              ))}
-            </li>
-          );
-        })}
+    <Card title="Meal times" sub={`Changed by ${firstName || "your client"}`} testId="plan-moved-meals">
+      <ul className="fc-list">
+        {moved.map(({ meal, row }) => (
+          <li key={`${meal.id}-${row.dayPattern}`}>
+            <CardRow
+              icon={Clock3}
+              tone="meal"
+              title={`${meal.name}${overrideAppliesToPattern(row.dayPattern)}`}
+              sub={[
+                meal.localTime ? `Plan ${formatHhMmTime(meal.localTime)}` : "No time in the plan",
+                row.updatedAt ? `changed ${dayLabel(row.updatedAt, timezone)}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              end={<b>{formatHhMmTime(row.time)}</b>}
+            />
+          </li>
+        ))}
       </ul>
-    </section>
+    </Card>
   );
 }
 
-function versionEffectiveText(
-  version: PlanVersionSummary,
-  timezone: string,
-): string {
+function versionDates(version: PlanVersionSummary, timezone: string): string {
   const from = dayLabel(version.effectiveFrom, timezone);
   const to = lastDayLabel(version.effectiveFrom, version.effectiveTo, timezone);
-  if (!from) return "—";
-  if (version.status === "scheduled") return to ? `From ${from} — ${to}` : `From ${from}`;
-  if (to) return `${from} — ${to}`;
-  return version.status === "superseded" ? `From ${from}` : `${from} — ongoing`;
+  if (!from) return "Not published yet";
+  if (to) return `${from} – ${to}`;
+  return `From ${from}`;
 }
 
-function VersionsTable({
+/**
+ * Every other version, newest first: the ones to come, then the earlier ones. The
+ * running one is the page itself and the draft has its own card.
+ */
+function VersionsCard({
   relationshipId,
-  refreshEpoch,
+  currentVersionId,
+  refreshKey,
   timezone,
-  knownContents,
 }: {
   relationshipId: string;
-  refreshEpoch: number;
+  currentVersionId: string;
+  refreshKey: unknown;
   timezone: string;
-  /** Plan or version ids whose content we already hold (for Part). */
-  knownContents: Record<string, PlanContent>;
 }) {
-  const [open, setOpen] = useState(true);
-  const [status, setStatus] = useState<"" | PlanVersionStatus>("");
-  const [partFilter, setPartFilter] = useState<PlanPartFilter>("all");
-  const [rows, setRows] = useState<PlanWithVersions[]>([]);
+  const [rows, setRows] = useState<PlanWithVersions[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
-  const [totalAll, setTotalAll] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(
-    async (next?: string | null) => {
+    async (next?: string) => {
       setLoading(true);
       setError(null);
       try {
-        const result = await apiClient.listPlans(relationshipId, {
-          cursor: next ?? undefined,
-          limit: 20,
-          versionStatus: status || undefined,
-        });
-        setRows((current) => (next ? [...current, ...result.items] : result.items));
+        const result = await apiClient.listPlans(relationshipId, { cursor: next, limit: 20 });
+        setRows((current) => (next ? [...(current ?? []), ...result.items] : result.items));
         setCursor(result.nextCursor);
-        if (!next && !status) {
-          const count = result.items.reduce((sum, row) => sum + row.versions.length, 0);
-          setTotalAll((prev) => (result.nextCursor ? Math.max(count, prev) : count));
-        }
       } catch (err) {
-        setError(userFacingMessage(err, { fallback: "Couldn't load plan versions." }));
+        setError(userFacingMessage(err, { fallback: "Couldn't load the other versions." }));
       } finally {
         setLoading(false);
       }
     },
-    [relationshipId, status],
+    [relationshipId],
   );
-
   useEffect(() => {
-    if (open) void load();
-  }, [open, load, refreshEpoch]);
+    void load();
+  }, [load, refreshKey]);
 
-  // Unfiltered total for "N of M" when a status filter is active.
-  useEffect(() => {
-    if (!open || totalAll > 0) return;
-    let cancelled = false;
-    void apiClient
-      .listPlans(relationshipId, { limit: 50 })
-      .then((result) => {
-        if (cancelled) return;
-        setTotalAll(result.items.reduce((sum, row) => sum + row.versions.length, 0));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [open, relationshipId, totalAll]);
+  const today = formatLocalDate(new Date(), timezone);
+  const versions = (rows ?? [])
+    .flatMap((row) => row.versions.map((version) => ({ plan: row.plan, version })))
+    .filter(({ version }) => version.id !== currentVersionId && version.status !== "draft")
+    .map((entry) => ({ ...entry, from: localDay(entry.version.effectiveFrom, timezone) }))
+    .sort((a, b) => (b.version.effectiveFrom ?? "").localeCompare(a.version.effectiveFrom ?? ""));
+  const coming = versions.filter(({ from }) => from != null && from > today).reverse();
+  const earlier = versions.filter(({ from }) => from == null || from <= today);
 
-  const versions = rows.flatMap((row) =>
-    row.versions
-      .filter((version) => !status || version.status === status)
-      .map((version) => {
-        const part = partFromContent(
-          knownContents[version.id] ?? knownContents[row.plan.id] ?? null,
-        );
-        return { plan: row.plan, version, part };
-      })
-      .filter((entry) => partMatches(entry.part, partFilter)),
+  const list = (items: typeof versions) => (
+    <ul className="fc-list">
+      {items.map(({ plan, version }) => (
+        <li key={version.id}>
+          <CardRow
+            title={plan.title}
+            sub={versionDates(version, timezone)}
+            end={<span className="pp-v">v{version.versionNumber}</span>}
+            to={`/clients/${relationshipId}/plan/${plan.id}/versions/${version.id}/edit`}
+          />
+        </li>
+      ))}
+    </ul>
   );
-
-  const statusLabel = status
-    ? `Status: ${labelFor("plan_version_status", status)}`
-    : "Status: any";
 
   return (
-    <section className="plan-card plan-versions pp-versions" aria-labelledby="plan-versions-heading">
-      <div className="pp-versions-head">
-        <button
-          type="button"
-          className="plan-versions-toggle"
-          aria-expanded={open}
-          aria-controls="plan-versions-body"
-          aria-label="Versions"
-          onClick={() => setOpen((value) => !value)}
-        >
-          <h2 id="plan-versions-heading">Versions</h2>
-          <ChevronDown
-            size={20}
-            strokeWidth={1.75}
-            aria-hidden="true"
-            className={open ? "plan-versions-chevron is-open" : "plan-versions-chevron"}
-          />
-        </button>
-        {open ? (
-          <div className="pp-versions-tools">
-            <Seg
-              aria-label="Part"
-              value={partFilter}
-              onChange={setPartFilter}
-              options={[
-                { value: "all", label: "All" },
-                { value: "workout", label: "Workout" },
-                { value: "nutrition", label: "Nutrition" },
-              ]}
-            />
-            <label className="pp-status-filter">
-              <span className="sr-only">Status</span>
-              <select
-                className={status ? "is-filtered" : undefined}
-                value={status}
-                aria-label="Status"
-                onChange={(event) => setStatus(event.target.value as "" | PlanVersionStatus)}
-              >
-                <option value="">Status: any</option>
-                {planVersionStatusSchema.options.map((option) => (
-                  <option key={option} value={option}>
-                    Status: {labelFor("plan_version_status", option)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <span className="sr-only" data-testid="versions-status-label">
-              {statusLabel}
-            </span>
-            {versions.length > 0 || totalAll > 0 ? (
-              <span className="pp-versions-count" data-testid="versions-count">
-                {cursor
-                  ? `${formatNumber(versions.length)} shown`
-                  : `${formatNumber(versions.length)} of ${formatNumber(
-                      Math.max(totalAll, versions.length),
-                    )}`}
-              </span>
-            ) : null}
+    <>
+      {coming.length > 0 ? (
+        <Card title="Coming next" testId="plan-coming">
+          {list(coming)}
+        </Card>
+      ) : null}
+      <Card title="Earlier versions" testId="plan-versions">
+        {error ? (
+          <p className="fc-none" role="alert">
+            {error}{" "}
+            <button type="button" className="fc-link" onClick={() => void load()}>
+              Retry
+            </button>
+          </p>
+        ) : rows === null ? (
+          <p className="fc-none">Loading…</p>
+        ) : earlier.length === 0 ? (
+          <p className="fc-none">No earlier versions.</p>
+        ) : (
+          list(earlier)
+        )}
+        {cursor ? (
+          <div className="fc-body">
+            <Button variant="secondary" size="sm" disabled={loading} onClick={() => void load(cursor)}>
+              {loading ? "Loading…" : "Show more"}
+            </Button>
           </div>
         ) : null}
-      </div>
-      {open ? (
-        <div id="plan-versions-body" className="pp-versions-body">
-          {error ? <ErrorState message={error} onRetry={() => void load()} screenId="TW-12" /> : null}
-          {loading && rows.length === 0 ? <LoadingBlock label="Loading versions…" /> : null}
-          {!loading && !error && versions.length === 0 ? (
-            <p className="muted pp-versions-empty" role="status">
-              {status || partFilter !== "all"
-                ? "No plan versions match these filters."
-                : "No plan versions yet."}
-            </p>
-          ) : null}
-          {versions.length > 0 ? (
-            <div className="table-scroll">
-              <table className="versions-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Plan</th>
-                    <th scope="col">Part</th>
-                    <th scope="col">Version</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Effective</th>
-                    <th scope="col">Published</th>
-                    <th scope="col">
-                      <span className="sr-only">Actions</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {versions.map(({ plan, version, part }) => (
-                    <tr key={version.id}>
-                      <th scope="row" className="pp-version-plan">
-                        <span className="pp-version-plan-cell">
-                          {part === "nutrition" ? (
-                            <Utensils size={15} strokeWidth={1.75} aria-hidden />
-                          ) : (
-                            <Dumbbell size={15} strokeWidth={1.75} aria-hidden />
-                          )}
-                          {plan.title}
-                        </span>
-                      </th>
-                      <td>{partLabel(part, partFilter)}</td>
-                      <td className="tabular">v{version.versionNumber}</td>
-                      <td>
-                        {version.status === "effective" &&
-                        isFutureStart(version.effectiveFrom, timezone, new Date()) ? (
-                          <span className="status-pill status-scheduled">
-                            <CalendarDays size={12} strokeWidth={2} aria-hidden />
-                            Starts {dayLabel(version.effectiveFrom, timezone)}
-                          </span>
-                        ) : (
-                          <span className={`status-pill status-${version.status}`}>
-                            {version.status === "superseded" ? (
-                              <Archive size={12} strokeWidth={2} aria-hidden />
-                            ) : null}
-                            {labelFor("plan_version_status", version.status)}
-                          </span>
-                        )}
-                      </td>
-                      <td>{versionEffectiveText(version, timezone)}</td>
-                      <td>
-                        {version.publishedAt ? `You · ${dayLabel(version.publishedAt, timezone)}` : "—"}
-                      </td>
-                      <td className="pp-version-action">
-                        <Link
-                          className="pp-view-link"
-                          to={`/clients/${relationshipId}/plan/${plan.id}/versions/${version.id}/edit`}
-                        >
-                          {version.status === "draft" ? "Edit draft" : "View"}
-                          <span className="sr-only">
-                            {" "}
-                            {plan.title} v{version.versionNumber}
-                          </span>
-                        </Link>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
-          {cursor ? (
-            <Button
-              variant="secondary"
-              className="pp-load-more"
-              disabled={loading}
-              onClick={() => void load(cursor)}
-            >
-              {loading ? "Loading…" : "Load more"}
-            </Button>
-          ) : null}
-        </div>
-      ) : null}
-    </section>
+      </Card>
+    </>
   );
 }
 
@@ -692,7 +362,6 @@ export function ClientPlanPage() {
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [nextVersion, setNextVersion] = useState<NextVersion | null>(null);
   const forcePartialReminders = searchParams.get("assignPartial") === "1";
   const showDietScopeDemo = searchParams.get("dietScope") === "1";
 
@@ -740,42 +409,6 @@ export function ClientPlanPage() {
       cancelled = true;
     };
   }, [relationshipId, refreshEpoch, draftEpoch]);
-
-  // "Next: … from …" chip: the earliest scheduled version for this client.
-  const effectivePlanId = workspace?.plan?.plan?.id ?? null;
-  useEffect(() => {
-    if (!relationshipId || !effectivePlanId) {
-      setNextVersion(null);
-      return;
-    }
-    let cancelled = false;
-    apiClient
-      .listPlans(relationshipId, { limit: 20, versionStatus: "scheduled" })
-      .then((result) => {
-        if (cancelled) return;
-        const found = result.items
-          .flatMap((row) =>
-            row.versions
-              .filter((version) => version.status === "scheduled" && version.effectiveFrom)
-              .map((version) => ({
-                planTitle: row.plan.title,
-                versionNumber: version.versionNumber,
-                effectiveFrom: version.effectiveFrom as string,
-                samePlan: row.plan.id === effectivePlanId,
-              })),
-          )
-          .sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom))[0];
-        setNextVersion(found ?? null);
-      })
-      .catch((err: unknown) => {
-        // The chip is optional context; without it the card still reads correctly.
-        reportError("plan-next-version", err);
-        if (!cancelled) setNextVersion(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [relationshipId, effectivePlanId, refreshEpoch, draftEpoch]);
 
   useEffect(() => {
     if (searchParams.get("assign") !== "1" || assign || !draft) return;
@@ -842,10 +475,13 @@ export function ClientPlanPage() {
    * is none). `dayId` opens the builder on that session: day ids are copied
    * unchanged into the draft, so the id of a logged session still matches.
    */
-  async function adjustPlan(dayId?: string) {
+  async function adjustPlan(dayId?: string, fromLink = false) {
+    // A deep link is passed through, not stopped at: Back from the builder must
+    // not land on it and open the builder again.
+    const how = { replace: fromLink };
     const daySuffix = dayId ? `?day=${encodeURIComponent(dayId)}` : "";
     if (draft) {
-      navigate(`${planPath}/${draft.planId}/versions/${draft.versionId}/edit${daySuffix}`);
+      navigate(`${planPath}/${draft.planId}/versions/${draft.versionId}/edit${daySuffix}`, how);
       return;
     }
     if (!effectivePlan || !effectiveVersion) return;
@@ -857,7 +493,7 @@ export function ClientPlanPage() {
         { sourceVersionId: effectiveVersion.id, asAdjustment: true },
         createIdempotencyKey(),
       );
-      navigate(`${planPath}/${effectivePlan.id}/versions/${created.id}/edit${daySuffix}`);
+      navigate(`${planPath}/${effectivePlan.id}/versions/${created.id}/edit${daySuffix}`, how);
     } catch (err) {
       fail(err, "Couldn't start an adjustment.");
     } finally {
@@ -873,7 +509,7 @@ export function ClientPlanPage() {
     if (!adjustDayId || adjustStarted.current || !draftLoaded || !workspace) return;
     if (!canEdit || !(draft || (effectivePlan && effectiveVersion))) return;
     adjustStarted.current = true;
-    void adjustPlan(adjustDayId);
+    void adjustPlan(adjustDayId, true);
   }, [adjustDayId, draftLoaded, workspace, canEdit, draft, effectivePlan, effectiveVersion]);
 
   async function startBlank() {
@@ -1019,26 +655,13 @@ export function ClientPlanPage() {
   const todayNumber = civilDayNumber(formatLocalDate(now, timezone));
   // 1970-01-01 was a Thursday (weekday 4; 0 = Sunday).
   const todayWeekday = todayNumber == null ? null : (((todayNumber + 4) % 7) + 7) % 7;
-  const builderPath =
-    draft && !ended
-      ? `${planPath}/${draft.planId}/versions/${draft.versionId}/edit`
-      : effectivePlan && effectiveVersion
-        ? `${planPath}/${effectivePlan.id}/versions/${effectiveVersion.id}/edit`
-        : planPath;
-  const provenance = effectiveVersion
+  const askedHalf = searchParams.get("part") === "nutrition" ? "nutrition" : "training";
+  const setup = configuration
     ? [
-        effectivePlan?.title,
-        `v${effectiveVersion.versionNumber}`,
-        effectiveFromLabel ? `${startsLater ? "from" : "since"} ${effectiveFromLabel}` : null,
-      ]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
-  const nextFrom = nextVersion ? dayLabel(nextVersion.effectiveFrom, timezone) : null;
-  const nextLabel =
-    nextVersion && nextFrom
-      ? `Next: ${nextVersion.samePlan ? `v${nextVersion.versionNumber}` : nextVersion.planTitle} from ${nextFrom}`
-      : null;
+        `${configuration.workout.sessionsPerWeek} ${configuration.workout.sessionsPerWeek === 1 ? "workout" : "workouts"} a week`,
+        `${configuration.nutrition.mealsPerDay} ${configuration.nutrition.mealsPerDay === 1 ? "meal" : "meals"} a day`,
+      ].join(" · ")
+    : "Workouts, meals and check-ins to expect";
 
   let body;
   if (workspaceLoading && !workspace) {
@@ -1087,63 +710,176 @@ export function ClientPlanPage() {
     );
   } else {
     body = (
-      <section className="plan-card pp-card current-plan" aria-labelledby="current-plan-heading">
-        <header className="pp-head">
-          <div className="pp-head-copy">
-            <p className="plan-kicker">
-              {firstName ? `${firstName}'s current program` : "Current program"}
-            </p>
-            <div className="pp-title-row">
-              <h2 id="current-plan-heading">{effectivePlan.title}</h2>
-              {startsLater ? (
-                <span className="pp-status pp-status-scheduled">
-                  <CalendarDays size={12} strokeWidth={2.5} aria-hidden="true" />
-                  Starts {effectiveFromLabel}
-                </span>
-              ) : (
-                <span className={`pp-status pp-status-${effectiveVersion.status}`}>
-                  <Check size={12} strokeWidth={2.5} aria-hidden="true" />
-                  {labelFor("plan_version_status", effectiveVersion.status)}
-                </span>
-              )}
-            </div>
-            <p className="pp-sub">
-              {weekLabel ? `${weekLabel} · ` : null}
-              <span data-testid="plan-effective-line">
-                {startsLater ? "Starts" : "Effective since"} {effectiveFromLabel ?? "—"} · v
-                {effectiveVersion.versionNumber} ·{" "}
-                {effectiveToLabel ? `ends ${effectiveToLabel}` : "ongoing"}
-              </span>
-              {firstName && !ended && !startsLater
-                ? ` · what ${firstName} sees in the app today`
-                : null}
-            </p>
-            {startsLater && !ended ? (
-              <p className="pp-sub" data-testid="plan-starts-later">
-                {firstName || "Your client"} will see it in the app from {effectiveFromLabel}.
-                {runningUntilThen ? ` ${runningUntilThen} runs until then.` : null}
+      <CardColumns
+        main={
+          <>
+            <section className="fc pp-now" aria-labelledby="current-plan-heading">
+              <div className="pp-title-row">
+                <h2 id="current-plan-heading">{effectivePlan.title}</h2>
+                {startsLater ? (
+                  <span className="pp-status is-later">
+                    <CalendarDays size={12} strokeWidth={2.5} aria-hidden="true" />
+                    Starts {effectiveFromLabel}
+                  </span>
+                ) : (
+                  <span className="pp-status">
+                    <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+                    {ended
+                      ? "Last plan"
+                      : labelFor("plan_version_status", effectiveVersion.status)}
+                  </span>
+                )}
+              </div>
+              <p className="pp-sub" data-testid="plan-effective-line">
+                {[
+                  `Version ${effectiveVersion.versionNumber}`,
+                  weekLabel,
+                  startsLater || !effectiveFromLabel ? null : `since ${effectiveFromLabel}`,
+                  effectiveToLabel ? `until ${effectiveToLabel}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
-            ) : null}
-            {dietScope === "today_only" ? (
-              <p className="pp-sub" data-testid="today-only-note">
-                Tomorrow&apos;s meals follow the previous version.
-              </p>
-            ) : null}
-          </div>
-          {nextLabel ? (
-            <span className="pp-next" data-testid="plan-next-version">
-              <CalendarDays size={14} strokeWidth={2} aria-hidden="true" />
-              {nextLabel}
-            </span>
-          ) : null}
-        </header>
-        <ProgramParts
-          content={effectiveVersion.content}
-          provenance={provenance}
-          todayWeekday={todayWeekday}
-          builderPath={builderPath}
-        />
-      </section>
+              {startsLater && !ended ? (
+                <p className="pp-sub" data-testid="plan-starts-later">
+                  {firstName || "Your client"} will see it in the app from {effectiveFromLabel}.
+                  {runningUntilThen ? ` ${runningUntilThen} runs until then.` : null}
+                </p>
+              ) : null}
+              {dietScope === "today_only" ? (
+                <p className="pp-sub" data-testid="today-only-note">
+                  Tomorrow&apos;s meals follow the previous version.
+                </p>
+              ) : null}
+              <ul className="pp-facts" aria-label="In this plan">
+                {[
+                  ...trainingFacts(effectiveVersion.content),
+                  ...nutritionFacts(effectiveVersion.content),
+                ].map((fact) => (
+                  <li key={fact}>{fact}</li>
+                ))}
+              </ul>
+            </section>
+            <PlanReadView
+              key={`${effectiveVersion.id}-${askedHalf}`}
+              content={effectiveVersion.content}
+              initialHalf={askedHalf}
+              initialWeekday={todayWeekday ?? undefined}
+              sessionAction={
+                ended
+                  ? undefined
+                  : (day) => (
+                      <button
+                        type="button"
+                        className="fc-link pp-adjust-day"
+                        disabled={!canEdit}
+                        aria-label={`Adjust ${day.name}`}
+                        onClick={() => void adjustPlan(day.id)}
+                      >
+                        <Pencil size={14} strokeWidth={2} aria-hidden="true" />
+                        Adjust
+                      </button>
+                    )
+              }
+            />
+          </>
+        }
+        side={
+          <>
+            {ended ? (
+              <Card title="Read only">
+                <p className="fc-none">Coaching has ended. This plan is read-only.</p>
+              </Card>
+            ) : draft ? (
+              <Card
+                title={`Draft v${draft.versionNumber}`}
+                sub={`Edited ${formatRelative(draft.updatedAt)}`}
+                testId="draft-banner"
+              >
+                <div className="fc-body">
+                  <p className="pp-say">
+                    {firstName || "Your client"} keeps the current plan until you publish.
+                  </p>
+                  <div className="pp-acts">
+                    <Link
+                      className="ui-btn ui-btn-primary"
+                      to={`${planPath}/${draft.planId}/versions/${draft.versionId}/edit`}
+                    >
+                      Continue editing
+                    </Link>
+                    <Button
+                      variant="ghost"
+                      disabled={!canEdit}
+                      onClick={() => setDiscardConfirm(true)}
+                    >
+                      Discard
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            ) : (
+              <Card title="Change this plan">
+                <div className="fc-body">
+                  <p className="pp-say">
+                    You edit a copy. {firstName || "Your client"} keeps the current plan until you
+                    publish.
+                  </p>
+                  <div className="pp-acts">
+                    <Button
+                      variant="primary"
+                      disabled={!canEdit}
+                      onClick={() => void adjustPlan()}
+                    >
+                      <Pencil size={16} strokeWidth={2} aria-hidden="true" />
+                      Adjust plan
+                    </Button>
+                  </div>
+                </div>
+              </Card>
+            )}
+            {ended ? null : (
+              <Card title="Templates">
+                <CardRow
+                  icon={LayoutTemplate}
+                  tone="checkin"
+                  title="Replace from template"
+                  sub="Nothing changes until you publish"
+                  onClick={canEdit ? () => setPicker("replace") : undefined}
+                />
+                <CardRow
+                  icon={BookmarkPlus}
+                  tone="checkin"
+                  title="Save as template"
+                  sub="Use this plan with other clients"
+                  onClick={canEdit ? () => void duplicateAsTemplate() : undefined}
+                />
+              </Card>
+            )}
+            <VersionsCard
+              relationshipId={relationshipId}
+              currentVersionId={effectiveVersion.id}
+              refreshKey={`${refreshEpoch}|${draftEpoch}`}
+              timezone={timezone}
+            />
+            <MovedMealsCard
+              content={effectiveVersion.content}
+              overrides={header?.mealTimeOverrides ?? []}
+              firstName={firstName}
+              timezone={timezone}
+            />
+            {ended ? null : (
+              <Card title="Coaching setup">
+                <CardRow
+                  icon={Target}
+                  title={setup}
+                  sub="What reminders and Needs attention go by"
+                  to={`/clients/${relationshipId}/settings#coaching`}
+                />
+              </Card>
+            )}
+          </>
+        }
+      />
     );
   }
 
@@ -1165,71 +901,19 @@ export function ClientPlanPage() {
         </p>
       ) : null}
 
-      <div className="pp-toolbar">
-        <nav className="pp-segment" aria-label="Plan sections">
-          <Link className="pp-segment-item is-on" to={planPath} aria-current="page">
-            <ClipboardList size={16} strokeWidth={2} aria-hidden="true" />
-            Plans
-          </Link>
-          <Link className="pp-segment-item" to={`/clients/${relationshipId}/settings#coaching`}>
-            <Target size={16} strokeWidth={2} aria-hidden="true" />
-            Coaching setup
-          </Link>
-        </nav>
-        {effectivePlan && effectiveVersion ? (
-          !ended ? (
-            <div className="current-plan-actions">
-              <Button
-                variant="secondary"
-                disabled={!canEdit}
-                onClick={() => setPicker("replace")}
-              >
-                Replace from template
-              </Button>
-              <Button
-                variant="primary"
-                className="pp-adjust"
-                disabled={!canEdit}
-                onClick={() => void adjustPlan()}
-              >
-                <Pencil size={16} strokeWidth={2} aria-hidden="true" />
-                Adjust plan
-              </Button>
-              <OverflowMenu
-                label="More plan actions"
-                items={[
-                  {
-                    id: "duplicate",
-                    label: "Duplicate as template",
-                    disabled: !canEdit,
-                    onSelect: () => void duplicateAsTemplate(),
-                  },
-                ]}
-              />
-            </div>
-          ) : (
-            <p className="muted pp-readonly">Coaching has ended. This plan is read-only.</p>
-          )
-        ) : null}
-      </div>
-
-      {draft && !ended ? (
-        <section className="draft-banner" aria-label="Draft in progress" data-testid="draft-banner">
+      {!effectiveVersion && draft && !ended ? (
+        <section className="fc draft-banner" aria-label="Draft in progress" data-testid="draft-banner">
           <p>
             <strong>Draft v{draft.versionNumber}</strong> · edited {formatRelative(draft.updatedAt)}
           </p>
           <div className="draft-banner-actions">
             <Link
-              className="ui-btn ui-btn-secondary"
+              className="ui-btn ui-btn-primary"
               to={`${planPath}/${draft.planId}/versions/${draft.versionId}/edit`}
             >
               Continue editing
             </Link>
-            <Button
-              variant="ghost"
-              disabled={!canEdit}
-              onClick={() => setDiscardConfirm(true)}
-            >
+            <Button variant="ghost" disabled={!canEdit} onClick={() => setDiscardConfirm(true)}>
               Discard
             </Button>
           </div>
@@ -1251,31 +935,6 @@ export function ClientPlanPage() {
       ) : null}
 
       {body}
-
-      {effectivePlan ? (
-        <VersionsTable
-          relationshipId={relationshipId}
-          refreshEpoch={refreshEpoch}
-          timezone={timezone}
-          knownContents={
-            effectivePlan && effectiveVersion
-              ? {
-                  [effectiveVersion.id]: effectiveVersion.content,
-                  [effectivePlan.id]: effectiveVersion.content,
-                }
-              : {}
-          }
-        />
-      ) : null}
-
-      {effectiveVersion ? (
-        <MealTimesPanel
-          content={effectiveVersion.content}
-          overrides={header?.mealTimeOverrides ?? []}
-          traineeFirstName={firstName}
-          timezone={timezone}
-        />
-      ) : null}
 
       {discardConfirm && draft ? (
         <div

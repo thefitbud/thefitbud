@@ -19,7 +19,7 @@ test("Resolve several from Home: Select all selects every compatible item", asyn
   const row = page.locator(".home-rows [role=row]").filter({ hasText: "Farhan" }).first();
   const viewAll = page.getByRole("button", { name: "View all" });
   if (!(await row.count()) && (await viewAll.count())) await viewAll.click();
-  await row.locator(".home-who").click({ timeout: 30_000 });
+  await row.locator(".dm-who").click({ timeout: 30_000 });
   const panel = page.getByTestId("screen-TW-05");
   await expect(panel).toBeVisible();
   await panel.getByRole("button", { name: /resolve several/i }).click();

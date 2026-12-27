@@ -160,6 +160,9 @@
   --nav-w: 224px;
   --nav-rail: 72px;
   --top-h: 60px;
+  /* The one offset for a column that stays beside a long form (D-WEB-20). It is the
+     page's own top padding, so the column never jumps when scrolling starts. */
+  --stick: var(--s6);
   --gutter: 32px;
   --content-max: 1280px;
   --rail-w: 360px;

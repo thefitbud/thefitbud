@@ -1,6 +1,6 @@
 /**
- * W13-7: check-in review in two columns (frames W-163 and the iPad frame)
- * on the demo seed: layout, never clipped, one scroller, bottom bar on iPad.
+ * W13-7, D-WEB-22: check-in review on the demo seed: two columns on a desk, one
+ * below it, never clipped, one scroller, and a save bar that sticks under the form.
  */
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
@@ -84,6 +84,7 @@ async function openReview(page: Page) {
     timeout: 20_000,
   });
   await expect(page.getByText("Loading review…")).toHaveCount(0);
+  await expect(page.getByTestId("ckr-day")).toBeVisible({ timeout: 20_000 });
   await page.waitForLoadState("networkidle");
 }
 
@@ -133,41 +134,50 @@ test.describe("W13-7 check-in review", () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await openReview(page);
+    await expect(page.getByRole("heading", { name: "How the week went" })).toBeVisible();
     const answers = await page.getByTestId("checkin-answers-col").boundingBox();
     const card = await page.getByTestId("review-action-bar").boundingBox();
     expect(answers && card).toBeTruthy();
     expect(card!.x).toBeGreaterThan(answers!.x + answers!.width - 1);
     expect(card!.y).toBeGreaterThanOrEqual(0);
-    expect(card!.y + card!.height).toBeLessThanOrEqual(900);
     await expect(
       page.getByRole("button", { name: /Save review|Edit review/ }),
-    ).toBeVisible();
+    ).toBeInViewport();
     await checks(page, "1440");
   });
 
-  test("iPad widths stack and the actions sit in a bottom bar", async ({ page }) => {
+  test("below the desk width it is one column with the save bar under the form", async ({
+    page,
+  }) => {
     for (const [w, h] of [
       [1180, 820],
       [1024, 1366],
     ] as const) {
       await page.setViewportSize({ width: w, height: h });
       await openReview(page);
+      const answers = (await page.getByTestId("checkin-answers-col").boundingBox())!;
+      const card = (await page.getByTestId("review-action-bar").boundingBox())!;
+      expect(card.y).toBeGreaterThan(answers.y + answers.height - 1);
       const save = page.getByRole("button", { name: /Save review/ });
       if ((await save.count()) === 0) continue; // already reviewed: no bar
       const bar = page.getByTestId("checkin-review-bar");
-      await expect(bar).toBeVisible();
+      // With only the top of the form in view, the bar is already on screen.
+      await page.evaluate(() => {
+        const m = document.querySelector("main.main")!;
+        const form = document.querySelector("[data-testid=review-action-bar]")!;
+        m.scrollTop += form.getBoundingClientRect().top - m.getBoundingClientRect().bottom + 240;
+      });
       const barBox = (await bar.boundingBox())!;
       expect(barBox.y + barBox.height).toBeLessThanOrEqual(h + 1);
-      const saveBox = (await save.boundingBox())!;
-      expect(saveBox.height).toBeGreaterThanOrEqual(44);
-      expect(saveBox.y).toBeGreaterThanOrEqual(barBox.y);
-      // Scrolled to the end, the last content ends above the bar's top edge.
+      expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      // Scrolled to the end, the bar covers nothing of the form.
       await page.evaluate(() => {
-        const m = document.querySelector("main.main");
-        if (m) m.scrollTop = m.scrollHeight;
+        const m = document.querySelector("main.main")!;
+        m.scrollTop = m.scrollHeight;
       });
-      const last = await page.locator(".checkin-review-grid").boundingBox();
-      expect(last!.y + last!.height).toBeLessThanOrEqual(barBox.y + 1);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+      const note = (await page.locator(".ckr-form").boundingBox())!;
+      expect(note.y + note.height).toBeLessThanOrEqual((await bar.boundingBox())!.y + 9);
       await checks(page, `${w}`);
     }
   });

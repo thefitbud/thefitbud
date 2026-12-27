@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, SearchX, UserPlus } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useScrollRestore } from "../lib/useScrollRestore";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { ClientDirectoryItem, OnboardingStatus } from "@fitbud/contracts";
 import { labelFor } from "@fitbud/core";
@@ -36,7 +35,11 @@ import {
   type ClientDirectorySort,
   type RenewalFilter,
 } from "../lib/clients";
+import { DayTrackHead } from "../components/day-marks/DayMarks";
+import { lastSevenDates } from "../components/day-marks/marks";
+import { useRecentDays } from "../components/day-marks/useRecentDays";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { localToday } from "../lib/checkinDue";
 import "./ClientsPage.css";
 
 const DIRECTORY_PAGE_LIMIT = 30;
@@ -241,6 +244,20 @@ export function ClientsPage() {
     status: filters.status.filter((s) => s !== "ended"),
   });
   const isEnded = filters.segment === "ended";
+  const today = localToday();
+  const dates = lastSevenDates(today);
+  const recent = useRecentDays(
+    isEnded
+      ? []
+      : items.flatMap((item) =>
+          item.status === "active" && item.relationshipId ? [item.relationshipId] : [],
+        ),
+  );
+  const rowMarks = (item: ClientDirectoryItem) => ({
+    recent: item.relationshipId ? recent.byClient.get(item.relationshipId) : undefined,
+    recentStatus: recent.status,
+    dates,
+  });
   // Facets count every directory row regardless of filters (API directory).
   const statusFacets = facets?.status ?? null;
   const currentCount = statusFacets
@@ -253,7 +270,6 @@ export function ClientsPage() {
   const activeCount = statusFacets ? (statusFacets.active ?? 0) : null;
 
   const listSettled = !loading && !error;
-  useScrollRestore(listSettled);
   const listEmpty = listSettled && items.length === 0;
   // True empty: no current clients and no ended clients either (frame 138 hides
   // the filter bar and segment). A Current-only zero with ended clients still
@@ -508,6 +524,7 @@ export function ClientsPage() {
                   `${item.traineeDisplayName}-${index}`
                 }
                 item={item}
+                {...rowMarks(item)}
                 layout="card"
                 variant={isEnded ? "ended" : "current"}
                 selected={index === selectedIndex}
@@ -531,21 +548,20 @@ export function ClientsPage() {
                     <th className="col-status">Status</th>
                     <th className="col-coached">Coached</th>
                     <th className="col-plan">Last plan</th>
-                    <th className="col-action">
-                      <span className="sr-only">Action</span>
-                    </th>
+                    <td className="col-go" />
                   </tr>
                 ) : (
                   <tr>
                     <th className="col-client">Client</th>
                     <th className="col-status">Status</th>
-                    <th className="col-adherence">Adherence</th>
+                    <th className="col-week">
+                      <span className="sr-only">Last 7 days</span>
+                      <DayTrackHead dates={dates} today={today} />
+                    </th>
                     <th className="col-checkin">Next check-in</th>
                     <th className="col-plan">Plan</th>
                     <th className="col-renewal">Renewal</th>
-                    <th className="col-action">
-                      <span className="sr-only">Action</span>
-                    </th>
+                    <td className="col-go" />
                   </tr>
                 )}
               </thead>
@@ -558,6 +574,7 @@ export function ClientsPage() {
                       `${item.traineeDisplayName}-${index}`
                     }
                     item={item}
+                    {...rowMarks(item)}
                     variant={isEnded ? "ended" : "current"}
                     selected={index === selectedIndex}
                   />

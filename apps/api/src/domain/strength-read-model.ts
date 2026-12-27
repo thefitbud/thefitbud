@@ -1,10 +1,12 @@
 import { and, asc, eq, gte, inArray, isNotNull, lte, or, type SQL } from "drizzle-orm";
 import {
+  STRENGTH_RECENT_SESSIONS_MAX,
   STRENGTH_UNCHARTED_LIST_MAX,
   type StrengthExercise,
   type StrengthPoint,
   type StrengthQuery,
   type StrengthReadModel,
+  type StrengthSession,
   type StrengthUnchartedSet,
   type StrengthWeekCount,
 } from "@fitbud/contracts";
@@ -182,7 +184,7 @@ export async function loadStrengthRawData(
           ...dateBounds(),
         ),
       )
-      .orderBy(asc(workoutAssignments.localDate)),
+      .orderBy(asc(workoutAssignments.localDate), asc(setExecutions.order)),
     db
       .select({
         assignmentId: workoutAssignments.id,
@@ -267,7 +269,8 @@ export function buildStrengthReadModel(
       nameDate: string;
       days: Map<string, Day>;
       sessionDates: Set<string>;
-      loggedAssignments: Set<string>;
+      /** By assignment: every logged set in order, text loads included. */
+      loggedSessions: Map<string, StrengthSession>;
       hasKg: boolean;
     }
   >();
@@ -284,7 +287,7 @@ export function buildStrengthReadModel(
         nameDate: set.localDate,
         days: new Map(),
         sessionDates: new Set(),
-        loggedAssignments: new Set(),
+        loggedSessions: new Map(),
         hasKg: false,
       };
       byExercise.set(key, entry);
@@ -295,9 +298,18 @@ export function buildStrengthReadModel(
       entry.nameDate = set.localDate;
     }
     entry.sessionDates.add(set.localDate);
-    entry.loggedAssignments.add(set.assignmentId);
 
     const noLoad = isBlankLoadLabel(set.actualLoadLabel);
+    const session = entry.loggedSessions.get(set.assignmentId) ?? {
+      localDate: set.localDate,
+      assignmentId: set.assignmentId,
+      sets: [],
+    };
+    session.sets.push({
+      reps: set.actualReps,
+      load: noLoad ? null : set.actualLoadLabel!.trim(),
+    });
+    entry.loggedSessions.set(set.assignmentId, session);
     if (!noLoad && set.loadKind === "text") {
       // Load logged as free text ("RPE 8", "red band"): shown as "not charted".
       uncharted.push({
@@ -381,7 +393,7 @@ export function buildStrengthReadModel(
   }
 
   const plannedLifts = new Map<string, Set<string>>();
-  const plannedFor = (key: string, logged: Set<string>): number => {
+  const plannedFor = (key: string, logged: Iterable<string>): number => {
     const ids = new Set(logged);
     for (const row of plannedToDate) {
       let held = plannedLifts.get(row.assignmentId);
@@ -428,8 +440,11 @@ export function buildStrengthReadModel(
       name: entry.name,
       chartBy,
       sessions: entry.sessionDates.size,
-      plannedSessions: plannedFor(key, entry.loggedAssignments),
+      plannedSessions: plannedFor(key, entry.loggedSessions.keys()),
       points: points.sort(byDate),
+      recentSessions: [...entry.loggedSessions.values()]
+        .sort((a, b) => -byDate(a, b))
+        .slice(0, STRENGTH_RECENT_SESSIONS_MAX),
     });
   }
   exercises.sort(

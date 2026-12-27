@@ -89,9 +89,7 @@ describe("ExerciseDetailPage", () => {
     api.getExerciseLibraryDetail.mockResolvedValue(detail());
     renderPage();
     expect(await screen.findByRole("heading", { level: 1, name: "Dumbbell Goblet Squat" })).toBeTruthy();
-    const crumb = screen.getByRole("navigation", { name: "Breadcrumb" });
-    expect(within(crumb).getByText("Library")).toBeTruthy();
-    expect(within(crumb).getByText("Exercises")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Exercises" })).toBeTruthy();
     expect(screen.getByText("Start")).toBeTruthy();
     expect(screen.getByText("End")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "About" })).toBeTruthy();

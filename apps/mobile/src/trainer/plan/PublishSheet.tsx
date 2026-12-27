@@ -57,6 +57,7 @@ export function PublishSheet({
   sent,
   onDismiss,
   onPublished,
+  onSetUp,
   onDone,
 }: {
   visible: boolean;
@@ -71,6 +72,8 @@ export function PublishSheet({
   onDismiss: () => void;
   /** The version is live or scheduled: nothing more can be saved to it. */
   onPublished: () => void;
+  /** Opens the coaching setup, for a plan that waits for it. */
+  onSetUp: () => void;
   onDone: () => void;
 }) {
   const styles = useStyles();
@@ -85,7 +88,7 @@ export function PublishSheet({
   const [fullPlan, setFullPlan] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [published, setPublished] = useState<string | null>(null);
+  const [published, setPublished] = useState<{ from: string; scheduled: boolean } | null>(null);
   const checks = useMemo(
     () => publishChecks(title, content, client.expected),
     [title, content, client.expected],
@@ -107,20 +110,46 @@ export function PublishSheet({
     setSending(true);
     setError(null);
     try {
-      await stage1Api(api).assignPlanVersion(
+      const { created } = await stage1Api(api).assignPlanVersion(
         client.planId,
         client.versionId,
         publishRequest(from, client.timeZone),
         sent.current.key,
       );
       onPublished();
-      setPublished(from);
+      setPublished({
+        from,
+        // Set up on web since this opened: the days were made after all.
+        scheduled: client.expected != null || created.workouts + created.meals > 0,
+      });
     } catch (err) {
       reportError("plan-editor.publish", err);
       setError(userFacingMessage(err, { fallback: "Couldn't publish the plan. Try again." }));
     } finally {
       setSending(false);
     }
+  }
+
+  if (published && !published.scheduled) {
+    return (
+      <BottomSheet
+        visible={visible}
+        title="Published"
+        onDismiss={onDone}
+        footer={
+          <>
+            <Button testID="publish-set-up" label="Set up coaching" onPress={onSetUp} />
+            <LinkButton label="Later" onPress={onDone} style={styles.keep} />
+          </>
+        }
+      >
+        <StateHero
+          icon="calendar"
+          title="Not on the schedule yet"
+          body={`${title} is published, but ${first} has no workouts or meals to do until you set up coaching.`}
+        />
+      </BottomSheet>
+    );
   }
 
   if (published) {
@@ -135,11 +164,11 @@ export function PublishSheet({
           icon="check"
           tone="good"
           title={
-            published === today
+            published.from === today
               ? `${first} sees it from today`
-              : `${first} starts it ${formatCivilDate(published)}`
+              : `${first} starts it ${formatCivilDate(published.from)}`
           }
-          body={`${title} runs until ${formatCivilDate(lastDay(published))}.`}
+          body={`${title} runs until ${formatCivilDate(lastDay(published.from))}.`}
         />
       </BottomSheet>
     );
@@ -183,6 +212,14 @@ export function PublishSheet({
           style={styles.notice}
         />
       ) : null}
+      {client.expected ? null : (
+        <Notice
+          icon="calendar"
+          tone="attention"
+          text={`Coaching isn’t set up for ${first} yet, so nothing goes on the schedule until it is. You can publish now and set it up next.`}
+          style={styles.notice}
+        />
+      )}
       {checks.notes.length > 0 ? (
         <Notice icon="note" text={checks.notes.join("\n")} style={styles.notice} />
       ) : null}

@@ -1,13 +1,16 @@
 import { and, eq, inArray, lte, sql } from "drizzle-orm";
 import { Hono } from "hono";
+import { z } from "zod";
 import {
+  RECENT_DAYS_MAX_CLIENTS,
   clientWorkspaceSchema,
+  recentDaysResponseSchema,
   weekReadModelSchema,
   workspaceActivityListResponseSchema,
   workspaceActivityQuerySchema,
 } from "@fitbud/contracts";
 import { addDaysToLocalDate, formatLocalDate, weekdayFromLocalDate } from "@fitbud/core";
-import { buildWeekReadModel } from "../domain/week-read-model.js";
+import { buildWeekReadModel, loadRecentDays } from "../domain/week-read-model.js";
 import { createDb } from "../db/client";
 import {
   coachingRelationships,
@@ -44,6 +47,9 @@ export const workspaceRoutes = new Hono<{
 }>();
 
 type Db = ReturnType<typeof createDb>;
+
+/** Home and the Clients list show a week, today included. */
+const RECENT_DAY_COUNT = 7;
 
 async function loadTrainerRelationship(
   db: Db,
@@ -201,6 +207,65 @@ workspaceRoutes.get(
       forCoach: true,
     });
     return ok(c, weekReadModelSchema.parse(model));
+  },
+);
+
+/** Comma-separated relationship ids; at most one page of clients. */
+const recentDaysIdsSchema = z
+  .string()
+  .transform((value) => [...new Set(value.split(",").map((id) => id.trim()).filter(Boolean))])
+  .pipe(z.array(z.string().uuid()).min(1).max(RECENT_DAYS_MAX_CLIENTS));
+
+workspaceRoutes.get(
+  "/recent-days",
+  operation({
+    tag: "Workspaces",
+    summary: "The last 7 days of several clients",
+    description:
+      "Workout and meal state per day for up to 50 owned relationships, ending on each client's own today. Same day rules as the week read. Relationships the trainer does not own are left out.",
+    roles: ["trainer"],
+    response: recentDaysResponseSchema,
+  }),
+  optionalAuthMiddleware,
+  requireAuthMiddleware,
+  requireRole("trainer"),
+  async (c) => {
+    const actor = c.get("actor");
+    if (!actor) {
+      return fail(c, 401, "UNAUTHENTICATED", "Authentication required.");
+    }
+    const ids = recentDaysIdsSchema.safeParse(c.req.query("ids") ?? "");
+    if (!ids.success) {
+      return fail(
+        c,
+        400,
+        "VALIDATION_ERROR",
+        `ids must be 1 to ${RECENT_DAYS_MAX_CLIENTS} client relationship ids.`,
+      );
+    }
+    const db = createDb(c.env.DB);
+    const owned = await db
+      .select({
+        relationshipId: coachingRelationships.id,
+        timeZone: users.timezone,
+      })
+      .from(coachingRelationships)
+      .innerJoin(users, eq(users.id, coachingRelationships.traineeUserId))
+      .where(
+        and(
+          inArray(coachingRelationships.id, ids.data),
+          eq(coachingRelationships.trainerUserId, actor.userId),
+        ),
+      );
+    const items = await loadRecentDays(db, {
+      relationships: owned.map((row) => ({
+        relationshipId: row.relationshipId,
+        timeZone: row.timeZone ?? "UTC",
+      })),
+      dayCount: RECENT_DAY_COUNT,
+      nowIso: nowIso(),
+    });
+    return ok(c, recentDaysResponseSchema.parse({ items }));
   },
 );
 

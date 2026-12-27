@@ -99,13 +99,36 @@ describe("publishing with nothing scheduled (D-WEB-10)", () => {
     expect(publishButton().disabled).toBe(true);
     const message = screen.getByTestId("publish-problem");
     expect(message.textContent).toBe("Pick a weekday for at least one workout.");
-    expect(screen.getByRole("tab", { name: "Push · No weekday" })).toBeTruthy();
+    const loose = screen.getByRole("tab", { name: /No day yet/ });
+    expect(loose.getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("textbox", { name: "Workout name" })).toHaveProperty("value", "Push");
 
     fireEvent.click(message);
     expect(document.activeElement).toBe(screen.getByRole("radio", { name: "Mon" }));
     fireEvent.click(screen.getByRole("radio", { name: "Wed" }));
     expect(screen.queryByTestId("publish-problem")).toBeNull();
     expect(publishButton().disabled).toBe(false);
+    // The workout is still in front of the trainer, on the day it was given.
+    expect(screen.queryByRole("tab", { name: /No day yet/ })).toBeNull();
+    expect(screen.getByRole("tab", { name: /^Wed/ }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("walking the weekdays by arrow moves nothing until a day is chosen", () => {
+    build({
+      workoutDays: [workout(1, "Push", 1), workout(2, "Pull", 2)],
+      mealPrescriptions: [],
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Move" }));
+    const monday = screen.getByRole("radio", { name: "Mon" });
+    expect(document.activeElement).toBe(monday);
+    fireEvent.keyDown(monday, { key: "ArrowRight" });
+    const tuesday = screen.getByRole("radio", { name: "Tue, swaps with Pull" });
+    expect(document.activeElement).toBe(tuesday);
+    expect(screen.getByRole("tab", { name: /^Mon/ }).textContent).toContain("Push");
+
+    fireEvent.keyDown(tuesday, { key: "Enter" });
+    expect(screen.getByRole("tab", { name: /^Tue/ }).textContent).toContain("Push");
+    expect(screen.getByRole("tab", { name: /^Mon/ }).textContent).toContain("Pull");
   });
 
   it("opens the meals tab for an unscheduled meal and lets its days be chosen", () => {

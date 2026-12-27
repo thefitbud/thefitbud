@@ -82,62 +82,41 @@ export function onboardingStatusLabel(status: OnboardingStatus): string {
 }
 
 /**
- * The relevant task for a row (Clients tab). Identity opens the workspace;
- * this opens the thing that needs the trainer. Only active clients with a
- * submitted check-in or an open item get a task distinct from the workspace,
- * both read from the directory row; everyone else keeps the status action.
+ * Where a client who is not coached yet stands, in place of a week they do not
+ * have. Null for active and ended clients.
  */
-export function clientTaskAction(item: {
-  relationshipId: string | null;
-  invitationId: string | null;
-  status: OnboardingStatus;
-  nextCheckin?: { id: string; status: CheckinStatus } | null;
-  attention?: { needsYouCount: number };
-}): { label: string; href: string | null } {
-  const base = primaryActionForStatus(item.status, item.invitationId);
-  const relationshipHref = (path: string) =>
-    item.relationshipId ? `/clients/${item.relationshipId}/${path}` : null;
-  if (item.status === "active") {
-    if (item.nextCheckin?.status === "submitted") {
-      return {
-        label: "Review check-in",
-        href: relationshipHref(`check-ins/${item.nextCheckin.id}`),
-      };
-    }
-    if ((item.attention?.needsYouCount ?? 0) > 0) {
-      return { label: "Review updates", href: relationshipHref("activity") };
-    }
-  }
-  return {
-    label: base.label,
-    href: directoryWorkspaceHref(item),
-  };
-}
-
-/** One contextual action per roster row (TW-06). */
-export function primaryActionForStatus(
-  status: OnboardingStatus,
-  invitationId?: string | null,
-): {
-  label: string;
-  href: string | null;
-} {
+export function onboardingStepText(status: OnboardingStatus): string | null {
   switch (status) {
     case "invited":
-      return {
-        label: "Resend invite",
-        href: invitationId ? `/invitations/${invitationId}` : null,
-      };
+      return "Has not joined yet";
     case "onboarding_pending":
-      return { label: "View onboarding", href: "onboarding" };
+      return "Filling in the intake form";
     case "onboarding_submitted":
-      return { label: "Review intake", href: "onboarding" };
+      return "Intake is in. Review it to start coaching.";
     case "coaching_ready":
-      return { label: "Set up plan", href: "plan" };
+      return "Intake reviewed. Set up a plan next.";
     case "active":
-      return { label: "Open", href: "overview" };
     case "ended":
-      return { label: "Reactivate", href: "overview" };
+      return null;
+    default: {
+      const _exhaustive: never = status;
+      return _exhaustive;
+    }
+  }
+}
+
+/** The workspace page that matters at each step; the whole row opens it (D-WEB-21). */
+function landingPage(status: OnboardingStatus): string {
+  switch (status) {
+    case "invited":
+    case "onboarding_pending":
+    case "onboarding_submitted":
+      return "onboarding";
+    case "coaching_ready":
+      return "plan";
+    case "active":
+    case "ended":
+      return "overview";
     default: {
       const _exhaustive: never = status;
       return _exhaustive;
@@ -172,9 +151,7 @@ export function directoryWorkspaceHref(item: {
     return `/invitations/${item.invitationId}`;
   }
   if (!item.relationshipId) return null;
-  const action = primaryActionForStatus(item.status, item.invitationId);
-  if (!action.href || action.href.startsWith("/")) return action.href;
-  return `/clients/${item.relationshipId}/${action.href}`;
+  return `/clients/${item.relationshipId}/${landingPage(item.status)}`;
 }
 
 export function hasClientDirectoryFilters(

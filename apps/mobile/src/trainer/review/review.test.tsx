@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { cleanup } from "@testing-library/react";
 import { fireEvent, render, screen } from "../../test/render";
 import { ReviewActions, type ReviewActionsState } from "./ReviewActions";
 import { ReviewCard, reviewCardRows } from "./ReviewCard";
@@ -65,6 +66,20 @@ describe("ReviewActions", () => {
     expect(name("Resolve…")).toBeTruthy();
     fireEvent.click(name("Undo")!);
     expect(h.onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it("Resolve several shows how many go together, open or noted, and only then", () => {
+    actions("open", { severalCount: 0, onResolveSeveral: vi.fn() });
+    expect(screen.queryByRole("button", { name: /^Resolve several/ })).toBeNull();
+    for (const state of ["open", "noted"] as const) {
+      const onResolveSeveral = vi.fn();
+      actions(state, { severalCount: 10, onResolveSeveral });
+      fireEvent.click(name("Resolve several (10)…")!);
+      expect(onResolveSeveral).toHaveBeenCalledTimes(1);
+      cleanup();
+    }
+    actions("resolved", { severalCount: 10, onResolveSeveral: vi.fn() });
+    expect(screen.queryByRole("button", { name: /^Resolve several/ })).toBeNull();
   });
 
   it("resolved and ended are read only", () => {

@@ -34,6 +34,8 @@ export const historyItemSchema = z.object({
   sourceEntityId: uuidSchema,
   /** Domain status when useful for reading (e.g. plan version, exception). */
   status: z.string().min(1).max(64).nullable(),
+  /** The check-in a review belongs to, so the line can open it. */
+  checkinId: uuidSchema.optional(),
 });
 export type HistoryItem = z.infer<typeof historyItemSchema>;
 
@@ -43,6 +45,8 @@ export type HistoryListResponse = z.infer<typeof historyListResponseSchema>;
 /** Optional filters for GET /history/relationships/:id. Applied in each source query before its row cap. */
 export const historyListFilterSchema = z.object({
   kind: historyItemKindSchema.optional(),
+  /** Several kinds at once, comma-separated in the query. Ignored when `kind` is sent. */
+  kinds: z.array(historyItemKindSchema).min(1).max(15).optional(),
   occurredFrom: isoDateTimeSchema.optional(),
   occurredTo: isoDateTimeSchema.optional(),
 });

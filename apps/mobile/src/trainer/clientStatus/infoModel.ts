@@ -3,10 +3,11 @@
  */
 import type {
   ClientWorkspace,
+  CoachingConfiguration,
   OnboardingAnswers,
   OnboardingFormResponse,
 } from "@fitbud/contracts";
-import { formatCivilDate } from "@fitbud/core";
+import { formatCivilDate, labelFor } from "@fitbud/core";
 
 export type InfoRow = { label: string; value: string };
 
@@ -75,19 +76,26 @@ export function coachingRows(input: {
   ];
 }
 
+const LIMITATION_IDS = [
+  "limitations",
+  "injuries",
+  "injury",
+  "limitations_and_injuries",
+] as const;
+
 export function limitationBlock(answers: OnboardingAnswers | null): {
+  /** The question it answers. */
+  id: string;
   body: string;
   footer: string;
 } | null {
   if (!answers) return null;
-  const body = firstAnswer(answers, [
-    "limitations",
-    "injuries",
-    "injury",
-    "limitations_and_injuries",
-  ]);
-  if (!body || /^none\.?$/i.test(body)) return null;
+  const id = LIMITATION_IDS.find((key) => textAnswer(answers, key));
+  if (!id) return null;
+  const body = textAnswer(answers, id);
+  if (/^none\.?$/i.test(body)) return null;
   return {
+    id,
     body,
     footer: "From intake",
   };
@@ -150,6 +158,17 @@ export function intakeSubmittedLabel(
   return `Submitted ${formatCivilDate(response.submittedAt.slice(0, 10))}`;
 }
 
+/** "3 workouts a week · 4 meals a day · check-in weekly", or that it is still to do. */
+export function setupLine(configuration: CoachingConfiguration | null): string {
+  if (!configuration) return "Not set up yet";
+  const { workout, nutrition, checkin } = configuration;
+  return [
+    `${workout.sessionsPerWeek} ${workout.sessionsPerWeek === 1 ? "workout" : "workouts"} a week`,
+    `${nutrition.mealsPerDay} ${nutrition.mealsPerDay === 1 ? "meal" : "meals"} a day`,
+    `check-in ${labelFor("checkin_cadence", checkin.cadence).toLowerCase()}`,
+  ].join(" · ");
+}
+
 export function isOnboardingIncomplete(
   status: string | null | undefined,
 ): boolean {
@@ -161,7 +180,7 @@ export function isOnboardingIncomplete(
 }
 
 export type OnboardingStep = {
-  id: "invite" | "intake" | "plan";
+  id: "invite" | "intake" | "review" | "setup" | "plan";
   label: string;
   done: boolean;
 };
@@ -172,13 +191,13 @@ export function onboardingSteps(input: {
 }): OnboardingStep[] {
   const accepted =
     input.status !== "invited";
-  const intakeDone =
-    input.status === "onboarding_submitted" ||
-    input.status === "coaching_ready" ||
-    input.status === "active";
+  const reviewed = input.status === "coaching_ready" || input.status === "active";
+  const intakeDone = input.status === "onboarding_submitted" || reviewed;
   return [
     { id: "invite", label: "Accepted invite", done: accepted },
     { id: "intake", label: "Intake form", done: intakeDone },
+    { id: "review", label: "Intake reviewed", done: reviewed },
+    { id: "setup", label: "Coaching set up", done: input.status === "active" },
     {
       id: "plan",
       label: "Plan published",
@@ -204,7 +223,7 @@ export function onboardingWaitingCopy(input: {
   if (input.status === "onboarding_submitted") {
     return {
       title: `${first}’s intake is ready`,
-      body: `Review ${first}’s answers on FitBud web. Then you can build the plan here or on web.`,
+      body: `Read ${first}’s answers, then set up coaching and build the plan.`,
     };
   }
   const days = input.startedAt

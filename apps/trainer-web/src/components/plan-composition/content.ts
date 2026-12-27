@@ -198,7 +198,10 @@ export function planContentError(content: PlanContent): string | null {
   const field = String(issue.path[issue.path.length - 1] ?? "");
   if (field === "name") return "Each day, exercise, meal, and food item needs a name.";
   if (field === "label") return "Each food item needs a portion.";
-  return issue.message;
+  // Only our own sentences are for people; the rest are the validator's.
+  return issue.code === "custom"
+    ? issue.message
+    : "Something in this plan can't be saved. Undo the last change.";
 }
 
 function mapDay(
@@ -332,6 +335,26 @@ export function moveExercise(
     if (!moved) return day;
     return { ...day, exercises: withOrder(moved) };
   });
+}
+
+/** Take an exercise, with its sets and cue, to the end of another workout. */
+export function moveExerciseToDay(
+  content: PlanContent,
+  fromDayId: string,
+  exerciseId: string,
+  toDayId: string,
+): PlanContent {
+  if (fromDayId === toDayId) return content;
+  const exercise = content.workoutDays
+    .find((day) => day.id === fromDayId)
+    ?.exercises.find((candidate) => candidate.id === exerciseId);
+  const target = content.workoutDays.find((day) => day.id === toDayId);
+  if (!exercise || !target) return content;
+  if (target.exercises.length >= PLAN_COMPOSITION_LIMITS.exercisesPerDay) return content;
+  return mapDay(removeExercise(content, fromDayId, exerciseId), toDayId, (day) => ({
+    ...day,
+    exercises: withOrder([...sortedByOrder(day.exercises), exercise]),
+  }));
 }
 
 export function updateExercise(
@@ -493,6 +516,25 @@ export function moveMeal(
   return { ...content, mealPrescriptions: withOrder(moved) };
 }
 
+/** Trade places in the plan's order: how two meals at the same time are sorted. */
+export function swapMealOrder(
+  content: PlanContent,
+  mealId: string,
+  otherId: string,
+): PlanContent {
+  const one = content.mealPrescriptions.find((meal) => meal.id === mealId);
+  const two = content.mealPrescriptions.find((meal) => meal.id === otherId);
+  if (!one || !two || one === two) return content;
+  return {
+    ...content,
+    mealPrescriptions: content.mealPrescriptions.map((meal) => {
+      if (meal === one) return { ...meal, order: two.order };
+      if (meal === two) return { ...meal, order: one.order };
+      return meal;
+    }),
+  };
+}
+
 export function updateWorkoutDayWeekday(
   content: PlanContent,
   dayId: string,
@@ -650,6 +692,7 @@ export function duplicateWorkoutDay(
     name: source.name,
     weekday: nextUnusedWeekday(days),
     required: source.required ?? true,
+    ...(source.instructions === undefined ? {} : { instructions: source.instructions }),
     exercises: sortedByOrder(source.exercises).map(cloneExercise),
   };
   const next = days.slice();

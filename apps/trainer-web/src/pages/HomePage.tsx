@@ -20,6 +20,7 @@ import {
   CircleCheck,
   ClipboardCheck,
   Info,
+  ChevronRight,
   MessageCircle,
   OctagonAlert,
 } from "lucide-react";
@@ -32,13 +33,24 @@ import {
 import type { ClientDirectoryItem, CoachAsk } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
 import { readHomeUpdates } from "../lib/homePrefs";
+import { Card, CardLink, CardRow } from "../components/card/Card";
 import { Button } from "../components/Button";
 import { ExceptionDrawer } from "../components/ExceptionDrawer";
 import { CoachAskDrawer } from "../components/CoachAskDrawer";
 import { OverflowMenu } from "../components/OverflowMenu";
 import { useOnlineStatus } from "../components/OfflineBanner";
 import { StatusChip } from "../components/StatusChip";
+import {
+  ClientDayTracks,
+  ReasonChips,
+  SignalsHead,
+} from "../components/day-marks/AttentionSignals";
+import { DayMarkLegend } from "../components/day-marks/DayMarks";
+import { lastSevenDates } from "../components/day-marks/marks";
+import { useRecentDays } from "../components/day-marks/useRecentDays";
+import { attentionReasons } from "../lib/attentionReasons";
 import { ErrorState } from "../components/StatePanels";
+import { checkinExcerpt } from "../lib/checkinExcerpt";
 import { apiClient } from "../lib/api";
 import {
   issueLine,
@@ -207,23 +219,6 @@ function CountCard({
       {body}
     </Link>
   );
-}
-
-function useMediaQuery(query: string): boolean {
-  const get = () =>
-    typeof window !== "undefined" && typeof window.matchMedia === "function"
-      ? window.matchMedia(query).matches
-      : false;
-  const [matches, setMatches] = useState(get);
-  useEffect(() => {
-    if (typeof window.matchMedia !== "function") return;
-    const mql = window.matchMedia(query);
-    const onChange = () => setMatches(mql.matches);
-    onChange();
-    mql.addEventListener("change", onChange);
-    return () => mql.removeEventListener("change", onChange);
-  }, [query]);
-  return matches;
 }
 
 /**
@@ -425,6 +420,8 @@ export function HomePage() {
     : openGroups.slice(0, ATTENTION_CAP);
   const visibleIds = visibleOpen.map((row) => row.group.relationshipId);
   const visibleKey = visibleIds.join("|");
+  const recentDays = useRecentDays(visibleIds, groups);
+  const trackDates = useMemo(() => lastSevenDates(todayLocal), [todayLocal]);
   // Index of the selected client in the current order (-1: none on screen).
   const focusIdx =
     selectedRid == null ? 0 : visibleIds.indexOf(selectedRid);
@@ -643,7 +640,7 @@ export function HomePage() {
       ev.preventDefault();
       const row = visibleOpen[focusIdx];
       if (row) {
-        window.location.assign(`/clients/${row.group.relationshipId}`);
+        navigate(`/clients/${row.group.relationshipId}`);
       }
     } else if (key === "n") {
       ev.preventDefault();
@@ -795,9 +792,6 @@ export function HomePage() {
     renewals.length === 0 &&
     checkins.length === 0;
   const panelOpen = Boolean(drawerExceptionId || clientPanelId);
-  // The side panel docks at >= 1024 px, where the row's Review cell is hidden.
-  const wideViewport = useMediaQuery("(min-width: 1024px)");
-  const panelDocked = panelOpen && wideViewport;
 
   // Next check-in due for the all-clear card (frame 135), from the client
   // directory's nextCheckin. Read on mount and on a new day, and again when
@@ -1030,18 +1024,21 @@ export function HomePage() {
       {!error && loading ? (
         <div className="home-grid" aria-busy="true" aria-label="Loading">
           <div className="home-col">
-            <section className="home-card">
+            <section className="home-card dm-list">
               <div className="home-card-h">
                 <div className="home-skel home-skel-title" />
               </div>
               <div className="home-rows">
                 {[0, 1, 2].map((i) => (
-                  <div key={i} className="home-row home-skel-row">
-                    <div className="home-skel home-skel-av" />
-                    <div className="home-skel home-skel-line" />
-                    <div className="home-skel home-skel-chip" />
-                    <div className="home-skel home-skel-age" />
-                    <div className="home-skel home-skel-btn" />
+                  <div key={i} className="dm-row home-row home-skel-row">
+                    <div className="dm-who">
+                      <div className="home-skel home-skel-av" />
+                      <div className="home-skel home-skel-line" />
+                    </div>
+                    <div data-part="tracks">
+                      <ClientDayTracks item={undefined} dates={trackDates} status="loading" />
+                    </div>
+                    <div data-part="why" className="home-skel home-skel-chip" />
                   </div>
                 ))}
               </div>
@@ -1144,7 +1141,7 @@ export function HomePage() {
             />
           ) : null}
           {openGroups.length > 0 ? (
-            <section className="home-card" aria-labelledby="na">
+            <section className="home-card dm-list" aria-labelledby="na">
               <div className="home-card-h">
                 <div className="home-card-ttl">
                   <h2 id="na">Needs attention</h2>
@@ -1162,6 +1159,15 @@ export function HomePage() {
                 <p className="form-error" role="alert">
                   {sectionErrors.attention} ·{" "}
                   <button type="button" className="text-link" onClick={() => void refreshSection("attention")}>
+                    Retry
+                  </button>
+                </p>
+              ) : null}
+              <SignalsHead dates={trackDates} today={todayLocal} />
+              {recentDays.status === "failed" ? (
+                <p className="home-marks-failed" role="status">
+                  Couldn&apos;t load the last 7 days ·{" "}
+                  <button type="button" className="text-link" onClick={recentDays.retry}>
                     Retry
                   </button>
                 </p>
@@ -1188,55 +1194,51 @@ export function HomePage() {
                   return (
                     <div
                       key={group.relationshipId}
-                      className={`home-row${focusIdx === idx ? " is-focused" : ""}${clientPanelId === group.relationshipId ? " is-open" : ""}`}
+                      className={`dm-row home-row${focusIdx === idx ? " is-focused" : ""}${clientPanelId === group.relationshipId ? " is-open" : ""}`}
                       role="row"
                       tabIndex={-1}
                       ref={(el) => {
                         if (el) rowRefs.current.set(group.relationshipId, el);
                         else rowRefs.current.delete(group.relationshipId);
                       }}
-                      aria-label={`${group.traineeDisplayName}. ${primary.severity === "critical" ? "Critical" : "Attention"}. ${issueText}${issue.more ? `, plus ${issue.more} more` : ""}, ${openFor}.${panelDocked ? "" : " Review button."}`}
+                      aria-label={`${group.traineeDisplayName}. ${primary.severity === "critical" ? "Critical" : "Attention"}. ${issueText}${issue.more ? `, plus ${issue.more} more` : ""}, ${openFor}. Press Enter to review.`}
                       onClick={(event) => {
                         if (event.button !== 0) return;
                         if (isRowControlTarget(event.target)) return;
                         openClientPanel(group.relationshipId);
                       }}
                     >
-                      <div className="home-who" role="gridcell">
+                      <div className="dm-who" role="gridcell">
                         <span className={avatarClass(group.traineeDisplayName)}>
                           {initials(group.traineeDisplayName)}
                         </span>
-                        <div className="home-who-tx">
+                        <span className="dm-who-tx">
                           <b>{group.traineeDisplayName}</b>
-                          <div
-                            className="home-issue"
-                            title={quiet ? `${issue.title} · ${quiet}` : issue.title}
-                          >
-                            <span className="home-issue-txt">{issueText}</span>
-                            {issue.more > 0 ? (
-                              <span className="home-more">+{issue.more} more</span>
-                            ) : null}
-                          </div>
-                        </div>
+                          <span className="dm-who-sub">
+                            <StatusChip kind="severity" value={primary.severity} />
+                            <span className="dm-age" title={`Oldest item ${openFor}`}>
+                              {age}
+                            </span>
+                          </span>
+                        </span>
                       </div>
-                      <div role="gridcell">
-                        <StatusChip kind="severity" value={primary.severity} />
-                      </div>
-                      <div className="home-age" role="gridcell" title={`Oldest item ${openFor}`}>
-                        {age}
-                      </div>
-                      <div className="home-review-cell" role="gridcell">
-                        <Button
-                          variant="tinted"
-                          className="button-sm"
-                          onClick={() => openClientPanel(group.relationshipId)}
-                          onKeyDown={stopRowControl}
-                        >
-                          Review
-                        </Button>
+                      <div role="gridcell" data-part="tracks">
+                        <ClientDayTracks
+                          item={recentDays.byClient.get(group.relationshipId)}
+                          dates={trackDates}
+                          status={recentDays.status}
+                        />
                       </div>
                       <div
                         role="gridcell"
+                        data-part="why"
+                        title={quiet ? `${issue.title} · ${quiet}` : issue.title}
+                      >
+                        <ReasonChips reasons={attentionReasons(group, todayLocal)} />
+                      </div>
+                      <div
+                        role="gridcell"
+                        data-part="end"
                         onKeyDown={stopRowControl}
                       >
                         <OverflowMenu
@@ -1262,10 +1264,7 @@ export function HomePage() {
                             {
                               id: "open",
                               label: "Open client",
-                              onSelect: () =>
-                                window.location.assign(
-                                  `/clients/${group.relationshipId}`,
-                                ),
+                              onSelect: () => navigate(`/clients/${group.relationshipId}`),
                             },
                             {
                               id: "wa",
@@ -1287,13 +1286,15 @@ export function HomePage() {
                             },
                           ]}
                         />
+                        <ChevronRight className="dm-chev" size={18} strokeWidth={1.75} aria-hidden />
                       </div>
                     </div>
                   );
                 })}
               </div>
-              {openGroups.length > ATTENTION_CAP ? (
-                <div className="home-foot">
+              <div className="dm-foot">
+                <DayMarkLegend />
+                {openGroups.length > ATTENTION_CAP ? (
                   <span className="muted">
                     Showing {visibleOpen.length} of {openGroups.length}
                     {!showAllAttention ? (
@@ -1309,8 +1310,8 @@ export function HomePage() {
                       </>
                     ) : null}
                   </span>
-                </div>
-              ) : null}
+                ) : null}
+              </div>
             </section>
           ) : null}
 
@@ -1462,63 +1463,38 @@ export function HomePage() {
             />
           ) : null}
           {checkins.length > 0 ? (
-            <section className="home-card">
-              <div className="home-card-h">
-                <div className="home-card-ttl h3">
-                  <h2>Check-ins to review</h2>
-                  <span className="home-count">{checkinCount}</span>
-                </div>
-                <Link className="link" to="/checkins?tab=to-review" style={{ fontSize: 13 }}>
-                  All
-                </Link>
-              </div>
-              <div className="home-list">
+            <Card
+              title="Check-ins to review"
+              count={checkinCount}
+              action={<CardLink to="/checkins?tab=to-review" label="All check-ins to review">All</CardLink>}
+            >
+              <ul className="fc-list">
                 {checkins.slice(0, SECTION_CAP).map((row) => {
                   const name =
                     nameByRid.get(row.coachingRelationshipId) ?? "Client";
+                  const words = checkinExcerpt(row.checkin.answers, 90);
                   return (
-                    <div
-                      key={row.checkin.id}
-                      className="home-li is-target"
-                      onClick={(event) => {
-                        if (event.button !== 0) return;
-                        if (isRowControlTarget(event.target)) return;
-                        navigate(
-                          `/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}`,
-                        );
-                      }}
-                    >
-                      <span className={avatarClass(name)}>
-                        {initials(name)}
-                      </span>
-                      <div className="home-li-tx">
-                        <b>
-                          <Link
-                            className="home-li-name"
-                            to={`/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}`}
-                          >
-                            {name}
-                          </Link>
-                        </b>
-                        <span>
-                          Submitted{" "}
-                          {row.checkin.submittedAt
-                            ? formatRelative(row.checkin.submittedAt)
-                            : "recently"}
-                        </span>
-                      </div>
-                      <Link
-                        className="button-tinted button-sm"
+                    <li key={row.checkin.id}>
+                      <CardRow
                         to={`/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}`}
-                        onKeyDown={stopRowControl}
-                      >
-                        Review
-                      </Link>
-                    </div>
+                        lead={
+                          <span className={avatarClass(name)} aria-hidden>
+                            {initials(name)}
+                          </span>
+                        }
+                        title={name}
+                        sub={words ? `“${words}”` : "Sent without a written note"}
+                        end={
+                          row.checkin.submittedAt
+                            ? formatRelative(row.checkin.submittedAt)
+                            : null
+                        }
+                      />
+                    </li>
                   );
                 })}
-              </div>
-            </section>
+              </ul>
+            </Card>
           ) : null}
 
           {renewals.length === 0 ? (
@@ -1530,57 +1506,30 @@ export function HomePage() {
             />
           ) : null}
           {renewals.length > 0 ? (
-            <section className="home-card">
-              <div className="home-card-h">
-                <div className="home-card-ttl h3">
-                  <h2>Renewals</h2>
-                  <span className="home-count">{renewalCount}</span>
-                </div>
-              </div>
-              <div className="home-list">
-                {renewals.slice(0, SECTION_CAP).map((item) => {
-                  const name =
-                    nameByRid.get(item.coachingRelationshipId) ??
-                    item.planName;
-                  return (
-                    <div
-                      key={item.coachingRelationshipId}
-                      className="home-li is-target"
-                      onClick={(event) => {
-                        if (event.button !== 0) return;
-                        if (isRowControlTarget(event.target)) return;
-                        navigate(
-                          `/clients/${item.coachingRelationshipId}/settings#subscription`,
-                        );
-                      }}
-                    >
-                      <div className="home-li-tx">
-                        <b>
-                          <Link
-                            className="home-li-name"
-                            to={`/clients/${item.coachingRelationshipId}/settings#subscription`}
-                          >
-                            {name}
-                          </Link>
-                        </b>
-                        <span>
-                          {item.renewalState === "expired" ? "Ended" : "Due"}{" "}
-                          {formatCivilDate(item.renewsOn)}
-                        </span>
-                      </div>
-                      <StatusChip
-                        kind="renewal"
-                        value={item.renewalState}
-                        label={labelFor("renewal_state", item.renewalState)}
-                      />
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="home-foot" style={{ padding: "10px 16px" }}>
-                <span className="muted">Open settings to renew</span>
-              </div>
-            </section>
+            <Card
+              title="Renewals"
+              count={renewalCount}
+              action={<CardLink to="/home/renewals" label="All renewals">All</CardLink>}
+            >
+              <ul className="fc-list">
+                {renewals.slice(0, SECTION_CAP).map((item) => (
+                  <li key={item.coachingRelationshipId}>
+                    <CardRow
+                      to={`/clients/${item.coachingRelationshipId}/settings#subscription`}
+                      title={nameByRid.get(item.coachingRelationshipId) ?? item.planName}
+                      sub={`${item.renewalState === "expired" ? "Ended" : "Due"} ${formatCivilDate(item.renewsOn)}`}
+                      end={
+                        <StatusChip
+                          kind="renewal"
+                          value={item.renewalState}
+                          label={labelFor("renewal_state", item.renewalState)}
+                        />
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </Card>
           ) : null}
 
           {showRecentChanges && activity.length === 0 && sectionLoading.activity ? (

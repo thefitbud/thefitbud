@@ -45,7 +45,8 @@ type Db = ReturnType<typeof createDb>;
 const SOURCE_FETCH_LIMIT = 100;
 
 export type HistoryReadFilter = {
-  kind?: HistoryItemKind;
+  /** Only these kinds; every kind when omitted. */
+  kinds?: readonly HistoryItemKind[];
   occurredFrom?: string;
   occurredTo?: string;
 };
@@ -54,7 +55,7 @@ type SourceQuery = readonly [HistoryItemKind, PromiseLike<unknown>];
 
 /**
  * Runs every history source in one D1 round trip (`db.batch`). A source the
- * `kind` filter excludes is not sent and yields `[]`.
+ * `kinds` filter excludes is not sent and yields `[]`.
  *
  * Joined sources alias the joined table's columns (`.as(...)`): D1 batch
  * results are mapped by position over object values, so two result columns
@@ -62,10 +63,10 @@ type SourceQuery = readonly [HistoryItemKind, PromiseLike<unknown>];
  */
 async function batchSources<T extends readonly SourceQuery[]>(
   db: Db,
-  kind: HistoryItemKind | undefined,
+  kinds: readonly HistoryItemKind[] | undefined,
   sources: T,
 ): Promise<{ [K in keyof T]: Awaited<T[K][1]> }> {
-  const wanted = sources.filter(([sourceKind]) => !kind || kind === sourceKind);
+  const wanted = sources.filter(([sourceKind]) => !kinds || kinds.includes(sourceKind));
   const results =
     wanted.length > 0
       ? await db.batch(
@@ -131,7 +132,7 @@ export async function assembleRelationshipHistory(
     exceptionRows,
     noteRows,
     interventionRows,
-  ] = await batchSources(db, filter?.kind, [
+  ] = await batchSources(db, filter?.kinds, [
     [
       "onboarding_submitted",
       db
@@ -544,6 +545,7 @@ export async function assembleRelationshipHistory(
       sourceEntityType: "checkin_review",
       sourceEntityId: row.id,
       status: row.outcome,
+      checkinId: row.checkinId,
     });
   }
 

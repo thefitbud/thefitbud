@@ -1,0 +1,136 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+import { ChevronRight, type LucideIcon } from "lucide-react";
+import "./card.css";
+
+/** The white card every client page is made of: a title, one link or button, a body. */
+export function Card({
+  title,
+  count,
+  sub,
+  action,
+  children,
+  className,
+  testId,
+  level = 2,
+}: {
+  title: string;
+  /** How many there are, beside the title. */
+  count?: number;
+  sub?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  testId?: string;
+  level?: 2 | 3;
+}) {
+  const Heading = level === 2 ? "h2" : "h3";
+  return (
+    <section className={`fc${className ? ` ${className}` : ""}`} data-testid={testId}>
+      <header className="fc-h">
+        <div className="fc-h-tx">
+          {count === undefined ? (
+            <Heading>{title}</Heading>
+          ) : (
+            <div className="fc-h-n">
+              <Heading>{title}</Heading>
+              <span>{count}</span>
+            </div>
+          )}
+          {sub ? <p>{sub}</p> : null}
+        </div>
+        {action ? <div className="fc-h-act">{action}</div> : null}
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** "Progress ›" at the right of a card's title. `label` names it for a screen reader. */
+export function CardLink({ to, children, label }: { to: string; children: ReactNode; label?: string }) {
+  return (
+    <Link className="fc-link" to={to} aria-label={label}>
+      {children}
+      <ChevronRight size={15} strokeWidth={2} aria-hidden />
+    </Link>
+  );
+}
+
+export type TileTone = "workout" | "meal" | "checkin" | "attention" | "critical" | "neutral";
+
+export function IconTile({ icon: Icon, tone = "neutral" }: { icon: LucideIcon; tone?: TileTone }) {
+  return (
+    <span className={`fc-tile is-${tone}`} aria-hidden="true">
+      <Icon size={18} strokeWidth={1.9} />
+    </span>
+  );
+}
+
+/**
+ * One line in a card. With `to` or `onClick` the whole line is the target and has
+ * a chevron; without them it is only read.
+ */
+export function CardRow({
+  lead,
+  icon,
+  tone,
+  title,
+  sub,
+  end,
+  to,
+  onClick,
+  testId,
+}: {
+  /** A person's initials, in place of an icon. */
+  lead?: ReactNode;
+  icon?: LucideIcon;
+  tone?: TileTone;
+  title: ReactNode;
+  sub?: ReactNode;
+  end?: ReactNode;
+  to?: string;
+  onClick?: () => void;
+  testId?: string;
+}) {
+  const body = (
+    <>
+      {lead}
+      {icon ? <IconTile icon={icon} tone={tone} /> : null}
+      <span className="fc-row-tx">
+        <b>{title}</b>
+        {sub ? <span>{sub}</span> : null}
+      </span>
+      {end ? <span className="fc-row-end">{end}</span> : null}
+      {to || onClick ? <ChevronRight className="fc-chev" size={17} aria-hidden /> : null}
+    </>
+  );
+  if (to) {
+    return (
+      <Link className="fc-row is-open" to={to} data-testid={testId}>
+        {body}
+      </Link>
+    );
+  }
+  if (onClick) {
+    return (
+      <button type="button" className="fc-row is-open" onClick={onClick} data-testid={testId}>
+        {body}
+      </button>
+    );
+  }
+  return (
+    <div className="fc-row" data-testid={testId}>
+      {body}
+    </div>
+  );
+}
+
+/** Two columns on a desktop: the work on the left, context on the right. */
+export function CardColumns({ main, side }: { main: ReactNode; side: ReactNode }) {
+  return (
+    <div className="fc-cols">
+      <div className="fc-col">{main}</div>
+      <aside className="fc-col">{side}</aside>
+    </div>
+  );
+}

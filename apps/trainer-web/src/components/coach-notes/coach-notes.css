@@ -1,0 +1,25 @@
+.cn-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 10px 12px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.cn-list li > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.cn-list p {
+  margin: 0;
+  color: var(--ink2);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.cn-meta {
+  color: var(--ink3);
+  font: var(--t-meta);
+}

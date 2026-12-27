@@ -187,9 +187,9 @@ test.describe("Z14-49 exercise thumbnails", () => {
     );
     await page.setViewportSize({ width: 1440, height: 900 });
     const workout = await ownTemplate("workout", "Demo strength block");
-    await page.goto(`/templates/workouts/${workout.id}`);
+    await page.goto(`/templates/workouts/${workout.id}/edit`);
     await expect(page.getByTestId("session-board")).toBeVisible({ timeout: 30_000 });
-    const card = page.locator(".builder-library-card").first();
+    const card = page.locator(".builder-library-row").first();
     await expect(card).toBeVisible({ timeout: 20_000 });
     await expect(card.getByTestId("library-thumb-exercise")).toHaveAttribute(
       "data-thumb",
@@ -206,17 +206,17 @@ test.describe("Z14-49 exercise thumbnails", () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const workout = await ownTemplate("workout", "Demo strength block");
-    await page.goto(`/templates/workouts/${workout.id}`);
-    await expect(page.locator(".builder-library-card").first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator(".builder-library-card").nth(30)).toBeAttached({ timeout: 20_000 });
-    await drawingsLoaded(page, ".builder-library-card:nth-child(-n+4)");
+    await page.goto(`/templates/workouts/${workout.id}/edit`);
+    await expect(page.locator(".builder-library-row").first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.locator(".builder-library-row").nth(30)).toBeAttached({ timeout: 20_000 });
+    await drawingsLoaded(page, ".builder-library-row:nth-child(-n+4)");
     const unloaded = await brokenImageCount(page);
     const state = await page.evaluate((unloadedImages) => {
       const imgs = [...document.querySelectorAll<HTMLImageElement>("img")];
       return {
         total: imgs.length,
         unloaded: unloadedImages,
-        tiles: document.querySelectorAll(".builder-library-card [data-testid='library-thumb-exercise']").length,
+        tiles: document.querySelectorAll(".builder-library-row [data-testid='library-thumb-exercise']").length,
       };
     }, unloaded);
     expect(state.tiles).toBeGreaterThan(state.total);
@@ -240,37 +240,32 @@ test.describe("Z14-49 exercise thumbnails", () => {
     expect(lead).toContain("ui-t");
 
     const diet = await ownTemplate("nutrition", "Demo Indian meals");
-    await page.goto(`/templates/diets/${diet.id}`);
+    await page.goto(`/templates/diets/${diet.id}/edit`);
     await expect(page.getByTestId("meals-board")).toBeVisible({ timeout: 30_000 });
-    await expect(page.locator(".meal-food-row").first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("food-row").first()).toBeVisible({ timeout: 20_000 });
     await expect(
-      page.getByTestId("meals-board").locator("[data-testid^='library-thumb'], .lib-thumb"),
+      page.getByTestId("meals-board").locator("[data-testid^='library-thumb'], .lib-thumb, img"),
     ).toHaveCount(0);
-    await page.locator(".meal-food-row").first().click();
-    await expect(page.locator(".builder-meal-item").first()).toBeVisible({ timeout: 20_000 });
-    await expect(
-      page.locator(".builder-meal-item [data-testid^='library-thumb'], .builder-meal-item .lib-thumb"),
-    ).toHaveCount(0);
-    await expect(
-      page.locator(
-        ".builder-library-card [data-testid^='library-thumb'], .builder-library-card .lib-thumb",
-      ),
-    ).toHaveCount(0);
+    const foods = page.getByTestId("builder-food-library");
+    await expect(foods.locator(".builder-library-card").first()).toBeVisible({ timeout: 20_000 });
+    await expect(foods.locator("[data-testid^='library-thumb'], .lib-thumb, img")).toHaveCount(0);
   });
 
-  test("builder rows and the properties pane show drawings", async ({ page }) => {
+  test("builder rows, the library beside them and an exercise's details show drawings", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const workout = await ownTemplate("workout", "Demo strength block");
-    await page.goto(`/templates/workouts/${workout.id}`);
+    await page.goto(`/templates/workouts/${workout.id}/edit`);
     await expect(page.getByTestId("session-board")).toBeVisible({ timeout: 30_000 });
-    const libraryCards = page.getByTestId("library-drawer").locator(".builder-library-card");
-    await expect(libraryCards.first()).toBeVisible({ timeout: 20_000 });
-    await expect(libraryCards.locator("img").first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator(".exercise-card-row img").first()).toBeVisible({ timeout: 20_000 });
-    await page.locator(".exercise-card", { has: page.locator("img") }).first().click();
-    await expect(page.getByTestId("exercise-properties").locator("img")).toBeVisible({
-      timeout: 20_000,
-    });
+    const libraryRows = page.getByTestId("library-drawer").locator(".builder-library-row");
+    await expect(libraryRows.first()).toBeVisible({ timeout: 20_000 });
+    await expect(libraryRows.locator("img").first()).toBeVisible({ timeout: 20_000 });
+    const row = page.getByTestId("exercise-row").filter({ has: page.locator("img") }).first();
+    await expect(row).toBeVisible({ timeout: 20_000 });
+    await row.getByRole("button", { name: /^Actions for / }).click();
+    await page.getByRole("menuitem", { name: "Exercise details" }).click();
+    await expect(page.getByRole("dialog").locator("img").first()).toBeVisible({ timeout: 20_000 });
   });
 
   test("captures every target at three sizes", async ({ page }) => {
@@ -300,33 +295,28 @@ test.describe("Z14-49 exercise thumbnails", () => {
       });
       await shot(page, `library-foods-${size}.png`);
 
-      await page.goto(`/templates/workouts/${workout.id}`);
+      await page.goto(`/templates/workouts/${workout.id}/edit`);
       await expect(page.getByTestId("session-board")).toBeVisible({ timeout: 30_000 });
       if (width < 1280) {
-        await page.getByRole("button", { name: "Library", exact: true }).click();
+        await page.getByRole("button", { name: "Add exercise" }).click();
       }
-      const cards = page.getByTestId("library-drawer").locator(".builder-library-card");
+      const cards = page.getByTestId("library-drawer").locator(".builder-library-row");
       await expect(cards.first()).toBeVisible({ timeout: 20_000 });
       await drawingsLoaded(
         page,
-        "[data-testid=library-drawer] .builder-library-card:nth-child(-n+4)",
+        "[data-testid=library-drawer] .builder-library-row:nth-child(-n+4)",
       );
-      await drawingsLoaded(page, ".exercise-card-row");
+      await drawingsLoaded(page, "[data-testid=exercise-row]");
       await shot(page, `workout-builder-library-${size}.png`);
 
       if (width < 1280) {
         await page.getByTestId("library-drawer").getByRole("button", { name: "Close" }).click();
       }
-      await page.locator(".exercise-card", { has: page.locator("img") }).first().click();
-      await expect(page.getByTestId("exercise-properties").locator("img")).toBeVisible({
-        timeout: 20_000,
-      });
-      await drawingsLoaded(page, "[data-testid=exercise-properties]");
-      await shot(page, `exercise-properties-${size}.png`);
+      await shot(page, `workout-builder-${size}.png`);
 
-      await page.goto(`/templates/diets/${diet.id}`);
+      await page.goto(`/templates/diets/${diet.id}/edit`);
       await expect(page.getByTestId("meals-board")).toBeVisible({ timeout: 30_000 });
-      await expect(page.locator(".meal-food-row").first()).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId("food-row").first()).toBeVisible({ timeout: 20_000 });
       await shot(page, `meal-builder-${size}.png`);
     }
   });

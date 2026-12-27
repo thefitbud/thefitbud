@@ -75,6 +75,7 @@ import {
   trainerResolveBannerText,
   trainerResolveTimelineText,
 } from "./ExceptionDrawer";
+import { onNavBadgesRefresh } from "../lib/navBadges";
 
 const baseDetail: ExceptionDetail = {
   id: EXC_ID,
@@ -613,6 +614,8 @@ describe("Side panel v3 list (Z7-5)", () => {
 
   it("Resolve shows the resolved state with Undo; the pager commits and moves", async () => {
     const onChanged = vi.fn();
+    const menuCounts = vi.fn();
+    const stopCounting = onNavBadgesRefresh(menuCounts);
     renderPanel([openItem(1), openItem(2), openItem(3)], { onChanged });
     expect(await findTitle(/Missed workout 1/)).toBeTruthy();
     api.acknowledgeException.mockResolvedValue(openItem(1, { status: "acknowledged" }));
@@ -644,6 +647,9 @@ describe("Side panel v3 list (Z7-5)", () => {
     expect(api.resolveException.mock.calls[0]![0]).toBe(itemId(1));
     expect(api.acknowledgeException.mock.calls[0]![0]).toBe(itemId(1));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    // The side menu's count is asked for again too.
+    expect(menuCounts).toHaveBeenCalled();
+    stopCounting();
   });
 
   it("Undo within 5 s keeps the item open and never POSTs", async () => {

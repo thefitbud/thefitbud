@@ -247,28 +247,29 @@ describe("ClientCheckinsPage chips (162)", () => {
     expect(chip(/^To review 1$/)).toBeTruthy();
     expect(chip(/^Overdue 2$/)).toBeTruthy();
     expect(chip(/^Reviewed 3$/)).toBeTruthy();
-    // No server missed status: an active client's Missed chip reads 0.
-    expect(chip(/^Missed 0$/)).toBeTruthy();
+    // A state this client has never been in has no filter.
+    expect(screen.queryByRole("button", { name: /^Missed/ })).toBeNull();
     expect(chip(/^All 7$/).getAttribute("aria-pressed")).toBe("true");
 
-    expect(screen.getByText("Cadence")).toBeTruthy();
-    expect(screen.getByText("Weekly · Weekly check-in")).toBeTruthy();
-    expect(screen.getByText("Next check-in")).toBeTruthy();
-    expect(screen.getByText("Sun 25 Oct", { selector: "dd" })).toBeTruthy();
+    const next = within(screen.getByTestId("checkins-next"));
+    expect(next.getByRole("heading", { name: "Next check-in" })).toBeTruthy();
+    expect(next.getByText("Sun 25 Oct")).toBeTruthy();
+    expect(next.getByText("Weekly · Weekly check-in")).toBeTruthy();
     // October: 18 Oct submitted + 11 Oct reviewed of 16, 18, 11, 4 Oct.
-    expect(screen.getByText("2 of 4 submitted")).toBeTruthy();
+    expect(screen.getByText("2 of 4 submitted this month")).toBeTruthy();
 
     expect(screen.getByRole("heading", { name: "October" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "September" })).toBeTruthy();
-    expect(screen.getByText("Weight 88.2 kg · down 0.6 kg")).toBeTruthy();
-    expect(screen.getByText('"Long week at work, missed two sessions."')).toBeTruthy();
-    expect(screen.getByText('You: "Let\'s move leg day to Saturday."')).toBeTruthy();
+    const list = within(screen.getByTestId("checkins-list"));
+    expect(list.getByText("Weight 88.2 kg · down 0.6 kg")).toBeTruthy();
+    expect(list.getByText("“Long week at work, missed two sessions.”")).toBeTruthy();
+    expect(list.getByText("You: “Let's move leg day to Saturday.”")).toBeTruthy();
     expect(screen.getByText("Reviewed · Needs follow-up")).toBeTruthy();
     expect(screen.getByText("Overdue · 1 d")).toBeTruthy();
     expect(screen.getByText("Overdue · 13 d")).toBeTruthy();
     expect(screen.getByText(/Submitted Wed 23 Sep, 10:30 am · 1 d late/)).toBeTruthy();
-    // The v1 pin still reads its template name.
-    expect(screen.getAllByText("Weekly check-in").length).toBeGreaterThan(1);
+    // The usual form is named once, beside the schedule, not on every row.
+    expect(list.queryByText(/Weekly check-in/)).toBeNull();
     // No ISO dates or raw enums.
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/);
@@ -280,29 +281,53 @@ describe("ClientCheckinsPage chips (162)", () => {
     renderPage("active");
     fireEvent.click(await screen.findByRole("button", { name: /^Reviewed 3$/ }));
     expect(chip(/^Reviewed 3$/).getAttribute("aria-pressed")).toBe("true");
-    const rows = document.querySelectorAll(".client-checkins-row");
+    const rows = document.querySelectorAll(".ck-row");
     expect(rows).toHaveLength(3);
     rows.forEach((row) => expect(row.getAttribute("data-state")).toBe("reviewed"));
 
     fireEvent.click(chip(/^Overdue 2$/));
-    const overdue = document.querySelectorAll(".client-checkins-row");
+    const overdue = document.querySelectorAll(".ck-row");
     expect(overdue).toHaveLength(2);
     expect(within(overdue[1] as HTMLElement).getByText("Sun 4 Oct")).toBeTruthy();
     expect(within(overdue[1] as HTMLElement).getByText("Due Sun 4 Oct · not submitted yet")).toBeTruthy();
 
-    fireEvent.click(chip(/^Missed 0$/));
-    expect(document.querySelectorAll(".client-checkins-row")).toHaveLength(0);
-    expect(screen.getByText("No check-ins match this filter.")).toBeTruthy();
-
     fireEvent.click(chip(/^To review 1$/));
-    expect(document.querySelectorAll(".client-checkins-row")).toHaveLength(1);
-    expect(screen.getByText("To review", { selector: "span span" })).toBeTruthy();
+    expect(document.querySelectorAll(".ck-row")).toHaveLength(1);
+    expect(
+      within(document.querySelector(".ck-row") as HTMLElement).getByText("To review"),
+    ).toBeTruthy();
+  });
+
+  it("puts the check-in that waits first, with the client's words and one Review button", async () => {
+    renderPage("active");
+    const latest = within(await screen.findByTestId("checkins-latest"));
+    expect(latest.getByText("Sun 18 Oct · Submitted Sun 18 Oct, 9:12 pm")).toBeTruthy();
+    expect(latest.getByText("Long week at work, missed two sessions.")).toBeTruthy();
+    expect(latest.getByText("Weight 88.2 kg · down 0.6 kg")).toBeTruthy();
+    fireEvent.click(latest.getByRole("link", { name: "Review check-in" }));
+    expect(await screen.findByText("review route")).toBeTruthy();
+  });
+
+  it("marks the last check-ins as sent, late or not sent, in words too", async () => {
+    renderPage("active");
+    const strip = await screen.findByTestId("checkins-strip");
+    expect(within(strip).getByRole("heading", { name: "Last 6 check-ins" })).toBeTruthy();
+    const items = [...strip.querySelectorAll("li")];
+    expect(items.map((li) => li.querySelector(".sr-only")?.textContent)).toEqual([
+      "20 Sep. Submitted 1 d late.",
+      "27 Sep. Submitted on time.",
+      "4 Oct. Not submitted.",
+      "11 Oct. Submitted on time.",
+      "16 Oct. Not submitted.",
+      "18 Oct. Submitted on time.",
+    ]);
+    expect(items[0]?.textContent).toContain("1 d late");
   });
 
   it("rows open the check-in review", async () => {
     renderPage("active");
-    const link = await screen.findByRole("link", { name: "Open Sun 18 Oct check-in" });
-    fireEvent.click(link);
+    const list = within(await screen.findByTestId("checkins-list"));
+    fireEvent.click(list.getByRole("link", { name: /^Sun 18 Oct/ }));
     expect(await screen.findByText("review route")).toBeTruthy();
   });
 
@@ -328,7 +353,7 @@ describe("ClientCheckinsPage overdue WhatsApp draft", () => {
       "Opens WhatsApp with a draft. You press Send.",
     );
     for (const link of reminders) {
-      expect(link.closest(".client-checkins-row")?.getAttribute("data-state")).toBe("overdue");
+      expect(link.closest(".ck-row")?.getAttribute("data-state")).toBe("overdue");
     }
   });
 
@@ -361,7 +386,7 @@ describe("ClientCheckinsPage ended (162c)", () => {
     expect(chip(/^Reviewed 3$/)).toBeTruthy();
     expect(chip(/^Missed 2$/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Overdue/ })).toBeNull();
-    const states = [...document.querySelectorAll(".client-checkins-row")].map((row) =>
+    const states = [...document.querySelectorAll(".ck-row")].map((row) =>
       row.getAttribute("data-state"),
     );
     expect(states).not.toContain("overdue");
@@ -369,19 +394,21 @@ describe("ClientCheckinsPage ended (162c)", () => {
     expect(screen.queryByRole("link", { name: /Remind on WhatsApp/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Schedule check-in/ })).toBeNull();
     expect(screen.queryByRole("link", { name: "Change schedule" })).toBeNull();
-    expect(screen.queryByText("Cadence")).toBeNull();
+    expect(screen.queryByTestId("checkins-next")).toBeNull();
+    // Read-only: the one waiting is opened, not reviewed.
+    expect(screen.queryByRole("link", { name: "Review check-in" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Open check-in" })).toBeTruthy();
   });
 });
 
 describe("ClientCheckinsPage empty (162b)", () => {
-  it("shows zero chips, the empty message and the schedule action", async () => {
+  it("shows the empty message and the schedule action, no filters or zeros", async () => {
     api.listCheckins.mockResolvedValue({ items: [], nextCursor: null });
     renderPage("active");
     expect(await screen.findByText("No check-ins yet")).toBeTruthy();
-    expect(chip(/^All 0$/)).toBeTruthy();
-    expect(chip(/^Missed 0$/)).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Filter check-ins" })).toBeNull();
+    expect(screen.queryByTestId("checkins-strip")).toBeNull();
     expect(screen.getByText("None scheduled")).toBeTruthy();
-    expect(screen.getByText("0 of 0")).toBeTruthy();
     expect(
       screen.getByText(
         "Arjun's first weekly check-in shows here once it's scheduled. Submitted check-ins show up here, newest first.",
@@ -397,7 +424,7 @@ describe("ClientCheckinsPage empty (162b)", () => {
     expect(await screen.findByText("No check-ins yet")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Schedule check-in/ })).toBeNull();
     expect(screen.queryByRole("link", { name: "Change schedule" })).toBeNull();
-    expect(screen.queryByText("Cadence")).toBeNull();
+    expect(screen.queryByText(/^Weekly/)).toBeNull();
     expect(
       screen.getByText(
         "Check-ins start once coaching setup is active. Submitted check-ins show up here, newest first.",
@@ -449,7 +476,10 @@ describe("ClientCheckinsPage paging", () => {
     expect(await screen.findByRole("button", { name: /^All 35$/ })).toBeTruthy();
     expect(chip(/^To review 1$/)).toBeTruthy();
     expect(chip(/^Reviewed 34$/)).toBeTruthy();
-    expect(document.querySelectorAll(".client-checkins-row")).toHaveLength(35);
+    // The first rows show at once; the rest are one click away.
+    expect(document.querySelectorAll(".ck-row")).toHaveLength(12);
+    fireEvent.click(screen.getByRole("button", { name: "Show 23 older" }));
+    expect(document.querySelectorAll(".ck-row")).toHaveLength(35);
     expect(api.listCheckins).toHaveBeenCalledTimes(2);
     expect(api.listCheckins.mock.calls[1]?.[1]).toMatchObject({ cursor: "page-2" });
     expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();

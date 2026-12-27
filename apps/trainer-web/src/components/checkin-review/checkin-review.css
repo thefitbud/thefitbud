@@ -1,0 +1,416 @@
+/**
+ * One check-in review: the reading card and the side cards. Used by the desk on
+ * Check-ins and by the client's review page.
+ */
+.ckr-read,
+.ckr-review {
+  font-variant-numeric: tabular-nums;
+}
+
+.ckr-read {
+  container-type: inline-size;
+}
+
+.ckr-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 18px 20px 14px;
+}
+
+.ckr-head-tx {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.ckr-head h1,
+.ckr-head h2 {
+  margin: 0;
+  color: var(--head);
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
+}
+
+.ckr-head p {
+  margin: 1px 0 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.ckr-section {
+  padding: 16px 20px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.ckr-section-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.ckr-section-h :is(h2, h3) {
+  margin: 0;
+  color: var(--head);
+  font: var(--t-h3);
+  font-weight: 700;
+}
+
+.ckr-section-h p {
+  margin: 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.ckr-none {
+  margin: 0;
+  color: var(--ink3);
+  font: var(--t-body);
+}
+
+/* What the client said: their words large, numbers in tiles. */
+.ckr-words,
+.ckr-tiles {
+  margin: 0;
+}
+
+.ckr-words + *,
+.ckr-tiles + *,
+.ckr-none + dl {
+  margin-top: 16px;
+}
+
+.ckr-words dt,
+.ckr-tiles dt {
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.ckr-words dd,
+.ckr-tiles dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.ckr-words dd {
+  margin-top: 4px;
+  font: 500 18px/27px var(--font-family);
+  white-space: pre-wrap;
+}
+
+.ckr-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.ckr-tiles > div {
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--fill);
+}
+
+.ckr-tiles dd {
+  font: var(--t-h2);
+}
+
+.ckr-tiles dd.ckr-since {
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.ckr-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--r-full);
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+  font: var(--t-cap);
+}
+
+/* The week: the board and the chosen day sit flush in the card. */
+.ckr-week .dm-daybox {
+  margin: 14px -20px -20px;
+}
+
+.ckr-bleed {
+  margin: 0 -20px -20px;
+}
+
+.ckr-bleed .fc-row {
+  padding-left: 20px;
+}
+
+/* A narrow reading column puts the row names above the days. */
+@container (max-width: 500px) {
+  .ckr-week .dm-board {
+    --dm-h: 32px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .ckr-week .dm-board-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+  }
+
+  .ckr-week .dm-board-corner {
+    display: none;
+  }
+
+  .ckr-week .dm-board-day {
+    padding-inline: 2px;
+  }
+
+  .ckr-week .dm-daybox-b {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Your review. */
+.ckr-form {
+  display: grid;
+  gap: 10px;
+}
+
+/* A little wider than the fields, so the three outcomes keep to their words. */
+/* The three outcomes in full words: side by side where they fit, else one under another. */
+.ckr-form {
+  container-type: inline-size;
+}
+
+.ckr-form .ui-seg.is-full button {
+  flex: 1 1 auto;
+  padding-inline: 8px;
+}
+
+@container (max-width: 345px) {
+  .ckr-form .ui-seg.is-full {
+    flex-direction: column;
+  }
+
+  .ckr-form .ui-seg.is-full button {
+    flex: none;
+    width: 100%;
+    justify-content: flex-start;
+    padding-inline: 12px;
+    text-align: left;
+  }
+}
+
+.ckr-note {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--ink);
+  font: var(--t-h3);
+}
+
+.ckr-note textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 88px;
+  padding: 12px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--ink);
+  font: var(--t-body);
+  resize: vertical;
+}
+
+.ckr-note textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.ckr-visible .ui-cbx {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  color: var(--ink);
+  font: var(--t-body);
+  text-align: left;
+  cursor: pointer;
+}
+
+.ckr-visible .ui-cbx i {
+  flex: none;
+}
+
+.ckr-meta {
+  margin: 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.ckr-bar {
+  display: grid;
+  gap: 8px;
+  margin-top: -8px;
+  padding: 0 20px 20px;
+  background: var(--card);
+  border-radius: 0 0 var(--r-card) var(--r-card);
+}
+
+.ckr-buttons {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.ckr-outcome {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 8px;
+  color: var(--done-ink);
+  font: var(--t-h3);
+}
+
+.ckr-saved-note {
+  margin: 0;
+  color: var(--ink);
+  font: var(--t-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Current workout. */
+.ckr-wk {
+  display: grid;
+  gap: 12px;
+  padding: 4px 12px 16px;
+  container-type: inline-size;
+}
+
+.ckr-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--r-ctl);
+  background: var(--fill);
+}
+
+.ckr-days button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink2);
+  font: var(--t-cap);
+  cursor: pointer;
+}
+
+.ckr-days button.is-on {
+  background: var(--brand);
+  color: var(--white);
+}
+
+.ckr-days button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+
+.ckr-days i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+.ckr-days i.is-training {
+  background: currentColor;
+}
+
+@media (max-width: 1439px), (pointer: coarse) {
+  @container (max-width: 331px) {
+    .ckr-days {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+}
+
+.ckr-session h3,
+.ckr-rest {
+  margin: 0;
+  padding: 0 8px;
+  color: var(--ink);
+  font: var(--t-h3);
+  font-weight: 700;
+}
+
+.ckr-session ul {
+  margin: 6px 0 0;
+  padding: 0 8px;
+  list-style: none;
+}
+
+.ckr-session li {
+  display: grid;
+  gap: 1px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.ckr-session li b {
+  color: var(--ink);
+  font: var(--t-h3);
+  overflow-wrap: anywhere;
+}
+
+.ckr-session li span {
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+@media (max-width: 1439px), (pointer: coarse) {
+  .ckr-form .ui-seg.is-full button,
+  .ckr-bar .ui-btn,
+  .ckr-buttons .ui-btn,
+  .ckr-wk > .ui-btn {
+    min-height: 44px;
+  }
+
+  .ckr-read a.fc-link,
+  .ckr-week .dm-daybox a.fc-link,
+  .ci-side a.fc-link,
+  .checkin-review-page aside a.fc-link {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ckr-head,
+  .ckr-section {
+    padding-inline: 16px;
+  }
+
+  .ckr-week .dm-daybox,
+  .ckr-bleed {
+    margin-inline: -16px;
+  }
+
+  .ckr-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
-import { Check, ChevronRight, ClipboardCheck, Info, Plus } from "lucide-react";
+import { Check, ClipboardCheck, Info, Plus } from "lucide-react";
 import { userFacingMessage } from "@fitbud/api-client";
 import type {
   Checkin,
@@ -22,19 +22,29 @@ import {
 import { useAuth } from "../auth/AuthProvider";
 import { apiClient } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
+import { monthHeading, monthKey } from "../lib/months";
 import { whatsappHref } from "../lib/whatsapp";
 import { Button } from "../components/Button";
 import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
 import { TimezoneBadge } from "../components/workspace/TimezoneBadge";
 import { ErrorState, LoadingBlock } from "../components/StatePanels";
 import type { WorkspaceOutletContext } from "./workspaceContext";
+import { Card, CardColumns, CardRow } from "../components/card/Card";
+import { DayMarkCell } from "../components/day-marks/DayMarks";
+import type { DayMark } from "../components/day-marks/marks";
+import { EmptyState } from "../components/ui";
 import { checkinDueText } from "../lib/checkinDue";
+import { checkinExcerpt } from "../lib/checkinExcerpt";
 import "./client-checkins.css";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 30;
 /** Safety cap on paging (1,500 check-ins). */
 const MAX_PAGES = 50;
+/** Rows before "Show … older". */
+const FIRST_ROWS = 12;
+/** Check-ins in the strip beside the list. */
+const STRIP_LENGTH = 8;
 
 /** Row state shown on the Check-ins tab (frames 162, 162c). */
 export type CheckinRowState =
@@ -53,21 +63,6 @@ const FILTERS: Array<{ id: CheckinFilter; label: string }> = [
   { id: "overdue", label: "Overdue" },
   { id: "reviewed", label: "Reviewed" },
   { id: "missed", label: "Missed" },
-];
-
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
 ];
 
 /**
@@ -114,14 +109,10 @@ function wholeDays(fromMs: number, toMs: number): number {
   return Math.floor((toMs - fromMs) / DAY_MS);
 }
 
-function monthKey(localDate: string): string {
-  return localDate.slice(0, 7);
-}
-
-function monthHeading(localDate: string, now: Date): string {
-  const year = Number(localDate.slice(0, 4));
-  const month = MONTHS[Number(localDate.slice(5, 7)) - 1] ?? "";
-  return year === now.getFullYear() ? month : `${month} ${year}`;
+/** Whole days past the end of its window, for a submitted check-in. */
+function daysLate(item: Pick<Checkin, "submittedAt" | "windowEndsAt">): number {
+  if (!item.submittedAt) return 0;
+  return wholeDays(Date.parse(item.windowEndsAt), Date.parse(item.submittedAt));
 }
 
 function formatKg(value: number): string {
@@ -158,28 +149,28 @@ function keyMeasurements(item: Checkin): { weightKg: number | null; waistCm: num
   return { weightKg, waistCm };
 }
 
-function clientNote(item: Checkin): string | null {
-  const answers = item.answers;
-  if (!answers) return null;
-  const fromField = answers.fieldAnswers?.notes;
-  const note =
-    answers.notes?.trim() ||
-    (typeof fromField === "string" ? fromField.trim() : "") ||
-    "";
-  return note || null;
-}
-
 type Row = {
   item: Checkin;
   state: CheckinRowState;
   formName: string;
-  detail: string;
+  /** When it opens, is due or was sent. */
+  when: string;
   measurements: string | null;
-  note: string | null;
+  /** The client's own words. */
+  words: string | null;
+  /** What the trainer answered in the review. */
+  reply: string | null;
   chip: string;
-  aside: string | null;
-  overdueDays: number;
 };
+
+/** A check-in as one mark: sent, sent late, or not sent. */
+function checkinMark(item: Checkin): DayMark {
+  if (!item.submittedAt) return { kind: "missed", label: "Not submitted" };
+  const late = daysLate(item);
+  return late >= 1
+    ? { kind: "done", label: `Submitted ${late} d late` }
+    : { kind: "done", label: "Submitted on time" };
+}
 
 function chipTone(state: CheckinRowState): string {
   switch (state) {
@@ -235,6 +226,7 @@ export function ClientCheckinsPage() {
   /** "" sends no form: the API pins the client's preferred form, else the global default. */
   const [formVersionId, setFormVersionId] = useState<string>("");
   const [filter, setFilter] = useState<CheckinFilter>("all");
+  const [showAll, setShowAll] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Counts and "This month" need the whole history, so every page is loaded
@@ -339,54 +331,39 @@ export function ClientCheckinsPage() {
         measurements = `Waist ${waistCm} cm`;
       }
 
-      let detail = "";
+      let when = "";
       let chip = "";
-      let aside: string | null = null;
-      let note: string | null = null;
       const dueDate = formatCivilDate(item.localDate, { now });
       switch (state) {
         case "upcoming":
-          detail = `Opens ${formatDayTime(item.windowStartsAt, clientTz, now)}`;
+          when = `Opens ${formatDayTime(item.windowStartsAt, clientTz, now)}`;
           chip = "Upcoming";
           break;
         case "due":
-          detail = `Due ${formatDayTime(item.windowEndsAt, clientTz, now)} · not submitted yet`;
+          when = `Due ${formatDayTime(item.windowEndsAt, clientTz, now)} · not submitted yet`;
           chip = labelFor("checkin_status", "due");
           break;
         case "overdue":
-          detail = `Due ${dueDate} · not submitted yet`;
+          when = `Due ${dueDate} · not submitted yet`;
           chip = overdueDays >= 1 ? `Overdue · ${overdueDays} d` : "Overdue";
           break;
         case "missed":
-          detail = "Not submitted";
+          when = "Not submitted";
           chip = "Missed";
           break;
         case "to_review":
           chip = "To review";
-          note = clientNote(item);
-          note = note ? `"${note}"` : null;
           break;
-        case "reviewed": {
+        case "reviewed":
           chip = item.review
             ? `Reviewed · ${labelFor("checkin_review_outcome", item.review.outcome)}`
             : labelFor("checkin_status", "reviewed");
-          const trainerNote = item.review?.notes?.trim();
-          const fromClient = clientNote(item);
-          note = trainerNote
-            ? `You: "${trainerNote}"`
-            : fromClient
-              ? `"${fromClient}"`
-              : null;
           break;
-        }
       }
       if (item.submittedAt) {
-        const lateDays = wholeDays(
-          Date.parse(item.windowEndsAt),
-          Date.parse(item.submittedAt),
-        );
-        aside = `Submitted ${formatDayTime(item.submittedAt, clientTz, now)}${
-          lateDays >= 1 ? ` · ${lateDays} d late` : ""
+        const late = daysLate(item);
+        when = `Submitted ${formatDayTime(item.submittedAt, clientTz, now)}${
+          late >= 1 ? ` · ${late} d late` : ""
         }`;
       }
 
@@ -394,12 +371,11 @@ export function ClientCheckinsPage() {
         item,
         state,
         formName: formNameFor(item.checkinFormVersionId) ?? "Check-in",
-        detail,
+        when,
         measurements,
-        note,
+        words: item.submittedAt ? checkinExcerpt(item.answers) : null,
+        reply: item.review?.notes?.trim() || null,
         chip,
-        aside,
-        overdueDays,
       });
     });
     return built;
@@ -422,19 +398,22 @@ export function ClientCheckinsPage() {
     return result;
   }, [rows]);
 
-  const visibleFilters = ended
-    ? FILTERS.filter((entry) => entry.id !== "overdue")
-    : FILTERS;
-  const activeFilter: CheckinFilter =
-    ended && filter === "overdue" ? "all" : filter;
+  // Only the states this client has: a row of zeros says nothing.
+  const visibleFilters = FILTERS.filter(
+    (entry) => entry.id === "all" || counts[entry.id] > 0,
+  );
+  const activeFilter = visibleFilters.some((entry) => entry.id === filter) ? filter : "all";
   const filtered =
     activeFilter === "all"
       ? rows
       : rows.filter((row) => row.state === activeFilter);
+  const shown = showAll ? filtered : filtered.slice(0, FIRST_ROWS);
+  // The form's name is said once beside the schedule; a row names it only when it differs.
+  const usualForm = defaultFormName ?? rows[0]?.formName ?? null;
 
   const groups = useMemo(() => {
     const result: Array<{ key: string; heading: string; rows: Row[] }> = [];
-    for (const row of filtered) {
+    for (const row of shown) {
       const key = monthKey(row.item.localDate);
       const last = result[result.length - 1];
       if (last && last.key === key) last.rows.push(row);
@@ -446,7 +425,7 @@ export function ClientCheckinsPage() {
         });
     }
     return result;
-  }, [filtered, now]);
+  }, [shown, now]);
 
   // Summary (frame 162). Every value comes from the configuration or the list.
   const nextCheckin = useMemo(() => {
@@ -470,6 +449,28 @@ export function ClientCheckinsPage() {
     }
     return { expected, submitted };
   }, [items, nowMs, clientTz]);
+
+  // What waits for a review, else the last one that came in.
+  const latest =
+    rows.find((row) => row.state === "to_review") ??
+    rows.find((row) => row.item.submittedAt) ??
+    null;
+
+  /** The last check-ins that were expected, oldest first. */
+  const strip = useMemo(
+    () =>
+      rows
+        .filter((row) => row.state !== "upcoming" && row.state !== "due")
+        .slice(0, STRIP_LENGTH)
+        .reverse()
+        .map((row) => ({
+          id: row.item.id,
+          localDate: row.item.localDate,
+          late: daysLate(row.item),
+          mark: checkinMark(row.item),
+        })),
+    [rows],
+  );
 
   const cadenceValue = configurationActive && cadence
     ? [labelFor("checkin_cadence", cadence), defaultFormName]
@@ -552,21 +553,245 @@ export function ClientCheckinsPage() {
     });
   }
 
-  const scheduleButton =
-    !ended && configurationActive ? (
-      <Button
-        variant="primary"
-        disabled={!online}
-        onClick={() => openSchedule()}
-      >
-        <Plus size={16} aria-hidden="true" />
-        Schedule check-in
-      </Button>
-    ) : null;
-
+  const canSchedule = !ended && configurationActive;
   const endedLabel = endedAt
     ? formatCivilDate(localDateIn(endedAt, clientTz), { now })
     : null;
+  const reviewHref = (row: Row) => `/clients/${relationshipId}/check-ins/${row.item.id}`;
+
+  function statusChip(row: Row) {
+    return (
+      <span className={`status-chip status-chip-${chipTone(row.state)}`} data-value={row.state}>
+        {row.state === "reviewed" ? (
+          <Check size={14} strokeWidth={2} aria-hidden="true" />
+        ) : null}
+        <span>{row.chip}</span>
+      </span>
+    );
+  }
+
+  const latestCard = latest ? (
+    <Card
+      title="Latest submission"
+      sub={`${formatCivilDate(latest.item.localDate, { now })} · ${latest.when}`}
+      action={statusChip(latest)}
+      testId="checkins-latest"
+    >
+      <div className="fc-body ck-latest">
+        {latest.words ? <blockquote>{latest.words}</blockquote> : null}
+        {latest.measurements ? <p className="ck-measure">{latest.measurements}</p> : null}
+        {!latest.words && !latest.measurements ? (
+          <p className="ck-measure">{firstName} answered the questions without a written note.</p>
+        ) : null}
+        {latest.reply ? (
+          <p className="ck-reply">
+            <b>Your reply</b> {latest.reply}
+          </p>
+        ) : null}
+        {latest.state === "to_review" && !ended ? (
+          <Link className="ui-btn ui-btn-primary" to={reviewHref(latest)}>
+            Review check-in
+          </Link>
+        ) : (
+          <Link className="ui-btn ui-btn-secondary" to={reviewHref(latest)}>
+            Open check-in
+          </Link>
+        )}
+      </div>
+    </Card>
+  ) : null;
+
+  const listCard = (
+    <Card
+      title="All check-ins"
+      testId="checkins-list"
+      action={
+        visibleFilters.length > 2 ? (
+          <div className="ui-seg ck-filter" role="group" aria-label="Filter check-ins">
+            {visibleFilters.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                className={activeFilter === entry.id ? "is-on" : undefined}
+                aria-pressed={activeFilter === entry.id}
+                onClick={() => {
+                  setFilter(entry.id);
+                  setShowAll(false);
+                }}
+              >
+                {entry.label}
+                {!partial ? (
+                  <>
+                    {" "}
+                    <span className="ck-count">{counts[entry.id]}</span>
+                  </>
+                ) : null}
+              </button>
+            ))}
+          </div>
+        ) : undefined
+      }
+    >
+      {groups.map((group) => (
+        <section key={group.key} aria-label={group.heading}>
+          <h3 className="fc-group">{group.heading}</h3>
+          <ul className="fc-list fc-stack">
+            {group.rows.map((row) => {
+              const remind = row.state === "overdue" ? reminderHref(row) : null;
+              return (
+                <li key={row.item.id} className="ck-row" data-state={row.state}>
+                  <CardRow
+                    to={reviewHref(row)}
+                    title={formatCivilDate(row.item.localDate, { now })}
+                    sub={
+                      <>
+                        {row.formName !== usualForm ? `${row.formName} · ` : ""}
+                        {row.when}
+                        {row.measurements ? (
+                          <span className="ck-measure">{row.measurements}</span>
+                        ) : null}
+                        {row.words ? <span className="ck-words">“{row.words}”</span> : null}
+                        {row.reply ? <span className="ck-words">You: “{row.reply}”</span> : null}
+                      </>
+                    }
+                    end={statusChip(row)}
+                  />
+                  {remind ? (
+                    <a
+                      className="button-tinted ck-remind"
+                      href={remind}
+                      target="_blank"
+                      rel="noreferrer"
+                      title="Opens WhatsApp with a draft. You press Send."
+                      aria-label={`Remind on WhatsApp about ${formatCivilDate(row.item.localDate, { now })}`}
+                    >
+                      <WhatsAppGlyph />
+                      <span>Remind</span>
+                    </a>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+      {filtered.length > shown.length ? (
+        <div className="fc-more">
+          <button type="button" className="fc-link" onClick={() => setShowAll(true)}>
+            Show {filtered.length - shown.length} older
+          </button>
+        </div>
+      ) : null}
+    </Card>
+  );
+
+  const nextCard = !ended ? (
+    <Card title="Next check-in" testId="checkins-next">
+      <div className="fc-body ck-next">
+        <p className="ck-next-day">
+          {nextCheckin
+            ? checkinDueText(
+                nextCheckin.localDate,
+                localDateIn(new Date(nowMs).toISOString(), clientTz),
+              )
+            : "None scheduled"}
+        </p>
+        {nextCheckin ? (
+          <p>Opens {formatDayTime(nextCheckin.windowStartsAt, clientTz, now)}</p>
+        ) : null}
+        {cadenceValue ? <p>{cadenceValue}</p> : null}
+        {showSchedule ? (
+          <div className="ck-schedule" role="group" aria-labelledby="schedule-heading">
+            <h3 id="schedule-heading">Schedule another check-in</h3>
+            <TimezoneBadge
+              traineeName={clientName}
+              traineeTimezone={clientTz}
+              trainerTimezone={trainerTz}
+            />
+            <label className="field">
+              <span>Date</span>
+              <input
+                ref={scheduleDateRef}
+                type="date"
+                value={scheduleDate}
+                onChange={(e) => setScheduleDate(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Form</span>
+              <select value={formVersionId} onChange={(e) => setFormVersionId(e.target.value)}>
+                <option value="">
+                  {defaultFormName
+                    ? `${firstName}'s default form (${defaultFormName})`
+                    : `${firstName}'s default form`}
+                </option>
+                {forms.map((form) => (
+                  <option key={form.id} value={form.latestVersionId}>
+                    {form.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {preview ? <p data-testid="schedule-preview">{preview}</p> : null}
+            <div className="ck-next-actions">
+              <Button
+                variant="primary"
+                disabled={scheduling || !scheduleDate || !online}
+                onClick={() => void scheduleCheckin()}
+              >
+                {scheduling ? "Scheduling…" : "Schedule"}
+              </Button>
+              <Button variant="tertiary" onClick={() => setShowSchedule(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : canSchedule ? (
+          <div className="ck-next-actions">
+            <Button
+              variant={rows.length === 0 ? "primary" : "secondary"}
+              disabled={!online}
+              onClick={() => openSchedule()}
+            >
+              <Plus size={16} aria-hidden="true" />
+              Schedule check-in
+            </Button>
+            <Link className="fc-link" to={`/clients/${relationshipId}/configure`}>
+              Change schedule
+            </Link>
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  ) : null;
+
+  const stripCard = strip.length ? (
+    <Card
+      title={strip.length === 1 ? "Last check-in" : `Last ${strip.length} check-ins`}
+      sub={
+        !partial && !ended && thisMonth.expected > 0
+          ? `${thisMonth.submitted} of ${thisMonth.expected} submitted this month`
+          : undefined
+      }
+      testId="checkins-strip"
+    >
+      <ol className="fc-body ck-strip">
+        {strip.map((entry) => {
+          const day = formatCivilDate(entry.localDate, { now, includeWeekday: false });
+          return (
+            <li key={entry.id}>
+              <DayMarkCell mark={entry.mark} title={`${day} · ${entry.mark.label}`} />
+              <span aria-hidden="true">{day}</span>
+              {entry.late >= 1 ? <i aria-hidden="true">{entry.late} d late</i> : null}
+              <span className="sr-only">
+                {day}. {entry.mark.label}.
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </Card>
+  ) : null;
 
   return (
     <div className="workspace-page client-checkins" data-testid="screen-TW-19">
@@ -588,259 +813,51 @@ export function ClientCheckinsPage() {
             {firstName}&apos;s check-ins are read-only.
           </span>
         </p>
-      ) : (
-        <dl className="client-checkins-summary">
-          {cadenceValue ? (
-            <div>
-              <dt>Cadence</dt>
-              <dd>{cadenceValue}</dd>
-            </div>
-          ) : null}
-          <div>
-            <dt>Next check-in</dt>
-            <dd>
-              {nextCheckin
-                ? checkinDueText(
-                    nextCheckin.localDate,
-                    localDateIn(new Date(nowMs).toISOString(), clientTz),
-                  )
-                : "None scheduled"}
-            </dd>
-          </div>
-          {!partial ? (
-            <div>
-              <dt>This month</dt>
-              <dd>
-                {thisMonth.expected > 0
-                  ? `${thisMonth.submitted} of ${thisMonth.expected} submitted`
-                  : `${thisMonth.submitted} of ${thisMonth.expected}`}
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      )}
+      ) : null}
 
       {error ? (
         <ErrorState message={error} screenId="TW-19" onRetry={() => void load()} />
       ) : null}
       {message ? <p className="form-success" role="status">{message}</p> : null}
 
-      <div className="client-checkins-toolbar">
-        <div
-          className="client-checkins-chips"
-          role="group"
-          aria-label="Filter check-ins"
-        >
-          {visibleFilters.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              className="client-checkins-chip"
-              aria-pressed={activeFilter === entry.id}
-              onClick={() => setFilter(entry.id)}
-            >
-              {entry.label}
-              {!partial ? (
-                <>
-                  {" "}
-                  <span className="client-checkins-count">{counts[entry.id]}</span>
-                </>
-              ) : null}
-            </button>
-          ))}
-        </div>
-        {!ended && configurationActive ? (
-          <div className="client-checkins-actions">
-            <Link
-              className="button-secondary"
-              to={`/clients/${relationshipId}/configure`}
-            >
-              Change schedule
-            </Link>
-            {rows.length > 0 ? scheduleButton : null}
-          </div>
-        ) : null}
-      </div>
-
-      {showSchedule ? (
-        <section
-          className="workspace-card schedule-checkin-panel"
-          aria-labelledby="schedule-heading"
-        >
-          <h2 id="schedule-heading" className="workspace-card-title">
-            Schedule check-in
-          </h2>
-          <TimezoneBadge
-            traineeName={clientName}
-            traineeTimezone={clientTz}
-            trainerTimezone={trainerTz}
-          />
-          <div className="schedule-checkin-fields">
-            <label className="field">
-              <span>Date</span>
-              <input
-                ref={scheduleDateRef}
-                type="date"
-                value={scheduleDate}
-                onChange={(e) => setScheduleDate(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>Form</span>
-              <select
-                value={formVersionId}
-                onChange={(e) => setFormVersionId(e.target.value)}
-              >
-                <option value="">
-                  {defaultFormName
-                    ? `${firstName}'s default form (${defaultFormName})`
-                    : `${firstName}'s default form`}
-                </option>
-                {forms.map((form) => (
-                  <option key={form.id} value={form.latestVersionId}>
-                    {form.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          {preview ? <p className="muted" data-testid="schedule-preview">{preview}</p> : null}
-          <div className="button-row">
-            <Button
-              variant="primary"
-              disabled={scheduling || !scheduleDate || !online}
-              onClick={() => void scheduleCheckin()}
-            >
-              {scheduling ? "Scheduling…" : "Schedule"}
-            </Button>
-            <Button variant="tertiary" onClick={() => setShowSchedule(false)}>
-              Cancel
-            </Button>
-          </div>
-        </section>
-      ) : null}
-
       {loading ? <LoadingBlock label="Loading check-ins…" /> : null}
 
-      {!loading && !error && rows.length === 0 ? (
-        <section className="client-checkins-empty" data-testid="empty-state">
-          <span className="client-checkins-empty-icon" aria-hidden="true">
-            <ClipboardCheck size={22} />
-          </span>
-          <h2>No check-ins yet</h2>
-          <p>
-            {ended
-              ? `${firstName} has no check-ins from this coaching.`
-              : `${
-                  nextCheckin
-                    ? `${firstName}'s first ${cadenceWord}check-in opens ${formatCivilDate(nextCheckin.localDate, { now })}.`
-                    : configurationActive
-                      ? `${firstName}'s first ${cadenceWord}check-in shows here once it's scheduled.`
-                      : `Check-ins start once coaching setup is active.`
-                } Submitted check-ins show up here, newest first.`}
-          </p>
-          {scheduleButton}
-        </section>
+      {!loading ? (
+        <CardColumns
+          main={
+            rows.length > 0 ? (
+              <>
+                {latestCard}
+                {listCard}
+              </>
+            ) : !error ? (
+              <section className="fc" data-testid="empty-state">
+                <EmptyState
+                  icon={<ClipboardCheck size={20} strokeWidth={1.75} aria-hidden />}
+                  title="No check-ins yet"
+                  meta={
+                    ended
+                      ? `${firstName} has no check-ins from this coaching.`
+                      : `${
+                          nextCheckin
+                            ? `${firstName}'s first ${cadenceWord}check-in opens ${formatCivilDate(nextCheckin.localDate, { now })}.`
+                            : configurationActive
+                              ? `${firstName}'s first ${cadenceWord}check-in shows here once it's scheduled.`
+                              : `Check-ins start once coaching setup is active.`
+                        } Submitted check-ins show up here, newest first.`
+                  }
+                />
+              </section>
+            ) : null
+          }
+          side={
+            <>
+              {nextCard}
+              {stripCard}
+            </>
+          }
+        />
       ) : null}
-
-      {!loading && rows.length > 0 && filtered.length === 0 ? (
-        <p className="muted client-checkins-none" role="status">
-          No check-ins match this filter.
-        </p>
-      ) : null}
-
-      {!loading
-        ? groups.map((group) => (
-            <section
-              key={group.key}
-              className="client-checkins-group"
-              aria-label={group.heading}
-            >
-              <h2 className="client-checkins-month">{group.heading}</h2>
-              <table className="client-checkins-list">
-                <thead className="sr-only">
-                  <tr>
-                    <th scope="col">Check-in</th>
-                    <th scope="col">Details</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Submitted or action</th>
-                    <th scope="col">Open</th>
-                  </tr>
-                </thead>
-                <tbody>
-                {group.rows.map((row) => {
-                  const href = row.state === "overdue" ? reminderHref(row) : null;
-                  const date = formatCivilDate(row.item.localDate, { now });
-                  return (
-                    <tr
-                      key={row.item.id}
-                      className={`client-checkins-row is-${row.state}`}
-                      data-state={row.state}
-                    >
-                      <td className="client-checkins-date">
-                        <Link
-                          className="client-checkins-open"
-                          to={`/clients/${relationshipId}/check-ins/${row.item.id}`}
-                          aria-label={`Open ${date} check-in`}
-                        >
-                          {date}
-                        </Link>
-                        <span>{row.formName}</span>
-                      </td>
-                      <td className="client-checkins-detail">
-                        {row.measurements ? (
-                          <div className="client-checkins-measure">{row.measurements}</div>
-                        ) : null}
-                        {row.note ? (
-                          <div className="client-checkins-note">{row.note}</div>
-                        ) : null}
-                        {!row.measurements && !row.note && row.detail ? (
-                          <div className="muted">{row.detail}</div>
-                        ) : null}
-                      </td>
-                      <td className="client-checkins-status">
-                        <span
-                          className={`status-chip status-chip-${chipTone(row.state)}`}
-                          data-value={row.state}
-                        >
-                          {row.state === "reviewed" ? (
-                            <Check size={14} strokeWidth={2} aria-hidden="true" />
-                          ) : null}
-                          <span>{row.chip}</span>
-                        </span>
-                      </td>
-                      <td className="client-checkins-aside">
-                        {href ? (
-                          <a
-                            className="button-tinted client-checkins-remind"
-                            href={href}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="Opens WhatsApp with a draft. You press Send."
-                            aria-label="Remind on WhatsApp"
-                          >
-                            <WhatsAppGlyph />
-                            <span>
-                              Remind
-                              <span className="client-checkins-remind-long"> on WhatsApp</span>
-                            </span>
-                          </a>
-                        ) : row.aside ? (
-                          <span>{row.aside}</span>
-                        ) : null}
-                      </td>
-                      <td className="client-checkins-chevron" aria-hidden="true">
-                        <ChevronRight size={16} />
-                      </td>
-                    </tr>
-                  );
-                })}
-                </tbody>
-              </table>
-            </section>
-          ))
-        : null}
-
     </div>
   );
 }

@@ -404,6 +404,7 @@ describe("GET /strength/relationships/:relationshipId", () => {
           pt("2026-10-12", 80, 5, 13, 940),
           pt("2026-10-14", 85, 3),
         ],
+        recentSessions: expect.any(Array),
       },
       {
         exerciseId: BENCH,
@@ -412,6 +413,7 @@ describe("GET /strength/relationships/:relationshipId", () => {
         sessions: 2,
         plannedSessions: 2,
         points: [pt("2026-09-20", 40, 8), pt("2026-09-21", 42.5, 8)],
+        recentSessions: expect.any(Array),
       },
       {
         exerciseId: PULL,
@@ -421,10 +423,45 @@ describe("GET /strength/relationships/:relationshipId", () => {
         plannedSessions: 1,
         // BW+10 × 8 is the top set; the BW × 12 set adds its reps but no kg.
         points: [pt("2026-10-12", 10, 8, 20, 80)],
+        recentSessions: expect.any(Array),
       },
     ]);
     // Only "heavy" (kind text) is not charted; the pending and skipped sets were never logged.
     expect(explicit.notCharted).toEqual({ sets: 1, items: [HEAVY] });
+  });
+
+  it("gives each lift its last sessions set by set, newest first, with text loads and without unlogged sets", async () => {
+    const client = await setup();
+    const body = await model(client, "?range=all");
+    const squat = body.exercises.find((e) => e.exerciseId === SQUAT)!;
+    const dates = squat.recentSessions!.map((session) => session.localDate);
+    expect(dates).toEqual([...dates].sort().reverse());
+    expect(dates[0]).toBe("2026-10-14");
+    const twelfth = squat.recentSessions!.find((session) => session.localDate === "2026-10-12")!;
+    // The "heavy" set is not on the chart, but it was done: the history shows it as logged.
+    expect(twelfth.sets).toContainEqual({ reps: 3, load: "heavy" });
+    expect(twelfth.sets).toContainEqual({ reps: 5, load: "80 kg" });
+    // The skipped session of 15 Oct never appears.
+    expect(dates).not.toContain("2026-10-15");
+  });
+
+  it("returns at most eight past sessions per lift", async () => {
+    const client = await reachCoachingReady("many");
+    const plan = await seedPlan(db, client.relationshipId);
+    for (let day = 1; day <= 10; day += 1) {
+      await seedSession(db, plan, client, {
+        localDate: `2026-10-${String(day).padStart(2, "0")}`,
+        status: "completed",
+        exercises: [{ exerciseId: SQUAT, name: "Back Squat", sets: [kg(60 + day, 5)] }],
+      });
+    }
+    const [squat] = (await model(client, "?range=all")).exercises;
+    expect(squat!.points).toHaveLength(10);
+    expect(squat!.recentSessions).toHaveLength(8);
+    expect(squat!.recentSessions![0]).toMatchObject({
+      localDate: "2026-10-10",
+      sets: [{ reps: 5, load: "70 kg" }],
+    });
   });
 
   it("counts finished and planned workouts per Monday week, filling empty weeks", async () => {
@@ -510,6 +547,18 @@ describe("GET /strength/relationships/:relationshipId", () => {
         sessions: 2,
         plannedSessions: 2,
         points: [repsPt("2026-10-05", 8, 14), repsPt("2026-10-12", 12, 22)],
+        recentSessions: [
+          {
+            localDate: "2026-10-12",
+            assignmentId: expect.any(String),
+            sets: [{ reps: 12, load: "BW" }, { reps: 10, load: "BW" }],
+          },
+          {
+            localDate: "2026-10-05",
+            assignmentId: expect.any(String),
+            sets: [{ reps: 8, load: "BW" }, { reps: 6, load: "BW" }],
+          },
+        ],
       },
     ]);
     expect(body.notCharted).toEqual({ sets: 0, items: [] });

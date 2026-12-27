@@ -55,15 +55,7 @@ test.describe("TW-E activity, progress, check-ins", () => {
 
   test("TW-20 review: Your review card visible at 1440 without scrolling", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    // Prefer an unreviewed inbox item so Save review is shown; fall back to known seed id.
-    await page.goto("/checkins");
-    await expect(page.getByTestId("screen-TW-22")).toBeVisible();
-    const reviewLink = page.getByRole("link", { name: "Review", exact: true }).first();
-    if (await reviewLink.isVisible().catch(() => false)) {
-      await reviewLink.click();
-    } else {
-      await page.goto(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
-    }
+    await page.goto(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
     await expect(page.getByTestId("screen-TW-20")).toBeVisible();
     const card = page.getByTestId("review-action-bar");
     await expect(card).toBeVisible();
@@ -91,11 +83,24 @@ test.describe("TW-E activity, progress, check-ins", () => {
     await expect(page.getByRole("tab", { name: /^reviewed/i })).toBeVisible();
   });
 
-  test("TW-22 inbox: Review reachable at 768", async ({ page }) => {
+  test("TW-22 desk: the queue, the review and the plan side by side at 1440", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/checkins");
+    const queue = page.getByRole("list", { name: "Check-ins to review" });
+    await expect(queue.getByRole("button").first()).toHaveAttribute("aria-current", "true");
+    await expect(page.getByRole("heading", { name: "Your review" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "How the week went" })).toBeVisible();
+    await expect(page.getByTestId("ckr-workout")).toBeVisible();
+    await expect(page).toHaveURL(/checkin=/);
+  });
+
+  test("TW-22 inbox: a row opens the review at 768", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 900 });
     await page.goto("/checkins");
     await expect(page.getByTestId("screen-TW-22")).toBeVisible();
-    await expect(page.locator(".inbox-card-list").getByRole("link", { name: "Review" }).first()).toBeVisible();
+    await expect(
+      page.getByRole("list", { name: "Check-ins inbox" }).getByRole("link").first(),
+    ).toHaveAttribute("href", /\/check-ins\/[^?]+\?from=inbox$/);
     const scroll = await page.evaluate(() => {
       const doc = document.documentElement;
       return doc.scrollWidth > doc.clientWidth + 1;

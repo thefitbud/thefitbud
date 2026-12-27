@@ -1,3 +1,4 @@
+import type { OnboardingStatus } from "@fitbud/contracts";
 import { describe, expect, it } from "vitest";
 import type { ClientDirectoryItem } from "@fitbud/contracts";
 import {
@@ -6,7 +7,6 @@ import {
   clientDirectoryFilterKey,
   clientDirectoryFiltersFromKey,
   clientDirectoryListQuery,
-  clientTaskAction,
   directoryWorkspaceHref,
   distinctGoalShorts,
   emptyClientDirectoryFilters,
@@ -14,7 +14,7 @@ import {
   onboardingStatusLabel,
   pageClientDirectory,
   parseClientDirectoryFilters,
-  primaryActionForStatus,
+  onboardingStepText,
   toggleClientDirectoryValue,
   writeClientDirectoryFilters,
   CLIENT_STATUS_FILTERS,
@@ -167,53 +167,23 @@ describe("client directory filters", () => {
     ).toBe(true);
   });
 
-  it("opens the relevant task for an active client, the workspace for identity", () => {
-    const base = {
-      relationshipId: "rel-1",
-      invitationId: null,
-      status: "active" as const,
-    };
-    expect(clientTaskAction(base)).toEqual({
-      label: "Open",
-      href: "/clients/rel-1/overview",
-    });
-    expect(
-      clientTaskAction({
-        ...base,
-        nextCheckin: { id: "chk-1", status: "submitted" },
-      }),
-    ).toEqual({
-      label: "Review check-in",
-      href: "/clients/rel-1/check-ins/chk-1",
-    });
-    expect(clientTaskAction({ ...base, attention: { needsYouCount: 2 } })).toEqual({
-      label: "Review updates",
-      href: "/clients/rel-1/activity",
-    });
-    // Not-yet-active clients keep their status action.
-    expect(
-      clientTaskAction({
-        relationshipId: "rel-1",
-        invitationId: null,
-        status: "onboarding_submitted",
-        attention: { needsYouCount: 3 },
-      }).label,
-    ).toBe("Review intake");
+  it("opens the page that matters at each step (D-WEB-21)", () => {
+    const at = (status: OnboardingStatus) =>
+      directoryWorkspaceHref({ relationshipId: "rel-1", invitationId: null, status });
+    expect(at("active")).toBe("/clients/rel-1/overview");
+    expect(at("ended")).toBe("/clients/rel-1/overview");
+    expect(at("onboarding_pending")).toBe("/clients/rel-1/onboarding");
+    expect(at("onboarding_submitted")).toBe("/clients/rel-1/onboarding");
+    expect(at("coaching_ready")).toBe("/clients/rel-1/plan");
+    // Only a client who is not coached yet has a step to name.
+    expect(onboardingStepText("active")).toBeNull();
+    expect(onboardingStepText("onboarding_submitted")).toMatch(/Review it/);
   });
 
-  it("labels and primary actions match TW-06", () => {
+  it("labels match TW-06", () => {
     expect(onboardingStatusLabel("invited")).toMatch(/invited/i);
     expect(adherenceStateLabel("needs_attention")).toMatch(/attention/i);
     expect(checkinStatusLabel("submitted")).toMatch(/submitted/i);
-    expect(primaryActionForStatus("invited", invitationId)).toEqual({
-      label: "Resend invite",
-      href: `/invitations/${invitationId}`,
-    });
-    expect(primaryActionForStatus("active").label).toBe("Open");
-    expect(primaryActionForStatus("coaching_ready").label).toBe("Set up plan");
-    expect(primaryActionForStatus("onboarding_submitted").label).toBe(
-      "Review intake",
-    );
   });
 
   it("invited rows open invitation detail, not a workspace", () => {

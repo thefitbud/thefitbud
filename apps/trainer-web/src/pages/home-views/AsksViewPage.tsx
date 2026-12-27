@@ -9,14 +9,15 @@ import {
   formatLocalDate,
   labelFor,
 } from "@fitbud/core";
+import { BackLink } from "../../components/BackLink";
 import { useAuth } from "../../auth/AuthProvider";
 import { CoachAskDrawer } from "../../components/CoachAskDrawer";
 import { ErrorState } from "../../components/StatePanels";
 import { stage1Api } from "../../lib/stage1-api";
+import { useBackTo } from "../../layout/pageScroll";
 import {
   loadClientNames,
   daysUntil,
-  useHomeBack,
   useVisiblePoll,
   viewInitials,
   viewLoadError,
@@ -84,7 +85,7 @@ function sortAsks(asks: CoachAsk[]): CoachAsk[] {
  * the same ask drawer Home's ask rows open, with the client's name.
  */
 export function AsksViewPage() {
-  const goHome = useHomeBack();
+  const goHome = useBackTo("/");
   const { me } = useAuth();
   const timeZone =
     me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
@@ -206,10 +207,7 @@ export function AsksViewPage() {
 
   return (
     <div className="hv-page" data-testid="screen-home-asks">
-      <Link className="hv-back" to="/" onClick={goHome}>
-        <ChevronLeft size={16} strokeWidth={2} aria-hidden />
-        Home
-      </Link>
+      <BackLink to="/" onClick={goHome}>Home</BackLink>
 
       <header className="hv-hdr">
         <div className="hv-hdr-main">

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  useNavigate,
   useOutletContext,
   useParams,
   useSearchParams,
@@ -12,7 +13,7 @@ import type {
   WorkspaceActivityType,
 } from "@fitbud/contracts";
 import { formatClockTime, formatHhMmTime, labelFor } from "@fitbud/core";
-import { ActivityTypeSegment } from "../components/activity/ActivityTypeSegment";
+import { ActivityTypeSegment, ActivityViewSegment } from "../components/activity/ActivityTypeSegment";
 import { ActivityDayGroup } from "../components/activity/ActivityDayGroup";
 import { ActivityDrawer } from "../components/activity/ActivityDrawer";
 import { ChipMenu } from "../components/activity/ChipMenu";
@@ -35,8 +36,8 @@ import {
   todayInTimezone,
 } from "../components/activity/activityUtils";
 import { CalendarDays } from "lucide-react";
-import { Button } from "../components/ui";
-import { EmptyState, ErrorState, LoadingBlock } from "../components/StatePanels";
+import { Card } from "../components/card/Card";
+import { ErrorState, LoadingBlock } from "../components/StatePanels";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
@@ -94,7 +95,7 @@ const WORKOUT_PILLS: Array<{ value: WorkoutStateFilter; label: string }> = [
   { value: "", label: "All" },
   { value: "assigned", label: "Pending" },
   { value: "completed", label: "Completed" },
-  { value: "modified", label: "Modified" },
+  { value: "modified", label: "Changed" },
   { value: "skipped", label: "Skipped" },
   { value: "missed", label: "Missed" },
 ];
@@ -130,6 +131,7 @@ export function remindLimitMessage(displayName: string | null | undefined): stri
 
 function ClientActivityLog() {
   const { relationshipId = "" } = useParams();
+  const navigate = useNavigate();
   const { me } = useAuth();
   const trainerTimezone =
     me?.timezone ??
@@ -137,7 +139,6 @@ function ClientActivityLog() {
     "UTC";
   const {
     workspace,
-    workspaceLoading,
     refreshEpoch = 0,
     online = true,
     ended = false,
@@ -481,9 +482,7 @@ function ClientActivityLog() {
 
   function openPanel(item: WorkspaceActivityItem) {
     if (item.type === "checkin") {
-      window.location.assign(
-        `/clients/${relationshipId}/check-ins/${item.id}`,
-      );
+      navigate(`/clients/${relationshipId}/check-ins/${item.id}`);
       return;
     }
     const target = { type: item.type, id: item.id };
@@ -557,151 +556,146 @@ function ClientActivityLog() {
     <div className="workspace-page activity-page" data-testid="screen-TW-17">
       <h1 className="sr-only">Activity</h1>
 
-      <div className="activity-toolbar" role="group" aria-label="Activity filters">
-        <ActivityTypeSegment
-          value={activityType}
-          onChange={(type) => patchParams({ type, state: null, item: null })}
-        />
-
-        <div className="activity-toolbar-end">
-          <ChipMenu
-            label="Status"
-            aria-label="Status"
-            options={statusOptions}
-            value={stateFilter}
-            onChange={(value) => patchParams({ state: value || null })}
-            alignEnd
+      <Card
+        title={cardTitle}
+        sub={plannedMeta ?? undefined}
+        testId="activity-card"
+        action={
+          <ActivityViewSegment
+            view="log"
+            onChange={() => {
+              const next = new URLSearchParams();
+              setSearchParams(next);
+            }}
           />
-          {rangeMode === "custom" ? (
-            <div className="activity-custom-range">
-              <label className="activity-date-field">
-                <span>From</span>
-                <input
-                  type="date"
-                  value={customFrom}
-                  onChange={(event) =>
-                    patchParams({ from: event.target.value || null })
-                  }
-                />
-              </label>
-              <label className="activity-date-field">
-                <span>To</span>
-                <input
-                  type="date"
-                  value={customTo}
-                  onChange={(event) =>
-                    patchParams({ to: event.target.value || null })
-                  }
-                />
-              </label>
-            </div>
-          ) : null}
-          <ChipMenu
-            icon={<CalendarDays className="ui-i" aria-hidden="true" />}
-            aria-label="Date range"
-            options={RANGE_OPTIONS}
-            value={rangeMode}
-            valueLabel={`${
-              RANGE_OPTIONS.find((option) => option.value === rangeMode)?.chipLabel ??
-              "This week"
-            } · ${rangeLabel(range.from, range.to)}`}
-            onChange={(value) => patchParams({ range: value })}
-            alignEnd
+        }
+      >
+        <div className="activity-toolbar" role="group" aria-label="Activity filters">
+          <ActivityTypeSegment
+            value={activityType}
+            onChange={(type) => patchParams({ type, state: null, item: null })}
           />
-        </div>
-      </div>
-
-      {error ? (
-        <ErrorState message={error} onRetry={() => void load()} screenId="TW-17" />
-      ) : null}
-
-      {loading && items.length === 0 ? (
-        <LoadingBlock label="Loading activity…" />
-      ) : null}
-
-      {!loading && emptyCopy ? (
-        <EmptyState title={emptyCopy}>
-          {noSchedule ? (
-            <p>No schedule yet. Publish a plan to create one.</p>
-          ) : null}
-        </EmptyState>
-      ) : null}
-
-      {overrideEvents.length > 0 ? (
-        <ul className="activity-events" aria-label="Meal time changes">
-          {overrideEvents.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-      ) : null}
-
-      {!loading && !emptyCopy && (groups.length > 0 || removals.length > 0) ? (
-        <section className="activity-feed" aria-labelledby="activity-feed-title">
-          <h2 id="activity-feed-title" className="sr-only">
-            {cardTitle}
-          </h2>
-          {plannedMeta ? (
-            <p className="activity-feed-card-meta">{plannedMeta}</p>
-          ) : null}
-          <UnreadLogEditsContext.Provider value={unreadEntryIds}>
-          {groups.map((group) => (
-            <ActivityDayGroup
-              key={group.date}
-              date={group.date}
-              today={today}
-              headerSuffix={
-                activityType === "meal"
-                  ? mealDayHeaderSummary(group.items)
-                  : null
-              }
-              items={group.items}
-              clientTimezone={clientTimezone}
-              trainerTimezone={trainerTimezone}
-              mealAssignments={mealAssignments}
-              nudgeState={nudgeState}
-              nudgingId={nudgingId}
-              online={online}
-              readOnly={ended}
-              onNudge={(item) => void nudge(item)}
-              onView={openPanel}
+          <div className="activity-toolbar-end">
+            <ChipMenu
+              label="Status"
+              aria-label="Status"
+              options={statusOptions}
+              value={stateFilter}
+              onChange={(value) => patchParams({ state: value || null })}
+              alignEnd
             />
-          ))}
-          </UnreadLogEditsContext.Provider>
-          {removals.length > 0 ? (
-            <section className="activity-day-group" data-testid="activity-removals">
-              <header className="activity-day-head">
-                <h2 className="activity-day-header">Removed logs</h2>
-              </header>
-              <ul className="activity-feed-list">
-                {removals.map((event) => (
-                  <ActivityRemovedRow
-                    key={event.id}
-                    clientName={header?.traineeDisplayName ?? event.traineeDisplayName}
-                    summary={event.summary}
-                    mealDate={event.mealDate ?? null}
-                    previousKcal={event.previousKcal ?? null}
-                    occurredAt={event.occurredAt}
-                    clientTimezone={clientTimezone}
-                    trainerTimezone={trainerTimezone}
+            {rangeMode === "custom" ? (
+              <div className="activity-custom-range">
+                <label className="activity-date-field">
+                  <span>From</span>
+                  <input
+                    type="date"
+                    value={customFrom}
+                    onChange={(event) =>
+                      patchParams({ from: event.target.value || null })
+                    }
                   />
-                ))}
-              </ul>
-            </section>
-          ) : null}
-        </section>
-      ) : null}
+                </label>
+                <label className="activity-date-field">
+                  <span>To</span>
+                  <input
+                    type="date"
+                    value={customTo}
+                    onChange={(event) =>
+                      patchParams({ to: event.target.value || null })
+                    }
+                  />
+                </label>
+              </div>
+            ) : null}
+            <ChipMenu
+              icon={<CalendarDays className="ui-i" aria-hidden="true" />}
+              aria-label="Date range"
+              options={RANGE_OPTIONS}
+              value={rangeMode}
+              valueLabel={`${
+                RANGE_OPTIONS.find((option) => option.value === rangeMode)?.chipLabel ??
+                "This week"
+              } · ${rangeLabel(range.from, range.to)}`}
+              onChange={(value) => patchParams({ range: value })}
+              alignEnd
+            />
+          </div>
+        </div>
 
-      {nextCursor ? (
-        <Button
-          type="button"
-          variant="secondary"
-          className="activity-load-more"
-          disabled={loadingMore}
-          onClick={() => void load(nextCursor)}
-        >
-          {loadingMore ? "Loading…" : "Load more"}
-        </Button>
-      ) : null}
+        {error ? (
+          <ErrorState message={error} onRetry={() => void load()} screenId="TW-17" />
+        ) : null}
+        {loading && items.length === 0 ? <LoadingBlock label="Loading activity…" /> : null}
+        {!loading && emptyCopy ? (
+          <p className="fc-none">
+            {emptyCopy}
+            {noSchedule ? " No schedule yet. Publish a plan to create one." : ""}
+          </p>
+        ) : null}
+        {overrideEvents.length > 0 ? (
+          <ul className="activity-events" aria-label="Meal time changes">
+            {overrideEvents.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        ) : null}
+
+        {!loading && !emptyCopy && (groups.length > 0 || removals.length > 0) ? (
+          <UnreadLogEditsContext.Provider value={unreadEntryIds}>
+            {groups.map((group) => (
+              <ActivityDayGroup
+                key={group.date}
+                date={group.date}
+                today={today}
+                headerSuffix={activityType === "meal" ? mealDayHeaderSummary(group.items) : null}
+                items={group.items}
+                clientTimezone={clientTimezone}
+                trainerTimezone={trainerTimezone}
+                mealAssignments={mealAssignments}
+                nudgeState={nudgeState}
+                nudgingId={nudgingId}
+                online={online}
+                readOnly={ended}
+                onNudge={(item) => void nudge(item)}
+                onView={openPanel}
+              />
+            ))}
+            {removals.length > 0 ? (
+              <section className="activity-day-group" data-testid="activity-removals">
+                <header className="activity-day-head">
+                  <h3 className="activity-day-header">Removed logs</h3>
+                </header>
+                <ul className="fc-list">
+                  {removals.map((event) => (
+                    <ActivityRemovedRow
+                      key={event.id}
+                      clientName={header?.traineeDisplayName ?? event.traineeDisplayName}
+                      summary={event.summary}
+                      mealDate={event.mealDate ?? null}
+                      previousKcal={event.previousKcal ?? null}
+                      occurredAt={event.occurredAt}
+                      clientTimezone={clientTimezone}
+                      trainerTimezone={trainerTimezone}
+                    />
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </UnreadLogEditsContext.Provider>
+        ) : null}
+
+        {nextCursor ? (
+          <button
+            type="button"
+            className="act-more"
+            disabled={loadingMore}
+            onClick={() => void load(nextCursor)}
+          >
+            {loadingMore ? "Loading…" : "Show more"}
+          </button>
+        ) : null}
+      </Card>
 
       <ActivityDrawer
         target={drawer}
@@ -715,14 +709,13 @@ function ClientActivityLog() {
         </p>
       ) : null}
 
-      {workspaceLoading ? null : null}
     </div>
   );
 }
 
 /**
  * Activity opens on Changes (what the client did differently). The full log of
- * every workout, meal and check-in is the other three views. A deep link that
+ * every workout, meal and check-in is the other view. A deep link that
  * names a log (`type`) or an entry or day in it (`entry`, `date`) opens the log. `item` alone
  * is the open panel of the current view, so it does not choose one.
  */

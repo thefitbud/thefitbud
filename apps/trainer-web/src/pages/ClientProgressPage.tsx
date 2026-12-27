@@ -13,7 +13,7 @@ import type {
   ProgressMetricKey,
   StrengthReadModel,
 } from "@fitbud/contracts";
-import { ChartLine, Lock } from "lucide-react";
+import { ChartLine, Lock, Plus } from "lucide-react";
 import {
   formatCivilDate,
   formatLocalDate,
@@ -46,20 +46,23 @@ import type { WorkoutsKpi } from "./progress/KpiRow";
 import { PanelSkeleton, ProgressSkeleton } from "./progress/ProgressSkeleton";
 import { RangeControl } from "./progress/RangeControl";
 import { rangeScopeLabel } from "./progress/rangeScope";
-import { StrengthPanel } from "./progress/StrengthPanel";
-import { WeightPanel } from "./progress/WeightPanel";
-import { ProgressPanel } from "../components/activity/ProgressPanel";
+import { EntriesCard } from "./progress/EntriesCard";
+import { ExercisePanel, WorkoutsPanel } from "./progress/StrengthPanel";
+import { SPARSE_BELOW, WeightPanel } from "./progress/WeightPanel";
 import { useFormMetricKeys } from "./progress/useFormMetricKeys";
 import {
   useProgressMetrics,
   type MetricRange,
 } from "./progress/useProgressMetrics";
+import { useMeasurements } from "./progress/useMeasurements";
 import { useStrength } from "./progress/useStrength";
 import "./progress/progress.css";
 
 const ALL_TIME: MetricRange = { range: "all" };
 /** How many lines a multi-series chart starts with (frames 160b, 160c show three). */
 const DEFAULT_LINES = 3;
+/** Weeks in the small bars beside "Workouts done". */
+const SPARK_WEEKS = 8;
 
 type Checked = Record<"body" | "ratings", ProgressMetricKey[]>;
 
@@ -70,7 +73,9 @@ function summariseWorkouts(
   const completed = model.workoutsPerWeek.reduce((sum, w) => sum + w.count, 0);
   const planned = model.workoutsPerWeek.reduce((sum, w) => sum + w.planned, 0);
   const lifts = model.exercises.length;
-  return completed || planned || lifts ? { completed, planned, lifts } : null;
+  return completed || planned || lifts
+    ? { completed, planned, lifts, weeks: model.workoutsPerWeek.slice(-SPARK_WEEKS) }
+    : null;
 }
 
 export function ClientProgressPage() {
@@ -150,6 +155,8 @@ export function ClientProgressPage() {
     () => summariseWorkouts(strengthAll.data),
     [strengthAll.data],
   );
+
+  const measurements = useMeasurements(relationshipId, refreshEpoch);
 
   // Photos come from the progress entries list (stored progress photos).
   const [entries, setEntries] = useState<ProgressEntry[]>([]);
@@ -244,10 +251,11 @@ export function ClientProgressPage() {
   const chartKeys = useMemo((): ProgressMetricKey[] => {
     if (comparing && compareKey) return [activeView.focus, compareKey];
     if (activeView.group === "weight" || !checked) return ["weight"];
+    // Group order, so a line keeps its place and style when another is added.
     const ticked = checked[activeView.group];
     return [
       activeView.focus,
-      ...ticked.filter((key) => key !== activeView.focus),
+      ...ALL_METRIC_KEYS.filter((key) => key !== activeView.focus && ticked.includes(key)),
     ];
   }, [activeView.group, activeView.focus, checked, comparing, compareKey]);
 
@@ -294,7 +302,7 @@ export function ClientProgressPage() {
     if (!rangeReady || range.range === "all") return workouts;
     return (
       summariseWorkouts(strengthRange.data) ??
-      (workouts ? { completed: 0, planned: 0, lifts: 0 } : null)
+      (workouts ? { completed: 0, planned: 0, lifts: 0, weeks: [] } : null)
     );
   }, [rangeReady, range.range, strengthRange.data, workouts]);
   const railScope = rangeScopeLabel(rangeReady ? range : ALL_TIME, today);
@@ -309,11 +317,6 @@ export function ClientProgressPage() {
       planned: strength.workoutsPerWeek.reduce((sum, w) => sum + w.planned, 0),
     };
   }, [strength]);
-
-  useEffect(() => {
-    if (workoutsRow !== "completed") return;
-    document.getElementById("pg-weeks")?.scrollIntoView?.({ block: "nearest" });
-  }, [workoutsRow, strength]);
 
   function selectKey(group: MetricGroup, key: ProgressMetricKey) {
     setWorkoutsRow(null);
@@ -387,6 +390,16 @@ export function ClientProgressPage() {
         (item.state === "submitted" || item.state === "reviewed"),
     );
 
+  const logMeasurement = (
+    <Link
+      className="pg-outline-btn le-entry-link"
+      to={`/clients/${relationshipId}/log-entry/measurement`}
+    >
+      <Plus size={16} aria-hidden />
+      Log measurement
+    </Link>
+  );
+
   function emptyPanel() {
     const message = ended
       ? "No check-in answers, workouts or photos were logged while coaching ran."
@@ -408,6 +421,7 @@ export function ClientProgressPage() {
           meta={message}
           action={
             <div className="pg-empty-actions">
+              {!ended ? logMeasurement : null}
               {/* Ended: Configure is read-only (CE1), so label as view-only (CE3). */}
               <Link
                 className="pg-outline-btn"
@@ -444,8 +458,29 @@ export function ClientProgressPage() {
     return candidates.sort().at(-1)!;
   }, [railSeries.weight, today, nextCheckin]);
 
-  const card = (node: ReactNode) =>
-    node === null ? null : <div className="workspace-card pg-card">{node}</div>;
+  const card = (node: ReactNode) => <div className="fc pg-card">{node}</div>;
+
+  /** The values behind the open body metric, with a link to correct a recent one. */
+  function entriesOf(key: ProgressMetricKey, showChange = true) {
+    const row = chartSeries[key];
+    if (!row?.points.length || !row.unit) return null;
+    return (
+      <EntriesCard
+        key={key}
+        metric={key}
+        unit={row.unit}
+        points={row.points}
+        measurements={measurements.rows}
+        measurementsError={measurements.error}
+        onRetry={measurements.reload}
+        relationshipId={relationshipId}
+        clientTimezone={clientTz}
+        today={today}
+        ended={ended}
+        showChange={showChange}
+      />
+    );
+  }
 
   function panelBody() {
     if (!anyData) return emptyPanel();
@@ -463,13 +498,17 @@ export function ClientProgressPage() {
         return strengthLoading ? card(<PanelSkeleton />) : null;
       }
       return card(
-        <StrengthPanel
-          model={strength}
-          range={range}
-          today={today}
-          exerciseId={exerciseId}
-          onExercise={setExerciseId}
-        />,
+        workoutsRow === "completed" ? (
+          <WorkoutsPanel model={strength} range={range} today={today} />
+        ) : (
+          <ExercisePanel
+            model={strength}
+            range={range}
+            exerciseId={exerciseId}
+            onExercise={setExerciseId}
+            relationshipId={relationshipId}
+          />
+        ),
       );
     }
     if (range.range !== "all" && !chart.data && chart.loading) {
@@ -486,41 +525,45 @@ export function ClientProgressPage() {
       );
     }
     if (activeView.group === "weight") {
+      const weighIns = railSeries.weight?.points.length ?? 0;
       return (
-        <WeightPanel
-          series={chartSeries.weight}
-          allTimeEntries={railSeries.weight?.points.length ?? 0}
-          sparseAxisEnd={sparseAxisEnd}
-          workouts={workoutsInRange}
-          ended={ended}
-          coachedPeriod={
-            startedOn && endedOn
-              ? `${formatCivilDate(startedOn)} — ${formatCivilDate(endedOn)}`
-              : null
-          }
-          renderSource={(point) =>
-            point.checkinId ? (
-              <Link
-                className="progress-checkin-link"
-                to={`/clients/${relationshipId}/check-ins/${point.checkinId}`}
-              >
-                From check-in
-              </Link>
-            ) : (
-              "Measurement entry"
-            )
-          }
-        />
+        <>
+          {card(
+            <WeightPanel
+              series={chartSeries.weight}
+              allTimeEntries={weighIns}
+              sparseAxisEnd={sparseAxisEnd}
+              workouts={workoutsInRange}
+              ended={ended}
+              coachedPeriod={
+                startedOn && endedOn
+                  ? `${formatCivilDate(startedOn)} — ${formatCivilDate(endedOn)}`
+                  : null
+              }
+            />,
+          )}
+          {entriesOf("weight", weighIns >= SPARSE_BELOW)}
+        </>
       );
     }
-    return card(
-      <MultiSeriesPanel
-        kind={activeView.group}
-        keys={chartKeys}
-        series={chartSeries}
-        clientFirstName={clientFirstName}
-        workouts={workoutsInRange}
-      />,
+    const group = activeView.group;
+    return (
+      <>
+        {card(
+          <MultiSeriesPanel
+            kind={group}
+            keys={chartKeys}
+            available={(group === "ratings" ? RATING_KEYS : BODY_KEYS).filter((key) =>
+              hasPoints(railSeries[key]),
+            )}
+            onToggle={(key) => toggleKey(group, key)}
+            series={chartSeries}
+            clientFirstName={clientFirstName}
+            workouts={workoutsInRange}
+          />,
+        )}
+        {group === "body" ? entriesOf(activeView.focus) : null}
+      </>
     );
   }
 
@@ -566,7 +609,7 @@ export function ClientProgressPage() {
             onChange={chooseCompare}
           />
         </div>
-        <p className="pg-toolbar-note">Check-in dates · values as entered</p>
+        {!ended && ready && anyData ? logMeasurement : null}
       </div>
 
       {loading && !error ? <ProgressSkeleton /> : null}
@@ -578,7 +621,6 @@ export function ClientProgressPage() {
             valueSeries={railValueSeries}
             scope={railScope}
             view={activeView}
-            checked={checked}
             compare={comparing ? compareKey : null}
             workouts={railWorkouts}
             workoutsRow={photosOpen ? null : workoutsRow}
@@ -588,7 +630,6 @@ export function ClientProgressPage() {
             photosOpen={photosOpen}
             relationshipId={relationshipId}
             onSelect={selectKey}
-            onToggle={toggleKey}
             onWorkouts={chooseWorkouts}
             onPhotos={choosePhotos}
           />
@@ -608,14 +649,6 @@ export function ClientProgressPage() {
             {panelBody()}
           </section>
         </div>
-      ) : null}
-
-      {ready ? (
-        <ProgressPanel
-          relationshipId={relationshipId}
-          clientTimezone={clientTz}
-          ended={ended}
-        />
       ) : null}
 
       {!online ? (

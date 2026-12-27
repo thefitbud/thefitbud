@@ -45,16 +45,29 @@ import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
 import { clientToneClass } from "../lib/avatar";
 import { useConfig } from "../lib/config";
+import { onNavBadgesRefresh } from "../lib/navBadges";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
 import { NotificationPopover, type BellItem } from "../components/NotificationPopover";
 import "../components/NotificationPopover.css";
 import { LogoLockup } from "../components/ui/LogoLockup";
+import { asksBeforeLeaving } from "../components/form-builder/useLeaveGuard";
+import { usePageScroll } from "./pageScroll";
 import {
   getShellClientTitle,
   subscribeShellClientTitle,
 } from "../lib/shell-title";
 import "./AppShell.css";
+
+/** G, then the key. */
+const GO_TO: Record<string, string> = {
+  h: "/",
+  c: "/clients",
+  k: "/checkins",
+  t: "/templates",
+  l: "/templates/libraries/exercises",
+  s: "/settings",
+};
 
 type PaletteClientHit = {
   kind: "client";
@@ -211,6 +224,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const supportEmail = config?.supportEmail ?? "tech@thefitbud.com";
   const navigate = useNavigate();
   const location = useLocation();
+  usePageScroll();
   const clientTitle = useSyncExternalStore(
     subscribeShellClientTitle,
     getShellClientTitle,
@@ -283,6 +297,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     void loadBadges();
   }, [loadBadges, location.pathname]);
+
+  useEffect(() => onNavBadgesRefresh(() => void loadBadges()), [loadBadges]);
 
   useEffect(() => {
     setNavOpen(false);
@@ -520,14 +536,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         return;
       }
       if (goChordRef.current) {
-        const k = ev.key.toLowerCase();
         goChordRef.current = false;
-        if (k === "h") navigate("/");
-        if (k === "c") navigate("/clients");
-        if (k === "k") navigate("/checkins");
-        if (k === "t") navigate("/templates");
-        if (k === "l") navigate("/templates/libraries/exercises");
-        if (k === "s") navigate("/settings");
+        const to = GO_TO[ev.key.toLowerCase()];
+        if (to && !asksBeforeLeaving(to)) navigate(to);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -555,7 +566,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   function openPaletteHit(hit: PaletteHit) {
-    navigate(hit.href);
+    if (!asksBeforeLeaving(hit.href)) navigate(hit.href);
     closePalette();
   }
 

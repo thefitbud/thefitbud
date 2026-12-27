@@ -105,33 +105,6 @@
   color: var(--mid-grey);
 }
 
-.le-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.le-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.le-row strong {
-  font-variant-numeric: tabular-nums;
-}
-
-.le-row .muted {
-  display: block;
-  font-size: 14px;
-}
-
 .le-hint {
   margin: 0;
   font-size: 14px;
@@ -143,31 +116,4 @@
 .button-secondary.le-entry-link {
   min-height: 44px;
   padding: 0 1rem;
-}
-
-/* Measurements on the Progress page: a card under the panel, same heading style. */
-.le-measures.workspace-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 1rem;
-  padding: 1.25rem 1.25rem 1rem;
-}
-
-.le-measures-head h2 {
-  margin: 0;
-  font-size: 18px;
-  line-height: 26px;
-  font-weight: 500;
-  color: var(--ink);
-}
-
-.le-measures-head p {
-  margin: 2px 0 0;
-  font-size: 14px;
-  color: var(--mid-grey);
-}
-
-.le-measures .le-entry-link {
-  align-self: flex-start;
 }

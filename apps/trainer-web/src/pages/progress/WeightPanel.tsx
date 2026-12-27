@@ -1,8 +1,4 @@
-import { useState, type ReactNode } from "react";
-import type {
-  ProgressMetricPoint,
-  ProgressMetricSeries,
-} from "@fitbud/contracts";
+import type { ProgressMetricSeries } from "@fitbud/contracts";
 import { ChartLine } from "lucide-react";
 import { MetricLineChart } from "./MetricLineChart";
 import {
@@ -14,17 +10,10 @@ import {
   type Kpi,
   type WorkoutsKpi,
 } from "./KpiRow";
-import {
-  formatMetricDifference,
-  formatMetricValue,
-  formatPointDate,
-  styleAt,
-} from "./metricKeys";
+import { formatPointDate, styleAt } from "./metricKeys";
 
 type Props = {
   series: ProgressMetricSeries | undefined;
-  /** The Source cell: a link to the check-in the value came from (owned by the page). */
-  renderSource: (point: ProgressMetricPoint) => ReactNode;
   /** Weigh-ins the client has in all, any range. Under three, the panel says so instead of a change (frame 160g). */
   allTimeEntries: number;
   /** Ended coaching (frame 160h): read as the coached period, with the last entry. */
@@ -37,7 +26,6 @@ type Props = {
   workouts?: WorkoutsKpi | null;
 };
 
-const LATEST_ROWS = 3;
 /** Fewer weigh-ins than this read as points, not a trend (frame 160g). */
 export const SPARSE_BELOW = 3;
 
@@ -45,25 +33,19 @@ function countLabel(count: number, one: string, many: string): string {
   return count === 1 ? `1 ${one}` : `${count} ${many}`;
 }
 
-/** Frame W-160: weight as a line, with the KPI row, and the latest entries in their own card. */
+/** Frame W-160: weight as a line, with the KPI row. Its entries sit in the card below. */
 export function WeightPanel({
   series,
-  renderSource,
   allTimeEntries,
   ended = false,
   coachedPeriod = null,
   sparseAxisEnd = null,
   workouts = null,
 }: Props) {
-  const [showTable, setShowTable] = useState(false);
   const points = series?.points ?? [];
   const unit = series?.unit ?? "kg";
   const first = points[0];
   const last = points.at(-1);
-  const rows = [...points]
-    .map((point, index) => ({ point, previous: points[index - 1] }))
-    .reverse();
-  const visibleRows = showTable ? rows : rows.slice(0, LATEST_ROWS);
   const entries = countLabel(points.length, "entry", "entries");
   const sparse = !ended && allTimeEntries > 0 && allTimeEntries < SPARSE_BELOW;
   const fromCheckins = points.filter((point) => point.checkinId).length;
@@ -119,7 +101,6 @@ export function WeightPanel({
 
   return (
     <>
-      <div className="workspace-card pg-card">
         <div className="pg-panel-head">
           <div>
             <h2 id="pg-panel-title">Weight</h2>
@@ -161,63 +142,6 @@ export function WeightPanel({
             No weight entries in this range.
           </p>
         )}
-      </div>
-
-      {/* Sparse: both entries are in the KPIs. Ended: the chart is the record (frame 160h). */}
-      {first && last && !sparse && !ended ? (
-        <div className="workspace-card pg-card">
-          <div className="pg-card-head">
-            <h3 id="pg-weight-table-heading">
-              {showTable ? "All entries in this range" : "Latest entries"}
-            </h3>
-            {points.length > LATEST_ROWS ? (
-              <button
-                type="button"
-                className="pg-text-btn"
-                aria-expanded={showTable}
-                aria-controls="pg-weight-table"
-                onClick={() => setShowTable((current) => !current)}
-              >
-                {showTable ? "Show latest only" : "View all"}
-              </button>
-            ) : null}
-          </div>
-          <table
-            className="pg-table"
-            id="pg-weight-table"
-            aria-labelledby="pg-weight-table-heading"
-          >
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col" className="is-r">
-                  Weight
-                </th>
-                <th scope="col" className="is-r">
-                  Change
-                </th>
-                <th scope="col">Source</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRows.map(({ point, previous }) => (
-                <tr key={point.localDate}>
-                  <td>{formatPointDate(point.localDate)}</td>
-                  <td className="pg-num is-r pg-strong">
-                    {formatMetricValue(point.value, unit)}
-                  </td>
-                  <td className="pg-num is-r">
-                    {previous
-                      ? formatMetricDifference(point.value - previous.value, unit)
-                      : "—"}
-                  </td>
-                  <td>{renderSource(point)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
     </>
   );
 }

@@ -29,6 +29,7 @@ import {
   patchTrainerNoteRequestSchema,
   planVersionDiffResponseSchema,
   reactivateRelationshipRequestSchema,
+  recentDaysResponseSchema,
   reengagementCandidatesResponseSchema,
   responsivenessResponseSchema,
   traineeFoodDetailSchema,
@@ -252,6 +253,14 @@ proto.getWorkspaceWeek = async function getWorkspaceWeek(
     weekReadModelSchema,
     { auth: true },
   );
+};
+
+/** The last 7 days of up to `RECENT_DAYS_MAX_CLIENTS` owned clients. */
+proto.getRecentDays = async function getRecentDays(relationshipIds: readonly string[]) {
+  const ids = relationshipIds.map(encodeURIComponent).join(",");
+  return this.request("GET", `/workspaces/recent-days?ids=${ids}`, recentDaysResponseSchema, {
+    auth: true,
+  });
 };
 
 proto.getResponsiveness = async function getResponsiveness(

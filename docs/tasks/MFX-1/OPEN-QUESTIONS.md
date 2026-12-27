@@ -22,6 +22,8 @@ These do not block the start-now tasks. Each has a default the agents use unless
 
 **Why it is not a start-now task:** Firoz called it a suggestion; web is still mid-redesign; Attention is already in TW-LAT TWL-M1's follow-up (one socket) and should not gain a large UX change in the same build as the bug fixes. D-MFX1-20.
 
+**Answered (26 Dec 2026):** asked for directly by the product manager, so F-MFX1-2 is built. Decisions: [`docs/qa/F-MFX1-2/README.md`](../../qa/F-MFX1-2/README.md).
+
 ## Q3 · Check-in photo uploads
 
 **What Firoz asked:** Add-picture buttons inside the check-in flow are not working. The tiles show a stick figure and a check, not a photo.

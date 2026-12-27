@@ -166,10 +166,11 @@ test.describe("TW-C workspace", () => {
     expect(body).not.toMatch(/\d+%/);
     expect(body).not.toMatch(/Library snapshot/i);
     await expect(page.getByRole("heading", { name: /Needs attention/i })).toBeVisible();
-    await expect(page.getByRole("heading", { name: /This week/i })).toBeVisible();
-    await expect(page.getByText(/of .*workouts|Workouts done/i).first()).toBeVisible();
-    await expect(page.getByText(/^Since (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}/)).toBeVisible();
-    await expect(page.getByRole("link", { name: /View all activity/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Consistency" })).toBeVisible();
+    // Totals are counts of the last 7 days, never a percentage (D-WEB-18).
+    const week = page.getByTestId("ov-consistency");
+    await expect(week.getByText(/\d+ of \d+/).first()).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Recent changes" })).toBeVisible();
   });
 
   test("TW-10 Sneha intake header + sticky CTA; Vikram empty WhatsApp", async ({

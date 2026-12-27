@@ -31,6 +31,7 @@ vi.mock("../../realtime/useRealtimeHints", () => ({
   useRealtimeHints: () => undefined,
 }));
 
+import { resetVisits, usePageScroll } from "../../layout/pageScroll";
 import { AttentionViewPage } from "./AttentionViewPage";
 
 const ROHAN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01";
@@ -123,6 +124,12 @@ function groups(): AttentionGroupsResponse {
   return attentionGroupsResponseSchema.parse(raw);
 }
 
+/** The app frame keeps the visited pages that "‹ Home" goes back through. */
+function Shell() {
+  usePageScroll();
+  return null;
+}
+
 function LocationProbe() {
   const location = useLocation();
   const navigationType = useNavigationType();
@@ -157,6 +164,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  sessionStorage.clear();
+  resetVisits();
   cleanup();
 });
 
@@ -265,6 +274,7 @@ describe("AttentionViewPage back to Home", () => {
             }
           />
         </Routes>
+        <Shell />
         <LocationProbe />
       </MemoryRouter>,
     );

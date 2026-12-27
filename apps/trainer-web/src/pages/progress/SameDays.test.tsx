@@ -34,9 +34,9 @@ describe("SameDays", () => {
       .getAllByRole("listitem")
       .map((li) => li.textContent);
     expect(rows).toEqual([
-      "This week so far1 of 1",
-      "Week of 5 Oct1 of 2",
-      "Week of 28 Sep2 of 2",
+      "1 of 1This week so far",
+      "1 of 2Week of 5 Oct",
+      "2 of 2Week of 28 Sep",
     ]);
   });
 

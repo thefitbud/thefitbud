@@ -33,7 +33,7 @@
   flex-direction: column;
   gap: 2px;
   position: sticky;
-  top: 0;
+  top: var(--stick);
 }
 
 .settings-subnav a {

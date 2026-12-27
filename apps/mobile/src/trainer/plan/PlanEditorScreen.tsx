@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type MutableRefObject,
-  type ReactNode,
-} from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
@@ -31,10 +25,12 @@ import { StateHero } from "../../components/StateHero";
 import { Text } from "../../components/Text";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { reportError } from "../../lib/reportError";
+import { useBackRef, type BackRef } from "../../lib/useBackRef";
 import { useHardwareBack } from "../../lib/useHardwareBack";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { DiscardDialog } from "../clientlog/useDiscardGuard";
 import { SectionLoading } from "../clientStatus/SectionState";
+import { CoachingSetupScreen } from "../setup/CoachingSetupScreen";
 import { TemplateSheet, type SheetTemplate } from "../templates/TemplateSheet";
 import { ExerciseSheet, type ExerciseTarget } from "./ExerciseSheet";
 import { MealSheet } from "./MealSheet";
@@ -80,7 +76,7 @@ type Props = {
   /** A template was given to a client: their draft opens on top. */
   onOpenEditor: (target: PlanEditorTarget) => void;
   /** Filled with this screen's own way back, for VoiceOver's scrub gesture. */
-  backRef?: MutableRefObject<(() => void) | null> | undefined;
+  backRef?: BackRef | undefined;
 };
 
 /**
@@ -144,12 +140,6 @@ export function PlanEditorScreen(props: Props) {
   );
 }
 
-function useBackRef(ref: Props["backRef"], back: () => void, enabled: boolean) {
-  useEffect(() => {
-    if (ref && enabled) ref.current = back;
-  });
-}
-
 function saveLine(state: SaveState, isTemplate: boolean): string {
   switch (state) {
     case "saved":
@@ -198,6 +188,7 @@ function Editor({
     return found ? { value: found, isNew: false } : null;
   });
   const [reviewing, setReviewing] = useState(false);
+  const [settingUp, setSettingUp] = useState(false);
   const [using, setUsing] = useState<SheetTemplate | null>(null);
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [leaving, setLeaving] = useState(false);
@@ -278,7 +269,22 @@ function Editor({
     return true;
   }, active);
 
-  useBackRef(backRef, () => void leave(), active);
+  useBackRef(backRef, () => void leave(), active && !settingUp);
+
+  if (settingUp && client) {
+    // The plan is out: the editor makes way for what puts it on the schedule.
+    return (
+      <CoachingSetupScreen
+        relationshipId={client.relationshipId}
+        displayName={client.name}
+        backLabel={backLabel}
+        backRef={backRef}
+        onBack={onBack}
+        onSaved={() => undefined}
+        onBuildPlan={onBack}
+      />
+    );
+  }
 
   const rest = restDaysLine(content);
   const total = dailyTotalLine(content);
@@ -526,6 +532,10 @@ function Editor({
           onPublished={() => {
             draft.stop();
             gone.current = true;
+          }}
+          onSetUp={() => {
+            setReviewing(false);
+            setSettingUp(true);
           }}
           onDone={onBack}
         />

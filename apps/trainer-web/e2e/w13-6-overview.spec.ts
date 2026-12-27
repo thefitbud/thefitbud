@@ -108,9 +108,9 @@ async function clientWithOpen(min: number) {
 
 /** Overview fully loaded: header name, week strip and weight card all settled. */
 async function overviewLoaded(page: Page) {
-  await expect(page.locator(".ws-name, h1").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator("h1").first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/^Loading/)).toHaveCount(0, { timeout: 20_000 });
-  await expect(page.locator(".ov-card").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".overview-page .fc").first()).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("[class*=skel]")).toHaveCount(0, { timeout: 20_000 });
   await page.waitForTimeout(800);
 }
@@ -135,7 +135,7 @@ test.describe("W13-6 Client Overview and review modal", () => {
     const { rid, first } = await clientWithOpen(2);
     await page.goto(`/clients/${rid}`);
     await overviewLoaded(page);
-    const review = page.locator(".ov-att").getByRole("button", { name: "Review" }).first();
+    const review = page.getByTestId("ov-attention").getByRole("button", { name: "Review" });
     await review.click();
     const panel = await modalLoaded(page);
     await expect(panel).toHaveClass(/sp-panel-modal/);
@@ -169,7 +169,7 @@ test.describe("W13-6 Client Overview and review modal", () => {
 
     await page.goto(`/clients/${rid}`);
     await overviewLoaded(page);
-    await page.locator(".ov-att").getByRole("button", { name: "Review" }).first().click();
+    await page.getByTestId("ov-attention").getByRole("button", { name: "Review" }).click();
     await modalLoaded(page);
     await page.goBack();
     await expect(page.getByTestId("screen-TW-05")).toHaveCount(0);
@@ -190,7 +190,7 @@ test.describe("W13-6 Client Overview and review modal", () => {
       await shot(page, "W-03-client-overview", size);
       // Same page scrolled inside .main so the rail is in view (the window itself never scrolls).
       await page.evaluate(() => {
-        const side = document.querySelector(".overview-side");
+        const side = document.querySelector(".fc-cols > aside");
         const main = document.querySelector("main.main");
         if (!side || !main) return;
         const delta = side.getBoundingClientRect().bottom - main.getBoundingClientRect().bottom;
@@ -204,7 +204,7 @@ test.describe("W13-6 Client Overview and review modal", () => {
         const small = await page.evaluate(() => {
           const out: string[] = [];
           document
-            .querySelectorAll(".ov-range-btn, .ov-dnav-btn, .ov-food-link, .ov-weight-f a, .ov-weight-f button, .ov-att button")
+            .querySelectorAll(".overview-page .fc-link, .overview-page button:not(.sr-only)")
             .forEach((el) => {
               const b = el.getBoundingClientRect();
               if (b.width === 0 || b.height === 0) return;
@@ -217,14 +217,14 @@ test.describe("W13-6 Client Overview and review modal", () => {
         expect.soft(small, `44 px targets at ${size.w}`).toEqual([]);
       }
 
-      // Layout: the rail sits below the food card at iPad widths, beside the main column at 1440.
+      // Layout: the rail sits below the main column up to 1100, beside it above that (D-WEB-25).
       const geo = await page.evaluate(() => {
-        const main = document.querySelector(".overview-main")!.getBoundingClientRect();
-        const side = document.querySelector(".overview-side")!.getBoundingClientRect();
-        const kids = Array.from(document.querySelectorAll(".overview-side > *")).map((e) => e.getBoundingClientRect());
+        const main = document.querySelector(".fc-cols > :first-child")!.getBoundingClientRect();
+        const side = document.querySelector(".fc-cols > aside")!.getBoundingClientRect();
+        const kids = Array.from(document.querySelectorAll(".fc-cols > aside > *")).map((e) => e.getBoundingClientRect());
         return { main: { l: main.left, r: main.right, b: main.bottom, w: main.width }, side: { l: side.left, t: side.top, w: side.width }, w0: kids[0], k1: kids[1] };
       });
-      if (size.w <= 1180) {
+      if (size.w <= 1100) {
         expect(geo.side.t, `rail below main at ${size.w}`).toBeGreaterThanOrEqual(geo.main.b - 1);
         expect(geo.main.w, `main full width at ${size.w}`).toBeGreaterThan(size.w * 0.85);
         expect(geo.k1.left, `rail two columns at ${size.w}`).toBeGreaterThan(geo.w0.right - 1);
@@ -233,7 +233,7 @@ test.describe("W13-6 Client Overview and review modal", () => {
       }
 
       console.log("STEP W-03x modal");
-      await page.locator(".ov-att").getByRole("button", { name: "Review" }).first().click();
+      await page.getByTestId("ov-attention").getByRole("button", { name: "Review" }).click();
       const panel = await modalLoaded(page);
       await shot(page, "W-03x-exception-modal", size);
 

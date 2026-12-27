@@ -195,12 +195,10 @@ test.describe("Z14-52 exercise detail", () => {
     await expect(page.getByRole("heading", { level: 1, name: GOBLET })).toBeVisible({
       timeout: 20_000,
     });
-    const crumb = page.getByRole("navigation", { name: "Breadcrumb" });
-    await expect(crumb).toContainText("Library");
-    await expect(crumb).toContainText("Exercises");
-    await expect(crumb).toContainText(GOBLET);
-    const back = page.getByRole("link", { name: "Exercises", exact: true }).last();
-    expect((await back.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    // One way back, to the list the trainer came from (D-WEB-25).
+    const back = page.locator("main.main").getByRole("link", { name: "Exercises", exact: true });
+    await expect(back).toHaveCount(1);
+    await expect(back).toHaveAttribute("href", "/templates/libraries/exercises");
 
     await drawingsLoaded(page, "[data-testid=exercise-detail-drawings]");
     await expect(page.getByText("Start", { exact: true })).toBeVisible();
@@ -245,11 +243,16 @@ test.describe("Z14-52 exercise detail", () => {
       timeout: 20_000,
     });
     const back = page.getByRole("link", { name: "Exercises", exact: true }).last();
+    // A ring is drawn as an outline or as a shadow; either has to be there.
+    const hasRing = (el: Element) => {
+      const cs = getComputedStyle(el);
+      return cs.boxShadow !== "none" || (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) >= 2);
+    };
     await back.focus();
-    expect(await back.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+    expect(await back.evaluate(hasRing)).toBe(true);
     const rel = page.getByTestId("exercise-detail-related").getByRole("link").first();
     await rel.focus();
-    expect(await rel.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+    expect(await rel.evaluate(hasRing)).toBe(true);
     await back.focus();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/templates\/libraries\/exercises$/);
@@ -378,9 +381,9 @@ test.describe("Z14-52 exercise detail", () => {
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const workout = await ownTemplate("Demo strength block");
-    await page.goto(`/templates/workouts/${workout.id}`);
+    await page.goto(`/templates/workouts/${workout.id}/edit`);
     await expect(page.getByTestId("session-board")).toBeVisible({ timeout: 30_000 });
-    const before = await page.locator(".exercise-card").count();
+    const before = await page.getByTestId("exercise-row").count();
     await page.getByPlaceholder("Search exercises").fill(GOBLET);
     const info = page.getByRole("button", { name: `Details for ${GOBLET}`, exact: true });
     await expect(info).toBeVisible({ timeout: 20_000 });
@@ -399,7 +402,7 @@ test.describe("Z14-52 exercise detail", () => {
     await expect(panel).toHaveCount(0);
     await expect(info).toBeFocused();
     await expect(page).toHaveURL(new RegExp(`/templates/workouts/${workout.id}`));
-    expect(await page.locator(".exercise-card").count()).toBe(before);
+    expect(await page.getByTestId("exercise-row").count()).toBe(before);
 
     await info.click();
     await expect(panel).toBeVisible();
@@ -434,10 +437,10 @@ test.describe("Z14-52 exercise detail", () => {
       });
       await shot(page, `own-exercise-${size}.png`);
 
-      await page.goto(`/templates/workouts/${workout.id}`);
+      await page.goto(`/templates/workouts/${workout.id}/edit`);
       await expect(page.getByTestId("session-board")).toBeVisible({ timeout: 30_000 });
       if (width < 1280) {
-        await page.getByRole("button", { name: "Library", exact: true }).click();
+        await page.getByRole("button", { name: "Add exercise" }).click();
       }
       await page.getByPlaceholder("Search exercises").fill(GOBLET);
       const info = page.getByRole("button", { name: `Details for ${GOBLET}`, exact: true });

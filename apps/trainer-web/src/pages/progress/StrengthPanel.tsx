@@ -1,8 +1,10 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import type {
   StrengthExercise,
   StrengthPoint,
   StrengthReadModel,
+  StrengthSession,
   StrengthWeekCount,
 } from "@fitbud/contracts";
 import { formatCivilDate } from "@fitbud/core";
@@ -77,12 +79,12 @@ function chartPoints(
 function subtitleFor(exercise: StrengthExercise, mode: Mode): string {
   if (exercise.chartBy === "reps") {
     return mode === "top"
-      ? "Most reps in one set per session · bodyweight lift, charted by reps"
-      : "Reps added up per session · bodyweight lift, charted by reps";
+      ? "Bodyweight lift: most reps in one set, each session"
+      : "Bodyweight lift: reps added up for each session";
   }
   return mode === "top"
-    ? "Heaviest logged set per session · kg read from the logged load"
-    : "Reps × kg added up per session · kg read from the logged load";
+    ? "Heaviest set of each session"
+    : "Reps × kg added up for each session";
 }
 
 function rangeWords(range: MetricRange): string {
@@ -90,26 +92,6 @@ function rangeWords(range: MetricRange): string {
   if (range.range === "4w") return "in 4 weeks";
   if (range.range === "12w") return "in 12 weeks";
   return "in this range";
-}
-
-function DumbbellIcon() {
-  return (
-    <svg
-      className="pg-subtitle-icon"
-      viewBox="0 0 16 16"
-      width="14"
-      height="14"
-      aria-hidden="true"
-    >
-      <path
-        d="M2.5 10.5l3 3M4 9l3 3M10.5 2.5l3 3M9 4l3 3M5.5 10.5l5-5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
 }
 
 function InfoIcon() {
@@ -254,14 +236,17 @@ export function SameDays({
       <p className="pg-same-days-title">Same days of each week · {span}</p>
       <ul>
         {recent.map((week) => (
-          <li key={week.weekStart}>
+          <li
+            key={week.weekStart}
+            className={week.weekStart === thisWeek ? "is-now" : undefined}
+          >
+            <b>
+              {week.sameDays!.count} of {week.sameDays!.planned}
+            </b>
             <span>
               {week.weekStart === thisWeek
                 ? "This week so far"
                 : `Week of ${formatCivilDate(week.weekStart, { includeWeekday: false })}`}
-            </span>
-            <span>
-              {week.sameDays!.count} of {week.sameDays!.planned}
             </span>
           </li>
         ))}
@@ -270,8 +255,125 @@ export function SameDays({
   );
 }
 
-/** Frame 160e: exercise progress from logged sets, and workouts completed per week. */
-export function StrengthPanel({ model, range, today, exerciseId, onExercise }: Props) {
+/** Finished workouts against planned ones: this week next to the last ones, then every week. */
+export function WorkoutsPanel({
+  model,
+  range,
+  today,
+}: Pick<Props, "model" | "range" | "today">) {
+  const weeks = model.workoutsPerWeek;
+  const done = weeks.reduce((sum, week) => sum + week.count, 0);
+  const planned = weeks.reduce((sum, week) => sum + week.planned, 0);
+  const current = weeks.at(-1)?.weekStart === weekStartOf(today) ? weeks.at(-1) : undefined;
+
+  return (
+    <>
+      <div className="pg-panel-head">
+        <div>
+          <h2 id="pg-panel-title">Workouts done</h2>
+          <p className="pg-subtitle">
+            {done} of {planned} {rangeWords(range)}
+            {current ? ` · ${current.count} of ${current.planned} in the full week` : ""}
+          </p>
+        </div>
+      </div>
+      {weeks.length ? (
+        <>
+          {current && model.elapsedDays ? (
+            <SameDays weeks={weeks} elapsedDays={model.elapsedDays} today={today} />
+          ) : null}
+          <div className="pg-weeks-head">
+            <h3>Each week</h3>
+            <ul className="pg-bar-key" aria-hidden="true">
+              <li className="is-done">Done</li>
+              <li>Planned</li>
+            </ul>
+          </div>
+          <WeeklyBars weeks={weeks} today={today} />
+        </>
+      ) : (
+        <p className="pg-empty" role="status">
+          No workouts planned or logged in this range.
+        </p>
+      )}
+    </>
+  );
+}
+
+/** "60 kg × 8", "BW × 12", "15 reps": one set as it was logged. */
+export function formatLoggedSet(set: StrengthSession["sets"][number]): string {
+  if (!set.load) return set.reps === null ? "Done" : set.reps === 1 ? "1 rep" : `${set.reps} reps`;
+  return set.reps === null ? set.load : `${set.load} × ${set.reps}`;
+}
+
+/** The last sessions of one lift set by set; a row opens that day's log. */
+function SetHistory({
+  exercise,
+  relationshipId,
+}: {
+  exercise: StrengthExercise;
+  relationshipId: string;
+}) {
+  const sessions = exercise.recentSessions ?? [];
+  if (!sessions.length) return null;
+  const columns = Math.max(...sessions.map((session) => session.sets.length));
+  return (
+    <div className="pg-sets">
+      <h3 id="pg-sets-title">Every set</h3>
+      <p className="pg-subtitle">
+        {sessions.length < exercise.sessions
+          ? `The last ${sessions.length} sessions, as logged`
+          : "As logged, newest first"}
+      </p>
+      <div className="pg-table-wrap">
+        <table className="pg-table is-linked" aria-labelledby="pg-sets-title">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              {Array.from({ length: columns }, (_, index) => (
+                <th scope="col" key={index}>
+                  Set {index + 1}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {sessions.map((session) => (
+              <tr key={session.assignmentId}>
+                <th scope="row">
+                  <Link
+                    to={`/clients/${relationshipId}/activity?item=workout:${session.assignmentId}`}
+                    aria-label={`Open the workout of ${formatPointDate(session.localDate)}`}
+                  >
+                    {formatPointDate(session.localDate)}
+                  </Link>
+                </th>
+                {Array.from({ length: columns }, (_, index) => (
+                  <td className="pg-num" key={index}>
+                    {session.sets[index] ? (
+                      formatLoggedSet(session.sets[index])
+                    ) : (
+                      <span aria-hidden="true">–</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/** One lift: where it started, where it is, its chart, and every set of the last sessions. */
+export function ExercisePanel({
+  model,
+  range,
+  exerciseId,
+  onExercise,
+  relationshipId,
+}: Omit<Props, "today"> & { relationshipId: string }) {
   const [mode, setMode] = useState<Mode>("top");
   const [showSets, setShowSets] = useState(false);
   const exercise =
@@ -281,20 +383,15 @@ export function StrengthPanel({ model, range, today, exerciseId, onExercise }: P
   const first = exercise?.points[0];
   const latest = exercise?.points.at(-1);
 
-  const weeks = model.workoutsPerWeek;
-  const done = weeks.reduce((sum, week) => sum + week.count, 0);
-  const planned = weeks.reduce((sum, week) => sum + week.planned, 0);
-  const current = weeks.at(-1)?.weekStart === weekStartOf(today) ? weeks.at(-1) : undefined;
   const uncharted = model.notCharted;
 
   return (
     <>
       <div className="pg-panel-head">
         <div>
-          <h2 id="pg-panel-title">Exercise progress</h2>
+          <h2 id="pg-panel-title">Exercise history</h2>
           {exercise ? (
             <p className="pg-subtitle">
-              <DumbbellIcon />
               {subtitleFor(exercise, mode)}
             </p>
           ) : null}
@@ -375,6 +472,7 @@ export function StrengthPanel({ model, range, today, exerciseId, onExercise }: P
                 : `${chart.left} sessions with bodyweight sets only are not on this kg chart.`}
             </p>
           ) : null}
+          <SetHistory exercise={exercise} relationshipId={relationshipId} />
         </>
       ) : (
         <p className="pg-empty" role="status">
@@ -421,24 +519,6 @@ export function StrengthPanel({ model, range, today, exerciseId, onExercise }: P
           ) : null}
         </div>
       ) : null}
-
-      <div className="pg-weeks-head" id="pg-weeks">
-        <h3>Workouts completed per week</h3>
-        <p className="pg-weeks-total">
-          {done} of {planned} {rangeWords(range)}
-          {current ? ` · ${current.count} of ${current.planned} in the full week` : ""}
-        </p>
-      </div>
-      {current && model.elapsedDays ? (
-        <SameDays weeks={weeks} elapsedDays={model.elapsedDays} today={today} />
-      ) : null}
-      {weeks.length ? (
-        <WeeklyBars weeks={weeks} today={today} />
-      ) : (
-        <p className="pg-empty" role="status">
-          No workouts planned or logged in this range.
-        </p>
-      )}
     </>
   );
 }

@@ -42,6 +42,7 @@ import type {
   WorkspaceHeader,
 } from "@fitbud/contracts";
 import { apiClient } from "../lib/api";
+import { refreshNavBadges } from "../lib/navBadges";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { stage1Api } from "../lib/stage1-api";
 import { whatsappHref as buildWhatsappHref } from "../lib/whatsapp";
@@ -514,6 +515,11 @@ export function ExceptionDrawer({
   currentIdRef.current = currentId;
   const onChangedRef = useRef(onChanged);
   onChangedRef.current = onChanged;
+  /** The page behind loads again, and so does the count in the side menu. */
+  const tellChanged = useCallback(() => {
+    onChangedRef.current?.();
+    refreshNavBadges();
+  }, []);
   const clientParamRef = useRef(clientParam);
   clientParamRef.current = clientParam;
   /** After stepping to another item, keep focus inside the panel. */
@@ -809,7 +815,7 @@ export function ExceptionDrawer({
         // RP-05: the last open item is done, so the panel says so.
         if (mountedRef.current && everyItemHandled()) setSummaryOpen(true);
       }
-      onChangedRef.current?.();
+      tellChanged();
     } catch (err) {
       if (!mountedRef.current) return;
       setResolvedIds((prev) => {
@@ -951,7 +957,7 @@ export function ExceptionDrawer({
       await load(id, { quiet: true });
       // RP-05: noting the last open item finishes the client.
       if (mountedRef.current && everyItemHandled()) setSummaryOpen(true);
-      onChanged?.();
+      tellChanged();
     } catch (err) {
       restoreFocusAfterReviewRef.current = false;
       if (handleWriteCode(err, id)) return;
@@ -993,7 +999,7 @@ export function ExceptionDrawer({
       replaceListItem(row);
       pendingFocusRef.current = "noted";
       await load(id, { quiet: true });
-      onChanged?.();
+      tellChanged();
     } catch (err) {
       if (handleWriteCode(err, id)) return;
       setError(
@@ -1566,7 +1572,7 @@ export function ExceptionDrawer({
 
   function afterBulkWrite() {
     void reloadList();
-    onChangedRef.current?.();
+    tellChanged();
   }
 
   function cancelResolveForm() {

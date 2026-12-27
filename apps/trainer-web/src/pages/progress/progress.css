@@ -12,13 +12,6 @@
   gap: var(--s3);
 }
 
-.pg-toolbar-note {
-  margin: 0;
-  align-self: center;
-  font: var(--t-meta);
-  color: var(--ink3);
-}
-
 .pg-range {
   display: flex;
   flex-wrap: wrap;
@@ -30,11 +23,11 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--h-md);
-  padding: 0 var(--s3);
-  border: 0;
+  padding: 0 14px;
+  border: 1px solid var(--line2);
   border-radius: var(--r-ctl);
-  background: transparent;
-  color: var(--ink2);
+  background: var(--card);
+  color: var(--ink);
   font: var(--t-h3);
   cursor: pointer;
 }
@@ -49,12 +42,8 @@
 }
 
 .pg-custom-btn:focus-visible,
-.pg-rail-tab:focus-visible,
-.pg-rail-check:focus-visible,
 .pg-outline-btn:focus-visible,
-.pg-apply:focus-visible,
-.pg-text-btn:focus-visible,
-.pg-rail-link-row:focus-visible {
+.pg-apply:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
@@ -87,22 +76,6 @@
   cursor: pointer;
 }
 
-.pg-text-btn {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--h-lg);
-  padding: 0 var(--s2);
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: var(--t-h3);
-  cursor: pointer;
-}
-
-.pg-text-btn:hover {
-  text-decoration: underline;
-}
-
 .pg-custom-problem {
   flex-basis: 100%;
   margin: 0;
@@ -112,205 +85,20 @@
 
 .pg-layout {
   display: grid;
-  grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
-  gap: var(--s4);
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 20px;
   align-items: start;
-}
-
-/* Rail: its own scroller when the groups are long. */
-.pg-rail.workspace-card {
-  padding: var(--s2) 0 var(--s3);
-  position: sticky;
-  top: 0;
-  max-height: calc(100dvh - var(--top-h) - var(--s8));
-  overflow-y: auto;
-}
-
-.pg-rail-group {
-  padding: var(--s2) var(--s2) var(--s1);
-}
-
-.pg-rail-group + .pg-rail-group {
-  border-top: 1px solid var(--line);
-}
-
-.pg-rail-heading {
-  margin: var(--s2) var(--s3) var(--s1);
-  font: var(--t-h2);
-  font-size: 15px;
-  line-height: 22px;
-  color: var(--ink);
-}
-
-/*
- * Each rail group is a tab list of rows; when lines can be ticked, the checkboxes
- * sit in their own column beside it (outside the tab list) at the same row height.
- */
-.pg-rail-grid.has-checks {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-}
-
-.pg-rail-checks,
-.pg-rail-tabs {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.pg-rail-tab {
-  position: relative;
-}
-
-.pg-rail-tab.is-selected,
-.pg-rail-checkwrap.is-selected {
-  background: var(--row-sel);
-}
-
-/* The selected row's bar. */
-.pg-rail-tab.is-selected::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-  background: var(--brand);
 }
 
 .pg-rail-tab.is-compared {
   background: var(--info-tint);
 }
 
-.pg-rail-tab.is-compared .pg-rail-label {
-  color: var(--info-ink);
-}
-
-.has-checks .pg-rail-tab {
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-}
-
-.pg-rail-checkwrap {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 52px;
-  padding-left: var(--s1);
-  border-radius: var(--r-sm) 0 0 var(--r-sm);
-  cursor: pointer;
-}
-
-.pg-rail-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pg-rail-name {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.pg-rail-scope {
-  font: var(--t-cap);
-  color: var(--ink3);
-  white-space: nowrap;
-}
-
-.pg-rail-check {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--brand);
-  cursor: pointer;
-}
-
-.pg-rail-tab,
-.pg-rail-link-row {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s2);
-  min-height: 52px;
-  padding: 0 var(--s3);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  color: var(--ink);
-  font: var(--t-body);
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.pg-rail-tab:hover:not(.is-selected):not(:disabled) {
-  background: var(--row-hover);
-}
-
-.pg-rail-tab.is-selected .pg-rail-label {
-  font-weight: 600;
-}
-
-.pg-rail-figures {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  min-width: 0;
-}
-
-.pg-rail-value {
-  font: var(--t-h3);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-  white-space: nowrap;
-}
-
-.pg-rail-change {
-  font: var(--t-cap);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink3);
-  white-space: nowrap;
-}
-
-.pg-rail-foot {
-  margin: var(--s2) var(--s2) 0;
-  padding: var(--s2) var(--s3) 0;
-  border-top: 1px solid var(--line);
-}
-
-.pg-rail-foot-note {
-  margin: 0;
-  font: var(--t-cap);
-  color: var(--ink3);
-}
-
-.pg-rail-foot a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  font: var(--t-cap);
-  font-weight: 600;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.pg-rail-foot a:hover {
-  text-decoration: underline;
-}
-
 /* Panel: one or two cards stacked. */
 .pg-panel {
   display: flex;
   flex-direction: column;
-  gap: var(--s4);
-  min-width: 0;
-}
-
-.pg-card.workspace-card {
-  padding: var(--s5) var(--s6) var(--s4);
+  gap: 20px;
   min-width: 0;
 }
 
@@ -322,20 +110,6 @@
 }
 
 .pg-panel-head h2 {
-  margin: 0;
-  font: var(--t-h2);
-  color: var(--ink);
-}
-
-.pg-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s4);
-  margin-bottom: var(--s2);
-}
-
-.pg-card-head h3 {
   margin: 0;
   font: var(--t-h2);
   color: var(--ink);
@@ -505,45 +279,6 @@
   font: var(--t-h3);
 }
 
-.pg-table {
-  width: 100%;
-  border-collapse: collapse;
-  font: var(--t-body);
-}
-
-.pg-table th,
-.pg-table td {
-  padding: var(--s3) var(--s2);
-  text-align: left;
-  border-bottom: 1px solid var(--line);
-}
-
-.pg-table tbody tr:last-child td,
-.pg-table tbody tr:last-child th {
-  border-bottom: 0;
-}
-
-.pg-table thead th {
-  font: var(--t-cap);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink3);
-}
-
-.pg-table tbody th {
-  font-weight: 400;
-  color: var(--ink);
-}
-
-.pg-table .is-r {
-  text-align: right;
-}
-
-.pg-strong {
-  font-weight: 600;
-  color: var(--ink);
-}
-
 .pg-num {
   font-variant-numeric: tabular-nums;
 }
@@ -559,10 +294,6 @@
   color: var(--ink3);
 }
 
-.pg-change-table {
-  margin-top: var(--s4);
-}
-
 .pg-empty {
   margin: var(--s6) 0 var(--s2);
   color: var(--ink2);
@@ -571,13 +302,9 @@
 /* Tablet and touch: 44 px targets; rail above the chart on narrow screens. */
 @media (max-width: 1280px), (pointer: coarse) {
   .pg-custom-btn,
-  .pg-rail-tab,
-  .pg-rail-link-row,
-  .pg-rail-foot a,
   .pg-range .ui-seg button,
   .pg-head-controls .ui-seg button,
   .pg-compare-btn,
-  .pg-text-btn,
   .pg-outline-btn,
   .pg-apply {
     min-height: 44px;
@@ -587,33 +314,11 @@
   .pg-head-controls .ui-seg button {
     min-width: 44px;
   }
-
-  .pg-rail-tab {
-    min-height: 52px;
-  }
-
-  .pg-rail-checkwrap {
-    width: 44px;
-    height: 52px;
-    padding-left: 0;
-  }
-
-  /* The 44 px target is the wrapping label; the box itself stays at its drawn size. */
-  .pg-rail-checkwrap input[type="checkbox"].pg-rail-check {
-    width: 20px !important;
-    height: 20px !important;
-    min-width: 20px !important;
-    min-height: 20px !important;
-  }
 }
 
 @media (max-width: 1280px) {
   .pg-layout {
-    grid-template-columns: minmax(13rem, 16.5rem) minmax(0, 1fr);
-  }
-
-  .pg-card.workspace-card {
-    padding: var(--s4) var(--s5) var(--s3);
+    grid-template-columns: 264px minmax(0, 1fr);
   }
 
   .pg-kpis {
@@ -624,11 +329,6 @@
 @media (max-width: 700px) {
   .pg-layout {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .pg-rail.workspace-card {
-    position: static;
-    max-height: none;
   }
 }
 
@@ -653,14 +353,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: var(--h-lg);
-  padding: 0 18px 0 16px;
+  min-height: var(--h-md);
+  padding: 0 14px;
   border: 1px solid var(--line2);
-  border-radius: var(--r-full);
+  border-radius: var(--r-ctl);
   background: var(--card);
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
+  font: var(--t-h3);
   cursor: pointer;
 }
 
@@ -747,15 +446,14 @@
 .pg-select select {
   min-height: 44px;
   padding: 0 2.25rem 0 0.875rem;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--r-ctl);
   background: var(--card)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231a1248' stroke-width='1.5'/%3E%3C/svg%3E")
     no-repeat right 0.875rem center;
   appearance: none;
   color: var(--ink);
-  font-size: 14px;
-  font-weight: 500;
+  font: var(--t-h3);
   cursor: pointer;
 }
 
@@ -823,29 +521,6 @@
   color: var(--ink2);
 }
 
-.pg-weeks-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin: 1rem 0 0.25rem;
-}
-
-.pg-weeks-head h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--ink);
-}
-
-.pg-weeks-total {
-  margin: 0;
-  font-size: 13px;
-  color: var(--ink2);
-  font-variant-numeric: tabular-nums;
-}
-
 .pg-bar-planned {
   fill: var(--brand-tint);
 }
@@ -882,14 +557,6 @@
 .pg-ended-banner > svg {
   flex: none;
   color: var(--ink2);
-}
-
-.pg-rail-tab.is-empty {
-  cursor: default;
-}
-
-.pg-rail-tab.is-empty .pg-rail-value {
-  color: var(--ink3);
 }
 
 .pg-compare-btn:disabled {
@@ -1058,10 +725,6 @@
   background: linear-gradient(90deg, var(--skel1), var(--skel2), var(--skel1));
 }
 
-.pg-skel-rail.workspace-card {
-  padding: 1.75rem 1.25rem;
-}
-
 .pg-skel-group {
   display: flex;
   flex-direction: column;
@@ -1148,32 +811,483 @@
   }
 }
 
-/* Current week so far against earlier weeks over the same days. */
+/* The metric list: value, change and a small line of the entries for every metric (D-WEB-25). */
+.pg-rail {
+  /* Holds its screen-reader-only text while it scrolls sideways on a phone. */
+  position: relative;
+  padding: 14px 0 12px;
+}
+
+.pg-rail-top {
+  margin: 0 20px 4px;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.pg-rail-group {
+  padding: 8px 8px 6px;
+}
+
+.pg-rail-group + .pg-rail-group {
+  border-top: 1px solid var(--line);
+}
+
+.pg-rail-heading {
+  margin: 4px 12px 2px;
+  color: var(--ink3);
+  font: var(--t-cap);
+  font-weight: 700;
+}
+
+.pg-rail-tabs {
+  display: grid;
+  gap: 2px;
+}
+
+.pg-rail-tab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(62px, auto);
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: var(--t-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-1, 140ms) ease;
+}
+
+.pg-rail-tab:hover:not(:disabled, .is-selected) {
+  background: var(--row-hover);
+}
+
+.pg-rail-tab.is-selected {
+  background: var(--brand-tint);
+  color: var(--brand);
+}
+
+.pg-rail-tab:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.pg-rail-label {
+  min-width: 0;
+  font-weight: 500;
+}
+
+.pg-rail-tab.is-selected .pg-rail-label {
+  font-weight: 700;
+}
+
+.pg-rail-figures {
+  display: grid;
+  grid-column: 3;
+  justify-items: end;
+}
+
+.pg-rail-value {
+  color: var(--head);
+  font: var(--t-h3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pg-rail-change {
+  color: var(--ink3);
+  font: var(--t-cap);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pg-rail-tab.is-empty {
+  cursor: default;
+}
+
+.pg-rail-tab.is-empty .pg-rail-label,
+.pg-rail-tab.is-empty .pg-rail-value {
+  color: var(--ink3);
+}
+
+.pg-rail-tab.is-empty .pg-rail-value {
+  grid-column: 3;
+  font: var(--t-meta);
+}
+
+.pg-rail-foot {
+  margin: 0;
+  padding: 12px 20px 2px;
+  border-top: 1px solid var(--line);
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.pg-rail-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pg-rail-foot a:hover {
+  text-decoration: underline;
+}
+
+.pg-spark {
+  display: block;
+  overflow: visible;
+}
+
+.pg-spark polyline {
+  fill: none;
+  stroke: var(--brand);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  opacity: 0.75;
+}
+
+.pg-spark circle {
+  fill: var(--brand);
+}
+
+.pg-rail-tab.is-selected .pg-bar-planned {
+  fill: var(--card);
+}
+
+.pg-card {
+  min-width: 0;
+  padding: 18px 20px 16px;
+}
+
+/* The chart key: tick a line on or off where it is named. */
+.pg-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.pg-lines label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill, 999px);
+  background: var(--card);
+  color: var(--ink2);
+  font: var(--t-meta);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pg-lines label:hover {
+  border-color: var(--line-strong);
+}
+
+.pg-lines label.is-on {
+  background: var(--fill);
+  color: var(--ink);
+}
+
+.pg-lines label:has(input:disabled) {
+  cursor: default;
+}
+
+.pg-lines label:has(input:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Tables: values behind a chart, and a lift's sets. */
+.pg-table-wrap {
+  overflow-x: auto;
+}
+
+.pg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--t-body);
+}
+
+.pg-table th,
+.pg-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pg-table :is(th, td):first-child {
+  padding-left: 20px;
+}
+
+.pg-table :is(th, td):last-child {
+  padding-right: 20px;
+}
+
+.pg-card .pg-table :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.pg-table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.pg-table thead th {
+  color: var(--ink3);
+  font: var(--t-meta);
+  font-weight: 500;
+}
+
+.pg-table tbody th {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.pg-table .is-r {
+  text-align: right;
+}
+
+.pg-table .pg-strong {
+  color: var(--head);
+  font-weight: 700;
+}
+
+.pg-table td .fc-link {
+  margin: -8px 0;
+}
+
+.pg-change-table {
+  margin-top: var(--s4);
+}
+
+.pg-entries-note {
+  margin: 0;
+  padding: 0 20px 10px;
+  color: var(--ink2);
+  font: var(--t-meta);
+}
+
+/* A row with a link opens that day's workout from anywhere on the line. */
+.pg-table.is-linked tbody tr {
+  position: relative;
+}
+
+.pg-table.is-linked tbody tr:hover {
+  background: var(--row-hover);
+}
+
+.pg-table.is-linked tbody th a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.pg-table.is-linked tbody th a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.pg-table.is-linked tbody th a:focus-visible {
+  outline: none;
+}
+
+.pg-table.is-linked tbody th a:focus-visible::after {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.pg-sets {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.pg-sets h3,
+.pg-weeks-head h3 {
+  margin: 0;
+  color: var(--head);
+  font: var(--t-h3);
+}
+
+.pg-weeks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0 4px;
+}
+
+.pg-bar-key {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  color: var(--ink2);
+  font: var(--t-meta);
+  list-style: none;
+}
+
+.pg-bar-key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pg-bar-key li::before {
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--brand-tint);
+  content: "";
+}
+
+.pg-bar-key li.is-done::before {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+/* This week so far next to earlier weeks over the same days. */
 .pg-same-days {
-  margin: 0 0 12px;
-  font-size: 14px;
+  margin-top: 16px;
 }
 
 .pg-same-days-title {
-  margin: 0 0 6px;
-  font-weight: 600;
+  margin: 0 0 8px;
+  color: var(--ink3);
+  font: var(--t-meta);
 }
 
 .pg-same-days ul {
-  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
 .pg-same-days li {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 0;
-  border-top: 1px solid var(--border, var(--line));
+  display: grid;
+  gap: 1px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--fill);
 }
 
-.pg-same-days li span:last-child {
+.pg-same-days li.is-now {
+  background: var(--brand-tint);
+}
+
+.pg-same-days b {
+  color: var(--head);
+  font: var(--t-h2);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+}
+
+.pg-same-days span {
+  color: var(--ink2);
+  font: var(--t-meta);
+}
+
+@media (max-width: 1280px), (pointer: coarse) {
+  .pg-rail-tab {
+    min-height: 52px;
+  }
+
+  .pg-lines label,
+  .pg-rail-foot a,
+  .pg-table td .fc-link {
+    min-height: 44px;
+  }
+
+  .pg-table.is-linked tbody th,
+  .pg-table.is-linked tbody td {
+    height: 46px;
+  }
+}
+
+/* Phone width: the list runs sideways above the chart, so the chart stays in view. */
+@media (max-width: 760px) {
+  .pg-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pg-rail {
+    display: flex;
+    overflow-x: auto;
+    padding: 6px 0 8px;
+    scroll-snap-type: x proximity;
+  }
+
+  .pg-rail-top,
+  .pg-rail-foot,
+  .pg-rail .pg-spark {
+    display: none;
+  }
+
+  .pg-rail-group {
+    flex: none;
+  }
+
+  .pg-rail-group + .pg-rail-group {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .pg-rail-tabs {
+    grid-auto-flow: column;
+  }
+
+  .pg-rail-tab {
+    grid-template-columns: auto;
+    align-content: center;
+    gap: 0;
+    min-height: 60px;
+    scroll-snap-align: start;
+  }
+
+  .pg-rail-figures,
+  .pg-rail-tab.is-empty .pg-rail-value {
+    display: flex;
+    grid-column: 1;
+    align-items: baseline;
+    gap: 6px;
+  }
+}
+
+.pg-toolbar .pg-outline-btn {
+  min-height: var(--h-md);
+  background: var(--card);
+}
+
+@media (max-width: 1280px), (pointer: coarse) {
+  .pg-toolbar .pg-outline-btn,
+  .pg-compare-btn {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 760px) {
+  .pg-toolbar {
+    justify-content: flex-start;
+  }
+
+  .pg-toolbar-left,
+  .pg-range {
+    display: contents;
+  }
 }

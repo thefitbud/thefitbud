@@ -1,0 +1,311 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import type {
+  CheckinReviewContext,
+  CheckinReviewOutcome,
+  ClientWorkspace,
+} from "@fitbud/contracts";
+import { formatCivilDate, formatInstant, formatLocalDate, labelFor } from "@fitbud/core";
+import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { Card, CardLink, CardRow } from "../card/Card";
+import {
+  WEEK_ORDER,
+  exerciseLine,
+  weekdayLong,
+  weekdayShort,
+  workoutsOn,
+} from "../plan-view/planView";
+import { Button, Seg } from "../ui";
+import { Checkbox } from "../ui/Field";
+import { WhatsAppGlyph } from "../WhatsAppGlyph";
+import type { CheckinReviewState } from "./useCheckinReview";
+
+const OUTCOMES: Array<{ value: CheckinReviewOutcome; label: string }> = [
+  { value: "acknowledged", label: "Acknowledged" },
+  { value: "needs_follow_up", label: "Needs follow-up" },
+  { value: "adjust_coaching", label: "Adjust coaching" },
+];
+
+export type ClientPlanState = {
+  workspace: ClientWorkspace | null;
+  failed: boolean;
+  retry: () => void;
+};
+
+function ReviewCard({
+  review,
+  firstName,
+  trainerTimeZone,
+  whatsapp,
+}: {
+  review: CheckinReviewState;
+  firstName: string;
+  trainerTimeZone: string;
+  whatsapp: string | null;
+}) {
+  const { context, form, change, editing, acting, online } = review;
+  const saved = context!.checkin.review;
+
+  function openWhatsApp() {
+    if (!whatsapp) return;
+    const text = encodeURIComponent(
+      `Hi ${firstName}, I've reviewed your check-in. You can read it in FitBud.`,
+    );
+    window.open(
+      `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${text}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  }
+  const whatsappButton = (
+    <Button variant="secondary" disabled={!whatsapp} onClick={openWhatsApp}>
+      <WhatsAppGlyph />
+      Message on WhatsApp
+    </Button>
+  );
+  const scheduleButton = (
+    <Button
+      variant="ghost"
+      disabled={acting || !online}
+      onClick={() => void review.scheduleNext()}
+    >
+      Schedule next
+    </Button>
+  );
+
+  return (
+    <Card title="Your review" testId="review-action-bar" className="ckr-review">
+      {saved && !editing ? (
+        <div className="fc-body">
+          <p className="ckr-meta">
+            Reviewed by you · {formatInstant(saved.createdAt, trainerTimeZone)}
+          </p>
+          <p className="ckr-outcome">
+            <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
+            {labelFor("checkin_review_outcome", saved.outcome)}
+          </p>
+          {saved.notes ? (
+            <p className="ckr-saved-note">{saved.notes}</p>
+          ) : (
+            <p className="ckr-meta">No note saved.</p>
+          )}
+          <div className="ckr-buttons">
+            <Button variant="secondary" onClick={review.edit}>
+              Edit review
+            </Button>
+            {whatsappButton}
+            {scheduleButton}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="fc-body ckr-form">
+            <Seg
+              aria-label="Outcome"
+              full
+              options={OUTCOMES}
+              value={form.outcome}
+              onChange={(outcome) => change({ outcome })}
+            />
+            <label className="ckr-note">
+              <span>Note to {firstName}</span>
+              <textarea
+                rows={3}
+                value={form.note}
+                onChange={(e) => change({ note: e.target.value })}
+                maxLength={2000}
+                placeholder="Optional note"
+              />
+            </label>
+            <div className="ckr-visible">
+              <Checkbox checked={form.visible} onChange={(visible) => change({ visible })}>
+                {firstName} can see this note
+              </Checkbox>
+            </div>
+            <p className="ckr-meta">
+              {form.visible
+                ? `${firstName} sees this in the app with a push notification.`
+                : `Private unless you mark it visible to ${firstName}.`}
+            </p>
+            <p className="ckr-meta">Saving closes this check-in in Needs attention.</p>
+          </div>
+          <div className="ckr-bar" data-testid="checkin-review-bar">
+            <Button disabled={acting || !online} onClick={() => void review.save()}>
+              {acting ? "Saving…" : "Save review"}
+            </Button>
+            {whatsappButton}
+            {scheduleButton}
+          </div>
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** 0 is Sunday, from a civil date. */
+const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+
+function WorkoutCard({ plan, ended, relationshipId, timeZone }: {
+  plan: ClientPlanState;
+  ended: boolean;
+  relationshipId: string;
+  timeZone: string;
+}) {
+  const navigate = useNavigate();
+  const [picked, setPicked] = useState<number | null>(null);
+  const to = `/clients/${relationshipId}/plan`;
+  const { workspace } = plan;
+  const effective = workspace?.plan;
+
+  if (!workspace || !effective?.plan || !effective.version) {
+    return (
+      <Card title="Current workout" testId="ckr-workout">
+        {plan.failed ? (
+          <p className="fc-none" role="alert">
+            Couldn&apos;t load the plan.{" "}
+            <button type="button" className="fc-link" onClick={plan.retry}>
+              Retry
+            </button>
+          </p>
+        ) : !workspace ? (
+          <p className="fc-none">Loading…</p>
+        ) : (
+          <p className="fc-none">
+            No plan yet. <CardLink to={to}>Open plan</CardLink>
+          </p>
+        )}
+      </Card>
+    );
+  }
+
+  const { content } = effective.version;
+  const today = weekdayOf(formatLocalDate(new Date(), timeZone));
+  const from = WEEK_ORDER.indexOf(today as (typeof WEEK_ORDER)[number]);
+  const nextTraining = WEEK_ORDER.map((_, i) => WEEK_ORDER[(from + i) % 7]!).find(
+    (weekday) => workoutsOn(content, weekday).length > 0,
+  );
+  const selected = picked ?? nextTraining ?? today;
+  const workouts = workoutsOn(content, selected);
+
+  return (
+    <Card
+      title="Current workout"
+      testId="ckr-workout"
+      sub={`${effective.plan.title} · version ${effective.version.versionNumber}`}
+      action={<CardLink to={to}>Plan</CardLink>}
+    >
+      <div className="ckr-wk">
+        <div className="ckr-days" role="group" aria-label="Day of the week">
+          {WEEK_ORDER.map((weekday) => {
+            const trains = workoutsOn(content, weekday).length > 0;
+            return (
+              <button
+                key={weekday}
+                type="button"
+                className={weekday === selected ? "is-on" : undefined}
+                aria-pressed={weekday === selected}
+                aria-label={`${weekdayLong(weekday)}, ${trains ? "training day" : "rest day"}`}
+                onClick={() => setPicked(weekday)}
+              >
+                {weekdayShort(weekday)}
+                <i className={trains ? "is-training" : undefined} aria-hidden="true" />
+              </button>
+            );
+          })}
+        </div>
+        {workouts.length === 0 ? (
+          <p className="ckr-rest">{weekdayLong(selected)} · Rest day</p>
+        ) : (
+          workouts.map((workout) => (
+            <div key={workout.id} className="ckr-session">
+              <h3>
+                {weekdayLong(selected)} · {workout.name}
+              </h3>
+              <ul>
+                {[...workout.exercises]
+                  .sort((a, b) => a.order - b.order)
+                  .map((exercise) => (
+                    <li key={exercise.id}>
+                      <b>{exercise.name}</b>
+                      <span>{exerciseLine(exercise)}</span>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))
+        )}
+        {workouts[0] && !ended ? (
+          <Button
+            variant="secondary"
+            onClick={() => navigate(`${to}?adjust=${encodeURIComponent(workouts[0]!.id)}`)}
+          >
+            Adjust {weekdayLong(selected)}
+          </Button>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+function AlsoOpen({ context }: { context: CheckinReviewContext }) {
+  const { checkin } = context;
+  // The item raised for this very check-in is what the trainer is doing now.
+  const open = context.activeExceptions.filter((item) => item.sourceEntityId !== checkin.id);
+  if (open.length === 0) return null;
+  return (
+    <Card title="Also open" testId="ckr-open">
+      <ul className="fc-list">
+        {open.slice(0, 3).map((item) => (
+          <li key={item.id}>
+            <CardRow
+              icon={AlertTriangle}
+              tone={item.severity === "critical" ? "critical" : "attention"}
+              title={item.summary}
+              sub={`${labelFor("exception_severity", item.severity)} · since ${formatCivilDate(item.detectedAt.slice(0, 10))}`}
+              to={`/clients/${checkin.coachingRelationshipId}?exception=${item.id}`}
+            />
+          </li>
+        ))}
+      </ul>
+      {open.length > 3 ? <p className="fc-none">+{open.length - 3} more open</p> : null}
+    </Card>
+  );
+}
+
+/** What the trainer does, beside what they read: review, plan, other open items. */
+export function SideColumn({
+  review,
+  plan,
+  clientName,
+  timeZone,
+  trainerTimeZone,
+  ended = false,
+}: {
+  review: CheckinReviewState;
+  plan: ClientPlanState;
+  clientName: string;
+  timeZone: string;
+  trainerTimeZone: string;
+  ended?: boolean;
+}) {
+  const context = review.context!;
+  const firstName = clientName.trim().split(/\s+/)[0] || "Client";
+  return (
+    <>
+      <ReviewCard
+        review={review}
+        firstName={firstName}
+        trainerTimeZone={trainerTimeZone}
+        whatsapp={plan.workspace?.header.clientWhatsappE164 ?? null}
+      />
+      <WorkoutCard
+        key={context.checkin.id}
+        plan={plan}
+        ended={ended || Boolean(plan.workspace?.header.endedAt)}
+        relationshipId={context.checkin.coachingRelationshipId}
+        timeZone={timeZone}
+      />
+      <AlsoOpen context={context} />
+    </>
+  );
+}

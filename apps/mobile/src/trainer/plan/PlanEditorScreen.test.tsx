@@ -2,11 +2,12 @@
  * The plan editor over a client's live plan: change, save, review, publish and
  * leave. DOM-shaped harness: behaviour and copy, not layout.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@fitbud/api-client";
 import {
   assignPlanVersionResponseSchema,
   clientWorkspaceSchema,
+  coachingConfigurationSchema,
   planContentSchema,
   planListResponseSchema,
   planVersionSchema,
@@ -74,6 +75,25 @@ function version(id: string, status: "draft" | "effective", recordVersion = 1, b
   });
 }
 
+const configuration = coachingConfigurationSchema.parse({
+  id: uuid(904),
+  coachingRelationshipId: RID,
+  status: "active",
+  versionNumber: 1,
+  recordVersion: 2,
+  goalShort: "Build strength",
+  goalDescription: null,
+  notes: null,
+  workout: { sessionsPerWeek: 1, completionWindowHours: 24 },
+  nutrition: { mealsPerDay: 3, confirmationWindowHours: 6, photoRequirement: "none" },
+  checkin: { cadence: "weekly", dueWindowHours: 48, formVersionId: null },
+  tracking: { requireBodyWeight: false, requireProgressPhotos: false, requireSessionRpe: false },
+  configuredAt: null,
+  activatedAt: AT,
+  createdAt: AT,
+  updatedAt: AT,
+});
+
 const workspace = clientWorkspaceSchema.parse({
   header: {
     relationshipId: RID,
@@ -98,7 +118,7 @@ const workspace = clientWorkspaceSchema.parse({
     progress: { measurements: [], entries: [], media: [] },
   },
   plan: { plan, version: version(LIVE, "effective") },
-  configuration: { configuration: null, subscription: null },
+  configuration: { configuration, subscription: null },
   history: { relationshipId: RID },
 });
 
@@ -116,7 +136,14 @@ const published = assignPlanVersionResponseSchema.parse({
 });
 
 const api = {
-  getClientWorkspace: vi.fn(async () => workspace),
+  getClientWorkspace: vi.fn(async (): Promise<typeof workspace> => workspace),
+  getCoachingConfiguration: vi.fn(async () => null),
+  getCurrentOnboardingForm: vi.fn(async () => {
+    throw new ApiClientError({ status: 404, code: "NOT_FOUND", message: "Not found.", requestId: "r" });
+  }),
+  getOnboardingResponse: vi.fn(),
+  getClientSteps: vi.fn(async () => ({ target: 8000 })),
+  listCheckinFormTemplates: vi.fn(async () => ({ items: [], nextCursor: null })),
   listPlans: vi.fn(),
   getPlanVersion: vi.fn(async () => version(DRAFT, "draft")),
   createPlanDraftFromVersion: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
@@ -223,6 +250,44 @@ describe("PlanEditorScreen", () => {
     expect(keys).toHaveLength(2);
     expect(keys[0]).toBeTruthy();
     expect(keys[1]).toBe(keys[0]);
+  });
+
+  describe("before coaching is set up", () => {
+    const nothing = assignPlanVersionResponseSchema.parse({
+      replaced: { workouts: 0, meals: 0 },
+      created: { workouts: 0, meals: 0 },
+      dates: [],
+    });
+    const publish = async () => {
+      open();
+      await ready();
+      await addOneRep();
+      press("Review changes");
+      expect(await screen.findByText(/^Coaching isn’t set up for Aarav yet/)).toBeTruthy();
+      press("Publish plan");
+    };
+    beforeEach(() => {
+      const bare = { ...workspace, configuration: { configuration: null, subscription: null } };
+      api.getClientWorkspace.mockResolvedValue(bare);
+    });
+    afterEach(() => {
+      api.getClientWorkspace.mockResolvedValue(workspace);
+    });
+
+    it("does not claim the client sees the plan, and leads to the setup", async () => {
+      api.assignPlanVersion.mockResolvedValue(nothing);
+      await publish();
+      await screen.findByText("Not on the schedule yet");
+      expect(screen.queryByText(/sees it from today/)).toBeNull();
+      press("Set up coaching");
+      expect(await screen.findByText("Coaching setup")).toBeTruthy();
+      expect(await screen.findByText("Strength block goes on Aarav’s schedule once this is done.")).toBeTruthy();
+    });
+
+    it("believes the schedule when it was set up on web in the meantime", async () => {
+      await publish();
+      expect(await screen.findByText("Aarav sees it from today")).toBeTruthy();
+    });
   });
 
   it("throws away an untouched copy of the live plan on the way back", async () => {

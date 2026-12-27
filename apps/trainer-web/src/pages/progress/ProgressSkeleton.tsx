@@ -11,7 +11,7 @@ export function ProgressSkeleton() {
       <p className="sr-only" role="status">
         Loading progress…
       </p>
-      <div className="pg-rail workspace-card pg-skel-rail" aria-hidden="true">
+      <div className="pg-rail fc" aria-hidden="true">
         {RAIL_GROUPS.map((rows, group) => (
           <div className="pg-skel-group" key={group}>
             {Array.from({ length: rows }, (_, row) => (
@@ -24,7 +24,7 @@ export function ProgressSkeleton() {
         ))}
       </div>
       <div className="pg-panel" aria-hidden="true">
-        <div className="workspace-card pg-card">
+        <div className="fc pg-card">
           <PanelSkeleton />
         </div>
       </div>

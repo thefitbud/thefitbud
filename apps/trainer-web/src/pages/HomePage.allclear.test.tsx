@@ -352,25 +352,18 @@ describe("Needs attention row label with the side panel (Z7-4)", () => {
     );
   }
 
-  it("drops 'Review button' while the panel is docked (Review cell hidden)", async () => {
-    wide = true;
-    renderAt(`/?client=${ROHAN}`);
-    const row = await screen.findByRole("row");
-    expect(row.getAttribute("aria-label")).not.toContain("Review button");
-  });
-
-  it("keeps 'Review button' without the panel, or when it overlays (< 1024)", async () => {
-    wide = true;
-    renderAt("/");
-    expect((await screen.findByRole("row")).getAttribute("aria-label")).toContain(
-      "Review button.",
-    );
-    cleanup();
-    wide = false;
-    renderAt(`/?client=${ROHAN}`);
-    expect((await screen.findByRole("row")).getAttribute("aria-label")).toContain(
-      "Review button.",
-    );
+  // D-WEB-19: the row itself is the review, so there is no button to announce.
+  it.each([
+    ["without the panel", "/", true],
+    ["with the panel docked", `/?client=${ROHAN}`, true],
+    ["with the panel over the page", `/?client=${ROHAN}`, false],
+  ])("says what is wrong and how to open it, %s", async (_name, url, isWide) => {
+    wide = isWide;
+    renderAt(url);
+    const label = (await screen.findByRole("row")).getAttribute("aria-label");
+    expect(label).toContain("Rohan Mehta. Critical. Missed workout");
+    expect(label).toContain("Press Enter to review.");
+    expect(label).not.toContain("Review button");
   });
 });
 

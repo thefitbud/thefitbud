@@ -61,37 +61,50 @@ test.describe("TW-F templates, forms, libraries", () => {
 
   test("TW-27 Fork modal lands on Mine editor", async ({ page }) => {
     await page.goto("/templates/workouts?scope=bases");
-    await expect(page.getByText("FitBud base").first()).toBeVisible({ timeout: 20_000 });
-    await page
-      .locator("tr", { hasText: "FitBud base" })
-      .first()
-      .getByRole("button", { name: /More actions for/i })
-      .click();
+    const base = page.locator("tr", { hasText: "Workout · FitBud" }).first();
+    await expect(base).toBeVisible({ timeout: 20_000 });
+    await base.getByRole("button", { name: /More actions for/i }).click();
     await page.getByRole("menuitem", { name: /Make a copy/i }).click();
     await expect(page.getByTestId("fork-template-modal")).toBeVisible();
     await expect(page.getByText(/The copy is yours to change/i)).toBeVisible();
     await page.getByRole("button", { name: "Make a copy" }).click();
-    await expect(page).toHaveURL(/\/templates\/workouts\/[0-9a-f-]+/, {
+    await expect(page).toHaveURL(/\/templates\/workouts\/[0-9a-f-]+\/edit$/, {
       timeout: 30_000,
     });
   });
 
-  test("TW-24 onboarding builder list and Question panel", async ({ page }) => {
-    await page.goto(`/templates/onboarding/${ONBOARDING}`);
-    await expect(page.getByTestId("screen-TW-24")).toBeVisible();
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Fork to edit/i })).toBeVisible();
-    await expect(page.getByRole("complementary", { name: "Question" })).toBeVisible();
-    await expect(page.getByRole("list", { name: "Questions" })).toBeVisible();
-    await page.getByRole("button", { name: /^Preview$/i }).click();
-    await expect(page.getByLabel("Trainee phone preview")).toBeVisible();
+  test("TW-23 a FitBud template opens read only, and /edit comes back to it", async ({ page }) => {
+    await page.goto("/templates/workouts?scope=bases");
+    const base = page.locator("tr", { hasText: "Workout · FitBud" }).first();
+    await expect(base).toBeVisible({ timeout: 20_000 });
+    await base.getByRole("link").click();
+    await expect(page.getByTestId("screen-template-view")).toBeVisible();
+    await expect(page.getByText("Workout · FitBud template · read only")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Use for client" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+    const view = page.url();
+    await page.goto(`${view}/edit`);
+    await expect(page).toHaveURL(view, { timeout: 30_000 });
+    await expect(page.getByTestId("builder-layout")).toHaveCount(0);
   });
 
-  test("TW-25 check-in builder blocks", async ({ page }) => {
-    await page.goto(`/templates/checkins/${CHECKIN}`);
-    await expect(page.getByTestId("screen-TW-25")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Fork to edit/i })).toBeVisible();
+  test("TW-24 a FitBud intake form opens as its questions, with no editor", async ({ page }) => {
+    await page.goto(`/templates/onboarding/${ONBOARDING}/edit`);
+    await expect(page).toHaveURL(new RegExp(`/templates/onboarding/${ONBOARDING}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Questions" })).toBeVisible();
     await expect(page.getByLabel("Trainee phone preview")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Make a copy" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  });
+
+  test("TW-25 a FitBud check-in form opens as its questions", async ({ page }) => {
+    await page.goto(`/templates/checkins/${CHECKIN}`);
+    await expect(page.getByTestId("screen-form-view")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Questions" })).toBeVisible();
+    await expect(page.getByLabel("Trainee phone preview")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Use for client" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit" })).toHaveCount(0);
   });
 
   test("TW-26 libraries table, source filter, and drawers", async ({ page }) => {

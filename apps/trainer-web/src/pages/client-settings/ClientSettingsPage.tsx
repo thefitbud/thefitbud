@@ -18,6 +18,7 @@ import type { ClientSettingsResponse, PaymentRecord } from "@fitbud/contracts";
 import { formatCivilDate, labelFor } from "@fitbud/core";
 import { apiClient } from "../../lib/api";
 import { stage1Api } from "../../lib/stage1-api";
+import { scrollToSection } from "../../lib/scrollToSection";
 import { useAuth } from "../../auth/AuthProvider";
 import { StatusChip } from "../../components/StatusChip";
 import type { WorkspaceOutletContext } from "../workspaceContext";
@@ -190,7 +191,7 @@ export function ClientSettingsPage() {
     const seek = () => {
       const target = document.getElementById(sectionElementId(active));
       if (target) {
-        target.scrollIntoView?.({ block: "start" });
+        scrollToSection(target);
         return;
       }
       tries += 1;
@@ -216,9 +217,7 @@ export function ClientSettingsPage() {
   function goTo(id: SettingsSectionId) {
     if (id === active && !isFirstSectionOfPanel(id)) {
       // Same section again: the effect does not rerun, so scroll here.
-      document
-        .getElementById(sectionElementId(id))
-        ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      scrollToSection(document.getElementById(sectionElementId(id)));
     }
     setActive(id);
     navigate({ hash: `#${id}` }, { replace: true });

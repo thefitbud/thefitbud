@@ -16,11 +16,13 @@ import { GLOBAL_CHECKIN_FORM_V2_FIELDS } from "@fitbud/core";
 import {
   checkinFormVersionSchema,
   checkinSchema,
+  measurementSchema,
   progressEntrySchema,
   progressMetricsQuerySchema,
   progressMetricsResponseSchema,
   strengthQuerySchema,
   strengthReadModelSchema,
+  type Measurement,
   type ProgressMetricKey,
   type ProgressMetricPoint,
   type ProgressMetricsQuery,
@@ -431,6 +433,8 @@ describe("ClientProgressPage metric picker (frames 160, 160b, 160c)", () => {
       expect(within(legend).queryByText("Stress · dotted")).toBeNull(),
     );
     expect(chart.querySelector('[data-series="stress"]')).toBeNull();
+    // Off the chart it stays in the key, so it can be added again.
+    expect(within(legend).getByText("Stress")).toBeTruthy();
     fireEvent.click(stress);
     await waitFor(() =>
       expect(chart.querySelector('[data-series="stress"]')).toBeTruthy(),
@@ -513,7 +517,7 @@ describe("ClientProgressPage metric picker (frames 160, 160b, 160c)", () => {
     ).toBeTruthy();
   });
 
-  it("rail tab lists hold only tabs; the line checkboxes sit outside them", async () => {
+  it("rail tab lists hold only tabs; lines are added and removed in the chart key", async () => {
     serveMetrics(ROHAN);
     renderPage();
     fireEvent.click(await screen.findByRole("tab", { name: /Sleep quality/ }));
@@ -525,10 +529,10 @@ describe("ClientProgressPage metric picker (frames 160, 160b, 160c)", () => {
         expect(child.getAttribute("role")).toBe("tab");
       }
     }
-    const checks = screen.getByRole("group", {
-      name: "Check-in answers: lines on the chart",
-    });
-    expect(within(checks).getAllByRole("checkbox")).toHaveLength(3);
+    const key = screen.getByRole("list", { name: "Chart key" });
+    expect(within(key).getAllByRole("checkbox")).toHaveLength(3);
+    const rail = screen.getByRole("complementary", { name: "Metrics" });
+    expect(within(rail).queryByRole("checkbox")).toBeNull();
   });
 
   it("photo dates are counted on the client's calendar, not in UTC", async () => {
@@ -557,6 +561,99 @@ describe("ClientProgressPage metric picker (frames 160, 160b, 160c)", () => {
     renderPage();
     const tab = await screen.findByRole("tab", { name: /Progress photos/ });
     await waitFor(() => expect(tab.textContent).toBe("Progress photos1 date"));
+  });
+});
+
+describe("ClientProgressPage entries (D-WEB-25)", () => {
+  const measurement = (n: number, over: Partial<Measurement> = {}): Measurement =>
+    measurementSchema.parse({
+      id: `dddddddd-dddd-4ddd-8ddd-${String(n).padStart(12, "0")}`,
+      coachingRelationshipId: REL_ID,
+      traineeUserId: "88888888-8888-4888-8888-888888888888",
+      type: "body_weight_kg",
+      value: 86.4,
+      unit: "kg",
+      observedAt: "2026-10-16T04:00:00.000Z",
+      source: "trainee_entry",
+      checkinId: null,
+      mediaAssetId: null,
+      recordVersion: 0,
+      lastEditedByRole: null,
+      createdAt: "2026-10-16T04:00:00.000Z",
+      updatedAt: "2026-10-16T04:00:00.000Z",
+      ...over,
+    });
+  const WEEK: Fixture = {
+    weight: [
+      point("2026-09-20", 88),
+      point("2026-10-12", 87),
+      point("2026-10-14", 86.8, CHECKIN_3),
+      point("2026-10-16", 86.4),
+    ],
+  };
+
+  it("corrects an entry of the last 7 days in its own line; older and check-in values are only read", async () => {
+    serveMetrics(WEEK);
+    api.listMeasurements.mockResolvedValue({
+      items: [
+        measurement(1, { lastEditedByRole: "coach", updatedAt: "2026-10-17T04:00:00.000Z" }),
+        measurement(2, { value: 86.8, observedAt: "2026-10-14T04:00:00.000Z", source: "checkin", checkinId: CHECKIN_3 }),
+        measurement(3, { value: 87, observedAt: "2026-10-12T04:00:00.000Z" }),
+        measurement(4, { value: 88, observedAt: "2026-09-20T04:00:00.000Z" }),
+      ],
+      nextCursor: null,
+    });
+    renderPage();
+    const card = await screen.findByTestId("pg-entries");
+    const edits = await within(card).findAllByRole("link", { name: /^Edit/ });
+    expect(edits.map((link) => link.getAttribute("href"))).toEqual([
+      `/clients/${REL_ID}/log-entry/measurement/${measurement(1).id}`,
+      `/clients/${REL_ID}/log-entry/measurement/${measurement(3).id}`,
+    ]);
+    expect(edits[0]!.getAttribute("aria-label")).toBe("Edit Weight Fri 16 Oct, 86.4 kg");
+    expect(edits[0]!.className).toContain("le-entry-link");
+    expect(within(card).getByText("Edited by coach · Sat 17 Oct")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Log measurement" }).getAttribute("href")).toBe(
+      `/clients/${REL_ID}/log-entry/measurement`,
+    );
+  });
+
+  it("two entries on one day are both reachable, each named by its value", async () => {
+    serveMetrics(WEEK);
+    api.listMeasurements.mockResolvedValue({
+      items: [measurement(1), measurement(2, { value: 86.9, observedAt: "2026-10-16T02:00:00.000Z" })],
+      nextCursor: null,
+    });
+    renderPage();
+    const card = await screen.findByTestId("pg-entries");
+    const edits = await within(card).findAllByRole("link", { name: /^Edit/ });
+    expect(edits.map((link) => link.textContent)).toEqual(["Edit 86.4 kg", "Edit 86.9 kg"]);
+  });
+
+  it("shows five values, then all of the range", async () => {
+    serveMetrics({
+      weight: Array.from({ length: 8 }, (_, i) => point(`2026-09-${String(10 + i)}`, 80 + i)),
+    });
+    renderPage();
+    const card = await screen.findByTestId("pg-entries");
+    expect(within(card).getAllByRole("row")).toHaveLength(6);
+    fireEvent.click(within(card).getByRole("button", { name: "View all 8" }));
+    expect(within(card).getAllByRole("row")).toHaveLength(9);
+    expect(within(card).getByText("All entries in this range")).toBeTruthy();
+  });
+
+  it("the values stay when the stored measurements fail to load, and the card says what is missing", async () => {
+    serveMetrics(WEEK);
+    api.listMeasurements.mockRejectedValueOnce(new Error("socket hang up"));
+    renderPage();
+    const card = await screen.findByTestId("pg-entries");
+    const alert = await within(card).findByRole("alert");
+    expect(alert.textContent).toContain("Entries can’t be corrected until this loads.");
+    expect(alert.textContent).not.toContain("socket");
+    expect(within(card).getAllByRole("row")).toHaveLength(5);
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(within(card).queryByRole("alert")).toBeNull());
+    expect(api.listMeasurements).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -688,7 +785,7 @@ describe("ClientProgressPage workouts from logs (frame 160e, D-W8-7)", () => {
     );
     expect(completed.querySelector(".pg-rail-value")?.textContent).toBe("4 of 11");
     expect(
-      screen.getByRole("tab", { name: /Exercise progress/ }).textContent,
+      screen.getByRole("tab", { name: /Exercise history/ }).textContent,
     ).toContain("2 lifts");
     expect(strengthCalls()).toContainEqual({ range: "all" });
   });
@@ -697,16 +794,16 @@ describe("ClientProgressPage workouts from logs (frame 160e, D-W8-7)", () => {
     serveMetrics(ROHAN);
     serveStrength(ROHAN_STRENGTH);
     const { container } = renderPage();
-    fireEvent.click(await screen.findByRole("tab", { name: /Exercise progress/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Exercise history/ }));
     const panel = screen.getByRole("tabpanel");
-    await within(panel).findByRole("heading", { name: "Exercise progress" });
+    await within(panel).findByRole("heading", { name: "Exercise history" });
     expect(strengthCalls()).toContainEqual({ range: "12w" });
 
     // Back squat opens first: it has the most charted sessions.
     const exercise = within(panel).getByRole("combobox", { name: "Exercise" });
     expect((exercise as HTMLSelectElement).value).toBe("ex-squat");
     expect(panel.textContent).toContain(
-      "Heaviest logged set per session · kg read from the logged load",
+      "Heaviest set of each session",
     );
     const first = within(panel).getByText("First in range · Wed 2 Sep");
     expect(first.nextElementSibling?.textContent).toBe("60 kg × 8");
@@ -733,7 +830,7 @@ describe("ClientProgressPage workouts from logs (frame 160e, D-W8-7)", () => {
     fireEvent.change(exercise, { target: { value: "ex-pull" } });
     fireEvent.click(within(panel).getByRole("radio", { name: "Top set" }));
     expect(panel.textContent).toContain(
-      "Most reps in one set per session · bodyweight lift, charted by reps",
+      "Bodyweight lift: most reps in one set, each session",
     );
     expect(
       within(panel).getByText("First in range · Wed 7 Oct").nextElementSibling
@@ -757,15 +854,16 @@ describe("ClientProgressPage workouts from logs (frame 160e, D-W8-7)", () => {
     const see = within(panel).getByRole("button", { name: "See sets" });
     expect(see.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(see);
-    const items = within(panel)
-      .getByRole("list")
-      .querySelectorAll("li");
+    const items = document.querySelectorAll("#pg-uncharted li");
     expect([...items].map((li) => li.textContent)).toEqual([
       "Wed 14 OctBand rowred band × 12",
       "Wed 7 OctBack squatRPE 8 × 5",
     ]);
 
-    // Workouts per week: totals for the range and this week, one bar group per week.
+    // Workouts have their own view: totals for the range and this week, one bar group per week.
+    expect(within(panel).queryByRole("img", { name: /Workouts completed per week/ })).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: /Workouts done/ }));
+    await within(panel).findByRole("heading", { name: "Workouts done" });
     expect(within(panel).getByText("4 of 11 in 12 weeks · 1 of 3 in the full week")).toBeTruthy();
     const bars = within(panel).getByRole("img", { name: /Workouts completed per week/ });
     expect(
@@ -774,17 +872,68 @@ describe("ClientProgressPage workouts from logs (frame 160e, D-W8-7)", () => {
     expectNoBannedText(container);
   });
 
+  it("lists the lift's last sessions set by set; a row opens that day's workout", async () => {
+    const A1 = "12121212-1212-4212-8212-121212121212";
+    const A2 = "13131313-1313-4313-8313-131313131313";
+    serveMetrics(ROHAN);
+    serveStrength({
+      ...ROHAN_STRENGTH,
+      exercises: ROHAN_STRENGTH.exercises.map((row) =>
+        row.exerciseId === "ex-squat"
+          ? {
+              ...row,
+              recentSessions: [
+                {
+                  localDate: "2026-10-14",
+                  assignmentId: A1,
+                  sets: [
+                    { reps: 6, load: "67.5 kg" },
+                    { reps: 5, load: "RPE 8" },
+                    { reps: 12, load: null },
+                  ],
+                },
+                { localDate: "2026-09-09", assignmentId: A2, sets: [{ reps: null, load: "62.5 kg" }] },
+              ],
+            }
+          : row,
+      ),
+    });
+    renderPage();
+    fireEvent.click(await screen.findByRole("tab", { name: /Exercise history/ }));
+    const table = await screen.findByRole("table", { name: "Every set" });
+    const rows = within(table).getAllByRole("row");
+    expect([...rows[0]!.children].map((cell) => cell.textContent)).toEqual([
+      "Date",
+      "Set 1",
+      "Set 2",
+      "Set 3",
+    ]);
+    expect([...rows[1]!.children].map((cell) => cell.textContent)).toEqual([
+      "Wed 14 Oct",
+      "67.5 kg × 6",
+      "RPE 8 × 5",
+      "12 reps",
+    ]);
+    expect(rows[2]!.children[1]!.textContent).toBe("62.5 kg");
+    expect(
+      within(table).getByRole("link", { name: "Open the workout of Wed 14 Oct" }).getAttribute("href"),
+    ).toBe(`/clients/${REL_ID}/activity?item=workout:${A1}`);
+    // Two of the three sessions are listed, and the page says so.
+    expect(screen.getByText("The last 2 sessions, as logged")).toBeTruthy();
+  });
+
   it("a client with workout logs and no check-in answers opens on the workouts panel", async () => {
     serveStrength(ROHAN_STRENGTH);
     renderPage();
     const panel = await screen.findByRole("tabpanel");
-    await within(panel).findByRole("heading", { name: "Exercise progress" });
+    await within(panel).findByRole("heading", { name: "Exercise history" });
     expect(
       screen.queryByRole("heading", { name: "No progress data yet" }),
     ).toBeNull();
     // Range All reuses the all-time model.
     fireEvent.click(screen.getByRole("radio", { name: "All" }));
     await within(panel).findByText("First logged · Wed 2 Sep");
+    fireEvent.click(screen.getByRole("tab", { name: /Workouts done/ }));
     expect(within(panel).getByText("4 of 11 since start · 1 of 3 in the full week")).toBeTruthy();
   });
 });
@@ -950,7 +1099,7 @@ describe("ClientProgressPage photos compare (frame 160f)", () => {
 });
 
 describe("ClientProgressPage sparse data (frame 160g)", () => {
-  it("two weigh-ins: points without a change, and the panel says why", async () => {
+  it("two weigh-ins: values without a change, and the panel says why", async () => {
     serveMetrics({
       weight: [point("2026-10-05", 72.4), point("2026-10-18", 71.8, CHECKIN_1)],
       waist: [point("2026-10-05", 81)],
@@ -1101,12 +1250,14 @@ describe("ClientProgressPage ended (frame 160h)", () => {
     ).toBe("true");
     expect(within(panel).getByText("Last · Fri 2 Oct")).toBeTruthy();
     expect(
-      within(panel).getByText("Change").nextElementSibling?.textContent,
-    ).toBe("−3.1kg");
+      within(panel).getByTestId("pg-kpi-change").textContent,
+    ).toBe("Change−3.1kg");
     expect(within(panel).queryByText(/since/)).toBeNull();
     expect(within(panel).queryByText("Entries")).toBeNull();
-    expect(within(panel).queryByText("Latest entries")).toBeNull();
-    expect(within(panel).queryByRole("table")).toBeNull();
+    // The entries stay readable; none can be corrected and none can be logged.
+    expect(within(panel).getByText("Latest entries")).toBeTruthy();
+    expect(within(panel).getAllByRole("row")).toHaveLength(4);
+    expect(screen.queryByRole("link", { name: /Log|Edit/ })).toBeNull();
     expect(
       within(panel).queryByRole("button", { name: /data table/ }),
     ).toBeNull();
@@ -1262,7 +1413,7 @@ describe("ClientProgressPage rail and KPI agree (W13-18)", () => {
     const weight = within(rail).getByRole("tab", { name: /Weight/ });
     return {
       railWorkouts: done.querySelector(".pg-rail-value")?.textContent,
-      railScopeText: done.querySelector(".pg-rail-scope")?.textContent,
+      railScopeText: within(rail).getByTestId("pg-rail-scope").textContent,
       kpiWorkouts: within(kpis)
         .getByTestId("pg-kpi-workouts")
         .querySelector(".pg-kpi-v")?.textContent,
@@ -1359,7 +1510,8 @@ describe("ClientProgressPage rail and KPI agree (W13-18)", () => {
     const rail = screen.getByRole("complementary", { name: "Metrics" });
     const done = () => within(rail).getByRole("tab", { name: /Workouts done/ });
     // While 4 wk loads the rail falls back to all time, never "last 4 weeks" over 12 wk numbers.
-    expect(done().querySelector(".pg-rail-scope")?.textContent).toBe("all time");
+    const scope = () => within(rail).getByTestId("pg-rail-scope").textContent;
+    expect(scope()).toBe("all time");
     expect(done().querySelector(".pg-rail-value")?.textContent).toBe("4 of 11");
 
     await act(async () => {
@@ -1367,9 +1519,7 @@ describe("ClientProgressPage rail and KPI agree (W13-18)", () => {
       await held;
     });
     await waitFor(() =>
-      expect(done().querySelector(".pg-rail-scope")?.textContent).toBe(
-        "last 4 weeks",
-      ),
+      expect(scope()).toBe("last 4 weeks"),
     );
     const r = await railAndKpi();
     expect(r.railWorkouts).not.toBe(twelveWeeks);

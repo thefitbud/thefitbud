@@ -4,7 +4,8 @@ import {
   mealComplianceSummaryResponseSchema,
   meDayResponseSchema,
 } from "@fitbud/contracts";
-import { NUTRIENT_SCALE, planContentSchema, type PlanContent } from "@fitbud/contracts";
+import { NUTRIENT_SCALE, planContentSchema, type PlanContent, type PlanTemplateType } from "@fitbud/contracts";
+import { planContentMatchesTemplateType } from "@fitbud/core";
 import { demoUuid } from "./ids.js";
 import { hashPassword } from "../../auth/password.js";
 import { app } from "../../index.js";
@@ -809,6 +810,20 @@ describe("demo seed", () => {
       const build = () => buildDemoSeedSql({ referenceInstant: FROZEN_REFERENCE_INSTANT, passwordHash: "x", libraryIndex });
       expect(build()).toBe(build());
     }, 30_000);
+
+    it("seeds templates a trainer can save: each holds only its own kind of content", () => {
+      const rows = q("SELECT title, template_type, content_json FROM plan_templates");
+      expect(rows.length).toBeGreaterThan(0);
+      const mixed = rows
+        .filter(([, type, content]) =>
+          !planContentMatchesTemplateType(
+            planContentSchema.parse(JSON.parse(String(content))),
+            String(type) as PlanTemplateType,
+          ),
+        )
+        .map(([title]) => title);
+      expect(mixed).toEqual([]);
+    });
 
     it("gives Rahul the template library, Priya a copy, Nova nothing", () => {
       const count = (email: string, table: string) =>

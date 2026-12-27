@@ -55,7 +55,7 @@ historyRoutes.get(
     tag: "History",
     summary: "Returns readable coaching history for a trainer-owned relationship",
     description:
-      "Returns readable coaching history for a trainer-owned relationship. The default page size is 30. Optional kind, occurredFrom, and occurredTo filters are applied in each source query before that source's row cap. Omitted filters keep the unfiltered history.",
+      "Returns readable coaching history for a trainer-owned relationship. The default page size is 30. Optional kind (or kinds), occurredFrom, and occurredTo filters are applied in each source query before that source's row cap. Omitted filters keep the unfiltered history.",
     roles: ["trainer"],
     parameters: [
       ...historyFilterParameters(),
@@ -95,6 +95,7 @@ historyRoutes.get(
 
     const filterParsed = historyListFilterSchema.safeParse({
       kind: c.req.query("kind") || undefined,
+      kinds: c.req.query("kinds")?.split(",") || undefined,
       occurredFrom: c.req.query("occurredFrom") || undefined,
       occurredTo: c.req.query("occurredTo") || undefined,
     });
@@ -104,7 +105,7 @@ historyRoutes.get(
       });
     }
     const filter = {
-      kind: filterParsed.data.kind,
+      kinds: filterParsed.data.kind ? [filterParsed.data.kind] : filterParsed.data.kinds,
       occurredFrom: filterParsed.data.occurredFrom
         ? new Date(filterParsed.data.occurredFrom).toISOString()
         : undefined,

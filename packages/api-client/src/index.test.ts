@@ -236,6 +236,7 @@ describe("FitBudApiClient", () => {
     });
     await client.listPlans(relationshipId, { versionStatus: "effective" });
     await client.listHistory(relationshipId, { kind: "subscription_revision" });
+    await client.listHistory(relationshipId, { kinds: ["plan_version", "intervention"] });
 
     expect(seen[0]).toBe(
       `https://example.test/workspaces/relationships/${relationshipId}`,
@@ -245,6 +246,7 @@ describe("FitBudApiClient", () => {
     expect(seen[1]).toContain("occurredFrom=2026-10-01");
     expect(seen[2]).toContain("versionStatus=effective");
     expect(seen[3]).toContain("kind=subscription_revision");
+    expect(decodeURIComponent(seen[4]!)).toContain("kinds=plan_version,intervention");
   });
 
   it("parses OTP start/verify envelopes", async () => {

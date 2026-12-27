@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft } from "lucide-react";
 import type { ExerciseLibraryItem } from "@fitbud/contracts";
+import { BackLink } from "../../components/BackLink";
 import { apiClient } from "../../lib/api";
 import { Button as LegacyButton } from "../../components/Button";
 import { Button, ErrorState, LoadingState } from "../../components/ui";
@@ -76,27 +76,7 @@ export function ExerciseDetailPage() {
 
   return (
     <div className="exd-page" data-testid="exercise-detail-page">
-      <nav aria-label="Breadcrumb">
-        <ol className="exd-crumb">
-          <li>
-            <Link to={LIST_PATH}>Library</Link>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li>
-            <Link to={LIST_PATH}>Exercises</Link>
-          </li>
-          {name ? (
-            <>
-              <li aria-hidden="true">/</li>
-              <li aria-current="page">{name}</li>
-            </>
-          ) : null}
-        </ol>
-      </nav>
-      <Link className="exd-back" to={LIST_PATH}>
-        <ChevronLeft size={18} strokeWidth={2} aria-hidden="true" />
-        Exercises
-      </Link>
+      <BackLink to={LIST_PATH}>Exercises</BackLink>
 
       {state.status === "loading" ? (
         <div className="exd-loading" aria-busy="true">

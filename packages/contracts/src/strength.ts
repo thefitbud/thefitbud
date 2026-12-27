@@ -55,6 +55,25 @@ export const strengthPointSchema = z.object({
 });
 export type StrengthPoint = z.infer<typeof strengthPointSchema>;
 
+/** At most this many past sessions are returned per exercise, newest first. */
+export const STRENGTH_RECENT_SESSIONS_MAX = 8;
+
+/** One logged session of an exercise, set by set, as it was logged. */
+export const strengthSessionSchema = z.object({
+  localDate: localDateSchema,
+  /** The workout it belongs to, for opening that day's log. */
+  assignmentId: z.string().uuid(),
+  /** Finished sets in the order they were done. */
+  sets: z.array(
+    z.object({
+      reps: z.number().int().nonnegative().nullable(),
+      /** The load as it was logged ("60 kg", "BW", "RPE 8"); null when none was. */
+      load: z.string().nullable(),
+    }),
+  ),
+});
+export type StrengthSession = z.infer<typeof strengthSessionSchema>;
+
 export const strengthExerciseSchema = z.object({
   /**
    * The newest plan exercise id the lift was logged under. Each plan version gives its
@@ -71,6 +90,8 @@ export const strengthExerciseSchema = z.object({
    */
   plannedSessions: z.number().int().nonnegative(),
   points: z.array(strengthPointSchema),
+  /** The latest sessions in the range set by set, newest first (text loads included). */
+  recentSessions: z.array(strengthSessionSchema).max(STRENGTH_RECENT_SESSIONS_MAX).optional(),
 });
 export type StrengthExercise = z.infer<typeof strengthExerciseSchema>;
 

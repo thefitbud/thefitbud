@@ -1,24 +1,34 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Inbox } from "lucide-react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { ChevronRight, Inbox } from "lucide-react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { TrainerCheckinInboxItem } from "@fitbud/contracts";
 import {
   addDaysToLocalDate,
   formatCivilDate,
-  formatClockTime,
   formatLocalDate,
-  whatsappHref,
 } from "@fitbud/core";
+import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
-import { StatusChip } from "../components/StatusChip";
-import { Tabs } from "../components/ui";
+import { ReadingColumn, dayTime, initials } from "../components/checkin-review/ReadingColumn";
+import { SideColumn, type ClientPlanState } from "../components/checkin-review/SideColumn";
 import {
-  ErrorState,
-  LoadingBlock,
-} from "../components/StatePanels";
+  useCheckinReview,
+  type ReviewDraft,
+} from "../components/checkin-review/useCheckinReview";
+import { ErrorState, LoadingBlock } from "../components/StatePanels";
+import { Tabs } from "../components/ui";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import { apiClient } from "../lib/api";
 import { clientToneClass } from "../lib/avatar";
+import { daysUntil } from "../lib/checkinDue";
+import { checkinExcerpt } from "../lib/checkinExcerpt";
+import "./CheckinsPage.css";
+
+/** Wide enough for the queue, the review and the side column side by side. */
+const DESK = "(min-width: 1195px)";
+
+type OpenCounts = { toReview: number; due: number; overdue: number };
 
 type InboxTab = "to-review" | "due" | "overdue" | "upcoming" | "reviewed";
 
@@ -42,31 +52,169 @@ function apiTabParam(tab: InboxTab): string {
   return tab;
 }
 
-function relationshipInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length >= 2) {
-    return `${words[0]!.charAt(0)}${words[1]!.charAt(0)}`.toUpperCase();
-  }
-  return (words[0]?.slice(0, 2) ?? "CL").toUpperCase();
-}
-
 type Row = TrainerCheckinInboxItem & {
   traineeDisplayName: string;
   traineeTimezone: string;
-  clientWhatsappE164: string | null;
-  formLabel: string;
 };
 
-function whenLabel(row: Row): string {
-  if (row.checkin.status === "submitted" && row.checkin.submittedAt) {
-    const tz = row.traineeTimezone;
-    // "Wed 21 Oct, 9:00 am"
-    const day = formatCivilDate(
-      formatLocalDate(new Date(row.checkin.submittedAt), tz),
-    );
-    return `${day}, ${formatClockTime(row.checkin.submittedAt, tz)}`;
+const firstNameOf = (row: Row) => row.traineeDisplayName.trim().split(/\s+/)[0] || "Client";
+
+function sentText(row: Row): string {
+  return row.checkin.submittedAt
+    ? `Sent ${dayTime(row.checkin.submittedAt, row.traineeTimezone)}`
+    : formatCivilDate(row.checkin.localDate);
+}
+
+/** The client's own words, or how much they filled in. */
+function summaryText(row: Row): string {
+  const words = checkinExcerpt(row.checkin.answers);
+  if (words) return words;
+  const answers = row.checkin.answers;
+  const filled = Object.values(answers?.fieldAnswers ?? {}).filter(
+    (value) => value !== "" && value != null,
+  ).length;
+  const n = filled || (answers?.bodyWeightKg != null ? 1 : 0);
+  return `${n} ${n === 1 ? "answer" : "answers"}`;
+}
+
+/** "Due today", "2 days late", or the day, by the client's own calendar. */
+function dueText(row: Row): string {
+  const today = formatLocalDate(new Date(), row.traineeTimezone);
+  const days = daysUntil(row.checkin.localDate, today);
+  if (row.checkin.status !== "scheduled" && days !== null) {
+    if (days === 0) return "Due today";
+    if (days < 0) return `${-days} ${days === -1 ? "day" : "days"} late`;
   }
   return formatCivilDate(row.checkin.localDate);
+}
+
+function Avatar({ name }: { name: string }) {
+  return (
+    <span className={`ui-av ${clientToneClass(name)}`} aria-hidden="true">
+      {initials(name)}
+    </span>
+  );
+}
+
+function reviewPath(row: Row): string {
+  return `/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}?from=inbox`;
+}
+
+/** The client's workspace, for the plan card and the WhatsApp number. */
+function useClientPlan(relationshipId: string): ClientPlanState {
+  const [state, setState] = useState<Pick<ClientPlanState, "workspace" | "failed">>({
+    workspace: null,
+    failed: false,
+  });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setState({ workspace: null, failed: false });
+    void Promise.resolve()
+      .then(() => apiClient.getClientWorkspace(relationshipId))
+      .then((workspace) => {
+        if (!cancelled) setState({ workspace, failed: false });
+      })
+      .catch(() => {
+        // The card says it could not load, with a retry; it names no cause.
+        if (!cancelled) setState({ workspace: null, failed: true });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [relationshipId, attempt]);
+  return { ...state, retry: () => setAttempt((n) => n + 1) };
+}
+
+/** The review and side columns for the row chosen in the queue. */
+function DeskReview({
+  row,
+  draft,
+  onDraft,
+  onSaved,
+  onSaveFailed,
+  onLoaded,
+}: {
+  row: Row;
+  draft: ReviewDraft | undefined;
+  onDraft: (checkinId: string, draft: ReviewDraft | null) => void;
+  /** Says what happens next: "moved" when the trainer is on another check-in by now. */
+  onSaved: (row: Row) => "stay" | "next" | "moved";
+  onSaveFailed: (row: Row) => void;
+  onLoaded: () => void;
+}) {
+  const navigate = useNavigate();
+  const { me } = useAuth();
+  const review = useCheckinReview({
+    checkinId: row.checkin.id,
+    draft,
+    onDraft,
+    onSaved: (outcome, relationshipId) => {
+      const then = onSaved(row);
+      if (then !== "moved" && outcome === "adjust_coaching" && relationshipId) {
+        navigate(`/clients/${relationshipId}/plan`);
+        return true;
+      }
+      return then !== "stay";
+    },
+    onSaveFailed: () => onSaveFailed(row),
+  });
+  const plan = useClientPlan(row.coachingRelationshipId);
+  const { context, loading, error, message, online } = review;
+  useEffect(() => {
+    if (!loading) onLoaded();
+  }, [loading, onLoaded]);
+  const trainerTz = me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
+
+  const notice = (
+    <>
+      {!online ? (
+        <p className="offline-banner" role="status">
+          You&apos;re offline. Saving is unavailable.
+        </p>
+      ) : null}
+      {error && context ? (
+        <ErrorState message={error} screenId="TW-22" onRetry={review.reload} />
+      ) : null}
+      {message ? (
+        <p className="form-success" role="status">
+          {message}
+        </p>
+      ) : null}
+    </>
+  );
+
+  if (!context) {
+    return (
+      <div className="fc ci-pending">
+        {error ? (
+          <ErrorState message={error} screenId="TW-22" onRetry={review.reload} />
+        ) : (
+          <LoadingBlock label="Loading review…" />
+        )}
+      </div>
+    );
+  }
+  return (
+    <>
+      <ReadingColumn
+        context={context}
+        clientName={row.traineeDisplayName}
+        timeZone={row.traineeTimezone}
+        desk
+        notice={notice}
+      />
+      <aside className="ci-side" aria-label={`Your review and ${firstNameOf(row)}'s plan`}>
+        <SideColumn
+          review={review}
+          plan={plan}
+          clientName={row.traineeDisplayName}
+          timeZone={row.traineeTimezone}
+          trainerTimeZone={trainerTz}
+        />
+      </aside>
+    </>
+  );
 }
 
 export function CheckinsPage() {
@@ -74,14 +222,23 @@ export function CheckinsPage() {
   const tab = tabFromParam(
     searchParams.get("tab") ?? searchParams.get("view"),
   );
+  const desk = useMediaQuery(DESK);
   const [items, setItems] = useState<Row[]>([]);
+  const [loadedTab, setLoadedTab] = useState<InboxTab | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [nudgingId, setNudgingId] = useState<string | null>(null);
   const [remindNotice, setRemindNotice] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
+  /** Open work as last counted: the Reviewed tab does not load it (one read there). */
+  const [lastCounts, setLastCounts] = useState<OpenCounts | null>(null);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  // Only the newest load may fill the list (tabs can be changed quickly).
+  const latestLoad = useRef(0);
+
   const load = useCallback(async () => {
+    const loadId = ++latestLoad.current;
     setLoading(true);
     setError(null);
     try {
@@ -170,20 +327,21 @@ export function CheckinsPage() {
           names.get(item.coachingRelationshipId) ??
           "Client",
         traineeTimezone: item.traineeTimezone ?? "Asia/Kolkata",
-        clientWhatsappE164: null,
-        formLabel: "Weekly check-in",
       }));
 
       rows = rows.filter((row) => !endedIds.has(row.coachingRelationshipId));
 
+      if (loadId !== latestLoad.current) return;
       setItems(rows);
+      setLoadedTab(tab);
       setVisibleCount(PAGE_SIZE);
     } catch (err) {
+      if (loadId !== latestLoad.current) return;
       setError(
         userFacingMessage(err, { fallback: "Could not load check-ins." }),
       );
     } finally {
-      setLoading(false);
+      if (loadId === latestLoad.current) setLoading(false);
     }
   }, [tab]);
 
@@ -195,6 +353,9 @@ export function CheckinsPage() {
     const params = new URLSearchParams(searchParams);
     params.set("tab", next);
     params.delete("view");
+    params.delete("checkin");
+    setSavedNotice(null);
+    setRemindNotice(null);
     setSearchParams(params, { replace: true });
   }
 
@@ -212,26 +373,29 @@ export function CheckinsPage() {
   const visible = filtered.slice(0, visibleCount);
   const hasMore = filtered.length > visibleCount;
 
-  const counts = useMemo(() => {
-    return {
-      "to-review": items.filter((row) => row.checkin.status === "submitted")
-        .length,
-      due: items.filter((row) => row.checkin.status === "due").length,
-      overdue: items.filter((row) => row.checkin.status === "overdue").length,
-      reviewed: items.filter((row) => row.checkin.status === "reviewed").length,
-      upcoming: items.filter((row) => row.checkin.status === "scheduled").length,
-    };
-  }, [items]);
+  const liveCounts = useMemo<OpenCounts | null>(() => {
+    if (loadedTab === null || loadedTab === "reviewed") return null;
+    const of = (status: string) => items.filter((row) => row.checkin.status === status).length;
+    return { toReview: of("submitted"), due: of("due"), overdue: of("overdue") };
+  }, [items, loadedTab]);
+  useEffect(() => {
+    if (liveCounts) setLastCounts(liveCounts);
+  }, [liveCounts]);
+  const openCounts = liveCounts ?? lastCounts;
 
   const ledeText =
-    counts["to-review"] === 0 && counts.overdue === 0
-      ? "Nothing to review"
-      : [
-          counts["to-review"] > 0 ? `${counts["to-review"]} to review` : null,
-          counts.overdue > 0 ? `${counts.overdue} overdue` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ");
+    tab === "reviewed"
+      ? "Reviews from the last 14 days"
+      : !openCounts
+        ? ""
+        : openCounts.toReview === 0 && openCounts.overdue === 0
+          ? "Nothing to review"
+          : [
+              openCounts.toReview > 0 ? `${openCounts.toReview} to review` : null,
+              openCounts.overdue > 0 ? `${openCounts.overdue} overdue` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ");
 
   // Earliest due date among loaded Due rows; every client due that day.
   const nextDue = useMemo(() => {
@@ -250,6 +414,117 @@ export function CheckinsPage() {
         : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
     return { list, date: formatCivilDate(first) };
   }, [items]);
+
+  const reviewTab = tab === "to-review" || tab === "reviewed";
+  const atDesk = desk && reviewTab;
+  const chosenId = searchParams.get("checkin");
+  const chosen = atDesk && !loading
+    ? (filtered.find((row) => row.checkin.id === chosenId) ?? filtered[0])
+    : undefined;
+
+  // Typed and not yet saved, per check-in, for as long as this page is open.
+  const [drafts, setDrafts] = useState<Record<string, ReviewDraft>>({});
+  const onDraft = useCallback((checkinId: string, draft: ReviewDraft | null) => {
+    setDrafts((prev) => {
+      const next = { ...prev };
+      if (draft) next[checkinId] = draft;
+      else delete next[checkinId];
+      return next;
+    });
+  }, []);
+
+  const select = useCallback(
+    (checkinId: string) => {
+      setSearchParams(
+        (prev) => {
+          const params = new URLSearchParams(prev);
+          params.set("tab", tab);
+          params.delete("view");
+          params.set("checkin", checkinId);
+          return params;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams, tab],
+  );
+
+  // The address names the chosen check-in, so a reload or a new arrival keeps it.
+  const chosenCheckinId = chosen?.checkin.id;
+  // A save can come back after the trainer has picked another check-in.
+  const chosenNow = useRef(chosenCheckinId);
+  chosenNow.current = chosenCheckinId;
+  useEffect(() => {
+    if (chosenCheckinId && chosenCheckinId !== chosenId) select(chosenCheckinId);
+  }, [chosenCheckinId, chosenId, select]);
+
+  const drop = useCallback((checkinId: string) => {
+    setItems((prev) => prev.filter((r) => r.checkin.id !== checkinId));
+  }, []);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  useEffect(() => {
+    if (!leaving || chosenId === leaving) return;
+    drop(leaving);
+    setLeaving(null);
+  }, [leaving, chosenId, drop]);
+
+  // The columns keep their height while the next review loads, so the page stays put.
+  const columns = useRef<HTMLDivElement>(null);
+  const [hold, setHold] = useState(0);
+  const release = useCallback(() => setHold(0), []);
+  const queueRows = useRef(new Map<string, HTMLButtonElement>());
+  const focusRow = useRef<string | null>(null);
+  useEffect(() => {
+    const id = focusRow.current;
+    if (!id) return;
+    const button = queueRows.current.get(id);
+    if (button) {
+      focusRow.current = null;
+      button.focus({ preventScroll: true });
+    }
+  });
+
+  function choose(checkinId: string) {
+    if (checkinId === chosenCheckinId) return;
+    setHold(columns.current?.offsetHeight ?? 0);
+    setSavedNotice(null);
+    select(checkinId);
+  }
+
+  function onQueueKey(event: KeyboardEvent<HTMLUListElement>) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const at = visible.findIndex((row) => row.checkin.id === chosenCheckinId);
+    const next = visible[at + (event.key === "ArrowDown" ? 1 : -1)];
+    if (!next) return;
+    focusRow.current = next.checkin.id;
+    choose(next.checkin.id);
+  }
+
+  /** The saved row leaves the queue, and the next one takes its place if it was still open. */
+  function onSaved(row: Row): "stay" | "next" | "moved" {
+    const moved = row.checkin.id !== chosenNow.current;
+    setSavedNotice(`${firstNameOf(row)}'s review is saved.`);
+    if (tab !== "to-review") return moved ? "moved" : "stay";
+    const at = filtered.findIndex((r) => r.checkin.id === row.checkin.id);
+    const next = filtered[at + 1] ?? filtered[at - 1];
+    if (!moved && next) {
+      focusRow.current = next.checkin.id;
+      setHold(columns.current?.offsetHeight ?? 0);
+      select(next.checkin.id);
+      // The row goes once the address has moved on; removed now, the first row
+      // would be taken for the chosen one in between.
+      setLeaving(row.checkin.id);
+    } else {
+      drop(row.checkin.id);
+    }
+    return moved ? "moved" : "next";
+  }
+
+  function onSaveFailed(row: Row) {
+    if (row.checkin.id === chosenNow.current) return; // Its own page says so.
+    setSavedNotice(`${firstNameOf(row)}'s review wasn't saved. Open it and try again.`);
+  }
 
   async function nudge(row: Row) {
     setNudgingId(row.checkin.id);
@@ -278,67 +553,154 @@ export function CheckinsPage() {
     }
   }
 
-  function renderActions(row: Row) {
-    if (row.checkin.status === "submitted") {
+  const more = hasMore ? (
+    <div className="ci-more">
+      <Button
+        type="button"
+        variant="secondary"
+        onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
+      >
+        Show more ({filtered.length - visibleCount} left)
+      </Button>
+    </div>
+  ) : null;
+
+  const emptyState =
+    tab === "to-review" ? (
+      <div className="fc state-panel is-empty ci-empty" data-testid="empty-state">
+        <span className="ci-empty-icon" aria-hidden="true">
+          <Inbox size={24} strokeWidth={1.75} />
+        </span>
+        <h2>No check-ins waiting</h2>
+        {nextDue ? (
+          <div className="state-panel-body">
+            {`You're up to date. Next due: ${nextDue.list} on ${nextDue.date}.`}
+          </div>
+        ) : null}
+      </div>
+    ) : (
+      <p className="fc ci-none">
+        {
+          {
+            due: "No check-ins are due.",
+            overdue: "No check-ins are overdue.",
+            upcoming: "No check-ins coming up.",
+            reviewed: "No reviews in the last 14 days.",
+          }[tab]
+        }
+      </p>
+    );
+
+  function renderContent() {
+    if (loading) {
       return (
-        <Link
-          className="button-tinted"
-          to={`/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}?from=inbox`}
-        >
-          Review
-        </Link>
+        <div className="fc">
+          <LoadingBlock label="Loading check-ins…" />
+        </div>
       );
     }
-    if (row.checkin.status === "overdue" || row.checkin.status === "due") {
+    if (error && items.length === 0) {
       return (
-        <>
-          <Button
-            type="button"
-            variant="tinted"
-            disabled={nudgingId === row.checkin.id}
-            onClick={() => void nudge(row)}
-          >
-            Remind
-          </Button>
-          {row.clientWhatsappE164 ? (
-            <a
-              className="button-secondary"
-              href={whatsappHref({
-                phoneE164: row.clientWhatsappE164,
-                draftText:
-                  "Hi — your check-in is overdue. Please submit when you can.",
-              })}
-              target="_blank"
-              rel="noreferrer"
+        <div className="fc">
+          <ErrorState message={error} onRetry={() => void load()} screenId="TW-22" />
+        </div>
+      );
+    }
+    if (filtered.length === 0) return emptyState;
+
+    if (chosen) {
+      return (
+        <div className="ci-desk" ref={columns} style={hold ? { minHeight: hold } : undefined}>
+          <div className="fc ci-queue">
+            <ul
+              aria-label={tab === "reviewed" ? "Reviewed check-ins" : "Check-ins to review"}
+              onKeyDown={onQueueKey}
             >
-              WhatsApp
-            </a>
-          ) : null}
-        </>
+              {visible.map((row) => {
+                const on = row.checkin.id === chosen.checkin.id;
+                return (
+                  <li key={row.checkin.id}>
+                    <button
+                      type="button"
+                      className={on ? "is-on" : undefined}
+                      aria-current={on ? "true" : undefined}
+                      ref={(el) => {
+                        if (el) queueRows.current.set(row.checkin.id, el);
+                        else queueRows.current.delete(row.checkin.id);
+                      }}
+                      onClick={() => choose(row.checkin.id)}
+                    >
+                      <Avatar name={row.traineeDisplayName} />
+                      <span className="ci-tx">
+                        <b>{row.traineeDisplayName}</b>
+                        <span>{sentText(row)}</span>
+                        <span className="ci-excerpt">{summaryText(row)}</span>
+                        {drafts[row.checkin.id]?.note.trim() ? (
+                          <span className="ci-draft">Note not saved</span>
+                        ) : null}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {more}
+          </div>
+          <DeskReview
+            key={chosen.checkin.id}
+            row={chosen}
+            draft={drafts[chosen.checkin.id]}
+            onDraft={onDraft}
+            onSaved={onSaved}
+            onSaveFailed={onSaveFailed}
+            onLoaded={release}
+          />
+        </div>
       );
     }
-    if (row.checkin.status === "reviewed") {
-      // Earlier feedback stays readable.
-      return (
-        <Link
-          className="button-tinted"
-          to={`/clients/${row.coachingRelationshipId}/check-ins/${row.checkin.id}?from=inbox`}
-        >
-          View
-        </Link>
-      );
-    }
-    if (row.checkin.status === "scheduled") {
-      return (
-        <Link
-          className="button-tinted"
-          to={`/clients/${row.coachingRelationshipId}/check-ins`}
-        >
-          Open
-        </Link>
-      );
-    }
-    return <span className="muted">—</span>;
+
+    return (
+      <div className="fc ci-list">
+        <ul aria-label="Check-ins inbox">
+          {visible.map((row) => {
+            const late = tab === "due" || tab === "overdue";
+            return (
+              <li key={row.checkin.id}>
+                <Link
+                  className="ci-row"
+                  to={
+                    reviewTab
+                      ? reviewPath(row)
+                      : `/clients/${row.coachingRelationshipId}/check-ins`
+                  }
+                >
+                  <Avatar name={row.traineeDisplayName} />
+                  <span className="ci-tx">
+                    <b>{row.traineeDisplayName}</b>
+                    <span>{reviewTab ? sentText(row) : dueText(row)}</span>
+                    {reviewTab ? <span className="ci-excerpt">{summaryText(row)}</span> : null}
+                  </span>
+                  <ChevronRight className="ci-chev" size={17} aria-hidden="true" />
+                </Link>
+                {late ? (
+                  <Button
+                    type="button"
+                    variant="tinted"
+                    className="ci-remind"
+                    aria-label={`Remind ${row.traineeDisplayName}`}
+                    disabled={nudgingId === row.checkin.id}
+                    onClick={() => void nudge(row)}
+                  >
+                    Remind
+                  </Button>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+        {more}
+      </div>
+    );
   }
 
   return (
@@ -346,9 +708,8 @@ export function CheckinsPage() {
       <header className="page-header">
         <div>
           <h1>Check-ins</h1>
-          {!loading && !error ? (
-            <p className="lede muted">{ledeText}</p>
-          ) : null}
+          {/* Keeps its line while loading, so the list below does not move. */}
+          <p className="lede muted">{(!error && ledeText) || "\u00a0"}</p>
         </div>
       </header>
 
@@ -357,138 +718,35 @@ export function CheckinsPage() {
         value={tab}
         onChange={(id) => setTab(id as InboxTab)}
         items={[
-          { id: "to-review", label: "To review", count: counts["to-review"] },
-          { id: "due", label: "Due", count: counts.due },
-          { id: "overdue", label: "Overdue", count: counts.overdue },
+          { id: "to-review", label: "To review", count: openCounts?.toReview },
+          { id: "due", label: "Due", count: openCounts?.due },
+          { id: "overdue", label: "Overdue", count: openCounts?.overdue },
+          // Counted only once opened: the other tabs do not load these rows.
           {
             id: "upcoming",
             label: "Upcoming",
-            ...(tab === "upcoming" ? { count: counts.upcoming } : {}),
+            count: loadedTab === "upcoming" ? filtered.length : undefined,
           },
-          { id: "reviewed", label: "Reviewed", count: counts.reviewed },
+          {
+            id: "reviewed",
+            label: "Reviewed",
+            count: loadedTab === "reviewed" ? filtered.length : undefined,
+          },
         ]}
       />
 
+      {savedNotice ? (
+        <p className="ci-notice" role="status" data-testid="inbox-saved-notice">
+          {savedNotice}
+        </p>
+      ) : null}
       {remindNotice ? (
-        <p className="inbox-notice" role="status" data-testid="inbox-remind-notice">
+        <p className="ci-notice" role="status" data-testid="inbox-remind-notice">
           {remindNotice}
         </p>
       ) : null}
 
-      <div className="roster-card">
-        {loading ? <LoadingBlock label="Loading check-ins…" /> : null}
-        {error && items.length === 0 ? (
-          <ErrorState
-            message={error}
-            onRetry={() => void load()}
-            screenId="TW-22"
-          />
-        ) : null}
-        {!loading && tab === "to-review" && filtered.length === 0 ? (
-          <div
-            className="state-panel is-empty"
-            data-testid="empty-state"
-            style={{ textAlign: "center" }}
-          >
-            <span
-              className="av av-c6"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                width: 48,
-                height: 48,
-                borderRadius: 12,
-                margin: "0 auto 8px",
-              }}
-              aria-hidden="true"
-            >
-              <Inbox size={24} strokeWidth={1.75} />
-            </span>
-            <h2>No check-ins waiting</h2>
-            {nextDue ? (
-              <div className="state-panel-body">
-                {`You're up to date. Next due: ${nextDue.list} on ${nextDue.date}.`}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-        {!loading && filtered.length > 0 ? (
-          <>
-            <div className="roster-scroll inbox-table-wrap">
-              <table className="roster-table inbox-table" aria-label="Check-ins inbox">
-                <thead>
-                  <tr>
-                    <th scope="col">Client</th>
-                    <th scope="col">Form</th>
-                    <th scope="col">When</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visible.map((row) => (
-                    <tr key={row.checkin.id}>
-                      <td>
-                        <div className="roster-person">
-                          <span className={`av ${clientToneClass(row.traineeDisplayName)}`} aria-hidden="true">
-                            {relationshipInitials(row.traineeDisplayName)}
-                          </span>
-                          <span className="client-name">
-                            {row.traineeDisplayName}
-                          </span>
-                        </div>
-                      </td>
-                      <td>{row.formLabel}</td>
-                      <td>{whenLabel(row)}</td>
-                      <td>
-                        <StatusChip
-                          kind="checkin"
-                          value={row.checkin.status}
-                        />
-                      </td>
-                      <td className="inbox-actions">{renderActions(row)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <ul className="inbox-card-list" aria-label="Check-ins inbox">
-              {visible.map((row) => (
-                <li key={row.checkin.id} className="inbox-card">
-                  <div className="inbox-card-top">
-                    <div className="roster-person">
-                      <span className={`av ${clientToneClass(row.traineeDisplayName)}`} aria-hidden="true">
-                        {relationshipInitials(row.traineeDisplayName)}
-                      </span>
-                      <div>
-                        <p className="client-name">{row.traineeDisplayName}</p>
-                        <p className="muted">{row.formLabel}</p>
-                      </div>
-                    </div>
-                    <StatusChip kind="checkin" value={row.checkin.status} />
-                  </div>
-                  <p className="inbox-card-when">{whenLabel(row)}</p>
-                  <div className="inbox-actions">{renderActions(row)}</div>
-                </li>
-              ))}
-            </ul>
-
-            {hasMore ? (
-              <div className="inbox-more">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
-                >
-                  Show more ({filtered.length - visibleCount} left)
-                </Button>
-              </div>
-            ) : null}
-          </>
-        ) : null}
-      </div>
+      {renderContent()}
     </section>
   );
 }

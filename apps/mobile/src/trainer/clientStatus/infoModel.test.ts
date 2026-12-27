@@ -28,6 +28,8 @@ describe("client info / onboarding model", () => {
     expect(onboardingSteps({ status: "onboarding_pending", hasPlan: false })).toEqual([
       { id: "invite", label: "Accepted invite", done: true },
       { id: "intake", label: "Intake form", done: false },
+      { id: "review", label: "Intake reviewed", done: false },
+      { id: "setup", label: "Coaching set up", done: false },
       { id: "plan", label: "Plan published", done: false },
     ]);
     expect(onboardingChipLabel("onboarding_pending")).toBe("Intake not sent");
@@ -44,7 +46,7 @@ describe("client info / onboarding model", () => {
       "Vikram accepted your invite 2 days ago but hasn’t sent the intake form, so you can’t plan yet.",
     );
     expect(onboardingWaitingCopy({ ...base, status: "onboarding_submitted" }).body).toBe(
-      "Review Vikram’s answers on FitBud web. Then you can build the plan here or on web.",
+      "Read Vikram’s answers, then set up coaching and build the plan.",
     );
   });
 
