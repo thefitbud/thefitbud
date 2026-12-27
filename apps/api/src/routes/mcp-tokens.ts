@@ -4,8 +4,11 @@ import {
   MCP_MAX_LIVE_TOKENS,
   createMcpTokenRequestSchema,
   createMcpTokenResponseSchema,
+  mcpCapabilitiesFromCreateRequest,
   mcpConsentResponseSchema,
   mcpTokenListResponseSchema,
+  patchMcpTokenRequestSchema,
+  patchMcpTokenResponseSchema,
   recordMcpConsentRequestSchema,
   revokeMcpTokenResponseSchema,
 } from "@fitbud/contracts";
@@ -16,6 +19,7 @@ import {
   listMcpTokens,
   loadMcpConsent,
   mintMcpToken,
+  patchMcpToken,
   recordMcpConsent,
   revokeMcpConsent,
   revokeMcpToken,
@@ -158,7 +162,7 @@ mcpTokenRoutes.post(
     tag: TAG,
     summary: "Create an AI connection",
     description:
-      "Returns the token once; FitBud stores only its hash. Takes no Idempotency-Key, because replaying the response would mean storing the token (D-AIMCP-26). At most five live connections, and ten new ones an hour.",
+      "Returns the token once; FitBud stores only its hash. Accepts a capability map or a legacy scopes value. Takes no Idempotency-Key, because replaying the response would mean storing the token (D-AIMCP-26). At most five live connections, and ten new ones an hour.",
     roles: ["trainer"],
     body: createMcpTokenRequestSchema,
     successStatus: 201,
@@ -189,7 +193,13 @@ mcpTokenRoutes.post(
         "You have created several connections in the last hour. Try again later.",
       );
     }
-    const minted = await mintMcpToken(db, { trainerUserId, ...parsed.data, now: nowIso() });
+    const capabilities = mcpCapabilitiesFromCreateRequest(parsed.data);
+    const minted = await mintMcpToken(db, {
+      trainerUserId,
+      name: parsed.data.name,
+      capabilities,
+      now: nowIso(),
+    });
     if (minted.kind === "consent_required") {
       return fail(
         c,
@@ -212,6 +222,49 @@ mcpTokenRoutes.post(
       createMcpTokenResponseSchema.parse({ token: minted.token, item: minted.item }),
       201,
     );
+  },
+);
+
+mcpTokenRoutes.patch(
+  "/:tokenId",
+  operation({
+    tag: TAG,
+    summary: "Change a live AI connection",
+    description:
+      "Updates the name and/or capability grants of one of the trainer's own live connections without rotating the secret (D-AIMCPV2-5). Another trainer's token answers like one that does not exist. Revoked or expired tokens are refused.",
+    roles: ["trainer"],
+    body: patchMcpTokenRequestSchema,
+    response: patchMcpTokenResponseSchema,
+    errors: [
+      unavailable,
+      { status: 404, description: "No such connection, or AI connections are switched off." },
+      { status: 409, description: "The connection is revoked or expired." },
+    ],
+  }),
+  async (c) => {
+    const parsed = patchMcpTokenRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return fail(c, 400, "INVALID_REQUEST", "Invalid AI connection update.");
+    }
+    const result = await patchMcpToken(createDb(c.env.DB), {
+      trainerUserId: c.get("actor")!.userId,
+      tokenId: c.req.param("tokenId"),
+      name: parsed.data.name,
+      capabilities: parsed.data.capabilities,
+      now: nowIso(),
+    });
+    if (result.kind === "not_found") {
+      return fail(c, 404, "MCP_TOKEN_NOT_FOUND", "Connection not found.");
+    }
+    if (result.kind === "not_live") {
+      return fail(
+        c,
+        409,
+        "MCP_TOKEN_NOT_LIVE",
+        "This connection is no longer active. Create a new one instead.",
+      );
+    }
+    return ok(c, patchMcpTokenResponseSchema.parse({ item: result.item }));
   },
 );
 

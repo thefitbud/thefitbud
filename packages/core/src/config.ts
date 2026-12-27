@@ -3,6 +3,8 @@ export const FEATURE_FLAG_KEYS = [
   "wa_automation",
   "steps_enabled",
   "trainer_mcp",
+  /** Write-tier MCP tools; default off until V2-12 legal copy + lawyer review (D-AIMCPV2-6). */
+  "trainer_mcp_writes",
 ] as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number];
@@ -12,6 +14,7 @@ export const DEFAULT_FEATURE_FLAGS: Record<FeatureFlagKey, boolean> = {
   wa_automation: false,
   steps_enabled: false,
   trainer_mcp: false,
+  trainer_mcp_writes: false,
 };
 
 export function envFlagOverride(

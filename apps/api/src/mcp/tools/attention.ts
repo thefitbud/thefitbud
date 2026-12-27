@@ -64,6 +64,7 @@ export const listNeedsYou = defineTool({
     limit: pageLimit(20).describe("How many clients to return, up to 50. Default 20."),
   },
   access: "read",
+  capability: "exceptions_reviews",
   run: async ({ rest, roster }, { includeNoted, limit }) => {
     const [groups, clients] = await Promise.all([
       rest.get<AttentionGroupsResponse>("/exceptions/attention", { groupBy: "relationship" }),
@@ -89,6 +90,7 @@ export const listClientExceptions = defineTool({
     status: z.enum(["open", "noted", "resolved"]).default("open"),
   },
   access: "read",
+  capability: "exceptions_reviews",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const { items } = await ctx.rest.get<{ items: Exception[] }>(
@@ -121,6 +123,7 @@ export const listClientInterventions = defineTool({
     "The trainer's own record of actions for one client: notes on what was done, plan adjustments, items noted or resolved. Newest first.",
   input: { relationshipId, limit: pageLimit(30) },
   access: "read",
+  capability: "exceptions_reviews",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const { items } = await ctx.rest.get<{ items: Intervention[] }>(
@@ -153,6 +156,7 @@ export const listCoachAsks = defineTool({
     cursor,
   },
   access: "read",
+  capability: "client_messaging",
   run: async ({ rest, roster }, args) => {
     const [page, clients] = await Promise.all([
       rest.get<CoachAskListResponse>("/coach-asks", args),

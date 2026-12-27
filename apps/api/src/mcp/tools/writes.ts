@@ -46,6 +46,8 @@ export const createPrivateNote = defineTool({
     checkinId: z.guid().optional().describe("The check-in this note is about, if any."),
   },
   access: "write",
+  capability: "exceptions_reviews",
+  minLevel: "draft",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const parts: unknown[] = [client.relationshipId, args.note, args.checkinId ?? null];
@@ -91,6 +93,8 @@ export const acknowledgeException = defineTool({
     exceptionId: z.guid().describe("From list_needs_you or list_client_exceptions."),
   },
   access: "write",
+  capability: "exceptions_reviews",
+  minLevel: "draft",
   run: async (ctx, args) => {
     const path = `/exceptions/${args.exceptionId}`;
     const item = await ctx.rest.get<Exception>(path);

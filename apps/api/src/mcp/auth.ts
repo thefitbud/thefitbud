@@ -1,5 +1,9 @@
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
-import type { McpTokenScopes } from "@fitbud/contracts";
+import {
+  mcpCapabilitiesFromStored,
+  type McpCapabilities,
+  type McpTokenScopes,
+} from "@fitbud/contracts";
 import { identityColumns } from "../auth/identity.js";
 import { resolveFlagValue } from "../config/flags.js";
 import type { Db } from "../db/client.js";
@@ -15,19 +19,23 @@ import { sha256Hex } from "../lib/crypto.js";
 import type { ActorContext, Env } from "../types.js";
 
 /**
- * AI-MCP-4: who is calling `/mcp`. A trainer's personal access token is the only
- * credential read here; the session cookie and Firebase tokens are never looked
- * at, and the REST middleware never looks at this one (D-AIMCP-2).
- *
- * This is the one place that turns a credential into an MCP caller. If OAuth is
- * built later (AI-MCP-10), its tokens are resolved here and nothing else in
- * `src/mcp` changes.
+ * AI-MCP-4 / AI-MCP-V2-4: who is calling `/mcp`. A trainer's personal access
+ * token is the only credential read here; the session cookie and Firebase tokens
+ * are never looked at, and the REST middleware never looks at this one (D-AIMCP-2).
  */
 export type McpCaller = {
   actor: ActorContext;
   /** The trainer's stored name; only its first word leaves the API. */
   trainerDisplayName: string;
-  token: { id: string; name: string; scopes: McpTokenScopes; expiresAt: string };
+  token: {
+    id: string;
+    name: string;
+    scopes: McpTokenScopes;
+    capabilities: McpCapabilities;
+    expiresAt: string;
+  };
+  /** Write-tier tools require this flag (D-AIMCPV2-6). Read uncached with trainer_mcp. */
+  writesEnabled: boolean;
 };
 
 export type McpAuthResult =
@@ -55,14 +63,14 @@ export async function authenticateMcp(
 ): Promise<McpAuthResult> {
   const token = bearerToken(authorization);
   const flagQuery = db
-    .select({ enabled: featureFlags.enabled })
+    .select({ key: featureFlags.key, enabled: featureFlags.enabled })
     .from(featureFlags)
-    .where(eq(featureFlags.key, "trainer_mcp"))
-    .limit(1);
+    .where(sql`${featureFlags.key} IN ('trainer_mcp', 'trainer_mcp_writes')`);
 
   if (!token) {
-    const [flag] = await flagQuery;
-    return resolveFlagValue(env, "trainer_mcp", flag?.enabled)
+    const flags = await flagQuery;
+    const mcp = flags.find((row) => row.key === "trainer_mcp");
+    return resolveFlagValue(env, "trainer_mcp", mcp?.enabled)
       ? { kind: "unauthenticated" }
       : { kind: "unavailable" };
   }
@@ -77,6 +85,7 @@ export async function authenticateMcp(
         tokenId: sql<string>`${trainerMcpTokens.id}`.as("mcp_token_id"),
         tokenName: trainerMcpTokens.name,
         scopes: trainerMcpTokens.scopes,
+        capabilitiesJson: trainerMcpTokens.capabilitiesJson,
         expiresAt: trainerMcpTokens.expiresAt,
         revokedAt: trainerMcpTokens.revokedAt,
         lastUsedAt: trainerMcpTokens.lastUsedAt,
@@ -96,7 +105,10 @@ export async function authenticateMcp(
       .where(eq(trainerMcpTokens.tokenHash, tokenHash))
       .limit(1),
   ]);
-  if (!resolveFlagValue(env, "trainer_mcp", flags[0]?.enabled)) return { kind: "unavailable" };
+  const mcpFlag = flags.find((row) => row.key === "trainer_mcp");
+  const writesFlag = flags.find((row) => row.key === "trainer_mcp_writes");
+  if (!resolveFlagValue(env, "trainer_mcp", mcpFlag?.enabled)) return { kind: "unavailable" };
+  const writesEnabled = resolveFlagValue(env, "trainer_mcp_writes", writesFlag?.enabled);
 
   const row = rows[0];
   if (
@@ -122,6 +134,8 @@ export async function authenticateMcp(
       );
   }
 
+  const capabilities = mcpCapabilitiesFromStored(row.capabilitiesJson, row.scopes);
+
   return {
     kind: "ok",
     caller: {
@@ -145,8 +159,10 @@ export async function authenticateMcp(
         id: row.tokenId,
         name: row.tokenName,
         scopes: row.scopes,
+        capabilities,
         expiresAt: row.expiresAt,
       },
+      writesEnabled,
     },
   };
 }

@@ -1,7 +1,13 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MCP_CONSENT_TEXT_VERSION } from "@fitbud/core";
-import type { McpConsentResponse, McpToken } from "@fitbud/contracts";
+import {
+  MCP_CAPABILITIES_LOOK_AND_NOTES,
+  MCP_CAPABILITIES_LOOK_ONLY,
+  MCP_CAPABILITIES_V1_READ,
+  type McpConsentResponse,
+  type McpToken,
+} from "@fitbud/contracts";
 import { createTestIdToken } from "../auth/firebase.js";
 import { setTestDbOverride, type Db } from "../db/client.js";
 import * as schema from "../db/schema.js";
@@ -60,6 +66,7 @@ describe("AI connection tokens (AI-MCP-2)", () => {
     expect(item).toMatchObject({
       name: "Claude on my laptop",
       scopes: "read",
+      capabilities: MCP_CAPABILITIES_V1_READ,
       prefix: token.slice(0, "fb_mcp_".length + 8),
       lastUsedAt: null,
       revokedAt: null,
@@ -147,7 +154,12 @@ describe("AI connection tokens (AI-MCP-2)", () => {
     const now = new Date().toISOString();
     const results = await Promise.all(
       Array.from({ length: 8 }, (_, i) =>
-        mintMcpToken(db, { trainerUserId: userId, name: `App ${i}`, scopes: "read", now }),
+        mintMcpToken(db, {
+          trainerUserId: userId,
+          name: `App ${i}`,
+          capabilities: MCP_CAPABILITIES_LOOK_ONLY,
+          now,
+        }),
       ),
     );
     expect(results.filter((result) => result.kind === "created")).toHaveLength(5);
@@ -282,6 +294,69 @@ describe("AI connection tokens (AI-MCP-2)", () => {
     expect((await api<McpConsentResponse>(env, "GET", "/mcp-tokens/consent", { headers })).data.mcpUrl).toBe(
       "http://localhost:8787/mcp",
     );
+  });
+
+  it("mints with a capability map, maps legacy scopes, and patches live grants without rotating the secret", async () => {
+    const rahul = await trainerCookie(env, "rahul@example.com");
+    const meera = await trainerCookie(env, "meera@example.com");
+    await optIn(env, rahul.headers);
+
+    const custom = await api<{ token: string; item: McpToken }>(env, "POST", "/mcp-tokens", {
+      headers: rahul.headers,
+      body: {
+        name: "Custom",
+        capabilities: {
+          ...MCP_CAPABILITIES_LOOK_ONLY,
+          libraries: "write",
+          plans: "draft",
+        },
+      },
+    });
+    expect(custom.status).toBe(201);
+    expect(custom.data.item.capabilities).toMatchObject({ libraries: "write", plans: "draft" });
+    expect(custom.data.item.scopes).toBe("read_write");
+    const [stored] = await db.select().from(schema.trainerMcpTokens);
+    expect(stored!.capabilitiesJson).toContain('"libraries":"write"');
+
+    const legacy = await mintToken(env, rahul.headers, "read_write", "Legacy notes");
+    expect(legacy.item.capabilities).toEqual(MCP_CAPABILITIES_LOOK_AND_NOTES);
+
+    const defaulted = await api<{ item: McpToken }>(env, "POST", "/mcp-tokens", {
+      headers: rahul.headers,
+      body: { name: "Default look only" },
+    });
+    expect(defaulted.status).toBe(201);
+    expect(defaulted.data.item.capabilities).toEqual(MCP_CAPABILITIES_LOOK_ONLY);
+    expect(defaulted.data.item.capabilities.client_messaging).toBe("off");
+
+    const patched = await api<{ item: McpToken }>(env, "PATCH", `/mcp-tokens/${custom.data.item.id}`, {
+      headers: rahul.headers,
+      body: {
+        name: "Custom renamed",
+        capabilities: { ...MCP_CAPABILITIES_LOOK_ONLY, plans: "write" },
+      },
+    });
+    expect(patched.status).toBe(200);
+    expect(patched.data.item).toMatchObject({
+      name: "Custom renamed",
+      scopes: "read_write",
+      capabilities: { plans: "write" },
+    });
+    expect(patched.text).not.toContain(custom.data.token);
+
+    const other = await api(env, "PATCH", `/mcp-tokens/${custom.data.item.id}`, {
+      headers: meera.headers,
+      body: { name: "Stolen" },
+    });
+    expect(other.status).toBe(404);
+
+    await api(env, "DELETE", `/mcp-tokens/${custom.data.item.id}`, { headers: rahul.headers });
+    const revoked = await api(env, "PATCH", `/mcp-tokens/${custom.data.item.id}`, {
+      headers: rahul.headers,
+      body: { name: "Again" },
+    });
+    expect(revoked.status).toBe(409);
+    expect(revoked.error?.code).toBe("MCP_TOKEN_NOT_LIVE");
   });
 
   it("redacts a token from logs wherever it turns up", async () => {

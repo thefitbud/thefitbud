@@ -2,11 +2,14 @@ import {
   createMcpTokenResponseSchema,
   mcpConsentResponseSchema,
   mcpTokenListResponseSchema,
+  patchMcpTokenResponseSchema,
   revokeMcpTokenResponseSchema,
   type CreateMcpTokenRequest,
   type CreateMcpTokenResponse,
   type McpConsentResponse,
   type McpTokenListResponse,
+  type PatchMcpTokenRequest,
+  type PatchMcpTokenResponse,
   type RecordMcpConsentRequest,
   type RevokeMcpTokenResponse,
 } from "@fitbud/contracts";
@@ -21,6 +24,8 @@ declare module "./index.js" {
     listMcpTokens(): Promise<McpTokenListResponse>;
     /** The response is the only place the token ever appears. */
     createMcpToken(body: CreateMcpTokenRequest): Promise<CreateMcpTokenResponse>;
+    /** Change name and/or grants without rotating the secret. */
+    patchMcpToken(tokenId: string, body: PatchMcpTokenRequest): Promise<PatchMcpTokenResponse>;
     revokeMcpToken(tokenId: string): Promise<RevokeMcpTokenResponse>;
   }
 }
@@ -51,6 +56,14 @@ export function installMcpClientMethods(
       auth: true,
       body,
     });
+  };
+  proto.patchMcpToken = async function patchMcpToken(tokenId, body) {
+    return this.request(
+      "PATCH",
+      `/mcp-tokens/${encodeURIComponent(tokenId)}`,
+      patchMcpTokenResponseSchema,
+      { auth: true, body },
+    );
   };
   proto.revokeMcpToken = async function revokeMcpToken(tokenId) {
     return this.request(

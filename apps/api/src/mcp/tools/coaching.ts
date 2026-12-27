@@ -57,6 +57,7 @@ export const listCheckinInbox = defineTool({
     cursor,
   },
   access: "read",
+  capability: "exceptions_reviews",
   run: async ({ rest, roster }, args) => {
     const [page, clients] = await Promise.all([
       rest.get<TrainerCheckinInboxResponse>("/checkins/inbox", args),
@@ -84,6 +85,7 @@ export const listClientCheckins = defineTool({
     limit: pageLimit(20),
   },
   access: "read",
+  capability: "clients_activity",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const page = await ctx.rest.get<CheckinListResponse>(
@@ -134,6 +136,7 @@ export const getCheckinReviewContext = defineTool({
     checkinId: z.guid().describe("From list_checkin_inbox, list_client_checkins or list_clients."),
   },
   access: "read",
+  capability: "exceptions_reviews",
   run: async (ctx, args) => {
     const context = await ctx.rest.get<CheckinReviewContext>(`/checkins/${args.checkinId}/review-context`);
     const { checkin, currentConfiguration: setup } = context;
@@ -214,6 +217,7 @@ export const getClientProgress = defineTool({
       .describe("How far back the metrics go. Default 12 weeks."),
   },
   access: "read",
+  capability: "clients_activity",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const base = `/progress/relationships/${client.relationshipId}`;
@@ -306,6 +310,7 @@ export const getActivePlans = defineTool({
     "The workout and diet plan one client is on now: training days with exercises, sets, reps and load, and meals with foods and nutrition numbers. Also says if a newer version is scheduled to start. Read only: plans are written and published in FitBud.",
   input: { relationshipId },
   access: "read",
+  capability: "plans",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const base = `/plans/relationships/${client.relationshipId}`;
@@ -364,6 +369,8 @@ export const getOnboardingSummary = defineTool({
     "What one client answered when they joined, question by question as the trainer's form asked it: goals, training history, injuries, conditions, medication, equipment, days, diet. Contact questions are left out. Contains health information.",
   input: { relationshipId },
   access: "read",
+  capability: "clients_activity",
+  altCapability: "onboarding",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const response = await ctx.rest
@@ -406,6 +413,7 @@ export const listClientNotes = defineTool({
     "The trainer's notes on one client, newest first. Private notes are only for the trainer; notes marked visible to client have been shared. Do not repeat a private note in a message meant for the client.",
   input: { relationshipId, limit: pageLimit(20), cursor },
   access: "read",
+  capability: "exceptions_reviews",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const page = await ctx.rest.get<TrainerNoteListResponse>(
