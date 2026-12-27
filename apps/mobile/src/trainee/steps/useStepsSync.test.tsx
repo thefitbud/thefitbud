@@ -97,7 +97,7 @@ describe("background steps sync", () => {
       onChange = listener;
       return { remove: () => undefined };
     }) as never);
-    const { server } = phone({ source, permission: () => permission }, true);
+    const { fake, server } = phone({ source, permission: () => permission }, true);
     const view = render(<Host />);
     await waitFor(() => expect(view.container.textContent).toBe("synced"));
     expect(server.days.has("2026-12-25")).toBe(false);
@@ -109,6 +109,8 @@ describe("background steps sync", () => {
       onChange("active");
     });
     await waitFor(() => expect(server.days.get("2026-12-25")?.steps).toBe(1310));
+    // 30 days the first time, then the ordinary seven.
+    expect(fake.calls.reads.map((windows) => windows.length)).toEqual([30, 7]);
   });
 
   it.each([
@@ -139,13 +141,15 @@ describe("background steps sync", () => {
   });
 
   it("another trainee signing in on the same phone gets their own launch sync", async () => {
-    const { server } = phone({ source: "apple_health", permission: () => "requested" }, true);
+    const { fake, server } = phone({ source: "apple_health", permission: () => "requested" }, true);
     const view = render(<Host />);
     await waitFor(() => expect(view.container.textContent).toBe("synced"));
     const sent = server.requests.length;
     hoisted.userId = "trainee-2";
     view.rerender(<Host />);
     await waitFor(() => expect(server.requests.length).toBeGreaterThan(sent));
+    // Their own history too: the first trainee's sync does not shorten it.
+    expect(fake.calls.reads.map((windows) => windows.length)).toEqual([30, 30]);
   });
 
   it("does nothing once coaching has ended", async () => {

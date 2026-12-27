@@ -78,6 +78,7 @@ export function noticeForResult(result: StepsSyncResult, platform: StepsSetupPla
  */
 export function useStepsSetup(): StepsSetupModel {
   const { api, me } = useAuth();
+  const userId = me?.userId;
   const timeZone = me?.timezone ?? "UTC";
   const snapshot = useStepsSyncStatus();
   const [provider, setProvider] = useState<HealthStepsProvider | null>(null);
@@ -159,17 +160,17 @@ export function useStepsSetup(): StepsSetupModel {
   }, []);
 
   const connect = useCallback(() => {
-    if (busy) return;
+    if (busy || !userId) return;
     setBusy(true);
     setNotice(null);
     void (async () => {
-      const result = await stepsSyncController.sync({ api, timeZone, trigger: "user" });
+      const result = await stepsSyncController.sync({ userId, api, timeZone, trigger: "user" });
       if (!mounted.current) return;
       setNotice(noticeForResult(result, platformOf(provider)));
       setBusy(false);
       await refresh();
     })();
-  }, [api, timeZone, busy, provider, refresh]);
+  }, [api, userId, timeZone, busy, provider, refresh]);
 
   // "No steps" waits for the phone's answer: not while the launch sync reads.
   const platform = platformOf(provider);

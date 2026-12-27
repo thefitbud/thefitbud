@@ -145,7 +145,7 @@ One task file, three PRs, one after the other: [MFX-1/F-MFX1-7.md](MFX-1/F-MFX1-
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | 59 | [F-MFX1-7 A](MFX-1/F-MFX1-7.md) | Today shows steps on past days, also those spent signed out | S–M | sonnet | Needed | — | API `me-steps.ts`, contracts, api-client, `TodayTab.tsx`, `TodaySummaryCard.tsx` | Firoz's finding: past days always read "—" although the server has the steps. | done (#734) |
-| 60 | [F-MFX1-7 B](MFX-1/F-MFX1-7.md) | Up to 30 days of steps after a gap; privacy policy says so | S–M | sonnet | Needed | — | `lib/health/**`, `privacy.md`, `legal-agreements.ts` | Best merged before the agreement screens reach real people, so they agree once. | todo |
+| 60 | [F-MFX1-7 B](MFX-1/F-MFX1-7.md) | Up to 30 days of steps after a gap; privacy policy says so | S–M | sonnet | Needed | — | `lib/health/**`, `privacy.md`, `legal-agreements.ts` | Best merged before the agreement screens reach real people, so they agree once. | done (#735) |
 | 61 | [F-MFX1-7 C](MFX-1/F-MFX1-7.md) | Client's Progress: workouts by week, exercise progress and daily steps as charts | M | sonnet | Needed | P59 | `components/progress/**`, both `ProgressTab.tsx` | Same charts the coach already sees. | todo |
 
 ## Parked / post-MVP (do not start)
@@ -158,6 +158,10 @@ One task file, three PRs, one after the other: [MFX-1/F-MFX1-7.md](MFX-1/F-MFX1-
   - **Not MVP (FitBud UI, 9 Dec 2026), TWL-1 polling backoff (D-TWLAT-6):** the Home poll stays at 45 s. Needs an optional `onOpen` on `subscribeRealtime` and a connection-status signal, then an attention-only 2 min poll while a socket is open and a 30 s focus throttle. Owns `packages/api-client/src/index.ts`, `apps/trainer-web/src/realtime/useRealtimeHints.ts` and `useHomeSections`.
   - Mobile: F-MFX1-1 trainer client Progress, F-MFX1-3 real check-in photo uploads, F-MFX2-1 leftover v2 indigo.
   - Trainer web: F-TWF2-1 legacy Button migration, F-TWF2-2 shared Select, F-TWF2-3 trainer-web error reporting.
+  - Wave 9 review notes (non-blocking, 27 Dec 2026):
+    - F-MFX1-7 A (#734): trainer-web `OnboardingTemplateBuilderPage.test.tsx` ("shows the questions...") is flaky: it waits for test id `screen-TW-24`, which the loading state also has. It failed one `ci` run on #734.
+    - F-MFX1-7 A (#734), past-day steps on Today: a cached week can show older values until the re-read answers; moving within a week doesn't re-read, so after midnight yesterday can show a partial total until a sync or refresh; a failed week read retries only on refresh, on sync or after leaving the week. Already there before #734: `TraineeShell`'s today doesn't advance at midnight.
+    - Flaky tests seen on #735, in code it doesn't touch: trainer-web e2e `tw-g-flows.spec.ts` "TW-30 end coaching modal" clicked `/More actions|Open menu/i`, which also matched each coach note's menu once the notes loaded (it failed `main` twice on 26 Dec; fixed in #737). Still open: mobile `ClientStatus.test.tsx` "Remind… offers only unlogged items" and `SyncStatusScreen.render.test.tsx` "Try sending now shows Sending…" press right after the text appears and can lose the press (likely the same stale-handler window as #703); mobile `DietTab.photo.render.test.tsx` "asks nothing when the plan does not want a photo" didn't find "Add photo" (run 52115067365, cause not proven).
   - Wave 8 review notes (non-blocking, 10 Dec 2026):
     - DPF-4: stale comment above `current` in `CheckinScreen.tsx` (~line 430) still says nothing is an answer until a stepper press; the F11 prefill assertions live in the shared `common/z12-46-send-checkin.yaml`.
     - DPF-5: comments in `LiveActivityModule.kt:15` and `liveActivityNative.ts:30,109` still name `workout_live`; `WorkoutSetNotificationTest.kt` assertion changed outside `files_owned`.

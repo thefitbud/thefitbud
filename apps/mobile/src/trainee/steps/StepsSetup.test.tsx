@@ -17,7 +17,7 @@ const hoisted = vi.hoisted(() => ({
 }));
 
 vi.mock("../../auth/AuthProvider", () => ({
-  useAuth: () => mockAuth({ api: hoisted.api, me: { timezone: "Asia/Kolkata" } }),
+  useAuth: () => mockAuth({ api: hoisted.api, me: { userId: "trainee-1", timezone: "Asia/Kolkata" } }),
 }));
 
 vi.mock("../../lib/health", async () => {
@@ -85,6 +85,29 @@ describe("steps setup", () => {
     expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
   });
 
+  it.each([
+    ["iOS", "apple_health", "requested", "Connect"],
+    ["Android", "health_connect", "granted", "Open Health Connect"],
+  ] as const)("%s: connecting for the first time reads and sends the last 30 days", async (_name, source, afterPrompt, button) => {
+    const { fake, server } = setup({
+      source,
+      permission: () => "not_requested",
+      afterPrompt,
+      totals: { "2026-10-12": 1, "2026-10-13": 5100, "2026-11-11": 4200 },
+    });
+    renderScreen();
+    fireEvent.click(await screen.findByRole("button", { name: button }));
+    await waitFor(() => expect(screen.getAllByText("Connected").length).toBeGreaterThan(0));
+    expect(fake.calls.reads.map((windows) => windows.length)).toEqual([30]);
+    expect(server.requests.map((r) => r.localDate)).toEqual(["2026-11-11", "2026-10-13"]);
+    // The date belongs to the signed-in trainee: their background sync carries on from it.
+    const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
+    await act(async () => {
+      await c.sync({ userId: "trainee-1", api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "quiet" });
+    });
+    expect(fake.calls.reads[1]).toHaveLength(7);
+  });
+
   it("iOS: no steps after the prompt says so with the way to turn them on, never claims Connected or asks to connect again", async () => {
     setup({ source: "apple_health", permission: () => "not_requested", afterPrompt: "requested", totals: {} });
     renderScreen();
@@ -135,7 +158,7 @@ describe("steps setup", () => {
     expect(screen.queryByText("Connected")).toBeNull();
     await act(async () => {
       const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
-      await c.sync({ api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "auto" });
+      await c.sync({ userId: "trainee-1", api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "auto" });
     });
     await waitFor(() => expect(screen.getAllByText("Connected").length).toBeGreaterThan(0));
   });
@@ -154,7 +177,7 @@ describe("steps setup", () => {
     await screen.findByRole("button", { name: "Check again" });
     await act(async () => {
       const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
-      await c.sync({ api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "auto" });
+      await c.sync({ userId: "trainee-1", api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "auto" });
     });
     expect(stored).toBe(true);
     cleanup();
@@ -177,7 +200,7 @@ describe("steps setup", () => {
       return read(windows);
     };
     const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
-    const launch = c.syncOnLaunch("trainee-1", { api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "quiet" });
+    const launch = c.syncOnLaunch({ userId: "trainee-1", api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "quiet" });
     renderScreen();
     await act(async () => {
       for (let n = 0; n < 20; n += 1) await Promise.resolve();
@@ -216,7 +239,7 @@ describe("steps setup", () => {
     expect(screen.queryByText("Connected")).toBeNull();
     const c = hoisted.current!.controller as ReturnType<typeof createStepsSyncController>;
     await act(async () => {
-      await c.sync({ api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "auto" });
+      await c.sync({ userId: "trainee-1", api: hoisted.api as never, timeZone: "Asia/Kolkata", trigger: "auto" });
     });
     expect(stored).toBe(false);
   });
