@@ -73,9 +73,10 @@ const LEVEL_LABEL: Record<McpCapabilityLevel, string> = {
 const LEVEL_RANK: Record<McpCapabilityLevel, number> = { off: 0, read: 1, draft: 2, write: 3 };
 
 const RISK_WRITE_NOTE: Partial<Record<McpCapabilityId, string>> = {
+  exceptions_reviews: "It can resolve items and record check-in reviews. The client is told about a review.",
   plans: "It can publish, schedule, or assign live plans to clients.",
   onboarding: "It can send invite emails, review onboarding, and activate coaching for a client.",
-  client_messaging: "It can answer coach asks and send nudges that reach the client.",
+  client_messaging: "It can answer clients' questions and send reminders that reach the client.",
 };
 
 function capabilitiesEqual(a: McpCapabilities, b: McpCapabilities): boolean {
