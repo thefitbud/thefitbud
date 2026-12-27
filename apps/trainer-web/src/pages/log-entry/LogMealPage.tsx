@@ -12,6 +12,8 @@ import {
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/card/Card";
+import { LeaveDialog } from "../../components/LeaveDialog";
+import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
 import { OFFLINE_HINT, SaveBar } from "../../components/save-bar/SaveBar";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
 import { apiClient } from "../../lib/api";
@@ -124,6 +126,7 @@ export function LogMealPage() {
     !unscheduled &&
     (mode === "create" || changed);
   const reloadNeeded = isReloadFailure(failure);
+  const guard = useLeaveGuard(changed && !outsideWindow && !unscheduled && !ended);
 
   function patch(next: Partial<MealDraft>) {
     setFormProblem(null);
@@ -350,6 +353,7 @@ export function LogMealPage() {
           </Link>
         </div>
       )}
+      <LeaveDialog guard={guard}>This meal is not saved yet.</LeaveDialog>
     </div>
   );
 }

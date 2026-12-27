@@ -22,6 +22,7 @@ import {
 import { LEGAL_MARKDOWN } from "../../../../../docs/legal/published/documents";
 import { parseLegalMarkdown, type Block } from "../../../../../docs/legal/published/markdown";
 import { BrandMark } from "../../components/BrandMark";
+import { getStoredAccessToken } from "../../lib/session";
 import "./legal.css";
 import {
   LEGAL_CHROME,
@@ -180,6 +181,7 @@ function splitSections(blocks: Block[]): { title: string; blocks: Block[] }[] {
 export function LegalPage({ path }: { path: LegalPath }) {
   const doc = legalDocByPath(path);
   const { hash } = useLocation();
+  const signedIn = Boolean(getStoredAccessToken());
   // A link such as /privacy#delete-account scrolls to its heading once the text is on screen.
   useEffect(() => {
     if (!hash) return;
@@ -193,9 +195,9 @@ export function LegalPage({ path }: { path: LegalPath }) {
           <BrandMark size={28} />
           {LEGAL_CHROME.brand}
         </span>
-        <Link className="legal-back" to="/sign-in">
+        <Link className="legal-back" to={signedIn ? "/settings/help" : "/sign-in"}>
           <ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />
-          {LEGAL_CHROME.backToSignIn}
+          {signedIn ? LEGAL_CHROME.backToHelp : LEGAL_CHROME.backToSignIn}
         </Link>
       </header>
       <div className="legal-layout">

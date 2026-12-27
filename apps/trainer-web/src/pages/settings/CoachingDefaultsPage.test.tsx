@@ -3,6 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { CoachingDefaultsPage } from "./CoachingDefaultsPage";
 import { readCoachingDefaults } from "../../lib/coachingDefaults";
 import { readHomeUpdates } from "../../lib/homePrefs";
@@ -18,7 +19,7 @@ describe("CoachingDefaultsPage", () => {
   afterEach(cleanup);
 
   it("says it only applies to new clients and starts from the product defaults", () => {
-    render(<CoachingDefaultsPage />);
+    render(<CoachingDefaultsPage />, { wrapper: MemoryRouter });
     expect(screen.getByText("For new clients only")).toBeTruthy();
     expect(screen.getByText(/already set up keep their own settings/)).toBeTruthy();
     expect((screen.getByLabelText("Check-in frequency") as HTMLSelectElement).value).toBe(
@@ -27,7 +28,7 @@ describe("CoachingDefaultsPage", () => {
   });
 
   it("saves the trainer's defaults for later clients", async () => {
-    render(<CoachingDefaultsPage />);
+    render(<CoachingDefaultsPage />, { wrapper: MemoryRouter });
     fireEvent.change(screen.getByLabelText("Goal"), { target: { value: " Build strength " } });
     fireEvent.change(screen.getByLabelText("Check-in frequency"), {
       target: { value: "biweekly" },
@@ -47,7 +48,7 @@ describe("CoachingDefaultsPage", () => {
   });
 
   it("hides and shows Recent changes on Home for this trainer", () => {
-    render(<CoachingDefaultsPage />);
+    render(<CoachingDefaultsPage />, { wrapper: MemoryRouter });
     const box = screen.getByRole("checkbox", { name: "Show recent changes on Home" });
     expect(box.getAttribute("aria-checked")).toBe("true");
     fireEvent.click(box);

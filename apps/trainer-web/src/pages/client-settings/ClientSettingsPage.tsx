@@ -16,6 +16,7 @@ import {
 import { userFacingMessage } from "@fitbud/api-client";
 import type { ClientSettingsResponse, PaymentRecord } from "@fitbud/contracts";
 import { formatCivilDate, labelFor } from "@fitbud/core";
+import { useSelectedInView } from "../../hooks/useSelectedInView";
 import { apiClient } from "../../lib/api";
 import { stage1Api } from "../../lib/stage1-api";
 import { scrollToSection } from "../../lib/scrollToSection";
@@ -48,6 +49,7 @@ import {
   sectionFromHash,
   type SettingsSectionId,
 } from "./settingsSections";
+import { LoadingBlock } from "../../components/StatePanels";
 import "./client-settings.css";
 
 const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
@@ -224,6 +226,9 @@ export function ClientSettingsPage() {
     navigate({ hash: `#${id}` }, { replace: true });
   }
 
+  const subnav = useRef<HTMLElement>(null);
+  useSelectedInView(subnav, active);
+
   function closeDrawer() {
     setEditing(false);
     // Return focus to the control that opened the drawer.
@@ -252,7 +257,7 @@ export function ClientSettingsPage() {
 
   const mainSections = SETTINGS_SECTIONS.filter((s) => s.id !== "danger");
   const nav = (
-    <nav className="cs-subnav" aria-label="Client settings sections" data-testid="cs-subnav">
+    <nav ref={subnav} className="cs-subnav" aria-label="Client settings sections" data-testid="cs-subnav">
       <ul>
         {mainSections.map(({ id, label }) => {
           const Icon = SECTION_ICONS[id];
@@ -300,9 +305,7 @@ export function ClientSettingsPage() {
   if (panel === "details") {
     if (loading && !settings) {
       details = (
-        <p className="muted" aria-busy="true">
-          Loading client settings…
-        </p>
+        <LoadingBlock label="Loading client settings…" />
       );
     } else if (loadError && !settings) {
       details = (

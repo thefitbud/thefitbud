@@ -4,8 +4,9 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { BackToTemplates } from "../../pages/templates/BackToTemplates";
 import { BackLink } from "../BackLink";
 import { OverflowMenu, type OverflowMenuItem } from "../OverflowMenu";
-import { Button, Modal, Pill, SidePanel, Toggle } from "../ui";
+import { Button, Pill, SidePanel, Toggle } from "../ui";
 import { SaveNewModal } from "./SaveNewModal";
+import { LeaveDialog } from "../LeaveDialog";
 import { useLeaveGuard } from "./useLeaveGuard";
 import { useNewTemplate } from "./useNewTemplate";
 import "./form-builder.css";
@@ -262,23 +263,7 @@ export function FormBuilder({
       >
         {preview}
       </SidePanel>
-      <Modal
-        open={guard.leaving}
-        onClose={guard.stay}
-        title="Leave without saving?"
-        footer={
-          <>
-            <Button variant="secondary" onClick={guard.stay}>
-              Keep editing
-            </Button>
-            <Button variant="danger" onClick={guard.leave}>
-              Leave
-            </Button>
-          </>
-        }
-      >
-        <p>Your changes to {name} are not saved yet.</p>
-      </Modal>
+      <LeaveDialog guard={guard}>Your changes to {name} are not saved yet.</LeaveDialog>
       {newForm ? <SaveNewModal flow={creation} noun="form" /> : null}
       {children}
     </section>

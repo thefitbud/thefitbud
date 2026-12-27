@@ -13,6 +13,7 @@ import { BackLink } from "../../components/BackLink";
 import { useAuth } from "../../auth/AuthProvider";
 import { CoachAskDrawer } from "../../components/CoachAskDrawer";
 import { ErrorState } from "../../components/StatePanels";
+import { isPain, sortAsks } from "../../lib/coachAskOrder";
 import { stage1Api } from "../../lib/stage1-api";
 import { useBackTo } from "../../layout/pageScroll";
 import {
@@ -65,19 +66,6 @@ export function askedWhen(iso: string, timeZone: string, now = new Date()): stri
   if (ago <= 0) return `Today, ${formatClockTime(at, timeZone)}`;
   if (ago === 1) return `Yesterday, ${formatClockTime(at, timeZone)}`;
   return formatCivilDate(day, { now });
-}
-
-function isPain(ask: CoachAsk): boolean {
-  return ask.topic === "pain";
-}
-
-/** Pain first (until answered), then newest. */
-function sortAsks(asks: CoachAsk[]): CoachAsk[] {
-  return [...asks].sort((a, b) => {
-    const pain = Number(isPain(b)) - Number(isPain(a));
-    if (pain !== 0) return pain;
-    return b.askedAt.localeCompare(a.askedAt);
-  });
 }
 
 /**

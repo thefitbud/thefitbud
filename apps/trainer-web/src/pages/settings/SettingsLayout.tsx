@@ -1,4 +1,4 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   Bell,
   Briefcase,
@@ -9,7 +9,8 @@ import {
   UserX,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { useSelectedInView } from "../../hooks/useSelectedInView";
 import "./settings.css";
 
 const NAV: Array<{ to: string; label: string; icon: LucideIcon; testId: string }> = [
@@ -53,6 +54,8 @@ const NAV: Array<{ to: string; label: string; icon: LucideIcon; testId: string }
 ];
 
 export function SettingsLayout() {
+  const subnav = useRef<HTMLElement>(null);
+  useSelectedInView(subnav, useLocation().pathname);
   return (
     <section className="settings-page" data-testid="screen-settings">
       <header className="settings-head">
@@ -60,7 +63,7 @@ export function SettingsLayout() {
         <p>Your account, notifications and business</p>
       </header>
       <div className="settings-wrap">
-        <nav className="settings-subnav" aria-label="Settings sections">
+        <nav ref={subnav} className="settings-subnav" aria-label="Settings sections">
           {NAV.map(({ to, label, icon: Icon, testId }) => (
             <NavLink key={to} to={to} className={tabClass} data-testid={testId}>
               <Icon className="ui-i" aria-hidden="true" />

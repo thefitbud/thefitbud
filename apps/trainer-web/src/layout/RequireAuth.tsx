@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
+import { BootScreen } from "../components/BootScreen";
 import { ErrorState } from "../components/StatePanels";
 import { OfflineBanner } from "../components/OfflineBanner";
 import { getStoredAccessToken } from "../lib/session";
@@ -10,11 +11,7 @@ export function RequireAuth() {
   const location = useLocation();
 
   if (loading) {
-    return (
-      <main className="centered-status" aria-busy="true">
-        <p>Loading session…</p>
-      </main>
-    );
+    return <BootScreen />;
   }
 
   // No token left (e.g. RECENT_SIGN_IN_REQUIRED after reactivate): send to

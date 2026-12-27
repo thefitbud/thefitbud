@@ -195,14 +195,14 @@ describe("ExerciseDetailPage", () => {
       new ApiClientError({ code: "NOT_FOUND", message: "Not found.", requestId: "r", status: 404 }),
     );
     renderPage();
-    expect(await screen.findByText("This exercise isn't in your library.")).toBeTruthy();
+    expect(await screen.findByText("This exercise isn't in your library")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to exercises" }).getAttribute("href")).toBe(
       "/templates/libraries/exercises",
     );
     cleanup();
     api.getExerciseLibraryDetail.mockClear();
     renderPage("/library/exercises/not-an-id");
-    expect(await screen.findByText("This exercise isn't in your library.")).toBeTruthy();
+    expect(await screen.findByText("This exercise isn't in your library")).toBeTruthy();
     expect(api.getExerciseLibraryDetail).not.toHaveBeenCalled();
   });
 

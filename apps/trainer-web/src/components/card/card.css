@@ -376,3 +376,17 @@ button.fc-link:disabled {
     padding-left: 46px;
   }
 }
+
+.fc-skel {
+  display: grid;
+  gap: 12px;
+  padding: 4px 20px 22px;
+}
+
+.fc-skel .ui-skel {
+  height: 14px;
+}
+
+.fc-skel .ui-skel:last-of-type {
+  width: 62%;
+}

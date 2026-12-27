@@ -805,6 +805,11 @@
     padding-left: var(--s4);
     padding-right: var(--s4);
   }
+
+  .cfg-card-aside {
+    margin-left: 0;
+    text-align: left;
+  }
 }
 
 @media (max-width: 1194px) {

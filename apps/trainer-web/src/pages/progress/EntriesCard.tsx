@@ -117,7 +117,7 @@ export function EntriesCard({
                   Change
                 </th>
               ) : null}
-              <th scope="col">Source</th>
+              <th scope="col" className="pg-src">Source</th>
               {anyEdit ? (
                 <th scope="col">
                   <span className="sr-only">Correct</span>
@@ -139,7 +139,7 @@ export function EntriesCard({
                       {previous ? formatMetricDifference(point.value - previous.value, unit) : "—"}
                     </td>
                   ) : null}
-                  <td>
+                  <td className="pg-src">
                     {point.checkinId ? (
                       <Link
                         className="progress-checkin-link"

@@ -16,6 +16,8 @@ import {
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/card/Card";
+import { LeaveDialog } from "../../components/LeaveDialog";
+import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
 import { OFFLINE_HINT, SaveBar } from "../../components/save-bar/SaveBar";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
 import { apiClient } from "../../lib/api";
@@ -141,6 +143,11 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
     editable &&
     (mode === "create" || valueChanged || dateChanged);
   const reloadNeeded = isReloadFailure(failure);
+  const typed =
+    mode === "create"
+      ? valueText !== ""
+      : measurement !== null && (dateChanged || valueText !== String(measurement.value));
+  const guard = useLeaveGuard(typed && editable && !ended);
   const unit = unitFor(type);
   // Edit keeps Save off until the value is valid and changed; say why when the
   // value was emptied or is not a number, instead of a silently dead button.
@@ -392,6 +399,7 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
           </Link>
         </div>
       )}
+      <LeaveDialog guard={guard}>This measurement is not saved yet.</LeaveDialog>
     </div>
   );
 }

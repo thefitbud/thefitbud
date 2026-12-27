@@ -147,7 +147,7 @@ describe("OnboardingReviewPage submitted (frame 146)", () => {
   it("shows stepper, Review flag, Next step actions, and Timeline", async () => {
     renderPage("onboarding_submitted", "+919876543210");
     expect(
-      await screen.findByRole("button", { name: "Mark ready & configure" }),
+      await screen.findByRole("button", { name: "Mark ready and set up coaching" }),
     ).toBeTruthy();
     expect(screen.getByLabelText("Onboarding progress")).toBeTruthy();
     expect(screen.getByText("Ready to coach")).toBeTruthy();
@@ -159,10 +159,10 @@ describe("OnboardingReviewPage submitted (frame 146)", () => {
     expect(screen.queryByText("Worth noting")).toBeNull();
   });
 
-  it("submitted intake awaiting review: Mark ready & configure is unchanged", async () => {
+  it("submitted intake awaiting review: Mark ready and set up coaching is unchanged", async () => {
     renderPage("onboarding_submitted");
     expect(
-      await screen.findByRole("button", { name: "Mark ready & configure" }),
+      await screen.findByRole("button", { name: "Mark ready and set up coaching" }),
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "View coaching setup" })).toBeNull();
   });
@@ -258,14 +258,14 @@ describe("OnboardingReviewPage footer (CE2)", () => {
 describe("OnboardingReviewPage refresh", () => {
   it("refetches when the workspace refreshes without remounting the page", async () => {
     const view = render(pageTree("onboarding_submitted", 0));
-    await screen.findByRole("button", { name: "Mark ready & configure" });
+    await screen.findByRole("button", { name: "Mark ready and set up coaching" });
     expect(api.getOnboardingResponse).toHaveBeenCalledTimes(1);
 
     view.rerender(pageTree("onboarding_submitted", 1));
     // Quiet: the page stays on screen, no full-page loading swap.
     expect(screen.queryByText("Loading intake…")).toBeNull();
     await waitFor(() => expect(api.getOnboardingResponse).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole("button", { name: "Mark ready & configure" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mark ready and set up coaching" })).toBeTruthy();
   });
 });
 

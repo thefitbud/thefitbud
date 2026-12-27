@@ -319,12 +319,6 @@ a.home-tile:focus-visible {
   padding: 0;
 }
 
-.home-ask-inline {
-  display: inline-flex;
-  vertical-align: middle;
-  margin-left: 6px;
-}
-
 .home-av {
   display: inline-flex;
   align-items: center;
@@ -335,22 +329,6 @@ a.home-tile:focus-visible {
   border-radius: 50%;
   font-size: 12px;
   font-weight: 700;
-}
-
-.home-foot a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-right: 8px;
-}
-
-.home-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 20px;
-  border-top: 1px solid var(--line);
-  font-size: 13px;
 }
 
 .home-list {
@@ -421,9 +399,14 @@ a.home-tile:focus-visible {
   color: var(--ink2);
   font-size: 12px;
   font-weight: 600;
-  margin-left: 4px;
+  margin-right: 8px;
   vertical-align: middle;
   white-space: nowrap;
+}
+
+.home-topic.is-pain {
+  background: var(--crit-tint);
+  color: var(--crit-ink);
 }
 
 .home-skel {
@@ -483,9 +466,19 @@ a.home-tile:focus-visible {
   border-radius: 999px;
 }
 
+.home-collapsed > svg {
+  color: var(--ink3);
+  transition: transform var(--fast) var(--ease);
+}
+
+.home-collapsed[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
 .home-collapsed {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   padding: 14px 20px;
   width: 100%;
@@ -519,56 +512,6 @@ a.home-tile:focus-visible {
 
 .home-rail .home-card-h {
   padding: 14px 16px;
-}
-
-.home-feed {
-  padding: 6px 16px 12px;
-  border-top: 1px solid var(--line);
-}
-
-.home-ev {
-  display: grid;
-  grid-template-columns: 16px 1fr;
-  gap: 10px;
-  padding: 9px 0;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink-700, var(--ink2));
-  position: relative;
-}
-
-.home-ev-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin: 5px 4px 0;
-  background: var(--fill2);
-  box-shadow: 0 0 0 3px var(--white);
-  position: relative;
-  z-index: 1;
-}
-
-.home-ev:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: 7.5px;
-  top: 18px;
-  bottom: -9px;
-  width: 1px;
-  background: var(--line);
-}
-
-.home-ev b {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.home-ev-when {
-  display: block;
-  font-size: 12px;
-  color: var(--ink-500, var(--ink3));
-  margin-top: 1px;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Drawer */
@@ -991,5 +934,17 @@ a.home-tile:focus-visible {
     grid-template-columns: 1fr;
     gap: 16px;
     padding: 24px 20px;
+  }
+}
+
+/* On a phone the button goes under the words, not beside them. */
+@media (max-width: 560px) {
+  .home-li > .button-sm,
+  .home-li > .ui-btn {
+    margin-left: 40px;
+  }
+
+  .home-li-ask .home-li-tx {
+    flex-basis: calc(100% - 60px);
   }
 }

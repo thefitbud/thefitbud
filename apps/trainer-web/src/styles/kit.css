@@ -546,7 +546,25 @@ h3 { letter-spacing: -0.01em; }
 .ui-skel {
   border-radius: 8px;
   background: linear-gradient(90deg, var(--skel1), var(--skel2), var(--skel1));
+  background-size: 200% 100%;
+  animation: ui-skel-shine 1.4s ease-in-out infinite;
 }
+@keyframes ui-skel-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-skel { animation: none; }
+}
+.loading-block {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+  padding: 8px 0 24px;
+}
+.loading-block .ui-skel { height: 14px; }
+.loading-block .ui-skel:nth-of-type(2) { width: 38%; height: 22px; }
+.loading-block .ui-skel:last-child { width: 72%; }
 .ui-loading { display: flex; flex-direction: column; gap: 10px; padding: 20px; }
 .ui-banner {
   display: flex;

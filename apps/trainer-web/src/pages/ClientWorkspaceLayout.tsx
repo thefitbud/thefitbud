@@ -162,8 +162,15 @@ export function ClientWorkspaceLayout() {
 
     if (workspaceLoading && !workspace) {
       return (
-        <section className="page workspace-shell" aria-busy="true">
-          <p className="muted">Loading client workspace…</p>
+        <section className="page workspace-shell">
+          <div className="wsh-loading" role="status" aria-busy="true">
+            <span className="sr-only">Loading client workspace…</span>
+            <span className="ui-skel is-avatar" />
+            <span className="ui-skel is-name" />
+            <span className="ui-skel is-meta" />
+            <span className="ui-skel is-tabs" />
+            <span className="ui-skel is-card" />
+          </div>
         </section>
       );
     }

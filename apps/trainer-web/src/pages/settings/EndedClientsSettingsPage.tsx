@@ -6,7 +6,7 @@ import { userFacingMessage } from "@fitbud/api-client";
 import { apiClient } from "../../lib/api";
 import { CoachingLifecycleModals } from "../../components/coaching/CoachingLifecycleModals";
 import { pageClientDirectory } from "../../lib/clients";
-import { ErrorState } from "../../components/StatePanels";
+import { ErrorState, LoadingBlock } from "../../components/StatePanels";
 import { SettingsCard } from "./SettingsLayout";
 
 export function EndedClientsSettingsPage() {
@@ -69,7 +69,7 @@ export function EndedClientsSettingsPage() {
       testId="screen-TW-30"
     >
       <div className="settings-card-pad">
-      {loading ? <p className="muted">Loading…</p> : null}
+      {loading ? <LoadingBlock /> : null}
       {error ? (
         <ErrorState
           kind="server"

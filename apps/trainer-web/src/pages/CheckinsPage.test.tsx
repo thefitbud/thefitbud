@@ -344,6 +344,7 @@ describe("CheckinsPage desk", () => {
       },
       pinnedForm: { fields: [] },
       measurements: [],
+      previousNotes: [],
       photos: [],
       activeExceptions: [],
     };

@@ -489,6 +489,20 @@
     display: none;
   }
 
+  .cs-card-head {
+    flex-wrap: wrap;
+  }
+
+  /* A button and a note need a line of their own; a switch does not. */
+  .cs-row.is-control:has(.ui-btn) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s3);
+  }
+
+  .cs-row.is-control:has(.ui-btn) .cs-row-end {
+    justify-content: flex-start;
+  }
+
   .cs-row:not(.is-control) {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s1);

@@ -17,6 +17,8 @@ import { EmptyState, ErrorState, LoadingBlock } from "../components/StatePanels"
 import { useBackTo } from "../layout/pageScroll";
 import { apiClient } from "../lib/api";
 import type { WorkspaceOutletContext } from "./workspaceContext";
+import { LeaveDialog } from "../components/LeaveDialog";
+import { useLeaveGuard } from "../components/form-builder/useLeaveGuard";
 import "./CheckinReviewPage.css";
 
 type ReviewStop = { checkinId: string; relationshipId: string };
@@ -101,6 +103,7 @@ function Review({ checkinId }: { checkinId: string }) {
   });
   const { context, loading, error, message, online } = review;
   const pager = usePager(checkinId);
+  const guard = useLeaveGuard(review.writing && review.form.note.trim() !== "");
 
   const relationshipId = routeRelationshipId || context?.checkin.coachingRelationshipId || "";
   const trainerTz = me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
@@ -144,7 +147,7 @@ function Review({ checkinId }: { checkinId: string }) {
           You&apos;re offline. Saving is unavailable.
         </p>
       ) : null}
-      {error ? <ErrorState message={error} screenId="TW-20" onRetry={review.reload} /> : null}
+      {error ? <ErrorState message={error} screenId="TW-20" onRetry={review.retry} /> : null}
       {message ? (
         <p className="form-success" role="status">
           {message}
@@ -179,6 +182,7 @@ function Review({ checkinId }: { checkinId: string }) {
           }
         />
       ) : null}
+      <LeaveDialog guard={guard}>Your review note is not saved yet.</LeaveDialog>
     </div>
   );
 }

@@ -1,47 +1,45 @@
 /* Z12-30: Privacy & data delete account (BP1-delete-account-web). */
 
-.privacy-card {
-  background: var(--white);
-  border: 1px solid var(--border, var(--line));
-  border-radius: 16px;
-  padding: 1.125rem 1.25rem;
+.privacy-stores {
+  margin: 0;
 }
 
-.privacy-card h3 {
-  margin: 0;
+.privacy-stores > div {
+  display: grid;
+  grid-template-columns: minmax(160px, 280px) minmax(0, 1fr);
+  gap: 24px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.privacy-stores > div:first-child {
+  border-top: 0;
+}
+
+.privacy-stores dt {
+  font: var(--t-h3);
   color: var(--ink);
 }
 
-.privacy-card-danger {
-  border-color: var(--crit-line);
+.privacy-stores dd {
+  margin: 0;
+  font: var(--t-body);
+  color: var(--ink2);
 }
 
-.privacy-card-danger h3 {
-  color: var(--crit);
+.privacy-note {
+  margin: 0;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--line);
+  font: var(--t-body);
+  color: var(--ink2);
 }
 
-.button-danger-outline {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  margin-top: 0.75rem;
-  padding: 0 0.875rem;
-  border-radius: 14px;
-  border: 1px solid var(--crit-line);
-  background: var(--white);
-  color: var(--crit);
-  font: inherit;
-  font-weight: 600;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-
-.button-danger-outline:hover,
-.button-danger-outline:focus-visible {
-  background: var(--crit-bg);
-  outline: 2px solid var(--crit);
-  outline-offset: 2px;
+@media (max-width: 640px) {
+  .privacy-stores > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }
 
 .delete-account-modal {

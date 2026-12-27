@@ -10,7 +10,15 @@ import {
 } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { stage1Api } from "../../lib/stage1-api";
+import { SettingsCard, SettingsRow } from "./SettingsLayout";
 import "./PrivacyDataPage.css";
+
+const STORED: ReadonlyArray<[string, string]> = [
+  ["Your account", "Email, display name, time zone and how you sign in."],
+  ["Your coaching", "Client list, plans, notes, check-in reviews and setup."],
+  ["What clients send", "Intake, check-ins, meals, workouts and progress, only for clients you coach."],
+  ["Your preferences", "Notifications and quiet hours."],
+];
 
 /** The typed word matches (spaces around it ignored; letters must be capitals). */
 export function isDeleteConfirmed(typed: string): boolean {
@@ -193,65 +201,50 @@ export function PrivacyDataPage() {
   }
 
   return (
-    <div className="settings-card" data-testid="privacy-data-page">
-      <header className="settings-card-h">
-        <h2>Privacy and data</h2>
-      </header>
-      <div className="settings-card-pad">
-      <section className="settings-copy-block">
-        <h3>What FitBud stores</h3>
-        <ul className="settings-bullet-list">
-          <li>
-            Your account details (email, display name, timezone, and sign-in
-            credentials).
-          </li>
-          <li>
-            Coaching data you create: client roster, plans, notes, check-in
-            reviews, and configuration.
-          </li>
-          <li>
-            Client-submitted intake, check-ins, meals, workouts, and progress —
-            only for clients you coach.
-          </li>
-          <li>
-            Notification preferences and quiet hours for your trainer account.
-          </li>
-        </ul>
-        <p className="muted">
+    <div className="settings-stack" data-testid="privacy-data-page">
+      <SettingsCard title="What FitBud stores">
+        <dl className="privacy-stores">
+          {STORED.map(([what, detail]) => (
+            <div key={what}>
+              <dt>{what}</dt>
+              <dd>{detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="privacy-note">
           We do not sell personal data. Read the{" "}
           <Link to="/privacy">Privacy Policy</Link>, including{" "}
-          <Link to="/privacy#delete-account">how deleting your account works</Link>
-          , and the <Link to="/terms">Terms of Service</Link>.
+          <Link to="/privacy#delete-account">how deleting your account works</Link>, and the{" "}
+          <Link to="/terms">Terms of Service</Link>.
         </p>
-      </section>
-      <section className="privacy-card">
-        <h3>Data export</h3>
-        <p className="muted">
-          Request a copy of your trainer account data. We will email you a secure
-          link when the export is ready.
-        </p>
-        <button
-          type="button"
-          className="button-secondary"
-          onClick={requestExport}
+      </SettingsCard>
+      <SettingsCard title="Your data">
+        <SettingsRow
+          label="Data export"
+          help="A copy of your trainer account data. We email you a secure link when it is ready."
+          inline
         >
-          Request data export
-        </button>
-      </section>
-      <section className="privacy-card privacy-card-danger" data-testid="delete-account-section">
-        <h3>{copy.title}</h3>
-        <p className="muted">
-          Archives your account for 6 months, then deletes it for good.
-        </p>
-        <button
-          type="button"
-          className="button-danger-outline"
-          onClick={openModal}
-          data-testid="delete-account-open"
-        >
-          {copy.title}…
-        </button>
-      </section>
+          <button type="button" className="ui-btn ui-btn-secondary" onClick={requestExport}>
+            Request data export
+          </button>
+        </SettingsRow>
+        <div data-testid="delete-account-section">
+          <SettingsRow
+            label={copy.title}
+            help="Archives your account for 6 months, then deletes it for good."
+            inline
+          >
+            <button
+              type="button"
+              className="ui-btn ui-btn-danger-quiet"
+              onClick={openModal}
+              data-testid="delete-account-open"
+            >
+              {copy.title}…
+            </button>
+          </SettingsRow>
+        </div>
+      </SettingsCard>
       {toast ? (
         <p className="form-success" role="status">
           {toast}
@@ -409,7 +402,6 @@ export function PrivacyDataPage() {
           </div>
         </div>
       ) : null}
-      </div>
     </div>
   );
 }

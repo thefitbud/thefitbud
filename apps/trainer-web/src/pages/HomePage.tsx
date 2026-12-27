@@ -20,6 +20,7 @@ import {
   CircleCheck,
   ClipboardCheck,
   Info,
+  ChevronDown,
   ChevronRight,
   MessageCircle,
   OctagonAlert,
@@ -32,6 +33,8 @@ import {
 } from "@fitbud/core";
 import type { ClientDirectoryItem, CoachAsk } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
+import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
+import { isPain, sortAsks } from "../lib/coachAskOrder";
 import { readHomeUpdates } from "../lib/homePrefs";
 import { Card, CardLink, CardRow } from "../components/card/Card";
 import { Button } from "../components/Button";
@@ -877,15 +880,11 @@ export function HomePage() {
           aria-expanded={reviewedOpen}
           onClick={() => setReviewedOpen((v) => !v)}
         >
-          <span aria-hidden>{reviewedOpen ? "▾" : "▸"}</span>
-          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
-            Noted, still open
-          </h2>
-          <span className="home-count">{reviewedGroups.length}</span>
-          <span className="muted" style={{ fontSize: 13 }}>
-            {reviewedGroups.length} noted item
-            {reviewedGroups.length === 1 ? "" : "s"} still open
+          <span className="home-card-ttl">
+            <h2>Noted, still open</h2>
+            <span className="home-count">{reviewedGroups.length}</span>
           </span>
+          <ChevronDown size={18} strokeWidth={1.75} aria-hidden />
         </button>
         {reviewedOpen ? (
           <div className="home-list">
@@ -953,13 +952,9 @@ export function HomePage() {
                   Review intake
                 </Link>
               ) : (
-                <Button
-                  variant="tinted"
-                  className="button-sm"
-                  disabled={!online}
-                >
+                <Link className="button-tinted button-sm" to={`/invitations/${row.inviteId}`}>
                   Resend invite
-                </Button>
+                </Link>
               )}
             </div>
           ))}
@@ -1341,7 +1336,7 @@ export function HomePage() {
                 </div>
               </div>
               <div className="home-list">
-                {coachAsks.slice(0, SECTION_CAP).map((ask) => {
+                {sortAsks(coachAsks).slice(0, SECTION_CAP).map((ask) => {
                   const name = nameByRid.get(ask.relationshipId) ?? "Client";
                   const item = askItemLabel(ask);
                   const date = askDateLabel(ask);
@@ -1367,19 +1362,13 @@ export function HomePage() {
                           >
                             {name} asked about {item}
                             {date ? ` · ${date}` : ""}
-                          </button>{" "}
-                          <StatusChip
-                            kind="ask"
-                            value="open"
-                            label={`Asked coach · ${formatRelative(ask.askedAt).replace(/ ago$/, "")}`}
-                            className="home-ask-inline"
-                          />
+                          </button>
                         </b>
                         <span>
-                          <span className="home-topic">
+                          <span className={`home-topic${isPain(ask) ? " is-pain" : ""}`}>
                             {labelFor("coach_ask_topic", ask.topic)}
-                          </span>{" "}
-                          · Opened WhatsApp from their log
+                          </span>
+                          {formatRelative(ask.askedAt)}
                         </span>
                       </div>
                       <Button
@@ -1392,15 +1381,6 @@ export function HomePage() {
                       >
                         Mark answered
                       </Button>
-                      <OverflowMenu
-                        items={[
-                          {
-                            id: "open",
-                            label: "Open item",
-                            onSelect: () => openAsk(ask.id),
-                          },
-                        ]}
-                      />
                     </div>
                   );
                 })}
@@ -1436,7 +1416,7 @@ export function HomePage() {
                       <span>No logs recently · reminders unanswered</span>
                     </div>
                     <a
-                      className="button-secondary button-sm"
+                      className="ui-btn ui-btn-secondary"
                       href={item.waMeUrl}
                       target="_blank"
                       rel="noreferrer"
@@ -1444,6 +1424,7 @@ export function HomePage() {
                         showToast("Opened WhatsApp · today")
                       }
                     >
+                      <WhatsAppGlyph />
                       Open WhatsApp
                     </a>
                   </div>
@@ -1541,38 +1522,38 @@ export function HomePage() {
             <SectionStatus label="recent changes" loading error={undefined} />
           ) : null}
           {showRecentChanges && activity.length > 0 ? (
-            <section className="home-card">
-              <div className="home-card-h">
-                <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
-                  Recent changes
-                </h2>
-                <span className="muted" style={{ fontSize: 12 }}>
-                  Client time
-                </span>
-              </div>
-              <div className="home-feed">
-                {activity.map((ev) => (
-                  <div key={ev.id} className="home-ev">
-                    <span className="home-ev-dot" />
-                    <span>
-                      <b>{ev.traineeDisplayName ?? "Client"}</b> {ev.summary}
-                      <span className="home-ev-when">
-                        {formatRelative(ev.occurredAt)}
-                      </span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="home-foot" style={{ padding: "10px 16px" }}>
-                <Link
+            <Card
+              title="Recent changes"
+              action={
+                <CardLink
                   to="/clients?updates=1"
-                  data-testid="home-view-all-changes"
-                  aria-label="View all clients with updates"
+                  label="View all clients with updates"
+                  testId="home-view-all-changes"
                 >
-                  View all
-                </Link>
-              </div>
-            </section>
+                  All
+                </CardLink>
+              }
+            >
+              <ul className="fc-list">
+                {activity.slice(0, SECTION_CAP).map((ev) => {
+                  const name = ev.traineeDisplayName ?? "Client";
+                  return (
+                    <li key={ev.id}>
+                      <CardRow
+                        lead={
+                          <span className={avatarClass(name)} aria-hidden>
+                            {initials(name)}
+                          </span>
+                        }
+                        title={name}
+                        sub={ev.summary}
+                        end={formatRelative(ev.occurredAt)}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
           ) : null}
         </div>
       </div>

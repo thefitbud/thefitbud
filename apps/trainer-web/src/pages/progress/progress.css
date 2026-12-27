@@ -1291,3 +1291,10 @@
     display: contents;
   }
 }
+
+/* On a phone the numbers matter more than where they came from. */
+@media (max-width: 560px) {
+  .pg-src {
+    display: none;
+  }
+}

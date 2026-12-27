@@ -197,17 +197,49 @@
   padding-inline: 8px;
 }
 
+/* One under another they read as a list to pick from, each with its mark. */
 @container (max-width: 345px) {
   .ckr-form .ui-seg.is-full {
     flex-direction: column;
+    gap: 8px;
+    padding: 0;
+    background: none;
   }
 
   .ckr-form .ui-seg.is-full button {
     flex: none;
+    gap: 10px;
     width: 100%;
+    min-height: 44px;
     justify-content: flex-start;
     padding-inline: 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-ctl);
+    background: var(--card);
+    box-shadow: none;
+    color: var(--ink);
     text-align: left;
+  }
+
+  .ckr-form .ui-seg.is-full button::before {
+    content: "";
+    box-sizing: border-box;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 50%;
+    background: var(--card);
+  }
+
+  .ckr-form .ui-seg.is-full button.is-on {
+    border-color: var(--brand);
+    background: var(--brand-tint);
+    color: var(--brand);
+  }
+
+  .ckr-form .ui-seg.is-full button.is-on::before {
+    border: 5px solid var(--brand);
   }
 }
 
@@ -343,6 +375,13 @@
 
 @media (max-width: 1439px), (pointer: coarse) {
   @container (max-width: 331px) {
+    .ckr-days {
+      gap: 0;
+      padding-inline: 0;
+    }
+  }
+
+  @container (max-width: 307px) {
     .ckr-days {
       grid-template-columns: repeat(4, minmax(0, 1fr));
     }

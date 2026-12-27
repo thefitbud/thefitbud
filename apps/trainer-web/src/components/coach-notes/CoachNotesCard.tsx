@@ -6,7 +6,7 @@ import { formatRelative, labelFor } from "@fitbud/core";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { stage1Api } from "../../lib/stage1-api";
-import { Card } from "../card/Card";
+import { Card, CardLoading } from "../card/Card";
 import { OverflowMenu } from "../OverflowMenu";
 import { ErrorState } from "../StatePanels";
 import { Button } from "../ui/Button";
@@ -116,7 +116,7 @@ export function CoachNotesCard({
           screenId={screenId}
         />
       ) : notes === null ? (
-        <p className="fc-none">Loading notes…</p>
+        <CardLoading label="Loading notes…" />
       ) : notes.length === 0 ? (
         <p className="fc-none">No notes yet</p>
       ) : (

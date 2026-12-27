@@ -12,6 +12,8 @@ import {
   parsePhoneInput,
   phoneInputValue,
 } from "../client-settings/clientSettingsFormat";
+import { LeaveDialog } from "../../components/LeaveDialog";
+import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
 import { SettingsCard, SettingsRow } from "./SettingsLayout";
 import "./settings.css";
 
@@ -68,6 +70,14 @@ export function ProfileSettingsPage() {
       if (photoPreview) URL.revokeObjectURL(photoPreview);
     };
   }, [photoPreview]);
+
+  const guard = useLeaveGuard(
+    Boolean(me) &&
+      !saving &&
+      (displayName !== (me?.trainerProfile?.displayName ?? "") ||
+        whatsappLocal !== phoneInputValue(me?.trainerProfile?.whatsappE164 ?? null) ||
+        timezone !== (me?.timezone ?? "Asia/Kolkata")),
+  );
 
   const timezoneChoices = useMemo(() => {
     const set = new Set<string>(["Asia/Kolkata", timezone]);
@@ -397,6 +407,7 @@ export function ProfileSettingsPage() {
           </SettingsRow>
         </form>
       </SettingsCard>
+      <LeaveDialog guard={guard}>Your profile changes are not saved yet.</LeaveDialog>
     </div>
   );
 }

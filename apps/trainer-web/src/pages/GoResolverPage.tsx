@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   linkKindSchema,
   linkResolveResponseSchema,
@@ -7,7 +7,7 @@ import {
   type LinkResolveResponse,
 } from "@fitbud/contracts";
 import { stage1Api } from "../lib/stage1-api";
-import { LoadingBlock } from "../components/StatePanels";
+import { LoadingBlock, NotFoundState } from "../components/StatePanels";
 
 export function GoResolverPage() {
   const [params] = useSearchParams();
@@ -18,12 +18,12 @@ export function GoResolverPage() {
 
   useEffect(() => {
     if (!kind || !id) {
-      setError("This link is missing kind or id.");
+      setError("This link is incomplete. Ask for it again, or open the client from Clients.");
       return;
     }
     const parsed = linkKindSchema.safeParse(kind);
     if (!parsed.success) {
-      setError("This link type is not supported.");
+      setError("This link doesn't open in the web app.");
       return;
     }
     let cancelled = false;
@@ -56,17 +56,15 @@ export function GoResolverPage() {
 
   if (error) {
     return (
-      <section className="page centered-status">
-        <h1>Link unavailable</h1>
-        <p className="lede">{error}</p>
-        <Link className="button-primary" to="/">Back to Home</Link>
-      </section>
+      <div className="state-card-mount page">
+        <NotFoundState title="Link unavailable" message={error} backTo="/" backLabel="Go to Home" />
+      </div>
     );
   }
 
   return (
-    <section className="page centered-status">
+    <div className="page">
       <LoadingBlock label="Opening link…" />
-    </section>
+    </div>
   );
 }

@@ -35,6 +35,7 @@ export const LEGAL_NAV: { path: LegalPath; label: string }[] = LEGAL_DOC_LIST.ma
 export const LEGAL_CHROME = {
   brand: "FitBud",
   backToSignIn: "Back to sign in",
+  backToHelp: "Back to Help",
   navLabel: "Legal",
   questionsPrefix: "Questions?",
   effective: "Effective",

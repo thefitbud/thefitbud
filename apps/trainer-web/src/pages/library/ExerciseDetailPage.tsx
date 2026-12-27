@@ -4,6 +4,7 @@ import type { ExerciseLibraryItem } from "@fitbud/contracts";
 import { BackLink } from "../../components/BackLink";
 import { apiClient } from "../../lib/api";
 import { Button as LegacyButton } from "../../components/Button";
+import { NotFoundState } from "../../components/StatePanels";
 import { Button, ErrorState, LoadingState } from "../../components/ui";
 import { errorText } from "../templates/shared";
 import {
@@ -86,12 +87,12 @@ export function ExerciseDetailPage() {
       ) : null}
 
       {state.status === "missing" ? (
-        <div className="exd-missing" role="status">
-          <p>This exercise isn&apos;t in your library.</p>
-          <Link className="ui-btn ui-btn-secondary" to={LIST_PATH}>
-            Back to exercises
-          </Link>
-        </div>
+        <NotFoundState
+          title="This exercise isn't in your library"
+          message="It may have been removed, or the link is old."
+          backTo={LIST_PATH}
+          backLabel="Back to exercises"
+        />
       ) : null}
 
       {state.status === "error" ? (

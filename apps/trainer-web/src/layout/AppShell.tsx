@@ -605,6 +605,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const onSettings = location.pathname.startsWith("/settings") && !onHelp;
   const settingsCrumb = (
     [
+      ["/settings/profile", "Profile"],
+      ["/settings/defaults", "Preferences"],
       ["/settings/notifications", "Notifications"],
       ["/settings/business", "Business and packages"],
       ["/settings/units", "Units and language"],

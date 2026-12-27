@@ -27,7 +27,7 @@ import {
   planConsistencyWarnings,
 } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
-import { Card, CardColumns, CardRow } from "../components/card/Card";
+import { Card, CardColumns, CardLoading, CardRow } from "../components/card/Card";
 import { PlanReadView } from "../components/plan-view/PlanReadView";
 import { nutritionFacts, trainingFacts } from "../components/plan-view/planView";
 import { publishIssues } from "../components/builder/validation";
@@ -312,7 +312,7 @@ function VersionsCard({
             </button>
           </p>
         ) : rows === null ? (
-          <p className="fc-none">Loading…</p>
+          <CardLoading />
         ) : earlier.length === 0 ? (
           <p className="fc-none">No earlier versions.</p>
         ) : (

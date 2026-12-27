@@ -12,6 +12,8 @@ import {
   writeCoachingDefaults,
   type CoachingDefaults,
 } from "../../lib/coachingDefaults";
+import { LeaveDialog } from "../../components/LeaveDialog";
+import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
 import { SettingsCard, SettingsRow } from "./SettingsLayout";
 
 const CADENCES: Array<{ value: CheckinCadence; label: string }> = [
@@ -39,18 +41,23 @@ export function CoachingDefaultsPage() {
   const { me } = useAuth();
   const userId = me?.userId ?? "anonymous";
   const [values, setValues] = useState<CoachingDefaults>(BASE);
+  const [saved, setSaved] = useState<CoachingDefaults>(BASE);
+  const guard = useLeaveGuard(JSON.stringify(values) !== JSON.stringify(saved));
   const [toast, setToast] = useState<string | null>(null);
   const [homeUpdates, setHomeUpdates] = useState(true);
   const [homeToast, setHomeToast] = useState<string | null>(null);
 
   useEffect(() => {
-    setValues({ ...BASE, ...readCoachingDefaults(userId) });
+    const stored = { ...BASE, ...readCoachingDefaults(userId) };
+    setValues(stored);
+    setSaved(stored);
     setHomeUpdates(readHomeUpdates(userId));
   }, [userId]);
 
   function save(event: FormEvent) {
     event.preventDefault();
     writeCoachingDefaults(userId, values);
+    setSaved(values);
     setToast("Defaults saved.");
     window.setTimeout(() => setToast(null), 4000);
   }
@@ -157,6 +164,7 @@ export function CoachingDefaultsPage() {
         ) : null}
       </SettingsRow>
     </SettingsCard>
+      <LeaveDialog guard={guard}>Your new defaults are not saved yet.</LeaveDialog>
     </div>
   );
 }

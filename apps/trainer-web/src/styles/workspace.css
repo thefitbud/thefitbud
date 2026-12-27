@@ -652,6 +652,13 @@
   font-weight: 700;
 }
 
+.linked-media-loading {
+  display: block;
+  height: 9rem;
+  margin-top: 0.45rem;
+  border-radius: 12px;
+}
+
 .linked-media {
   display: block;
   width: 100%;

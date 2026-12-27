@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { userFacingMessage } from "@fitbud/api-client";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { Invitation, OnboardingFormVersion } from "@fitbud/contracts";
 import {
   formatCivilDate,
@@ -10,16 +10,19 @@ import {
   labelFor,
   whatsappHref,
 } from "@fitbud/core";
-import { Check, ChevronRight, Link2, Mail, X } from "lucide-react";
+import { Check, Link2, Mail, X } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { apiClient } from "../lib/api";
-import { ErrorState, LoadingBlock } from "../components/StatePanels";
+import { BackLink } from "../components/BackLink";
+import { clientToneClass } from "../lib/avatar";
+import { ErrorState, LoadingBlock, NotFoundState } from "../components/StatePanels";
 import { Button } from "../components/Button";
 import { OverflowMenu } from "../components/OverflowMenu";
 import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
 import { intakeFieldPreview } from "../lib/intakePrefill";
 import { useOnline } from "../hooks/useOnline";
 import { formatPhone } from "./client-settings/clientSettingsFormat";
+import "../components/workspace/workspace-header.css";
 import "./PendingInvitationPage.css";
 
 type PinnedForm = {
@@ -88,6 +91,7 @@ export function PendingInvitationPage() {
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
   const [acting, setActing] = useState(false);
   const [confirmReissue, setConfirmReissue] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
@@ -100,6 +104,7 @@ export function PendingInvitationPage() {
   const load = useCallback(async () => {
     if (!invitationId) return;
     setLoading(true);
+    setMissing(false);
     setError(null);
     try {
       const result = await apiClient.getInvitation(invitationId);
@@ -129,8 +134,9 @@ export function PendingInvitationPage() {
       }
       setPinnedForm(found);
     } catch (err) {
+      setMissing(err instanceof ApiClientError && err.status === 404);
       setError(
-        userFacingMessage(err, { fallback: "Invitation not found." }),
+        userFacingMessage(err, { fallback: "Couldn't load this invite. Try again." }),
       );
     } finally {
       setLoading(false);
@@ -196,6 +202,14 @@ export function PendingInvitationPage() {
   }
 
   if (loading) return <LoadingBlock />;
+  if (missing) {
+    return (
+      <NotFoundState
+        title="This invite isn't here any more"
+        message="The link may be old, or the invite was replaced by a new one. Find the client in your list."
+      />
+    );
+  }
   if (error && !invite) {
     return <ErrorState message={error} onRetry={() => void load()} />;
   }
@@ -281,15 +295,14 @@ export function PendingInvitationPage() {
       className="page pending-invite-page"
       data-testid="screen-TW-08"
     >
-      <header className="wsh pending-invite-header">
+      <header className="wsh wsh-v3 pending-invite-header">
         <div className="wsh-in">
-          <nav className="wsh-crumb" aria-label="Breadcrumb">
-            <Link to="/clients">Clients</Link>
-            <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span aria-current="page">{name}</span>
-          </nav>
+          <BackLink to="/clients">Clients</BackLink>
           <div className="wsh-r1">
-            <span className="avatar workspace-avatar lg" aria-hidden="true">
+            <span
+              className={`avatar workspace-avatar lg wsh-avatar ${clientToneClass(name)}`}
+              aria-hidden="true"
+            >
               {initialsOf(name) || "?"}
             </span>
             <div className="wsh-id">
@@ -307,9 +320,7 @@ export function PendingInvitationPage() {
                 </span>
               </div>
               {metaParts.length > 0 ? (
-                <p className="wsh-meta pending-invite-meta">
-                  {metaParts.join(" · ")}
-                </p>
+                <p className="wsh-meta">{metaParts.join(" · ")}</p>
               ) : null}
             </div>
             <div className="wsh-acts">

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ActivityFeedEvent } from "@fitbud/contracts";
 import { changeLine, changeSub } from "../../components/activity/changeLine";
 import { ChangeOutcome } from "../../components/activity/ChangeRow";
-import { Card, CardLink, CardRow } from "../../components/card/Card";
+import { Card, CardLink, CardLoading, CardRow } from "../../components/card/Card";
 import { stage1Api } from "../../lib/stage1-api";
 
 /** The latest things that did not go to plan; the full list is in Activity. */
@@ -68,7 +68,7 @@ export function RecentChangesCard({
           </button>
         </p>
       ) : events === null ? (
-        <p className="fc-none">Loading…</p>
+        <CardLoading lines={3} />
       ) : (
         <p className="fc-none">
           Nothing yet. When {firstName} logs something differently from the plan, it shows here.

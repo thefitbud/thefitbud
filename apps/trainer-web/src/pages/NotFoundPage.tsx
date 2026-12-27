@@ -1,3 +1,4 @@
+import { BootScreen } from "../components/BootScreen";
 import { NotFoundState } from "../components/StatePanels";
 import { useAuth } from "../auth/AuthProvider";
 import { AppShell } from "../layout/AppShell";
@@ -11,16 +12,16 @@ export function NotFoundPage() {
   const { me, loading } = useAuth();
   const card = (
     <div className="state-card-mount page" data-testid="screen-TW-33">
-      <NotFoundState />
+      <NotFoundState
+        message="The link may be old, or the page has moved. Check the address or start again from Home."
+        backTo="/"
+        backLabel="Go to Home"
+      />
     </div>
   );
 
   if (loading) {
-    return (
-      <main className="state-card-mount" aria-busy="true">
-        <p className="muted">Loading…</p>
-      </main>
-    );
+    return <BootScreen />;
   }
 
   if (me?.permittedRoles.includes("trainer")) {

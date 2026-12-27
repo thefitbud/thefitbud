@@ -30,8 +30,12 @@ import {
   labelFor,
   planConsistencyWarnings,
 } from "@fitbud/core";
+import { LoadingBlock } from "../components/StatePanels";
 import { Button } from "../components/Button";
+import { LeaveDialog } from "../components/LeaveDialog";
+import { useLeaveGuard } from "../components/form-builder/useLeaveGuard";
 import { SaveBar } from "../components/save-bar/SaveBar";
+import { panelForSection, sectionFromHash } from "./client-settings/settingsSections";
 import { Toast } from "../components/ui/Toast";
 import { PlanConsistencyNotice } from "../components/PlanConsistencyNotice";
 import {
@@ -170,6 +174,8 @@ export function ConfigureCoachingPage() {
   const [configuration, setConfiguration] =
     useState<CoachingConfiguration | null>(null);
   const [form, setForm] = useState(DEFAULT_FORM);
+  /** What a client without a setup starts from: anything else is the trainer's typing. */
+  const [firstForm, setFirstForm] = useState(DEFAULT_FORM);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -302,12 +308,14 @@ export function ConfigureCoachingPage() {
         const prefill = submitted
           ? coachingPrefillFromIntake(submitted.answers)
           : { goalDescription: "", notes: "" };
-        setForm({
+        const start = {
           ...DEFAULT_FORM,
           ...(readCoachingDefaults(trainerUserId) ?? {}),
           goalDescription: prefill.goalDescription,
           notes: prefill.notes,
-        });
+        };
+        setForm(start);
+        setFirstForm(start);
       }
 
       applySubscription(subscriptionResult);
@@ -910,6 +918,12 @@ export function ConfigureCoachingPage() {
       : versionChanges(configuration, form).length > 0 ||
         (form.formVersionId ?? null) !==
           (configuration.checkin.formVersionId ?? null));
+  const guard = useLeaveGuard(
+    !loading &&
+      !relationshipEnded &&
+      (configuration ? hasUnsavedEdits : JSON.stringify(form) !== JSON.stringify(firstForm)),
+    (url) => panelForSection(sectionFromHash(url.hash)) !== "coaching",
+  );
   // D17: Activate waits for every required section. A section counts as left
   // while its badge reads To do, or while its unsaved value is not valid.
   const formMissing = missingConfigurationSections({
@@ -993,8 +1007,8 @@ export function ConfigureCoachingPage() {
 
   if (loading) {
     return (
-      <div className="workspace-page plan-config-page" aria-busy="true">
-        <p className="muted">Loading configuration…</p>
+      <div className="workspace-page plan-config-page">
+        <LoadingBlock label="Loading configuration…" />
       </div>
     );
   }
@@ -1456,7 +1470,7 @@ export function ConfigureCoachingPage() {
             {status === "active"
               ? `Changing the form applies from ${firstName}'s next check-in. The rest of this version stays as it is.`
               : "The next scheduled check-in uses this form."}{" "}
-            Fork and edit forms under Templates · Check-ins.
+            To change its questions, make your own copy under Templates.
           </p>
         </AccordionSection>
         </section>
@@ -1492,6 +1506,8 @@ export function ConfigureCoachingPage() {
         ) : null}
       </form>
       )}
+
+      <LeaveDialog guard={guard}>Your changes to this setup are not saved yet.</LeaveDialog>
 
       {/* Ended: no actions. Active and unchanged: nothing to save, so no bar (D-WEB-29). */}
       {relationshipEnded || (editingActive && !hasUnsavedEdits) ? null : editingActive ||

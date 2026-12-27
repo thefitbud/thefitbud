@@ -174,7 +174,7 @@ function DeskReview({
         </p>
       ) : null}
       {error && context ? (
-        <ErrorState message={error} screenId="TW-22" onRetry={review.reload} />
+        <ErrorState message={error} screenId="TW-22" onRetry={review.retry} />
       ) : null}
       {message ? (
         <p className="form-success" role="status">
@@ -188,7 +188,7 @@ function DeskReview({
     return (
       <div className="fc ci-pending">
         {error ? (
-          <ErrorState message={error} screenId="TW-22" onRetry={review.reload} />
+          <ErrorState message={error} screenId="TW-22" onRetry={review.retry} />
         ) : (
           <LoadingBlock label="Loading review…" />
         )}

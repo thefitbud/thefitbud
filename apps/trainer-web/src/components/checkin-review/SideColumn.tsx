@@ -7,7 +7,7 @@ import type {
 } from "@fitbud/contracts";
 import { formatCivilDate, formatInstant, formatLocalDate, labelFor } from "@fitbud/core";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import { Card, CardLink, CardRow } from "../card/Card";
+import { Card, CardLink, CardLoading, CardRow } from "../card/Card";
 import {
   WEEK_ORDER,
   exerciseLine,
@@ -43,13 +43,20 @@ function ReviewCard({
   trainerTimeZone: string;
   whatsapp: string | null;
 }) {
-  const { context, form, change, editing, acting, online } = review;
-  const saved = context!.checkin.review;
+  const { context, form, change, writing, acting, online } = review;
+  const { checkin, previousNotes } = context!;
+  const saved = checkin.review;
+  // The client reads a review's own notes; a private one is kept as a coach note.
+  const privateNote = saved?.notes
+    ? null
+    : previousNotes.find((note) => note.checkinId === checkin.id && note.visibility === "private");
 
   function openWhatsApp() {
     if (!whatsapp) return;
     const text = encodeURIComponent(
-      `Hi ${firstName}, I've reviewed your check-in. You can read it in FitBud.`,
+      saved || writing
+        ? `Hi ${firstName}, I've reviewed your check-in. You can read it in FitBud.`
+        : `Hi ${firstName}, your check-in for ${formatCivilDate(checkin.localDate)} is waiting for you in FitBud.`,
     );
     window.open(
       `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${text}`,
@@ -75,7 +82,14 @@ function ReviewCard({
 
   return (
     <Card title="Your review" testId="review-action-bar" className="ckr-review">
-      {saved && !editing ? (
+      {!saved && !writing ? (
+        <div className="fc-body">
+          <p className="ckr-meta">
+            You can review this once {firstName} sends the answers.
+          </p>
+          <div className="ckr-buttons">{whatsappButton}</div>
+        </div>
+      ) : saved && !writing ? (
         <div className="fc-body">
           <p className="ckr-meta">
             Reviewed by you · {formatInstant(saved.createdAt, trainerTimeZone)}
@@ -84,15 +98,17 @@ function ReviewCard({
             <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
             {labelFor("checkin_review_outcome", saved.outcome)}
           </p>
-          {saved.notes ? (
-            <p className="ckr-saved-note">{saved.notes}</p>
+          {saved.notes || privateNote ? (
+            <>
+              <p className="ckr-saved-note">{saved.notes || privateNote?.body}</p>
+              <p className="ckr-meta">
+                {saved.notes ? `${firstName} can see this note.` : "Only you can see this note."}
+              </p>
+            </>
           ) : (
             <p className="ckr-meta">No note saved.</p>
           )}
           <div className="ckr-buttons">
-            <Button variant="secondary" onClick={review.edit}>
-              Edit review
-            </Button>
             {whatsappButton}
             {scheduleButton}
           </div>
@@ -108,7 +124,7 @@ function ReviewCard({
               onChange={(outcome) => change({ outcome })}
             />
             <label className="ckr-note">
-              <span>Note to {firstName}</span>
+              <span>{form.visible ? `Note to ${firstName}` : "Note"}</span>
               <textarea
                 rows={3}
                 value={form.note}
@@ -168,7 +184,7 @@ function WorkoutCard({ plan, ended, relationshipId, timeZone }: {
             </button>
           </p>
         ) : !workspace ? (
-          <p className="fc-none">Loading…</p>
+          <CardLoading lines={3} />
         ) : (
           <p className="fc-none">
             No plan yet. <CardLink to={to}>Open plan</CardLink>
