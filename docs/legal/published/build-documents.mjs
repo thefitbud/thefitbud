@@ -14,7 +14,6 @@ const slugs = [
   "privacy",
   "health",
   "acceptable-use",
-  "beta",
   "credits",
 ];
 

@@ -285,6 +285,7 @@ const RELATIONSHIP_FREE_TEXT: ReadonlyArray<{
   { table: "progress_entries", column: "title", scope: "coaching_relationship_id" },
   { table: "progress_entries", column: "body", scope: "coaching_relationship_id" },
   { table: "meal_compliance", column: "notes", scope: "coaching_relationship_id" },
+  { table: "workout_executions", column: "session_note", scope: "coaching_relationship_id" },
   { table: "trainer_notes", column: "body", scope: "coaching_relationship_id" },
   { table: "checkin_reviews", column: "notes", scope: "coaching_relationship_id" },
   { table: "interventions", column: "summary", scope: "coaching_relationship_id" },

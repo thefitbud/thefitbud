@@ -9,7 +9,7 @@ import {
   legalAgreementsDue,
   type LegalAgreementDocument,
 } from "./legal-agreements.js";
-import { fillLegalTokens, isLegalInForce, LEGAL_EFFECTIVE_DATE } from "./legal-config.js";
+import { fillLegalTokens, LEGAL_EFFECTIVE_DATE } from "./legal-config.js";
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 const documents = Object.entries(LEGAL_AGREEMENT_DOCUMENTS) as Array<
@@ -28,16 +28,15 @@ const documents = Object.entries(LEGAL_AGREEMENT_DOCUMENTS) as Array<
  *   version. Nobody is asked again.
  */
 const PUBLISHED: Record<LegalAgreementDocument, Record<string, string>> = {
-  terms: { "2026-12-27": "097709308893d9a3c48f797153a8ce1db92946481435715effef6b483d09b2a0" },
-  "trainer-terms": { "2026-12-27": "eda0be87af1717606ffe67fd4173ea3b7d5c92acf74b6084c19731ad693a9dc9" },
-  "trainee-terms": { "2026-12-27": "a65e44f9b467eaffc0acfb6ea1bd6b0cc00826bb5ce44a8c87b8247a64ab24b2" },
-  health: { "2026-12-27": "75b3dea283723015e5bfc1e32b3e005239914b47c1b68ddde57d14acf24ea8e7" },
-  beta: { "2026-12-27": "d35f175bdd4fcebf094095df57d79c8d023297681483cdbd3bb170cbc80de61d" },
-  privacy: { "2026-12-27": "f0c284761eed8bd5dabcc3ebc3a2ca86dc78db00ae745403247167af0637fceb" },
+  terms: { "2026-12-27": "601dfefcc9bf31c8134f55ae4463b48267dbfe20e1c05f99d0131e482ad83f81" },
+  "trainer-terms": { "2026-12-27": "6cc8ea3a3ed4297f6d99a257c6f114f535e6b1f1f73a87566dab90b4354fd9e7" },
+  "trainee-terms": { "2026-12-27": "d76d48e8afdbb5ad0bac507ab2ac5e77dee79103f56cfa46e4b12402abf03a99" },
+  health: { "2026-12-27": "f22294ff381d8025fa106900908ccb702f51b87fbe213d7bebff89e8ec26d5e4" },
+  privacy: { "2026-12-27": "7bc595f2ce7197f651af3c4e4f28300a7acef236d3d9e647efb24c54fd148c0b" },
 };
 
 /** The words next to the boxes. New words mean new versions above. */
-const BOXES_SHA256 = "ef64de6bd0ab8e90c6f8cb857bc8b059f43fd44e866f4c14576cf7c824fecccb";
+const BOXES_SHA256 = "53ee38518b1adcb4e4bf54bac19bed726e17f2fb49a8fcb38fe23d81034a2b7d";
 
 describe("legal agreement versions", () => {
   it.each(documents)("ties %s to its published text", (document, { version }) => {
@@ -46,7 +45,7 @@ describe("legal agreement versions", () => {
       "utf8",
     );
     expect(PUBLISHED[document][version]).toBe(
-      sha256(JSON.stringify([fillLegalTokens(text), LEGAL_EFFECTIVE_DATE, isLegalInForce()])),
+      sha256(JSON.stringify([fillLegalTokens(text), LEGAL_EFFECTIVE_DATE])),
     );
   });
 
@@ -81,7 +80,7 @@ describe("legalAgreementBoxes", () => {
     const keys = (document: string) =>
       legalAgreementBoxes("trainer", [{ document }]).map((box) => box.key);
     expect(keys("privacy")).toEqual(["privacy"]);
-    expect(keys("beta")).toEqual(["terms"]);
+    expect(keys("trainer-terms")).toEqual(["terms"]);
     // A document added after this app was built still needs a box.
     expect(keys("cookies")).toEqual(["terms"]);
     expect(legalAgreementBoxes("trainer", [])).toEqual([]);
@@ -97,11 +96,11 @@ describe("legalAgreementsDue", () => {
 
   it("asks a new person for every document of their role", () => {
     expect(legalAgreementsDue("trainer", []).map((d) => d.document)).toEqual([
-      "terms", "trainer-terms", "beta", "privacy",
+      "terms", "trainer-terms", "privacy",
     ]);
     const client = legalAgreementsDue("trainee", []);
     expect(client.map((d) => d.document)).toEqual([
-      "terms", "trainee-terms", "health", "beta", "privacy",
+      "terms", "trainee-terms", "health", "privacy",
     ]);
     expect(client.every((d) => !d.changed)).toBe(true);
   });

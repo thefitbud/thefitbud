@@ -259,10 +259,13 @@ export function initSentry(): boolean {
     dist,
     sendDefaultPii: false,
     tracesSampleRate: 0,
+    // Reports are for faults only: no app-use sessions, no taps (Privacy Policy §4.3, §4.4).
+    enableAutoSessionTracking: false,
     beforeSend(event) {
       return scrubSentryEvent(event);
     },
     beforeBreadcrumb(breadcrumb: Breadcrumb) {
+      if (breadcrumb.category === "touch") return null;
       return scrubSentryBreadcrumb(breadcrumb);
     },
   });

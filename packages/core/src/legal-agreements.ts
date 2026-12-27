@@ -15,7 +15,6 @@ export type LegalAgreementDocument =
   | "trainer-terms"
   | "trainee-terms"
   | "health"
-  | "beta"
   | "privacy";
 
 /** Titles and paths match `docs/legal/published/registry.ts`. */
@@ -26,7 +25,6 @@ export const LEGAL_AGREEMENT_DOCUMENTS: Readonly<
   "trainer-terms": { title: "Trainer Terms", path: "/terms/trainer", version: "2026-12-27" },
   "trainee-terms": { title: "Trainee Terms", path: "/terms/trainee", version: "2026-12-27" },
   health: { title: "Health and Fitness notice", path: "/health", version: "2026-12-27" },
-  beta: { title: "Beta Terms", path: "/beta", version: "2026-12-27" },
   privacy: { title: "Privacy Policy", path: "/privacy", version: "2026-12-27" },
 };
 
@@ -34,8 +32,8 @@ export const LEGAL_AGREEMENT_DOCUMENTS: Readonly<
 export const LEGAL_AGREEMENTS_BY_ROLE: Readonly<
   Record<LegalAgreementRole, readonly LegalAgreementDocument[]>
 > = {
-  trainer: ["terms", "trainer-terms", "beta", "privacy"],
-  trainee: ["terms", "trainee-terms", "health", "beta", "privacy"],
+  trainer: ["terms", "trainer-terms", "privacy"],
+  trainee: ["terms", "trainee-terms", "health", "privacy"],
 };
 
 /**
@@ -54,12 +52,12 @@ export const LEGAL_AGREEMENT_COPY = {
   boxes: {
     trainer: {
       terms:
-        "I am 18 or over, and I agree to the Terms of Service, the Trainer Terms and the Beta Terms.",
+        "I am 18 or over, and I agree to the Terms of Service and the Trainer Terms.",
       privacy: "I consent to FitBud using my information as the Privacy Policy describes.",
     },
     trainee: {
       terms:
-        "I am 18 or over. I have read the Health and Fitness notice, and I agree to the Terms of Service, the Trainee Terms and the Beta Terms.",
+        "I am 18 or over. I have read the Health and Fitness notice, and I agree to the Terms of Service and the Trainee Terms.",
       privacy:
         "I consent to FitBud using my information, including my health information and photos, as the Privacy Policy describes. My trainer can see everything I enter, and may use an AI app of their own to help coach me.",
     },

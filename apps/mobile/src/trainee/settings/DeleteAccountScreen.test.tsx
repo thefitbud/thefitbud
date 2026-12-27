@@ -168,7 +168,7 @@ describe("DeleteAccountScreen (Z12-29)", () => {
     setup();
     expect(
       screen.getByText(
-        "We'll archive your account for 6 months. Sign in again any time in those 6 months to bring it back, with everything as you left it. After 6 months your account and its data are deleted for good.",
+        "We'll archive your account for 6 months. Sign in again any time in those 6 months to bring it back, with everything as you left it. After 6 months your account, contact details and photos are deleted for good. Past coaching records stay under the name \"Deleted user\".",
       ),
     ).toBeTruthy();
     expect(document.body.textContent).toContain(

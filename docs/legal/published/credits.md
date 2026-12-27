@@ -36,7 +36,7 @@ Credits, in the form the licences call for:
 > Nutrient data: Indian Nutrient Databank (INDB), Vijayakumar et al. 2024, CC BY 4.0.
 > U.S. Department of Agriculture, Agricultural Research Service. FoodData Central, fdc.nal.usda.gov.
 
-Nutrition figures are estimates and may not match the food in front of you. Where a source does not report a nutrient, FitBud shows it as unknown rather than as zero. See the Health and Fitness Disclaimer.
+Nutrition figures are estimates and may not match the food in front of you. Where a source does not report a nutrient, FitBud shows it as unknown rather than as zero. See the Health and Fitness notice.
 
 ## Fonts, icons and software
 
