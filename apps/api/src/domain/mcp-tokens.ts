@@ -259,16 +259,15 @@ export async function patchMcpToken(
   const capabilities = input.capabilities ?? current;
   const raised = MCP_CAPABILITY_IDS.some((id) => !mcpLevelAtLeast(current[id], capabilities[id]));
   if (raised && !(await loadMcpConsent(db, input.trainerUserId)).consented) return { kind: "consent_required" };
-  const scopes = mcpScopesFromCapabilities(capabilities);
-  const name = input.name ?? existing.name;
-  const capabilitiesJson = JSON.stringify(capabilities);
 
   await db
     .update(trainerMcpTokens)
     .set({
-      name,
-      scopes,
-      capabilitiesJson,
+      name: input.name ?? existing.name,
+      ...(input.capabilities && {
+        scopes: mcpScopesFromCapabilities(capabilities),
+        capabilitiesJson: JSON.stringify(capabilities),
+      }),
     })
     .where(and(own, isNull(trainerMcpTokens.revokedAt)));
 

@@ -405,8 +405,11 @@ describe("publish_client_plan", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     handle.sqlite.exec("CREATE TRIGGER no_assign BEFORE INSERT ON workout_assignments BEGIN SELECT RAISE(ABORT, 'forced'); END");
     try {
-      const done = await ok<Published>("publish_client_plan", { ...target, mode: "assign", acknowledgeConsistency: true, confirm: true });
-      expect(done.result).toMatch(/^The plan was published, but its first week could not be scheduled/);
+      const args = { ...target, mode: "assign", acknowledgeConsistency: true, confirm: true };
+      // A repeat, for example after a lost reply, says the same.
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        expect((await ok<Published>("publish_client_plan", args)).result).toMatch(/^The plan was published, but FitBud could not finish scheduling/);
+      }
       expect((await versionRow(draft.versionId)).status).toBe("effective");
     } finally {
       handle.sqlite.exec("DROP TRIGGER no_assign");
@@ -567,9 +570,18 @@ describe("onboarding", () => {
     const full = { relationshipId, ...setup, tracking: { requireBodyWeight: true, requireProgressPhotos: false, requireSessionRpe: false }, confirm: true };
     expect((await tool("activate_client_coaching", { ...full, confirm: undefined })).text).toBe(CONFIRM_REQUIRED);
     expect((await tool("activate_client_coaching", full, priya.token)).text).toBe("Client not found.");
-    const done = await ok<{ status: string; recordVersion: number; result: string }>("activate_client_coaching", full);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    handle.sqlite.exec("CREATE TRIGGER no_activate BEFORE UPDATE ON coaching_configurations WHEN NEW.status = 'active' BEGIN SELECT RAISE(ABORT, 'forced'); END");
+    const kept = await ok<{ status: string; recordVersion: number; result: string }>("activate_client_coaching", full);
+    handle.sqlite.exec("DROP TRIGGER no_activate");
+    vi.restoreAllMocks();
+    expect(kept).toMatchObject({ status: "not active", result: expect.stringMatching(/^The setup was saved as a draft/) });
+    expect((await configs()).map((row) => row.status)).toEqual(["draft"]);
+
+    const again = { ...full, expectedVersion: kept.recordVersion };
+    const done = await ok<{ status: string; recordVersion: number; result: string }>("activate_client_coaching", again);
     expect(done).toMatchObject({ status: "active", result: "Coaching setup is active." });
-    expect((await ok<{ result: string }>("activate_client_coaching", full)).result).toMatch(/already activated/);
+    expect((await ok<{ result: string }>("activate_client_coaching", again)).result).toMatch(/already activated/);
     expect(await configs()).toHaveLength(1);
     const summary = await ok<{ configuration: Record<string, unknown> }>("get_onboarding_summary", { relationshipId });
     expect(JSON.stringify(summary)).toContain('"goalShort":"Lose 5 kg by March"');

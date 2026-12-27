@@ -379,14 +379,14 @@ export const publishClientPlan = defineTool({
       throw new McpToolError("Nothing was published. The plan can't start in the past.");
     }
 
-    const { value, repeat } = await onceToday<VersionRef, PublishOutcome>(
+    const { value, repeat } = await onceToday<VersionRef & { outcome: string }, PublishOutcome>(
       ctx,
       "publish_client_plan",
       [ref, args.expectedRecordVersion, args.mode, args.effectiveFrom ?? null],
       {
-        stored: async () => {
+        stored: async ({ outcome }) => {
           const version = await loadVersion(ctx, ref);
-          return version && version.status !== "draft" ? { version } : null;
+          return version && version.status !== "draft" ? { version, unscheduled: outcome === "unscheduled" } : null;
         },
         run: async (key) => {
           const path = versionPath(ref);
@@ -416,17 +416,18 @@ export const publishClientPlan = defineTool({
                 throw error;
               });
             const version = (await loadVersion(ctx, ref))!;
-            if (assigned) return { ref, value: { version, assigned } };
+            if (assigned) return { ref: { ...ref, outcome: "done" }, value: { version, assigned } };
             // REST publishes first and schedules second, so the plan may be live by now.
             if (version.status === "draft") throw new McpToolError(TRY_AGAIN);
-            return { ref: null, value: { version, unscheduled: true } };
+            return { ref: { ...ref, outcome: "unscheduled" }, value: { version, unscheduled: true } };
           }
           const body: PublishPlanRequest = {
             expectedRecordVersion: args.expectedRecordVersion,
             mode: args.mode,
             effectiveFrom: args.effectiveFrom && localDateTimeToUtcIso(args.effectiveFrom, client.timezone),
           };
-          return { ref, value: { version: await ctx.rest.post<PlanVersion>(`${path}/publish`, body, key) } };
+          const version = await ctx.rest.post<PlanVersion>(`${path}/publish`, body, key);
+          return { ref: { ...ref, outcome: "done" }, value: { version } };
         },
       },
     );
@@ -449,15 +450,15 @@ export const publishClientPlan = defineTool({
       ...(assigned
         ? { workoutsCreated: assigned.created.workouts, mealsCreated: assigned.created.meals, days: assigned.dates.map(formatDay) }
         : {}),
-      result: repeat
-        ? "This was already published today. Nothing new was changed."
-        : unscheduled
-          ? "The plan was published, but its first week could not be scheduled. Open the plan in FitBud and assign it there."
+      result: unscheduled
+        ? "The plan was published, but FitBud could not finish scheduling its first week. Check the plan in FitBud."
+        : repeat
+          ? "This was already published today. Nothing new was changed."
           : args.mode === "scheduled"
-          ? "Scheduled."
-          : args.mode === "assign"
-            ? "Published and assigned. The client was told."
-            : "Published.",
+            ? "Scheduled."
+            : args.mode === "assign"
+              ? "Published and assigned. The client was told."
+              : "Published.",
     };
   },
 });
