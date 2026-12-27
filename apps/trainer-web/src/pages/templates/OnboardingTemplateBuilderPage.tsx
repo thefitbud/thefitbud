@@ -13,7 +13,7 @@ import {
 import { PhonePreview } from "../../components/phone/PhonePreview";
 import { daysTheAppMisses, isDaysQuestion } from "../../components/phone/formRules";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
-import { Button, Pill } from "../../components/ui";
+import { Button, Pill, SelectInput } from "../../components/ui";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
@@ -317,23 +317,17 @@ function IntakeBuilder({ templateId }: { templateId: string }) {
             </FormField>
             <FormField label="Answer type">
               {(id) => (
-                <select
+                <SelectInput
                   id={id}
-                  className="fb-input"
                   value={selected.type}
-                  onChange={(event) =>
-                    updateDraft(
-                      selected.id,
-                      withFieldType(selected, event.target.value as FieldDraft["type"]),
-                    )
+                  onChange={(value) =>
+                    updateDraft(selected.id, withFieldType(selected, value as FieldDraft["type"]))
                   }
-                >
-                  {BUILDER_FIELD_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {answerWords(type)}
-                    </option>
-                  ))}
-                </select>
+                  options={BUILDER_FIELD_TYPES.map((type) => ({
+                    value: type,
+                    label: answerWords(type),
+                  }))}
+                />
               )}
             </FormField>
             {isChoiceType(selected.type) ? (

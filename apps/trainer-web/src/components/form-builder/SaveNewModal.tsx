@@ -1,4 +1,4 @@
-import { Button, Modal } from "../ui";
+import { Button, Modal, ModalCancel } from "../ui";
 import type { NewTemplate } from "./useNewTemplate";
 
 /** Asked when the trainer leaves a new template with something in it. */
@@ -14,15 +14,16 @@ export function SaveNewModal({
       open={flow.leaving}
       onClose={flow.stay}
       title={`Save this ${noun}?`}
+      busy={flow.saving}
+      footerNote={
+        <Button variant="danger-quiet" disabled={flow.saving} onClick={flow.leave}>
+          Discard
+        </Button>
+      }
       footer={
         <>
-          <Button variant="secondary" onClick={flow.stay}>
-            Keep editing
-          </Button>
-          <Button variant="secondary" disabled={flow.saving} onClick={flow.leave}>
-            Discard
-          </Button>
-          <Button variant="primary" disabled={flow.saving} onClick={() => void flow.saveAndLeave()}>
+          <ModalCancel>Keep editing</ModalCancel>
+          <Button disabled={flow.saving} onClick={() => void flow.saveAndLeave()}>
             {flow.saving ? "Saving…" : `Save ${noun}`}
           </Button>
         </>

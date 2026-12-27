@@ -648,6 +648,7 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
                                 <label className="lw-check">
                                   <input
                                     type="checkbox"
+                                    className="ui-tick"
                                     aria-label={`${exercise.name} set ${set.order} bodyweight`}
                                     checked={set.bodyweight}
                                     disabled={!set.done || saving}
@@ -680,6 +681,7 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
                                 <label className="lw-check">
                                   <input
                                     type="checkbox"
+                                    className="ui-tick"
                                     aria-label={`${exercise.name} set ${set.order} done`}
                                     checked={set.done}
                                     disabled={saving}

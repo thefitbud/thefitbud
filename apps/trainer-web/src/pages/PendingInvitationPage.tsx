@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { Invitation, OnboardingFormVersion } from "@fitbud/contracts";
@@ -10,7 +10,7 @@ import {
   labelFor,
   whatsappHref,
 } from "@fitbud/core";
-import { Check, Link2, Mail, X } from "lucide-react";
+import { Check, Link2, Mail } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { apiClient } from "../lib/api";
 import { BackLink } from "../components/BackLink";
@@ -19,7 +19,8 @@ import { ErrorState, LoadingBlock, NotFoundState } from "../components/StatePane
 import { Button } from "../components/Button";
 import { OverflowMenu } from "../components/OverflowMenu";
 import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
-import { intakeFieldPreview } from "../lib/intakePrefill";
+import { PhonePreviewDialog } from "../components/phone/PhonePreview";
+import { ConfirmDialog } from "../components/ui";
 import { useOnline } from "../hooks/useOnline";
 import { formatPhone } from "./client-settings/clientSettingsFormat";
 import "../components/workspace/workspace-header.css";
@@ -95,11 +96,9 @@ export function PendingInvitationPage() {
   const [acting, setActing] = useState(false);
   const [confirmReissue, setConfirmReissue] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  const revokeTitleId = useId();
-  const revokeDialogRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     if (!invitationId) return;
@@ -147,16 +146,6 @@ export function PendingInvitationPage() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    if (!confirmRevoke) return;
-    revokeDialogRef.current?.focus();
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !acting) setConfirmRevoke(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [confirmRevoke, acting]);
-
   async function onReissue() {
     if (!invitationId || !online) return;
     setActing(true);
@@ -186,16 +175,14 @@ export function PendingInvitationPage() {
   async function onRevoke() {
     if (!invitationId || !online) return;
     setActing(true);
-    setError(null);
+    setRevokeError(null);
     try {
       const result = await apiClient.revokeInvitation(invitationId);
       setInvite(result);
       setConfirmRevoke(false);
       setInviteUrl(null);
     } catch (err) {
-      setError(
-        userFacingMessage(err, { fallback: "Could not revoke invite." }),
-      );
+      setRevokeError(userFacingMessage(err, { fallback: "Could not revoke invite." }));
     } finally {
       setActing(false);
     }
@@ -332,7 +319,10 @@ export function PendingInvitationPage() {
                       id: "revoke",
                       label: "Revoke invite",
                       destructive: true,
-                      onSelect: () => setConfirmRevoke(true),
+                      onSelect: () => {
+                        setRevokeError(null);
+                        setConfirmRevoke(true);
+                      },
                       disabled: !online || acting,
                     },
                   ]}
@@ -508,82 +498,29 @@ export function PendingInvitationPage() {
         </aside>
       </div>
 
-      {confirmRevoke ? (
-        <div className="modal-scrim" role="presentation">
-          <div
-            className="modal-card pending-invite-revoke-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={revokeTitleId}
-            tabIndex={-1}
-            ref={revokeDialogRef}
-          >
-            <header className="pending-invite-revoke-head">
-              <h2 id={revokeTitleId}>
-                Revoke {possessiveFirstName(name)} invite?
-              </h2>
-              <button
-                type="button"
-                className="button-ghost pending-invite-revoke-close"
-                aria-label="Close"
-                disabled={acting}
-                onClick={() => setConfirmRevoke(false)}
-              >
-                <X size={18} strokeWidth={1.75} aria-hidden />
-              </button>
-            </header>
-            <p>
-              The invite link stops working right away. {shortName} won&apos;t
-              be able to join until you invite again.
-            </p>
-            <div className="pending-invite-revoke-actions button-row">
-              <Button
-                variant="secondary"
-                disabled={acting}
-                onClick={() => setConfirmRevoke(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                disabled={acting || !online}
-                onClick={() => void onRevoke()}
-              >
-                {acting ? "Revoking…" : "Revoke invite"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={confirmRevoke}
+        onClose={() => setConfirmRevoke(false)}
+        title={`Revoke ${possessiveFirstName(name)} invite?`}
+        confirmLabel="Revoke invite"
+        busyLabel="Revoking…"
+        busy={acting}
+        error={revokeError ?? (online ? null : "You're offline. Reconnect to revoke.")}
+        onConfirm={() => void onRevoke()}
+      >
+        <p>
+          The invite link stops working right away. {shortName} won&apos;t be able to join until
+          you invite again.
+        </p>
+      </ConfirmDialog>
 
       {showPreview && pinnedForm ? (
-        <div
-          className="modal-scrim"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Intake form preview"
-        >
-          <div className="modal-card">
-            <header className="card-h">
-              <h3>What your client will see</h3>
-              <button
-                type="button"
-                className="button-ghost"
-                onClick={() => setShowPreview(false)}
-              >
-                Close
-              </button>
-            </header>
-            <ul className="template-bases-list">
-              {intakeFieldPreview(pinnedForm.definition).map((field) => (
-                <li key={field.id}>
-                  {field.label}
-                  {field.required ? " · required" : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <PhonePreviewDialog
+          title="What your client will see"
+          kind="onboarding"
+          fields={pinnedForm.definition.fields}
+          onClose={() => setShowPreview(false)}
+        />
       ) : null}
     </section>
   );

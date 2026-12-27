@@ -55,9 +55,9 @@
   gap: var(--s2);
 }
 
-.pg-custom .field input {
-  padding: var(--s2) var(--s3);
-  min-height: var(--h-lg);
+.pg-custom .ui-date {
+  width: 176px;
+  height: var(--h-lg);
 }
 
 .pg-apply,
@@ -410,7 +410,6 @@
 
 .pg-compare-btn:focus-visible,
 .pg-compare-list button:focus-visible,
-.pg-select select:focus-visible,
 .pg-link-btn:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
@@ -441,20 +440,6 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
-}
-
-.pg-select select {
-  min-height: 44px;
-  padding: 0 2.25rem 0 0.875rem;
-  border: 1px solid var(--line2);
-  border-radius: var(--r-ctl);
-  background: var(--card)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231a1248' stroke-width='1.5'/%3E%3C/svg%3E")
-    no-repeat right 0.875rem center;
-  appearance: none;
-  color: var(--ink);
-  font: var(--t-h3);
-  cursor: pointer;
 }
 
 .pg-chart-note {

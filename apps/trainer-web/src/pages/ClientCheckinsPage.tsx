@@ -32,7 +32,7 @@ import type { WorkspaceOutletContext } from "./workspaceContext";
 import { Card, CardColumns, CardRow } from "../components/card/Card";
 import { DayMarkCell } from "../components/day-marks/DayMarks";
 import type { DayMark } from "../components/day-marks/marks";
-import { EmptyState } from "../components/ui";
+import { DateInput, EmptyState, Field, SelectInput } from "../components/ui";
 import { checkinDueText } from "../lib/checkinDue";
 import { checkinExcerpt } from "../lib/checkinExcerpt";
 import "./client-checkins.css";
@@ -708,30 +708,28 @@ export function ClientCheckinsPage() {
               traineeTimezone={clientTz}
               trainerTimezone={trainerTz}
             />
-            <label className="field">
-              <span>Date</span>
-              <input
-                ref={scheduleDateRef}
-                type="date"
+            <Field label="Date">
+              <DateInput
+                inputRef={scheduleDateRef}
                 value={scheduleDate}
-                onChange={(e) => setScheduleDate(e.target.value)}
+                onChange={setScheduleDate}
               />
-            </label>
-            <label className="field">
-              <span>Form</span>
-              <select value={formVersionId} onChange={(e) => setFormVersionId(e.target.value)}>
-                <option value="">
-                  {defaultFormName
-                    ? `${firstName}'s default form (${defaultFormName})`
-                    : `${firstName}'s default form`}
-                </option>
-                {forms.map((form) => (
-                  <option key={form.id} value={form.latestVersionId}>
-                    {form.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            </Field>
+            <Field label="Form">
+              <SelectInput
+                value={formVersionId}
+                onChange={setFormVersionId}
+                options={[
+                  {
+                    value: "",
+                    label: defaultFormName
+                      ? `${firstName}'s default form (${defaultFormName})`
+                      : `${firstName}'s default form`,
+                  },
+                  ...forms.map((form) => ({ value: form.latestVersionId, label: form.name })),
+                ]}
+              />
+            </Field>
             {preview ? <p data-testid="schedule-preview">{preview}</p> : null}
             <div className="ck-next-actions">
               <Button

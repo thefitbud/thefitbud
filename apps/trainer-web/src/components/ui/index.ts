@@ -9,6 +9,7 @@ export { LoadingState } from "./LoadingState";
 export { LogoLockup } from "./LogoLockup";
 export { Modal, ModalCancel, useModalLeave } from "./Modal";
 export { Pill } from "./Pill";
+export { RadioCards } from "./RadioCards";
 export { Seg } from "./Seg";
 export { SidePanel } from "./SidePanel";
 export { Stepper } from "./Stepper";

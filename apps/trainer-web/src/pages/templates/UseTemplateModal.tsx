@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Info, TriangleAlert } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { Button, Modal } from "../../components/ui";
+import { Button, Modal, ModalCancel } from "../../components/ui";
 import { ClientCombobox } from "./ClientCombobox";
 import { loadCurrentPlan, type CurrentPlan } from "../../components/plan/currentPlan";
 import { templateReplacementText, type TemplateShape } from "../../components/plan/replacement";
@@ -106,12 +106,11 @@ export function UseTemplateModal({
       onClose={onClose}
       title="Use template for a client"
       subtitle={subtitle}
+      busy={acting}
+      error={error}
       footer={
         <>
-          <span className="ui-sp" />
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
+          <ModalCancel />
           <Button
             variant="primary"
             disabled={!selected || acting || plan.status !== "ready"}
@@ -166,11 +165,6 @@ export function UseTemplateModal({
               <b>draft plan</b> for {firstName}. Nothing changes for {firstName} until you
               publish, and your template stays as it is.
             </span>
-          </p>
-        ) : null}
-        {error ? (
-          <p className="tpl-modal-error" role="alert">
-            {error}
           </p>
         ) : null}
       </div>

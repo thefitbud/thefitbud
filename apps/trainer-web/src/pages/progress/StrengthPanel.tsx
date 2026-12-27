@@ -8,7 +8,7 @@ import type {
   StrengthWeekCount,
 } from "@fitbud/contracts";
 import { formatCivilDate } from "@fitbud/core";
-import { Seg } from "../../components/ui";
+import { Seg, SelectInput } from "../../components/ui";
 import { MetricLineChart, useWidth, type ChartPoint } from "./MetricLineChart";
 import { formatPointDate, styleAt } from "./metricKeys";
 import type { MetricRange } from "./useProgressMetrics";
@@ -398,19 +398,13 @@ export function ExercisePanel({
         </div>
         {exercise ? (
           <div className="pg-head-controls">
-            <label className="pg-select">
-              <span className="sr-only">Exercise</span>
-              <select
-                value={exercise.exerciseId}
-                onChange={(event) => onExercise(event.target.value)}
-              >
-                {model.exercises.map((row) => (
-                  <option key={row.exerciseId} value={row.exerciseId}>
-                    {row.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectInput
+              fit
+              aria-label="Exercise"
+              value={exercise.exerciseId}
+              onChange={onExercise}
+              options={model.exercises.map((row) => ({ value: row.exerciseId, label: row.name }))}
+            />
             <Seg<Mode>
               aria-label="Chart value"
               options={[

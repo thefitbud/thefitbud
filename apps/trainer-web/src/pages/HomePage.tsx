@@ -1572,7 +1572,7 @@ export function HomePage() {
             nameByRid.get(
               coachAsks.find((a) => a.id === drawerAskId)?.relationshipId ??
                 "",
-            ) ?? "Client"
+            ) ?? ""
           }
           onClose={closeAskDrawerWithFocus}
           onChanged={markAskChanged}

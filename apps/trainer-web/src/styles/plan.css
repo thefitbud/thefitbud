@@ -367,37 +367,6 @@
   color: var(--ink);
 }
 
-.plan-config-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  margin: 0;
-}
-
-.plan-config-page .plan-card.field-group {
-  padding: 1.25rem;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--white);
-  box-shadow: var(--shadow);
-  gap: 1rem;
-}
-
-.plan-config-page .field-group legend {
-  float: none;
-  width: auto;
-  padding: 0;
-  margin-bottom: 0.25rem;
-  font-size: 1.0625rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-.plan-config-page .checkbox-field {
-  min-height: 2.75rem;
-}
-
 .plan-config-page .button-row {
   gap: 0.75rem;
 }
@@ -469,12 +438,6 @@
 .plan-consistency ul {
   margin: 0.5rem 0 0.75rem;
   padding-left: 1.25rem;
-}
-
-.plan-assignment-window {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0.75rem 0 1rem;
 }
 
 @media (min-width: 960px) {
@@ -718,14 +681,6 @@
   font-size: 0.875rem;
 }
 
-.field-counter {
-  float: right;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--ink-500, var(--ink3));
-  font-variant-numeric: tabular-nums;
-}
-
 .banner-attention {
   margin: 0;
   padding: 0.75rem 1rem;
@@ -766,71 +721,9 @@
   display: inline;
 }
 
-.field-error {
-  margin: 0.25rem 0 0;
-  color: var(--crit);
-  font-size: 0.8125rem;
-  font-weight: 500;
-}
-
 .field.has-error input,
 .field.has-error select {
   border-color: var(--crit);
-}
-
-.radio-cards {
-  display: grid;
-  gap: 0.5rem;
-}
-
-.radio-card {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid var(--border-strong, var(--line2));
-  border-radius: 12px;
-  background: var(--white);
-  cursor: pointer;
-  min-width: 0;
-}
-
-.radio-card:hover {
-  background: var(--hover, var(--bg));
-}
-
-.radio-card.is-selected {
-  border-color: var(--brand);
-  background: var(--pale-lavender, var(--coach-tint));
-  box-shadow: 0 0 0 1px var(--brand);
-}
-
-.radio-card:focus-within {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.radio-card input {
-  margin-top: 0.2rem;
-  accent-color: var(--brand);
-}
-
-.radio-card-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-  min-width: 0;
-}
-
-.radio-card-title {
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.radio-card-detail {
-  font-size: 0.8125rem;
-  color: var(--dark-grey, var(--ink3));
 }
 
 .attention-banner {
@@ -1044,241 +937,6 @@
 
 /* ---------- TW-16 assign modal ---------- */
 
-.modal-card.assign-modal {
-  width: min(640px, 100%);
-  max-height: 90vh;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.assign-modal:focus {
-  outline: none;
-}
-
-.assign-head {
-  padding: 1.25rem 1.5rem 0.75rem;
-  border-bottom: 1px solid var(--border, var(--line));
-}
-
-.assign-head h2 {
-  margin: 0;
-  font-size: 1.25rem;
-  color: var(--ink);
-}
-
-.assign-tz {
-  margin: 0.25rem 0 0;
-  font-size: 0.8125rem;
-}
-
-.assign-modal > .builder-banner,
-.assign-modal > .publish-issues {
-  margin: 0.75rem 1.5rem 0;
-}
-
-.assign-body {
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-  padding: 1rem 1.5rem;
-  overflow-y: auto;
-  min-height: 0;
-}
-
-.assign-validity,
-.window-picker,
-.diet-scope {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-
-.assign-validity legend,
-.window-picker legend,
-.diet-scope legend {
-  padding: 0;
-  margin-bottom: 0.375rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.window-custom {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-}
-
-.window-warning {
-  margin: 0;
-  color: var(--warn);
-  font-size: 0.8125rem;
-}
-
-.window-helper,
-.assign-validity p,
-.diet-scope p {
-  margin: 0;
-  font-size: 0.8125rem;
-}
-
-.assign-preview-block h3 {
-  margin: 0 0 0.5rem;
-  font-size: 0.9375rem;
-}
-
-.assign-grid {
-  display: grid;
-  max-height: 14rem;
-  overflow-y: auto;
-  border: 1px solid var(--border, var(--line));
-  border-radius: 12px;
-}
-
-.assign-grid-row {
-  display: grid;
-  grid-template-columns: 7.5rem 1fr auto;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.75rem;
-  border-bottom: 1px solid var(--border, var(--line));
-  font-size: 0.875rem;
-}
-
-.assign-grid-row:last-child {
-  border-bottom: 0;
-}
-
-.assign-grid-date {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.assign-chip {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.assign-chip.is-rest {
-  font-weight: 400;
-  color: var(--dark-grey, var(--ink3));
-}
-
-.assign-chip.is-meals {
-  justify-self: end;
-  padding: 0.125rem 0.625rem;
-  border-radius: 999px;
-  background: var(--pale-lavender, var(--coach-tint));
-  color: var(--brand);
-  font-size: 0.75rem;
-  white-space: nowrap;
-}
-
-.assign-replace,
-.diet-preview {
-  margin: 0;
-  padding: 0.75rem 0.875rem;
-  border-radius: 12px;
-  background: var(--semantic-attention-fill, var(--warn-tint));
-  color: var(--semantic-attention-text, var(--warn-ink));
-  font-size: 0.875rem;
-}
-
-.diet-preview {
-  background: var(--pale-lavender, var(--coach-tint));
-  color: var(--ink);
-}
-
-.publish-issues {
-  border: 1px solid var(--border-strong, var(--line2));
-  border-radius: 12px;
-  padding: 0.625rem 0.875rem;
-  font-size: 0.875rem;
-}
-
-.publish-issues ul {
-  margin: 0;
-  padding-left: 1.1rem;
-}
-
-.publish-blocking {
-  color: var(--crit);
-  font-weight: 600;
-}
-
-.publish-notes {
-  color: var(--dark-grey, var(--ink3));
-}
-
-.switch-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.switch-row input[role="switch"] {
-  appearance: none;
-  width: 2.5rem;
-  height: 1.5rem;
-  border-radius: 999px;
-  background: var(--border-strong, var(--line2));
-  position: relative;
-  cursor: pointer;
-  transition: background 0.15s;
-  margin: 0;
-}
-
-.switch-row input[role="switch"]::after {
-  content: "";
-  position: absolute;
-  top: 0.1875rem;
-  left: 0.1875rem;
-  width: 1.125rem;
-  height: 1.125rem;
-  border-radius: 50%;
-  background: var(--white);
-  transition: transform 0.15s;
-}
-
-.switch-row input[role="switch"]:checked {
-  background: var(--brand);
-}
-
-.switch-row input[role="switch"]:checked::after {
-  transform: translateX(1rem);
-}
-
-.switch-row input[role="switch"]:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.assign-failure {
-  margin: 0;
-  padding: 0 1.5rem;
-}
-
-.assign-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  padding: 0.875rem 1.5rem;
-  border-top: 1px solid var(--border, var(--line));
-  background: var(--white);
-}
-
-.modal-card:not(.assign-modal) .assign-actions {
-  padding: 0.875rem 0 0;
-  border-top: 0;
-}
-
 /* ---------- TW-13/14 builder ---------- */
 
 .plan-builder-page {
@@ -1313,35 +971,6 @@
 .session-head {
   display: grid;
   gap: 0.75rem;
-}
-
-.weekday-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-}
-
-.weekday-chip {
-  min-width: 2.25rem;
-  min-height: 2rem;
-  padding: 0 0.5rem;
-  border: 1px solid var(--border-strong, var(--line2));
-  border-radius: 999px;
-  background: var(--white);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--dark-grey, var(--ink3));
-  cursor: pointer;
-}
-
-.weekday-chip.is-on {
-  border-color: var(--brand);
-  background: var(--brand);
-  color: var(--white);
-}
-
-.weekday-chip.wide {
-  min-width: 3rem;
 }
 
 .session-empty {
@@ -1563,13 +1192,6 @@
   background: var(--white);
 }
 
-.switch-line {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-}
-
 /* library */
 
 .library-note {
@@ -1593,29 +1215,11 @@
 
 @media (max-width: 767px) {
 
-  .window-custom,
   .meal-head {
     grid-template-columns: 1fr;
   }
 
-  .assign-grid-row {
-    grid-template-columns: 6.5rem 1fr;
-  }
-
-  .assign-chip.is-meals {
-    grid-column: 2;
-    justify-self: start;
-  }
-
-  .assign-head,
-  .assign-body,
-  .assign-actions {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
-
-  .current-plan-head,
-  .modal-card.assign-modal {
+  .current-plan-head {
     max-height: 100vh;
   }
 }

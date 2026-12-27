@@ -36,6 +36,7 @@ import { LeaveDialog } from "../components/LeaveDialog";
 import { useLeaveGuard } from "../components/form-builder/useLeaveGuard";
 import { SaveBar } from "../components/save-bar/SaveBar";
 import { panelForSection, sectionFromHash } from "./client-settings/settingsSections";
+import { SelectInput, TextArea, TextInput } from "../components/ui";
 import { Toast } from "../components/ui/Toast";
 import { PlanConsistencyNotice } from "../components/PlanConsistencyNotice";
 import {
@@ -1252,18 +1253,13 @@ export function ConfigureCoachingPage() {
           <div className="cs-fields">
             <label className="cs-field">
               <span className="cs-field-label sr-only" data-testid="configure-goal-label">Goal</span>
-              <input
+              <TextInput
                 type="text"
                 name="goalShort"
                 maxLength={120}
                 aria-describedby="configure-goal-count"
                 value={form.goalShort}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    goalShort: event.target.value,
-                  }))
-                }
+                onChange={(goalShort) => setForm((current) => ({ ...current, goalShort }))}
                 disabled={fieldsDisabled}
                 required
               />
@@ -1273,17 +1269,14 @@ export function ConfigureCoachingPage() {
             </label>
             <label className="cs-field">
               <span className="cs-field-label">Detailed goal · private</span>
-              <textarea
+              <TextArea
                 name="goalDescription"
                 maxLength={500}
                 rows={2}
                 aria-describedby="configure-goal-detail-help"
                 value={form.goalDescription}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    goalDescription: event.target.value,
-                  }))
+                onChange={(goalDescription) =>
+                  setForm((current) => ({ ...current, goalDescription }))
                 }
                 disabled={fieldsDisabled}
               />
@@ -1422,18 +1415,15 @@ export function ConfigureCoachingPage() {
           <div className="cs-fields cs-fields-row">
             <label className="cs-field">
               <span className="cs-field-label">Due window (hours)</span>
-              <input
+              <TextInput
                 disabled={fieldsDisabled}
                 type="number"
                 name="dueWindowHours"
                 min={1}
                 max={168}
-                value={form.dueWindowHours}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    dueWindowHours: Number(event.target.value),
-                  }))
+                value={String(form.dueWindowHours)}
+                onChange={(value) =>
+                  setForm((current) => ({ ...current, dueWindowHours: Number(value) }))
                 }
               />
             </label>
@@ -1441,29 +1431,26 @@ export function ConfigureCoachingPage() {
                 still assigned for the next check-in (D-W8-5). */}
             <label className="cs-field">
               <span className="cs-field-label">Check-in form</span>
-              <select
+              <SelectInput
                 name="checkinForm"
                 aria-describedby="configure-checkin-form-help"
                 disabled={checkinFormDisabled}
                 value={form.formVersionId ?? GLOBAL_CHECKIN_FORM_VERSION_ID}
-                onChange={(event) => {
-                  void changeCheckinForm(event.target.value || null);
+                onChange={(value) => {
+                  void changeCheckinForm(value || null);
                 }}
-              >
-                {checkinForms.length === 0 ? (
-                  <option value={GLOBAL_CHECKIN_FORM_VERSION_ID}>
-                    FitBud weekly check-in
-                  </option>
-                ) : (
-                  checkinForms.map((item) => (
-                    <option key={item.id} value={checkinFormOptionValue(item)}>
-                      {item.ownership === "global"
-                        ? `${item.name} (FitBud)`
-                        : `${item.name} (Yours)`}
-                    </option>
-                  ))
-                )}
-              </select>
+                options={
+                  checkinForms.length === 0
+                    ? [{ value: GLOBAL_CHECKIN_FORM_VERSION_ID, label: "FitBud weekly check-in" }]
+                    : checkinForms.map((item) => ({
+                        value: checkinFormOptionValue(item),
+                        label:
+                          item.ownership === "global"
+                            ? `${item.name} (FitBud)`
+                            : `${item.name} (Yours)`,
+                      }))
+                }
+              />
             </label>
           </div>
           <p className="cs-field-help" id="configure-checkin-form-help">

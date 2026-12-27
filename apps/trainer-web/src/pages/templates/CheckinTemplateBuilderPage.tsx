@@ -11,7 +11,7 @@ import {
   type EditedQuestion,
 } from "../../components/form-builder/FormBuilder";
 import { PhonePreview } from "../../components/phone/PhonePreview";
-import { Button, Pill } from "../../components/ui";
+import { Button, Pill, SelectInput } from "../../components/ui";
 import {
   ErrorState,
   LoadingBlock,
@@ -508,22 +508,14 @@ function CheckinBuilder({ templateId }: { templateId: string }) {
         </FormField>
         <FormField label="Answer type">
           {(id) => (
-            <select
+            <SelectInput
               id={id}
-              className="fb-input"
               value={draft.type}
-              onChange={(event) =>
-                updateDraft(draft.id, {
-                  type: event.target.value as CheckinFieldDraft["type"],
-                })
+              onChange={(value) =>
+                updateDraft(draft.id, { type: value as CheckinFieldDraft["type"] })
               }
-            >
-              {CHECKIN_FIELD_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {answerWords(type)}
-                </option>
-              ))}
-            </select>
+              options={CHECKIN_FIELD_TYPES.map((type) => ({ value: type, label: answerWords(type) }))}
+            />
           )}
         </FormField>
         {draft.type === "scale_1_5" ? (
@@ -554,22 +546,16 @@ function CheckinBuilder({ templateId }: { templateId: string }) {
           <>
             <FormField label="Metric">
               {(id) => (
-                <select
+                <SelectInput
                   id={id}
-                  className="fb-input"
                   value={draft.measurementType}
-                  onChange={(event) =>
+                  onChange={(value) =>
                     updateDraft(draft.id, {
-                      measurementType: event.target.value as CheckinFieldDraft["measurementType"],
+                      measurementType: value as CheckinFieldDraft["measurementType"],
                     })
                   }
-                >
-                  {measurementTypeOptions(draft.measurementType).map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  options={measurementTypeOptions(draft.measurementType)}
+                />
               )}
             </FormField>
             {draft.measurementType === "other" ? (
@@ -589,21 +575,19 @@ function CheckinBuilder({ templateId }: { templateId: string }) {
         {draft.type === "photo_intent" ? (
           <FormField label="Photo slot">
             {(id) => (
-              <select
+              <SelectInput
                 id={id}
-                className="fb-input"
                 value={draft.photoSlot}
-                onChange={(event) =>
-                  updateDraft(draft.id, {
-                    photoSlot: event.target.value as CheckinFieldDraft["photoSlot"],
-                  })
+                onChange={(value) =>
+                  updateDraft(draft.id, { photoSlot: value as CheckinFieldDraft["photoSlot"] })
                 }
-              >
-                <option value="front">Front</option>
-                <option value="side">Side</option>
-                <option value="back">Back</option>
-                <option value="any">Any</option>
-              </select>
+                options={[
+                  { value: "front", label: "Front" },
+                  { value: "side", label: "Side" },
+                  { value: "back", label: "Back" },
+                  { value: "any", label: "Any" },
+                ]}
+              />
             )}
           </FormField>
         ) : null}

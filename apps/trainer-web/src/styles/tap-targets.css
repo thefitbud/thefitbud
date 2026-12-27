@@ -20,7 +20,6 @@
   .button-tinted,
   .button-ghost,
   .button-destructive,
-  .button-danger,
   .button-sm,
   .button-link,
   .button-whatsapp,
@@ -134,13 +133,12 @@
   }
 
   /* A switch keeps its shape: its whole row is the target. */
-  .configure-switch,
-  .switch-row {
+  .configure-switch {
     min-height: 44px;
   }
 
-  input[type="checkbox"]:not([role="switch"]),
-  input[type="radio"] {
+  input[type="checkbox"]:not([role="switch"], .ui-tick),
+  input[type="radio"]:not(.ui-tick) {
     width: 44px !important;
     height: 44px !important;
     min-width: 44px !important;
@@ -225,6 +223,11 @@
   }
 
   /* Fields: the box grows, the text size does not. */
+  .ui-input,
+  .ui-select {
+    min-height: 44px;
+  }
+
   input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"]),
   select {
     box-sizing: border-box;

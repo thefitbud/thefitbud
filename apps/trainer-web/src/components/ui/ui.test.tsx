@@ -7,7 +7,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { Button } from "./Button";
 import { LibraryThumb } from "./LibraryThumb";
+import { ErrorState } from "./ErrorState";
+import { SelectInput } from "./Field";
 import { Modal } from "./Modal";
+import { RadioCards } from "./RadioCards";
 import { Seg } from "./Seg";
 import { Toggle } from "./Toggle";
 
@@ -89,6 +92,103 @@ describe("ui kit", () => {
     );
     fireEvent.click(screen.getByRole("radio", { name: "3 mo" }));
     expect(onChange).toHaveBeenCalledWith("3mo");
+  });
+
+  it("is one Tab stop: the arrow keys choose and move the focus", () => {
+    const onChange = vi.fn();
+    render(
+      <Seg
+        aria-label="Status"
+        value="paid"
+        onChange={onChange}
+        options={[
+          { value: "paid", label: "Paid" },
+          { value: "unpaid", label: "Unpaid" },
+        ]}
+      />,
+    );
+    const paid = screen.getByRole("radio", { name: "Paid" });
+    const unpaid = screen.getByRole("radio", { name: "Unpaid" });
+    expect([paid.tabIndex, unpaid.tabIndex]).toEqual([0, -1]);
+    paid.focus();
+    fireEvent.keyDown(paid, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("unpaid");
+    expect(document.activeElement).toBe(unpaid);
+    fireEvent.keyDown(unpaid, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("paid");
+  });
+
+  it("lets Tab reach a segment with nothing chosen yet", () => {
+    render(
+      <Seg
+        aria-label="Method"
+        value={null}
+        options={[
+          { value: "cash", label: "Cash" },
+          { value: "upi", label: "UPI" },
+        ]}
+      />,
+    );
+    const options = screen.getAllByRole("radio");
+    expect(options.map((option) => option.getAttribute("aria-checked"))).toEqual(["false", "false"]);
+    expect(options.map((option) => option.tabIndex)).toEqual([0, -1]);
+  });
+
+  it("offers choices with a line of explanation as real radios", () => {
+    const onChange = vi.fn();
+    render(
+      <RadioCards
+        aria-label="When does it start?"
+        value="now"
+        onChange={onChange}
+        options={[
+          { value: "now", title: "Now", detail: "Changes today's plan" },
+          { value: "later", title: "Tomorrow" },
+        ]}
+      />,
+    );
+    const group = screen.getByRole("radiogroup", { name: "When does it start?" });
+    expect(group.querySelectorAll('input[type="radio"]')).toHaveLength(2);
+    expect((screen.getByRole("radio", { name: /Now/ }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Tomorrow" }));
+    expect(onChange).toHaveBeenCalledWith("later");
+  });
+
+  it("gives a select its fitted and quiet looks without changing the control", () => {
+    const onChange = vi.fn();
+    render(
+      <SelectInput
+        aria-label="Sort"
+        fit
+        quiet
+        value="name"
+        onChange={onChange}
+        options={[
+          { value: "name", label: "Name" },
+          { value: "recent", label: "Recent" },
+        ]}
+      />,
+    );
+    const select = screen.getByRole("combobox", { name: "Sort" });
+    expect(select.closest(".ui-select")?.className).toMatch(/is-fit.*is-quiet/);
+    fireEvent.change(select, { target: { value: "recent" } });
+    expect(onChange).toHaveBeenCalledWith("recent");
+  });
+
+  it("says Try again once when there is a button for it", () => {
+    const onRetry = vi.fn();
+    const { rerender } = render(
+      <ErrorState onRetry={onRetry}>Something went wrong on our side. Try again.</ErrorState>,
+    );
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Something went wrong on our side. Try again",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    rerender(<ErrorState>Something went wrong on our side. Try again.</ErrorState>);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Something went wrong on our side. Try again.",
+    );
   });
 
   it("toggles", () => {

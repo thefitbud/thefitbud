@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiClientError, FitBudApiClient, userFacingMessage } from "@fitbud/api-client";
 import { accountArchivedErrorDetailsSchema } from "@fitbud/contracts";
@@ -11,6 +11,7 @@ import {
 } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { stage1Api } from "../../lib/stage1-api";
+import { Button, ErrorState, Field, Modal, ModalCancel, TextInput } from "../../components/ui";
 import { SettingsCard, SettingsRow } from "./SettingsLayout";
 import "./PrivacyDataPage.css";
 
@@ -157,8 +158,7 @@ export function PrivacyDataPage() {
     setStep("proof");
   }
 
-  function onSubmitProof(event: FormEvent) {
-    event.preventDefault();
+  function onSubmitProof() {
     if (!email || !password) return;
     void run(async () => {
       let fresh: { token: string; userId: string };
@@ -242,157 +242,100 @@ export function PrivacyDataPage() {
         </div>
       </SettingsCard>
 
-      {open ? (
-        <div
-          className="modal-scrim"
-          role="presentation"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !busy) closeModal();
-          }}
-        >
-          <div
-            className="modal-card delete-account-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-account-title"
-            data-testid="delete-account-modal"
-          >
+      <Modal
+        open={open}
+        onClose={closeModal}
+        title={step === "confirm" ? copy.title : copy.proofTitle}
+        busy={busy}
+        error={error}
+        footerNote={
+          step === "confirm" && activeClients
+            ? "Nothing is archived until your clients are ended."
+            : null
+        }
+        onSubmit={step === "confirm" ? onContinueConfirm : onSubmitProof}
+        testId="delete-account-modal"
+        footer={
+          <>
+            <ModalCancel>{copy.cancel}</ModalCancel>
             {step === "confirm" ? (
-              <>
-                <header className="delete-account-header">
-                  <h2 id="delete-account-title">{copy.title}</h2>
-                  <p>{copy.body}</p>
-                  <p>
-                    {copy.emailLead}
-                    <a href={ACCOUNT_DELETION_MAILTO}>{ACCOUNT_DELETION_EMAIL}</a>
-                    {copy.emailTail}
-                  </p>
-                </header>
-                <div className="delete-account-body">
-                  {activeClients ? (
-                    <div
-                      className="delete-account-blocked"
-                      role="alert"
-                      data-testid="delete-account-active-clients"
-                    >
-                      <p>{activeClients}</p>
-                      <Link to="/clients" onClick={closeModal}>
-                        {copy.goToClients}
-                      </Link>
-                    </div>
-                  ) : null}
-                  {error ? (
-                    <p className="form-error" role="alert">
-                      {error}
-                    </p>
-                  ) : null}
-                  <label className="field">
-                    <span>{copy.confirmLabel}</span>
-                    <input
-                      type="text"
-                      value={typed}
-                      autoCapitalize="characters"
-                      autoComplete="off"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      disabled={Boolean(activeClients)}
-                      onChange={(event) => setTyped(event.target.value)}
-                      data-testid="delete-account-confirm"
-                    />
-                  </label>
-                  <p className="muted delete-account-hint">{copy.proofHintPassword}</p>
-                </div>
-                <footer className="delete-account-footer">
-                  {activeClients ? (
-                    <span className="muted xs">
-                      Nothing is archived until your clients are ended.
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  <div className="delete-account-footer-actions">
-                    <button
-                      type="button"
-                      className="button-secondary"
-                      onClick={closeModal}
-                      disabled={busy}
-                    >
-                      {copy.cancel}
-                    </button>
-                    <button
-                      type="button"
-                      className="button-danger"
-                      disabled={!confirmed || Boolean(activeClients) || busy}
-                      onClick={onContinueConfirm}
-                      data-testid="delete-account-continue"
-                    >
-                      {copy.confirmButton}
-                    </button>
-                  </div>
-                </footer>
-              </>
+              <Button
+                type="submit"
+                variant="danger"
+                disabled={!confirmed || Boolean(activeClients) || busy}
+                data-testid="delete-account-continue"
+              >
+                {copy.confirmButton}
+              </Button>
             ) : (
-              <form onSubmit={onSubmitProof}>
-                <header className="delete-account-header">
-                  <h2 id="delete-account-title">{copy.proofTitle}</h2>
-                  <p>{copy.proofPasswordLead}</p>
-                </header>
-                <div className="delete-account-body">
-                  {error ? (
-                    <p className="form-error" role="alert">
-                      {error}
-                    </p>
-                  ) : null}
-                  {email ? (
-                    <p className="muted">
-                      Signed in as <strong>{email}</strong>
-                    </p>
-                  ) : null}
-                  <label className="field">
-                    <span>{copy.proofPasswordLabel}</span>
-                    <input
-                      type="password"
-                      value={password}
-                      autoComplete="current-password"
-                      onChange={(event) => {
-                        setPassword(event.target.value);
-                        setFieldError(null);
-                      }}
-                      data-testid="delete-account-password"
-                    />
-                  </label>
-                  {fieldError ? (
-                    <p className="form-error" role="alert">
-                      {fieldError}
-                    </p>
-                  ) : null}
-                </div>
-                <footer className="delete-account-footer">
-                  <span />
-                  <div className="delete-account-footer-actions">
-                    <button
-                      type="button"
-                      className="button-secondary"
-                      onClick={closeModal}
-                      disabled={busy}
-                    >
-                      {copy.cancel}
-                    </button>
-                    <button
-                      type="submit"
-                      className="button-danger"
-                      disabled={!password || busy}
-                      data-testid="delete-account-submit"
-                    >
-                      {busy ? "Working…" : copy.confirmButton}
-                    </button>
-                  </div>
-                </footer>
-              </form>
+              <Button
+                type="submit"
+                variant="danger"
+                disabled={!password || busy}
+                data-testid="delete-account-submit"
+              >
+                {busy ? "Working…" : copy.confirmButton}
+              </Button>
             )}
+          </>
+        }
+      >
+        {step === "confirm" ? (
+          <div key="confirm" className="ui-form delete-account">
+            <p>{copy.body}</p>
+            <p>
+              {copy.emailLead}
+              <a href={ACCOUNT_DELETION_MAILTO}>{ACCOUNT_DELETION_EMAIL}</a>
+              {copy.emailTail}
+            </p>
+            {activeClients ? (
+              <div data-testid="delete-account-active-clients">
+                <ErrorState>
+                  <p>{activeClients}</p>
+                  <Link to="/clients" onClick={closeModal}>
+                    {copy.goToClients}
+                  </Link>
+                </ErrorState>
+              </div>
+            ) : null}
+            <Field label={copy.confirmLabel} help={copy.proofHintPassword}>
+              <TextInput
+                autoFocus
+                value={typed}
+                autoCapitalize="characters"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                readOnly={Boolean(activeClients)}
+                onChange={setTyped}
+                data-testid="delete-account-confirm"
+              />
+            </Field>
           </div>
-        </div>
-      ) : null}
+        ) : (
+          <div key="proof" className="ui-form delete-account">
+            <p>{copy.proofPasswordLead}</p>
+            {email ? (
+              <p>
+                Signed in as <strong>{email}</strong>
+              </p>
+            ) : null}
+            <Field label={copy.proofPasswordLabel} error={fieldError}>
+              <TextInput
+                autoFocus
+                type="password"
+                value={password}
+                autoComplete="current-password"
+                onChange={(value) => {
+                  setPassword(value);
+                  setFieldError(null);
+                }}
+                data-testid="delete-account-password"
+              />
+            </Field>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

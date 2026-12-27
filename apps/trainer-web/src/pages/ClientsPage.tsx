@@ -42,6 +42,7 @@ import { useRecentDays } from "../components/day-marks/useRecentDays";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { localToday } from "../lib/checkinDue";
 import "./ClientsPage.css";
+import { SelectInput } from "../components/ui";
 
 const DIRECTORY_PAGE_LIMIT = 30;
 const SEARCH_DEBOUNCE_MS = 250;
@@ -343,18 +344,14 @@ export function ClientsPage() {
     <div className="clients-list-head">
       <label className="filter-sort">
         <span>Sort</span>
-        <select
+        <SelectInput
+          fit
           value={filters.sort}
-          onChange={(event) =>
-            updateFilters((f) => ({ ...f, sort: event.target.value as ClientDirectorySort }))
+          onChange={(sort) =>
+            updateFilters((f) => ({ ...f, sort: sort as ClientDirectorySort }))
           }
-        >
-          {CLIENT_SORTS.map((value) => (
-            <option key={value} value={value}>
-              {clientSortLabel(value)}
-            </option>
-          ))}
-        </select>
+          options={CLIENT_SORTS.map((value) => ({ value, label: clientSortLabel(value) }))}
+        />
       </label>
       {isEnded ? null : (
         <span className="clients-days">

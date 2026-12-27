@@ -32,7 +32,7 @@ import { PlanReadView } from "../components/plan-view/PlanReadView";
 import { nutritionFacts, trainingFacts } from "../components/plan-view/planView";
 import { publishIssues } from "../components/builder/validation";
 import { PlanConsistencyNotice } from "../components/PlanConsistencyNotice";
-import { Button } from "../components/ui";
+import { Button, ConfirmDialog } from "../components/ui";
 import { AssignPlanModal } from "../components/plan/AssignPlanModal";
 import { AssignPartialFailureModal } from "../components/plan/AssignPartialFailureModal";
 import { TemplatePicker } from "../components/plan/TemplatePicker";
@@ -567,7 +567,6 @@ export function ClientPlanPage() {
     if (!draft) return;
     setActing(true);
     setError(null);
-    setDiscardConfirm(false);
     try {
       await apiClient.discardPlanDraft(draft.planId, draft.versionId);
       setDraft(null);
@@ -576,6 +575,7 @@ export function ClientPlanPage() {
     } catch (err) {
       fail(err, "Couldn't discard the draft.");
     } finally {
+      setDiscardConfirm(false);
       setActing(false);
     }
   }
@@ -936,38 +936,17 @@ export function ClientPlanPage() {
 
       {body}
 
-      {discardConfirm && draft ? (
-        <div
-          className="modal-scrim"
-          role="presentation"
-          onClick={() => setDiscardConfirm(false)}
-        >
-          <dialog
-            className="modal-card"
-            open
-            aria-labelledby="discard-draft-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <h2 id="discard-draft-title">Discard draft v{draft.versionNumber}?</h2>
-            <p className="muted">This cannot be undone.</p>
-            <div className="button-row">
-              <Button
-                variant="secondary"
-                onClick={() => setDiscardConfirm(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                disabled={acting}
-                onClick={() => void discardDraft()}
-              >
-                Discard draft
-              </Button>
-            </div>
-          </dialog>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={discardConfirm && draft != null}
+        onClose={() => setDiscardConfirm(false)}
+        title={`Discard draft v${draft?.versionNumber}?`}
+        confirmLabel="Discard draft"
+        busyLabel="Discarding…"
+        busy={acting}
+        onConfirm={() => void discardDraft()}
+      >
+        <p>This cannot be undone.</p>
+      </ConfirmDialog>
 
       {picker ? (
         <TemplatePicker
@@ -1069,7 +1048,6 @@ export function ClientPlanPage() {
           preview={{ status: "ready", changing: ["Lunch"], protectedMeals: ["Breakfast"], total: 2 }}
           today={formatLocalDate(new Date(), timezone)}
           changeSummary={`${effectivePlan?.title ?? "Plan"} · Nutrition adjustment for ${traineeName}`}
-          asModal
           onCancel={() => {
             const next = new URLSearchParams(searchParams);
             next.delete("dietScope");

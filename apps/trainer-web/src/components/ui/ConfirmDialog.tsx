@@ -10,9 +10,9 @@ type Props = {
   /** A question: "Archive this exercise?" */
   title: string;
   /** One or two plain lines: what happens, and what stays. */
-  children: ReactNode;
-  /** The verb: "Archive", never "OK". */
-  confirmLabel: string;
+  children?: ReactNode;
+  /** The verb: "Archive", never "OK". Left out when there is nothing to do but close. */
+  confirmLabel?: string;
   /** While it runs: "Archiving…". */
   busyLabel?: string;
   onConfirm: () => void;
@@ -73,14 +73,16 @@ function OpenConfirm({
         <Button variant="secondary" autoFocus={danger} disabled={busy} onClick={onClose}>
           {cancelLabel}
         </Button>
-        <Button
-          variant={danger ? "danger" : "primary"}
-          autoFocus={!danger}
-          disabled={busy}
-          onClick={onConfirm}
-        >
-          {busy ? (busyLabel ?? confirmLabel) : confirmLabel}
-        </Button>
+        {confirmLabel ? (
+          <Button
+            variant={danger ? "danger" : "primary"}
+            autoFocus={!danger}
+            disabled={busy}
+            onClick={onConfirm}
+          >
+            {busy ? (busyLabel ?? confirmLabel) : confirmLabel}
+          </Button>
+        ) : null}
       </footer>
     </DialogShell>
   );

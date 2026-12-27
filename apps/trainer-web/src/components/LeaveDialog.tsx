@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { useLeaveGuard } from "./form-builder/useLeaveGuard";
-import { Button, Modal } from "./ui";
+import { ConfirmDialog } from "./ui";
 
 /** The question `useLeaveGuard` asks: keep editing, or go and lose what was typed. */
 export function LeaveDialog({
@@ -11,22 +11,15 @@ export function LeaveDialog({
   children: ReactNode;
 }) {
   return (
-    <Modal
+    <ConfirmDialog
       open={guard.leaving}
       onClose={guard.stay}
       title="Leave without saving?"
-      footer={
-        <>
-          <Button variant="secondary" onClick={guard.stay}>
-            Keep editing
-          </Button>
-          <Button variant="danger" onClick={guard.leave}>
-            Leave
-          </Button>
-        </>
-      }
+      cancelLabel="Keep editing"
+      confirmLabel="Leave"
+      onConfirm={guard.leave}
     >
       <p>{children}</p>
-    </Modal>
+    </ConfirmDialog>
   );
 }

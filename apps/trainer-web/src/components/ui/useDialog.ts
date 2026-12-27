@@ -48,7 +48,7 @@ export function useDialog(
       if (event.shiftKey && (active === first || active === node)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && (active === last || !node.contains(active))) {
+      } else if (!event.shiftKey && (active === last || active === node || !node.contains(active))) {
         event.preventDefault();
         first.focus();
       }

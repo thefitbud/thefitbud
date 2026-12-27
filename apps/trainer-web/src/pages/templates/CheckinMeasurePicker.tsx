@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import type { CheckinStandardKey } from "@fitbud/contracts";
 import { Search } from "lucide-react";
-import { Button, Modal } from "../../components/ui";
+import { Button, Modal, ModalCancel, TextInput } from "../../components/ui";
 import {
   STANDARD_CHECKIN_GROUPS,
   STANDARD_PICKER_SECTIONS,
@@ -73,9 +73,9 @@ export function CheckinMeasurePicker(props: AddProps | EditProps) {
       ? "Photos to collect"
       : "Measurements to collect";
   const confirmLabel = adding
-    ? count === 1
-      ? "Add 1 measure"
-      : `Add ${count} measures`
+    ? count === 0
+      ? "Add measures"
+      : `Add ${count} ${count === 1 ? "measure" : "measures"}`
     : "Done";
 
   function toggle(key: CheckinStandardKey, on: boolean) {
@@ -94,15 +94,10 @@ export function CheckinMeasurePicker(props: AddProps | EditProps) {
             ? "All in cm. Clients see only the ones you pick."
             : "Clients see only the ones you pick."
       }
+      footerNote={<span role="status">{count} selected</span>}
       footer={
         <>
-          <span className="ck-picker-count" role="status">
-            {count} selected
-          </span>
-          <span className="ui-sp" />
-          <Button variant="secondary" onClick={props.onCancel}>
-            Cancel
-          </Button>
+          <ModalCancel />
           <Button
             variant="primary"
             disabled={count === 0}
@@ -115,16 +110,14 @@ export function CheckinMeasurePicker(props: AddProps | EditProps) {
     >
       <div className="ck-picker">
         {adding ? (
-          <label className="ck-search">
-            <Search className="ui-i" strokeWidth={1.75} aria-hidden />
-            <input
-              type="search"
-              value={query}
-              placeholder="Search measures"
-              aria-label="Search measures"
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
+          <TextInput
+            type="search"
+            icon={<Search className="ui-i" strokeWidth={1.75} aria-hidden />}
+            value={query}
+            placeholder="Search measures"
+            aria-label="Search measures"
+            onChange={setQuery}
+          />
         ) : null}
         {sections.length === 0 ? (
           <p className="ck-picker-empty">No measure matches that search.</p>
@@ -146,7 +139,7 @@ export function CheckinMeasurePicker(props: AddProps | EditProps) {
                       >
                         <input
                           type="checkbox"
-                          className="ck-check"
+                          className="ui-tick"
                           checked={checked}
                           disabled={locked || lastOne}
                           onChange={(event) => toggle(key, event.target.checked)}

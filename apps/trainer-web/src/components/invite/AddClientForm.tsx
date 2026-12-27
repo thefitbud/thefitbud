@@ -20,6 +20,7 @@ import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { intakeFormName } from "../../lib/intakeFormName";
 import { useOnline } from "../../hooks/useOnline";
+import { Field, SelectInput, TextInput } from "../ui";
 
 export type AddClientPhase = "form" | "reactivate" | "success";
 
@@ -305,68 +306,52 @@ export function AddClientForm({
         </div>
       ) : null}
 
-      <div className="field">
-        <label htmlFor="add-client-name">Client name</label>
-        <span className="input-shell">
-          <input
-            id="add-client-name"
-            required
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            disabled={submitting || !online}
-          />
-        </span>
-      </div>
-      <div className="field">
-        <label htmlFor="add-client-email">Email</label>
-        <span className="input-shell">
-          <input
-            id="add-client-email"
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            disabled={submitting || !online}
-          />
-        </span>
-        <span className="field-hint">Used to sign in and for sign-in codes.</span>
-      </div>
-      <div className="field">
-        <label htmlFor="add-client-wa">Mobile / WhatsApp</label>
-        <span className="input-shell">
-          <span className="phone-prefix">+91</span>
-          <input
-            id="add-client-wa"
-            type="tel"
-            inputMode="numeric"
-            placeholder="98765 43210"
-            value={whatsapp}
-            onChange={(e) => setWhatsapp(e.target.value)}
-            disabled={submitting || !online}
-          />
-        </span>
-        <span className="field-hint">
-          Your client can sign in with this number, and you can message them on
-          WhatsApp from FitBud.
-        </span>
-      </div>
-      <div className="field">
-        <label htmlFor="add-client-form-select">Intake form</label>
-        <span className="input-shell">
-          <select
-            id="add-client-form-select"
+      <Field label="Client name" id="add-client-name">
+        <TextInput
+          required
+          value={displayName}
+          onChange={setDisplayName}
+          disabled={submitting || !online}
+        />
+      </Field>
+      <Field
+        label="Email"
+        id="add-client-email"
+        help="Used to sign in and for sign-in codes."
+      >
+        <TextInput
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={setEmail}
+          disabled={submitting || !online}
+        />
+      </Field>
+      <Field
+        label="Mobile / WhatsApp"
+        id="add-client-wa"
+        help="Your client can sign in with this number, and you can message them on WhatsApp from FitBud."
+      >
+        <TextInput
+          prefix="+91"
+          type="tel"
+          inputMode="numeric"
+          placeholder="98765 43210"
+          value={whatsapp}
+          onChange={setWhatsapp}
+          disabled={submitting || !online}
+        />
+      </Field>
+      <div className="add-client-intake">
+        <Field label="Intake form" id="add-client-form-select">
+          <SelectInput
             value={templateId}
-            onChange={(e) => setTemplateId(e.target.value)}
+            onChange={setTemplateId}
             disabled={submitting || !online}
-          >
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {intakeFormName(t)}
-              </option>
-            ))}
-          </select>
-        </span>
+            options={templates.map((t) => ({ value: t.id, label: intakeFormName(t) }))}
+          />
+        </Field>
         {templateId ? (
           <button
             type="button"

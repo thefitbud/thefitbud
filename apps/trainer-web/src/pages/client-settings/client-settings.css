@@ -328,6 +328,10 @@
   min-width: 0;
 }
 
+.cs-danger-copy .ui-field {
+  margin-top: var(--s3);
+}
+
 .cs-danger-copy h2 {
   margin: 0;
   font: var(--t-h3);
@@ -386,34 +390,6 @@
 }
 
 /* Label/value pairs in the payment drawer (frames 211 / IP-08). */
-.cs-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--s8);
-  row-gap: var(--s2);
-  margin: 0;
-}
-
-.cs-grid .readonly-field {
-  display: grid;
-  grid-template-columns: 166px minmax(0, 1fr);
-  gap: var(--s3);
-  align-items: baseline;
-  min-width: 0;
-}
-
-.cs-grid .readonly-field-label {
-  font: var(--t-body);
-  color: var(--ink3);
-}
-
-.cs-grid .readonly-field-value {
-  margin: 0;
-  font: var(--t-h3);
-  color: var(--ink);
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
 
 /* iPad portrait (1024) and landscape (1180): narrower sub-nav, 44 px targets. */
 @media (max-width: 1279px) {
@@ -517,354 +493,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-
-
-
-
-
-
-
-
-
-
-/* Drawer (frame 210) */
-.cs-drawer.drawer-panel {
-  width: min(560px, 100vw);
-}
-
-.cs-drawer-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 18px 24px;
-  border-bottom: 1px solid var(--border);
-}
-
-.cs-drawer-head h2 {
-  margin: 0;
-  flex: 1;
-  font-size: 18px;
-  font-weight: 500;
-  color: var(--ink);
-}
-
-.cs-icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  background: transparent;
-  border: 0;
-  border-radius: 10px;
-  color: var(--near-black);
-  cursor: pointer;
-}
-
-.cs-icon-button:hover,
-.cs-icon-button:focus-visible {
-  background: var(--hover);
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.cs-drawer-form {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.cs-drawer-body {
-  flex: 1;
-  overflow: auto;
-  padding: 20px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.cs-field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.cs-field label,
-.cs-field-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--near-black);
-}
-
-.cs-field input {
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--white);
-  color: var(--near-black);
-  font-size: 14px;
-  width: 100%;
-}
-
-.cs-field input:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
-
-.cs-field input[aria-invalid="true"] {
-  border-color: var(--error);
-}
-
-.cs-phone-input {
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--white);
-}
-
-.cs-phone-input:focus-within {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
-
-.cs-field .cs-phone-input input {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-  outline: none;
-  padding-left: 8px;
-}
-
-.cs-field .cs-phone-input input:focus-visible {
-  outline: none;
-}
-
-.cs-phone-input:has(input[aria-invalid="true"]) {
-  border-color: var(--error);
-}
-
-.cs-phone-prefix {
-  padding-left: 12px;
-  color: var(--mid-grey);
-  font-size: 14px;
-}
-
-.cs-field-help,
-.cs-field-error {
-  margin: 0;
-  font-size: 12px;
-}
-
-.cs-field-help {
-  color: var(--mid-grey);
-}
-
-.cs-field-error {
-  color: var(--error);
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.cs-field-error svg {
-  flex: none;
-  margin-top: 1px;
-}
-
-/* Frame 211: wider drawer with paired fields. */
-.cs-drawer.cs-drawer-wide {
-  width: min(560px, 100vw);
-}
-
-.cs-field-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  align-items: start;
-}
-
-.cs-segmented {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 3px;
-  background: #ebe9f6;
-  border-radius: 12px;
-}
-
-.cs-segment {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 14px;
-  border-radius: 9px;
-  color: var(--dark-grey);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.cs-field .cs-segment {
-  font-weight: 400;
-  color: var(--dark-grey);
-}
-
-.cs-segment input {
-  position: absolute;
-  opacity: 0;
-  inset: 0;
-  margin: 0;
-  cursor: pointer;
-}
-
-.cs-field .cs-segment.is-selected {
-  background: var(--white);
-  color: var(--near-black);
-  font-weight: 500;
-  box-shadow: 0 1px 2px rgb(26 18 72 / 10%);
-}
-
-.cs-segment:has(input:focus-visible) {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
-
-.cs-date {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--white);
-}
-
-.cs-date:focus-within {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
-
-.cs-date.is-invalid {
-  border-color: var(--error);
-}
-
-.cs-date-text {
-  flex: 1;
-  font-size: 14px;
-  color: var(--near-black);
-}
-
-.cs-date-icon {
-  color: var(--dark-grey);
-}
-
-/* The native input covers the field: picker and keyboard entry, no ISO text shown. */
-.cs-field .cs-date input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  min-height: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.cs-money-input {
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--white);
-}
-
-.cs-money-input:focus-within {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
-
-.cs-money-input.is-invalid {
-  border-color: var(--error);
-}
-
-.cs-field .cs-money-input input {
-  border: 0;
-  outline: none;
-  padding-left: 6px;
-  font-variant-numeric: tabular-nums;
-}
-
-.cs-error-summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  background: var(--semantic-critical-fill);
-  border: 1px solid var(--crit-line);
-  border-radius: 10px;
-  color: var(--error);
-  font-size: 13px;
-}
-
-.cs-error-summary svg {
-  flex: none;
-}
-
-.cs-save-error {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-}
-
-.cs-save-error .form-error {
-  margin: 0;
-}
-
-.cs-save-error button {
-  min-height: 44px;
-}
-
-.cs-drawer-note {
-  margin: 0;
-  font-size: 12px;
-  color: var(--mid-grey);
-}
-
-.cs-drawer-note a {
-  color: var(--brand);
-}
-
-.cs-drawer-foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 24px;
-  border-top: 1px solid var(--border);
-}
-
-.cs-drawer-foot button {
-  min-height: 44px;
-}
-
-.cs-drawer-foot-note {
-  align-items: center;
-}
-
-.cs-foot-note {
-  margin: 0 auto 0 0;
-  font-size: 12px;
-  color: var(--dark-grey);
-}
-
 /* Z8-4: payment records, add and edit (frames 209 / IP-08, tracking only). */
 .cs-payments-head {
   display: flex;
@@ -872,43 +500,6 @@
   justify-content: space-between;
   gap: 12px;
   min-height: 44px;
-}
-
-.cs-payments-head .cs-eyebrow:focus {
-  outline: none;
-}
-
-.cs-link-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 4px;
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-  color: var(--brand);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.cs-link-button:hover {
-  text-decoration: underline;
-}
-
-.cs-link-button:focus-visible,
-.cs-row-button:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.cs-link-button:disabled,
-.cs-row-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  text-decoration: none;
 }
 
 .cs-nowrap {
@@ -927,81 +518,73 @@
   width: 1%;
 }
 
-.cs-row-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 10px;
-  background: transparent;
-  border: 0;
-  border-radius: 8px;
-  color: var(--near-black);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
+/* Editing a payment: what was agreed stays fixed. */
+.cs-pay-fixed {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--fill);
 }
 
-.cs-row-button:hover {
-  background: var(--hover);
-}
-
-/* Amount and due stacked: side by side they overflow the 560 px drawer. */
-.cs-grid.cs-pay-fixed {
+.cs-pay-fixed dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
   margin: 0;
-  grid-template-columns: minmax(0, 1fr);
 }
 
-.cs-grid.cs-pay-fixed .readonly-field {
-  grid-template-columns: 120px minmax(0, 1fr);
+.cs-pay-fixed dt {
+  font: var(--t-meta);
+  color: var(--ink3);
 }
 
-.cs-segmented.cs-segmented-fit {
-  align-self: flex-start;
-  width: fit-content;
-  max-width: 100%;
+.cs-pay-fixed dd {
+  margin: 0;
+  font: 600 14px/20px var(--font-family);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
 
-.cs-segmented.is-invalid {
-  outline: 1px solid var(--error);
-}
-
-.cs-textarea {
-  min-height: 88px;
-  padding: 10px 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: var(--white);
-  color: var(--near-black);
-  font: inherit;
-  font-size: 14px;
-  resize: vertical;
-}
-
-.cs-textarea:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
-
-.cs-textarea.is-invalid {
-  border-color: var(--error);
-}
-
-@media (max-width: 860px) {
-  .cs-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 560px) {
-  .cs-field-pair {
-    grid-template-columns: minmax(0, 1fr);
+/* A phone has no room for seven columns: each payment becomes two short lines. */
+@media (max-width: 640px) {
+  .cs-table thead {
+    display: none;
   }
 
-  .cs-foot-note {
-    flex-basis: 100%;
+  .cs-table tr {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "due due amount action"
+      "status method paid action"
+      "note note note note";
+    gap: 6px 12px;
+    align-items: center;
+    padding: var(--s3) 0;
+    border-bottom: 1px solid var(--line);
   }
+
+  .cs-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .cs-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .cs-table td:has(> span[aria-label]:only-child) {
+    display: none;
+  }
+
+  .cs-table td:nth-child(1) { grid-area: due; }
+  .cs-table td:nth-child(2) { grid-area: note; max-width: none; color: var(--ink2); }
+  .cs-table td:nth-child(3) { grid-area: amount; font-weight: 600; text-align: left; }
+  .cs-table td:nth-child(4) { grid-area: status; }
+  .cs-table td:nth-child(5) { grid-area: method; }
+  .cs-table td:nth-child(6) { grid-area: paid; }
+  .cs-table td.cs-pay-action { grid-area: action; width: auto; }
 
   .cs-card-head:has(> .cs-card-aside) {
     display: block;
@@ -1021,9 +604,5 @@
 
   .cs-danger-row > .ui-btn {
     align-self: flex-start;
-  }
-
-  .cs-drawer-foot-note {
-    flex-wrap: wrap;
   }
 }

@@ -228,12 +228,18 @@ describe("ClientOverviewPage Reminders card and drawer (03c, 181)", () => {
     expect(within(dialog).getByText(/^Last 14 days · \w{3} \d{1,2} \w{3} — \w{3} \d{1,2} \w{3}$/)).toBeTruthy();
     expect(await within(dialog).findByText("Responds to reminders")).toBeTruthy();
 
-    const workouts = within(dialog).getByRole("region", { name: "Workouts" });
-    expect(within(workouts).getByText("Not logged")).toBeTruthy();
-    expect(within(workouts).queryByText("Suppressed")).toBeNull();
-    const meals = within(dialog).getByRole("region", { name: "Meals" });
-    expect(within(meals).getByText("6 · quiet hours or already logged")).toBeTruthy();
-    expect(within(meals).queryByText("Not logged")).toBeNull();
+    const counts = within(dialog).getByRole("table", { name: "What happened to each reminder" });
+    const cells = (name: RegExp) =>
+      within(within(counts).getByRole("row", { name }))
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent);
+    expect(
+      within(counts)
+        .getAllByRole("columnheader")
+        .map((head) => head.textContent),
+    ).toEqual(["Workouts", "Meals", "Check-ins"]);
+    expect(cells(/^Not logged/)).toEqual(["1", "0", "0"]);
+    expect(cells(/^Held back/)).toEqual(["0", "6", "0"]);
     const settings = within(dialog).getByRole("region", { name: "Kavya's settings" });
     expect(within(settings).getByText("7:00 pm · set by Kavya")).toBeTruthy();
     expect(within(settings).getByText("10:00 pm – 7:00 am")).toBeTruthy();

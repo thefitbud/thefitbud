@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { flash } from "../../components/flash";
-import { Button, Modal } from "../../components/ui";
+import { ConfirmDialog } from "../../components/ui";
 import { apiClient } from "../../lib/api";
 
 export type DeletableKind = "plan" | "checkin" | "onboarding";
@@ -49,35 +49,24 @@ export function DeleteTemplateModal({
   }
 
   return (
-    <Modal
+    <ConfirmDialog
       open
       onClose={onClose}
       title={`Delete “${name}”?`}
-      footer={
-        <>
-          <span className="ui-sp" />
-          <Button variant="secondary" onClick={onClose}>
-            {refused ? "Close" : "Cancel"}
-          </Button>
-          {refused ? null : (
-            <Button variant="danger" disabled={deleting} onClick={() => void remove()}>
-              {deleting ? "Deleting…" : "Delete template"}
-            </Button>
-          )}
-        </>
-      }
+      confirmLabel={refused ? undefined : "Delete template"}
+      busyLabel="Deleting…"
+      cancelLabel={refused ? "Close" : "Cancel"}
+      busy={deleting}
+      error={error}
+      onConfirm={() => void remove()}
     >
-      {error ? (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      ) : (
+      {refused ? null : (
         <p>
           {kind === "plan"
             ? "Clients who already have this plan keep it."
             : "This can't be undone."}
         </p>
       )}
-    </Modal>
+    </ConfirmDialog>
   );
 }

@@ -1,12 +1,51 @@
 /*
- * Home side panel v3 (Z7-5; frames 02 and 193).
- * Docked 540 px panel under the top bar with no scrim at >= 1024 px;
- * 600-1023 px overlays with a scrim; below 600 px it fills the screen.
- * The base .drawer-* rules live in home.css; these override them.
+ * Home side panel v3 (Z7-5; frames 02 and 193), dressed like the kit's side
+ * panel and pop-ups (D-WEB-31). Docked 540 px panel under the top bar with no
+ * scrim at >= 1024 px; 600-1023 px overlays with a scrim; below 600 px it
+ * fills the screen.
  */
-
-.drawer-backdrop.sp-backdrop {
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--scrim);
+  backdrop-filter: blur(3px);
   z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.drawer-panel {
+  height: 100%;
+  border-radius: var(--r-modal) 0 0 var(--r-modal);
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: var(--e3);
+  display: flex;
+  flex-direction: column;
+}
+
+.drawer-body {
+  flex: 1;
+  overflow: auto;
+  padding: 20px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drawer-foot {
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--card);
+}
+
+.drawer-helper {
+  margin: 0;
+  font: var(--t-meta);
+  color: var(--ink3);
 }
 
 @media (min-width: 1024px) {
@@ -33,13 +72,14 @@
 @media (max-width: 599px) {
   .drawer-panel.sp-panel {
     width: 100vw;
+    border-radius: 0;
   }
 }
 
 /* Header */
 .sp-head {
   border-bottom: 1px solid var(--line);
-  padding: 16px 20px 14px;
+  padding: 16px 16px 14px 24px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -53,9 +93,9 @@
 
 /* Tone comes from .home-av.cN (same as the client's Home row). */
 .home-av.sp-avatar {
-  width: 36px;
-  height: 36px;
-  font-size: 13px;
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
 }
 
 .sp-head-who {
@@ -65,7 +105,7 @@
 
 .sp-name {
   margin: 0;
-  font: 600 16px/24px var(--font-family);
+  font: var(--t-h2);
   color: var(--ink);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -76,6 +116,29 @@
   margin: 2px 0 0;
   font: var(--t-meta);
   color: var(--ink3);
+}
+
+/* Header while the client is not known yet. */
+.sp-head-wait {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sp-head-wait > .ui-skel {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+}
+
+.sp-head-wait .sp-name .ui-skel {
+  display: block;
+  width: 144px;
+  height: 18px;
 }
 
 .sp-nav {
@@ -100,15 +163,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--line2);
+  border: 0;
   border-radius: var(--r-ctl);
-  background: var(--card);
-  color: var(--ink);
+  background: transparent;
+  color: var(--ink2);
   cursor: pointer;
 }
 
 .sp-icon-btn:hover:not(:disabled) {
-  background: var(--row-hover);
+  background: var(--fill);
+  color: var(--ink);
 }
 
 .sp-icon-btn:focus-visible {
@@ -121,16 +185,13 @@
   cursor: default;
 }
 
-.sp-icon-btn.sp-close {
-  border-color: transparent;
-}
-
 .sp-head-progress {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   min-height: 24px;
+  padding-right: 8px;
 }
 
 .sp-dashes {
@@ -166,6 +227,47 @@
   flex: none;
 }
 
+/* One item while it loads. */
+.sp-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sp-wait > .is-title {
+  width: 62%;
+  height: 24px;
+}
+
+.sp-wait > .is-sub {
+  width: 34%;
+  height: 14px;
+}
+
+.sp-wait > .is-line {
+  width: 76%;
+  height: 14px;
+}
+
+.sp-wait-card {
+  display: grid;
+  gap: 18px;
+  margin: 10px 0 14px;
+  padding: 20px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+}
+
+.sp-wait-row {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.sp-wait-row .ui-skel {
+  height: 14px;
+}
+
 /* Body */
 .drawer-body.sp-body {
   gap: 14px;
@@ -197,8 +299,9 @@
   color: var(--ink3);
 }
 
-.drawer-source.sp-source {
-  padding: 0;
+.sp-card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
   background: var(--card);
   overflow: hidden;
 }
@@ -242,10 +345,8 @@
 
 .sp-section-title {
   margin: 0;
-  font: 600 12px/16px var(--font-family);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink3);
+  font: var(--t-h3);
+  color: var(--ink);
 }
 
 .sp-signal {
@@ -260,6 +361,17 @@
 .sp-signal svg {
   flex: none;
   color: var(--ink3);
+}
+
+.sp-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--ink2);
 }
 
 .sp-timeline li {
@@ -286,16 +398,30 @@
   color: var(--ink3);
 }
 
-.drawer-resolve-banner.sp-resolve-banner {
+/* Trainer resolve confirmation (frames 02 / 132). */
+.sp-resolve-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 12px 16px;
   min-height: 56px;
-  border: 0;
+  border-radius: 12px;
   background: var(--done-tint);
   color: var(--done-ink);
   font: 500 14px/20px var(--font-family);
 }
 
-.drawer-resolve-undo.sp-undo {
+.sp-resolve-banner > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.sp-undo {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
   min-height: 44px;
   min-width: 44px;
   padding: 0 6px;
@@ -304,11 +430,11 @@
   text-decoration: underline;
 }
 
-.drawer-resolve-undo.sp-undo:hover {
+.sp-undo:hover {
   text-decoration: none;
 }
 
-.drawer-resolve-undo.sp-undo:focus-visible {
+.sp-undo:focus-visible {
   outline: 2px solid var(--done);
   outline-offset: 2px;
 }
@@ -362,10 +488,8 @@
 
 .sp-form-label {
   margin: 0;
-  font: 600 12px/16px var(--font-family);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink3);
+  font: var(--t-h3);
+  color: var(--ink);
 }
 
 .sp-outcomes {
@@ -374,51 +498,13 @@
   gap: 8px;
 }
 
-.sp-outcome {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* A finger-sized chip: the panel is used on a tablet beside the client. */
+.sp-outcomes .ui-chip.sp-outcome {
   min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--line2);
-  border-radius: var(--r-full);
-  background: var(--card);
-  color: var(--ink);
-  font: 500 14px/20px var(--font-family);
-  cursor: pointer;
-}
-
-.sp-outcome:hover {
-  background: var(--row-hover);
-}
-
-.sp-outcome.is-on {
-  border-color: var(--brand);
-  background: var(--brand-tint);
-  color: var(--brand);
-  font-weight: 600;
-}
-
-.sp-outcome:focus-visible,
-.sp-note:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.sp-note {
-  width: 100%;
-  min-height: 76px;
-  box-sizing: border-box;
-  padding: 10px 12px;
-  border: 1px solid var(--line2);
-  border-radius: var(--r-ctl);
-  font: var(--t-body);
-  color: var(--ink);
-  resize: vertical;
 }
 
 .sp-foot-form .sp-actions {
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
 .sp-foot-form .sp-resolve-submit {
@@ -455,24 +541,9 @@
   color: var(--warn-ink);
 }
 
-.sp-notice-neutral {
-  background: var(--fill);
-  color: var(--ink2);
-}
-
-.sp-notice-info {
-  background: var(--info-tint);
-  color: var(--info-ink);
-}
-
 .sp-notice-done {
   background: var(--done-tint);
   color: var(--done-ink);
-}
-
-.sp-notice-warn {
-  background: var(--warn-tint);
-  color: var(--warn-ink);
 }
 
 .sp-notice-quiet {
@@ -482,7 +553,7 @@
 
 @media (max-width: 599px) {
   .sp-head {
-    padding: 12px 16px 10px;
+    padding: 12px 8px 10px 20px;
   }
 
   .sp-head-row {
@@ -496,6 +567,11 @@
   .sp-nav {
     order: 3;
     width: 100%;
+    justify-content: space-between;
+  }
+
+  .sp-head-progress {
+    padding-right: 12px;
   }
 
   .sp-source-rows {
@@ -504,8 +580,8 @@
 
   .drawer-body.sp-body,
   .drawer-foot.sp-foot {
-    padding-left: 16px;
-    padding-right: 16px;
+    padding-left: 20px;
+    padding-right: 20px;
   }
 }
 
@@ -600,34 +676,6 @@
   color: var(--ink);
 }
 
-.sp-bulk-check {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--brand);
-  cursor: pointer;
-}
-
-/*
- * tap-targets.css grows every checkbox to 44 px on touch widths. Here the
- * whole row (or the "n of m selected" label) is the <label>, at least 44 px
- * tall and full width, so the box itself keeps its 22 px drawing.
- */
-@media (max-width: 1024px), (pointer: coarse) {
-  .sp-bulk-row-inner .sp-bulk-check {
-    width: 22px !important;
-    height: 22px !important;
-    min-width: 22px !important;
-    min-height: 22px !important;
-  }
-}
-
-.sp-bulk-check:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
 .sp-bulk-list {
   margin: 0;
   padding: 0;
@@ -680,10 +728,10 @@ label.sp-bulk-row-inner:hover {
 
 .sp-bulk-box.is-off {
   display: inline-block;
-  width: 22px;
-  height: 22px;
-  border: 1px dashed var(--line2);
-  border-radius: 6px;
+  width: 18px;
+  height: 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 5px;
   background: var(--bg);
 }
 
@@ -782,59 +830,11 @@ label.sp-bulk-row-inner:hover {
   box-shadow: none;
 }
 
-/* Confirm over 3: modal over the page and panel; top bar and nav stay clear. */
-.sp-bulk-scrim {
-  position: fixed;
-  top: var(--sp-top, 0px);
-  left: var(--sp-left, 0px);
-  right: 0;
-  bottom: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: var(--scrim);
-}
-
-@media (min-width: 1024px) {
-  .sp-bulk-scrim {
-    justify-content: flex-end;
-    padding-right: max(16px, calc(540px - 350px));
-  }
-}
-
-.sp-bulk-dialog {
-  width: min(580px, 100%);
-  max-height: calc(100% - 16px);
-  display: flex;
-  flex-direction: column;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 16px 48px rgb(26 18 72 / 20%);
-  overflow: hidden;
-}
-
-.sp-bulk-dialog-body {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 24px 24px 18px;
-  overflow: auto;
-}
-
-.sp-bulk-dialog-title {
+/* Confirm over 3: what will be resolved. */
+.sp-bulk-text-line {
   margin: 0;
-  font-size: 21px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.sp-bulk-dialog-text {
-  margin: -6px 0 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--ink-500);
+  font: var(--t-body);
+  color: var(--ink2);
 }
 
 .sp-bulk-dialog-list {
@@ -849,9 +849,9 @@ label.sp-bulk-row-inner:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 38px;
+  min-height: 40px;
   padding: 0 14px;
-  font-size: 14px;
+  font: var(--t-body);
   color: var(--ink);
 }
 
@@ -862,42 +862,6 @@ label.sp-bulk-row-inner:hover {
 .sp-bulk-dialog-list svg {
   flex: none;
   color: var(--ink-500);
-}
-
-.sp-resolve-form.is-plain {
-  padding: 0;
-  border: 0;
-  box-shadow: none;
-}
-
-.sp-bulk-dialog-foot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 24px;
-  border-top: 1px solid var(--line);
-}
-
-.sp-bulk-dialog-undo {
-  flex: 1;
-  margin: 0;
-  font-size: 12px;
-  color: var(--ink-500);
-}
-
-.sp-bulk-dialog-foot .button-primary,
-.sp-bulk-dialog-foot .button-secondary {
-  min-height: 44px;
-}
-
-@media (max-width: 599px) {
-  .sp-bulk-dialog-foot {
-    flex-wrap: wrap;
-  }
-
-  .sp-bulk-dialog-undo {
-    flex-basis: 100%;
-  }
 }
 
 /* Partial result notice (DS2 partial). */
@@ -1002,9 +966,6 @@ label.sp-bulk-row-inner:hover {
 }
 
 /* Frame 02: helper and the Noted, keep open line read as one tight block. */
-.sp-foot .sp-nudge-help {
-  margin: 0 0 -6px;
-}
 
 /* Header buttons grow to 44 px on iPad widths (targets, W13 rule). */
 @media (max-width: 1279px) {
@@ -1035,7 +996,7 @@ label.sp-bulk-row-inner:hover {
   max-height: calc(100vh - 48px);
   border: 0;
   border-radius: var(--r-modal);
-  box-shadow: 0 24px 64px rgb(26 18 72 / 24%);
+  box-shadow: var(--e3);
   overflow: hidden;
 }
 
@@ -1103,7 +1064,6 @@ label.sp-bulk-row-inner:hover {
 
 /* RP-04: the item is handled and more are open, so › is the next step. */
 .sp-icon-btn.is-suggested:not(:disabled) {
-  border-color: var(--brand-tint);
   background: var(--brand-tint);
   color: var(--brand);
 }
@@ -1224,12 +1184,36 @@ label.sp-bulk-row-inner:hover {
   color: var(--ink3);
 }
 
-/* Add note in place of the item body. */
+/* Add note in place of the item body: the form scrolls, its buttons stay put. */
+.drawer-body.sp-note-view {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.drawer-body.sp-note-view > .note-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .sp-note-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 12px 16px 0 24px;
+}
+
+.sp-note-view .ui-modal-b {
+  padding-top: 12px;
+}
+
+@media (max-width: 599px) {
+  .sp-note-head {
+    padding: 12px 12px 0 20px;
+  }
 }
 
 .sp-note-head .sp-section-title:focus {
@@ -1284,4 +1268,29 @@ label.sp-bulk-row-inner:hover {
   justify-content: center;
   gap: 8px;
   width: 100%;
+}
+
+@media (max-width: 599px) {
+  .sp-actions .sp-remind,
+  .sp-actions .sp-noted-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .sp-actions .sp-resolve {
+    flex: 1 0 100%;
+    margin-left: 0;
+  }
+
+  .sp-foot-form .sp-actions > button {
+    flex: 1 1 0;
+  }
+
+  .sp-text-actions {
+    gap: 0 4px;
+  }
+
+  .sp-text-action {
+    padding: 0 5px;
+  }
 }

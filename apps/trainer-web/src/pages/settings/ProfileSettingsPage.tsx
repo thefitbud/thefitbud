@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { userFacingMessage } from "@fitbud/api-client";
 import { formatCivilDate, normalizeWhatsappE164 } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
@@ -17,6 +17,7 @@ import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
 import { formatTimeZone } from "../client-settings/clientSettingsFormat";
 import { SettingsCard, SettingsRow } from "./SettingsLayout";
 import "./settings.css";
+import { SelectInput, TextInput } from "../../components/ui";
 
 function todayCivil(): string {
   const now = new Date();
@@ -294,40 +295,25 @@ export function ProfileSettingsPage() {
             label="WhatsApp number"
             help="Clients tap WhatsApp to reach you here"
           >
-            <div className="settings-phone">
-              <div className="ui-select settings-phone-code">
-                <span>+91</span>
-              </div>
-              <label className="ui-input">
-                <input
-                  aria-label="WhatsApp number"
-                  value={whatsappLocal}
-                  onChange={(e) => setWhatsappLocal(e.target.value)}
-                  inputMode="numeric"
-                  autoComplete="tel-national"
-                  placeholder="98200 41736"
-                />
-              </label>
-            </div>
+            <TextInput
+              prefix="+91"
+              aria-label="WhatsApp number"
+              value={whatsappLocal}
+              onChange={setWhatsappLocal}
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="98200 41736"
+            />
           </SettingsRow>
 
           <SettingsRow label="Time zone" help="Your day and quiet hours follow this">
-            <div className="ui-select settings-select">
-              <select
-                className="settings-native-select"
-                required
-                aria-label="Time zone"
-                value={timezone}
-                onChange={(e) => setTimezone(e.target.value)}
-              >
-                {timezoneChoices.map((z) => (
-                  <option key={z} value={z}>
-                    {formatTimeZone(z)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="ui-i" strokeWidth={1.75} aria-hidden />
-            </div>
+            <SelectInput
+              required
+              aria-label="Time zone"
+              value={timezone}
+              onChange={setTimezone}
+              options={timezoneChoices.map((z) => ({ value: z, label: formatTimeZone(z) }))}
+            />
           </SettingsRow>
 
           {fieldError ? (

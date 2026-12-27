@@ -93,20 +93,8 @@
 }
 
 /* Form fields */
-.add-client-form .field {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.add-client-form .field-hint {
-  margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: var(--ink-500, var(--mid-grey, var(--ink3)));
-}
-
 .add-client-form .field-preview-link {
-  justify-self: start;
+  align-self: flex-start;
   margin: 0;
   padding: 0;
   border: 0;

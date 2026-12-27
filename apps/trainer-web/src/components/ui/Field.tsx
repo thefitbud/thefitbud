@@ -171,14 +171,26 @@ type SelectInputProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "onChange"
   value: string;
   onChange: (value: string) => void;
   options: ReadonlyArray<{ value: string; label: string }>;
+  /** As wide as its longest choice: beside a word, or in a toolbar. */
+  fit?: boolean;
+  /** Inside a table cell: the box shows on hover and focus only. */
+  quiet?: boolean;
   inputRef?: Ref<HTMLSelectElement>;
 };
 
 /** A short list of plain choices. The system draws the open list, the kit draws the rest. */
-export function SelectInput({ value, onChange, options, inputRef, ...rest }: SelectInputProps) {
+export function SelectInput({
+  value,
+  onChange,
+  options,
+  fit = false,
+  quiet = false,
+  inputRef,
+  ...rest
+}: SelectInputProps) {
   const control = useContext(ControlContext);
   return (
-    <span className="ui-select">
+    <span className={`ui-select${fit ? " is-fit" : ""}${quiet ? " is-quiet" : ""}`}>
       <select
         ref={inputRef}
         {...control}

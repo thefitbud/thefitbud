@@ -18,7 +18,7 @@ import {
 import { useAuth } from "../../auth/AuthProvider";
 import { apiClient } from "../../lib/api";
 import { ErrorState, LoadingBlock, errorKindFromFailure } from "../../components/StatePanels";
-import { Button, Checkbox, Modal, Radio } from "../../components/ui";
+import { Button, Checkbox, ConfirmDialog, Radio } from "../../components/ui";
 import { SettingsCard, SettingsRow } from "./SettingsLayout";
 import "./McpSettingsPage.css";
 
@@ -494,32 +494,22 @@ function ConfirmModal({
   }
 
   return (
-    <Modal
+    <ConfirmDialog
       open
-      onClose={busy ? () => undefined : onClose}
+      onClose={onClose}
       title={one ? `Revoke ${one.name}?` : "Turn off AI connections?"}
-      footer={
-        <>
-          <Button variant="secondary" disabled={busy} onClick={onClose}>
-            Cancel
-          </Button>
-          <Button variant="danger" disabled={busy} onClick={() => void go()}>
-            {busy ? "Working…" : one ? "Revoke" : "Turn off"}
-          </Button>
-        </>
-      }
+      confirmLabel={one ? "Revoke" : "Turn off"}
+      busyLabel="Working…"
+      busy={busy}
+      error={error}
+      onConfirm={() => void go()}
     >
-      <p className="mcp-text">
+      <p>
         {one
           ? "This AI app stops reading from FitBud straight away. You can't undo this, but you can create a new token."
           : "Every AI app stops reading from FitBud straight away and its token stops working for good."}{" "}
         It does not delete what the app already received.
       </p>
-      {error ? (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </Modal>
+    </ConfirmDialog>
   );
 }

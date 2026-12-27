@@ -378,12 +378,6 @@
   cursor: pointer;
 }
 
-.lw-check input {
-  width: 20px;
-  height: 20px;
-  accent-color: var(--brand);
-}
-
 .lw-load .lw-check {
   font-size: 13px;
   color: var(--mid-grey);

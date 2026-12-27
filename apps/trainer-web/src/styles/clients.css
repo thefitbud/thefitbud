@@ -510,8 +510,7 @@
   font-weight: 600;
 }
 
-.filter-toggle:focus-visible,
-.filter-sort select:focus-visible {
+.filter-toggle:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
@@ -523,19 +522,6 @@
   flex: 0 0 auto;
   font-size: 14px;
   color: var(--muted, inherit);
-}
-
-.filter-sort select {
-  box-sizing: border-box;
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border, var(--line));
-  background: var(--white);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ink);
 }
 
 .filter-dropdown-trigger:focus-visible,
@@ -660,8 +646,7 @@
 @media (max-width: 1024px), (pointer: coarse) {
   .filter-search,
   .filter-dropdown-trigger,
-  .filter-toggle,
-  .filter-sort select {
+  .filter-toggle {
     height: 44px;
     min-height: 44px;
   }
@@ -1001,22 +986,6 @@
   color: var(--ink);
 }
 
-.template-bases-list {
-  list-style: none;
-  padding: 0;
-  margin: 16px 0;
-  display: grid;
-  gap: 8px;
-}
-
-.template-bases-list li {
-  padding: 12px 14px;
-  border: 1px solid var(--border, var(--line));
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 500;
-}
-
 /* Add client TW-07 */
 .add-client-layout {
   display: grid;
@@ -1116,48 +1085,6 @@
   font-weight: 600;
   color: var(--ink);
   text-align: right;
-}
-
-.phone-prefix {
-  color: var(--ink-500, var(--ink3));
-  font-weight: 600;
-  font-size: 14px;
-  padding-right: 4px;
-  border-right: 1px solid var(--border, var(--line));
-  margin-right: 4px;
-}
-
-.modal-scrim {
-  position: fixed;
-  inset: 0;
-  background: var(--scrim);
-  backdrop-filter: blur(3px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 40;
-  padding: 24px;
-}
-
-.modal-card {
-  width: min(560px, 100%);
-  max-height: 80vh;
-  overflow: auto;
-  background: var(--white);
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: var(--e2);
-}
-
-.input-shell select {
-  flex: 1;
-  border: 0;
-  outline: none;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  min-width: 0;
-  height: 100%;
 }
 
 .client-card {

@@ -8,6 +8,8 @@ type Props = {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Left of the title: whose item this is. */
+  lead?: ReactNode;
   /** Under the title: the day, whose it is. */
   sub?: ReactNode;
   children: ReactNode;
@@ -22,7 +24,16 @@ export function SidePanel({ open, ...props }: Props) {
   return open ? <OpenPanel {...props} /> : null;
 }
 
-function OpenPanel({ onClose, title, sub, children, footer, scrim, testId }: Omit<Props, "open">) {
+function OpenPanel({
+  onClose,
+  title,
+  lead,
+  sub,
+  children,
+  footer,
+  scrim,
+  testId,
+}: Omit<Props, "open">) {
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
   const shade = useRef<HTMLDivElement>(null);
@@ -45,6 +56,7 @@ function OpenPanel({ onClose, title, sub, children, footer, scrim, testId }: Omi
         data-testid={testId}
       >
         <header className="ui-modal-h">
+          {lead}
           <div className="ui-ttl">
             <h2 id={titleId} className="ui-t-modal">
               {title}
