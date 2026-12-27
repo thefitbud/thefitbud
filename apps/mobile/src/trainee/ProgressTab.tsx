@@ -180,10 +180,9 @@ function ProgressTabInner({
   const training = useWeekTraining(relationship.id, today);
   /** Ended coaching is read-only: history stays, nothing new is logged. */
   const ended = relationship.status === "ended";
-  const shown = active !== false;
   const strength = useKeptRead<StrengthReadModel>({
     cacheKey: dataCacheKey("day", "strength", relationship.id),
-    enabled: shown,
+    enabled: true,
     again: today,
     where: "ProgressTab.strength",
     read: () => api.getStrength(relationship.id, { range: "12w" }),
@@ -192,7 +191,7 @@ function ProgressTabInner({
   const stepsFrom = addDays(today, 1 - STEPS_CHART_DAYS);
   const steps = useKeptRead<StepsDaysResponse>({
     cacheKey: dataCacheKey("day", "steps", relationship.id),
-    enabled: shown && !ended,
+    enabled: !ended && active !== false,
     // Also after each phone sync, which may have saved some of these days.
     again: `${today} ${syncedAt ?? ""}`,
     where: "ProgressTab.stepsDays",
@@ -201,7 +200,10 @@ function ProgressTabInner({
   const weeks = strength.data?.workoutsPerWeek ?? [];
   const lifts = strength.data?.exercises ?? [];
   const [liftsOpen, setLiftsOpen] = useState(false);
-  const stepsDays = ended ? null : steps.data;
+  const stepsRead = ended ? null : steps.data;
+  const savedSteps = (stepsRead?.days ?? []).filter(
+    (day) => day.localDate >= stepsFrom && day.localDate <= today,
+  );
   const openSteps = onOpenOverlay
     ? () => onOpenOverlay({ screen: "steps_settings", from: "Progress" })
     : undefined;
@@ -651,15 +653,15 @@ function ProgressTabInner({
           </Card>
         ) : null}
 
-        {stepsDays?.days.some((day) => day.localDate >= stepsFrom && day.localDate <= today) ? (
+        {stepsRead && savedSteps.length > 0 ? (
           <StepsChartCard
             key={relationship.id}
-            days={stepsDays.days}
-            target={stepsDays.target}
+            days={savedSteps}
+            target={stepsRead.target}
             today={today}
             onOpenSteps={openSteps}
           />
-        ) : stepsDays && openSteps ? (
+        ) : stepsRead && openSteps ? (
           <Card flush>
             <ListRow
               title="Daily steps"
@@ -836,7 +838,8 @@ function trainingStatus(item: WorkoutAssignment, today: string): string {
  * One read behind a section that is left out until it has an answer. The last
  * answer stays while a new one loads or when that one fails, and belongs to
  * its `cacheKey`: another relationship never sees it. Read again on `refresh`,
- * when `again` changes and each time the page comes back on screen.
+ * when `again` changes and when `enabled` turns on. (A tab shown again after
+ * 30 s is mounted afresh by the shell, so it reads again by itself.)
  */
 function useKeptRead<T>({
   cacheKey,

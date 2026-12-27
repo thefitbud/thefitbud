@@ -3,6 +3,7 @@
  * DOM harness: proves copy, choice and which sections show, not layout.
  */
 import type { ReactNode } from "react";
+import type { PressableProps } from "react-native";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@fitbud/api-client";
 import {
@@ -24,13 +25,7 @@ vi.mock("expo-modules-core", () => ({
 }));
 
 /** What the chart hands to the phone; the DOM keeps none of it. */
-type ChartProps = {
-  accessibilityRole: string;
-  accessibilityValue: { text: string };
-  onLayout: (event: unknown) => void;
-  onPress: (event: unknown) => void;
-  onAccessibilityAction: (event: unknown) => void;
-};
+type ChartProps = Required<PressableProps>;
 let chart: ChartProps | null = null;
 vi.mock("react-native", async (importActual) => {
   const actual = await importActual<typeof import("react-native")>();
@@ -164,8 +159,8 @@ const chosen = () => screen.getByTestId("steps-chosen-day").textContent;
 const bars = () => screen.queryAllByTestId(/^steps-bar-/);
 const line = (back: number, text: string) => `${formatCivilDate(ago(back))} · ${text}`;
 function tap(index: number, count: number) {
-  act(() => chart!.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 130 } } }));
-  act(() => chart!.onPress({ nativeEvent: { locationX: (300 * (index + 0.5)) / count } }));
+  act(() => chart!.onLayout!({ nativeEvent: { layout: { width: 300 } } } as never));
+  act(() => chart!.onPress!({ nativeEvent: { locationX: (300 * (index + 0.5)) / count } } as never));
 }
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
 
@@ -278,13 +273,13 @@ describe("daily steps", () => {
     show();
     await screen.findByTestId("steps-chart");
     const move = (actionName: string) =>
-      act(() => chart!.onAccessibilityAction({ nativeEvent: { actionName } }));
+      act(() => chart!.onAccessibilityAction!({ nativeEvent: { actionName } } as never));
     expect(chart!.accessibilityRole).toBe("adjustable");
-    expect(chart!.accessibilityValue.text).toBe(`${formatCivilDate(ago(1))}, 7,006 steps`);
+    expect(chart!.accessibilityValue!.text).toBe(`${formatCivilDate(ago(1))}, 7,006 steps`);
     move("decrement");
-    expect(chart!.accessibilityValue.text).toBe(`${formatCivilDate(ago(2))}, 9,412 steps`);
+    expect(chart!.accessibilityValue!.text).toBe(`${formatCivilDate(ago(2))}, 9,412 steps`);
     move("decrement");
-    expect(chart!.accessibilityValue.text).toBe(
+    expect(chart!.accessibilityValue!.text).toBe(
       `${formatCivilDate(ago(3))}, No steps for this day`,
     );
     for (let i = 0; i < 9; i += 1) move("increment");
@@ -339,6 +334,19 @@ describe("keeping and refreshing the answers", () => {
     fireEvent.click(screen.getByText("Pull to refresh"));
     await screen.findByText("1 exercise logged · last 12 weeks");
     await waitFor(() => expect(chosen()).toBe(line(1, "7,500 steps")));
+  });
+
+  it("a quick switch away and back reads no workouts again", async () => {
+    api.getStrength.mockResolvedValue(strength(WEEKS));
+    const { relationship, rerender } = show();
+    await screen.findByText("Training consistency");
+    for (const active of [false, true]) {
+      rerender(
+        <ProgressTab relationship={relationship} onOpenOverlay={openOverlay} active={active} />,
+      );
+    }
+    await settle();
+    expect(api.getStrength).toHaveBeenCalledTimes(1);
   });
 
   it("reads the steps again after a phone sync", async () => {
