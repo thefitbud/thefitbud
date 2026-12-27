@@ -53,7 +53,7 @@ export function DeleteTemplateModal({
       open
       onClose={onClose}
       title={`Delete “${name}”?`}
-      confirmLabel={refused ? undefined : "Delete template"}
+      confirmLabel={refused ? undefined : kind === "plan" ? "Delete template" : "Delete form"}
       busyLabel="Deleting…"
       cancelLabel={refused ? "Close" : "Cancel"}
       busy={deleting}

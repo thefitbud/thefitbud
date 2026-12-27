@@ -12,8 +12,6 @@
   .shell-bottom-nav .shell-nav-link,
   .shell-search,
   .shell-bell,
-  .shell-me-link,
-  .shell-help-link,
   .overflow-menu-trigger,
   .button-primary,
   .button-secondary,
@@ -23,14 +21,9 @@
   .button-sm,
   .button-link,
   .button-whatsapp,
-  .segment-tab,
-  .segment-btn,
-  .filter-more,
   .filter-clear,
-  .workspace-tab,
   .wsh-tab,
   .workspace-plan-link,
-  .shell-client-plan-link,
   a.button-primary,
   a.button-secondary,
   a.button-tinted,
@@ -81,9 +74,6 @@
     height: auto !important;
   }
 
-  .segment-tab,
-  .segment-btn,
-  .filter-more,
   .filter-clear,
   .workspace-plan-link,
   .wsh-tab {
@@ -143,14 +133,6 @@
     height: 44px !important;
     min-width: 44px !important;
     min-height: 44px !important;
-  }
-
-  /* IP1b: Plan "Versions / Show" is a full-width button with padding: 0 (~24px). */
-  .plan-versions-toggle {
-    box-sizing: border-box !important;
-    align-items: center;
-    min-height: 44px !important;
-    padding-block: 0.625rem !important;
   }
 
   /* IP1b: each Progress measurement row's check-in link is an inline ~20px anchor. */

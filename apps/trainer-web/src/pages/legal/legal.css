@@ -135,25 +135,6 @@
   font-size: 14px;
   color: var(--ink-500);
 }
-.legal-fact {
-  margin: 14px 0 0;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--brand-pale-lavender);
-  border: 1px solid var(--semantic-brand-selected-fill);
-  font-size: 15px;
-  line-height: 22px;
-}
-.legal-fact b {
-  color: var(--ink);
-}
-.legal-bar {
-  display: block;
-  height: 10px;
-  margin-top: 9px;
-  border-radius: 5px;
-  background: var(--ink-200);
-}
 .legal-lead {
   margin: 6px 0 0;
   font-size: 15px;

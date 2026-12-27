@@ -637,7 +637,6 @@ h3 { letter-spacing: -0.01em; }
   flex: none;
 }
 .ui-modal-f .ui-btn { height: 40px; }
-.ui-modal-f .ui-sp { flex: 1; }
 .ui-modal-note { flex: 1; min-width: 0; margin: 0; font: var(--t-meta); color: var(--ink3); }
 .ui-modal-note.ui-err { font-weight: 500; color: var(--crit-ink); }
 .is-asking .ui-modal-note { font: var(--t-h3); color: var(--ink); }
@@ -684,7 +683,6 @@ h3 { letter-spacing: -0.01em; }
   }
   .ui-modal-f > .ui-btn { flex: 1 1 0; min-height: 44px; padding: 0 12px; }
   .ui-modal-f > .ui-modal-note { flex: 1 0 100%; }
-  .ui-modal-f .ui-sp { display: none; }
 }
 .ui-panel:focus { outline: none; }
 .ui-panel-scrim {
@@ -849,7 +847,6 @@ h3 { letter-spacing: -0.01em; }
 }
 .ui-b-crit { background: var(--crit-tint); color: var(--crit-ink); }
 .ui-b-neutral { background: var(--fill); color: var(--ink2); }
-.ui-b-info { background: var(--info-tint); color: var(--info-ink); }
 .ui-retry {
   background: none;
   border: 0;

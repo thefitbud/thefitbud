@@ -62,3 +62,20 @@ export async function signIn(
   await page.goto("/");
   await expect(page).toHaveURL("/", { timeout: 45_000 });
 }
+
+/** A check-in the seed left waiting for a review. Which one that is follows the seed day. */
+export async function waitingCheckin(relationshipId?: string) {
+  const res = await fetch(`${API}/checkins/inbox`, {
+    headers: { Authorization: `Bearer ${await apiToken()}` },
+  });
+  const body = (await res.json()) as {
+    data: { items: { coachingRelationshipId: string; checkin: { id: string; status: string } }[] };
+  };
+  const found = body.data.items.find(
+    (item) =>
+      item.checkin.status === "submitted" &&
+      (!relationshipId || item.coachingRelationshipId === relationshipId),
+  );
+  if (!found) throw new Error("the demo seed has no check-in waiting for a review");
+  return { relationshipId: found.coachingRelationshipId, checkinId: found.checkin.id };
+}

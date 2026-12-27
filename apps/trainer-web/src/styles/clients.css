@@ -2,17 +2,13 @@
 
 .clients-page,
 .checkins-page,
-.add-client-page,
-.onboarding-review-page,
-.review-page {
+.add-client-page {
   gap: 1rem;
 }
 
 .clients-page .page-header h1,
 .checkins-page .page-header h1,
-.add-client-page .page-header h1,
-.onboarding-review-page .page-header h1,
-.review-page .page-header h1 {
+.add-client-page .page-header h1 {
   margin: 0;
   font-size: 2rem;
   font-weight: 700;
@@ -23,9 +19,7 @@
 /* Frame 136: the Clients title is medium weight, not bold. */
 .clients-page .lede,
 .checkins-page .lede,
-.add-client-page .lede,
-.onboarding-review-page .lede,
-.review-page .lede {
+.add-client-page .lede {
   margin: 0.45rem 0 0;
   max-width: 36rem;
   font-size: 0.875rem;
@@ -33,195 +27,8 @@
   line-height: 1.45;
 }
 
-.roster-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.55rem;
-}
-
-.kpi-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.65rem;
-  margin: 0;
-}
-
-.clients-page .kpi {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: space-between;
-  min-width: 0;
-  min-height: 4.65rem;
-  border-radius: 16px;
-  padding: 0.7rem 0.95rem 0.65rem;
-  box-shadow: var(--shadow);
-}
-
-.clients-page .kpi dt {
-  margin: 0;
-  max-width: none;
-  color: var(--mid-grey);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.clients-page .kpi dd {
-  margin: 0.45rem 0 0;
-  font-size: 2rem;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
-}
-
-.kpi-accent dd {
-  color: var(--brand);
-}
-
-.roster-toolbar {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.55rem;
-  padding: 0.85rem 1.05rem 0.75rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.roster-search {
-  position: relative;
-  display: block;
-  width: 100%;
-}
-
-.roster-search-icon {
-  position: absolute;
-  left: 0.9rem;
-  top: 50%;
-  width: 1rem;
-  height: 1rem;
-  transform: translateY(-50%);
-  color: var(--mid-grey);
-  pointer-events: none;
-}
-
-.roster-search input {
-  width: 100%;
-  min-height: 2.5rem;
-  padding: 0.5rem 0.9rem 0.5rem 2.45rem;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-  color: var(--near-black);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
-}
-
-.roster-search input::placeholder {
-  color: var(--mid-grey);
-  font-weight: 500;
-}
-
-.roster-search input:hover {
-  border-color: var(--light-grey);
-}
-
-.roster-search input:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.roster-filters {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.45rem;
-}
-
-.roster-filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.55rem;
-  width: 100%;
-}
-
-.roster-filter-label {
-  flex: 0 0 auto;
-  min-width: 5.5rem;
-  color: var(--ink3);
-  white-space: nowrap;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.roster-filter-row .segment {
-  flex: 1 1 auto;
-}
-
 .clients-page .segment {
   gap: 0.2rem;
-}
-
-.clients-page .segment-btn {
-  min-height: 2rem;
-  padding: 0.28rem 0.7rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.clients-page .segment-btn:not(.is-on) .segment-count {
-  background: transparent;
-  padding: 0 0.1rem;
-  font-weight: 700;
-}
-
-.clients-page .segment-btn[data-filter="invited"] .segment-count {
-  color: var(--brand);
-}
-
-.clients-page .segment-btn[data-filter="onboarding_pending"] .segment-count {
-  color: var(--warn);
-}
-
-.clients-page .segment-btn[data-filter="onboarding_submitted"] .segment-count {
-  color: var(--info);
-}
-
-.clients-page .segment-btn[data-filter="coaching_ready"] .segment-count {
-  color: var(--done);
-}
-
-.clients-page .segment-btn.is-on {
-  background: var(--brand);
-  color: var(--white);
-}
-
-.clients-page .segment-btn.is-on .segment-count {
-  background: rgb(255 255 255 / 18%);
-  color: var(--white);
-}
-
-.roster-banner {
-  padding: 1rem 1.15rem 0;
-}
-
-.roster-status {
-  margin: 0;
-  padding: 1.5rem 1.15rem;
-  color: var(--mid-grey);
-}
-
-.roster-toolbar + .empty-state {
-  margin: 0;
-  border: none;
-  border-radius: 0;
-  background: var(--white);
-  box-shadow: none;
 }
 
 .roster-person {
@@ -285,28 +92,6 @@
   height: 0.4rem;
 }
 
-.roster-meta {
-  color: var(--mid-grey);
-  font-size: 0.75rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.roster-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.4rem;
-}
-
-.roster-checkin {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.25rem;
-}
-
 .roster-plan {
   display: block;
   max-width: 14rem;
@@ -316,32 +101,8 @@
   font-weight: 600;
 }
 
-.roster-more {
-  display: flex;
-  justify-content: center;
-  padding: 0.85rem 1.05rem 1rem;
-  border-top: 1px solid var(--border);
-}
-
-.add-client-page .button-row,
-.onboarding-review-page .button-row,
-.review-page .button-row {
+.add-client-page .button-row {
   margin-top: 0;
-}
-
-.review-page .workspace-page {
-  gap: 1rem;
-}
-
-.review-page .form-success,
-.review-page .form-error {
-  margin: 0;
-}
-
-@media (max-width: 720px) {
-  .kpi-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 /* TW-06 rebuilt roster */
@@ -362,33 +123,6 @@
   font-size: 14px;
   font-weight: 500;
   margin: 0.15rem 0 0;
-}
-
-.segment-control {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  background: var(--white);
-  border: 1px solid var(--border, var(--line));
-  border-radius: 10px;
-  margin-bottom: 0.75rem;
-}
-
-.segment-tab {
-  height: 32px;
-  padding: 0 14px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-500, var(--ink3));
-  background: transparent;
-  border: 0;
-  cursor: pointer;
-}
-
-.segment-tab.is-selected {
-  background: var(--pale-lavender, var(--coach-tint));
-  color: var(--brand);
 }
 
 /* Z8-19 / D-W8-13: one toolbar row (frames 136, 140): search, four filter
@@ -656,11 +390,6 @@
     min-height: 44px;
     min-width: 44px;
   }
-}
-
-.filter-pill-count {
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
 }
 
 .clients-table-wrap {
@@ -948,28 +677,6 @@
 }
 
 /* Welcome wizard TW-02 */
-.welcome-page {
-  max-width: 640px;
-  margin: 0 auto;
-}
-
-.welcome-progress {
-  display: flex;
-  gap: 8px;
-  margin: 16px 0 24px;
-}
-
-.welcome-progress-step {
-  flex: 1;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--border, var(--line));
-}
-
-.welcome-progress-step.is-done,
-.welcome-progress-step.is-active {
-  background: var(--brand);
-}
 
 .welcome-card {
   background: var(--white);

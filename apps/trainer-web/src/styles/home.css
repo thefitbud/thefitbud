@@ -13,16 +13,6 @@
   gap: 16px;
 }
 
-.home-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 4px;
-  color: var(--ink-500, var(--ink3));
-  font-size: 13px;
-  font-weight: 500;
-}
-
 .home-title {
   margin: 0;
   font-family: var(--font-family);
@@ -729,12 +719,6 @@ a.home-tile:focus-visible {
 
   .home-triage.has-panel .home-col:not(.home-rail) .home-li:not(.home-li-ask) > .home-li-tx + * {
     margin-left: 44px;
-  }
-
-  .home-triage.has-panel .home-ask-inline {
-    display: flex;
-    width: fit-content;
-    margin: 4px 0;
   }
 }
 
