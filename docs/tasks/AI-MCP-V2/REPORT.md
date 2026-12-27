@@ -81,12 +81,18 @@ Found by a fresh review:
 - Some failures said nothing was saved when a draft had been saved, a plan had gone live or a coaching setup had been kept.
 - Editing a food made the app send its type, basis and servings again, so it had to guess them.
 - `list_invitations` took a status filter that did nothing (D-AIMCPV2-39).
+- Repeating an assign whose first week was not scheduled said nothing was published, although the plan was live.
 
 `apps/api/src/mcp/tools/coaching-writes.test.ts` runs every write tool on the demo data: success, retry, missing `confirm`, stale version, limits, ended client, another trainer's client and the write flag off.
 
 ## Checks (this PR)
 
-CHECKS_PLACEHOLDER
+Run at `185b66e5`:
+
+- `pnpm build:packages`, `pnpm lint`, `pnpm typecheck`: pass.
+- `pnpm test`: pass. API 2149, mobile 2950, trainer web 1391, core 280, ui-mobile 153, tokens 116, api-client 52, contracts 49.
+- Fresh reviews: the first found five problems and the second one more, all listed above and fixed; the last commit then got a PASS.
+- Not run: anything on a device, a real AI app against staging, and the remote migration.
 
 Settings page: walked through on the local app against the real API, 1440×900 and 390 px. Captures in [docs/qa/AI-MCP-V2-3](../../qa/AI-MCP-V2-3).
 
