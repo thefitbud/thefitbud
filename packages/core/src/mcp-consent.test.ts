@@ -10,7 +10,7 @@ import { MCP_CONSENT_COPY, MCP_CONSENT_TEXT_VERSION } from "./mcp-consent.js";
 const PUBLISHED: Record<string, string> = {
   "2026-12-26": "34bdb49ea1a5fe77a43d272baa1627e03bd1efb3a6e0763801ff321a1756fdac",
   "2026-12-27":
-    "790a8f044a9a4a1042495eab2c1be1d2e9678e254fa34e7d15891e408875ce1f",
+    "fc01dbc7fa479c5c5b61a1dd393fb6a7a23f72eaa39f25b4608e794d2b8db256",
 };
 
 describe("AI connection opt-in text (D-AIMCP-8, D-AIMCP-24)", () => {
@@ -24,8 +24,11 @@ describe("AI connection opt-in text (D-AIMCP-8, D-AIMCP-24)", () => {
     expect(text).toMatch(/health information they entered/);
     expect(text).toMatch(/FitBud does not run it or any model/);
     expect(text).toMatch(/only do what that connection allows/);
-    expect(text).toMatch(/nothing is published, sent or activated until you confirm/);
-    expect(text).toMatch(/send a FitBud invite email, activate coaching setup/);
+    expect(text).toMatch(/plan draft stays unpublished until/);
+    expect(text).toMatch(/send a FitBud invite email, mark a client coaching-ready, activate coaching setup/);
+    // The confirmation comes from the AI app, so FitBud must not claim to have seen the trainer agree.
+    expect(text).toMatch(/we cannot check that it did/);
+    expect(text).not.toMatch(/confirm in FitBud/);
     expect(text).toMatch(/try to steer the app/);
     expect(text).toMatch(/FitBud never sends WhatsApp for you/);
     expect(text).toMatch(/disconnect it here at any time/);
