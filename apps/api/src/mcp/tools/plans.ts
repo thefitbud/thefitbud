@@ -9,7 +9,6 @@ import type {
   PublishPlanRequest,
 } from "@fitbud/contracts";
 import { z } from "zod4";
-import { McpRestError } from "../dispatch.js";
 import { dayOfOrNull } from "../time.js";
 import { CONFIRM_REQUIRED, defineTool, McpToolError, type McpToolContext } from "../tool.js";
 import { derivedKey } from "./derived-key.js";

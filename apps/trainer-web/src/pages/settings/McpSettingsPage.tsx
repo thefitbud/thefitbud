@@ -396,7 +396,7 @@ function CapabilityAccessEditor({
   function applyPreset(id: Exclude<McpPresetId, "custom">) {
     onPresetChange(id);
     onCapabilitiesChange({ ...MCP_PRESET_CAPABILITIES[id] });
-    if (id !== "custom") onMessagingAckChange(false);
+    onMessagingAckChange(false);
   }
 
   function setArea(id: McpCapabilityId, level: McpCapabilityLevel) {
