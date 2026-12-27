@@ -172,7 +172,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   const q = params.get("q") ?? "";
   const debouncedQ = useDebounced(q, 300);
   // Base and Mine filter on the server: lists are newest-first and paged, so
-  // filtering only the loaded page hides the oldest (FitBud base) rows once a
+  // filtering only the loaded page hides the oldest (FitBud) rows once a
   // trainer has more than a page of their own templates.
 
   const workouts = useCursorPage(`hub-workouts-${debouncedQ}-${scope}`, (cursor) =>
@@ -497,7 +497,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
             <p>{emptyMineBody(typeFilter)}</p>
             <div className="templates-hub-empty-actions">
               <Button variant="primary" onClick={showFitBudBase}>
-                Show FitBud base
+                Show FitBud templates
               </Button>
               <Button variant="secondary" onClick={clearFilters}>
                 Clear filters

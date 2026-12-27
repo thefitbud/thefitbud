@@ -45,7 +45,7 @@ export function FoodPanel({
       title={item.name}
       sub={
         <span className="lib-food-sub">
-          <Pill tone={own ? "coach" : "neutral"}>{own ? "You" : "FitBud base"}</Pill>
+          <Pill tone={own ? "coach" : "neutral"}>{own ? "You" : "FitBud"}</Pill>
           {item.classification ? labelFor("food_classification", item.classification) : null}
         </span>
       }

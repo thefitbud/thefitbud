@@ -34,7 +34,7 @@ export const TYPE_FILTER_OPTIONS: {
 const OWNER_OPTIONS: { value: TemplateScope; label: string }[] = [
   { value: "all", label: "Anyone" },
   { value: "mine", label: "You" },
-  { value: "bases", label: "FitBud base" },
+  { value: "bases", label: "FitBud" },
 ];
 
 const STATUS_OPTIONS: { value: TemplateStatusFilter; label: string }[] = [

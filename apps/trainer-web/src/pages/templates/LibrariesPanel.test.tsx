@@ -163,7 +163,7 @@ describe("LibrariesPanel", () => {
     await screen.findByText("Paneer bhurji");
     fireEvent.click(screen.getByText("Paneer bhurji"));
     const dialog = await screen.findByRole("dialog", { name: "Paneer bhurji" });
-    expect(within(dialog).getByText("FitBud base")).toBeTruthy();
+    expect(within(dialog).getByText("FitBud")).toBeTruthy();
     expect(within(dialog).getByText("265 kcal")).toBeTruthy();
     expect(within(dialog).getByText(/can't be edited/i)).toBeTruthy();
     expect(

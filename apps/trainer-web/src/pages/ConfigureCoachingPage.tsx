@@ -1458,8 +1458,8 @@ export function ConfigureCoachingPage() {
                   checkinForms.map((item) => (
                     <option key={item.id} value={checkinFormOptionValue(item)}>
                       {item.ownership === "global"
-                        ? `${item.name} (FitBud base)`
-                        : `${item.name} (Mine)`}
+                        ? `${item.name} (FitBud)`
+                        : `${item.name} (Yours)`}
                     </option>
                   ))
                 )}

@@ -145,7 +145,7 @@ export function ExerciseDetailPage() {
           ) : null}
           {state.detail.item.ownership === "global" ? (
             <p className="exd-note" role="note">
-              FitBud base exercises can&apos;t be edited. Make your own copy to change it.
+              FitBud exercises can&apos;t be edited. Make your own copy to change it.
             </p>
           ) : null}
           <ConfirmDialog

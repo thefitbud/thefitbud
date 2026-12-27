@@ -782,7 +782,7 @@ describe("rawEnumGuard: web", () => {
     await waitFor(() => expect(document.body.textContent).toContain("Template 0"));
     expect(rawEnumHits(document.body)).toEqual([]);
     expect(document.body.textContent).toContain("Full plan");
-    expect(document.body.textContent).toContain("FitBud base");
+    expect(document.body.textContent).toContain("FitBud");
     cleanup();
 
     // Current plan: the other versions, whatever their status, in the card beside it.

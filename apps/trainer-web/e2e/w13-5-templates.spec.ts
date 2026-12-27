@@ -156,7 +156,7 @@ test.describe("W13-5 templates and library", () => {
       await page.keyboard.press("Escape");
       await expect(useModal).toBeHidden();
 
-      // W-175 Make a copy, from a FitBud base row.
+      // W-175 Make a copy, from a FitBud row.
       await page.goto("/templates/workouts?scope=bases");
       await expect(page.locator("tr", { hasText: "Workout · FitBud" }).first()).toBeVisible({
         timeout: 30_000,

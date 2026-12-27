@@ -275,7 +275,7 @@ export function DesignSystemPage() {
               <EmptyState
                 icon={<LayoutGrid className="ui-i" strokeWidth={1.75} aria-hidden />}
                 title="No templates of your own yet"
-                meta="Copy a FitBud base to start."
+                meta="Copy a FitBud template to start."
               />
               <LoadingState />
             </div>
