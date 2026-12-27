@@ -92,6 +92,7 @@ Run at `185b66e5`:
 - `pnpm build:packages`, `pnpm lint`, `pnpm typecheck`: pass.
 - `pnpm test`: pass. API 2149, mobile 2950, trainer web 1391, core 280, ui-mobile 153, tokens 116, api-client 52, contracts 49.
 - Fresh reviews: the first found five problems and the second one more, all listed above and fixed; the last commit then got a PASS.
+- `e2e` failed once on two Remind specs in `twf-1-quick-fixes.spec.ts`. Not caused by this work: they also failed on `main`. The Activity page opens on "This week", which has no past meal before 08:00 IST on a Monday. The specs now use the last eight days.
 - Not run: anything on a device, a real AI app against staging, and the remote migration.
 
 Settings page: walked through on the local app against the real API, 1440×900 and 390 px. Captures in [docs/qa/AI-MCP-V2-3](../../qa/AI-MCP-V2-3).
