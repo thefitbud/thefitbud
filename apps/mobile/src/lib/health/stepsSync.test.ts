@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setErrorReporter } from "../reportError";
-import { recentDayWindows, windowContaining } from "./dayWindows";
+import { recentDayWindows, stepsDaysToRead, windowContaining } from "./dayWindows";
 import { runStepsSync, type StepsSyncInput } from "./stepsSync";
-import { createStepsServer, fakeProvider, memoryFlag, TRAINEE_TOKEN, type FakeProviderScript } from "./testSupport";
+import { createStepsServer, fakeProvider, memoryFlag, memoryLastSynced, TRAINEE_TOKEN, type FakeProviderScript } from "./testSupport";
 
 // 01:30 on Thu 12 Nov in India, still Wed 11 Nov in UTC.
 const NOW = new Date("2026-11-11T20:00:00.000Z");
@@ -11,20 +11,22 @@ const IST_WEEK = ["2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09", "2026-
 
 function setup(
   script: FakeProviderScript,
-  opts: { asked?: boolean; failDates?: string[]; relationship?: "active" | "ended" | "missing"; trigger?: "auto" | "user"; timeZone?: string; now?: Date } = {},
+  opts: { asked?: boolean; failDates?: string[]; relationship?: "active" | "ended" | "missing"; trigger?: "auto" | "user"; timeZone?: string; now?: Date; lastSynced?: string } = {},
 ) {
   const server = createStepsServer({ failDates: opts.failDates, relationship: opts.relationship });
   const fake = fakeProvider(script);
   const memory = memoryFlag(opts.asked ?? false);
+  const lastSynced = memoryLastSynced(opts.lastSynced);
   const input: StepsSyncInput = {
     provider: fake.provider,
     api: server.api,
     timeZone: opts.timeZone ?? IST,
     now: () => opts.now ?? NOW,
     memory,
+    lastSynced,
     trigger: opts.trigger ?? "auto",
   };
-  return { server, fake, memory, run: () => runStepsSync(input) };
+  return { server, fake, memory, lastSynced, run: () => runStepsSync(input) };
 }
 
 afterEach(() => {
@@ -33,17 +35,21 @@ afterEach(() => {
 });
 
 describe("runStepsSync permission states", () => {
-  it("asks once on the first automatic run, then reads and saves seven days", async () => {
-    const totals = Object.fromEntries(IST_WEEK.map((d, i) => [d, 1000 * (i + 1)]));
+  it("asks once on the first automatic run, then reads and saves the last 30 days", async () => {
+    const days = recentDayWindows(IST, NOW, 30).map((w) => w.localDate);
+    expect([days[0], days[29]]).toEqual(["2026-10-14", "2026-11-12"]);
+    const totals = Object.fromEntries(days.map((d, i) => [d, 100 * (i + 1)]));
     const { run, fake, memory, server } = setup({ permission: (asked) => (asked ? "denied" : "not_requested"), afterPrompt: "granted", totals });
 
     const result = await run();
 
     expect(fake.calls.prompts).toBe(1);
     expect(memory.asked).toBe(true);
-    expect(result).toEqual({ kind: "synced", syncedAt: NOW.toISOString(), savedDays: 7 });
-    expect([...server.days.keys()].sort()).toEqual(IST_WEEK);
-    expect(server.days.get("2026-11-12")).toEqual({ localDate: "2026-11-12", steps: 7000, source: "health_connect", syncedAt: NOW.toISOString() });
+    expect(result).toEqual({ kind: "synced", syncedAt: NOW.toISOString(), savedDays: 30 });
+    expect([...server.days.keys()].sort()).toEqual(days);
+    // Today is still sent first.
+    expect(server.requests[0]?.localDate).toBe("2026-11-12");
+    expect(server.days.get("2026-11-12")).toEqual({ localDate: "2026-11-12", steps: 3000, source: "health_connect", syncedAt: NOW.toISOString() });
   });
 
   it("does not ask again after a denial; the run reports denied and saves nothing", async () => {
@@ -194,7 +200,7 @@ describe("runStepsSync upserts", () => {
     const totals: Record<string, number> = { "2026-11-12": 1000 };
     const fake = fakeProvider({ permission: () => "granted", totals });
     let now = NOW;
-    const input: StepsSyncInput = { provider: fake.provider, api: server.api, timeZone: IST, now: () => now, memory: memoryFlag(true), trigger: "auto" };
+    const input: StepsSyncInput = { provider: fake.provider, api: server.api, timeZone: IST, now: () => now, memory: memoryFlag(true), lastSynced: memoryLastSynced(), trigger: "auto" };
 
     await runStepsSync(input);
     await runStepsSync(input);
@@ -207,9 +213,74 @@ describe("runStepsSync upserts", () => {
   });
 });
 
+describe("how far back a sync reads (D-MFX1-27)", () => {
+  // Today is Thu 12 Nov in India.
+  it.each([
+    { name: "no date remembered", last: undefined, days: 30, from: "2026-10-14" },
+    { name: "synced earlier today", last: "2026-11-12", days: 7, from: "2026-11-06" },
+    { name: "synced yesterday", last: "2026-11-11", days: 7, from: "2026-11-06" },
+    { name: "synced 6 days ago", last: "2026-11-06", days: 7, from: "2026-11-06" },
+    { name: "synced 7 days ago", last: "2026-11-05", days: 8, from: "2026-11-05" },
+    { name: "synced 12 days ago", last: "2026-10-31", days: 13, from: "2026-10-31" },
+    { name: "synced 60 days ago", last: "2026-09-13", days: 30, from: "2026-10-14" },
+  ])("$name: reads $days days", async ({ last, days, from }) => {
+    const { run, fake, lastSynced } = setup({ permission: () => "granted", totals: { "2026-11-12": 50 } }, { lastSynced: last });
+    expect(await run()).toMatchObject({ kind: "synced" });
+    const windows = fake.calls.reads[0]!;
+    expect(windows).toHaveLength(days);
+    expect(windows[0]!.localDate).toBe(from);
+    expect(windows.at(-1)!.localDate).toBe("2026-11-12");
+    // Local date, not the UTC one.
+    expect(lastSynced.date).toBe("2026-11-12");
+  });
+
+  it("a date ahead of today (the trainee moved time zone) still reads seven days", () => {
+    expect(stepsDaysToRead("2026-11-13", "2026-11-12")).toBe(7);
+  });
+
+  it("a day that fails to save keeps the old date, and the next run fills the gap", async () => {
+    setErrorReporter(() => undefined);
+    const totals = { "2026-11-02": 6100, "2026-11-12": 300 };
+    const failed = setup({ permission: () => "granted", totals }, { lastSynced: "2026-10-31", failDates: ["2026-11-02"] });
+    expect(await failed.run()).toEqual({ kind: "error", code: "STEPS-SAVE" });
+    expect(failed.lastSynced.date).toBe("2026-10-31");
+
+    const next = setup({ permission: () => "granted", totals }, { lastSynced: failed.lastSynced.date! });
+    expect(await next.run()).toMatchObject({ kind: "synced", savedDays: 2 });
+    expect(next.server.days.get("2026-11-02")?.steps).toBe(6100);
+    expect(next.lastSynced.date).toBe("2026-11-12");
+  });
+
+  it.each<[string, FakeProviderScript, "active" | "ended"]>([
+    ["a failed read", { readError: new Error("read failed") }, "active"],
+    ["a denial", { permission: () => "denied" }, "active"],
+    ["ended coaching", { totals: { "2026-11-12": 300 } }, "ended"],
+    ["Apple Health with no steps", { source: "apple_health", permission: () => "requested" }, "active"],
+  ])("%s keeps the old date", async (_name, script, relationship) => {
+    setErrorReporter(() => undefined);
+    const { run, lastSynced } = setup(script, { lastSynced: "2026-10-31", relationship });
+    expect((await run()).kind).not.toBe("synced");
+    expect(lastSynced.date).toBe("2026-10-31");
+  });
+
+  it("an empty Health Connect saves today as 0 but sets no date, so 30 days are read once it has steps", async () => {
+    const totals: Record<string, number> = {};
+    const { run, fake, server, lastSynced } = setup({ permission: () => "granted", totals });
+    expect(await run()).toMatchObject({ kind: "synced", savedDays: 1 });
+    expect(server.days.get("2026-11-12")?.steps).toBe(0);
+    expect(lastSynced.date).toBeNull();
+
+    totals["2026-10-20"] = 5000;
+    await run();
+    expect(fake.calls.reads[1]).toHaveLength(30);
+    expect(server.days.get("2026-10-20")?.steps).toBe(5000);
+    expect(lastSynced.date).toBe("2026-11-12");
+  });
+});
+
 describe("timezone day boundaries", () => {
   it("days are the trainee's local days, not UTC days", async () => {
-    const { run, fake, server } = setup({ permission: () => "granted", totals: { "2026-11-12": 50 } });
+    const { run, fake, server } = setup({ permission: () => "granted", totals: { "2026-11-12": 50 } }, { lastSynced: "2026-11-11" });
     await run();
     const windows = fake.calls.reads[0]!;
     expect(windows.map((w) => w.localDate)).toEqual(IST_WEEK);

@@ -25,7 +25,7 @@ export const LEGAL_AGREEMENT_DOCUMENTS: Readonly<
   "trainer-terms": { title: "Trainer Terms", path: "/terms/trainer", version: "2026-12-27" },
   "trainee-terms": { title: "Trainee Terms", path: "/terms/trainee", version: "2026-12-27" },
   health: { title: "Health and Fitness notice", path: "/health", version: "2026-12-27" },
-  privacy: { title: "Privacy Policy", path: "/privacy", version: "2026-12-27.1" },
+  privacy: { title: "Privacy Policy", path: "/privacy", version: "2026-12-27.2" },
 };
 
 /** In the order they are listed. Privacy is last because it has its own box. */

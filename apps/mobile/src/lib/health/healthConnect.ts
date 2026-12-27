@@ -77,7 +77,7 @@ export function createHealthConnectProvider(port: HealthConnectPort): HealthStep
     async readDailyTotals(windows: readonly DayWindow[]): Promise<DailyStepTotal[]> {
       if (windows.length === 0) return [];
       await ready();
-      // One aggregate per trainee-local day (seven calls), in order.
+      // One aggregate per trainee-local day, in order.
       const totals: DailyStepTotal[] = [];
       for (const window of windows) {
         const result = await port.aggregateSteps(window.start, window.end);

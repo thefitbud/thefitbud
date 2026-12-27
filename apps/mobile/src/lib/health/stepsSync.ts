@@ -1,6 +1,7 @@
 /**
- * Steps sync (Z9-9): read the last seven trainee-local days of step totals
- * from Apple Health or Health Connect and save each with
+ * Steps sync (Z9-9): read the last seven trainee-local days of step totals,
+ * or up to 30 on the first sync and after a longer gap (D-MFX1-27), from
+ * Apple Health or Health Connect and save each with
  * `PUT /me/steps/days/:localDate` (Z6-9). Daily totals only; no samples are
  * stored. The server keeps the newest `syncedAt` per day, so a repeated or
  * late write never replaces a newer total; the Steps chip reads the server
@@ -8,8 +9,9 @@
  */
 import { ApiClientError } from "@fitbud/api-client";
 import { STEPS_DAY_MAX, type PutStepsDayRequest, type PutStepsDayResponse } from "@fitbud/contracts";
+import { formatLocalDate } from "@fitbud/core";
 import { reportError } from "../reportError";
-import { recentDayWindows } from "./dayWindows";
+import { recentDayWindows, stepsDaysToRead } from "./dayWindows";
 import type { HealthPermission, HealthStepsProvider } from "./types";
 
 export type StepsSyncErrorCode =
@@ -61,6 +63,15 @@ export type PermissionMemory = {
 };
 
 /**
+ * The local date of this trainee's last sync that found steps and saved every
+ * day it read. It decides how far back the next one reads.
+ */
+export type LastSyncedMemory = {
+  get(): Promise<string | null>;
+  set(localDate: string): Promise<void>;
+};
+
+/**
  * - `quiet`: a background sync that never shows the prompt. It reads only what
  *   the phone already shares.
  * - `auto`: a background sync that shows the prompt if the app never asked.
@@ -75,6 +86,7 @@ export type StepsSyncInput = {
   timeZone: string;
   now: () => Date;
   memory: PermissionMemory;
+  lastSynced: LastSyncedMemory;
   trigger: StepsSyncTrigger;
   /**
    * The store returned steps, which proves read access. Called before the
@@ -112,8 +124,10 @@ export async function runStepsSync(input: StepsSyncInput): Promise<StepsSyncResu
   if (permission === "not_requested") return { kind: "not_requested" };
   if (permission === "denied") return { kind: "denied" };
 
-  const windows = recentDayWindows(timeZone, now());
-  const today = windows[windows.length - 1]?.localDate;
+  const lastSyncedDate = await input.lastSynced.get();
+  const readAt = now();
+  const today = formatLocalDate(readAt, timeZone);
+  const windows = recentDayWindows(timeZone, readAt, stepsDaysToRead(lastSyncedDate, today));
   let totals;
   try {
     totals = await provider.readDailyTotals(windows);
@@ -125,9 +139,10 @@ export async function runStepsSync(input: StepsSyncInput): Promise<StepsSyncResu
   // A day the store has nothing for is left alone (no invented zeros). Today is
   // saved as 0 only when read access is certain, so an early morning shows "0"
   // rather than "Set up": Android says so, and on HealthKit, which never does,
-  // steps on any other day of the week prove it.
-  const canRead = permission === "granted" || totals.some((day) => day.steps !== null);
-  if (totals.some((day) => day.steps !== null)) await input.onStepsRead?.();
+  // steps on any other day it read prove it.
+  const foundSteps = totals.some((day) => day.steps !== null);
+  const canRead = permission === "granted" || foundSteps;
+  if (foundSteps) await input.onStepsRead?.();
   const days = totals.flatMap(({ localDate, steps }) => {
     if (steps !== null) {
       // Out of the server's range: a corrupt store total, not something to clamp.
@@ -143,7 +158,7 @@ export async function runStepsSync(input: StepsSyncInput): Promise<StepsSyncResu
   // Today first: it is the day on screen, and the app may be closed before the
   // older days are sent.
   days.reverse();
-  // One day at a time: seven small writes. A failure on one day does not stop
+  // One day at a time: small writes, usually seven. A failure on one day does not stop
   // the others, except an ended or missing relationship, which no later day
   // can change. Each write is idempotent (newest `syncedAt` wins).
   for (const day of days) {
@@ -159,5 +174,8 @@ export async function runStepsSync(input: StepsSyncInput): Promise<StepsSyncResu
     reportError("steps.sync.save", firstError);
     return { kind: "error", code: "STEPS-SAVE" };
   }
+  // Android can save today as 0 from an empty store. That is not history yet, so
+  // the full 30 days are still read once the store has steps.
+  if (foundSteps) await input.lastSynced.set(today);
   return { kind: "synced", syncedAt, savedDays: saved };
 }
