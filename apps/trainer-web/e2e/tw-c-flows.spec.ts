@@ -254,7 +254,7 @@ test.describe("TW-C workspace", () => {
       page.getByRole("status").filter({ hasText: /^Saved privately$/ }),
     ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("screen-TW-34")).toHaveCount(0);
-    await expect(page.getByText(noteBody)).toBeVisible();
+    await expect(page.getByTestId("coach-notes").getByText(noteBody)).toBeVisible();
 
     await page.goto(`/clients/${KAVYA}/overview`);
     await expect(page.getByTestId("screen-TW-30").getByText(/^Ended · /)).toBeVisible();

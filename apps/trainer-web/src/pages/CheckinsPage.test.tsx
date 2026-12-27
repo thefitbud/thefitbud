@@ -533,6 +533,39 @@ describe("CheckinsPage desk", () => {
     expect(api.recordCheckinReview).toHaveBeenCalledTimes(1);
   });
 
+  it("sends nothing for a note still to send until its check-in is there again", async () => {
+    renderAt("/checkins?tab=to-review&checkin=c1");
+    api.createTrainerNote.mockRejectedValueOnce(new Error("boom"));
+    fireEvent.change(await note(), { target: { value: "Good week" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    await screen.findByRole("button", { name: "Save note" });
+    fireEvent.click(row(/Priya/));
+    await screen.findByRole("heading", { name: "Priya Nair", level: 2 });
+
+    // Back on Rohan, whose check-in does not load at first.
+    api.getCheckinReviewContext.mockRejectedValueOnce(new Error("boom"));
+    fireEvent.click(row(/Rohan/));
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    expect((await note()).value).toBe("Good week");
+    expect(screen.getByRole("button", { name: "Save note" })).toBeTruthy();
+    expect(api.createTrainerNote).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no retry while the check-in of a note still to send is loading", async () => {
+    renderAt("/checkins?tab=to-review&checkin=c1");
+    api.createTrainerNote.mockRejectedValueOnce(new Error("boom"));
+    fireEvent.change(await note(), { target: { value: "Good week" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    await screen.findByRole("button", { name: "Save note" });
+    fireEvent.click(row(/Priya/));
+    await screen.findByRole("heading", { name: "Priya Nair", level: 2 });
+
+    api.getCheckinReviewContext.mockImplementationOnce(() => new Promise(() => {}));
+    fireEvent.click(row(/Rohan/));
+    expect(await screen.findByText("Loading review…")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
   it("asks before the coaching change would lose a note typed for another client", async () => {
     renderAt("/checkins?tab=to-review&checkin=c2");
     fireEvent.change(await note(), { target: { value: "Rest more" } });

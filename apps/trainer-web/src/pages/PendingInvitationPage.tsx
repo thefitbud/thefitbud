@@ -505,6 +505,7 @@ export function PendingInvitationPage() {
         confirmLabel="Revoke invite"
         busyLabel="Revoking…"
         busy={acting}
+        blocked={!online}
         error={revokeError ?? (online ? null : "You're offline. Reconnect to revoke.")}
         onConfirm={() => void onRevoke()}
       >

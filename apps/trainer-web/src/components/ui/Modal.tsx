@@ -85,6 +85,7 @@ function OpenModal({
   /** What Discard does. Set while the footer asks. */
   const [asking, setAsking] = useState<{ then: () => void } | null>(null);
   const cameFrom = useRef<HTMLElement | null>(null);
+  const lastField = useRef<HTMLElement | null>(null);
 
   const leave: Leave = (then) => {
     if (busy) return;
@@ -99,12 +100,19 @@ function OpenModal({
 
   function keepEditing() {
     setAsking(null);
-    cameFrom.current?.focus();
+    // Cancel makes way for the question, so from there the way back is the last field.
+    (cameFrom.current?.isConnected ? cameFrom : lastField).current?.focus();
   }
 
   const body = (
     <>
-      <div className="ui-modal-b" onFocusCapture={() => setAsking(null)}>
+      <div
+        className="ui-modal-b"
+        onFocusCapture={(event) => {
+          lastField.current = event.target;
+          setAsking(null);
+        }}
+      >
         {children}
       </div>
       {asking ? (

@@ -19,6 +19,8 @@ type Props = {
   tone?: "danger" | "neutral";
   icon?: ReactNode;
   busy?: boolean;
+  /** It can't be done right now; `error` says why. */
+  blocked?: boolean;
   error?: string | null;
   cancelLabel?: string;
   testId?: string;
@@ -39,6 +41,7 @@ function OpenConfirm({
   tone = "danger",
   icon,
   busy = false,
+  blocked = false,
   error,
   cancelLabel = "Cancel",
   testId,
@@ -77,7 +80,7 @@ function OpenConfirm({
           <Button
             variant={danger ? "danger" : "primary"}
             autoFocus={!danger}
-            disabled={busy}
+            disabled={busy || blocked}
             onClick={onConfirm}
           >
             {busy ? (busyLabel ?? confirmLabel) : confirmLabel}

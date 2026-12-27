@@ -11,6 +11,14 @@
   min-width: 0;
 }
 
+/* The toolbar and the editor, as one part to switch off while a new template is saved. */
+.pb-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+
 /* ---------- header ---------- */
 
 .pb-head {

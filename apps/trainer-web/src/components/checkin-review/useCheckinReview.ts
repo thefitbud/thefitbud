@@ -118,7 +118,8 @@ export function useCheckinReview({
   }
 
   async function save() {
-    if (!checkinId || !online) return;
+    // Without the check-in there is no client to send the note to.
+    if (!context || !online) return;
     setActing(true);
     setError(null);
     setSaveFailed(false);
@@ -186,7 +187,7 @@ export function useCheckinReview({
     context,
     loading,
     acting,
-    error: error ?? (noteOwed && !acting ? NOTE_OWED : null),
+    error: error ?? (context && noteOwed && !acting ? NOTE_OWED : null),
     message,
     online,
     form,
@@ -200,7 +201,7 @@ export function useCheckinReview({
     save,
     scheduleNext,
     /** Does the thing that failed again. */
-    retry: () => void (saveFailed || (noteOwed && !error) ? save() : load()),
+    retry: () => void (context && (saveFailed || (noteOwed && !error)) ? save() : load()),
   };
 }
 

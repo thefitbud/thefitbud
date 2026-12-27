@@ -80,6 +80,18 @@ describe("Modal", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("goes back to the last field when Cancel made way for the question", () => {
+    render(<Form onClose={() => {}} />);
+    const field = screen.getByRole("textbox", { name: "Name" });
+    field.focus();
+    type();
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    cancel.focus();
+    fireEvent.click(cancel);
+    fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(document.activeElement).toBe(field);
+  });
+
   it("keeps the text and gives the field back when the coach keeps editing", () => {
     const onClose = vi.fn();
     render(<Form onClose={onClose} />);

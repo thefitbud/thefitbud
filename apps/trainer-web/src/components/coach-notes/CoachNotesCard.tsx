@@ -187,6 +187,7 @@ export function CoachNotesCard({
         onClose={() => setPendingDelete(null)}
         title="Delete this note?"
         confirmLabel="Delete note"
+        blocked={!online}
         error={online ? null : "You're offline. Notes can't be deleted right now."}
         testId="screen-TW-34-delete"
         onConfirm={() => {

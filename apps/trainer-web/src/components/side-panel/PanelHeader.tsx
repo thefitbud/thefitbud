@@ -62,6 +62,7 @@ export function PanelHeader({
             <span className="ui-skel" />
             <h2 className="sp-name">
               <span className="ui-skel" />
+              <span className="sr-only">Loading</span>
             </h2>
           </div>
         ) : clientHref ? (
