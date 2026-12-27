@@ -25,16 +25,14 @@ afterEach(() => {
 
 describe("LegalDocumentScreen", () => {
   it.each(LEGAL_DOC_LIST.map((d) => [d.path, d.title] as const))(
-    "%s shows its title, both dates and the not-in-force banner",
+    "%s shows its title and both dates, with no pending-review banner",
     (path, title) => {
       render(<LegalDocumentScreen path={path} onBack={vi.fn()} />);
       expect(screen.getByRole("heading", { name: title })).toBeTruthy();
       const dates = screen.getByTestId("legal-dates").textContent ?? "";
       expect(dates).toContain(`Effective ${LEGAL_EFFECTIVE_DATE}`);
       expect(dates).toContain(`Last updated ${LEGAL_LAST_UPDATED}`);
-      const banner = screen.getByTestId("legal-draft-notice");
-      expect(banner.getAttribute("aria-label")).toMatch(/pending counsel review/i);
-      expect(banner.textContent).toMatch(/not yet in force/i);
+      expect(document.body.textContent).not.toMatch(/counsel review|not yet in force/i);
     },
   );
 
@@ -107,24 +105,17 @@ describe("legal entry links", () => {
 });
 
 describe("Accept invite", () => {
-  it("lets a person who is not signed in read Terms, Privacy and the Health notice before joining", () => {
+  it("lets a person who is not signed in read every client document before joining", () => {
     render(<AcceptInviteScreen initialToken="invite-token-for-test" />);
-    const row = screen.getByTestId("legal-entry-links");
-    expect(row.textContent).toContain("Before you join, you can read");
-    for (const name of [
-      "Terms of Service, opens in the app",
-      "Privacy Policy, opens in the app",
-      "Health and Fitness notice, opens in the app",
+    for (const title of [
+      "Terms of Service",
+      "Trainee Terms",
+      "Health and Fitness notice",
+      "Privacy Policy",
     ]) {
-      expect(screen.getByRole("link", { name })).toBeTruthy();
+      fireEvent.click(screen.getByLabelText(`${title}, opens in the app`));
+      expect(screen.getByRole("heading", { name: title })).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
     }
-    fireEvent.click(screen.getByRole("link", { name: "Health and Fitness notice, opens in the app" }));
-    expect(screen.getByRole("heading", { name: "Health and Fitness notice" })).toBeTruthy();
-  });
-
-  it("adds no consent tick: still no checkbox on the screen", () => {
-    render(<AcceptInviteScreen initialToken="invite-token-for-test" />);
-    expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
-    expect(screen.queryAllByRole("switch")).toHaveLength(0);
   });
 });

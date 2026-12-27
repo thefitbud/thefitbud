@@ -149,6 +149,20 @@ async function addDeviceToken(db: Db, userId: string, slug: string) {
   });
 }
 
+async function addMcpToken(db: Db, trainerUserId: string, slug: string) {
+  const timestamp = new Date().toISOString();
+  await db.insert(schema.trainerMcpTokens).values({
+    id: createId(),
+    trainerUserId,
+    tokenHash: `hash-${slug}`,
+    tokenPrefix: "fb_mcp_Ab3dEf9h",
+    name: "Claude on my laptop",
+    scopes: "read",
+    expiresAt: new Date(Date.now() + 90 * 86_400_000).toISOString(),
+    createdAt: timestamp,
+  });
+}
+
 describe("archiveAccount and reactivateAccount on persisted data", () => {
   let db: Db;
   let close: () => void;
@@ -230,6 +244,28 @@ describe("archiveAccount and reactivateAccount on persisted data", () => {
     });
     const [final] = await db.select().from(schema.users).where(eq(schema.users.id, userId));
     expect(final!.archivedAt).toBe(retryAt);
+  });
+
+  it("disconnects the trainer's AI connections, and reactivating does not bring them back (D-AIMCP-22)", async () => {
+    const leaving = await trainerCookie("leaving.coach@example.com");
+    const other = await trainerCookie("staying.coach@example.com");
+    await addMcpToken(db, leaving.userId, "leaving");
+    await addMcpToken(db, other.userId, "staying");
+
+    const now = new Date().toISOString();
+    expect((await archiveAccount(db, { userId: leaving.userId, now })).kind).toBe("archived");
+    const revokedAt = async (userId: string) =>
+      (
+        await db
+          .select({ revokedAt: schema.trainerMcpTokens.revokedAt })
+          .from(schema.trainerMcpTokens)
+          .where(eq(schema.trainerMcpTokens.trainerUserId, userId))
+      )[0]!.revokedAt;
+    expect(await revokedAt(leaving.userId)).toBe(now);
+    expect(await revokedAt(other.userId)).toBeNull();
+
+    await reactivateAccount(db, { userId: leaving.userId, now: new Date().toISOString() });
+    expect(await revokedAt(leaving.userId)).toBe(now);
   });
 
   it("does not archive or sign out when a client starts between the check and the batch", async () => {

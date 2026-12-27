@@ -94,6 +94,7 @@ const TemplatesHub = page(() => import("./pages/TemplatesHub"), "TemplatesHub");
 const ExerciseDetailPage = page(() => import("./pages/library/ExerciseDetailPage"), "ExerciseDetailPage");
 const BusinessPackagesPage = page(() => import("./pages/settings/BusinessPackagesPage"), "BusinessPackagesPage");
 const EndedClientsSettingsPage = page(() => import("./pages/settings/EndedClientsSettingsPage"), "EndedClientsSettingsPage");
+const McpSettingsPage = page(() => import("./pages/settings/McpSettingsPage"), "McpSettingsPage");
 const NotificationSettingsPage = page(() => import("./pages/settings/NotificationSettingsPage"), "NotificationSettingsPage");
 const ProfileSettingsPage = page(() => import("./pages/settings/ProfileSettingsPage"), "ProfileSettingsPage");
 const PrivacyDataPage = page(() => import("./pages/settings/PrivacyDataPage"), "PrivacyDataPage");
@@ -104,7 +105,6 @@ const UnitsLanguagePage = page(() => import("./pages/settings/UnitsLanguagePage"
 const SpecimensPage = page(() => import("./pages/SpecimensPage"), "SpecimensPage");
 const DesignSystemPage = page(() => import("./pages/DesignSystemPage"), "DesignSystemPage");
 const AcceptableUsePage = page(() => import("./pages/legal/LegalPage"), "AcceptableUsePage");
-const BetaTermsPage = page(() => import("./pages/legal/LegalPage"), "BetaTermsPage");
 const CreditsPage = page(() => import("./pages/legal/LegalPage"), "CreditsPage");
 const HealthPage = page(() => import("./pages/legal/LegalPage"), "HealthPage");
 const PrivacyPage = page(() => import("./pages/legal/LegalPage"), "PrivacyPage");
@@ -136,7 +136,6 @@ export function App() {
         <Route path="/terms/trainee" element={<TraineeTermsPage />} />
         <Route path="/health" element={<HealthPage />} />
         <Route path="/acceptable-use" element={<AcceptableUsePage />} />
-        <Route path="/beta" element={<BetaTermsPage />} />
         <Route path="/credits" element={<CreditsPage />} />
         <Route element={<RequireAuth />}>
           <Route path="/welcome" element={<WelcomePage />} />
@@ -166,6 +165,7 @@ export function App() {
             <Route path="defaults" element={<CoachingDefaultsPage />} />
             <Route path="units" element={<UnitsLanguagePage />} />
             <Route path="help" element={<SettingsHelpPage />} />
+            <Route path="ai" element={<McpSettingsPage />} />
             <Route path="privacy" element={<PrivacyDataPage />} />
           </Route>
           <Route

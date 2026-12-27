@@ -13,6 +13,7 @@ import {
   invitationListResponseSchema,
   invitationPreviewResponseSchema,
   invitationSchema,
+  type AcceptInvitationRequest,
 } from "@fitbud/contracts";
 import { normalizeWhatsappE164 } from "@fitbud/core";
 import { createDb, type Db } from "../db/client";
@@ -29,6 +30,7 @@ import {
 } from "../auth/identity";
 import { verifyFirebaseIdToken } from "../auth/firebase";
 import { isArchivedAccount } from "../domain/account-deletion";
+import { recordAgreements } from "../domain/legal-agreements";
 import {
   deriveOnboardingStatusForRelationships,
   onboardingStatusForRelationship,
@@ -655,6 +657,24 @@ function invitationUnavailable(c: Parameters<typeof fail>[0]) {
 }
 
 /**
+ * Records what the client agreed to on the invite screen. An invitation is
+ * never refused over it: whatever is missing or out of date stays open in
+ * `GET /me`, and the app asks for it next (docs/tasks/AGREE).
+ */
+async function recordClientAgreements(
+  db: Db,
+  userId: string,
+  agreements: AcceptInvitationRequest["agreements"],
+): Promise<void> {
+  await recordAgreements(db, {
+    userId,
+    role: "trainee",
+    surface: "mobile",
+    agreements: agreements ?? [],
+  });
+}
+
+/**
  * Accept an invitation. Creates/links the FitBud user from the Firebase bearer
  * token when the trainee does not yet exist.
  */
@@ -781,6 +801,7 @@ invitationRoutes.post("/accept",
       role: "trainee",
       displayName,
     });
+    await recordClientAgreements(db, userId, parsed.data.agreements);
     const relationshipId = createId();
     await db.insert(coachingRelationships).values({
       id: relationshipId,
@@ -867,6 +888,7 @@ invitationRoutes.post("/accept",
         "Invitation was already accepted by another user.",
       );
     }
+    await recordClientAgreements(db, userId, parsed.data.agreements);
     const onboardingStatus = await onboardingStatusForRelationship(
       db,
       acceptedRelationship,
@@ -932,6 +954,7 @@ invitationRoutes.post("/accept",
     },
     identityCache,
   );
+  await recordClientAgreements(db, userId, parsed.data.agreements);
 
   if (parsed.data.timezone) {
     await db

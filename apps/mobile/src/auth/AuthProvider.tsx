@@ -14,6 +14,7 @@ import { ApiClientError, type FitBudApiClient, userFacingMessage } from "@fitbud
 import {
   accountArchivedErrorDetailsSchema,
   type CoachingRelationship,
+  type LegalAgreementDue,
   type MeResponse,
   type NotificationType,
   type Role,
@@ -132,6 +133,13 @@ type AuthContextValue = {
   offerPushRoleSwitch: (pushType: NotificationType, onCancel: () => void) => void;
   signInWithToken: (token: string, refresh?: SessionRefresh) => Promise<void>;
   signOut: () => void;
+  /**
+   * Sign out without dropping what this client has not sent yet. For screens
+   * that stand in front of the app, where the unsent warning (TR-20f) and the
+   * sync status cannot be reached. The same person gets it back at the next
+   * sign-in; nobody else signing in can read or send it (Z12-41).
+   */
+  signOutKeepingLogs: () => void;
   clearError: () => void;
   refreshSession: () => Promise<void>;
   /**
@@ -139,6 +147,8 @@ type AuthContextValue = {
    * stay put (profile Save, Z11-14). Never shows an error screen.
    */
   reloadMe: () => Promise<void>;
+  /** What is still to agree to, as the server just answered (docs/tasks/AGREE). */
+  applyAgreementsDue: (agreementsDue: LegalAgreementDue[]) => void;
   /** `remember` stores "Remember my choice"; omitted keeps the stored value. */
   selectRole: (role: Role, options?: { remember?: boolean }) => Promise<void>;
   setActiveRelationship: (relationship: CoachingRelationship) => void;
@@ -790,6 +800,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [api, applyMe, dropRefusedSession, enterArchived, tokens]);
 
+  const applyAgreementsDue = useCallback((agreementsDue: LegalAgreementDue[]) => {
+    setMe((current) => (current ? { ...current, agreementsDue } : current));
+  }, []);
+
   useEffect(() => {
     if (Platform.OS !== "web") {
       if (restoreStartedRef.current) return;
@@ -902,7 +916,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * Ends the session. An explicit sign-out also drops the unsent logs, as
    * the sign-out sheet says (TR-20f). A session the server ended keeps them:
    * they are keyed by user id, so the same user gets them back on the next
-   * sign-in and nobody else can read them (Z12-41).
+   * sign-in and nobody else can read them (Z12-41). So does signing out
+   * instead of agreeing to the terms (D-AGREE-13).
    */
   const endSession = useCallback((unsentLogs: "drop" | "keep") => {
     // Meal photos still waiting to upload: the runner stops before anything
@@ -973,6 +988,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (unsentLogs === "drop") void clearSyncDataOnSignOut();
   }, [leaveSnapshotMode, tokens]);
   const signOut = useCallback(() => endSession("drop"), [endSession]);
+  const signOutKeepingLogs = useCallback(() => endSession("keep"), [endSession]);
   onExpiredRef.current = () => endSession("keep");
 
   /**
@@ -1150,6 +1166,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     needsAccountLink,
     relationships: relationshipsLoaded ? relationships : null,
     roleSelectRequested,
+    offline: offlineSnapshot !== null,
   });
   // Native restore (AB3). While SecureStore and the refresh answer, show the
   // splash, never sign-in. If the network failed, any route other than "auth"
@@ -1186,9 +1203,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       offerPushRoleSwitch,
       signInWithToken,
       signOut,
+      signOutKeepingLogs,
       clearError: () => setErrorMessage(null),
       refreshSession,
       reloadMe,
+      applyAgreementsDue,
       selectRole,
       setActiveRelationship,
       handleNotificationOpen,
@@ -1217,8 +1236,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       offerPushRoleSwitch,
       signInWithToken,
       signOut,
+      signOutKeepingLogs,
       refreshSession,
       reloadMe,
+      applyAgreementsDue,
       selectRole,
       setActiveRelationship,
       handleNotificationOpen,

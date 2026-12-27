@@ -56,7 +56,7 @@ All passwords are **`FitBud-demo-2026`**. Emails are `@demo.fitbud.test`.
 | `deepak.dubai@demo.fitbud.test` | Trainee | `dubai_meal_times` | Cross-timezone meal-time display vs trainer |
 | `lakshmi.foods@demo.fitbud.test` | Trainee | `food_deviations` | Meal logging and “what did you have instead?” from library |
 | `karan.dual@demo.fitbud.test` | Trainee (+ trainer) | `dual_role` | Same person coaches and is coached — role picker |
-| `nova.coach@demo.fitbud.test` | Trainer | `first_run` | Brand-new trainer: empty roster, no templates or forms (first-run states) |
+| `nova.coach@demo.fitbud.test` | Trainer | `first_run` | Brand-new trainer: empty roster, no templates or forms (first-run states). The only demo person who has not agreed to the terms, so signing in starts at the agreement step ([AGREE](tasks/AGREE/README.md)); `pnpm db:reseed` brings it back |
 | `siddharth.yearly@demo.fitbud.test` | Trainee | `maintenance_yearly` | Yearly plan, 8 months of history, prediabetes goal |
 | `ananya.newbie@demo.fitbud.test` | Trainee | `honeymoon_beginner` | 5-week beginner, renewal upcoming, open form question |
 | `imran.nightshift@demo.fitbud.test` | Trainee | `reactivated_shift` | Paused for ~5 weeks then reactivated (same relationship, history notes); night-shift meal times |
@@ -258,6 +258,16 @@ The seed runs locally only (`--remote` is refused). SQL is written to `apps/api/
 4. Copy the 6-digit code from the latest message (subject like `Your FitBud code: …`).
 5. WhatsApp OTP remains disabled with **Coming soon** copy.
 
+## AI connections (local)
+
+Off by default. To try it:
+
+1. `pnpm --filter @fitbud/api db:migrate:local` (or `pnpm db:reset`), then add `FLAG_TRAINER_MCP=1` to `apps/api/.dev.vars` and start `pnpm api` and `pnpm web`.
+2. Sign in as Rahul, open **Settings → AI connections**, agree and create a token.
+3. Run `npx @modelcontextprotocol/inspector`, choose Streamable HTTP, enter `http://localhost:8787/mcp` and add the header `Authorization: Bearer <token>`. Claude Code works too: `claude mcp add --transport http fitbud http://localhost:8787/mcp --header "Authorization: Bearer <token>"`.
+
+Hosted AI apps such as claude.ai cannot reach `localhost`; use staging for those.
+
 ## Intentionally disabled or “Coming soon”
 
 Server flags from `GET /config` (all **false** locally):
@@ -266,6 +276,7 @@ Server flags from `GET /config` (all **false** locally):
 |------|---------------------|
 | `wa_otp` | OTP is **email only**; WhatsApp option disabled with “Coming soon” |
 | `wa_automation` | No FitBud-sent WhatsApp; reminder settings show Coming soon |
+| `trainer_mcp` | Settings → AI connections says it is not available yet; `/mcp` answers 404. Not in `GET /config` |
 | `steps_enabled` | The app never asks for step access by itself; a phone connected from the Steps tile still syncs |
 
 Also off: SMS OTP, in-app chat, automated WhatsApp utility sends, manual timezone edit (TR-20).

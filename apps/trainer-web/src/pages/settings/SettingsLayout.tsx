@@ -3,6 +3,7 @@ import {
   Bell,
   Briefcase,
   Globe,
+  PlugZap,
   Shield,
   SlidersHorizontal,
   User,
@@ -43,6 +44,12 @@ const NAV: Array<{ to: string; label: string; icon: LucideIcon; testId: string }
     label: "Ended clients",
     icon: UserX,
     testId: "settings-nav-ended",
+  },
+  {
+    to: "/settings/ai",
+    label: "AI connections",
+    icon: PlugZap,
+    testId: "settings-nav-ai",
   },
   {
     to: "/settings/privacy",

@@ -164,6 +164,7 @@ describe("initSentry", () => {
       dist: string;
       sendDefaultPii: boolean;
       tracesSampleRate: number;
+      enableAutoSessionTracking: boolean;
       beforeSend: (event: unknown) => unknown;
       beforeBreadcrumb: (breadcrumb: unknown) => unknown;
     };
@@ -175,6 +176,10 @@ describe("initSentry", () => {
     expect(options.tracesSampleRate).toBe(0);
     expect(options.beforeSend).toBeTypeOf("function");
     expect(options.beforeBreadcrumb).toBeTypeOf("function");
+    // Privacy Policy §4.3 and §4.4: no app-use sessions and no taps.
+    expect(options.enableAutoSessionTracking).toBe(false);
+    expect(options.beforeBreadcrumb({ category: "touch", message: "Touch event within element: Save" })).toBeNull();
+    expect(options.beforeBreadcrumb({ category: "navigation" })).not.toBeNull();
   });
 });
 

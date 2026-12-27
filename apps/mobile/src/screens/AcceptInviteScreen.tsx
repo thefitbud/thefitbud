@@ -1,13 +1,19 @@
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import * as Linking from "expo-linking";
 import { Text } from "../components/Text";
 import { ApiClientError } from "@fitbud/api-client";
+import { LEGAL_AGREEMENT_COPY, legalAgreementsDue } from "@fitbud/core";
 import { spacing } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
 import { authErrorCopy, mismatchedResponseCopy } from "../lib/authErrors";
 import { reportError } from "../lib/reportError";
+import {
+  AgreementBoxes,
+  allTicked,
+  type AgreementTicks,
+} from "../components/AgreementBoxes";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Button } from "../components/Button";
 import {
@@ -19,7 +25,8 @@ import {
 } from "../components/m2";
 import { pickSessionRefresh } from "../lib/api";
 import { stage1Api } from "../lib/stage1Api";
-import { LegalEntryLinks, useLegalDocument } from "./LegalDocumentScreen";
+import { InlineError } from "./auth/authParts";
+import { useLegalDocument } from "./LegalDocumentScreen";
 import { Glyph } from "../components/Glyph";
 
 function inviteParamsFromUrl(url: string | null): {
@@ -82,11 +89,23 @@ function AcceptInviteScreenBody({
     refreshSession,
     signInWithToken,
     accessToken,
+    me,
     errorMessage,
     clearError,
   } = useAuth();
   const s1 = stage1Api(api);
   const legal = useLegalDocument();
+  // A signed-in client is asked only for what is still open; anyone else for
+  // every client document (docs/tasks/AGREE).
+  const agreementItems = useMemo(
+    () =>
+      me?.permittedRoles.includes("trainee") && me.agreementsDue
+        ? me.agreementsDue.filter((item) => item.role === "trainee")
+        : legalAgreementsDue("trainee", []),
+    [me],
+  );
+  const [agreementTicks, setAgreementTicks] = useState<AgreementTicks>({});
+  const [agreementMissing, setAgreementMissing] = useState(false);
   const [token, setToken] = useState(initialToken?.trim() ?? "");
   const [displayName, setDisplayName] = useState("");
   const [mobileDigits, setMobileDigits] = useState("");
@@ -248,6 +267,12 @@ function AcceptInviteScreenBody({
       );
       return;
     }
+    // Before anything is sent, the emailed code included.
+    if (!allTicked("trainee", agreementItems, agreementTicks)) {
+      setAgreementMissing(true);
+      return;
+    }
+    const agreements = agreementItems.map(({ document, version }) => ({ document, version }));
 
     if (accessToken && !password) {
       setLoading(true);
@@ -256,6 +281,7 @@ function AcceptInviteScreenBody({
           token: trimmed,
           displayName: displayName.trim() || undefined,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+          agreements,
         });
         await refreshSession();
       } catch (error) {
@@ -291,6 +317,7 @@ function AcceptInviteScreenBody({
         otpProof,
         mobileE164,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+        agreements,
       });
       if ("token" in result && result.token) {
         await signInWithToken(result.token, pickSessionRefresh(result));
@@ -318,6 +345,9 @@ function AcceptInviteScreenBody({
 
   const footer = (
     <View style={styles.footerStack}>
+      {agreementMissing ? (
+        <InlineError message={LEGAL_AGREEMENT_COPY.missing} testID="agreement-missing" />
+      ) : null}
       <Button
         label={joinLabel}
         loading={loading}
@@ -335,7 +365,6 @@ function AcceptInviteScreenBody({
       >
         <Text style={styles.codeLink}>Have a code instead?</Text>
       </Pressable>
-      <LegalEntryLinks lead="Before you join, you can read" onOpen={legal.open} />
       {legal.modal}
     </View>
   );
@@ -469,6 +498,21 @@ function AcceptInviteScreenBody({
               autoCapitalize: "none",
               placeholder: "Paste code from your coach",
             }}
+          />
+        </M2Field>
+      ) : null}
+
+      {agreementItems.length > 0 ? (
+        <M2Field label="Read and agree">
+          <AgreementBoxes
+            role="trainee"
+            items={agreementItems}
+            ticks={agreementTicks}
+            onChange={(next) => {
+              setAgreementTicks(next);
+              setAgreementMissing(false);
+            }}
+            onOpen={legal.open}
           />
         </M2Field>
       ) : null}

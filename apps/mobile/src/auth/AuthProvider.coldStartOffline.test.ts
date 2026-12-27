@@ -4,6 +4,7 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@fitbud/api-client";
 import type { CoachingRelationship, MeResponse } from "@fitbud/contracts";
+import { legalAgreementsDue } from "@fitbud/core";
 import { createTestIdToken } from "../lib/testToken";
 import { routerView } from "../navigation/routerView";
 
@@ -67,6 +68,8 @@ vi.mock("../notifications/register", () => ({
 vi.mock("../navigation/useAppDeepLinks", () => ({ useAppDeepLinks: () => undefined }));
 
 import { flushPersistedSession } from "../lib/sessionStorage";
+import type { NewOutboxEntry } from "../sync/engine";
+import { syncStoreForUser } from "../sync/userStore";
 import {
   readTrainerCache,
   setTrainerCacheOwner,
@@ -97,6 +100,17 @@ function meFor(userId: string): MeResponse {
     trainerProfile: null,
   } as MeResponse;
 }
+
+const unsentMeal: NewOutboxEntry = {
+  mutationId: "3d5f7a9b-1c2e-4d4f-8a6b-0c1d2e3f4a5b",
+  idempotencyKey: "3d5f7a9b-1c2e-4d4f-8a6b-0c1d2e3f4a5b",
+  entityType: "meal_compliance",
+  recordId: "7b9d1f3a-5c6e-4f80-9a1b-2c3d4e5f6a7b",
+  operation: "meal.confirm",
+  expectedServerVersion: null,
+  clientOccurredAt: "2026-12-27T07:05:00.000Z",
+  payloadJson: JSON.stringify({ mealName: "Breakfast" }),
+};
 
 const coachingReady = {
   id: RELATIONSHIP,
@@ -208,6 +222,73 @@ describe("cold start with no network", () => {
     expect(auth!.offlineSnapshot?.savedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     // The stored session is untouched.
     expect(h.secure.get("fitbud.testToken")).toBe(NATIVE_TOKEN);
+  });
+
+  describe("agreeing to the terms (AGREE)", () => {
+    const due = legalAgreementsDue("trainee", []).map((item) => ({
+      role: "trainee" as const,
+      ...item,
+    }));
+    const asked = { view: "route", route: { name: "agreement", role: "trainee", due } };
+    const opened = { view: "route", route: { name: "trainee_shell" } };
+    function stillDue() {
+      h.client.me = vi.fn(async () => ({ ...meFor(AARAV), agreementsDue: due }));
+    }
+
+    it("asks first, opens the app on agreeing, and does not ask on the next start, offline too", async () => {
+      storeTestSession();
+      online();
+      stillDue();
+      launch();
+      await waitFor(() => expect(view()).toMatchObject(asked));
+
+      act(() => auth!.applyAgreementsDue([]));
+      expect(view()).toMatchObject(opened);
+      await kill();
+
+      offline();
+      launch();
+      await waitFor(() => expect(view()).toMatchObject(opened));
+      expect(auth!.offlineSnapshot).not.toBeNull();
+      expect(auth!.me?.agreementsDue).toEqual([]);
+    });
+
+    it("does not lock a client out offline, and asks once the server answers", async () => {
+      storeTestSession();
+      online();
+      stillDue();
+      launch();
+      await waitFor(() => expect(view()).toMatchObject(asked));
+      await waitFor(() => expect(h.secure.has("fitbud.me.snapshot")).toBe(true));
+      await kill();
+
+      offline();
+      launch();
+      await waitFor(() => expect(view()).toMatchObject(opened));
+
+      online();
+      stillDue();
+      await act(async () => foreground());
+      await waitFor(() => expect(view()).toMatchObject(asked));
+    });
+
+    it.each([
+      ["signing out instead of agreeing keeps the unsent logs", "signOutKeepingLogs", 1],
+      ["an ordinary sign-out still drops them", "signOut", 0],
+    ] as const)("%s", async (_name, leave, left) => {
+      storeTestSession();
+      online();
+      stillDue();
+      launch();
+      await waitFor(() => expect(view()).toMatchObject(asked));
+      await syncStoreForUser(AARAV).enqueueOutbox(unsentMeal);
+
+      await act(async () => auth![leave]());
+      expect(auth!.me).toBeNull();
+      await waitFor(async () => {
+        expect(await syncStoreForUser(AARAV).listOutbox()).toHaveLength(left);
+      });
+    });
   });
 
   it("with nothing cached it still shows the error screen with Retry", async () => {

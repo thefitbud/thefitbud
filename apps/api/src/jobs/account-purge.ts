@@ -285,6 +285,7 @@ const RELATIONSHIP_FREE_TEXT: ReadonlyArray<{
   { table: "progress_entries", column: "title", scope: "coaching_relationship_id" },
   { table: "progress_entries", column: "body", scope: "coaching_relationship_id" },
   { table: "meal_compliance", column: "notes", scope: "coaching_relationship_id" },
+  { table: "workout_executions", column: "session_note", scope: "coaching_relationship_id" },
   { table: "trainer_notes", column: "body", scope: "coaching_relationship_id" },
   { table: "checkin_reviews", column: "notes", scope: "coaching_relationship_id" },
   { table: "interventions", column: "summary", scope: "coaching_relationship_id" },
@@ -509,6 +510,12 @@ async function purgeRows(
 
     // Sign-in, settings and retry receipts that are only the person's.
     sql`DELETE FROM web_sessions WHERE user_id = ${userId} AND ${guard}`,
+    sql`DELETE FROM legal_agreements WHERE user_id = ${userId} AND ${guard}`,
+    // AI connections (AI-MCP-1): the trainer's tokens, opt-in, tool log and counters.
+    sql`DELETE FROM trainer_mcp_rate_limits WHERE trainer_user_id = ${userId} AND ${guard}`,
+    sql`DELETE FROM trainer_mcp_audit WHERE trainer_user_id = ${userId} AND ${guard}`,
+    sql`DELETE FROM trainer_mcp_consents WHERE trainer_user_id = ${userId} AND ${guard}`,
+    sql`DELETE FROM trainer_mcp_tokens WHERE trainer_user_id = ${userId} AND ${guard}`,
     sql`DELETE FROM notification_preferences WHERE user_id = ${userId} AND ${guard}`,
     sql`DELETE FROM reminder_states WHERE trainee_user_id = ${userId} AND ${guard}`,
     sql`DELETE FROM whatsapp_opt_outs WHERE user_id = ${userId} AND ${guard}`,

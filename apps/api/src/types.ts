@@ -42,9 +42,13 @@ export type Env = {
   ADMIN_ALERT_EMAILS?: string;
   SUPPORT_EMAIL?: string;
   APP_HOST?: string;
+  /** Public host of this API, shown to trainers as the MCP address (AI-MCP). */
+  API_HOST?: string;
   FLAG_WA_OTP?: string;
   FLAG_WA_AUTOMATION?: string;
   FLAG_STEPS_ENABLED?: string;
+  /** AI-MCP: per-environment override of the `trainer_mcp` flag. */
+  FLAG_TRAINER_MCP?: string;
   LIBRARY_MEDIA_BASE_URL?: string;
   /** R2 key prefix per env; applied only by mediaKey(). */
   MEDIA_PREFIX?: string;
@@ -99,8 +103,13 @@ export type ActorContext = {
   timezone: string;
   permittedRoles: Array<"trainer" | "trainee">;
   selectedRole: "trainer" | "trainee" | null;
-  surface: "trainer_web" | "mobile";
+  /** `mcp`: a trainer's own AI app, only through `/mcp` (D-AIMCP-2). */
+  surface: "trainer_web" | "mobile" | "mcp";
   trainerProfileId: string | null;
   traineeProfileId: string | null;
-  authMethod: "bearer" | "session";
+  /** `pat`: a trainer MCP token; REST auth never produces it (D-AIMCP-2). */
+  authMethod: "bearer" | "session" | "pat";
 };
+
+/** Surfaces a REST credential can come from; a PAT is not one of them. */
+export type RestSurface = Exclude<ActorContext["surface"], "mcp">;

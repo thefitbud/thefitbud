@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { formatLocalDate } from "@fitbud/core";
+import { formatLocalDate, LEGAL_AGREEMENT_DOCUMENTS } from "@fitbud/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../index.js";
 import { setTestDbOverride, type Db } from "../db/client.js";
@@ -7,6 +7,8 @@ import * as schema from "../db/schema.js";
 import { createTestIdToken } from "../auth/firebase.js";
 import { hashPassword } from "../auth/password.js";
 import { createMemoryR2Bucket } from "../lib/memory-r2.js";
+import { recordAgreements } from "../domain/legal-agreements.js";
+import { createId } from "../lib/crypto.js";
 import { mediaKey } from "../lib/media-key.js";
 import {
   createMemoryDb,
@@ -597,6 +599,50 @@ describe("account purge (Z6-17)", () => {
       .set({ displayName: "Meera Krishnan", whatsappE164: "+919900011122" })
       .where(eq(schema.trainerProfiles.userId, trainer.userId));
 
+    // AI connections (AI-MCP-1): this trainer's go, another trainer's stay.
+    const otherTrainer = await trainerSession("nikhil.coach@example.com");
+    for (const owner of [trainer.userId, otherTrainer.userId]) {
+      const at = new Date().toISOString();
+      const tokenId = createId();
+      await db.insert(schema.trainerMcpTokens).values({
+        id: tokenId,
+        trainerUserId: owner,
+        tokenHash: `hash-${owner}`,
+        tokenPrefix: "fb_mcp_Ab3dEf9h",
+        name: "Claude on my laptop",
+        scopes: "read",
+        expiresAt: plusMs(at, 90 * 86_400_000).toISOString(),
+        createdAt: at,
+      });
+      await db
+        .insert(schema.trainerMcpConsents)
+        .values({ trainerUserId: owner, consentedAt: at, consentTextVersion: "1" });
+      await db.insert(schema.trainerMcpAudit).values({
+        id: createId(),
+        trainerUserId: owner,
+        tokenId,
+        toolName: "list_clients",
+        relationshipId: owner === trainer.userId ? client.relationshipId : null,
+        outcome: "ok",
+        createdAt: at,
+      });
+      await db
+        .insert(schema.trainerMcpRateLimits)
+        .values({ bucketKey: `trainer:${owner}`, trainerUserId: owner, windowStart: at, count: 1 });
+    }
+
+    // What each of them agreed to goes with the person (AGREE).
+    for (const owner of [trainer.userId, otherTrainer.userId]) {
+      await recordAgreements(db, {
+        userId: owner,
+        role: "trainer",
+        surface: "trainer_web",
+        agreements: [
+          { document: "privacy", version: LEGAL_AGREEMENT_DOCUMENTS.privacy.version },
+        ],
+      });
+    }
+
     const endedRelationship = await call(`/relationships/${client.relationshipId}/end`, {
       method: "POST",
       headers: trainer.headers,
@@ -609,6 +655,9 @@ describe("account purge (Z6-17)", () => {
     expect(result).toEqual({ selected: 1, purged: 1, failed: 0 });
 
     const s = handle.sqlite;
+    for (const [owner, left] of [[trainer.userId, 0], [otherTrainer.userId, 1]] as const) {
+      expect(count(s, `SELECT count(*) FROM legal_agreements WHERE user_id = '${owner}'`)).toBe(left);
+    }
     expect((await userRow(db, trainer.userId)).accountState).toBe("disabled");
     const [profile] = await db
       .select()
@@ -621,6 +670,18 @@ describe("account purge (Z6-17)", () => {
       .from(schema.clientInvitations)
       .where(eq(schema.clientInvitations.recipientEmail, "rohan.next@example.com"));
     expect(invite!.status).toBe("revoked");
+
+    for (const table of [
+      "trainer_mcp_tokens",
+      "trainer_mcp_consents",
+      "trainer_mcp_audit",
+      "trainer_mcp_rate_limits",
+    ]) {
+      const rows = (owner: string) =>
+        count(s, `SELECT count(*) FROM ${table} WHERE trainer_user_id = '${owner}'`);
+      expect(rows(trainer.userId), table).toBe(0);
+      expect(rows(otherTrainer.userId), table).toBe(1);
+    }
 
     // The client is untouched: still signs in and reads the ended coaching.
     expect((await userRow(db, client.userId)).accountState).toBe("active");
@@ -1170,6 +1231,11 @@ describe("account purge on the full demo seed (Z6-17)", () => {
       `SELECT count(*) FROM workout_executions WHERE trainee_user_id = '${userId}'`,
     );
     expect(historyBefore).toBeGreaterThan(0);
+    // D-W15-15: a workout note is free text the client types, so it is scrubbed too.
+    handle.sqlite.run(
+      "UPDATE workout_executions SET session_note = ? WHERE id = (SELECT id FROM workout_executions WHERE trainee_user_id = ? LIMIT 1)",
+      [`Felt strong. ${profile!.displayName}, ${email}`, userId],
+    );
 
     const login = await call("/auth/login", {
       method: "POST",
@@ -1193,6 +1259,9 @@ describe("account purge on the full demo seed (Z6-17)", () => {
     expect(
       count(handle.sqlite, `SELECT count(*) FROM workout_executions WHERE trainee_user_id = '${userId}'`),
     ).toBe(historyBefore);
+    expect(
+      count(handle.sqlite, "SELECT count(*) FROM workout_executions WHERE session_note LIKE 'Felt strong. Deleted user%'"),
+    ).toBe(1);
 
     // The coach reads the ended client as "Deleted user".
     const trainer = relationships[0]!;

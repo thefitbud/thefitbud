@@ -4,6 +4,7 @@ import type {
   MeResponse,
   OnboardingStatus,
 } from "@fitbud/contracts";
+import { legalAgreementsDue } from "@fitbud/core";
 import {
   coachLinkSubject,
   coachPushSubject,
@@ -384,5 +385,64 @@ describe("role select Back (TM-08a, Z12-49)", () => {
         permittedRoles: ["trainee"],
       }),
     ).toBe(false);
+  });
+});
+
+describe("agreeing before the app opens (AGREE)", () => {
+  const due = (role: "trainer" | "trainee") =>
+    legalAgreementsDue(role, []).map((item) => ({ role, ...item }));
+  const route = (over: Partial<Parameters<typeof resolveAppRoute>[0]>) =>
+    resolveAppRoute({
+      accessToken: "token",
+      bootstrapping: false,
+      me: { ...meTrainee, agreementsDue: due("trainee") },
+      selectedRole: "trainee",
+      needsAccountLink: false,
+      relationships: [relationship("active")],
+      ...over,
+    });
+
+  it.each(["onboarding_pending", "onboarding_submitted", "coaching_ready", "active", "ended"] as const)(
+    "asks a client whose coaching is %s",
+    (status) => {
+      expect(route({ relationships: [relationship(status)] })).toEqual({
+        name: "agreement",
+        role: "trainee",
+        due: due("trainee"),
+      });
+    },
+  );
+
+  it("asks a trainer", () => {
+    expect(
+      route({
+        me: { ...meTrainerOnly, agreementsDue: due("trainer") },
+        selectedRole: "trainer",
+        relationships: [],
+      }),
+    ).toEqual({ name: "agreement", role: "trainer", due: due("trainer") });
+  });
+
+  it("asks only for the role in use, after it is chosen", () => {
+    const me = { ...meDual, agreementsDue: due("trainee") };
+    expect(route({ me, selectedRole: null }).name).toBe("role_select");
+    expect(route({ me, selectedRole: "trainer" }).name).toBe("trainer_shell");
+    expect(route({ me, selectedRole: "trainee" }).name).toBe("agreement");
+    // Role select asked for from More still opens: it is the way back.
+    expect(route({ me, selectedRole: "trainee", roleSelectRequested: true }).name).toBe("role_select");
+  });
+
+  it("leaves it to Accept invite when the client has no coach yet", () => {
+    expect(route({ relationships: [] }).name).toBe("accept_invite");
+    expect(route({ relationships: null }).name).toBe("loading");
+  });
+
+  it("opens the app when nothing is due, and when an older API does not say", () => {
+    expect(route({ me: { ...meTrainee, agreementsDue: [] } }).name).toBe("trainee_shell");
+    expect(route({ me: meTrainee }).name).toBe("trainee_shell");
+  });
+
+  it("waits while the app is open offline", () => {
+    expect(route({ offline: true }).name).toBe("trainee_shell");
   });
 });

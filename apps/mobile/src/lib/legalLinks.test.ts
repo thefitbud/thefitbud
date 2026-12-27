@@ -199,7 +199,6 @@ describe("legalLinks URLs", () => {
     expect(legalUrl("/terms/trainee")).toBe("https://app.thefitbud.com/terms/trainee");
     expect(legalUrl("/health")).toBe("https://app.thefitbud.com/health");
     expect(legalUrl("/acceptable-use")).toBe("https://app.thefitbud.com/acceptable-use");
-    expect(legalUrl("/beta")).toBe("https://app.thefitbud.com/beta");
   });
 
   it("falls back to the default for a blank env var", () => {
@@ -227,7 +226,7 @@ describe("legalLinks URLs", () => {
       new URL("../../../trainer-web/src/App.tsx", import.meta.url),
       "utf8",
     );
-    expect(LEGAL_DOC_LIST).toHaveLength(8);
+    expect(LEGAL_DOC_LIST).toHaveLength(7);
     for (const { path } of LEGAL_DOC_LIST) {
       expect(routes).toContain(`path="${path}"`);
       expect(legalUrl(path).endsWith(path)).toBe(true);

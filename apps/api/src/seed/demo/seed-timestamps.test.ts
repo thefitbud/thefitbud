@@ -54,6 +54,7 @@ const USER_LEVEL_TABLES = new Set([
   "user_identities",
   "trainer_profiles",
   "trainee_profiles",
+  "legal_agreements",
   "device_tokens",
   "notification_preferences",
   "reminder_states",

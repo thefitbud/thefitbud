@@ -20,4 +20,5 @@ Every QA report lives here, so cloud agents can read it. The old `/workspace/qa/
 | [F-MFX1-2/README.md](F-MFX1-2/README.md) | F-MFX1-2 Resolve several on mobile: decisions and Expo-web captures | PASS on Expo web; no mobile frame exists; no device run | 26 Dec 2026 |
 | [F-MFX1-5/README.md](F-MFX1-5/README.md) | F-MFX1-5 Intake review and first coaching setup on mobile: decisions and Expo-web captures | PASS on Expo web; no mobile frame exists; no device run | 26 Dec 2026 |
 | [F-MFX1-6/README.md](F-MFX1-6/README.md) | F-MFX1-6 Add client on mobile: decisions and Expo-web captures | PASS on Expo web; no mobile frame exists beyond the prototype's button; no device run | 26 Dec 2026 |
+| [AGREE-2/](AGREE-2/), [AGREE-3/](AGREE-3/) | AGREE read the terms and agree: web and Expo-web captures ([task](../tasks/AGREE/README.md)) | PASS on web and Expo web; no locked frame exists; no device run | 27 Dec 2026 |
 | (add rows as reports land) | | | |
