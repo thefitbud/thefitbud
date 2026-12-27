@@ -227,7 +227,7 @@ test.describe("W13-7 check-in review", () => {
       await expect(page.getByText(/Reviewed by you/)).toBeVisible();
       return;
     }
-    await page.getByLabel(/Note to/).fill("Good honest week. Keep step-ups.");
+    await page.getByLabel(/^Note/).fill("Good honest week. Keep step-ups.");
     await save.click();
     await expect(page.getByText(/Reviewed by you/)).toBeVisible({ timeout: 20_000 });
     const card = (await page.getByTestId("review-action-bar").boundingBox())!;
