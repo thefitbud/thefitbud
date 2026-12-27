@@ -10,11 +10,13 @@ import {
   coachingRelationshipSchema,
   effectivePlanResponseSchema,
   mealAssignmentSchema,
+  stepsDaysResponseSchema,
   workoutAssignmentSchema,
   type MealAssignment,
 } from "@fitbud/contracts";
 import { mockAuth, render, screen, waitFor, fireEvent, act } from "../test/render";
-import { localDateInTimezone } from "../lib/dates";
+import { addDays, localDateInTimezone, startOfWeekMonday } from "../lib/dates";
+import { ApiClientError } from "@fitbud/api-client";
 import { Appearance } from "react-native";
 import { ThemeProvider } from "../providers/ThemeProvider";
 import { themes } from "@fitbud/ui-mobile";
@@ -157,6 +159,27 @@ let coachNoteItems: unknown[] = [];
 let reminderStatus: unknown = null;
 let executionDetail: unknown = null;
 let checkinItems: unknown[] = [];
+let holdSteps: Promise<void> | null = null;
+let stepDays: { localDate: string; steps: number }[] = [];
+let holdWeek: Promise<void> | null = null;
+let weekError: Error | null = null;
+const getStepsDays = vi.fn(async (from: string, to: string) => {
+  if (holdWeek) await holdWeek;
+  if (weekError) throw weekError;
+  return stepsDaysResponseSchema.parse({
+    target: 8000,
+    from,
+    to,
+    days: stepDays
+      .filter((day) => day.localDate >= from && day.localDate <= to)
+      .map((day) => ({
+        ...day,
+        source: "health_connect",
+        syncedAt: `${day.localDate}T17:00:00.000Z`,
+      })),
+  });
+});
+const syncSteps = vi.fn();
 const markRead = vi.fn(async () => null);
 const resume = vi.fn(async () => ({ mode: "normal", pausedUntil: null }));
 
@@ -184,7 +207,12 @@ const api = new Proxy(
       if (key === "getReminderStatus") return async () => reminderStatus;
       if (key === "markNotificationRead") return markRead;
       if (key === "resumeReminders") return resume;
-      if (key === "getStepsToday") return async () => stepsToday;
+      if (key === "getStepsToday")
+        return async () => {
+          if (holdSteps) await holdSteps;
+          return stepsToday;
+        };
+      if (key === "getStepsDays") return getStepsDays;
       if (key === "getWorkoutExecution") return async () => executionDetail;
       if (key === "then") return undefined;
       return async () => null;
@@ -235,8 +263,24 @@ vi.mock("../sync/SyncProvider", async () => {
 
 let stepsSync: { kind: string } = { kind: "idle" };
 vi.mock("./steps/useStepsSync", () => ({
-  useStepsSync: () => ({ status: stepsSync, sync: () => undefined }),
+  useStepsSync: () => ({ status: stepsSync, sync: syncSteps }),
 }));
+
+// Screen's own `onRefresh` is what a pull calls; react-native-web has no pull.
+vi.mock("../components/Screen", async () => {
+  const actual = await vi.importActual<typeof import("../components/Screen")>(
+    "../components/Screen",
+  );
+  return {
+    ...actual,
+    Screen: (props: React.ComponentProps<typeof actual.Screen>) => (
+      <>
+        <button type="button" data-testid="pull-to-refresh" onClick={() => props.onRefresh?.()} />
+        <actual.Screen {...props} />
+      </>
+    ),
+  };
+});
 
 vi.mock("../providers/ConfigProvider", async () => {
   const actual = await vi.importActual<Record<string, unknown>>(
@@ -319,6 +363,12 @@ beforeEach(() => {
   workouts = [];
   stepsToday = { localDate: TODAY, steps: null, target: 8000 };
   stepsSync = { kind: "idle" };
+  holdSteps = null;
+  stepDays = [];
+  holdWeek = null;
+  weekError = null;
+  getStepsDays.mockClear();
+  syncSteps.mockClear();
   // The app has been open since before anything here arrived.
   markAppOpened(0);
 });
@@ -1084,27 +1134,27 @@ describe("Today header, past notice and done card (Z10-20)", () => {
   });
 });
 
-describe("Moving between days (Z12-40)", () => {
-  function rerenderToday(
-    view: ReturnType<typeof renderToday>,
-    selectedDate: string,
-  ) {
-    view.rerender(
-      <TodayTab
-        relationship={relationship}
-        planState={effectivePlanStateFor(livePlan)}
-        planCacheError={null}
-        selectedDate={selectedDate}
-        onSelectDate={onSelectDate}
-        onStartWorkout={() => undefined}
-        onOpenDiet={() => undefined}
-        onOpenCheckin={() => undefined}
-        onRefreshPlan={() => undefined}
-        onOpenOverlay={openOverlay}
-      />,
-    );
-  }
+function rerenderToday(
+  view: ReturnType<typeof renderToday>,
+  selectedDate: string,
+) {
+  view.rerender(
+    <TodayTab
+      relationship={relationship}
+      planState={effectivePlanStateFor(livePlan)}
+      planCacheError={null}
+      selectedDate={selectedDate}
+      onSelectDate={onSelectDate}
+      onStartWorkout={() => undefined}
+      onOpenDiet={() => undefined}
+      onOpenCheckin={() => undefined}
+      onRefreshPlan={() => undefined}
+      onOpenOverlay={openOverlay}
+    />,
+  );
+}
 
+describe("Moving between days (Z12-40)", () => {
   it("a prefetched day (±3) paints in the same render, with no skeleton", async () => {
     const yesterday = dayBefore(TODAY, 1);
     meals = [{ ...meal(1, "Breakfast", "confirmed"), localDate: yesterday }];
@@ -1162,6 +1212,138 @@ describe("Moving between days (Z12-40)", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByLabelText("Loading today")).toBeNull();
     expect(screen.getByLabelText("Open diet")).toBeTruthy();
+  });
+});
+
+describe("Steps on past days (D-MFX1-26)", () => {
+  // Last week, so both days are past whatever weekday the suite runs on.
+  const LAST_MONDAY = addDays(startOfWeekMonday(TODAY), -7);
+  const TUESDAY = addDays(LAST_MONDAY, 1);
+  const WEDNESDAY = addDays(LAST_MONDAY, 2);
+  const EARLIER = addDays(LAST_MONDAY, -5);
+
+  function held(): { promise: Promise<void>; release: () => void } {
+    let release: () => void = () => undefined;
+    const promise = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return { promise, release };
+  }
+
+  it("a past day shows its own steps against the current target, from one read of its week", async () => {
+    stepDays = [{ localDate: TUESDAY, steps: 8420 }];
+    renderToday(TUESDAY);
+    expect(await screen.findByLabelText("Steps 8,420 of 8,000, done")).toBeTruthy();
+    expect(getStepsDays.mock.calls).toEqual([[LAST_MONDAY, addDays(LAST_MONDAY, 6)]]);
+  });
+
+  it("a past day with nothing saved says so, and never offers to set up", async () => {
+    stepDays = [{ localDate: WEDNESDAY, steps: 100 }];
+    renderToday(TUESDAY);
+    expect(await screen.findByLabelText("No steps for this day")).toBeTruthy();
+    expect(screen.queryByLabelText("Steps: set up steps")).toBeNull();
+  });
+
+  it("a failed read, as from an API without it, says unavailable", async () => {
+    weekError = new ApiClientError({
+      code: "NOT_FOUND",
+      message: "Not found",
+      requestId: "r",
+      status: 404,
+    });
+    renderToday(TUESDAY);
+    expect(await screen.findByLabelText("Steps unavailable")).toBeTruthy();
+    expect(screen.queryByLabelText("Steps: set up steps")).toBeNull();
+  });
+
+  it("a future day stays unavailable and reads no week", async () => {
+    renderToday(addDays(TODAY, 1));
+    expect(await screen.findByLabelText("Steps unavailable")).toBeTruthy();
+    expect(getStepsDays).not.toHaveBeenCalled();
+  });
+
+  it("moving between days never shows another day's number", async () => {
+    stepsToday = { localDate: TODAY, steps: 6240, target: 8000 };
+    stepDays = [
+      { localDate: TUESDAY, steps: 1111 },
+      { localDate: WEDNESDAY, steps: 2222 },
+      { localDate: EARLIER, steps: 3333 },
+    ];
+    const view = renderToday(TODAY);
+    await screen.findByLabelText("Steps 6,240 of 8,000");
+
+    const first = held();
+    holdWeek = first.promise;
+    rerenderToday(view, TUESDAY);
+    expect(await screen.findByLabelText("Steps loading")).toBeTruthy();
+    expect(screen.queryByLabelText("Steps 6,240 of 8,000")).toBeNull();
+    first.release();
+    await screen.findByLabelText("Steps 1,111 of 8,000");
+
+    // Same week: already read, so the next day is there at once.
+    rerenderToday(view, WEDNESDAY);
+    expect(screen.getByLabelText("Steps 2,222 of 8,000")).toBeTruthy();
+    expect(getStepsDays).toHaveBeenCalledTimes(1);
+
+    const second = held();
+    holdWeek = second.promise;
+    rerenderToday(view, EARLIER);
+    expect(await screen.findByLabelText("Steps loading")).toBeTruthy();
+    expect(screen.queryByLabelText("Steps 2,222 of 8,000")).toBeNull();
+    second.release();
+    await screen.findByLabelText("Steps 3,333 of 8,000");
+
+    rerenderToday(view, TODAY);
+    expect(await screen.findByLabelText("Steps 6,240 of 8,000")).toBeTruthy();
+  });
+
+  it("after midnight, the old today's number is not shown as the new day's", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(`${TODAY}T23:59:00+05:30`));
+      stepsToday = { localDate: TODAY, steps: 6240, target: 8000 };
+      const view = renderToday(TODAY);
+      await screen.findByLabelText("Steps 6,240 of 8,000");
+
+      const next = held();
+      holdSteps = next.promise;
+      const tomorrow = addDays(TODAY, 1);
+      vi.setSystemTime(new Date(`${tomorrow}T00:01:00+05:30`));
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      rerenderToday(view, tomorrow);
+      expect(await screen.findByLabelText("Steps loading")).toBeTruthy();
+      expect(screen.queryByLabelText("Steps 6,240 of 8,000")).toBeNull();
+      next.release();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a phone sync that settles reads the past day again, once", async () => {
+    stepsSync = { kind: "synced" };
+    const view = renderToday(TUESDAY);
+    await screen.findByLabelText("No steps for this day");
+
+    stepsSync = { kind: "syncing" };
+    rerenderToday(view, TUESDAY);
+    stepDays = [{ localDate: TUESDAY, steps: 5150 }];
+    expect(getStepsDays).toHaveBeenCalledTimes(1);
+    stepsSync = { kind: "synced" };
+    rerenderToday(view, TUESDAY);
+    await screen.findByLabelText("Steps 5,150 of 8,000");
+    expect(getStepsDays).toHaveBeenCalledTimes(2);
+  });
+
+  it("pull to refresh starts a steps sync and reads the past day again (D-MFX1-22)", async () => {
+    renderToday(TUESDAY);
+    await screen.findByLabelText("No steps for this day");
+    expect(syncSteps).not.toHaveBeenCalled();
+    stepDays = [{ localDate: TUESDAY, steps: 700 }];
+    fireEvent.click(screen.getByTestId("pull-to-refresh"));
+    expect(syncSteps).toHaveBeenCalledTimes(1);
+    await screen.findByLabelText("Steps 700 of 8,000");
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "../../test/render";
-import { TodaySummaryCard } from "./TodaySummaryCard";
+import { TodaySummaryCard, stepsTileState } from "./TodaySummaryCard";
 
 const base = {
   rings: [],
@@ -43,5 +43,15 @@ describe("TodaySummaryCard chips (D-MFX1-3)", () => {
     );
     expect(screen.queryByRole("button", { name: "Workout unavailable" })).toBeNull();
     expect(screen.getByLabelText("Workout unavailable")).toBeTruthy();
+  });
+});
+
+describe("stepsTileState (D-MFX1-22)", () => {
+  it("stays loading when the sync has settled but the server has not been read again", () => {
+    const notSynced = { status: "not_synced", target: 8000 } as const;
+    for (const sync of ["synced", "error"] as const) {
+      expect(stepsTileState(notSynced, sync, false)).toEqual({ status: "loading" });
+      expect(stepsTileState(notSynced, sync, true)).toEqual({ status: "unavailable" });
+    }
   });
 });
