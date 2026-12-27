@@ -1,9 +1,13 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Eye, Pencil, Plus, Trash2, X, type LucideIcon } from "lucide-react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { BackToTemplates } from "../../pages/templates/BackToTemplates";
 import { BackLink } from "../BackLink";
+import { OverflowMenu, type OverflowMenuItem } from "../OverflowMenu";
 import { Button, Modal, Pill, SidePanel, Toggle } from "../ui";
+import { SaveNewModal } from "./SaveNewModal";
 import { useLeaveGuard } from "./useLeaveGuard";
+import { useNewTemplate } from "./useNewTemplate";
 import "./form-builder.css";
 
 /** The question being edited: its place, its fields and what can be done with it. */
@@ -39,9 +43,12 @@ export function FormBuilder({
   editing,
   onStopEditing,
   preview,
+  newForm,
+  menu,
   children,
 }: {
   testId: string;
+  /** The stored form's page. */
   back: string;
   name: string;
   nextVersion: number;
@@ -57,12 +64,36 @@ export function FormBuilder({
   editing: boolean;
   onStopEditing: () => void;
   preview: ReactNode;
+  /** A form not stored yet: it gets a name here, and its way back is the Templates list. */
+  newForm?: {
+    onName: (name: string) => void;
+    /** Stores it and answers with its address, or null when it is not ready. */
+    create: (keyFor: (body: unknown) => string) => Promise<string | null>;
+  };
+  /** Behind the ⋯ button in the header. */
+  menu?: OverflowMenuItem[];
   children?: ReactNode;
 }) {
   const narrow = useMediaQuery("(max-width: 1279px)");
   const small = useMediaQuery("(max-width: 1023px)");
   const [previewOpen, setPreviewOpen] = useState(false);
-  const guard = useLeaveGuard(dirty);
+  // A new form asks its own question on the way out.
+  const guard = useLeaveGuard(dirty && !newForm);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const [nameAsked, setNameAsked] = useState(false);
+  const creation = useNewTemplate({
+    dirty: dirty && Boolean(newForm),
+    store: async (keyFor) => {
+      if (!newForm) return null;
+      if (!name.trim()) {
+        setNameAsked(true);
+        nameInput.current?.focus();
+        return null;
+      }
+      return newForm.create(keyFor);
+    },
+  });
+  const nameMissing = nameAsked && !name.trim();
 
   const remove = edited ? (
     <Button variant="quiet" size="sm" onClick={edited.onRemove}>
@@ -73,35 +104,89 @@ export function FormBuilder({
 
   return (
     <section className="page fb" data-testid={testId}>
-      <BackLink to={back}>Back to the form</BackLink>
+      {newForm ? (
+        <BackToTemplates />
+      ) : (
+        <BackLink to={back}>Back to the form</BackLink>
+      )}
       <header className="fb-head">
         <div className="fb-head-main">
           <div className="fb-title">
-            <h1>{name}</h1>
-            <span data-testid="builder-version-pill">
-              <Pill
-                tone="neutral"
-                icon={<Pencil className="ui-i" strokeWidth={1.75} aria-hidden />}
-              >
-                {`Draft · v${nextVersion}`}
-              </Pill>
-            </span>
+            {newForm ? (
+              <>
+                <h1 className="sr-only">New form</h1>
+                <input
+                  ref={nameInput}
+                  className="fb-name"
+                  value={name}
+                  maxLength={120}
+                  autoFocus
+                  autoComplete="off"
+                  aria-label="Form name"
+                  aria-invalid={nameMissing || undefined}
+                  aria-describedby={nameMissing ? "fb-name-problem" : undefined}
+                  placeholder="Name this form"
+                  onChange={(event) => newForm.onName(event.target.value)}
+                />
+              </>
+            ) : (
+              <>
+                <h1>{name}</h1>
+                <span data-testid="builder-version-pill">
+                  <Pill
+                    tone="neutral"
+                    icon={<Pencil className="ui-i" strokeWidth={1.75} aria-hidden />}
+                  >
+                    {`Draft · v${nextVersion}`}
+                  </Pill>
+                </span>
+              </>
+            )}
           </div>
+          {nameMissing ? (
+            <p className="fb-error" id="fb-name-problem" role="alert">
+              Give it a name first.
+            </p>
+          ) : null}
           <p>
             {count} {count === 1 ? "question" : "questions"} ·{" "}
-            <span role="status">{dirty ? "Unsaved changes" : "No unsaved changes"}</span>
+            <span role="status">
+              {newForm
+                ? creation.saving
+                  ? "Saving…"
+                  : "Not saved yet"
+                : dirty
+                  ? "Unsaved changes"
+                  : "No unsaved changes"}
+            </span>
           </p>
         </div>
         <div className="fb-actions">
+          {newForm ? (
+            <Button variant="secondary" onClick={creation.discard}>
+              Discard
+            </Button>
+          ) : null}
           {narrow ? (
             <Button variant="secondary" onClick={() => setPreviewOpen(true)}>
               <Eye className="ui-i" strokeWidth={1.75} aria-hidden />
               Preview
             </Button>
           ) : null}
-          <Button variant="primary" disabled={!dirty || saving} onClick={onSave}>
-            {saving ? "Saving…" : "Save version"}
-          </Button>
+          {newForm ? (
+            <Button
+              variant="primary"
+              disabled={creation.saving}
+              onClick={() => void creation.save()}
+            >
+              Save form
+            </Button>
+          ) : (
+            <Button variant="primary" disabled={!dirty || saving} onClick={onSave}>
+              {saving ? "Saving…" : "Save version"}
+            </Button>
+          )}
+          {menu ? <OverflowMenu label="More actions" items={menu} /> : null}
         </div>
       </header>
 
@@ -194,6 +279,7 @@ export function FormBuilder({
       >
         <p>Your changes to {name} are not saved yet.</p>
       </Modal>
+      {newForm ? <SaveNewModal flow={creation} noun="form" /> : null}
       {children}
     </section>
   );

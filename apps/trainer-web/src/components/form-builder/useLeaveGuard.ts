@@ -80,14 +80,24 @@ export function useLeaveGuard(dirty: boolean) {
     };
   }, [dirty]);
 
+  function go(replace: boolean) {
+    if (target === null) return;
+    agreed.current = true;
+    if (typeof target === "number") navigate(target);
+    else navigate(target, { replace });
+  }
+
   return {
     leaving: target !== null,
     stay: () => setTarget(null),
-    leave: () => {
-      if (target === null) return;
-      agreed.current = true;
-      if (typeof target === "number") navigate(target);
-      else navigate(target);
+    /** For the page's own ways out: asks while there is work to lose, else just goes. */
+    ask: (to: Target) => {
+      if (dirty) setTarget(to);
+      else if (typeof to === "number") navigate(to);
+      else navigate(to);
     },
+    leave: () => go(false),
+    /** Leaves and drops this page from the history, so Back does not return to it. */
+    leaveReplacing: () => go(true),
   };
 }

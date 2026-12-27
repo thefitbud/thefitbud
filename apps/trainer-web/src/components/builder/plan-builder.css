@@ -102,6 +102,26 @@
   height: 38px;
 }
 
+/* A new template's name is the first thing to fill in, so it looks like a field. */
+.pb-title .pb-grow.is-new {
+  min-width: min(340px, 100%);
+  margin: 4px 0 2px;
+}
+
+.pb-title .pb-grow.is-new input {
+  height: 44px;
+  border-color: var(--line-strong);
+  background: var(--card);
+}
+
+.pb-title .pb-grow.is-new input:focus {
+  border-color: var(--brand);
+}
+
+.pb-title .pb-grow.is-new input[aria-invalid="true"] {
+  border-color: var(--crit);
+}
+
 .pb-facts {
   display: flex;
   flex-wrap: wrap;

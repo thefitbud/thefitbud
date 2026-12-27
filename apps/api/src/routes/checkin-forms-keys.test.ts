@@ -543,3 +543,120 @@ describe("check-in form standard keys", () => {
     expect(body.data.versions[0]!.fields).toEqual(GLOBAL_CHECKIN_FORM_V2_FIELDS);
   });
 });
+
+describe("deleting a check-in form", () => {
+  let closeDb: () => void;
+  let db: Db;
+
+  beforeEach(async () => {
+    const memory = await createMemoryDb();
+    closeDb = memory.close;
+    db = memory.db;
+    setTestDbOverride(memory.db);
+  });
+
+  afterEach(() => {
+    setTestDbOverride(null);
+    closeDb();
+  });
+
+  async function call(method: string, path: string, cookie: string, body?: unknown) {
+    return app.request(
+      path,
+      {
+        method,
+        headers: {
+          Cookie: cookie,
+          "Content-Type": "application/json",
+          "Idempotency-Key": crypto.randomUUID(),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      },
+      testEnv(),
+    );
+  }
+
+  async function createForm(cookie: string) {
+    const response = await call("POST", "/checkins/form-templates", cookie, {
+      name: "Short check-in",
+      fields: [customField],
+    });
+    expect(response.status).toBe(201);
+    const { data } = (await response.json()) as {
+      data: { id: string; latestVersionId: string };
+    };
+    return data;
+  }
+
+  const remove = (cookie: string, id: string) =>
+    call("DELETE", `/checkins/form-templates/${id}`, cookie);
+  const errorCode = async (response: Response) =>
+    ((await response.json()) as { error: { code: string } }).error.code;
+
+  async function assign(cookie: string, relationshipId: string, versionId: string) {
+    const response = await call(
+      "PUT",
+      `/checkins/relationships/${relationshipId}/preferred-form`,
+      cookie,
+      { checkinFormVersionId: versionId },
+    );
+    expect(response.status).toBe(200);
+  }
+
+  it("removes an unused form and its versions; a second delete is 404", async () => {
+    const { cookie } = await createTrainerSession("delete-unused@example.com");
+    const form = await createForm(cookie);
+    await call("POST", `/checkins/form-templates/${form.id}/versions`, cookie, {
+      fields: [customField, energyField],
+    });
+
+    expect((await remove(cookie, form.id)).status).toBe(200);
+
+    const versions = await db.select().from(schema.checkinFormVersions);
+    expect(versions.filter((row) => row.templateId === form.id)).toEqual([]);
+    expect((await call("GET", `/checkins/form-templates/${form.id}`, cookie)).status).toBe(404);
+    expect((await remove(cookie, form.id)).status).toBe(404);
+  });
+
+  it("hides another trainer's form and refuses to delete FitBud's", async () => {
+    const owner = await createTrainerSession("delete-owner@example.com");
+    const other = await createTrainerSession("delete-other@example.com");
+    const form = await createForm(owner.cookie);
+
+    expect((await remove(other.cookie, form.id)).status).toBe(404);
+    const global = await remove(owner.cookie, GLOBAL_CHECKIN_FORM_TEMPLATE_ID);
+    expect(global.status).toBe(403);
+    expect((await call("GET", `/checkins/form-templates/${form.id}`, owner.cookie)).status).toBe(200);
+  });
+
+  it("keeps a form a client is set to use, until they get another one", async () => {
+    const { trainerCookie, relationshipId } = await reachActiveCheckinConfig("delsetup");
+    const form = await createForm(trainerCookie);
+    await assign(trainerCookie, relationshipId, form.latestVersionId);
+
+    const refused = await remove(trainerCookie, form.id);
+    expect(refused.status).toBe(409);
+    expect(await errorCode(refused)).toBe("FORM_IN_USE");
+
+    await assign(trainerCookie, relationshipId, GLOBAL_CHECKIN_FORM_V1_VERSION_ID);
+    expect((await remove(trainerCookie, form.id)).status).toBe(200);
+  });
+
+  it("keeps a form a check-in was made from, even after the client moves on", async () => {
+    const { trainerCookie, relationshipId, today } = await reachActiveCheckinConfig("delused");
+    const form = await createForm(trainerCookie);
+    const scheduled = await call(
+      "POST",
+      `/checkins/relationships/${relationshipId}/schedule`,
+      trainerCookie,
+      { localDate: today, checkinFormVersionId: form.latestVersionId },
+    );
+    expect(scheduled.status).toBeLessThan(300);
+    await assign(trainerCookie, relationshipId, GLOBAL_CHECKIN_FORM_V1_VERSION_ID);
+
+    const refused = await remove(trainerCookie, form.id);
+    expect(refused.status).toBe(409);
+    expect(await errorCode(refused)).toBe("FORM_HAS_HISTORY");
+    expect((await call("GET", `/checkins/form-templates/${form.id}`, trainerCookie)).status).toBe(200);
+  });
+});

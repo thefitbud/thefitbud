@@ -6,11 +6,13 @@ import type { PlanTemplate } from "@fitbud/contracts";
 import { PlanReadView } from "../../components/plan-view/PlanReadView";
 import { nutritionFacts, trainingFacts } from "../../components/plan-view/planView";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { OverflowMenu } from "../../components/OverflowMenu";
 import { Button } from "../../components/ui";
 import { useAuth } from "../../auth/AuthProvider";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import { BackToTemplates } from "./BackToTemplates";
+import { DeleteTemplateModal } from "./DeleteTemplateModal";
 import { ForkTemplateModal } from "./ForkTemplateModal";
 import { formatEditedDate, hubTypeLabel } from "./shared";
 import { useApplyClients } from "./useApplyClients";
@@ -29,6 +31,7 @@ export function TemplateViewPage() {
   const [error, setError] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
   const [using, setUsing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const { clients, preparing, loadClientsThen } = useApplyClients();
 
   const load = useCallback(() => {
@@ -123,6 +126,20 @@ export function TemplateViewPage() {
               Use for client
             </Button>
           )}
+          {own ? (
+            <OverflowMenu
+              label="More actions"
+              items={[
+                {
+                  id: "delete",
+                  label: "Delete",
+                  destructive: true,
+                  disabled: !online,
+                  onSelect: () => setDeleting(true),
+                },
+              ]}
+            />
+          ) : null}
         </div>
       </header>
 
@@ -141,6 +158,15 @@ export function TemplateViewPage() {
           templateMeta={hubTypeLabel(templateType)}
           clients={clients}
           onClose={() => setUsing(false)}
+        />
+      ) : null}
+      {deleting ? (
+        <DeleteTemplateModal
+          kind="plan"
+          id={template.id}
+          name={template.title}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => navigate("/templates", { replace: true })}
         />
       ) : null}
       {copying ? (

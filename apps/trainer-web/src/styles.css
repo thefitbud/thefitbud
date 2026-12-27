@@ -1074,12 +1074,6 @@ body.is-offline .button-destructive {
   padding: 1.25rem;
 }
 
-.field-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-}
-
 .stack-lg {
   display: grid;
   gap: 1rem;

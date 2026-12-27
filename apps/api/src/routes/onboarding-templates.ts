@@ -5,6 +5,7 @@ import {
 } from "../openapi/document";
 import { and, asc, desc, eq, inArray, lt, or } from "drizzle-orm";
 import { Hono } from "hono";
+import { z } from "zod";
 import {
   createOnboardingFormTemplateRequestSchema,
   createOnboardingFormTemplateVersionRequestSchema,
@@ -18,6 +19,8 @@ import {
 } from "@fitbud/core";
 import { createDb, type Db } from "../db/client";
 import {
+  clientInvitations,
+  onboardingFormResponses,
   onboardingFormTemplates,
   onboardingFormVersions,
 } from "../db/schema";
@@ -80,6 +83,33 @@ async function loadTemplate(db: Db, templateId: string) {
     .where(eq(onboardingFormTemplates.id, templateId))
     .limit(1);
   return rows[0] ?? null;
+}
+
+/** Why these versions must stay, or null when nothing points at them. */
+async function whyFormStays(db: Db, versionIds: string[]) {
+  if (versionIds.length === 0) return null;
+  const [response] = await db
+    .select({ submittedAt: onboardingFormResponses.submittedAt })
+    .from(onboardingFormResponses)
+    .where(inArray(onboardingFormResponses.onboardingFormVersionId, versionIds))
+    .orderBy(desc(onboardingFormResponses.submittedAt))
+    .limit(1);
+  if (response?.submittedAt) {
+    return {
+      code: "FORM_HAS_HISTORY",
+      message: "Clients have answered this form, so it can't be deleted.",
+    };
+  }
+  const [invitation] = await db
+    .select({ id: clientInvitations.id })
+    .from(clientInvitations)
+    .where(inArray(clientInvitations.onboardingFormTemplateVersionId, versionIds))
+    .limit(1);
+  if (!response && !invitation) return null;
+  return {
+    code: "FORM_HAS_HISTORY",
+    message: "A client was invited with this form, so it can't be deleted.",
+  };
 }
 
 onboardingFormTemplateRoutes.get(
@@ -627,5 +657,50 @@ onboardingFormTemplateRoutes.post(
       expiresAt: addDaysIso(7),
     });
     return ok(c, data, 201);
+  },
+);
+
+onboardingFormTemplateRoutes.delete(
+  "/:templateId",
+  operation({
+    tag: "Onboarding",
+    summary: "Delete a trainer-owned intake form template.",
+    description:
+      "Deletes the form and its versions. Refused (409) when any version is pinned by an invitation or a response.",
+    roles: ["trainer"],
+    response: z.object({ deleted: z.literal(true) }),
+  }),
+  optionalAuthMiddleware,
+  requireAuthMiddleware,
+  requireRole("trainer"),
+  async (c) => {
+    const actor = c.get("actor");
+    if (!actor) {
+      return fail(c, 401, "UNAUTHENTICATED", "Authentication required.");
+    }
+
+    const db = createDb(c.env.DB);
+    const template = await loadTemplate(db, c.req.param("templateId"));
+    if (!template || !canTrainerReadOnboardingTemplate(template, actor.userId)) {
+      return fail(c, 404, "TEMPLATE_NOT_FOUND", "Onboarding form template not found.");
+    }
+    if (template.ownership === "global") {
+      return fail(
+        c,
+        403,
+        "GLOBAL_TEMPLATE_IMMUTABLE",
+        "Global onboarding form templates cannot be deleted.",
+      );
+    }
+
+    const versions = await versionsForTemplates(db, [template.id]);
+    const stays = await whyFormStays(db, versions.map((version) => version.id));
+    if (stays) return fail(c, 409, stays.code, stays.message);
+
+    await db.batch([
+      db.delete(onboardingFormVersions).where(eq(onboardingFormVersions.templateId, template.id)),
+      db.delete(onboardingFormTemplates).where(eq(onboardingFormTemplates.id, template.id)),
+    ]);
+    return ok(c, { deleted: true as const });
   },
 );

@@ -14,7 +14,11 @@ import type {
 } from "@fitbud/contracts";
 import { formatClockTime, formatHhMmTime } from "@fitbud/core";
 import { Check, Eye, Pencil, Plus, TriangleAlert, Undo2 } from "lucide-react";
+import { BackToTemplates } from "../../pages/templates/BackToTemplates";
 import { BackLink } from "../BackLink";
+import { SaveNewModal } from "../form-builder/SaveNewModal";
+import { useNewTemplate } from "../form-builder/useNewTemplate";
+import { OverflowMenu, type OverflowMenuItem } from "../OverflowMenu";
 import { useBackTo } from "../../layout/pageScroll";
 import { onBeforeBack } from "../../lib/beforeBack";
 import {
@@ -24,6 +28,7 @@ import {
   addMeal,
   addSetTarget,
   addWorkoutDayOnWeekday,
+  planContentError,
   sortedByOrder,
   sortedMealsByTime,
 } from "../plan-composition";
@@ -176,6 +181,8 @@ export function PlanBuilder({
   versionPill = null,
   initialDayId = null,
   checkSchedule = true,
+  newTemplate,
+  menu,
 }: {
   backTo: string;
   /** Where the back link goes; a client plan says whose plan instead. */
@@ -204,6 +211,17 @@ export function PlanBuilder({
   initialDayId?: string | null;
   /** Say what would not be scheduled, and block publishing on it (client plans). */
   checkSchedule?: boolean;
+  /** A template not stored yet: no autosave, a name to give and a Save of its own.
+   *  Its way back is the Templates list, whatever `backTo` says. */
+  newTemplate?: {
+    namePlaceholder: string;
+    /** What it still needs before it can be saved, or null. */
+    missing: (content: PlanContent) => string | null;
+    /** Stores it and answers with the saved template's address. */
+    create: (title: string, content: PlanContent, idempotencyKey: string) => Promise<string>;
+  };
+  /** Behind the ⋯ button in the header. */
+  menu?: OverflowMenuItem[];
 }) {
   const mode = useBuilderMode();
   const small = mode === "small";
@@ -216,7 +234,7 @@ export function PlanBuilder({
       initialContent,
       title,
       save,
-      enabled: editable && online,
+      enabled: editable && online && !newTemplate,
     });
   const contentRef = useRef(content);
   contentRef.current = content;
@@ -224,6 +242,36 @@ export function PlanBuilder({
   titleRef.current = title;
   const rootRef = useRef<HTMLElement>(null);
   const goBack = useBackTo(backTo);
+  const titleInput = useRef<HTMLInputElement>(null);
+  // Why a new template was not saved; it goes as soon as something is changed.
+  const [saveProblem, setSaveProblem] = useState<string | null>(null);
+  useEffect(() => setSaveProblem(null), [title, content]);
+  const [start] = useState(() => JSON.stringify(initialContent));
+  const creation = useNewTemplate({
+    dirty: Boolean(newTemplate) && (title !== "" || JSON.stringify(content) !== start),
+    store: async (keyFor) => {
+      if (!newTemplate || focusUnsavedField(rootRef.current)) return null;
+      const name = titleRef.current.trim();
+      if (!name) {
+        setSaveProblem("Give it a name first.");
+        titleInput.current?.focus();
+        return null;
+      }
+      const body = contentRef.current;
+      const problem = newTemplate.missing(body) ?? planContentError(body);
+      if (problem) {
+        setSaveProblem(problem);
+        return null;
+      }
+      setSaveProblem(null);
+      try {
+        return await newTemplate.create(name, body, keyFor([name, body]));
+      } catch (err) {
+        setSaveProblem(userFacingMessage(err, { fallback: "Couldn't save the template." }));
+        return null;
+      }
+    },
+  });
 
   // Training: the open strip card, and which of its workouts the library adds to.
   const [pickedCard, setPickedCard] = useState<string>(() => {
@@ -561,7 +609,9 @@ export function PlanBuilder({
     ...(training ? trainingFacts(content) : nutritionFacts(content)),
     ...(readOnly && !versionPill ? [statusLabel] : []),
   ];
-  const titleMissing = editable && !title.trim();
+  // A new template is not wrong for having no name yet, only once saving asks for one.
+  const titleMissing = editable && !title.trim() && (!newTemplate || saveProblem !== null);
+  const namePlaceholder = newTemplate?.namePlaceholder ?? "Plan title";
   const targets = sessions.length > 1 || narrow;
 
   const library =
@@ -589,9 +639,13 @@ export function PlanBuilder({
     <section ref={rootRef} className="page pb" data-testid={screenId}>
       <header className="pb-head">
         <div className="pb-head-main">
-          <BackLink to={backTo} onClick={goBack}>
-            {clientName?.trim() ? `${clientName.trim()}'s plan` : backLabel}
-          </BackLink>
+          {newTemplate ? (
+            <BackToTemplates />
+          ) : (
+            <BackLink to={backTo} onClick={goBack}>
+              {clientName?.trim() ? `${clientName.trim()}'s plan` : backLabel}
+            </BackLink>
+          )}
           <div className="pb-title">
             {editable ? (
               <>
@@ -599,13 +653,18 @@ export function PlanBuilder({
                   {training ? "Workout builder" : "Nutrition builder"}
                   {title.trim() ? ` · ${title.trim()}` : ""}
                 </h1>
-                <label className="pb-grow" data-text={title || "Plan title"}>
-                  <span className="sr-only">Plan title</span>
+                <label
+                  className={newTemplate ? "pb-grow is-new" : "pb-grow"}
+                  data-text={title || namePlaceholder}
+                >
+                  <span className="sr-only">{newTemplate ? "Template name" : "Plan title"}</span>
                   <input
+                    ref={titleInput}
+                    autoFocus={Boolean(newTemplate)}
                     value={title}
                     size={1}
                     maxLength={160}
-                    placeholder="Plan title"
+                    placeholder={namePlaceholder}
                     aria-invalid={titleMissing || undefined}
                     data-plan-field
                     autoComplete="off"
@@ -614,7 +673,7 @@ export function PlanBuilder({
                 </label>
               </>
             ) : (
-              <h1>{title.trim() || "Plan"}</h1>
+              <h1>{title.trim() || (newTemplate ? "New template" : "Plan")}</h1>
             )}
             {versionPill ? <VersionPill pill={versionPill} /> : null}
           </div>
@@ -622,11 +681,11 @@ export function PlanBuilder({
             {facts.length > 0 ? <span>{facts.join(" · ")}</span> : null}
             {readOnly ? null : (
               <span
-                className={`pb-status is-${saveState.kind}`}
+                className={`pb-status is-${newTemplate ? "new" : saveState.kind}`}
                 role="status"
                 data-testid="autosave-status"
               >
-                {statusText(saveState)}
+                {newTemplate ? (creation.saving ? "Saving…" : "Not saved yet") : statusText(saveState)}
               </span>
             )}
           </p>
@@ -635,6 +694,11 @@ export function PlanBuilder({
           {editable ? (
             <Button variant="secondary" icon disabled={!canUndo} onClick={undo} aria-label="Undo">
               <Undo2 className="ui-i" strokeWidth={1.75} aria-hidden />
+            </Button>
+          ) : null}
+          {newTemplate ? (
+            <Button variant="secondary" onClick={creation.discard}>
+              Discard
             </Button>
           ) : null}
           {small ? null : (
@@ -653,8 +717,24 @@ export function PlanBuilder({
               {publishLabel}
             </Button>
           ) : null}
+          {newTemplate && !small ? (
+            <Button
+              variant="primary"
+              disabled={!online || creation.saving}
+              onClick={() => void creation.save()}
+            >
+              Save template
+            </Button>
+          ) : null}
+          {menu ? <OverflowMenu label="More actions" items={menu} /> : null}
         </div>
       </header>
+
+      {saveProblem ? (
+        <p className="pb-banner is-warn" role="alert">
+          {saveProblem}
+        </p>
+      ) : null}
 
       {problem ? (
         <button
@@ -693,8 +773,9 @@ export function PlanBuilder({
       {readOnlyNote ? <div className="pb-banner">{readOnlyNote}</div> : null}
       {small && !readOnly ? (
         <p className="pb-banner" role="status" data-testid="builder-small-screen">
-          <strong>Open on a larger screen to edit.</strong> The builder needs a window at least
-          1024 px wide. You can still read the plan here.
+          <strong>Open on a larger screen to {newTemplate ? "build it" : "edit"}.</strong> The
+          builder needs a window at least 1024 px wide.
+          {newTemplate ? null : " You can still read the plan here."}
         </p>
       ) : null}
       {banner}
@@ -865,6 +946,7 @@ export function PlanBuilder({
       {preview ? (
         <PlanPreview content={preview} clientName={clientName} onClose={() => setPreview(null)} />
       ) : null}
+      {newTemplate ? <SaveNewModal flow={creation} /> : null}
     </section>
   );
 }

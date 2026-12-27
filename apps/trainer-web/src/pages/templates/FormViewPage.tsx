@@ -9,11 +9,13 @@ import type {
   OnboardingFormTemplateDetail,
 } from "@fitbud/contracts";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { OverflowMenu } from "../../components/OverflowMenu";
 import { Button } from "../../components/ui";
 import { useAuth } from "../../auth/AuthProvider";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import { BackToTemplates } from "./BackToTemplates";
+import { DeleteTemplateModal } from "./DeleteTemplateModal";
 import { ForkTemplateModal } from "./ForkTemplateModal";
 import { FormPhonePreview } from "./FormPhonePreview";
 import { answerWords } from "./formWords";
@@ -50,6 +52,7 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
   const [error, setError] = useState<string | null>(null);
   const [copying, setCopying] = useState(false);
   const [using, setUsing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [assignedTo, setAssignedTo] = useState<string | null>(null);
   const { clients, preparing, loadClientsThen } = useApplyClients();
   const screenId = kind === "checkin" ? "TW-25" : "TW-24";
@@ -135,6 +138,20 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
               Use for client
             </Button>
           ) : null}
+          {own ? (
+            <OverflowMenu
+              label="More actions"
+              items={[
+                {
+                  id: "delete",
+                  label: "Delete",
+                  destructive: true,
+                  disabled: !online,
+                  onSelect: () => setDeleting(true),
+                },
+              ]}
+            />
+          ) : null}
         </div>
       </header>
 
@@ -194,6 +211,15 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
           clients={clients}
           onAssigned={setAssignedTo}
           onClose={() => setUsing(false)}
+        />
+      ) : null}
+      {deleting ? (
+        <DeleteTemplateModal
+          kind={kind}
+          id={detail.id}
+          name={detail.name}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => navigate("/templates", { replace: true })}
         />
       ) : null}
       {copying ? (

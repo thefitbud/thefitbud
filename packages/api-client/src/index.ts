@@ -1097,6 +1097,18 @@ export class FitBudApiClient {
     );
   }
 
+  async deleteCheckinFormTemplate(templateId: string): Promise<void> {
+    await this.request("DELETE", `/checkins/form-templates/${templateId}`, undefined, {
+      auth: true,
+    });
+  }
+
+  async deleteOnboardingFormTemplate(templateId: string): Promise<void> {
+    await this.request("DELETE", `/onboarding/form-templates/${templateId}`, undefined, {
+      auth: true,
+    });
+  }
+
   async deletePlanTemplate(templateId: string): Promise<void> {
     await this.request("DELETE", `/templates/${templateId}`, undefined, {
       auth: true,
