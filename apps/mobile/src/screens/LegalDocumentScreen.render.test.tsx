@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Linking } from "react-native";
-import { LEGAL_EFFECTIVE_DATE, LEGAL_LAST_UPDATED } from "@fitbud/core";
+import { LEGAL_EFFECTIVE_DATE, LEGAL_LAST_UPDATED, LEGAL_VALUES } from "@fitbud/core";
 import { fireEvent, mockAuth, render, screen } from "../test/render";
 import { LEGAL_DOC_LIST } from "../lib/legalLinks";
 import { LegalDocumentScreen, LegalEntryLinks, useLegalDocument } from "./LegalDocumentScreen";
@@ -45,10 +45,13 @@ describe("LegalDocumentScreen", () => {
     expect(text).not.toMatch(/\[\[|\{\{/);
   });
 
-  it("marks a value that is still to be confirmed", () => {
-    render(<LegalDocumentScreen path="/terms" onBack={vi.fn()} />);
-    expect(screen.getAllByTestId("legal-tbc").length).toBeGreaterThan(0);
-    expect(document.body.textContent).toContain("To be confirmed");
+  it("fills every value Firoz supplied, with nothing left to be confirmed", () => {
+    for (const path of ["/terms", "/privacy"] as const) {
+      render(<LegalDocumentScreen path={path} onBack={vi.fn()} />);
+      expect(screen.queryAllByTestId("legal-tbc"), path).toHaveLength(0);
+      expect(document.body.textContent, path).not.toContain("To be confirmed");
+      expect(document.body.textContent, path).toContain(LEGAL_VALUES.ownerAddress ?? "x");
+    }
   });
 
   it("Back calls onBack and is a 44 pt control", () => {

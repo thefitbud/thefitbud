@@ -28,11 +28,19 @@ const documents = Object.entries(LEGAL_AGREEMENT_DOCUMENTS) as Array<
  *   version. Nobody is asked again.
  */
 const PUBLISHED: Record<LegalAgreementDocument, Record<string, string>> = {
-  terms: { "2026-12-27": "601dfefcc9bf31c8134f55ae4463b48267dbfe20e1c05f99d0131e482ad83f81" },
+  terms: {
+    "2026-12-27": "601dfefcc9bf31c8134f55ae4463b48267dbfe20e1c05f99d0131e482ad83f81",
+    // The address Firoz supplied replaced "To be confirmed" (27 Dec 2026).
+    "2026-12-27.1": "0914525c47f64498976552305175fc7d2ed91e5d8fca2fba1e485e5b0efb9553",
+  },
   "trainer-terms": { "2026-12-27": "6cc8ea3a3ed4297f6d99a257c6f114f535e6b1f1f73a87566dab90b4354fd9e7" },
   "trainee-terms": { "2026-12-27": "d76d48e8afdbb5ad0bac507ab2ac5e77dee79103f56cfa46e4b12402abf03a99" },
   health: { "2026-12-27": "f22294ff381d8025fa106900908ccb702f51b87fbe213d7bebff89e8ec26d5e4" },
-  privacy: { "2026-12-27": "7bc595f2ce7197f651af3c4e4f28300a7acef236d3d9e647efb24c54fd148c0b" },
+  privacy: {
+    "2026-12-27": "7bc595f2ce7197f651af3c4e4f28300a7acef236d3d9e647efb24c54fd148c0b",
+    // The address and data location Firoz supplied replaced "To be confirmed" (27 Dec 2026).
+    "2026-12-27.1": "aa6b4a6dec50937792516ec1da44d09d2e3450dabfe377d26322160fcf2adcbd",
+  },
 };
 
 /** The words next to the boxes. New words mean new versions above. */
