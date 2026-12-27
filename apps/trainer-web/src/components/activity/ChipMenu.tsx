@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import { useMenu } from "../ui/useMenu";
 
 export type ChipMenuOption = { value: string; label: string };
 
@@ -21,7 +22,7 @@ type Props = {
 
 /**
  * The v3 dropdown chip (DS filter chips: "Owner Anyone v"): one button that
- * opens a short list of choices. Escape and an outside click close it.
+ * opens a short list of choices.
  */
 export function ChipMenu({
   label,
@@ -40,24 +41,7 @@ export function ChipMenu({
   const menuId = useId();
   const selected = options.find((option) => option.value === value);
 
-  useEffect(() => {
-    if (!open) return;
-    function onPointer(event: MouseEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setOpen(false);
-        buttonRef.current?.focus();
-      }
-    }
-    document.addEventListener("mousedown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useMenu(open, () => setOpen(false), rootRef);
 
   return (
     <div className="chip-menu" ref={rootRef} data-testid={testId}>
@@ -81,7 +65,7 @@ export function ChipMenu({
           id={menuId}
           role="menu"
           aria-label={ariaLabel}
-          className={alignEnd ? "chip-menu-list is-end" : "chip-menu-list"}
+          className={alignEnd ? "ui-menu chip-menu-list is-end" : "ui-menu chip-menu-list"}
         >
           {options.map((option) => (
             <button
@@ -90,7 +74,7 @@ export function ChipMenu({
               role="menuitemradio"
               aria-checked={option.value === value}
               className={
-                option.value === value ? "chip-menu-item is-on" : "chip-menu-item"
+                option.value === value ? "ui-menu-item is-on" : "ui-menu-item"
               }
               onClick={() => {
                 setOpen(false);
@@ -98,7 +82,7 @@ export function ChipMenu({
                 buttonRef.current?.focus();
               }}
             >
-              <span>{option.label}</span>
+              <span className="ui-menu-text">{option.label}</span>
               {option.value === value ? (
                 <Check className="ui-i" aria-hidden="true" />
               ) : null}

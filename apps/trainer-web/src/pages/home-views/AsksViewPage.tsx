@@ -13,6 +13,7 @@ import { BackLink } from "../../components/BackLink";
 import { useAuth } from "../../auth/AuthProvider";
 import { CoachAskDrawer } from "../../components/CoachAskDrawer";
 import { ErrorState } from "../../components/StatePanels";
+import { askItemLabel, isPain, sortAsks } from "../../lib/coachAskOrder";
 import { stage1Api } from "../../lib/stage1-api";
 import { useBackTo } from "../../layout/pageScroll";
 import {
@@ -25,14 +26,6 @@ import {
 } from "./RenewalsViewPage";
 import "./home-views.css";
 import { clientToneClass } from "../../lib/avatar";
-
-function askItemLabel(ask: CoachAsk): string {
-  return (
-    ask.itemLabel?.trim() ||
-    labelFor("coach_ask_item_type", ask.itemType) ||
-    "an item"
-  );
-}
 
 /** "Asked about Lunch · Wed 4 Nov" (the same facts Home's ask row shows). */
 export function askLine(ask: CoachAsk): string {
@@ -65,19 +58,6 @@ export function askedWhen(iso: string, timeZone: string, now = new Date()): stri
   if (ago <= 0) return `Today, ${formatClockTime(at, timeZone)}`;
   if (ago === 1) return `Yesterday, ${formatClockTime(at, timeZone)}`;
   return formatCivilDate(day, { now });
-}
-
-function isPain(ask: CoachAsk): boolean {
-  return ask.topic === "pain";
-}
-
-/** Pain first (until answered), then newest. */
-function sortAsks(asks: CoachAsk[]): CoachAsk[] {
-  return [...asks].sort((a, b) => {
-    const pain = Number(isPain(b)) - Number(isPain(a));
-    if (pain !== 0) return pain;
-    return b.askedAt.localeCompare(a.askedAt);
-  });
 }
 
 /**
@@ -213,7 +193,7 @@ export function AsksViewPage() {
         <div className="hv-hdr-main">
           <h1 className="hv-title" ref={titleRef} tabIndex={-1}>
             Asked you on WhatsApp
-            {asks !== null ? (
+            {rows.length > 0 ? (
               <span
                 className="hv-count"
                 aria-label={`${rows.length} open ${rows.length === 1 ? "question" : "questions"}`}

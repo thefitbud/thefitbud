@@ -30,7 +30,14 @@ import {
   labelFor,
   planConsistencyWarnings,
 } from "@fitbud/core";
+import { LoadingBlock } from "../components/StatePanels";
 import { Button } from "../components/Button";
+import { LeaveDialog } from "../components/LeaveDialog";
+import { useLeaveGuard } from "../components/form-builder/useLeaveGuard";
+import { SaveBar } from "../components/save-bar/SaveBar";
+import { panelForSection, sectionFromHash } from "./client-settings/settingsSections";
+import { SelectInput, TextArea, TextInput } from "../components/ui";
+import { Toast } from "../components/ui/Toast";
 import { PlanConsistencyNotice } from "../components/PlanConsistencyNotice";
 import {
   ReadOnlyField,
@@ -168,6 +175,8 @@ export function ConfigureCoachingPage() {
   const [configuration, setConfiguration] =
     useState<CoachingConfiguration | null>(null);
   const [form, setForm] = useState(DEFAULT_FORM);
+  /** What a client without a setup starts from: anything else is the trainer's typing. */
+  const [firstForm, setFirstForm] = useState(DEFAULT_FORM);
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -300,12 +309,14 @@ export function ConfigureCoachingPage() {
         const prefill = submitted
           ? coachingPrefillFromIntake(submitted.answers)
           : { goalDescription: "", notes: "" };
-        setForm({
+        const start = {
           ...DEFAULT_FORM,
           ...(readCoachingDefaults(trainerUserId) ?? {}),
           goalDescription: prefill.goalDescription,
           notes: prefill.notes,
-        });
+        };
+        setForm(start);
+        setFirstForm(start);
       }
 
       applySubscription(subscriptionResult);
@@ -908,6 +919,12 @@ export function ConfigureCoachingPage() {
       : versionChanges(configuration, form).length > 0 ||
         (form.formVersionId ?? null) !==
           (configuration.checkin.formVersionId ?? null));
+  const guard = useLeaveGuard(
+    !loading &&
+      !relationshipEnded &&
+      (configuration ? hasUnsavedEdits : JSON.stringify(form) !== JSON.stringify(firstForm)),
+    (url) => panelForSection(sectionFromHash(url.hash)) !== "coaching",
+  );
   // D17: Activate waits for every required section. A section counts as left
   // while its badge reads To do, or while its unsaved value is not valid.
   const formMissing = missingConfigurationSections({
@@ -991,8 +1008,8 @@ export function ConfigureCoachingPage() {
 
   if (loading) {
     return (
-      <div className="workspace-page plan-config-page" aria-busy="true">
-        <p className="muted">Loading configuration…</p>
+      <div className="workspace-page plan-config-page">
+        <LoadingBlock label="Loading configuration…" />
       </div>
     );
   }
@@ -1063,12 +1080,6 @@ export function ConfigureCoachingPage() {
           <Link to={`/clients/${relationshipId}/settings#onboarding`}>
             Open intake
           </Link>
-        </p>
-      ) : null}
-
-      {status === "active" && !relationshipEnded ? (
-        <p className="banner-info" role="status" data-testid="configure-active-banner">
-          {`Version ${configuration?.versionNumber ?? 1} is active. Edits to goal, expectations, check-in window and tracking are saved as version ${nextVersionNumber}, with new targets from tomorrow. The steps target, check-in form and coaching mode change straight away.`}
         </p>
       ) : null}
 
@@ -1205,9 +1216,29 @@ export function ConfigureCoachingPage() {
         >
           <header className="cfg-card-head">
             <h2 id="cfg-coaching-title">{pageTitle}</h2>
+            <span
+              className={`cfg-pill ${editingActive ? "is-active" : "is-draft"}`}
+              data-testid="configure-status-pill"
+            >
+              {editingActive ? (
+                `Active · v${configuration?.versionNumber ?? 1}`
+              ) : (
+                <>
+                  <PencilLine size={13} strokeWidth={2.2} aria-hidden="true" />
+                  {nextDraftOpen ? `Draft · v${nextVersionNumber}` : "Draft"}
+                </>
+              )}
+            </span>
             <p className="cfg-card-aside" data-testid="configure-status-note">
-              {configureStatusNote(configuration) ?? "Goal, mode and what you agreed"}
+              {configureStatusNote(configuration)}
             </p>
+            {editingActive ? (
+              <p className="cfg-card-sub" data-testid="configure-active-banner">
+                {`Edits to goal, expectations, check-in window and tracking are saved as version ${nextVersionNumber}, with new targets from tomorrow. The steps target, check-in form and coaching mode change straight away.`}
+              </p>
+            ) : nextDraftOpen ? null : (
+              <p className="cfg-card-sub">{`${firstName}'s targets start when you activate this setup.`}</p>
+            )}
           </header>
         <AccordionSection
           variant="row"
@@ -1222,18 +1253,13 @@ export function ConfigureCoachingPage() {
           <div className="cs-fields">
             <label className="cs-field">
               <span className="cs-field-label sr-only" data-testid="configure-goal-label">Goal</span>
-              <input
+              <TextInput
                 type="text"
                 name="goalShort"
                 maxLength={120}
                 aria-describedby="configure-goal-count"
                 value={form.goalShort}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    goalShort: event.target.value,
-                  }))
-                }
+                onChange={(goalShort) => setForm((current) => ({ ...current, goalShort }))}
                 disabled={fieldsDisabled}
                 required
               />
@@ -1243,17 +1269,14 @@ export function ConfigureCoachingPage() {
             </label>
             <label className="cs-field">
               <span className="cs-field-label">Detailed goal · private</span>
-              <textarea
+              <TextArea
                 name="goalDescription"
                 maxLength={500}
                 rows={2}
                 aria-describedby="configure-goal-detail-help"
                 value={form.goalDescription}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    goalDescription: event.target.value,
-                  }))
+                onChange={(goalDescription) =>
+                  setForm((current) => ({ ...current, goalDescription }))
                 }
                 disabled={fieldsDisabled}
               />
@@ -1392,18 +1415,15 @@ export function ConfigureCoachingPage() {
           <div className="cs-fields cs-fields-row">
             <label className="cs-field">
               <span className="cs-field-label">Due window (hours)</span>
-              <input
+              <TextInput
                 disabled={fieldsDisabled}
                 type="number"
                 name="dueWindowHours"
                 min={1}
                 max={168}
-                value={form.dueWindowHours}
-                onChange={(event) =>
-                  setForm((current) => ({
-                    ...current,
-                    dueWindowHours: Number(event.target.value),
-                  }))
+                value={String(form.dueWindowHours)}
+                onChange={(value) =>
+                  setForm((current) => ({ ...current, dueWindowHours: Number(value) }))
                 }
               />
             </label>
@@ -1411,36 +1431,33 @@ export function ConfigureCoachingPage() {
                 still assigned for the next check-in (D-W8-5). */}
             <label className="cs-field">
               <span className="cs-field-label">Check-in form</span>
-              <select
+              <SelectInput
                 name="checkinForm"
                 aria-describedby="configure-checkin-form-help"
                 disabled={checkinFormDisabled}
                 value={form.formVersionId ?? GLOBAL_CHECKIN_FORM_VERSION_ID}
-                onChange={(event) => {
-                  void changeCheckinForm(event.target.value || null);
+                onChange={(value) => {
+                  void changeCheckinForm(value || null);
                 }}
-              >
-                {checkinForms.length === 0 ? (
-                  <option value={GLOBAL_CHECKIN_FORM_VERSION_ID}>
-                    FitBud weekly check-in
-                  </option>
-                ) : (
-                  checkinForms.map((item) => (
-                    <option key={item.id} value={checkinFormOptionValue(item)}>
-                      {item.ownership === "global"
-                        ? `${item.name} (FitBud base)`
-                        : `${item.name} (Mine)`}
-                    </option>
-                  ))
-                )}
-              </select>
+                options={
+                  checkinForms.length === 0
+                    ? [{ value: GLOBAL_CHECKIN_FORM_VERSION_ID, label: "FitBud weekly check-in" }]
+                    : checkinForms.map((item) => ({
+                        value: checkinFormOptionValue(item),
+                        label:
+                          item.ownership === "global"
+                            ? `${item.name} (FitBud)`
+                            : `${item.name} (Yours)`,
+                      }))
+                }
+              />
             </label>
           </div>
           <p className="cs-field-help" id="configure-checkin-form-help">
             {status === "active"
               ? `Changing the form applies from ${firstName}'s next check-in. The rest of this version stays as it is.`
               : "The next scheduled check-in uses this form."}{" "}
-            Fork and edit forms under Templates · Check-ins.
+            To change its questions, make your own copy under Templates.
           </p>
         </AccordionSection>
         </section>
@@ -1477,108 +1494,75 @@ export function ConfigureCoachingPage() {
       </form>
       )}
 
-      {/* Ended: no actions, and the status sits in the banner (DS7). */}
-      {relationshipEnded ? null : (
-      <footer
-        className="screen-sticky-footer configure-sticky-footer"
-        data-testid="configure-footer"
-      >
-        {editingActive || nextDraftOpen ? (
-          <>
-            <span
-              className={`cs-footer-pill ${editingActive ? "is-active" : "is-draft"}`}
-              data-testid="configure-status-pill"
-            >
-              {editingActive ? (
-                `Active · v${configuration?.versionNumber ?? 1}`
-              ) : (
-                <>
-                  <PencilLine size={13} strokeWidth={2.2} aria-hidden="true" />
-                  {`Draft · v${nextVersionNumber}`}
-                </>
-              )}
-            </span>
-            <p className="cs-footer-hint" data-testid="configure-footer-hint">
-              {editingActive
-                ? hasUnsavedEdits
-                  ? `Saving creates v${nextVersionNumber} from ${
-                      tomorrowLabel ? `tomorrow, ${tomorrowLabel}` : "tomorrow"
-                    }. Today stays on v${configuration?.versionNumber ?? 1}.`
-                  : `Edit a section to start v${nextVersionNumber}.`
-                : `v${nextVersionNumber} is a saved draft. Saving makes its targets apply from ${
-                    tomorrowLabel ? `tomorrow, ${tomorrowLabel}` : "tomorrow"
-                  }.`}
-            </p>
-            <div className="screen-sticky-footer-actions">
-              <Button
-                variant="secondary"
-                disabled={
-                  acting ||
-                  (editingActive ? !hasUnsavedEdits : mutationsBlocked)
-                }
-                onClick={() => {
-                  void discardChanges();
-                }}
-              >
-                Discard
-              </Button>
-              <Button
-                variant="primary"
-                disabled={
-                  acting ||
-                  mutationsBlocked ||
-                  (editingActive ? !hasUnsavedEdits : sectionsLeft.length > 0)
-                }
-                onClick={() => openDialog("save-version")}
-              >
-                {`Save as v${nextVersionNumber}`}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <span
-              className="cs-footer-pill is-draft"
-              data-testid="configure-status-pill"
-            >
-              <PencilLine size={13} strokeWidth={2.2} aria-hidden="true" />
-              Draft
-            </span>
-            <p className="cs-footer-hint" data-testid="configure-footer-hint">
-              {sectionsLeft.length > 0
-                ? `${sectionsLeft.length} ${
-                    sectionsLeft.length === 1 ? "section" : "sections"
-                  } left: ${sectionsLeft.map((id) => SECTION_TITLES[id]).join(", ")}`
-                : coachingModeStatus(coachingMode) === "todo"
-                  ? "Ready to activate. Coaching mode is optional and can be added later."
-                  : "Every section is done. Activate to start coaching."}
-            </p>
-            <div className="screen-sticky-footer-actions">
-              <Button
-                variant="secondary"
-                disabled={acting || mutationsBlocked || !onboardingReady}
-                onClick={() => {
-                  void saveDraft();
-                }}
-              >
-                {acting && dialog == null ? "Saving…" : "Save draft"}
-              </Button>
-              <Button
-                variant="primary"
-                disabled={
-                  acting ||
-                  mutationsBlocked ||
-                  !onboardingReady ||
-                  sectionsLeft.length > 0
-                }
-                onClick={() => openDialog("activate")}
-              >
-                Activate
-              </Button>
-            </div>
-          </>
-        )}
-      </footer>
+      <LeaveDialog guard={guard}>Your changes to this setup are not saved yet.</LeaveDialog>
+
+      {/* Ended: no actions. Active and unchanged: nothing to save, so no bar (D-WEB-29). */}
+      {relationshipEnded || (editingActive && !hasUnsavedEdits) ? null : editingActive ||
+        nextDraftOpen ? (
+        <SaveBar
+          testId="configure-footer"
+          status={editingActive ? "Unsaved changes" : undefined}
+          hint={
+            editingActive
+              ? `Saving creates v${nextVersionNumber} from ${
+                  tomorrowLabel ? `tomorrow, ${tomorrowLabel}` : "tomorrow"
+                }. Today stays on v${configuration?.versionNumber ?? 1}.`
+              : `v${nextVersionNumber} is a saved draft. Saving makes its targets apply from ${
+                  tomorrowLabel ? `tomorrow, ${tomorrowLabel}` : "tomorrow"
+                }.`
+          }
+        >
+          <Button
+            variant="secondary"
+            disabled={acting || (!editingActive && mutationsBlocked)}
+            onClick={() => {
+              void discardChanges();
+            }}
+          >
+            Discard
+          </Button>
+          <Button
+            variant="primary"
+            disabled={
+              acting || mutationsBlocked || (!editingActive && sectionsLeft.length > 0)
+            }
+            onClick={() => openDialog("save-version")}
+          >
+            {`Save as v${nextVersionNumber}`}
+          </Button>
+        </SaveBar>
+      ) : (
+        <SaveBar
+          testId="configure-footer"
+          hint={
+            sectionsLeft.length > 0
+              ? `${sectionsLeft.length} ${
+                  sectionsLeft.length === 1 ? "section" : "sections"
+                } left: ${sectionsLeft.map((id) => SECTION_TITLES[id]).join(", ")}`
+              : coachingModeStatus(coachingMode) === "todo"
+                ? "Ready to activate. Coaching mode is optional and can be added later."
+                : "Every section is done. Activate to start coaching."
+          }
+        >
+          <Button
+            variant="secondary"
+            disabled={acting || mutationsBlocked || !onboardingReady}
+            onClick={() => {
+              void saveDraft();
+            }}
+          >
+            {acting && dialog == null ? "Saving…" : "Save draft"}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={
+              acting || mutationsBlocked || !onboardingReady || sectionsLeft.length > 0
+            }
+            onClick={() => openDialog("activate")}
+          >
+            Activate
+          </Button>
+        </SaveBar>
       )}
 
       {dialog === "activate" ? (
@@ -1612,11 +1596,7 @@ export function ConfigureCoachingPage() {
         />
       ) : null}
 
-      {toast ? (
-        <div className="configure-toast" role="status">
-          {toast}
-        </div>
-      ) : null}
+      {toast ? <Toast message={toast} /> : null}
     </div>
   );
 }

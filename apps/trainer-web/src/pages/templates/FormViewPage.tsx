@@ -1,21 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Pencil } from "lucide-react";
+import { Copy, Pencil, Smartphone } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { userFacingMessage } from "@fitbud/api-client";
 import type {
   CheckinFieldDefinition,
   CheckinFormTemplateDetail,
   OnboardingFieldDefinition,
   OnboardingFormTemplateDetail,
 } from "@fitbud/contracts";
-import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { PhonePreview, PhonePreviewDialog } from "../../components/phone/PhonePreview";
+import { LoadingBlock } from "../../components/StatePanels";
+import { OverflowMenu } from "../../components/OverflowMenu";
 import { Button } from "../../components/ui";
 import { useAuth } from "../../auth/AuthProvider";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
+import { LoadFailed } from "./LoadFailed";
 import { BackToTemplates } from "./BackToTemplates";
+import { DeleteTemplateModal } from "./DeleteTemplateModal";
 import { ForkTemplateModal } from "./ForkTemplateModal";
-import { FormPhonePreview } from "./FormPhonePreview";
 import { answerWords } from "./formWords";
 import { formatEditedDate } from "./shared";
 import { useApplyClients } from "./useApplyClients";
@@ -47,9 +50,12 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
   const online = useOnline();
   const { me } = useAuth();
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [copying, setCopying] = useState(false);
   const [using, setUsing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const roomForPhone = useMediaQuery("(min-width: 1280px)");
+  const [phoneOpen, setPhoneOpen] = useState(false);
   const [assignedTo, setAssignedTo] = useState<string | null>(null);
   const { clients, preparing, loadClientsThen } = useApplyClients();
   const screenId = kind === "checkin" ? "TW-25" : "TW-24";
@@ -62,11 +68,7 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
       kind === "checkin"
         ? apiClient.getCheckinFormTemplate(templateId)
         : apiClient.getOnboardingFormTemplate(templateId);
-    request
-      .then(setDetail)
-      .catch((err: unknown) =>
-        setError(userFacingMessage(err, { fallback: "Couldn't load this form." })),
-      );
+    request.then(setDetail).catch(setError);
   }, [kind, templateId]);
 
   useEffect(() => load(), [load]);
@@ -75,7 +77,7 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
     return (
       <section className="page tpv" data-testid="screen-form-view">
         <BackToTemplates />
-        <ErrorState message={error} onRetry={load} screenId={screenId} />
+        <LoadFailed error={error} noun="form" onRetry={load} screenId={screenId} />
       </section>
     );
   }
@@ -96,8 +98,13 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
   const typeName = kind === "checkin" ? "Check-in form" : "Intake form";
   const edited = formatEditedDate(detail.updatedAt, me?.timezone ?? "UTC");
 
+  const phone =
+    kind === "checkin"
+      ? { kind, fields: live.fields as CheckinFieldDefinition[] }
+      : { kind, fields: live.fields as OnboardingFieldDefinition[] };
+
   return (
-    <section className="page tpv" data-testid="screen-form-view">
+    <section className={roomForPhone ? "page tpv has-phone" : "page tpv"} data-testid="screen-form-view">
       <BackToTemplates />
       <header className="tpv-head">
         <div className="tpv-titles">
@@ -113,6 +120,12 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
           </p>
         </div>
         <div className="tpv-actions">
+          {roomForPhone ? null : (
+            <Button variant="secondary" onClick={() => setPhoneOpen(true)}>
+              <Smartphone className="ui-i" strokeWidth={1.75} aria-hidden />
+              Preview on a phone
+            </Button>
+          )}
           <Button variant="secondary" disabled={!online} onClick={() => setCopying(true)}>
             <Copy className="ui-i" strokeWidth={1.75} aria-hidden />
             Make a copy
@@ -135,6 +148,20 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
               Use for client
             </Button>
           ) : null}
+          {own ? (
+            <OverflowMenu
+              label="More actions"
+              items={[
+                {
+                  id: "delete",
+                  label: "Delete",
+                  destructive: true,
+                  disabled: !online,
+                  onSelect: () => setDeleting(true),
+                },
+              ]}
+            />
+          ) : null}
         </div>
       </header>
 
@@ -147,8 +174,8 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
         <p className="tpv-note">
           Version {detail.latestVersionNumber} is live.{" "}
           {kind === "checkin"
-            ? "Clients already invited keep their version."
-            : "Clients who already answered keep their version."}
+            ? "Clients already on this form keep their version."
+            : "Clients already invited keep their version."}
         </p>
       ) : null}
       {kind === "onboarding" ? (
@@ -157,35 +184,37 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
         </p>
       ) : null}
 
-      <div className="tpv-form">
-        <ol className="tpv-questions" aria-label="Questions">
-          {fields.map((field, index) => {
-            const options = choices(field);
-            return (
-              <li className="tpv-q" key={field.id}>
-                <span className="tpv-q-n" aria-hidden>
-                  {index + 1}
-                </span>
-                <div>
-                  <h3>{field.label}</h3>
-                  <p>{answerLine(field)}</p>
-                  {field.helpText ? <p className="tpv-q-help">{field.helpText}</p> : null}
-                  {options.length > 0 ? (
-                    <ul className="tpv-options" aria-label="Answers">
-                      {options.map((option, i) => (
-                        <li key={`${option}-${i}`}>{option}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        <div className="tpv-phone">
-          <FormPhonePreview fields={live.fields} title={detail.name} />
+      <ol className="tpv-questions" aria-label="Questions">
+        {fields.map((field, index) => {
+          const options = choices(field);
+          return (
+            <li className="tpv-q" key={field.id}>
+              <span className="tpv-q-n" aria-hidden>
+                {index + 1}
+              </span>
+              <div>
+                <h3>{field.label}</h3>
+                <p>{answerLine(field)}</p>
+                {field.helpText ? <p className="tpv-q-help">{field.helpText}</p> : null}
+                {options.length > 0 ? (
+                  <ul className="tpv-options" aria-label="Answers">
+                    {options.map((option, i) => (
+                      <li key={`${option}-${i}`}>{option}</li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      {roomForPhone ? (
+        <div className="phone-col">
+          <PhonePreview {...phone} />
         </div>
-      </div>
+      ) : phoneOpen ? (
+        <PhonePreviewDialog {...phone} title={detail.name} onClose={() => setPhoneOpen(false)} />
+      ) : null}
 
       {using ? (
         <UseCheckinFormModal
@@ -196,19 +225,22 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
           onClose={() => setUsing(false)}
         />
       ) : null}
+      {deleting ? (
+        <DeleteTemplateModal
+          kind={kind}
+          id={detail.id}
+          name={detail.name}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => navigate("/templates", { replace: true })}
+        />
+      ) : null}
       {copying ? (
         <ForkTemplateModal
           templateId={detail.id}
           templateTitle={detail.name}
           hubSlug={hubSlug}
           kind={kind}
-          own={
-            !own
-              ? undefined
-              : kind === "checkin"
-                ? { kind, fields: live.fields as CheckinFieldDefinition[] }
-                : { kind, fields: live.fields as OnboardingFieldDefinition[] }
-          }
+          own={own ? phone : undefined}
           onClose={() => setCopying(false)}
         />
       ) : null}

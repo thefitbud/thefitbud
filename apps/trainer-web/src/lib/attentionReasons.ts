@@ -57,11 +57,19 @@ type ReasonItem = Pick<AttentionItem, "type" | "severity"> &
  * Why this client is on the list, as counts per kind of open item, the lead
  * item's kind first (D-WEB-19). It only counts what the API returned.
  */
-export function attentionReasons(group: AttentionGroup, today: string): AttentionReason[] {
+export function attentionReasons(
+  group: AttentionGroup,
+  today: string,
+  /** The half of the week on screen: its reasons come first, the others follow. */
+  first?: ReasonIcon,
+): AttentionReason[] {
   const open = group.items.filter(isOpenAttention);
   const reasons = itemReasons(open.length > 0 ? open : group.items, leadItem(group)?.type);
   const quiet = quietReason(group.lastLoggedOn, today);
-  return quiet ? [...reasons, quiet] : reasons;
+  const all = quiet ? [...reasons, quiet] : reasons;
+  return first
+    ? [...all.filter((r) => r.icon === first), ...all.filter((r) => r.icon !== first)]
+    : all;
 }
 
 /** The same chips for one client's own list of items. */

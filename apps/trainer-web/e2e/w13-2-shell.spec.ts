@@ -176,9 +176,7 @@ test.describe("W13-2 shell, nav and settings", () => {
         const phone = page.getByLabel("WhatsApp number");
         await expect(phone).not.toHaveValue("");
         const phoneBox = await phone.boundingBox();
-        const codeBox = await page.locator(".settings-phone-code").boundingBox();
-        expect(codeBox?.width ?? 0).toBeGreaterThan(80);
-        expect(codeBox?.width ?? 999).toBeLessThan(120);
+        await expect(phone.locator("..")).toContainText("+91");
         expect(phoneBox?.width ?? 0).toBeGreaterThan(120);
       }
       if (url.includes("notifications")) {

@@ -108,7 +108,8 @@ async function textProblems(page: Page) {
       const cs = getComputedStyle(el);
       const box = el.getBoundingClientRect();
       if (box.width === 0 || box.height === 0) return;
-      if (el.closest(".sr-only")) return;
+      // The phone is a picture of the client's app at its own sizes (D-WEB-30).
+      if (el.closest(".sr-only, .phn-screen")) return;
       const size = Number.parseFloat(cs.fontSize);
       if (size < 12 && !el.closest(".shell-kbd, .ui-kbd, kbd")) {
         small.push(`${size}:${text.slice(0, 24)}`);
@@ -133,6 +134,8 @@ async function expectOneScroll(page: Page, label: string) {
     const doc = document.documentElement;
     const scrollers = [...main.querySelectorAll<HTMLElement>("*")]
       .filter((el) => {
+        // The phone's own screen scrolls, as on a phone (D-WEB-30).
+        if (el.closest(".phn-screen")) return false;
         const { overflowY } = getComputedStyle(el);
         return (
           (overflowY === "auto" || overflowY === "scroll") && el.scrollHeight > el.clientHeight + 1
@@ -300,10 +303,11 @@ test.describe("W13-3 workout and diet builders", () => {
         await page.getByRole("radio", { name: training ? "Day editor" : "Meal editor" }).click();
 
         if (wide) {
-          // Preview: opens beside the page, renders, closes.
+          // Preview: opens over the page with the client's phone, closes.
           await page.getByRole("button", { name: "Preview", exact: true }).click();
           const preview = page.getByRole("dialog", { name: /^Preview as / });
           await expect(preview).toBeVisible({ timeout: 15_000 });
+          await expect(preview.getByRole("group", { name: "Phone screen" })).toBeVisible();
           await shot(page, `${label}-preview.png`);
           await preview.getByRole("button", { name: "Close" }).click();
           await expect(preview).toHaveCount(0);

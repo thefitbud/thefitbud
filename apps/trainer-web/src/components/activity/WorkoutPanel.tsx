@@ -183,7 +183,9 @@ export function WorkoutPanel({
           </ul>
         </div>
       ) : (
-        <p className="muted">Nothing logged yet.</p>
+        <p className="muted">
+          {assignment.status === "completed" ? "No sets were logged." : "Nothing logged yet."}
+        </p>
       )}
 
       {!ended && (execution || assignment.status === "missed") ? (

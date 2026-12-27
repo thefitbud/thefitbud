@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { ClientWorkspace } from "@fitbud/contracts";
+import { Card } from "../card/Card";
 import "./StartChecklist.css";
 
 type StepState = "done" | "now" | "later";
@@ -81,19 +82,12 @@ export function StartChecklist({
   const current = steps.findIndex((step) => !step.done);
   const doneCount = steps.filter((step) => step.done).length;
   return (
-    <section
-      className="ov-card start-list"
-      aria-labelledby="start-list-title"
-      data-testid="start-checklist"
+    <Card
+      className="start-list"
+      title="Getting started"
+      sub={`${doneCount} of ${steps.length} done`}
+      testId="start-checklist"
     >
-      <div className="ov-card-h">
-        <h2 className="t-h3" id="start-list-title">
-          Getting started
-        </h2>
-        <span className="start-list-count">
-          {doneCount} of {steps.length} done
-        </span>
-      </div>
       <ol>
         {steps.map((step, index) => {
           const state: StepState = step.done
@@ -128,6 +122,6 @@ export function StartChecklist({
           );
         })}
       </ol>
-    </section>
+    </Card>
   );
 }

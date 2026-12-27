@@ -24,6 +24,7 @@ export type PanelNav = {
  */
 export function PanelHeader({
   clientName,
+  loading = false,
   meta,
   nav,
   severity,
@@ -34,6 +35,8 @@ export function PanelHeader({
   onLeave,
 }: {
   clientName: string;
+  /** The client is not known yet: a quiet shape stands where the name goes. */
+  loading?: boolean;
   meta: string;
   nav: PanelNav | null;
   severity: ExceptionSeverity | null;
@@ -54,7 +57,15 @@ export function PanelHeader({
   return (
     <header className="sp-head">
       <div className="sp-head-row">
-        {clientHref ? (
+        {loading ? (
+          <div className="sp-head-wait">
+            <span className="ui-skel" />
+            <h2 className="sp-name">
+              <span className="ui-skel" />
+              <span className="sr-only">Loading</span>
+            </h2>
+          </div>
+        ) : clientHref ? (
           <Link
             className="sp-who-link"
             to={clientHref}

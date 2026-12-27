@@ -1,252 +1,29 @@
-/**
- * Z12-7 Note composer (D-W12b-2). Colocated — do not edit styles/workspace.css.
- * Ink Save; coral never a button. Destructive delete uses button-destructive.
- */
+/* The note form: in its own dialog, or filling the review panel. */
+.note-fields .ui-seg { align-self: flex-start; }
 
-.note-composer {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-height: 0;
-  flex: 1;
-  height: 100%;
-  overflow: auto;
-  padding-bottom: 0.25rem;
-}
-
-.note-composer .field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.note-composer .field > span {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ink-700, var(--ink2));
-}
-
-.note-composer textarea,
-.note-composer select {
-  width: 100%;
-  box-sizing: border-box;
-  border: 1px solid var(--border, var(--line));
-  border-radius: 12px;
-  background: var(--white);
-  color: var(--ink-900, var(--ink));
-  font: inherit;
-  padding: 0.75rem 0.875rem;
-}
-
-.note-composer textarea {
-  min-height: 8rem;
-  resize: vertical;
-  line-height: 1.45;
-}
-
-.note-composer select {
-  min-height: 44px;
-}
-
-.note-composer .field-hint {
-  font-size: 0.8125rem;
-  color: var(--ink-500, var(--ink3));
-}
-
-.note-vis-row {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.note-vis-seg {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 3px;
-  gap: 2px;
-  border-radius: var(--r-ctl);
-  background: var(--fill);
-}
-
-.note-vis-opt {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border-radius: 8px;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--ink-500, var(--ink3));
-  cursor: pointer;
-}
-
-.note-vis-opt input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  margin: 0;
-  cursor: pointer;
-}
-
-.note-vis-opt.is-on {
-  background: var(--white);
-  color: var(--brand);
-  box-shadow: 0 1px 4px rgba(39, 22, 80, 0.12);
-}
-
-.note-vis-opt:focus-within {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.note-vis-line {
-  margin: 0;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: var(--ink-500, var(--ink3));
-}
-
-.note-visible-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.note-preview-chip {
-  display: inline-flex;
-  align-self: flex-start;
-  padding: 0.25rem 0.625rem;
-  border-radius: 999px;
+.note-look { display: grid; gap: 8px; }
+.note-look p { margin: 0; font: var(--t-meta); color: var(--ink3); }
+.note-look-card {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
   background: var(--coach-tint);
-  color: var(--coach-ink);
-  font-size: 0.75rem;
-  font-weight: 600;
+  color: var(--ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
 }
+.note-look-card b { font: var(--t-cap); color: var(--coach-ink); }
+.note-look-card span { white-space: pre-line; }
+.note-look-card .is-blank { color: var(--ink3); }
 
-.note-earlier {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-top: 0.25rem;
-}
+.note-earlier { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--line); }
+.note-earlier h3 { margin: 0 0 4px; font: var(--t-h3); }
+.note-earlier ul { margin: 0; padding: 0; list-style: none; }
+.note-earlier li { padding: 12px 0 8px; border-bottom: 1px solid var(--line); }
+.note-earlier li:last-child { border-bottom: 0; padding-bottom: 0; }
+.note-earlier li p { margin: 0; font: var(--t-body); overflow-wrap: anywhere; }
+.note-earlier-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.note-earlier-meta > span { flex: 1; min-width: 120px; font: var(--t-meta); color: var(--ink3); }
 
-.note-earlier-title {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-500, var(--ink3));
-}
-
-.note-earlier-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.85rem;
-}
-
-.note-earlier-list li {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-}
-
-.note-earlier-list p {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--ink-900, var(--ink));
-}
-
-.note-earlier-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem 0.65rem;
-  font-size: 0.8125rem;
-  color: var(--ink-500, var(--ink3));
-}
-
-.note-earlier-meta .text-link {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-}
-
-.note-composer-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-  margin-top: auto;
-  padding: 0.75rem 0 0.25rem;
-  background: linear-gradient(
-    to top,
-    var(--white) 70%,
-    rgb(255 255 255 / 0%)
-  );
-}
-
-.note-composer-actions .button-primary {
-  min-height: 44px;
-}
-
-.note-composer-helper {
-  margin: 0;
-  width: 100%;
-  font-size: 0.8125rem;
-  color: var(--ink-500, var(--ink3));
-}
-
-/* In the shared modal the action row is the modal footer (D-TWF2-4): pinned
-   to the bottom of the scrolling body, full width, Cancel and Save right. */
-.ui-modal-b .note-composer {
-  height: auto;
-  flex: none;
-  overflow: visible;
-  padding-bottom: 0;
-}
-
-.ui-modal-b .note-composer-actions {
-  flex-wrap: nowrap;
-  margin: auto -24px -20px;
-  padding: 16px 24px;
-  border-top: 1px solid var(--line);
-  background: var(--bg-plain);
-}
-
-.ui-modal-b .note-composer-helper {
-  flex: 1;
-  width: auto;
-}
-
-.note-delete-modal {
-  max-width: 28rem;
-}
-
-.note-delete-modal h2 {
-  margin: 0 0 0.75rem;
-  font-size: 1.125rem;
-}
-
-.note-delete-modal p {
-  margin: 0 0 1.25rem;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  color: var(--ink-700, var(--ink2));
-}
-
-.note-delete-modal .button-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.65rem;
-}
+.note-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }

@@ -1,6 +1,5 @@
 import {
   Fragment,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -25,25 +24,23 @@ import type {
   OnboardingFormTemplateSummary,
   PlanTemplateListItem,
   PlanTemplateSummary,
-  PlanTemplateType,
   TemplateUsedBy,
 } from "@fitbud/contracts";
-import { labelFor } from "@fitbud/core";
-import { blankContentForTemplateType } from "../components/plan-composition";
 import { Button } from "../components/ui";
 import { OverflowMenu } from "../components/OverflowMenu";
 import {
   ErrorState,
   LoadingBlock,
 } from "../components/StatePanels";
+import { useMenu } from "../components/ui/useMenu";
 import { useOnline } from "../hooks/useOnline";
 import { apiClient } from "../lib/api";
-import { createIdempotencyKey } from "../lib/idempotency";
 import { listPlanTemplatesExtended } from "../lib/http-api";
 import { FormViewPage } from "./templates/FormViewPage";
 import { TemplateViewPage } from "./templates/TemplateViewPage";
 import { useApplyClients } from "./templates/useApplyClients";
 import { CheckinTemplateBuilderPage } from "./templates/CheckinTemplateBuilderPage";
+import { DeleteTemplateModal, type DeletableKind } from "./templates/DeleteTemplateModal";
 import { ForkTemplateModal } from "./templates/ForkTemplateModal";
 import { LibrariesPanel } from "./templates/LibrariesPanel";
 import { OnboardingTemplateBuilderPage } from "./templates/OnboardingTemplateBuilderPage";
@@ -53,7 +50,6 @@ import { UseTemplateModal } from "./templates/UseTemplateModal";
 import {
   emptyMineBody,
   emptyMineTitle,
-  errorText,
   hubTypeLabel,
   matchesName,
   type ApplyClient,
@@ -76,6 +72,21 @@ import "./TemplatesHub.css";
 
 /** Rows shown before "Show all" (W-168 footer). */
 const PAGE_ROWS = 10;
+
+const SLUG_BY_KIND: Record<HubKind, string> = {
+  workout: "workouts",
+  nutrition: "diets",
+  combined: "full-plans",
+  onboarding: "onboarding",
+  checkin: "checkins",
+};
+
+const NEW_KINDS: Array<[HubKind, string]> = [
+  ["workout", "Workout"],
+  ["nutrition", "Nutrition"],
+  ["onboarding", "Intake form"],
+  ["checkin", "Check-in form"],
+];
 
 const LEGACY_FAMILY: Record<string, string> = {
   workout: "workouts",
@@ -103,12 +114,15 @@ export function TemplatesHub() {
   return (
     <Routes>
       <Route index element={<TemplatesHubChrome />} />
+      <Route path="onboarding/new" element={<OnboardingTemplateBuilderPage />} />
+      <Route path="checkins/new" element={<CheckinTemplateBuilderPage />} />
       <Route path="onboarding/:templateId" element={<FormViewPage kind="onboarding" />} />
       <Route path="onboarding/:templateId/edit" element={<OnboardingTemplateBuilderPage />} />
       <Route path="checkins/:templateId" element={<FormViewPage kind="checkin" />} />
       <Route path="checkins/:templateId/edit" element={<CheckinTemplateBuilderPage />} />
       {["workouts", "diets", "full-plans"].map((slug) => (
         <Fragment key={slug}>
+          <Route path={`${slug}/new`} element={<PlanTemplateEditorPage key={slug} />} />
           <Route path={`${slug}/:templateId`} element={<TemplateViewPage />} />
           <Route path={`${slug}/:templateId/edit`} element={<PlanTemplateEditorPage />} />
         </Fragment>
@@ -158,7 +172,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   const q = params.get("q") ?? "";
   const debouncedQ = useDebounced(q, 300);
   // Base and Mine filter on the server: lists are newest-first and paged, so
-  // filtering only the loaded page hides the oldest (FitBud base) rows once a
+  // filtering only the loaded page hides the oldest (FitBud) rows once a
   // trainer has more than a page of their own templates.
 
   const workouts = useCursorPage(`hub-workouts-${debouncedQ}-${scope}`, (cursor) =>
@@ -205,21 +219,11 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
     hubSlug: string;
     kind: "plan" | "onboarding" | "checkin";
   } | null>(null);
-  const [acting, setActing] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<HubRow | null>(null);
   const [newOpen, setNewOpen] = useState(false);
   const newMenuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!newOpen) return;
-    function onPointerDown(event: PointerEvent) {
-      if (!newMenuRef.current?.contains(event.target as Node)) {
-        setNewOpen(false);
-      }
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [newOpen]);
+  useMenu(newOpen, () => setNewOpen(false), newMenuRef);
 
   const loading =
     workouts.loading ||
@@ -239,12 +243,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
 
     const pushPlan = (item: PlanTemplateListItem) => {
       const kind = item.templateType as HubKind;
-      const hubSlug =
-        kind === "nutrition"
-          ? "diets"
-          : kind === "combined"
-            ? "full-plans"
-            : "workouts";
+      const hubSlug = SLUG_BY_KIND[kind];
       next.push({
         id: item.id,
         kind,
@@ -359,103 +358,14 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
     !emptyStatus &&
     scoped.length === 0;
 
-  async function createPlan(templateType: PlanTemplateType) {
-    setActing(true);
-    setActionError(null);
+  function startNew(slug: string) {
     setNewOpen(false);
-    try {
-      const created = await apiClient.createPlanTemplate(
-        {
-          title: `Untitled ${labelFor("plan_template_type", templateType).toLowerCase()}`,
-          templateType,
-          content: blankContentForTemplateType(templateType),
-        },
-        createIdempotencyKey(),
-      );
-      const slug =
-        templateType === "nutrition"
-          ? "diets"
-          : templateType === "combined"
-            ? "full-plans"
-            : "workouts";
-      navigate(`/templates/${slug}/${created.id}/edit`);
-    } catch (err) {
-      setActionError(errorText(err, "Could not create a template."));
-    } finally {
-      setActing(false);
-    }
-  }
-
-  async function createOnboarding() {
-    setActing(true);
-    setActionError(null);
-    setNewOpen(false);
-    try {
-      const created = await apiClient.createOnboardingFormTemplate(
-        {
-          name: "Untitled onboarding form",
-          fields: [
-            {
-              id: crypto.randomUUID(),
-              type: "short_text",
-              label: "What is your main goal?",
-              required: true,
-            },
-          ],
-        },
-        createIdempotencyKey(),
-      );
-      navigate(`/templates/onboarding/${created.id}/edit`);
-    } catch (err) {
-      setActionError(errorText(err, "Could not create an onboarding form."));
-    } finally {
-      setActing(false);
-    }
-  }
-
-  async function createCheckin() {
-    setActing(true);
-    setActionError(null);
-    setNewOpen(false);
-    try {
-      const created = await apiClient.createCheckinFormTemplate(
-        {
-          name: "Untitled check-in form",
-          fields: [
-            {
-              id: crypto.randomUUID(),
-              type: "measurement",
-              label: "Body weight",
-              required: true,
-              measurementType: "body_weight_kg",
-            },
-            {
-              id: crypto.randomUUID(),
-              type: "scale_1_5",
-              label: "Energy",
-              required: true,
-              lowLabel: "Very low",
-              highLabel: "Very high",
-            },
-          ],
-        },
-        createIdempotencyKey(),
-      );
-      navigate(`/templates/checkins/${created.id}/edit`);
-    } catch (err) {
-      setActionError(errorText(err, "Could not create a check-in form."));
-    } finally {
-      setActing(false);
-    }
+    navigate(`/templates/${slug}/new`);
   }
 
   function onNewPrimary() {
-    if (typeFilter === "workout") void createPlan("workout");
-    else if (typeFilter === "nutrition") void createPlan("nutrition");
-    else if (typeFilter === "combined") void createPlan("combined");
-    else if (typeFilter === "onboarding") void createOnboarding();
-    else if (typeFilter === "checkin") void createCheckin();
-    else setNewOpen((open) => !open);
+    if (typeFilter === "all") setNewOpen((open) => !open);
+    else startNew(SLUG_BY_KIND[typeFilter]);
   }
 
   function showFitBudBase() {
@@ -514,7 +424,6 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
           <Button
             variant="primary"
             className="templates-hub-new-btn"
-            disabled={acting}
             onClick={onNewPrimary}
             aria-haspopup={typeFilter === "all" ? "menu" : undefined}
             aria-expanded={typeFilter === "all" ? newOpen : undefined}
@@ -527,42 +436,17 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
           </Button>
           {newOpen && typeFilter === "all" ? (
             <ul className="templates-hub-new-menu" role="menu">
-              <li role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => void createPlan("workout")}
-                >
-                  Workout
-                </button>
-              </li>
-              <li role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => void createPlan("nutrition")}
-                >
-                  Nutrition
-                </button>
-              </li>
-              <li role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => void createOnboarding()}
-                >
-                  Intake form
-                </button>
-              </li>
-              <li role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => void createCheckin()}
-                >
-                  Check-in form
-                </button>
-              </li>
+              {NEW_KINDS.map(([kind, label]) => (
+                <li role="none" key={kind}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => startNew(SLUG_BY_KIND[kind])}
+                  >
+                    {label}
+                  </button>
+                </li>
+              ))}
             </ul>
           ) : null}
         </div>
@@ -581,12 +465,6 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
         typeFilter={typeFilter}
         counts={listError ? undefined : counts}
       />
-
-      {actionError ? (
-        <p className="form-error" role="alert">
-          {actionError}
-        </p>
-      ) : null}
 
       {listError ? (
         <ErrorState
@@ -619,7 +497,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
             <p>{emptyMineBody(typeFilter)}</p>
             <div className="templates-hub-empty-actions">
               <Button variant="primary" onClick={showFitBudBase}>
-                Show FitBud base
+                Show FitBud templates
               </Button>
               <Button variant="secondary" onClick={clearFilters}>
                 Clear filters
@@ -657,7 +535,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
         {emptyOther ? (
           <div className="templates-hub-empty">
             <h2>No templates yet</h2>
-            <p>Fork a FitBud base or start blank.</p>
+            <p>Copy a FitBud template or start a new one.</p>
             <div className="templates-hub-empty-actions">
               <Button variant="primary" onClick={onNewPrimary}>
                 New template
@@ -699,6 +577,8 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
                     clients={clients}
                     onUse={() => onUse(row)}
                     onFork={() => onFork(row)}
+                    onDelete={() => setDeleting(row)}
+                    online={online}
                   />
                 ))}
               </tbody>
@@ -741,6 +621,26 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
         />
       ) : null}
 
+      {deleting ? (
+        <DeleteTemplateModal
+          kind={deletableKind(deleting.kind)}
+          id={deleting.id}
+          name={deleting.title}
+          onClose={() => setDeleting(null)}
+          onDeleted={() => {
+            setDeleting(null);
+            const lists = {
+              workout: workouts,
+              nutrition: diets,
+              combined: fullPlans,
+              onboarding,
+              checkin: checkins,
+            };
+            lists[deleting.kind].reload();
+          }}
+        />
+      ) : null}
+
       {forkTarget ? (
         <ForkTemplateModal
           templateId={forkTarget.id}
@@ -754,16 +654,24 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   );
 }
 
+function deletableKind(kind: HubKind): DeletableKind {
+  return kind === "onboarding" || kind === "checkin" ? kind : "plan";
+}
+
 function HubTableRow({
   row,
   clients,
   onUse,
   onFork,
+  onDelete,
+  online,
 }: {
   row: HubRow;
   clients: ApplyClient[];
   onUse: () => void;
   onFork: () => void;
+  onDelete: () => void;
+  online: boolean;
 }) {
   const navigate = useNavigate();
   const isBase = row.ownership === "global";
@@ -838,7 +746,17 @@ function HubTableRow({
             items={
               isBase
                 ? [{ id: "fork", label: "Make a copy", onSelect: onFork }]
-                : [{ id: "edit", label: "Edit", onSelect: () => navigate(editPath) }]
+                : [
+                    { id: "edit", label: "Edit", onSelect: () => navigate(editPath) },
+                    {
+                      id: "delete",
+                      label: "Delete",
+                      destructive: true,
+                      disabled: !online,
+                      dividerBefore: true,
+                      onSelect: onDelete,
+                    },
+                  ]
             }
           />
         </div>

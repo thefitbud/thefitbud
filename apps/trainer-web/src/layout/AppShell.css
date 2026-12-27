@@ -224,18 +224,51 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 2rem;
-  height: 1.5rem;
-  padding: 0 0.4rem;
-  border: 1px solid var(--line, var(--border));
+  min-width: 44px;
+  min-height: 44px;
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink3);
+  cursor: pointer;
+}
+
+.shell-palette-esc:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--brand);
+}
+
+.shell-palette-esc kbd {
+  padding: 2px 7px;
+  border: 1px solid var(--line);
   border-radius: 6px;
-  background: var(--page-bg, var(--bg));
-  color: var(--ink-500, var(--ink3));
-  font-family: inherit;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: lowercase;
+  background: var(--bg);
+  font: var(--t-cap);
+}
+
+.shell-palette-esc:hover kbd {
+  color: var(--ink);
+}
+
+.shell-palette-esc svg {
+  display: none;
+}
+
+/* No Escape key on a phone or tablet: a cross instead. */
+@media (max-width: 767px), (pointer: coarse) {
+  .shell-palette-esc kbd {
+    display: none;
+  }
+
+  .shell-palette-esc svg {
+    display: block;
+  }
+
+  .shell-palette-enter {
+    display: none;
+  }
 }
 
 .shell-palette-results {

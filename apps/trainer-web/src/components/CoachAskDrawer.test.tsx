@@ -260,7 +260,6 @@ describe("CoachAskDrawer (Z12-16)", () => {
   it("matches frame 182: Reply on WhatsApp, Mark done, Meal/Planned/Topic", async () => {
     await renderDrawer(() => undefined);
     expect(screen.getByRole("heading", { name: "Ishita Banerjee" })).toBeTruthy();
-    expect(screen.getByText("Asked coach")).toBeTruthy();
     expect(screen.getByRole("heading", { name: /Asked about Lunch/ })).toBeTruthy();
     expect(screen.getByText(/Opened WhatsApp from Ishita's log/)).toBeTruthy();
     expect(screen.getByText(/From Ishita's meal log/)).toBeTruthy();
@@ -302,11 +301,19 @@ describe("CoachAskDrawer (Z12-16)", () => {
     expect(screen.getByText("Pain", { selector: "dd" })).toBeTruthy();
   });
 
-  it("focuses the Close (X) button when it opens", async () => {
+  it("takes the focus when it opens", async () => {
     await renderDrawer(() => undefined);
     expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Close" }),
+      screen.getByRole("dialog", { name: "Ishita Banerjee" }),
     );
+  });
+
+  it("never shows a stand-in as the client's name while it loads", async () => {
+    api.listCoachAsks.mockReturnValue(new Promise(() => undefined));
+    render(<CoachAskDrawer askId={ASK_ID} clientName="" onClose={() => undefined} />);
+    const dialog = screen.getByRole("dialog", { name: "Asked you on WhatsApp" });
+    expect(dialog.textContent).not.toMatch(/Client/);
+    expect(screen.getByRole("status").textContent).toBe("Loading…");
   });
 
   it("calls the latest onClose on Escape", async () => {
@@ -328,7 +335,7 @@ describe("CoachAskDrawer (Z12-16)", () => {
   it("calls onClose from the X and after Mark done saves", async () => {
     const onClose = vi.fn();
     await renderDrawer(onClose);
-    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
     expect(onClose).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Mark done" }));
@@ -342,7 +349,7 @@ describe("CoachAskDrawer (Z12-16)", () => {
 
   it("keeps 30 Tabs inside the open drawer (0 escapes to BODY or the nav)", async () => {
     const { bodyStandIn } = mountAskDrawerOverPage();
-    const dialog = await screen.findByRole("dialog", { name: "Asked-coach item" });
+    const dialog = await screen.findByRole("dialog", { name: "Ishita Banerjee" });
     await screen.findByRole("button", { name: "Mark done" });
     const nav = screen.getByRole("navigation", { name: "Primary" });
     const seen = new Set<Element>();
@@ -373,13 +380,13 @@ describe("CoachAskDrawer (Z12-16)", () => {
   it("Shift+Tab from the first control wraps inside the drawer", async () => {
     const { bodyStandIn } = mountAskDrawerOverPage();
     await screen.findByRole("button", { name: "Mark done" });
-    const dialog = screen.getByRole("dialog", { name: "Asked-coach item" });
+    const dialog = screen.getByRole("dialog", { name: "Ishita Banerjee" });
     const nav = screen.getByRole("navigation", { name: "Primary" });
-    const close = screen.getByRole("button", { name: "Close" });
+    const close = screen.getByRole("button", { name: "Close panel" });
     act(() => close.focus());
     pressTab(true);
     const active = document.activeElement;
-    expect(active).toBe(screen.getByRole("button", { name: "Mark done" }));
+    expect(active).toBe(screen.getByRole("button", { name: "Reply on WhatsApp" }));
     expect(dialog.contains(active)).toBe(true);
     expect(nav.contains(active)).toBe(false);
     expect(active).not.toBe(document.body);

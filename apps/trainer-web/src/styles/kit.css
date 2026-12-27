@@ -93,6 +93,7 @@ h3 { letter-spacing: -0.01em; }
   box-shadow: none;
   cursor: not-allowed;
 }
+.ui-btn-ghost:disabled { background: transparent; }
 .ui-btn-sm { height: var(--h-sm); padding: 0 12px; font-size: 13px; }
 .ui-btn-lg { height: var(--h-lg); padding: 0 20px; }
 .ui-btn-icon { width: var(--h-md); padding: 0; }
@@ -254,11 +255,23 @@ h3 { letter-spacing: -0.01em; }
 }
 
 /* fields */
-.ui-field { display: flex; flex-direction: column; gap: 6px; }
+.ui-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ui-field-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .ui-field .ui-lbl { font: var(--t-h3); color: var(--ink); }
-.ui-help { font: var(--t-meta); color: var(--ink3); }
+.ui-optional { font-weight: 400; color: var(--ink3); }
+.ui-field-aside { font: var(--t-meta); color: var(--ink3); font-variant-numeric: tabular-nums; }
+.ui-help { margin: 0; font: var(--t-meta); color: var(--ink3); }
+.ui-err {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font: 500 13px/18px var(--font-family);
+  color: var(--crit-ink);
+}
+.ui-err .ui-i { width: 15px; height: 15px; flex: none; margin-top: 1.5px; }
 .ui-input,
 .ui-select {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -271,7 +284,17 @@ h3 { letter-spacing: -0.01em; }
   color: var(--ink);
   width: 100%;
   text-align: left;
+  transition: border-color var(--fast) var(--ease);
 }
+.ui-input:hover,
+.ui-select:hover,
+.ui-textarea:hover { border-color: var(--line-strong); }
+.ui-input:focus-within,
+.ui-select:focus-within { border-color: var(--brand); box-shadow: var(--focus); }
+.is-invalid > .ui-seg { box-shadow: 0 0 0 1px var(--crit); }
+.is-invalid > :is(.ui-input, .ui-select, .ui-textarea),
+:is(.ui-input, .ui-select):has([aria-invalid="true"]),
+.ui-textarea[aria-invalid="true"] { border-color: var(--crit); background: #fffafa; }
 .ui-input input {
   flex: 1;
   min-width: 0;
@@ -282,18 +305,90 @@ h3 { letter-spacing: -0.01em; }
   color: inherit;
   padding: 0;
   width: 100%;
+  /* The box is the target; the input fills it. */
+  height: 100%;
+  min-height: 0 !important;
 }
-.ui-input .ui-ph { color: var(--ink4); }
+.ui-input:has(input:disabled) { background: var(--bg); }
+.ui-input input:disabled { color: var(--ink3); cursor: not-allowed; }
+.ui-input input::placeholder,
+.ui-textarea::placeholder { color: var(--ink4); opacity: 1; }
+.ui-input .ui-ph { color: var(--ink3); }
+.ui-affix { flex: none; color: var(--ink3); white-space: nowrap; }
 .ui-input .ui-i,
-.ui-select .ui-i { width: 16px; height: 16px; color: var(--ink3); }
-.ui-input.is-focus,
-.ui-select.is-open { border-color: var(--brand); box-shadow: var(--focus); }
-.ui-select { justify-content: space-between; cursor: pointer; }
-.ui-caret {
-  width: 1px;
-  height: 18px;
-  background: var(--ink);
+.ui-select .ui-i { width: 16px; height: 16px; color: var(--ink3); flex: none; }
+.ui-input.is-lg { font: 600 17px/24px var(--font-family); letter-spacing: -0.01em; }
+.ui-input.is-lg input::placeholder { font-weight: 500; }
+
+.ui-input.ui-tags { height: auto; min-height: var(--h-lg); flex-wrap: wrap; gap: 6px; padding: 5px 6px; cursor: text; }
+.ui-tags input { flex: 1; min-width: 96px; width: auto; height: 32px; padding: 0 6px; }
+.ui-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 32px;
+  padding-left: 10px;
+  border-radius: var(--r-sm);
+  background: var(--brand-tint);
+  color: var(--brand-ink);
+  font: 500 13px/18px var(--font-family);
+}
+.ui-tag button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.ui-tag button:hover { background: var(--row-sel); }
+.ui-tag button:focus-visible { outline: none; box-shadow: var(--focus); }
+.ui-tag svg { width: 14px; height: 14px; }
+.ui-select { padding: 0; }
+.ui-select select {
+  appearance: none;
+  /* Over the box's own border, so all of what looks like the control opens it. */
   flex: none;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  min-height: 0 !important;
+  margin: -1px;
+  padding: 0 37px 0 13px;
+  border: 0;
+  outline: 0;
+  border-radius: inherit;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.ui-select > .ui-i { position: absolute; right: 12px; pointer-events: none; }
+.ui-select select:disabled { color: var(--ink3); cursor: not-allowed; }
+.ui-select:has(select:disabled) { background: var(--bg); }
+.ui-select.is-fit { display: inline-flex; width: auto; max-width: 100%; vertical-align: middle; }
+.ui-select.is-fit select { text-overflow: ellipsis; }
+.ui-select.is-quiet { display: inline-flex; width: auto; min-width: 0; border-color: transparent; background: transparent; color: var(--ink2); font: var(--t-meta); }
+.ui-select.is-quiet select { padding: 0 25px 0 9px; text-overflow: ellipsis; }
+.ui-select.is-quiet > .ui-i { right: 6px; width: 14px; height: 14px; }
+.ui-select.is-quiet:hover { border-color: var(--line2); background: var(--card); }
+.ui-select.is-quiet:focus-within { border-color: var(--brand); background: var(--card); }
+/* The native date input lies over the readable date: one press opens the picker. */
+.ui-date > span { flex: 1; }
+.ui-date input[type="date"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ui-date input[type="date"]::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
 }
 .ui-textarea {
   width: 100%;
@@ -305,8 +400,16 @@ h3 { letter-spacing: -0.01em; }
   font: var(--t-body);
   color: var(--ink);
   resize: none;
+  transition: border-color var(--fast) var(--ease);
 }
 .ui-textarea:focus { outline: none; border-color: var(--brand); box-shadow: var(--focus); }
+/* A form: fields 16 px apart; a row holds two fields that belong together. */
+.ui-form { display: flex; flex-direction: column; gap: 16px; }
+.ui-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.ui-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 559px) {
+  .ui-form-row { grid-template-columns: minmax(0, 1fr); }
+}
 .ui-cbx,
 .ui-rdo,
 .ui-tgl {
@@ -369,6 +472,59 @@ h3 { letter-spacing: -0.01em; }
 .ui-tgl:focus-visible { outline: none; box-shadow: var(--focus); border-radius: 8px; }
 .ui-tgl:disabled { opacity: 0.55; cursor: not-allowed; }
 
+/* RadioCards: a choice with a line of explanation */
+.ui-choices { display: grid; gap: 8px; }
+.ui-choice {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  background: var(--card);
+  cursor: pointer;
+}
+.ui-choice:hover { background: var(--row-hover); }
+.ui-choice.is-on { border-color: var(--brand); background: var(--brand-tint); }
+.ui-choice:has(input:focus-visible) { box-shadow: var(--focus); }
+.ui-choice:has(input:disabled) { cursor: not-allowed; opacity: 0.6; }
+.ui-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.ui-choice > i { flex: none; width: 18px; height: 18px; margin-top: 1px; border: 1.5px solid var(--line-strong); border-radius: 50%; background: var(--card); }
+.ui-choice.is-on > i { border: 5px solid var(--brand); }
+.ui-choice > span { min-width: 0; }
+.ui-choice b { display: block; font: var(--t-h3); color: var(--ink); }
+.ui-choice span span { display: block; margin-top: 2px; font: var(--t-meta); color: var(--ink2); }
+
+/* A native checkbox or radio inside a row that is its label: the row is the target. */
+.ui-tick {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--card);
+  cursor: inherit;
+}
+.ui-tick[type="radio"] { border-radius: 50%; }
+.ui-tick:checked { border-color: var(--brand); background: var(--brand); }
+.ui-tick[type="radio"]:checked { border-width: 5px; background: var(--card); }
+.ui-tick[type="checkbox"]:checked::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.ui-tick:disabled { background: var(--fill); }
+.ui-tick:disabled:checked { border-color: var(--ink3); background: var(--ink3); }
+.ui-tick:focus-visible { outline: none; box-shadow: var(--focus); }
+
 .ui-stepper {
   display: inline-flex;
   align-items: center;
@@ -422,7 +578,7 @@ h3 { letter-spacing: -0.01em; }
 .ui-p-coach { background: var(--coach-tint); color: var(--coach-ink); }
 .ui-p-due { background: var(--coral-tint); color: var(--coral-ink); }
 
-/* modal and side panel. Panel width is 540, as built. */
+/* Dialogs and the side panel (D-WEB-31). Panel width is 540, as built. */
 .ui-scrim {
   position: fixed;
   inset: 0;
@@ -430,12 +586,12 @@ h3 { letter-spacing: -0.01em; }
   backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
-  z-index: 50;
+  z-index: 62;
 }
-:is(.libraries-drawer-scrim, .cs-dialog-scrim, .sp-bulk-scrim) { backdrop-filter: blur(3px); }
 .ui-modal {
   width: min(560px, calc(100vw - 48px));
   max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
   background: var(--card);
   border-radius: var(--r-modal);
   box-shadow: var(--e3);
@@ -443,27 +599,95 @@ h3 { letter-spacing: -0.01em; }
   flex-direction: column;
   overflow: hidden;
 }
+.ui-modal:focus { outline: none; }
+.ui-modal.is-sm { width: min(420px, calc(100vw - 48px)); }
 .ui-modal.is-lg { width: min(720px, calc(100vw - 48px)); }
+.ui-modal.is-wide { width: min(920px, calc(100vw - 48px)); }
+.ui-modal-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .ui-modal-h {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
-  padding: 18px 20px 16px 24px;
+  padding: 20px 16px 16px 24px;
   border-bottom: 1px solid var(--line);
+  flex: none;
 }
-.ui-modal-h .ui-ttl { flex: 1; min-width: 0; }
-.ui-modal-h .ui-ttl h2 { margin: 0; }
-.ui-modal-h .ui-sub { font: var(--t-meta); color: var(--ink3); margin-top: 2px; }
-.ui-modal-b { padding: 20px 24px; overflow-y: auto; min-height: 0; flex: 1; }
+.ui-modal-h .ui-ttl { flex: 1; min-width: 0; padding-top: 4px; }
+.ui-modal-h .ui-ttl h2 { margin: 0; overflow-wrap: anywhere; }
+.ui-modal-h .ui-sub { margin: 2px 0 0; font: var(--t-meta); color: var(--ink3); }
+.ui-modal-h > .ui-btn-icon .ui-i { width: 20px; height: 20px; }
+.ui-modal-b {
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1;
+}
+.ui-modal-b > p { margin: 0; font: var(--t-body); color: var(--ink2); }
+.ui-modal-b > p + p { margin-top: 8px; }
+/* Controls in a dialog are 44 px at every width. */
+.ui-modal :is(.ui-input:not(.ui-tags), .ui-select) { height: var(--h-lg); }
+.ui-modal .ui-seg.is-full button { height: calc(var(--h-lg) - 6px); }
+.ui-modal .ui-chip { min-height: 36px; }
 .ui-modal-f {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 16px 24px;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 24px;
   border-top: 1px solid var(--line);
-  background: var(--bg-plain);
+  background: var(--card);
+  flex: none;
 }
-.ui-modal-f .ui-sp { flex: 1; }
+.ui-modal-f .ui-btn { height: 40px; }
+.ui-modal-note { flex: 1; min-width: 0; margin: 0; font: var(--t-meta); color: var(--ink3); }
+.ui-modal-note.ui-err { font-weight: 500; color: var(--crit-ink); }
+.is-asking .ui-modal-note { font: var(--t-h3); color: var(--ink); }
+/* A question before something that is hard to take back. */
+.ui-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px 24px 20px;
+  overflow-y: auto;
+}
+.ui-confirm .ui-tile { margin-bottom: 8px; }
+.ui-confirm h2 { margin: 0; overflow-wrap: anywhere; }
+.ui-confirm-text { font: var(--t-body); color: var(--ink2); }
+.ui-confirm-text p { margin: 0; }
+.ui-confirm-text p + p { margin-top: 8px; }
+.ui-confirm .ui-banner { margin-top: 8px; }
+.ui-confirm + .ui-modal-f { border-top: 0; padding-top: 4px; padding-bottom: 20px; }
+/* On a phone every dialog is a bottom sheet with full-width actions. */
+@media (max-width: 639px) {
+  .ui-scrim { place-items: end stretch; }
+  .ui-scrim > .ui-modal {
+    width: 100%;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    border-radius: var(--r-modal) var(--r-modal) 0 0;
+  }
+  .ui-scrim > .ui-modal::before {
+    content: "";
+    flex: none;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+  .ui-modal-h { padding: 10px 8px 12px 20px; }
+  .ui-modal-b { padding: 16px 20px 20px; }
+  .ui-confirm { padding: 16px 20px 20px; }
+  .ui-modal-f,
+  .ui-confirm + .ui-modal-f {
+    flex-wrap: wrap;
+    padding: 12px 20px max(16px, env(safe-area-inset-bottom));
+  }
+  .ui-modal-f > .ui-btn { flex: 1 1 0; min-height: 44px; padding: 0 12px; }
+  .ui-modal-f > .ui-modal-note { flex: 1 0 100%; }
+}
+.ui-panel:focus { outline: none; }
 .ui-panel-scrim {
   position: fixed;
   inset: 0;
@@ -485,27 +709,80 @@ h3 { letter-spacing: -0.01em; }
   flex-direction: column;
   z-index: 60;
 }
-.ui-panel .ui-modal-b { flex: 1; }
+@media (max-width: 639px) {
+  .ui-panel { border-radius: 0; }
+}
+
+/* Drop-down lists: ⋯ menus, filters, New template, the account menu (D-WEB-31). */
+.ui-menu {
+  min-width: 200px;
+  max-width: calc(100vw - 16px);
+  max-height: min(440px, calc(100vh - 32px));
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--e2);
+}
+.ui-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink);
+  font: 500 14px/20px var(--font-family);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ui-menu-item svg { flex: none; color: var(--ink3); }
+.ui-menu-item:hover { background: var(--row-sel); }
+.ui-menu-item:focus { outline: none; background: var(--row-sel); }
+.ui-menu-item:focus-visible { box-shadow: inset 0 0 0 2px var(--brand); }
+.ui-menu-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.ui-menu-item.is-on { font-weight: 600; }
+.ui-menu-item.is-on svg { color: var(--brand); }
+/* Text on the left, a tick or a count on the right. */
+.ui-menu-item > .ui-menu-text { flex: 1; min-width: 0; }
+.ui-menu-item.is-danger,
+.ui-menu-item.is-danger svg { color: var(--crit); }
+.ui-menu-item.is-danger:hover,
+.ui-menu-item.is-danger:focus { background: var(--crit-tint); }
+.ui-menu-sep { height: 1px; margin: 6px 8px; background: var(--line); list-style: none; }
 
 /* toast */
 .ui-toast {
   display: inline-flex;
   align-items: center;
   gap: 16px;
-  height: 44px;
-  padding: 0 8px 0 16px;
+  min-height: 44px;
+  max-width: calc(100vw - 32px);
+  padding: 6px 8px 6px 16px;
   border-radius: 12px;
   background: var(--navy);
   color: #fff;
   font: 500 14px/20px var(--font-family);
   box-shadow: var(--e2);
 }
+.ui-toast > span:only-child { padding-right: 8px; }
 .ui-toast:not(.is-inline) {
   position: fixed;
   left: 50%;
   bottom: 24px;
   transform: translateX(-50%);
   z-index: 80;
+}
+.ui-toast > span:last-child {
+  padding-right: 8px;
 }
 .ui-toast-act {
   color: #fff;
@@ -543,7 +820,25 @@ h3 { letter-spacing: -0.01em; }
 .ui-skel {
   border-radius: 8px;
   background: linear-gradient(90deg, var(--skel1), var(--skel2), var(--skel1));
+  background-size: 200% 100%;
+  animation: ui-skel-shine 1.4s ease-in-out infinite;
 }
+@keyframes ui-skel-shine {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-skel { animation: none; }
+}
+.loading-block {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+  padding: 8px 0 24px;
+}
+.loading-block .ui-skel { height: 14px; }
+.loading-block .ui-skel:nth-of-type(2) { width: 38%; height: 22px; }
+.loading-block .ui-skel:last-child { width: 72%; }
 .ui-loading { display: flex; flex-direction: column; gap: 10px; padding: 20px; }
 .ui-banner {
   display: flex;
@@ -555,7 +850,6 @@ h3 { letter-spacing: -0.01em; }
 }
 .ui-b-crit { background: var(--crit-tint); color: var(--crit-ink); }
 .ui-b-neutral { background: var(--fill); color: var(--ink2); }
-.ui-b-info { background: var(--info-tint); color: var(--info-ink); }
 .ui-retry {
   background: none;
   border: 0;
@@ -660,13 +954,14 @@ h3 { letter-spacing: -0.01em; }
   .ui-btn:active:not(:disabled) { transform: none; }
   /* Every overlay moves the same way (D-WEB-20): scrims fade, dialogs rise, side
      panels slide in. Add a new overlay here, not with keyframes of its own. */
-  :is(.ui-scrim, .ui-panel-scrim, .modal-scrim, .shell-palette-backdrop, .libraries-drawer-scrim, .cs-dialog-scrim, .sp-bulk-scrim, .drawer-backdrop) { animation: ui-enter-fade var(--fast) var(--ease); }
-  :is(.ui-modal, .modal-card, .shell-palette, .shell-help-sheet, .cs-dialog, .sp-bulk-dialog), .drawer-panel.sp-panel.sp-panel-modal { animation: ui-enter-up var(--slow) var(--ease); }
-  .ui-panel, .drawer-panel, .libraries-drawer { animation: ui-enter-side var(--slow) var(--ease); }
+  :is(.ui-scrim, .ui-panel-scrim, .shell-palette-backdrop, .drawer-backdrop) { animation: ui-enter-fade var(--fast) var(--ease); }
+  :is(.ui-modal, .shell-palette), .drawer-panel.sp-panel.sp-panel-modal { animation: ui-enter-up var(--slow) var(--ease); }
+  .ui-panel, .drawer-panel { animation: ui-enter-side var(--slow) var(--ease); }
+  .ui-menu { animation: ui-enter-up var(--fast) var(--ease); }
   .ui-toast.is-inline { animation: ui-enter-up var(--slow) var(--ease); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ui-btn, .ui-tgl i { transition: none; }
+  .ui-btn, .ui-tgl i, .ui-input, .ui-select, .ui-textarea { transition: none; }
 }
 
 /* sheet layout for /__ds */

@@ -151,10 +151,6 @@ export function newButtonLabel(templateType: PlanTemplateType): string {
   }
 }
 
-export function emptyMineCopy(kind: string): string {
-  return `You haven't made any ${kind} yet. Fork a FitBud base or start blank.`;
-}
-
 /** Frame 169 empty copy by type filter. */
 export function emptyMineTitle(
   typeFilter: "all" | "workout" | "nutrition" | "onboarding" | "checkin" | "combined",
@@ -180,15 +176,15 @@ export function emptyMineBody(
 ): string {
   switch (typeFilter) {
     case "nutrition":
-      return "Make your own copy of a FitBud base nutrition plan, or save a client's plan as a template.";
+      return "Make your own copy of a FitBud nutrition plan, or save a client's plan as a template.";
     case "workout":
-      return "Make your own copy of a FitBud base workout, or save a client's plan as a template.";
+      return "Make your own copy of a FitBud workout, or save a client's plan as a template.";
     case "onboarding":
-      return "Make your own copy of a FitBud base intake form, or start blank.";
+      return "Make your own copy of a FitBud intake form, or start blank.";
     case "checkin":
-      return "Make your own copy of a FitBud base check-in form, or start blank.";
+      return "Make your own copy of a FitBud check-in form, or start blank.";
     default:
-      return "Make your own copy of a FitBud base, or save a client's plan as a template.";
+      return "Make your own copy of a FitBud template, or save a client's plan as a template.";
   }
 }
 

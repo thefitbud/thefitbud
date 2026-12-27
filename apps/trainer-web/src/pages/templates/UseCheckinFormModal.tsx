@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Info } from "lucide-react";
-import { Button, Modal } from "../../components/ui";
+import { Button, Modal, ModalCancel } from "../../components/ui";
 import { ClientCombobox } from "./ClientCombobox";
 import { apiClient } from "../../lib/api";
 import {
@@ -66,12 +66,11 @@ export function UseCheckinFormModal({
       onClose={onClose}
       title="Use form for a client"
       subtitle={formTitle}
+      busy={acting}
+      error={error}
       footer={
         <>
-          <span className="ui-sp" />
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
+          <ModalCancel />
           <Button
             variant="primary"
             disabled={!selected || acting}
@@ -100,13 +99,8 @@ export function UseCheckinFormModal({
             <Info size={18} strokeWidth={1.75} aria-hidden="true" />
             <span>
               {firstName}&apos;s next scheduled check-in will use this form.
-              Already-opened check-ins keep their pinned form.
+              Check-ins that are already open keep the form they started with.
             </span>
-          </p>
-        ) : null}
-        {error ? (
-          <p className="tpl-modal-error" role="alert">
-            {error}
           </p>
         ) : null}
       </div>

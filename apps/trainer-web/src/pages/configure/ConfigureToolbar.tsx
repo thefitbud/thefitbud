@@ -46,9 +46,7 @@ export function configureStatusNote(
   const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (configuration.status === "active") {
     const since = dayLabel(configuration.activatedAt, browserZone);
-    return since
-      ? `Active since ${since} · v${configuration.versionNumber}`
-      : `Active · v${configuration.versionNumber}`;
+    return since ? `Since ${since}` : null;
   }
   if (configuration.status === "draft") {
     const savedDay = civilDateIn(configuration.updatedAt, browserZone);

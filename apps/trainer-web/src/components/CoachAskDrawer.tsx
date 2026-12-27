@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { ClipboardCheck, Dumbbell, Heart, Utensils, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ClipboardCheck, Dumbbell, Heart, Utensils } from "lucide-react";
 import { userFacingMessage } from "@fitbud/api-client";
 import {
   formatCivilDate,
@@ -18,10 +18,10 @@ import {
   mealItemsLine,
   mealKcal,
 } from "./builder/formatters";
-import { Button } from "./Button";
 import { useOnlineStatus } from "./OfflineBanner";
 import { avatarToneClass, initials } from "./side-panel/panelModel";
-import { LoadingBlock } from "./StatePanels";
+import { PanelLoading } from "./side-panel/PanelLoading";
+import { Button, ErrorState, SidePanel } from "./ui";
 import { WhatsAppGlyph } from "./WhatsAppGlyph";
 import "./CoachAskDrawer.css";
 
@@ -38,7 +38,7 @@ function isPainTopic(topic: string): boolean {
 }
 
 function firstName(displayName: string): string {
-  return displayName.trim().split(/\s+/).filter(Boolean)[0] || "Client";
+  return displayName.trim().split(/\s+/).filter(Boolean)[0] || "your client";
 }
 
 function shortWeekday(civilDate: string): string {
@@ -102,9 +102,8 @@ export function CoachAskDrawer({
 }) {
   const online = useOnlineStatus();
   const [ask, setAsk] = useState<CoachAsk | null>(null);
-  const [displayName, setDisplayName] = useState(
-    clientNameProp.trim() || "Client",
-  );
+  /** Empty until it is known: never a stand-in shown as a name. */
+  const [displayName, setDisplayName] = useState(clientNameProp.trim());
   const [clientWhatsappE164, setClientWhatsappE164] = useState<string | null>(
     null,
   );
@@ -112,8 +111,6 @@ export function CoachAskDrawer({
   const [loading, setLoading] = useState(true);
   const [acting, setActing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (clientNameProp.trim()) {
@@ -141,7 +138,7 @@ export function CoachAskDrawer({
         return;
       }
 
-      let nextName = clientNameProp.trim() || "Client";
+      let nextName = clientNameProp.trim();
       let nextWa: string | null = null;
       let tz = "Asia/Kolkata";
       try {
@@ -214,37 +211,6 @@ export function CoachAskDrawer({
     void load();
   }, [load]);
 
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    function onKey(ev: KeyboardEvent) {
-      if (ev.key === "Escape") {
-        if (document.querySelector(".overflow-menu-list")) return;
-        ev.preventDefault();
-        onClose();
-        return;
-      }
-      if (ev.key !== "Tab" || !panelRef.current) return;
-      const focusable = panelRef.current.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      );
-      if (focusable.length === 0) return;
-      const first = focusable[0]!;
-      const last = focusable[focusable.length - 1]!;
-      if (ev.shiftKey && document.activeElement === first) {
-        ev.preventDefault();
-        last.focus();
-      } else if (!ev.shiftKey && document.activeElement === last) {
-        ev.preventDefault();
-        first.focus();
-      }
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   async function markDone() {
     if (!ask || !online) return;
     setActing(true);
@@ -287,145 +253,108 @@ export function CoachAskDrawer({
   const LogIcon = source?.LogIcon ?? Utensils;
 
   return (
-    <div className="drawer-backdrop" role="presentation" onClick={onClose}>
-      <div
-        ref={panelRef}
-        className="drawer-panel cad-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Asked-coach item"
-        data-testid="screen-TW-32"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <header className="cad-head">
-          <span
-            className={`${avatarToneClass(displayName)} cad-avatar`}
-            aria-hidden="true"
-          >
+    <SidePanel
+      open
+      scrim
+      onClose={onClose}
+      title={displayName || "Asked you on WhatsApp"}
+      lead={
+        displayName ? (
+          <span className={`${avatarToneClass(displayName)} cad-avatar`} aria-hidden="true">
             {initials(displayName)}
           </span>
-          <div className="cad-head-who">
-            <h2 className="cad-name">{displayName}</h2>
-            {ask ? (
-              pain ? (
-                <span className="cad-chip cad-chip-pain" role="status">
+        ) : null
+      }
+      sub={
+        ask
+          ? `Opened WhatsApp from ${givenName}'s log${relative ? ` · ${relative}` : ""}`
+          : null
+      }
+      testId="screen-TW-32"
+      footer={
+        ask && !answered ? (
+          <>
+            <Button
+              variant="secondary"
+              disabled={acting || !online}
+              onClick={() => void markDone()}
+            >
+              Mark done
+            </Button>
+            <Button
+              disabled={!waHref}
+              onClick={() => {
+                if (waHref) window.open(waHref, "_blank", "noopener,noreferrer");
+              }}
+            >
+              <WhatsAppGlyph />
+              Reply on WhatsApp
+            </Button>
+          </>
+        ) : null
+      }
+    >
+      <div className="ui-form cad">
+        {loading ? <PanelLoading /> : null}
+        {error ? <ErrorState>{error}</ErrorState> : null}
+        {ask ? (
+          <>
+            <h3 className="cad-title">
+              {title}
+              {pain ? (
+                <span className="cad-chip-pain">
                   <Heart size={12} strokeWidth={2} aria-hidden />
                   Pain
                 </span>
-              ) : (
-                <span className="cad-chip cad-chip-ask">Asked coach</span>
-              )
-            ) : null}
-          </div>
-          <button
-            ref={closeRef}
-            type="button"
-            className="cad-close"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <X size={18} strokeWidth={1.75} />
-          </button>
-        </header>
-
-        {loading ? <LoadingBlock label="Loading…" /> : null}
-
-        <div className="drawer-body cad-body">
-          {error ? (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          ) : null}
-          {ask ? (
-            <>
-              <div>
-                <h3 className="cad-title">{title}</h3>
-                <p className="cad-sub">
-                  Opened WhatsApp from {givenName}&apos;s log
-                  {relative ? ` · ${relative}` : ""}
-                </p>
-              </div>
-
-              {pain ? (
-                <p className="cad-pain" role="status">
-                  <Heart size={16} strokeWidth={2} aria-hidden />
-                  <span>
-                    Pain topic. Reply today. If it sounds serious, ask{" "}
-                    {givenName} to pause training and see a doctor.
-                  </span>
-                </p>
               ) : null}
+            </h3>
 
-              <div className="drawer-source cad-source">
-                <p className="cad-source-head">
-                  <LogIcon size={16} strokeWidth={1.75} aria-hidden />
-                  <span>
-                    From {givenName}&apos;s {source?.logLabel ?? "log"}
-                  </span>
-                </p>
-                <dl className="cad-source-rows">
-                  <dt>
-                    {source?.itemRowLabel ?? "Item"}
-                    <span className="sr-only">: </span>
-                  </dt>
-                  <dd>{source?.itemRowValue || itemLabel || "—"}</dd>
-                  <dt>
-                    Planned<span className="sr-only">: </span>
-                  </dt>
-                  <dd>{source?.planned ?? "—"}</dd>
-                  <dt>
-                    Topic<span className="sr-only">: </span>
-                  </dt>
-                  <dd>{topicLabel || "—"}</dd>
-                </dl>
-              </div>
-
-              <p className="cad-helper">
-                The message itself is in your WhatsApp. FitBud only knows{" "}
-                {givenName} opened it from this log.
-              </p>
-
-              {answered ? (
-                <p className="muted">Coach answered — this item is read-only.</p>
-              ) : null}
-            </>
-          ) : null}
-        </div>
-
-        {ask && !answered ? (
-          <div className="drawer-foot cad-foot">
-            <div className="cad-actions">
-              <Button
-                variant="primary"
-                disabled={!waHref}
-                onClick={() => {
-                  if (waHref) {
-                    window.open(waHref, "_blank", "noopener,noreferrer");
-                  }
-                }}
-              >
-                <WhatsAppGlyph />
-                Reply on WhatsApp
-              </Button>
-              <Button
-                variant="secondary"
-                disabled={acting || !online}
-                onClick={() => void markDone()}
-              >
-                Mark done
-              </Button>
-            </div>
-            <p className="cad-foot-note">
-              Mark done once you&apos;ve replied. Nothing is sent from FitBud.
-            </p>
-            {!online ? (
-              <p className="muted" role="status">
-                You&apos;re offline. Mark done needs a connection.
+            {pain ? (
+              <p className="cad-pain" role="status">
+                <Heart size={16} strokeWidth={2} aria-hidden />
+                <span>
+                  Pain topic. Reply today. If it sounds serious, ask {givenName} to pause
+                  training and see a doctor.
+                </span>
               </p>
             ) : null}
-          </div>
+
+            <section className="sp-card">
+              <p className="sp-source-head">
+                <LogIcon size={16} strokeWidth={1.75} aria-hidden />
+                <span>
+                  From {givenName}&apos;s {source?.logLabel ?? "log"}
+                </span>
+              </p>
+              <dl className="sp-source-rows">
+                <dt>
+                  {source?.itemRowLabel ?? "Item"}
+                  <span className="sr-only">: </span>
+                </dt>
+                <dd>{source?.itemRowValue || itemLabel || "—"}</dd>
+                <dt>
+                  Planned<span className="sr-only">: </span>
+                </dt>
+                <dd>{source?.planned ?? "—"}</dd>
+                <dt>
+                  Topic<span className="sr-only">: </span>
+                </dt>
+                <dd>{topicLabel || "—"}</dd>
+              </dl>
+            </section>
+
+            <p className="ui-help">
+              The message itself is in your WhatsApp. FitBud only knows {givenName} opened it
+              from this log.
+            </p>
+            <p className="ui-help">
+              {answered
+                ? "You marked this done, so it can't be changed."
+                : "Mark done once you've replied. Nothing is sent from FitBud."}
+            </p>
+          </>
         ) : null}
       </div>
-    </div>
+    </SidePanel>
   );
 }

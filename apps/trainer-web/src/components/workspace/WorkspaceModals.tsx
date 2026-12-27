@@ -66,20 +66,15 @@ export function WorkspaceModals({
     }
     const firstName = traineeName.trim().split(/\s+/)[0] || traineeName;
     return (
-      <WorkspaceDialog
-        screenId="screen-TW-34"
-        title={`${modal.note ? "Edit note" : "Add note"} for ${firstName}`}
+      <NoteComposer
+        dialogTitle={`${modal.note ? "Edit note" : "Add note"} for ${firstName}`}
+        relationshipId={relationshipId}
+        traineeName={traineeName}
+        traineeGender={traineeGender}
+        note={modal.note}
+        onSaved={onNoteSaved}
         onClose={onClose}
-      >
-        <NoteComposer
-          relationshipId={relationshipId}
-          traineeName={traineeName}
-          traineeGender={traineeGender}
-          note={modal.note}
-          onSaved={onNoteSaved}
-          onClose={onClose}
-        />
-      </WorkspaceDialog>
+      />
     );
   }
 

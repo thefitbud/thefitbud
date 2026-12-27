@@ -271,3 +271,41 @@
   position: absolute;
   inset: -13px 0;
 }
+
+/* The page before its client arrives: name, tabs, first card. */
+.wsh-loading {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px 16px;
+  align-items: center;
+  padding-top: 28px;
+}
+
+.wsh-loading .is-avatar {
+  grid-row: span 2;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
+.wsh-loading .is-name {
+  width: min(280px, 80%);
+  height: 28px;
+}
+
+.wsh-loading .is-meta {
+  width: min(420px, 100%);
+  height: 14px;
+}
+
+.wsh-loading .is-tabs,
+.wsh-loading .is-card {
+  grid-column: 1 / -1;
+  height: 36px;
+  margin-top: 14px;
+}
+
+.wsh-loading .is-card {
+  height: 260px;
+  border-radius: var(--r-card);
+}

@@ -357,7 +357,7 @@ test.describe("Z14-52 exercise detail", () => {
   test("not found and a failed load use friendly copy", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/library/exercises/${randomUUID()}`);
-    await expect(page.getByText("This exercise isn't in your library.")).toBeVisible({
+    await expect(page.getByText("This exercise isn't in your library")).toBeVisible({
       timeout: 20_000,
     });
     await expect(page.getByRole("link", { name: "Back to exercises" })).toBeVisible();

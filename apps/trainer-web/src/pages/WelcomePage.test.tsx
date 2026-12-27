@@ -143,13 +143,12 @@ describe("WelcomePage first-run", () => {
       screen.getByText("Used for your clients' Ask coach links."),
     ).toBeTruthy();
     expect(screen.getByText("+91")).toBeTruthy();
-    expect(screen.getByLabelText("Timezone")).toBeTruthy();
+    expect(screen.getByLabelText("Time zone")).toBeTruthy();
     expect(
-      screen.getByRole("option", { name: "India (IST) · detected" }),
+      screen.getByRole("option", { name: "India Standard Time (IST) · detected" }),
     ).toBeTruthy();
-    expect(document.querySelector(".welcome-draft-note")?.textContent).toBe(
-      "Draft saved · you can leave and come back",
-    );
+    // Nothing is stored yet, so nothing claims to be.
+    expect(document.querySelector(".welcome-draft-note")).toBeNull();
     expect(screen.queryByText("Asia/Kolkata")).toBeNull();
   });
 
@@ -170,6 +169,9 @@ describe("WelcomePage first-run", () => {
       ).toBeTruthy();
     });
     expect(screen.getByText("Step 2 of 3")).toBeTruthy();
+    expect(document.querySelector(".welcome-draft-note")?.textContent).toBe(
+      "Profile saved · you can do the rest later",
+    );
     // The cards name what the library really holds, not a fixed list.
     expect(
       await screen.findByRole("heading", { name: "4 workout plans" }),

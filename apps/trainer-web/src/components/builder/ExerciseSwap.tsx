@@ -3,7 +3,8 @@ import { userFacingMessage } from "@fitbud/api-client";
 import type { ExerciseLibraryItem, WorkoutExercise } from "@fitbud/contracts";
 import { labelFor } from "@fitbud/core";
 import { apiClient } from "../../lib/api";
-import { Button } from "../ui";
+import { LoadingBlock } from "../StatePanels";
+import { Button, ErrorState } from "../ui";
 import { exerciseTargets } from "../plan-view/planView";
 
 type State =
@@ -75,17 +76,10 @@ export function ExerciseSwap({
     <section className="builder-swap" aria-label={`Swap ${exercise.name}`}>
       <h3 className="builder-swap-title">Swap {exercise.name}</h3>
       {state.status === "loading" ? (
-        <p className="muted" role="status">
-          Loading swap options…
-        </p>
+        <LoadingBlock label="Loading swap options…" />
       ) : null}
       {state.status === "error" ? (
-        <p className="form-error" role="alert">
-          {state.message}{" "}
-          <button type="button" className="button-link" onClick={() => setAttempt((n) => n + 1)}>
-            Try again
-          </button>
-        </p>
+        <ErrorState onRetry={() => setAttempt((n) => n + 1)}>{state.message}</ErrorState>
       ) : null}
       {state.status === "ready" && items.length === 0 ? (
         <p className="muted" role="status">
@@ -101,6 +95,7 @@ export function ExerciseSwap({
               <label className="builder-swap-option">
                 <input
                   type="radio"
+                  className="ui-tick"
                   name="exercise-swap"
                   checked={picked === item.id}
                   onChange={() => setPicked(item.id)}

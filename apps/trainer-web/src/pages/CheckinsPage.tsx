@@ -10,6 +10,8 @@ import {
 } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
+import { useLeaveGuard } from "../components/form-builder/useLeaveGuard";
+import { LeaveDialog } from "../components/LeaveDialog";
 import { ReadingColumn, dayTime, initials } from "../components/checkin-review/ReadingColumn";
 import { SideColumn, type ClientPlanState } from "../components/checkin-review/SideColumn";
 import {
@@ -133,6 +135,7 @@ function DeskReview({
   onDraft,
   onSaved,
   onSaveFailed,
+  onAdjust,
   onLoaded,
 }: {
   row: Row;
@@ -140,24 +143,25 @@ function DeskReview({
   onDraft: (checkinId: string, draft: ReviewDraft | null) => void;
   /** Says what happens next: "moved" when the trainer is on another check-in by now. */
   onSaved: (row: Row) => "stay" | "next" | "moved";
-  onSaveFailed: (row: Row) => void;
+  onSaveFailed: (row: Row, missing: "review" | "note") => void;
+  /** Off to the client's plan, which the outcome asked for. */
+  onAdjust: (row: Row) => void;
   onLoaded: () => void;
 }) {
-  const navigate = useNavigate();
   const { me } = useAuth();
   const review = useCheckinReview({
     checkinId: row.checkin.id,
     draft,
     onDraft,
-    onSaved: (outcome, relationshipId) => {
+    onSaved: (outcome) => {
       const then = onSaved(row);
-      if (then !== "moved" && outcome === "adjust_coaching" && relationshipId) {
-        navigate(`/clients/${relationshipId}/plan`);
+      if (then !== "moved" && outcome === "adjust_coaching") {
+        onAdjust(row);
         return true;
       }
       return then !== "stay";
     },
-    onSaveFailed: () => onSaveFailed(row),
+    onSaveFailed: (missing) => onSaveFailed(row, missing),
   });
   const plan = useClientPlan(row.coachingRelationshipId);
   const { context, loading, error, message, online } = review;
@@ -174,7 +178,7 @@ function DeskReview({
         </p>
       ) : null}
       {error && context ? (
-        <ErrorState message={error} screenId="TW-22" onRetry={review.reload} />
+        <ErrorState message={error} screenId="TW-22" onRetry={review.retry} />
       ) : null}
       {message ? (
         <p className="form-success" role="status">
@@ -188,7 +192,7 @@ function DeskReview({
     return (
       <div className="fc ci-pending">
         {error ? (
-          <ErrorState message={error} screenId="TW-22" onRetry={review.reload} />
+          <ErrorState message={error} screenId="TW-22" onRetry={review.retry} />
         ) : (
           <LoadingBlock label="Loading review…" />
         )}
@@ -222,6 +226,7 @@ export function CheckinsPage() {
   const tab = tabFromParam(
     searchParams.get("tab") ?? searchParams.get("view"),
   );
+  const navigate = useNavigate();
   const desk = useMediaQuery(DESK);
   const [items, setItems] = useState<Row[]>([]);
   const [loadedTab, setLoadedTab] = useState<InboxTab | null>(null);
@@ -433,6 +438,10 @@ export function CheckinsPage() {
     });
   }, []);
 
+  const typed = (except?: string) =>
+    Object.entries(drafts).some(([id, draft]) => id !== except && draft.note.trim() !== "");
+  const guard = useLeaveGuard(typed());
+
   const select = useCallback(
     (checkinId: string) => {
       setSearchParams(
@@ -521,9 +530,20 @@ export function CheckinsPage() {
     return moved ? "moved" : "next";
   }
 
-  function onSaveFailed(row: Row) {
+  function onSaveFailed(row: Row, missing: "review" | "note") {
     if (row.checkin.id === chosenNow.current) return; // Its own page says so.
-    setSavedNotice(`${firstNameOf(row)}'s review wasn't saved. Open it and try again.`);
+    setSavedNotice(
+      missing === "note"
+        ? `${firstNameOf(row)}'s review is saved, but your note isn't. Open it and try again.`
+        : `${firstNameOf(row)}'s review wasn't saved. Open it and try again.`,
+    );
+  }
+
+  /** The saved row's note is safe; one typed for another client may not be. */
+  function onAdjust(row: Row) {
+    const plan = `/clients/${row.coachingRelationshipId}/plan`;
+    if (typed(row.checkin.id)) guard.ask(plan);
+    else navigate(plan);
   }
 
   async function nudge(row: Row) {
@@ -572,11 +592,11 @@ export function CheckinsPage() {
           <Inbox size={24} strokeWidth={1.75} />
         </span>
         <h2>No check-ins waiting</h2>
-        {nextDue ? (
-          <div className="state-panel-body">
-            {`You're up to date. Next due: ${nextDue.list} on ${nextDue.date}.`}
-          </div>
-        ) : null}
+        <div className="state-panel-body">
+          {nextDue
+            ? `You're up to date. Next due: ${nextDue.list} on ${nextDue.date}.`
+            : "When a client sends a check-in, it shows here."}
+        </div>
       </div>
     ) : (
       <p className="fc ci-none">
@@ -653,6 +673,7 @@ export function CheckinsPage() {
             onDraft={onDraft}
             onSaved={onSaved}
             onSaveFailed={onSaveFailed}
+            onAdjust={onAdjust}
             onLoaded={release}
           />
         </div>
@@ -747,6 +768,7 @@ export function CheckinsPage() {
       ) : null}
 
       {renderContent()}
+      <LeaveDialog guard={guard}>A review note is not saved yet.</LeaveDialog>
     </section>
   );
 }

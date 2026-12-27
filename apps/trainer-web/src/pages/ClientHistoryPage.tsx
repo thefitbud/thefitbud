@@ -34,6 +34,7 @@ import {
 import { EmptyState } from "../components/ui";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import "./ClientHistoryPage.css";
+import { DateInput } from "../components/ui";
 
 /**
  * What the coach decided: the page opens on this. What the client logged has its
@@ -118,55 +119,6 @@ export function formatHistoryWhen(
   return clock ? `${day}, ${clock}` : day;
 }
 
-function CivilDateFilter({
-  id,
-  label,
-  value,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="history-civil-date" htmlFor={id}>
-      <span className="history-civil-date-label">{label}</span>
-      <span className="history-civil-date-control">
-        <span
-          className={
-            value
-              ? "history-civil-date-text"
-              : "history-civil-date-text is-empty"
-          }
-          aria-hidden
-        >
-          {value ? formatCivilDate(value) : "Choose a date"}
-        </span>
-        <CalendarDays
-          className="history-civil-date-icon"
-          size={18}
-          strokeWidth={1.75}
-          aria-hidden
-        />
-        <input
-          id={id}
-          type="date"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          onClick={(event) => {
-            try {
-              event.currentTarget.showPicker?.();
-            } catch {
-              // showPicker is refused outside a user gesture; typing still works.
-            }
-          }}
-        />
-      </span>
-    </label>
-  );
-}
-
 export function ClientHistoryPage() {
   const { me } = useAuth();
   const timeZone =
@@ -195,8 +147,6 @@ export function ClientHistoryPage() {
   } | null>(null);
   const requestId = useRef(0);
   const searchId = useId();
-  const fromId = useId();
-  const toId = useId();
 
   const kindGroup = parseKindGroup(searchParams.get("kind"));
   const view: HistoryView =
@@ -485,18 +435,14 @@ export function ClientHistoryPage() {
             aria-label="Date range"
             onSubmit={(event) => event.preventDefault()}
           >
-            <CivilDateFilter
-              id={fromId}
-              label="From"
-              value={occurredFrom}
-              onChange={(value) => updateFilters({ occurredFrom: value })}
-            />
-            <CivilDateFilter
-              id={toId}
-              label="To"
-              value={occurredTo}
-              onChange={(value) => updateFilters({ occurredTo: value })}
-            />
+            <label className="history-date">
+              <span>From</span>
+              <DateInput value={occurredFrom} onChange={(value) => updateFilters({ occurredFrom: value })} />
+            </label>
+            <label className="history-date">
+              <span>To</span>
+              <DateInput value={occurredTo} onChange={(value) => updateFilters({ occurredTo: value })} />
+            </label>
           </form>
         ) : null}
       </div>

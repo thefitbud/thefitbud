@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { formatCivilDate } from "@fitbud/core";
+import { BackLink } from "../../components/BackLink";
 import { windowDates } from "../log-workout/logWorkoutModel";
 import "../log-workout/log-workout.css";
 import "./log-entry.css";
@@ -91,26 +92,17 @@ export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] || "your client";
 }
 
-export function EntryHead({
-  title,
-  clientName,
-  backTo,
-}: {
-  title: string;
-  clientName: string;
-  backTo: string;
-}) {
+/** What the client reads beside the entry in their app. */
+export function clientSees(first: string, mode: "create" | "edit"): string {
+  return `${first} sees it as “${mode === "create" ? "Logged" : "Edited"} by your coach”`;
+}
+
+/** The client is named above the tabs; this names the page and the way back. */
+export function EntryHead({ title, backTo, from }: { title: string; backTo: string; from: string }) {
   return (
     <header className="lw-head">
-      <Link className="lw-back" to={backTo} aria-label="Back">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </Link>
-      <div>
-        <h1>{title}</h1>
-        <p className="lw-sub">{clientName}</p>
-      </div>
+      <BackLink to={backTo}>{from}</BackLink>
+      <h1>{title}</h1>
     </header>
   );
 }

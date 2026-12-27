@@ -51,7 +51,11 @@ export function LinkedMedia({
   }, [mediaAssetId]);
 
   if (state.status === "loading") {
-    return <p className="muted">Loading photo…</p>;
+    return (
+      <div className="linked-media-loading ui-skel" role="status" aria-busy="true">
+        <span className="sr-only">Loading photo…</span>
+      </div>
+    );
   }
   if (state.status === "not_ready") {
     return <p className="muted">Photo is not ready for download.</p>;

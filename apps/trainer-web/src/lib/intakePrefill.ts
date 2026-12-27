@@ -1,4 +1,4 @@
-import type { OnboardingAnswers, OnboardingFormVersion } from "@fitbud/contracts";
+import type { OnboardingAnswers } from "@fitbud/contracts";
 
 function textAnswer(answers: OnboardingAnswers, id: string): string {
   const value = answers[id];
@@ -21,15 +21,4 @@ export function coachingPrefillFromIntake(answers: OnboardingAnswers): {
     .map(([label, value]) => `${label}:\n${value.trim()}`)
     .join("\n\n");
   return { goalDescription, notes };
-}
-
-export function intakeFieldPreview(
-  definition: OnboardingFormVersion | null,
-): Array<{ id: string; label: string; required: boolean }> {
-  if (!definition) return [];
-  return definition.fields.map((field) => ({
-    id: field.id,
-    label: field.label,
-    required: field.required,
-  }));
 }

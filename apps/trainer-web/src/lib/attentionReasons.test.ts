@@ -38,6 +38,20 @@ describe("attentionReasons (D-WEB-19)", () => {
     ).toEqual(["critical: Workout missed", "critical: 10 meals missed", "attention: Check-in overdue"]);
   });
 
+  it("puts the half of the week on screen first and keeps the rest (D-WEB-33)", () => {
+    const g = group([
+      item({ type: "missed_workout", summary: "Missed workout" }),
+      item({ type: "overdue_checkin", severity: "attention" }),
+      item({ summary: "Missed dinner" }),
+    ]);
+    expect(attentionReasons(g, TODAY, "meal").map((r) => r.text)).toEqual([
+      "Dinner missed",
+      "Workout missed",
+      "Check-in overdue",
+    ]);
+    expect(attentionReasons(g, TODAY, "workout")[0]?.text).toBe("Workout missed");
+  });
+
   it("names a single meal when the API does", () => {
     expect(texts(group([item({ summary: "Missed dinner" })]))).toEqual(["critical: Dinner missed"]);
     expect(

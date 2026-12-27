@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
-import { userFacingMessage } from "@fitbud/api-client";
+import { useCallback, useEffect, useState } from "react";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { Invitation, OnboardingFormVersion } from "@fitbud/contracts";
 import {
   formatCivilDate,
@@ -10,16 +10,20 @@ import {
   labelFor,
   whatsappHref,
 } from "@fitbud/core";
-import { Check, ChevronRight, Link2, Mail, X } from "lucide-react";
+import { Check, Link2, Mail } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { apiClient } from "../lib/api";
-import { ErrorState, LoadingBlock } from "../components/StatePanels";
+import { BackLink } from "../components/BackLink";
+import { clientToneClass } from "../lib/avatar";
+import { ErrorState, LoadingBlock, NotFoundState } from "../components/StatePanels";
 import { Button } from "../components/Button";
 import { OverflowMenu } from "../components/OverflowMenu";
 import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
-import { intakeFieldPreview } from "../lib/intakePrefill";
+import { PhonePreviewDialog } from "../components/phone/PhonePreview";
+import { ConfirmDialog } from "../components/ui";
 import { useOnline } from "../hooks/useOnline";
 import { formatPhone } from "./client-settings/clientSettingsFormat";
+import "../components/workspace/workspace-header.css";
 import "./PendingInvitationPage.css";
 
 type PinnedForm = {
@@ -88,18 +92,18 @@ export function PendingInvitationPage() {
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [missing, setMissing] = useState(false);
   const [acting, setActing] = useState(false);
   const [confirmReissue, setConfirmReissue] = useState(false);
   const [confirmRevoke, setConfirmRevoke] = useState(false);
+  const [revokeError, setRevokeError] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [copied, setCopied] = useState(false);
-
-  const revokeTitleId = useId();
-  const revokeDialogRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     if (!invitationId) return;
     setLoading(true);
+    setMissing(false);
     setError(null);
     try {
       const result = await apiClient.getInvitation(invitationId);
@@ -129,8 +133,9 @@ export function PendingInvitationPage() {
       }
       setPinnedForm(found);
     } catch (err) {
+      setMissing(err instanceof ApiClientError && err.status === 404);
       setError(
-        userFacingMessage(err, { fallback: "Invitation not found." }),
+        userFacingMessage(err, { fallback: "Couldn't load this invite. Try again." }),
       );
     } finally {
       setLoading(false);
@@ -140,16 +145,6 @@ export function PendingInvitationPage() {
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    if (!confirmRevoke) return;
-    revokeDialogRef.current?.focus();
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !acting) setConfirmRevoke(false);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [confirmRevoke, acting]);
 
   async function onReissue() {
     if (!invitationId || !online) return;
@@ -180,22 +175,28 @@ export function PendingInvitationPage() {
   async function onRevoke() {
     if (!invitationId || !online) return;
     setActing(true);
-    setError(null);
+    setRevokeError(null);
     try {
       const result = await apiClient.revokeInvitation(invitationId);
       setInvite(result);
       setConfirmRevoke(false);
       setInviteUrl(null);
     } catch (err) {
-      setError(
-        userFacingMessage(err, { fallback: "Could not revoke invite." }),
-      );
+      setRevokeError(userFacingMessage(err, { fallback: "Could not revoke invite." }));
     } finally {
       setActing(false);
     }
   }
 
   if (loading) return <LoadingBlock />;
+  if (missing) {
+    return (
+      <NotFoundState
+        title="This invite isn't here any more"
+        message="The link may be old, or the invite was replaced by a new one. Find the client in your list."
+      />
+    );
+  }
   if (error && !invite) {
     return <ErrorState message={error} onRetry={() => void load()} />;
   }
@@ -281,15 +282,14 @@ export function PendingInvitationPage() {
       className="page pending-invite-page"
       data-testid="screen-TW-08"
     >
-      <header className="wsh pending-invite-header">
+      <header className="wsh wsh-v3 pending-invite-header">
         <div className="wsh-in">
-          <nav className="wsh-crumb" aria-label="Breadcrumb">
-            <Link to="/clients">Clients</Link>
-            <ChevronRight size={14} strokeWidth={1.75} aria-hidden="true" />
-            <span aria-current="page">{name}</span>
-          </nav>
+          <BackLink to="/clients">Clients</BackLink>
           <div className="wsh-r1">
-            <span className="avatar workspace-avatar lg" aria-hidden="true">
+            <span
+              className={`avatar workspace-avatar lg wsh-avatar ${clientToneClass(name)}`}
+              aria-hidden="true"
+            >
               {initialsOf(name) || "?"}
             </span>
             <div className="wsh-id">
@@ -307,9 +307,7 @@ export function PendingInvitationPage() {
                 </span>
               </div>
               {metaParts.length > 0 ? (
-                <p className="wsh-meta pending-invite-meta">
-                  {metaParts.join(" · ")}
-                </p>
+                <p className="wsh-meta">{metaParts.join(" · ")}</p>
               ) : null}
             </div>
             <div className="wsh-acts">
@@ -321,7 +319,10 @@ export function PendingInvitationPage() {
                       id: "revoke",
                       label: "Revoke invite",
                       destructive: true,
-                      onSelect: () => setConfirmRevoke(true),
+                      onSelect: () => {
+                        setRevokeError(null);
+                        setConfirmRevoke(true);
+                      },
                       disabled: !online || acting,
                     },
                   ]}
@@ -497,82 +498,30 @@ export function PendingInvitationPage() {
         </aside>
       </div>
 
-      {confirmRevoke ? (
-        <div className="modal-scrim" role="presentation">
-          <div
-            className="modal-card pending-invite-revoke-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={revokeTitleId}
-            tabIndex={-1}
-            ref={revokeDialogRef}
-          >
-            <header className="pending-invite-revoke-head">
-              <h2 id={revokeTitleId}>
-                Revoke {possessiveFirstName(name)} invite?
-              </h2>
-              <button
-                type="button"
-                className="button-ghost pending-invite-revoke-close"
-                aria-label="Close"
-                disabled={acting}
-                onClick={() => setConfirmRevoke(false)}
-              >
-                <X size={18} strokeWidth={1.75} aria-hidden />
-              </button>
-            </header>
-            <p>
-              The invite link stops working right away. {shortName} won&apos;t
-              be able to join until you invite again.
-            </p>
-            <div className="pending-invite-revoke-actions button-row">
-              <Button
-                variant="secondary"
-                disabled={acting}
-                onClick={() => setConfirmRevoke(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="destructive"
-                disabled={acting || !online}
-                onClick={() => void onRevoke()}
-              >
-                {acting ? "Revoking…" : "Revoke invite"}
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={confirmRevoke}
+        onClose={() => setConfirmRevoke(false)}
+        title={`Revoke ${possessiveFirstName(name)} invite?`}
+        confirmLabel="Revoke invite"
+        busyLabel="Revoking…"
+        busy={acting}
+        blocked={!online}
+        error={revokeError ?? (online ? null : "You're offline. Reconnect to revoke.")}
+        onConfirm={() => void onRevoke()}
+      >
+        <p>
+          The invite link stops working right away. {shortName} won&apos;t be able to join until
+          you invite again.
+        </p>
+      </ConfirmDialog>
 
       {showPreview && pinnedForm ? (
-        <div
-          className="modal-scrim"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Intake form preview"
-        >
-          <div className="modal-card">
-            <header className="card-h">
-              <h3>What your client will see</h3>
-              <button
-                type="button"
-                className="button-ghost"
-                onClick={() => setShowPreview(false)}
-              >
-                Close
-              </button>
-            </header>
-            <ul className="template-bases-list">
-              {intakeFieldPreview(pinnedForm.definition).map((field) => (
-                <li key={field.id}>
-                  {field.label}
-                  {field.required ? " · required" : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <PhonePreviewDialog
+          title="What your client will see"
+          kind="onboarding"
+          fields={pinnedForm.definition.fields}
+          onClose={() => setShowPreview(false)}
+        />
       ) : null}
     </section>
   );

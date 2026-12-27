@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -28,7 +27,7 @@ import {
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { Button } from "../Button";
-import { Button as UiButton } from "../ui/Button";
+import { Button as UiButton, ErrorState, Modal, ModalCancel } from "../ui";
 import { StatusChip } from "../StatusChip";
 import { itemShortLabel } from "./panelModel";
 import { ResolveForm, type ResolveOutcomeOption } from "./ResolveForm";
@@ -142,8 +141,6 @@ export function BulkPanel<T extends BulkResolveOutcome>({
   const undoKeyRef = useRef<{ key: string; bulkId: string } | null>(null);
   const undoingRef = useRef(false);
   const mountedRef = useRef(true);
-  const titleId = useId();
-  const textId = useId();
 
   useEffect(() => {
     mountedRef.current = true;
@@ -392,11 +389,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
               <span>{summary}</span>
             </p>
           ) : null}
-          {error ? (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          ) : null}
+          {error ? <ErrorState>{error}</ErrorState> : null}
           {listRefreshFailed ? (
             <p className="form-error" role="alert" data-testid="bulk-list-refresh-failed">
               Couldn't refresh the list.
@@ -507,11 +500,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
             Couldn't refresh the list.
           </p>
         ) : null}
-        {error && phase.kind !== "confirm" ? (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        ) : null}
+        {error && phase.kind !== "confirm" ? <ErrorState>{error}</ErrorState> : null}
         {formOpen ? (
           <ResolveForm
             outcomes={outcomes}
@@ -556,7 +545,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
                     {ok ? (
                       <input
                         type="checkbox"
-                        className="sp-bulk-check"
+                        className="ui-tick"
                         checked={on}
                         disabled={formOpen || (full && !on)}
                         onChange={() => toggle(item.id)}
@@ -654,74 +643,46 @@ export function BulkPanel<T extends BulkResolveOutcome>({
         </div>
       )}
 
-      {phase.kind === "confirm" ? (
-        <div
-          className="sp-bulk-scrim"
-          onClick={() => !acting && cancelConfirm()}
-        >
-          <div
-            className="sp-bulk-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={titleId}
-            aria-describedby={textId}
-            data-testid="bulk-confirm"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="sp-bulk-dialog-body">
-              <h2 id={titleId} className="sp-bulk-dialog-title">
-                Resolve {itemsLabel(count)} for {firstName}?
-              </h2>
-              <p id={textId} className="sp-bulk-dialog-text">
-                The same outcome and note go on every item. {firstName} can't
-                log these days late once they're resolved.
-              </p>
-              <ul className="sp-bulk-dialog-list">
-                {selectedItems.map((item) => (
-                  <li key={item.id}>
-                    <SourceIcon type={item.sourceEntityType} />
-                    <span>{titleFor(item)}</span>
-                  </li>
-                ))}
-              </ul>
-              {error ? (
-                <p className="form-error" role="alert">
-                  {error}
-                </p>
-              ) : null}
-              <ResolveForm
-                outcomes={outcomes}
-                outcome={outcome}
-                onOutcome={setOutcome}
-                note={note}
-                onNote={setNote}
-                outcomeLabel="Outcome"
-                plain
-                autoFocus
-              />
-            </div>
-            <div className="sp-bulk-dialog-foot">
-              <p className="sp-bulk-dialog-undo">
-                You can undo for 5 seconds after.
-              </p>
-              <Button
-                variant="secondary"
-                disabled={acting}
-                onClick={cancelConfirm}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                disabled={acting || !online}
-                onClick={() => void submit()}
-              >
-                Resolve {itemsLabel(count)}
-              </Button>
-            </div>
-          </div>
+      <Modal
+        open={phase.kind === "confirm"}
+        onClose={cancelConfirm}
+        title={`Resolve ${itemsLabel(count)} for ${firstName}?`}
+        busy={acting}
+        error={error}
+        footerNote="You can undo for 5 seconds after."
+        testId="bulk-confirm"
+        footer={
+          <>
+            <ModalCancel />
+            <UiButton disabled={acting || !online} onClick={() => void submit()}>
+              {acting ? "Resolving…" : `Resolve ${itemsLabel(count)}`}
+            </UiButton>
+          </>
+        }
+      >
+        <div className="ui-form">
+          <p className="sp-bulk-text-line">
+            The same outcome and note go on every item. {firstName} can&apos;t log these days
+            late once they&apos;re resolved.
+          </p>
+          <ul className="sp-bulk-dialog-list">
+            {selectedItems.map((item) => (
+              <li key={item.id}>
+                <SourceIcon type={item.sourceEntityType} />
+                <span>{titleFor(item)}</span>
+              </li>
+            ))}
+          </ul>
+          <ResolveForm
+            outcomes={outcomes}
+            outcome={outcome}
+            onOutcome={setOutcome}
+            note={note}
+            onNote={setNote}
+            autoFocus
+          />
         </div>
-      ) : null}
+      </Modal>
     </div>
   );
 }

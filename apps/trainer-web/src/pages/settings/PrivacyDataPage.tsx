@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ApiClientError, FitBudApiClient, userFacingMessage } from "@fitbud/api-client";
 import { accountArchivedErrorDetailsSchema } from "@fitbud/contracts";
@@ -11,7 +11,16 @@ import {
 } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { stage1Api } from "../../lib/stage1-api";
+import { Button, ErrorState, Field, Modal, ModalCancel, TextInput } from "../../components/ui";
+import { SettingsCard, SettingsRow } from "./SettingsLayout";
 import "./PrivacyDataPage.css";
+
+const STORED: ReadonlyArray<[string, string]> = [
+  ["Your account", "Email, display name, time zone and how you sign in."],
+  ["Your coaching", "Client list, plans, notes, check-in reviews and setup."],
+  ["What clients send", "Intake, check-ins, meals, workouts and progress, only for clients you coach."],
+  ["Your preferences", "Notifications and quiet hours."],
+];
 
 /** Data requests are answered from the support inbox (Privacy Policy §12); there is no export job. */
 const DATA_EXPORT_MAILTO = `mailto:${LEGAL_SUPPORT_EMAIL}?subject=${encodeURIComponent("Copy of my FitBud data")}`;
@@ -149,8 +158,7 @@ export function PrivacyDataPage() {
     setStep("proof");
   }
 
-  function onSubmitProof(event: FormEvent) {
-    event.preventDefault();
+  function onSubmitProof() {
     if (!email || !password) return;
     void run(async () => {
       let fresh: { token: string; userId: string };
@@ -189,214 +197,145 @@ export function PrivacyDataPage() {
   }
 
   return (
-    <div className="settings-card" data-testid="privacy-data-page">
-      <header className="settings-card-h">
-        <h2>Privacy and data</h2>
-      </header>
-      <div className="settings-card-pad">
-      <section className="settings-copy-block">
-        <h3>What FitBud stores</h3>
-        <ul className="settings-bullet-list">
-          <li>
-            Your account details (email, display name, timezone, and sign-in
-            credentials).
-          </li>
-          <li>
-            Coaching data you create: client roster, plans, notes, check-in
-            reviews, and configuration.
-          </li>
-          <li>
-            Client-submitted intake, check-ins, meals, workouts, and progress —
-            only for clients you coach.
-          </li>
-          <li>
-            Notification preferences and quiet hours for your trainer account.
-          </li>
-        </ul>
-        <p className="muted">
+    <div className="settings-stack" data-testid="privacy-data-page">
+      <SettingsCard title="What FitBud stores">
+        <dl className="privacy-stores">
+          {STORED.map(([what, detail]) => (
+            <div key={what}>
+              <dt>{what}</dt>
+              <dd>{detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="privacy-note">
           We do not sell personal data. Read the{" "}
           <Link to="/privacy">Privacy Policy</Link>, including{" "}
-          <Link to="/privacy#delete-account">how deleting your account works</Link>
-          , and the <Link to="/terms">Terms of Service</Link>.
+          <Link to="/privacy#delete-account">how deleting your account works</Link>, and the{" "}
+          <Link to="/terms">Terms of Service</Link>.
         </p>
-      </section>
-      <section className="privacy-card">
-        <h3>Data export</h3>
-        <p className="muted">
-          Email us to ask for a copy of your trainer account data.
-        </p>
-        <a className="button-secondary" href={DATA_EXPORT_MAILTO}>
-          Email us for your data
-        </a>
-      </section>
-      <section className="privacy-card privacy-card-danger" data-testid="delete-account-section">
-        <h3>{copy.title}</h3>
-        <p className="muted">
-          Archives your account for 6 months, then deletes it for good. Past
-          coaching records stay under the name “Deleted user”.
-        </p>
-        <button
-          type="button"
-          className="button-danger-outline"
-          onClick={openModal}
-          data-testid="delete-account-open"
+      </SettingsCard>
+      <SettingsCard title="Your data">
+        <SettingsRow
+          label="Data export"
+          help="Email us to ask for a copy of your trainer account data."
+          inline
         >
-          {copy.title}…
-        </button>
-      </section>
-
-      {open ? (
-        <div
-          className="modal-scrim"
-          role="presentation"
-          onClick={(event) => {
-            if (event.target === event.currentTarget && !busy) closeModal();
-          }}
-        >
-          <div
-            className="modal-card delete-account-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-account-title"
-            data-testid="delete-account-modal"
+          <a className="ui-btn ui-btn-secondary" href={DATA_EXPORT_MAILTO}>
+            Email us for your data
+          </a>
+        </SettingsRow>
+        <div data-testid="delete-account-section">
+          <SettingsRow
+            label={copy.title}
+            help="Archives your account for 6 months, then deletes it for good. Past coaching records stay under the name “Deleted user”."
+            inline
           >
-            {step === "confirm" ? (
-              <>
-                <header className="delete-account-header">
-                  <h2 id="delete-account-title">{copy.title}</h2>
-                  <p>{copy.body}</p>
-                  <p>
-                    {copy.emailLead}
-                    <a href={ACCOUNT_DELETION_MAILTO}>{ACCOUNT_DELETION_EMAIL}</a>
-                    {copy.emailTail}
-                  </p>
-                </header>
-                <div className="delete-account-body">
-                  {activeClients ? (
-                    <div
-                      className="delete-account-blocked"
-                      role="alert"
-                      data-testid="delete-account-active-clients"
-                    >
-                      <p>{activeClients}</p>
-                      <Link to="/clients" onClick={closeModal}>
-                        {copy.goToClients}
-                      </Link>
-                    </div>
-                  ) : null}
-                  {error ? (
-                    <p className="form-error" role="alert">
-                      {error}
-                    </p>
-                  ) : null}
-                  <label className="field">
-                    <span>{copy.confirmLabel}</span>
-                    <input
-                      type="text"
-                      value={typed}
-                      autoCapitalize="characters"
-                      autoComplete="off"
-                      autoCorrect="off"
-                      spellCheck={false}
-                      disabled={Boolean(activeClients)}
-                      onChange={(event) => setTyped(event.target.value)}
-                      data-testid="delete-account-confirm"
-                    />
-                  </label>
-                  <p className="muted delete-account-hint">{copy.proofHintPassword}</p>
-                </div>
-                <footer className="delete-account-footer">
-                  {activeClients ? (
-                    <span className="muted xs">
-                      Nothing is archived until your clients are ended.
-                    </span>
-                  ) : (
-                    <span />
-                  )}
-                  <div className="delete-account-footer-actions">
-                    <button
-                      type="button"
-                      className="button-secondary"
-                      onClick={closeModal}
-                      disabled={busy}
-                    >
-                      {copy.cancel}
-                    </button>
-                    <button
-                      type="button"
-                      className="button-danger"
-                      disabled={!confirmed || Boolean(activeClients) || busy}
-                      onClick={onContinueConfirm}
-                      data-testid="delete-account-continue"
-                    >
-                      {copy.confirmButton}
-                    </button>
-                  </div>
-                </footer>
-              </>
-            ) : (
-              <form onSubmit={onSubmitProof}>
-                <header className="delete-account-header">
-                  <h2 id="delete-account-title">{copy.proofTitle}</h2>
-                  <p>{copy.proofPasswordLead}</p>
-                </header>
-                <div className="delete-account-body">
-                  {error ? (
-                    <p className="form-error" role="alert">
-                      {error}
-                    </p>
-                  ) : null}
-                  {email ? (
-                    <p className="muted">
-                      Signed in as <strong>{email}</strong>
-                    </p>
-                  ) : null}
-                  <label className="field">
-                    <span>{copy.proofPasswordLabel}</span>
-                    <input
-                      type="password"
-                      value={password}
-                      autoComplete="current-password"
-                      onChange={(event) => {
-                        setPassword(event.target.value);
-                        setFieldError(null);
-                      }}
-                      data-testid="delete-account-password"
-                    />
-                  </label>
-                  {fieldError ? (
-                    <p className="form-error" role="alert">
-                      {fieldError}
-                    </p>
-                  ) : null}
-                </div>
-                <footer className="delete-account-footer">
-                  <span />
-                  <div className="delete-account-footer-actions">
-                    <button
-                      type="button"
-                      className="button-secondary"
-                      onClick={closeModal}
-                      disabled={busy}
-                    >
-                      {copy.cancel}
-                    </button>
-                    <button
-                      type="submit"
-                      className="button-danger"
-                      disabled={!password || busy}
-                      data-testid="delete-account-submit"
-                    >
-                      {busy ? "Working…" : copy.confirmButton}
-                    </button>
-                  </div>
-                </footer>
-              </form>
-            )}
-          </div>
+            <button
+              type="button"
+              className="ui-btn ui-btn-danger-quiet"
+              onClick={openModal}
+              data-testid="delete-account-open"
+            >
+              {copy.title}…
+            </button>
+          </SettingsRow>
         </div>
-      ) : null}
-      </div>
+      </SettingsCard>
+
+      <Modal
+        open={open}
+        onClose={closeModal}
+        title={step === "confirm" ? copy.title : copy.proofTitle}
+        busy={busy}
+        error={error}
+        footerNote={
+          step === "confirm" && activeClients
+            ? "Nothing is archived until your clients are ended."
+            : null
+        }
+        onSubmit={step === "confirm" ? onContinueConfirm : onSubmitProof}
+        testId="delete-account-modal"
+        footer={
+          <>
+            <ModalCancel>{copy.cancel}</ModalCancel>
+            {step === "confirm" ? (
+              <Button
+                type="submit"
+                variant="danger"
+                disabled={!confirmed || Boolean(activeClients) || busy}
+                data-testid="delete-account-continue"
+              >
+                {copy.confirmButton}
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                variant="danger"
+                disabled={!password || busy}
+                data-testid="delete-account-submit"
+              >
+                {busy ? "Working…" : copy.confirmButton}
+              </Button>
+            )}
+          </>
+        }
+      >
+        {step === "confirm" ? (
+          <div key="confirm" className="ui-form delete-account">
+            <p>{copy.body}</p>
+            <p>
+              {copy.emailLead}
+              <a href={ACCOUNT_DELETION_MAILTO}>{ACCOUNT_DELETION_EMAIL}</a>
+              {copy.emailTail}
+            </p>
+            {activeClients ? (
+              <div data-testid="delete-account-active-clients">
+                <ErrorState>
+                  <p>{activeClients}</p>
+                  <Link to="/clients" onClick={closeModal}>
+                    {copy.goToClients}
+                  </Link>
+                </ErrorState>
+              </div>
+            ) : null}
+            <Field label={copy.confirmLabel} help={copy.proofHintPassword}>
+              <TextInput
+                autoFocus
+                value={typed}
+                autoCapitalize="characters"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                readOnly={Boolean(activeClients)}
+                onChange={setTyped}
+                data-testid="delete-account-confirm"
+              />
+            </Field>
+          </div>
+        ) : (
+          <div key="proof" className="ui-form delete-account">
+            <p>{copy.proofPasswordLead}</p>
+            {email ? (
+              <p>
+                Signed in as <strong>{email}</strong>
+              </p>
+            ) : null}
+            <Field label={copy.proofPasswordLabel} error={fieldError}>
+              <TextInput
+                autoFocus
+                type="password"
+                value={password}
+                autoComplete="current-password"
+                onChange={(value) => {
+                  setPassword(value);
+                  setFieldError(null);
+                }}
+                data-testid="delete-account-password"
+              />
+            </Field>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

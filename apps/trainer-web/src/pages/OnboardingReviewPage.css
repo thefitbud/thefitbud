@@ -10,47 +10,6 @@
   padding-bottom: 1.5rem;
 }
 
-.intake-review-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
-  gap: 1.5rem;
-  align-items: start;
-}
-
-@media (max-width: 960px) {
-  .intake-review-layout {
-    grid-template-columns: 1fr;
-  }
-}
-
-.intake-review-main,
-.intake-side-card {
-  background: var(--white, var(--surface, var(--card)));
-  border: 1px solid var(--border, var(--line));
-  border-radius: 16px;
-  padding: 1.5rem;
-  box-shadow: var(--e1);
-}
-
-.intake-side {
-  display: grid;
-  gap: 1rem;
-}
-
-.intake-side-card h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--ink-900, var(--ink));
-}
-
-.intake-side-card p {
-  margin: 0 0 1rem;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--ink-700, var(--ink2));
-}
-
 .intake-side-actions {
   display: flex;
   flex-direction: column;

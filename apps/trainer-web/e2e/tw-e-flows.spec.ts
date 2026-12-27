@@ -2,7 +2,7 @@
  * TW-E behavioural proofs: activity, progress, check-ins, review, inbox.
  */
 import { test, expect } from "@playwright/test";
-import { signIn } from "./support/session";
+import { signIn, waitingCheckin } from "./support/session";
 
 const ROHAN = "c422296e-ed7b-4196-a2b4-647096af3002";
 const AARAV = "30e514e1-e3f4-4dac-ae4b-5f45e72c3df6";
@@ -54,9 +54,8 @@ test.describe("TW-E activity, progress, check-ins", () => {
 
   test("TW-20 review: Your review card visible at 1440 without scrolling", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    // Check-in ids follow the seed day, so open the newest one from the list.
-    await page.goto(`/clients/${ROHAN}/check-ins`);
-    await page.locator(`main a[href*="/clients/${ROHAN}/check-ins/"]`).first().click();
+    const waiting = await waitingCheckin();
+    await page.goto(`/clients/${waiting.relationshipId}/check-ins/${waiting.checkinId}`);
     await expect(page.getByTestId("screen-TW-20")).toBeVisible();
     const card = page.getByTestId("review-action-bar");
     await expect(card).toBeVisible();
@@ -68,7 +67,7 @@ test.describe("TW-E activity, progress, check-ins", () => {
       expect(box.y + Math.min(box.height, 80)).toBeLessThanOrEqual(900);
     }
     await expect(
-      page.getByRole("button", { name: /Save review|Edit review/i }),
+      page.getByRole("button", { name: "Save review" }),
     ).toBeVisible();
   });
 

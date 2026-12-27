@@ -20,6 +20,7 @@ import {
   CircleCheck,
   ClipboardCheck,
   Info,
+  ChevronDown,
   ChevronRight,
   MessageCircle,
   OctagonAlert,
@@ -30,8 +31,10 @@ import {
   formatRelative,
   labelFor,
 } from "@fitbud/core";
-import type { ClientDirectoryItem, CoachAsk } from "@fitbud/contracts";
+import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
+import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
+import { askDateLabel, askItemLabel, isPain, sortAsks } from "../lib/coachAskOrder";
 import { readHomeUpdates } from "../lib/homePrefs";
 import { Card, CardLink, CardRow } from "../components/card/Card";
 import { Button } from "../components/Button";
@@ -40,8 +43,10 @@ import { CoachAskDrawer } from "../components/CoachAskDrawer";
 import { OverflowMenu } from "../components/OverflowMenu";
 import { useOnlineStatus } from "../components/OfflineBanner";
 import { StatusChip } from "../components/StatusChip";
+import { DayDomainSwitch, useDayDomain } from "../components/day-marks/DayDomainSwitch";
 import {
-  ClientDayTracks,
+  ClientDayTrack,
+  DOMAIN_REASON,
   ReasonChips,
   SignalsHead,
 } from "../components/day-marks/AttentionSignals";
@@ -50,6 +55,7 @@ import { lastSevenDates } from "../components/day-marks/marks";
 import { useRecentDays } from "../components/day-marks/useRecentDays";
 import { attentionReasons } from "../lib/attentionReasons";
 import { ErrorState } from "../components/StatePanels";
+import { Toast } from "../components/ui/Toast";
 import { checkinExcerpt } from "../lib/checkinExcerpt";
 import { apiClient } from "../lib/api";
 import {
@@ -113,19 +119,6 @@ function initials(name: string): string {
 
 function avatarClass(name: string): string {
   return `home-av ${clientToneClass(name)}`;
-}
-
-function askItemLabel(ask: CoachAsk): string {
-  return (
-    ask.itemLabel?.trim() ||
-    labelFor("coach_ask_item_type", ask.itemType) ||
-    "an item"
-  );
-}
-
-function askDateLabel(ask: CoachAsk): string | null {
-  if (ask.itemDate) return formatCivilDate(ask.itemDate);
-  return null;
 }
 
 /**
@@ -420,6 +413,7 @@ export function HomePage() {
     : openGroups.slice(0, ATTENTION_CAP);
   const visibleIds = visibleOpen.map((row) => row.group.relationshipId);
   const visibleKey = visibleIds.join("|");
+  const [domain, setDomain] = useDayDomain();
   const recentDays = useRecentDays(visibleIds, groups);
   const trackDates = useMemo(() => lastSevenDates(todayLocal), [todayLocal]);
   // Index of the selected client in the current order (-1: none on screen).
@@ -873,15 +867,11 @@ export function HomePage() {
           aria-expanded={reviewedOpen}
           onClick={() => setReviewedOpen((v) => !v)}
         >
-          <span aria-hidden>{reviewedOpen ? "▾" : "▸"}</span>
-          <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
-            Noted, still open
-          </h2>
-          <span className="home-count">{reviewedGroups.length}</span>
-          <span className="muted" style={{ fontSize: 13 }}>
-            {reviewedGroups.length} noted item
-            {reviewedGroups.length === 1 ? "" : "s"} still open
+          <span className="home-card-ttl">
+            <h2>Noted, still open</h2>
+            <span className="home-count">{reviewedGroups.length}</span>
           </span>
+          <ChevronDown size={18} strokeWidth={1.75} aria-hidden />
         </button>
         {reviewedOpen ? (
           <div className="home-list">
@@ -949,13 +939,9 @@ export function HomePage() {
                   Review intake
                 </Link>
               ) : (
-                <Button
-                  variant="tinted"
-                  className="button-sm"
-                  disabled={!online}
-                >
+                <Link className="button-tinted button-sm" to={`/invitations/${row.inviteId}`}>
                   Resend invite
-                </Button>
+                </Link>
               )}
             </div>
           ))}
@@ -1022,7 +1008,7 @@ export function HomePage() {
       ) : null}
 
       {!error && loading ? (
-        <div className="home-grid" aria-busy="true" aria-label="Loading">
+        <div className="home-grid" role="status" aria-busy="true" aria-label="Loading">
           <div className="home-col">
             <section className="home-card dm-list">
               <div className="home-card-h">
@@ -1036,7 +1022,7 @@ export function HomePage() {
                       <div className="home-skel home-skel-line" />
                     </div>
                     <div data-part="tracks">
-                      <ClientDayTracks item={undefined} dates={trackDates} status="loading" />
+                      <ClientDayTrack domain={domain} item={undefined} dates={trackDates} status="loading" />
                     </div>
                     <div data-part="why" className="home-skel home-skel-chip" />
                   </div>
@@ -1146,14 +1132,11 @@ export function HomePage() {
                 <div className="home-card-ttl">
                   <h2 id="na">Needs attention</h2>
                   <span className="home-count">{attentionCount}</span>
+                  <span className="home-sort" title="By severity, then how long it's been open.">
+                    Most urgent first
+                  </span>
                 </div>
-                <span
-                  className="home-sort"
-                  title="Sorted by severity, then how long it's been open."
-                >
-                  <Info size={14} strokeWidth={1.75} aria-hidden />
-                  Sorted by severity, then age
-                </span>
+                <DayDomainSwitch value={domain} onChange={setDomain} />
               </div>
               {sectionErrors.attention ? (
                 <p className="form-error" role="alert">
@@ -1163,7 +1146,7 @@ export function HomePage() {
                   </button>
                 </p>
               ) : null}
-              <SignalsHead dates={trackDates} today={todayLocal} />
+              <SignalsHead domain={domain} dates={trackDates} today={todayLocal} />
               {recentDays.status === "failed" ? (
                 <p className="home-marks-failed" role="status">
                   Couldn&apos;t load the last 7 days ·{" "}
@@ -1223,7 +1206,8 @@ export function HomePage() {
                         </span>
                       </div>
                       <div role="gridcell" data-part="tracks">
-                        <ClientDayTracks
+                        <ClientDayTrack
+                          domain={domain}
                           item={recentDays.byClient.get(group.relationshipId)}
                           dates={trackDates}
                           status={recentDays.status}
@@ -1234,7 +1218,10 @@ export function HomePage() {
                         data-part="why"
                         title={quiet ? `${issue.title} · ${quiet}` : issue.title}
                       >
-                        <ReasonChips reasons={attentionReasons(group, todayLocal)} />
+                        <ReasonChips
+                          reasons={attentionReasons(group, todayLocal, DOMAIN_REASON[domain])}
+                          max={1}
+                        />
                       </div>
                       <div
                         role="gridcell"
@@ -1293,7 +1280,7 @@ export function HomePage() {
                 })}
               </div>
               <div className="dm-foot">
-                <DayMarkLegend />
+                <DayMarkLegend domain={domain} />
                 {openGroups.length > ATTENTION_CAP ? (
                   <span className="muted">
                     Showing {visibleOpen.length} of {openGroups.length}
@@ -1336,7 +1323,7 @@ export function HomePage() {
                 </div>
               </div>
               <div className="home-list">
-                {coachAsks.slice(0, SECTION_CAP).map((ask) => {
+                {sortAsks(coachAsks).slice(0, SECTION_CAP).map((ask) => {
                   const name = nameByRid.get(ask.relationshipId) ?? "Client";
                   const item = askItemLabel(ask);
                   const date = askDateLabel(ask);
@@ -1362,19 +1349,13 @@ export function HomePage() {
                           >
                             {name} asked about {item}
                             {date ? ` · ${date}` : ""}
-                          </button>{" "}
-                          <StatusChip
-                            kind="ask"
-                            value="open"
-                            label={`Asked coach · ${formatRelative(ask.askedAt).replace(/ ago$/, "")}`}
-                            className="home-ask-inline"
-                          />
+                          </button>
                         </b>
                         <span>
-                          <span className="home-topic">
+                          <span className={`home-topic${isPain(ask) ? " is-pain" : ""}`}>
                             {labelFor("coach_ask_topic", ask.topic)}
-                          </span>{" "}
-                          · Opened WhatsApp from their log
+                          </span>
+                          {formatRelative(ask.askedAt)}
                         </span>
                       </div>
                       <Button
@@ -1387,15 +1368,6 @@ export function HomePage() {
                       >
                         Mark answered
                       </Button>
-                      <OverflowMenu
-                        items={[
-                          {
-                            id: "open",
-                            label: "Open item",
-                            onSelect: () => openAsk(ask.id),
-                          },
-                        ]}
-                      />
                     </div>
                   );
                 })}
@@ -1431,7 +1403,7 @@ export function HomePage() {
                       <span>No logs recently · reminders unanswered</span>
                     </div>
                     <a
-                      className="button-secondary button-sm"
+                      className="ui-btn ui-btn-secondary"
                       href={item.waMeUrl}
                       target="_blank"
                       rel="noreferrer"
@@ -1439,6 +1411,7 @@ export function HomePage() {
                         showToast("Opened WhatsApp · today")
                       }
                     >
+                      <WhatsAppGlyph />
                       Open WhatsApp
                     </a>
                   </div>
@@ -1536,38 +1509,38 @@ export function HomePage() {
             <SectionStatus label="recent changes" loading error={undefined} />
           ) : null}
           {showRecentChanges && activity.length > 0 ? (
-            <section className="home-card">
-              <div className="home-card-h">
-                <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>
-                  Recent changes
-                </h2>
-                <span className="muted" style={{ fontSize: 12 }}>
-                  Client time
-                </span>
-              </div>
-              <div className="home-feed">
-                {activity.map((ev) => (
-                  <div key={ev.id} className="home-ev">
-                    <span className="home-ev-dot" />
-                    <span>
-                      <b>{ev.traineeDisplayName ?? "Client"}</b> {ev.summary}
-                      <span className="home-ev-when">
-                        {formatRelative(ev.occurredAt)}
-                      </span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="home-foot" style={{ padding: "10px 16px" }}>
-                <Link
+            <Card
+              title="Recent changes"
+              action={
+                <CardLink
                   to="/clients?updates=1"
-                  data-testid="home-view-all-changes"
-                  aria-label="View all clients with updates"
+                  label="View all clients with updates"
+                  testId="home-view-all-changes"
                 >
-                  View all
-                </Link>
-              </div>
-            </section>
+                  All
+                </CardLink>
+              }
+            >
+              <ul className="fc-list">
+                {activity.slice(0, SECTION_CAP).map((ev) => {
+                  const name = ev.traineeDisplayName ?? "Client";
+                  return (
+                    <li key={ev.id}>
+                      <CardRow
+                        lead={
+                          <span className={avatarClass(name)} aria-hidden>
+                            {initials(name)}
+                          </span>
+                        }
+                        title={name}
+                        sub={ev.summary}
+                        end={formatRelative(ev.occurredAt)}
+                      />
+                    </li>
+                  );
+                })}
+              </ul>
+            </Card>
           ) : null}
         </div>
       </div>
@@ -1599,7 +1572,7 @@ export function HomePage() {
             nameByRid.get(
               coachAsks.find((a) => a.id === drawerAskId)?.relationshipId ??
                 "",
-            ) ?? "Client"
+            ) ?? ""
           }
           onClose={closeAskDrawerWithFocus}
           onChanged={markAskChanged}
@@ -1607,14 +1580,11 @@ export function HomePage() {
       ) : null}
 
       {toast ? (
-        <div className="home-toast" role="status">
-          <span>{toast.message}</span>
-          {toast.undo ? (
-            <button type="button" onClick={toast.undo}>
-              Undo
-            </button>
-          ) : null}
-        </div>
+        <Toast
+          message={toast.message}
+          actionLabel={toast.undo ? "Undo" : undefined}
+          onAction={toast.undo}
+        />
       ) : null}
     </div>
   );

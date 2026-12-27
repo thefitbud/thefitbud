@@ -16,17 +16,20 @@ import {
 import { userFacingMessage } from "@fitbud/api-client";
 import type { ClientSettingsResponse, PaymentRecord } from "@fitbud/contracts";
 import { formatCivilDate, labelFor } from "@fitbud/core";
+import { useSelectedInView } from "../../hooks/useSelectedInView";
 import { apiClient } from "../../lib/api";
 import { stage1Api } from "../../lib/stage1-api";
 import { scrollToSection } from "../../lib/scrollToSection";
 import { useAuth } from "../../auth/AuthProvider";
 import { StatusChip } from "../../components/StatusChip";
+import { Field, TextInput } from "../../components/ui";
+import { Toast } from "../../components/ui/Toast";
 import type { WorkspaceOutletContext } from "../workspaceContext";
 import { ConfigureCoachingPage } from "../ConfigureCoachingPage";
 import { OnboardingReviewPage } from "../OnboardingReviewPage";
-import { EditBasicsDrawer } from "./EditBasicsDrawer";
-import { SubscriptionDrawer } from "./SubscriptionDrawer";
-import { PaymentDrawer } from "./PaymentDrawer";
+import { EditBasicsModal } from "./EditBasicsModal";
+import { SubscriptionModal } from "./SubscriptionModal";
+import { PaymentModal } from "./PaymentModal";
 import { RemindersSection } from "./RemindersSection";
 import {
   COACHING_MODE_LABELS,
@@ -47,6 +50,7 @@ import {
   sectionFromHash,
   type SettingsSectionId,
 } from "./settingsSections";
+import { LoadingBlock } from "../../components/StatePanels";
 import "./client-settings.css";
 
 const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
@@ -223,13 +227,16 @@ export function ClientSettingsPage() {
     navigate({ hash: `#${id}` }, { replace: true });
   }
 
-  function closeDrawer() {
+  const subnav = useRef<HTMLElement>(null);
+  useSelectedInView(subnav, active);
+
+  function closeBasicsModal() {
     setEditing(false);
-    // Return focus to the control that opened the drawer.
+    // Return focus to the control that opened the dialog.
     window.setTimeout(() => editButtonRef.current?.focus(), 0);
   }
 
-  function closeSubscriptionDrawer() {
+  function closeSubscriptionModal() {
     setEditingSubscription(false);
     window.setTimeout(() => subscriptionButtonRef.current?.focus(), 0);
   }
@@ -239,7 +246,7 @@ export function ClientSettingsPage() {
     setPaymentEditor({ record, returnFocus: opener });
   }
 
-  function closePaymentDrawer() {
+  function closePaymentModal() {
     const target = paymentEditor?.returnFocus ?? null;
     setPaymentEditor(null);
     window.setTimeout(() => {
@@ -251,7 +258,7 @@ export function ClientSettingsPage() {
 
   const mainSections = SETTINGS_SECTIONS.filter((s) => s.id !== "danger");
   const nav = (
-    <nav className="cs-subnav" aria-label="Client settings sections" data-testid="cs-subnav">
+    <nav ref={subnav} className="cs-subnav" aria-label="Client settings sections" data-testid="cs-subnav">
       <ul>
         {mainSections.map(({ id, label }) => {
           const Icon = SECTION_ICONS[id];
@@ -299,9 +306,7 @@ export function ClientSettingsPage() {
   if (panel === "details") {
     if (loading && !settings) {
       details = (
-        <p className="muted" aria-busy="true">
-          Loading client settings…
-        </p>
+        <LoadingBlock label="Loading client settings…" />
       );
     } else if (loadError && !settings) {
       details = (
@@ -634,16 +639,15 @@ export function ClientSettingsPage() {
                   </p>
                 ) : null}
                 {header?.pausedAt ? null : (
-                  <label className="cs-field">
-                    <span className="cs-field-label">Private reason (optional)</span>
-                    <input
+                  <Field label="Private reason" optional>
+                    <TextInput
                       type="text"
                       maxLength={500}
                       value={pauseReason}
-                      onChange={(event) => setPauseReason(event.target.value)}
+                      onChange={setPauseReason}
                       disabled={!online || pauseBusy}
                     />
-                  </label>
+                  </Field>
                 )}
                 {pauseError ? (
                   <p className="form-error" role="alert">
@@ -753,52 +757,48 @@ export function ClientSettingsPage() {
           {body}
         </div>
       </div>
-      {toast ? (
-        <div className="home-toast" role="status">
-          {toast}
-        </div>
-      ) : null}
+      {toast ? <Toast message={toast} /> : null}
       {editing && settings ? (
-        <EditBasicsDrawer
+        <EditBasicsModal
           relationshipId={relationshipId}
           settings={settings}
           online={online}
-          onClose={closeDrawer}
+          onClose={closeBasicsModal}
           onSaved={(next) => {
             setSettings(next);
             setSavedNotice(true);
-            closeDrawer();
+            closeBasicsModal();
           }}
         />
       ) : null}
       {editingSubscription && settings && !readOnly ? (
-        <SubscriptionDrawer
+        <SubscriptionModal
           relationshipId={relationshipId}
           subscription={settings.subscription}
           online={online}
-          onClose={closeSubscriptionDrawer}
+          onClose={closeSubscriptionModal}
           onSaved={(next) => {
             setSettings((current) => (current ? { ...current, subscription: next } : current));
             setSubscriptionSaved(true);
-            closeSubscriptionDrawer();
+            closeSubscriptionModal();
             // The workspace header shows the renewal chip: refresh it too.
             reloadWorkspace?.();
           }}
           onStale={() => {
-            closeSubscriptionDrawer();
+            closeSubscriptionModal();
             void load();
             reloadWorkspace?.();
           }}
         />
       ) : null}
       {paymentEditor && settings && !readOnly ? (
-        <PaymentDrawer
+        <PaymentModal
           relationshipId={relationshipId}
           record={paymentEditor.record}
           // "Today" in the trainer's stored timezone (browser zone when unset).
           today={civilDateOf(new Date().toISOString(), me?.timezone || undefined) ?? ""}
           online={online}
-          onClose={closePaymentDrawer}
+          onClose={closePaymentModal}
           onSaved={(next) => {
             const added = paymentEditor.record === null;
             setSettings((current) =>
@@ -813,10 +813,10 @@ export function ClientSettingsPage() {
                 : current,
             );
             setPaymentSaved(added ? "added" : "updated");
-            closePaymentDrawer();
+            closePaymentModal();
           }}
           onStale={() => {
-            closePaymentDrawer();
+            closePaymentModal();
             void load();
           }}
         />

@@ -13,21 +13,6 @@
 .tpl-modal-banner b { color: var(--ink); font-weight: 600; }
 .tpl-modal-error { color: var(--crit-ink); font: var(--t-body); }
 .tpl-modal-empty { color: var(--ink3); font: var(--t-body); }
-.tpl-modal-brand { display: inline-flex; align-items: center; gap: 6px; }
-
-.tpl-name-input {
-  width: 100%;
-  height: var(--h-md);
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--line2);
-  border-radius: var(--r-ctl);
-  background: var(--card);
-  color: var(--ink);
-  font: var(--t-body);
-}
-.tpl-name-input:focus-visible { outline: none; box-shadow: var(--focus); border-color: var(--brand); }
-.tpl-modal-opts { display: flex; flex-direction: column; gap: var(--s3); }
 
 .tpl-combo { position: relative; }
 .tpl-combo-trigger {
@@ -107,5 +92,4 @@
 /* iPad: every control in these dialogs is at least 44 px. */
 @media (max-width: 1279px) {
   .ui-modal:has(.tpl-modal-body) .ui-btn { min-height: 44px; min-width: 44px; }
-  .tpl-modal-opts .ui-cbx { min-height: 44px; }
 }

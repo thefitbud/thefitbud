@@ -32,7 +32,7 @@ const DAY = /(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}/;
 async function openSetup(page: Page) {
   await page.goto(`/clients/${HARPREET}/configure`);
   await expect(page.getByTestId("screen-TW-11")).toBeVisible();
-  await expect(page.getByTestId("configure-footer")).toBeVisible();
+  await expect(page.getByTestId("configure-status-pill")).toBeVisible();
 }
 
 /** The Settings › Coaching setup row whose title is exactly this section name (W13-10). */
@@ -154,13 +154,11 @@ test.describe("Z8-6 Coaching setup: activate and save as a new version", () => {
     await openSetup(page);
     const footer = page.getByTestId("configure-footer");
     await expect(page.getByTestId("configure-status-pill")).toHaveText(`Active · v${current}`);
-    await expect(page.getByTestId("configure-footer-hint")).toHaveText(
-      `Edit a section to start v${next}.`,
-    );
+    // Nothing to save yet: no bar (D-WEB-29).
+    await expect(footer).toHaveCount(0);
     const save = footer.getByRole("button", { name: `Save as v${next}` });
-    await expect(save).toBeDisabled();
 
-    // First edit: Expectations reads Editing, the footer names v(N+1).
+    // First edit: Expectations reads Editing, the bar names v(N+1).
     await page.locator('select[name="sessionsPerWeek"]').selectOption(String(nextSessions));
     await expect(
       section(page, "Expectations").getByTestId("configure-section-badge"),
@@ -179,7 +177,7 @@ test.describe("Z8-6 Coaching setup: activate and save as a new version", () => {
     await expect(page.locator('select[name="sessionsPerWeek"]')).toHaveValue(
       String(before!.workout.sessionsPerWeek),
     );
-    await expect(save).toBeDisabled();
+    await expect(footer).toHaveCount(0);
 
     await page.locator('select[name="sessionsPerWeek"]').selectOption(String(nextSessions));
     await save.click();
@@ -214,7 +212,7 @@ test.describe("Z8-6 Coaching setup: activate and save as a new version", () => {
     // After a reload the page reads the new active version.
     await openSetup(page);
     await expect(page.getByTestId("configure-status-note")).toHaveText(
-      new RegExp(`^Active since ${DAY.source} · v${next}$`),
+      new RegExp(`^Since ${DAY.source}$`),
     );
     await expect(page.locator('select[name="sessionsPerWeek"]')).toHaveValue(
       String(nextSessions),

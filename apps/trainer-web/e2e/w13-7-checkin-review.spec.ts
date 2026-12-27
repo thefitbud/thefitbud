@@ -5,12 +5,12 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { signIn } from "./support/session";
+import { signIn, waitingCheckin } from "./support/session";
 import { brokenImageCount } from "./helpers/images-settled";
 
 const OUT = path.resolve("qa-captures/w13-15");
 const DEEPAK = "f2a64fdb-96ad-46f3-a95e-99151b4a25f1";
-const CHECKIN = "27c1bdac-36fc-46b0-b563-bc086f9ffa5f";
+let checkin = "";
 
 async function windowLocked(page: Page) {
   return page.evaluate(() => {
@@ -78,7 +78,7 @@ async function shot(page: Page, name: string) {
 
 /** Open the seeded check-in for review and wait for its real data. */
 async function openReview(page: Page) {
-  await page.goto(`/clients/${DEEPAK}/check-ins/${CHECKIN}?from=inbox`);
+  await page.goto(`/clients/${DEEPAK}/check-ins/${checkin}?from=inbox`);
   await expect(page.getByTestId("screen-TW-20")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your review" })).toBeVisible({
     timeout: 20_000,
@@ -89,6 +89,10 @@ async function openReview(page: Page) {
 }
 
 test.describe("W13-7 check-in review", () => {
+  test.beforeAll(async () => {
+    checkin = (await waitingCheckin(DEEPAK)).checkinId;
+  });
+
   test.beforeEach(async ({ page }) => {
     await signIn(page);
   });
@@ -119,13 +123,13 @@ test.describe("W13-7 check-in review", () => {
       await page.setViewportSize({ width: w, height: h });
       await page.goto(`/clients/${DEEPAK}/check-ins`);
       await expect(page.getByTestId("screen-TW-19")).toBeVisible();
-      const open = page.locator(`a[href*="/check-ins/${CHECKIN}"]`).first();
+      const open = page.locator(`a[href*="/check-ins/${checkin}"]`).first();
       await expect(open).toBeVisible({ timeout: 20_000 });
       await expect(page.getByText(/Loading/)).toHaveCount(0);
       await page.waitForLoadState("networkidle");
       await shot(page, `client-checkins-tab-${w}x${h}.png`);
     }
-    await page.locator(`a[href*="/check-ins/${CHECKIN}"]`).first().click();
+    await page.locator(`a[href*="/check-ins/${checkin}"]`).first().click();
     await expect(page.getByRole("heading", { name: "Your review" })).toBeVisible();
   });
 
@@ -141,7 +145,7 @@ test.describe("W13-7 check-in review", () => {
     expect(card!.x).toBeGreaterThan(answers!.x + answers!.width - 1);
     expect(card!.y).toBeGreaterThanOrEqual(0);
     await expect(
-      page.getByRole("button", { name: /Save review|Edit review/ }),
+      page.getByRole("button", { name: "Save review" }),
     ).toBeInViewport();
     await checks(page, "1440");
   });
@@ -170,6 +174,11 @@ test.describe("W13-7 check-in review", () => {
       const barBox = (await bar.boundingBox())!;
       expect(barBox.y + barBox.height).toBeLessThanOrEqual(h + 1);
       expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      // Every button is as wide as its words.
+      const spilling = await bar
+        .getByRole("button")
+        .evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent));
+      expect(spilling, `bar buttons at ${w}`).toEqual([]);
       // Scrolled to the end, the bar covers nothing of the form.
       await page.evaluate(() => {
         const m = document.querySelector("main.main")!;
@@ -218,7 +227,7 @@ test.describe("W13-7 check-in review", () => {
       await expect(page.getByText(/Reviewed by you/)).toBeVisible();
       return;
     }
-    await page.getByLabel(/Note to/).fill("Good honest week. Keep step-ups.");
+    await page.getByLabel(/^Note/).fill("Good honest week. Keep step-ups.");
     await save.click();
     await expect(page.getByText(/Reviewed by you/)).toBeVisible({ timeout: 20_000 });
     const card = (await page.getByTestId("review-action-bar").boundingBox())!;

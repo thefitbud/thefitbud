@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Copy, Info } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type {
@@ -7,7 +7,7 @@ import type {
   PlanContent,
   PlanTemplateType,
 } from "@fitbud/contracts";
-import { Button, Checkbox, Modal } from "../../components/ui";
+import { Button, Checkbox, Field, Modal, ModalCancel, TextInput } from "../../components/ui";
 import { useAuth } from "../../auth/AuthProvider";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
@@ -61,13 +61,13 @@ export function ForkTemplateModal({
   );
   const [openEditor, setOpenEditor] = useState(true);
   const [acting, setActing] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function onSubmit(event?: FormEvent) {
-    event?.preventDefault();
+  async function onSubmit() {
     const title = name.trim();
     if (!title) {
-      setError("Give your copy a name.");
+      setNameError("Give your copy a name.");
       return;
     }
     setActing(true);
@@ -101,7 +101,7 @@ export function ForkTemplateModal({
       onClose();
       if (openEditor) navigate(`/templates/${hubSlug}/${newId}/edit`);
     } catch (err) {
-      setError(errorText(err, "Could not fork this template."));
+      setError(errorText(err, "Couldn't make the copy. Try again."));
     } finally {
       setActing(false);
     }
@@ -112,66 +112,53 @@ export function ForkTemplateModal({
       open
       onClose={onClose}
       title="Make a copy"
-      subtitle={`From ${own ? "your template" : "FitBud base"} · ${templateTitle}`}
+      subtitle={`From ${own ? "your template" : "FitBud"} · ${templateTitle}`}
+      busy={acting}
+      error={error}
+      onSubmit={() => void onSubmit()}
       footer={
         <>
-          <span className="ui-sp" />
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            disabled={acting}
-            onClick={() => void onSubmit()}
-          >
+          <ModalCancel />
+          <Button type="submit" disabled={acting}>
             <Copy className="ui-i" strokeWidth={1.75} aria-hidden="true" />
             {acting ? "Making copy…" : "Make a copy"}
           </Button>
         </>
       }
     >
-      <form
-        className="tpl-modal-body"
-        data-testid="fork-template-modal"
-        onSubmit={(event) => void onSubmit(event)}
-      >
-        <div className="ui-field">
-          <label className="ui-lbl" htmlFor="fork-template-name">
-            Name
-          </label>
-          <input
-            id="fork-template-name"
-            className="tpl-name-input"
+      <div className="ui-form" data-testid="fork-template-modal">
+        <Field
+          id="fork-template-name"
+          label="Name"
+          error={nameError}
+          help={
+            kind === "plan"
+              ? "Only you see this name. Clients see the plan name you publish."
+              : "Only you see this name."
+          }
+        >
+          <TextInput
+            autoFocus
+            large
             value={name}
             maxLength={160}
-            autoFocus
-            onChange={(event) => setName(event.target.value)}
-            required
+            onChange={(value) => {
+              setName(value);
+              setNameError(null);
+            }}
           />
-          <span className="ui-help">
-            {kind === "plan"
-              ? "Only you see this name. Clients see the plan name you publish."
-              : "Only you see this name."}
-          </span>
-        </div>
-        <div className="tpl-modal-opts">
-          <Checkbox checked={openEditor} onChange={setOpenEditor}>
-            Open the copy in the editor
-          </Checkbox>
-        </div>
+        </Field>
+        <Checkbox checked={openEditor} onChange={setOpenEditor}>
+          Open the copy in the editor
+        </Checkbox>
         <p className="tpl-modal-banner">
           <Info size={18} strokeWidth={1.75} aria-hidden="true" />
           <span>
-            The copy is yours to change. The {own ? "original" : "FitBud base"} stays as it
+            The copy is yours to change. The {own ? "original" : "FitBud one"} stays as it
             is, and clients already using it aren&apos;t affected.
           </span>
         </p>
-        {error ? (
-          <p className="tpl-modal-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </form>
+      </div>
     </Modal>
   );
 }

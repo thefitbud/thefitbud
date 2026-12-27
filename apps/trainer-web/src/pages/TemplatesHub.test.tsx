@@ -194,7 +194,7 @@ describe("TemplatesHub Z12-13", () => {
     expect(screen.getAllByRole("button", { name: "Use for client" }).length).toBeGreaterThan(0);
   });
 
-  it("shows Mine empty for nutrition with Show FitBud base", async () => {
+  it("shows Mine empty for nutrition with Show FitBud templates", async () => {
     api.listPlanTemplatesExtended.mockImplementation(
       async (query: { templateType?: string }) => ({
         nextCursor: null,
@@ -230,7 +230,7 @@ describe("TemplatesHub Z12-13", () => {
       }),
     ).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: "Show FitBud base" }),
+      screen.getByRole("button", { name: "Show FitBud templates" }),
     ).toBeTruthy();
     expect(
       screen.getAllByRole("button", { name: "Clear filters" }).length,

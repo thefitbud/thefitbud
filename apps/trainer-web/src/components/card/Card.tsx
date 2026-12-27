@@ -47,9 +47,19 @@ export function Card({
 }
 
 /** "Progress ›" at the right of a card's title. `label` names it for a screen reader. */
-export function CardLink({ to, children, label }: { to: string; children: ReactNode; label?: string }) {
+export function CardLink({
+  to,
+  children,
+  label,
+  testId,
+}: {
+  to: string;
+  children: ReactNode;
+  label?: string;
+  testId?: string;
+}) {
   return (
-    <Link className="fc-link" to={to} aria-label={label}>
+    <Link className="fc-link" to={to} aria-label={label} data-testid={testId}>
       {children}
       <ChevronRight size={15} strokeWidth={2} aria-hidden />
     </Link>
@@ -121,6 +131,18 @@ export function CardRow({
   return (
     <div className="fc-row" data-testid={testId}>
       {body}
+    </div>
+  );
+}
+
+/** Lines of the card that are still on their way; the words are for a screen reader. */
+export function CardLoading({ label = "Loading…", lines = 2 }: { label?: string; lines?: number }) {
+  return (
+    <div className="fc-skel" role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: lines }, (_, i) => (
+        <span key={i} className="ui-skel" />
+      ))}
     </div>
   );
 }

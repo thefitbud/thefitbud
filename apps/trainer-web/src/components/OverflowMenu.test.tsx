@@ -265,13 +265,15 @@ describe("OverflowMenu viewport clamp", () => {
 });
 
 describe("OverflowMenu default variant (unchanged for every other consumer)", () => {
-  it("renders plain label buttons, no icons, descriptions, dividers or wide class", () => {
+  it("renders plain label buttons, with a divider before the destructive one only", () => {
     renderMenu();
     const menuItems = openMenu();
     const menu = screen.getByRole("menu");
-    expect(menu.className).toBe("overflow-menu-list");
-    expect(screen.queryAllByRole("separator")).toHaveLength(0);
-    expect(menu.querySelectorAll("li")).toHaveLength(items.length);
+    expect(menu.className).toBe("ui-menu overflow-menu-list");
+    const separators = screen.getAllByRole("separator");
+    expect(separators).toHaveLength(1);
+    expect(separators[0]?.nextElementSibling?.contains(menuItems[4] as HTMLElement)).toBe(true);
+    expect(menu.querySelectorAll('li[role="none"]')).toHaveLength(items.length);
     for (const [index, item] of menuItems.entries()) {
       // Exactly one text node, the label, as before Z9-13.
       expect(item.childNodes).toHaveLength(1);
@@ -280,10 +282,8 @@ describe("OverflowMenu default variant (unchanged for every other consumer)", ()
       expect(item.hasAttribute("aria-label")).toBe(false);
       expect(item.hasAttribute("aria-describedby")).toBe(false);
     }
-    expect(menuItems[4]?.className).toBe(
-      "overflow-menu-item overflow-menu-item-destructive",
-    );
-    expect(menuItems[0]?.className).toBe("overflow-menu-item");
+    expect(menuItems[4]?.className).toBe("ui-menu-item overflow-menu-item is-danger");
+    expect(menuItems[0]?.className).toBe("ui-menu-item overflow-menu-item");
   });
 });
 

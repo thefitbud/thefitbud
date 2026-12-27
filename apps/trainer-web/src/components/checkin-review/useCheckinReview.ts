@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { CheckinReviewContext, CheckinReviewOutcome } from "@fitbud/contracts";
 import { formatCivilDate } from "@fitbud/core";
@@ -12,7 +12,13 @@ export type ReviewDraft = {
   outcome: CheckinReviewOutcome;
   note: string;
   visible: boolean;
+  /** The review is stored but its note is not yet: saving again sends the note alone. */
+  noteOwed?: boolean;
 };
+
+const NOTE_OWED = "The review is saved, but your note isn't. Try again.";
+
+const EMPTY: ReviewDraft = { outcome: "acknowledged", note: "", visible: false };
 
 /**
  * One check-in under review: load, save and schedule the next one. Used by the
@@ -34,7 +40,7 @@ export function useCheckinReview({
   /** After a successful save. Return true when the caller moves on itself. */
   onSaved?: (outcome: CheckinReviewOutcome, relationshipId: string) => boolean | void;
   /** The error is in `error`; this is for a caller that may show another check-in by now. */
-  onSaveFailed?: () => void;
+  onSaveFailed?: (missing: "review" | "note") => void;
 }) {
   const online = useOnline();
   const [context, setContext] = useState<CheckinReviewContext | null>(null);
@@ -43,25 +49,20 @@ export function useCheckinReview({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [form, setForm] = useState<ReviewDraft>(
-    () => draft ?? { outcome: "acknowledged", note: "", visible: false },
+    () => draft ?? EMPTY,
   );
-  const [editing, setEditing] = useState(false);
-  // Read by a background refresh, which must never discard a review being edited.
-  const editingRef = useRef(editing);
-  useLayoutEffect(() => {
-    editingRef.current = editing;
-  }, [editing]);
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
+  const noteOwed = form.noteOwed === true;
+  const [saveFailed, setSaveFailed] = useState(false);
+  /** One key per request, so a retry after a lost answer is not a second review or note. */
+  const keys = useRef(new Map<string, string>());
   // Only the newest load may apply its response (a refresh can overlap a save
   // or a change of check-in and resolve out of order).
   const latestLoad = useRef(0);
 
   /**
-   * "initial" (open, change of check-in, after a save) shows the loading state
-   * and seeds the review form. "refresh" (workspace refresh: saves elsewhere,
-   * realtime hints) updates the data quietly and leaves a form the trainer is
-   * editing untouched.
+   * "initial" (open, change of check-in, after a save) shows the loading state.
+   * "refresh" (workspace refresh: saves elsewhere, realtime hints) updates the data
+   * quietly. Neither touches what the trainer has typed.
    */
   const load = useCallback(
     async (mode: "initial" | "refresh" = "initial") => {
@@ -69,21 +70,11 @@ export function useCheckinReview({
       const loadId = ++latestLoad.current;
       if (mode === "initial") setLoading(true);
       setError(null);
+      setSaveFailed(false);
       try {
         const result = await apiClient.getCheckinReviewContext(checkinId);
         if (loadId !== latestLoad.current) return;
         setContext(result);
-        if (mode === "refresh" && editingRef.current) return;
-        const review = result.checkin.review;
-        if (draftRef.current) {
-          setForm(draftRef.current);
-          setEditing(true);
-        } else if (review) {
-          setForm((prev) => ({ ...prev, outcome: review.outcome, note: review.notes ?? "" }));
-          setEditing(false);
-        } else {
-          setEditing(true);
-        }
       } catch (err) {
         if (loadId !== latestLoad.current) return;
         setError(userFacingMessage(err, { fallback: "Could not load this check-in." }));
@@ -119,42 +110,52 @@ export function useCheckinReview({
 
   const relationshipId = context?.checkin.coachingRelationshipId ?? "";
 
+  function keyFor(request: object): string {
+    const what = JSON.stringify(request);
+    const key = keys.current.get(what) ?? createIdempotencyKey();
+    keys.current.set(what, key);
+    return key;
+  }
+
   async function save() {
-    if (!checkinId || !online) return;
+    // Without the check-in there is no client to send the note to.
+    if (!context || !online) return;
     setActing(true);
     setError(null);
+    setSaveFailed(false);
     setMessage(null);
-    const note = form.note.trim();
+    const body = form.note.trim();
+    let stored = noteOwed;
     try {
-      await apiClient.recordCheckinReview(
-        checkinId,
-        { outcome: form.outcome, notes: note || null },
-        createIdempotencyKey(),
-      );
-      if (note && relationshipId) {
-        await apiClient.createTrainerNote(
-          relationshipId,
-          {
-            body: note,
-            visibility: form.visible ? "client" : "private",
-            checkinId,
-            subjectType: "checkin",
-            subjectId: checkinId,
-          },
-          createIdempotencyKey(),
-        );
+      if (!stored) {
+        // The client's app shows a review's own notes, so a private note never goes there.
+        const review = { outcome: form.outcome, notes: form.visible && body ? body : null };
+        await apiClient.recordCheckinReview(checkinId, review, keyFor(review));
+        stored = true;
       }
-      draftRef.current = undefined;
+      if (body && relationshipId) {
+        const note = {
+          body,
+          visibility: form.visible ? ("client" as const) : ("private" as const),
+          checkinId,
+          subjectType: "checkin" as const,
+          subjectId: checkinId,
+        };
+        await apiClient.createTrainerNote(relationshipId, note, keyFor(note));
+      }
+      keys.current.clear();
       onDraft?.(checkinId, null);
-      setEditing(false);
-      editingRef.current = false;
+      setForm(EMPTY);
       refreshNavBadges();
       if (onSaved?.(form.outcome, relationshipId) === true) return;
       setMessage("Review saved.");
       await load();
     } catch (err) {
-      setError(userFacingMessage(err, { fallback: "Could not save review." }));
-      onSaveFailed?.();
+      setSaveFailed(true);
+      // Kept with the draft, so another row and back does not lose what is still to send.
+      if (stored) change({ noteOwed: true });
+      else setError(userFacingMessage(err, { fallback: "Could not save review." }));
+      onSaveFailed?.(stored ? "note" : "review");
     } finally {
       setActing(false);
     }
@@ -186,16 +187,21 @@ export function useCheckinReview({
     context,
     loading,
     acting,
-    error,
+    error: error ?? (context && noteOwed && !acting ? NOTE_OWED : null),
     message,
     online,
     form,
     change,
-    editing,
-    edit: () => setEditing(true),
+    /** Only the note is still to send: the outcome and who sees it are settled. */
+    noteOwed,
+    /** The server takes one review, and only once the client has sent the answers. */
+    writing:
+      noteOwed ||
+      (context?.checkin.recordStatus === "submitted" && context.checkin.review === null),
     save,
     scheduleNext,
-    reload: () => void load(),
+    /** Does the thing that failed again. */
+    retry: () => void (context && (saveFailed || (noteOwed && !error)) ? save() : load()),
   };
 }
 

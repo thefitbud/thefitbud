@@ -244,7 +244,7 @@ export function RenewalsViewPage() {
         <div className="hv-hdr-main">
           <h1 className="hv-title">
             Renewals due
-            {items !== null ? (
+            {counts.all > 0 ? (
               <span
                 className="hv-count"
                 aria-label={`${counts.all} ${counts.all === 1 ? "renewal" : "renewals"}`}

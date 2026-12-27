@@ -6,6 +6,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter } from "react-router-dom";
 import type { PlanContent } from "@fitbud/contracts";
 import { CELL_PAUSE_MS } from "./CellInput";
+// The phone is a lazy chunk; loaded here, it is ready when a test opens it.
+import "../phone/PhoneStage";
 import { PlanBuilder } from "./PlanBuilder";
 
 const media = vi.hoisted(() => ({
@@ -814,19 +816,29 @@ describe("PlanBuilder nutrition", () => {
 });
 
 describe("PlanBuilder preview", () => {
-  it("shows a day as the client gets it, set by set, and only the half being edited", () => {
+  it("opens the client's phone on the day being edited, and only on the half being edited", async () => {
     renderBuilder({ onTabChange: vi.fn() });
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
-    const panel = screen.getByRole("dialog", { name: "Preview as Vikram" });
-    expect(panel.textContent).toMatch(/Lower A/);
-    expect(panel.textContent).toMatch(/Brace/);
-    expect(panel.textContent).toMatch(/Jowar roti/);
-    fireEvent.click(within(panel).getByRole("button", { name: "Sun" }));
-    expect(panel.textContent).toMatch(/Sunday is a rest day/);
+    const panel = within(screen.getByRole("dialog", { name: "Preview as Vikram" }));
+    fireEvent.click(await panel.findByRole("button", { name: "Lower A, workout details" }));
+    expect(panel.getByText("1 × 6 · 60 kg · Rest 120 s")).toBeTruthy();
+    fireEvent.click(panel.getByRole("radio", { name: "Nutrition" }));
+    expect(panel.getByText(/Jowar roti/)).toBeTruthy();
     cleanup();
 
     renderBuilder();
     fireEvent.click(screen.getByRole("button", { name: "Preview" }));
-    expect(screen.getByRole("dialog").textContent).not.toMatch(/Jowar roti/);
+    const half = within(screen.getByRole("dialog"));
+    expect(await half.findByRole("button", { name: "Lower A, workout details" })).toBeTruthy();
+    expect(half.queryByRole("radio", { name: "Nutrition" })).toBeNull();
+  });
+
+  it("previews what is on screen in a plan that is only read, on a phone too", async () => {
+    setMode("small");
+    renderBuilder({ onTabChange: vi.fn(), readOnly: true });
+    fireEvent.click(screen.getByRole("radio", { name: "Nutrition" }));
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    const panel = within(screen.getByRole("dialog", { name: "Preview as Vikram" }));
+    expect(await panel.findByRole("button", { name: "Lunch, planned" })).toBeTruthy();
   });
 });

@@ -19,6 +19,8 @@ import { intakeFormName } from "../lib/intakeFormName";
 import { stage1Api } from "../lib/stage1-api";
 import "./AddClientPage.css";
 import "./WelcomePage.css";
+import { Field, SelectInput, TextInput } from "../components/ui";
+import { formatTimeZone } from "./client-settings/clientSettingsFormat";
 
 const DRAFT_KEY = "fitbud.welcome.draft";
 
@@ -94,12 +96,9 @@ function loadDraft(): Draft | null {
   }
 }
 
-/** Frame 125: "India (IST) · detected" — never raw IANA in the control. */
+/** Frame 125: "India Standard Time (IST) · detected" — never raw IANA in the control. */
 function timezoneOptionLabel(iana: string, detected: string): string {
-  const base =
-    iana === "Asia/Kolkata" || iana === "Asia/Calcutta"
-      ? "India (IST)"
-      : iana;
+  const base = formatTimeZone(iana);
   return iana === detected ? `${base} · detected` : base;
 }
 
@@ -233,10 +232,12 @@ export function WelcomePage() {
           <BrandMark size={28} />
           <span>FitBud</span>
         </div>
-        <p className="welcome-draft-note">
-          Draft saved
-          <span className="welcome-draft-more"> · you can leave and come back</span>
-        </p>
+        {step > 1 ? (
+          <p className="welcome-draft-note">
+            Profile saved
+            <span className="welcome-draft-more"> · you can do the rest later</span>
+          </p>
+        ) : null}
       </header>
 
       <div className="welcome-main">
@@ -265,62 +266,42 @@ export function WelcomePage() {
               <h1>Your coaching profile</h1>
               <p className="welcome-lede">This is what your clients see.</p>
 
-              <label className="field">
-                <span>Display name</span>
-                <span className="input-shell">
-                  <input
-                    required
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    autoComplete="name"
-                  />
-                </span>
-                <span className="welcome-field-hint">
-                  Shown to clients in the app and in reminders.
-                </span>
-              </label>
+              <Field label="Display name" help="Shown to clients in the app and in reminders.">
+                <TextInput
+                  required
+                  value={displayName}
+                  onChange={setDisplayName}
+                  autoComplete="name"
+                />
+              </Field>
 
-              <label className="field">
-                <span>WhatsApp number</span>
-                <span className="input-shell">
-                  <span className="phone-prefix">+91</span>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    placeholder="98765 43210"
-                    value={whatsapp}
-                    onChange={(e) => setWhatsapp(e.target.value)}
-                    autoComplete="tel-national"
-                  />
-                </span>
-                {fieldError ? (
-                  <span className="form-error" role="alert">
-                    {fieldError}
-                  </span>
-                ) : (
-                  <span className="welcome-field-hint">
-                    Used for your clients&apos; Ask coach links.
-                  </span>
-                )}
-              </label>
+              <Field
+                label="WhatsApp number"
+                help="Used for your clients' Ask coach links."
+                error={fieldError ?? undefined}
+              >
+                <TextInput
+                  prefix="+91"
+                  type="tel"
+                  inputMode="numeric"
+                  placeholder="98765 43210"
+                  value={whatsapp}
+                  onChange={setWhatsapp}
+                  autoComplete="tel-national"
+                />
+              </Field>
 
-              <label className="field">
-                <span>Timezone</span>
-                <span className="input-shell">
-                  <select
-                    required
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    aria-label="Timezone"
-                  >
-                    {timezoneChoices.map((z) => (
-                      <option key={z} value={z}>
-                        {timezoneOptionLabel(z, detectedZone)}
-                      </option>
-                    ))}
-                  </select>
-                </span>
-              </label>
+              <Field label="Time zone">
+                <SelectInput
+                  required
+                  value={timezone}
+                  onChange={setTimezone}
+                  options={timezoneChoices.map((z) => ({
+                    value: z,
+                    label: timezoneOptionLabel(z, detectedZone),
+                  }))}
+                />
+              </Field>
 
               {error ? (
                 <p className="form-error" role="alert">

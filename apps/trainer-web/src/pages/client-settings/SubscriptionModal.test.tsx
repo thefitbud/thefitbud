@@ -21,7 +21,7 @@ vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ me: authMe }) }));
 
 
 import { ClientSettingsPage } from "./ClientSettingsPage";
-import { parseRupeesInput, validateSubscriptionDraft } from "./SubscriptionDrawer";
+import { parseRupeesInput, validateSubscriptionDraft } from "./SubscriptionModal";
 
 function subscription(overrides: Partial<ClientSettingsSubscription> = {}): ClientSettingsSubscription {
   return {
@@ -108,15 +108,15 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("SubscriptionDrawer (frames 211 / 211b)", () => {
+describe("SubscriptionModal (frames 211 / 211b)", () => {
   it("opens prefilled with readable dates and only tracking fields", async () => {
     renderPage();
     const dialog = await openDrawer();
     expect((within(dialog).getByLabelText("Plan name") as HTMLInputElement).value).toBe(
       "Fat Loss 12-week",
     );
-    expect((within(dialog).getByRole("radio", { name: "Monthly" }) as HTMLInputElement).checked).toBe(true);
-    expect((within(dialog).getByRole("radio", { name: "Hybrid" }) as HTMLInputElement).checked).toBe(true);
+    expect(within(dialog).getByRole("radio", { name: "Monthly" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(dialog).getByRole("radio", { name: "Hybrid" }).getAttribute("aria-checked")).toBe("true");
     expect((within(dialog).getByLabelText("Amount") as HTMLInputElement).value).toBe("6,000");
     // Dates read like "Mon 24 Aug"; the ISO value stays inside the native input.
     expect(within(dialog).getByText("Mon 24 Aug")).toBeTruthy();
@@ -192,9 +192,7 @@ describe("SubscriptionDrawer (frames 211 / 211b)", () => {
     const save = within(dialog).getByRole("button", { name: "Save changes" }) as HTMLButtonElement;
     expect(save.disabled).toBe(true);
     // 211b: the summary names the field next to the disabled Save.
-    expect(within(dialog).getByRole("alert").textContent).toBe(
-      "Fix 1 field to save: Renewal date",
-    );
+    expect(within(dialog).getByText("Fix 1 field to save: Renewal date")).toBeTruthy();
     // A forced submit (Enter) still sends nothing and focuses the field.
     fireEvent.submit(save.closest("form")!);
     expect(within(dialog).getByLabelText("Renewal date").getAttribute("aria-invalid")).toBe("true");
@@ -219,9 +217,7 @@ describe("SubscriptionDrawer (frames 211 / 211b)", () => {
     fireEvent.change(within(dialog).getByLabelText("Plan name"), { target: { value: " " } });
     fireEvent.change(within(dialog).getByLabelText("Amount"), { target: { value: "12abc" } });
     fireEvent.submit(within(dialog).getByRole("button", { name: "Save changes" }).closest("form")!);
-    expect(within(dialog).getByRole("alert").textContent).toBe(
-      "Fix 2 fields to save: Plan name, Amount",
-    );
+    expect(within(dialog).getByText("Fix 2 fields to save: Plan name, Amount")).toBeTruthy();
     expect(document.activeElement).toBe(within(dialog).getByLabelText("Plan name"));
     expect(api.saveClientSubscription).not.toHaveBeenCalled();
   });

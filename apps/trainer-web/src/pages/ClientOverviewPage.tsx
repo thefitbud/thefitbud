@@ -27,7 +27,7 @@ import {
   compareReviewOrder,
   itemTitle,
 } from "../components/side-panel/panelModel";
-import { ErrorState } from "../components/StatePanels";
+import { ErrorState, LoadingBlock } from "../components/StatePanels";
 import { Button as UiButton } from "../components/ui/Button";
 import { WeightCard } from "../components/MeasurementTrend";
 import {
@@ -41,7 +41,7 @@ import {
   StartChecklist,
   isGettingStarted,
 } from "../components/workspace/StartChecklist";
-import { Card, CardColumns, IconTile } from "../components/card/Card";
+import { Card, CardColumns, CardLoading, IconTile } from "../components/card/Card";
 import { CoachNotesCard, useCoachNotes } from "../components/coach-notes/CoachNotesCard";
 import { ReasonChips } from "../components/day-marks/AttentionSignals";
 import { itemReasons } from "../lib/attentionReasons";
@@ -108,9 +108,9 @@ export function ClientOverviewPage() {
 
   if (!workspace) {
     return (
-      <p className="muted" data-testid="screen-TW-09">
-        Loading overview…
-      </p>
+      <div data-testid="screen-TW-09">
+        <LoadingBlock label="Loading overview…" />
+      </div>
     );
   }
 
@@ -583,7 +583,7 @@ function EndedOverviewBody({
               sub={startDate && endDate ? range(startDate, endDate) : undefined}
             >
               {errorLine}
-              {loading ? <p className="fc-none">Loading summary…</p> : null}
+              {loading ? <CardLoading label="Loading summary…" lines={3} /> : null}
               {summaryRows.length > 0 ? (
                 <EndedRows label="Summary" rows={summaryRows} />
               ) : null}
@@ -599,7 +599,7 @@ function EndedOverviewBody({
                 action={<span className="ov-readonly">Read only</span>}
               >
                 {loadError ? null : loading ? (
-                  <p className="fc-none">Loading last week…</p>
+                  <CardLoading label="Loading last week…" lines={3} />
                 ) : (
                   <EndedRows label="Last week" rows={lastWeekRows} />
                 )}

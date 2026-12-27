@@ -766,4 +766,52 @@ describe("onboarding form template pinning", () => {
     );
     expect(submitted.status).toBe(200);
   });
+
+  it("deletes an unused form, but never one a client was invited or answered with", async () => {
+    const trainer = await trainerSession("delete-coach@example.com");
+    const other = await trainerSession("delete-other@example.com");
+    const call = (method: string, path: string, cookie: string, body?: unknown) =>
+      app.request(
+        path,
+        {
+          method,
+          headers: {
+            Cookie: cookie,
+            "Content-Type": "application/json",
+            "Idempotency-Key": crypto.randomUUID(),
+          },
+          body: body ? JSON.stringify(body) : undefined,
+        },
+        testEnv(),
+      );
+    const createForm = async () => {
+      const response = await call("POST", "/onboarding/form-templates", trainer.cookie, {
+        name: "Studio intake",
+        ...SELECT_FIELDS,
+      });
+      expect(response.status).toBe(201);
+      return ((await response.json()) as { data: { id: string } }).data.id;
+    };
+    const remove = (cookie: string, id: string) =>
+      call("DELETE", `/onboarding/form-templates/${id}`, cookie);
+
+    const unused = await createForm();
+    expect((await remove(other.cookie, unused)).status).toBe(404);
+    expect((await remove(trainer.cookie, DEFAULT_TEMPLATE_ID)).status).toBe(403);
+    expect((await remove(trainer.cookie, unused)).status).toBe(200);
+    expect((await remove(trainer.cookie, unused)).status).toBe(404);
+    const versions = await db.select().from(schema.onboardingFormVersions);
+    expect(versions.filter((row) => row.templateId === unused)).toEqual([]);
+
+    const invited = await createForm();
+    await invite(trainer.cookie, "delete-trainee@example.com", {
+      onboardingFormTemplateId: invited,
+    });
+    const refused = await remove(trainer.cookie, invited);
+    expect(refused.status).toBe(409);
+    expect((await refused.json()) as unknown).toMatchObject({
+      error: { message: "A client was invited with this form, so it can't be deleted." },
+    });
+    expect((await call("GET", `/onboarding/form-templates/${invited}`, trainer.cookie)).status).toBe(200);
+  });
 });
