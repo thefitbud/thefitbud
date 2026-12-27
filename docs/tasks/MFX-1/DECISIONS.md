@@ -51,3 +51,11 @@ Format: **D-MFX1-n** · what · decided · why. Decided by the planning agent on
 - **D-MFX1-24** · Publishing before coaching is set up (Firoz, 26 Dec 2026) · The API accepts it and makes no workouts or meals, but the phone said "{first} sees it from today". Now the review step says that nothing goes on the schedule until coaching is set up, the result says "Not on the schedule yet" with "Set up coaching" as its main button, and the client page keeps that as the next step. Publishing is not blocked: finishing the setup puts the plan on the schedule.
 
 - **D-MFX1-25** · Add client on the phone (Firoz, 26 Dec 2026) · A trainer can invite a client, send the link and look after the invite without the web. Same endpoints and rules as trainer web, no API change. FitBud still sends no WhatsApp itself: the coach does, from their own. This replaces "Add client stays on web" in D-MPX1-15 and "Invites on mobile: Later" in `docs/design/v3/screen-profile.md`. The choices made on the way are in [`docs/qa/F-MFX1-6/README.md`](../../qa/F-MFX1-6/README.md).
+
+- **D-MFX1-26** · Steps on past days (Firoz, 27 Dec 2026) · A client sees their steps on any past day on Today, including days they were signed out. The phone already sent them; the screen only ever read today. Needs one new read for the client, `GET /me/steps/days`. Task: [F-MFX1-7](F-MFX1-7.md) part A.
+
+- **D-MFX1-27** · Up to 30 days of step history (Firoz, 27 Dec 2026) · When a client first connects steps, or comes back after more than 7 days, the phone reads back as far as the gap, up to 30 days. Otherwise it still reads 7. The privacy policy says so, in a new version, so everyone is asked to agree to it once more. Task: F-MFX1-7 part B.
+
+- **D-MFX1-28** · Workout and steps charts for the client (Firoz, 27 Dec 2026) · The client's Progress shows workouts finished by week, each exercise's best sets and daily steps as charts, in the style the coach already sees. Only where there is data, and without crowding the page. Calories over time are left out: the API has no read for them. Task: F-MFX1-7 part C.
+
+- **D-MFX1-29** · Only the daily step count (Firoz, 27 Dec 2026) · FitBud does not ask for other health data "in case we need it later". Google and Apple allow only what the app uses, and the history stays on the phone if a later feature needs it.
