@@ -122,7 +122,9 @@ test.describe("TW-C workspace", () => {
       );
     }
     await page.goto(`/clients/${ROHAN}/overview`);
-    await page.getByRole("button", { name: /more actions/i }).click();
+    // The Overview also lists coach notes, each with its own "More actions for
+    // the note ..." menu, so pick the header menu by its exact name.
+    await page.getByRole("button", { name: "More actions", exact: true }).click();
     // W13-10: Coaching setup, Onboarding answers and Reminders are Settings
     // tab sections now; the ⋯ menu keeps End coaching only.
     for (const moved of [/Client settings/i, /Coaching setup/i, /Onboarding answers/i, /Reminder settings/i]) {
