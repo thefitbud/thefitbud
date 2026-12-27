@@ -28,13 +28,6 @@
   flex: none;
 }
 
-.pending-invite-meta {
-  margin: 0.35rem 0 0;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  color: var(--ink-500, var(--mid-grey, var(--ink3)));
-}
-
 .pending-invite-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
@@ -260,57 +253,6 @@
   margin-top: 0.35rem;
   border-radius: 50%;
   background: var(--brand);
-}
-
-.pending-invite-revoke-modal {
-  width: min(28rem, 100%);
-}
-
-.pending-invite-revoke-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
-}
-
-.pending-invite-revoke-head h2 {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--ink-900, var(--ink));
-  letter-spacing: -0.02em;
-}
-
-.pending-invite-revoke-close {
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin: -0.35rem -0.35rem 0 0;
-}
-
-.pending-invite-revoke-modal > p {
-  margin: 0 0 1.25rem;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  color: var(--ink-700, var(--ink2));
-}
-
-.pending-invite-revoke-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-}
-
-.pending-invite-revoke-actions .button-secondary,
-.pending-invite-revoke-actions .button-destructive {
-  min-height: 44px;
-  width: auto;
-  padding-inline: 1.1rem;
 }
 
 @media (max-width: 720px) {

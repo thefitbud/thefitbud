@@ -222,12 +222,13 @@ test.describe("W13-6 Client Overview and review modal", () => {
         const main = document.querySelector(".fc-cols > :first-child")!.getBoundingClientRect();
         const side = document.querySelector(".fc-cols > aside")!.getBoundingClientRect();
         const kids = Array.from(document.querySelectorAll(".fc-cols > aside > *")).map((e) => e.getBoundingClientRect());
-        return { main: { l: main.left, r: main.right, b: main.bottom, w: main.width }, side: { l: side.left, t: side.top, w: side.width }, w0: kids[0], k1: kids[1] };
+        return { main: { l: main.left, r: main.right, b: main.bottom, w: main.width }, side: { l: side.left, t: side.top, w: side.width }, w0: kids[0], lastLeft: Math.max(...kids.map((k) => k.left)) };
       });
       if (size.w <= 1100) {
         expect(geo.side.t, `rail below main at ${size.w}`).toBeGreaterThanOrEqual(geo.main.b - 1);
         expect(geo.main.w, `main full width at ${size.w}`).toBeGreaterThan(size.w * 0.85);
-        expect(geo.k1.left, `rail two columns at ${size.w}`).toBeGreaterThan(geo.w0.right - 1);
+        // Each column holds as many cards as fit its height, so the second may sit under the first.
+        expect(geo.lastLeft, `rail two columns at ${size.w}`).toBeGreaterThan(geo.w0.right - 1);
       } else {
         expect(geo.side.l, `rail beside main at ${size.w}`).toBeGreaterThanOrEqual(geo.main.r - 1);
       }

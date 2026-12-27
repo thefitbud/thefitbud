@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import type { OnboardingFormTemplateDetail } from "@fitbud/contracts";
 import { ArrowDown, ArrowUp, Copy, Plus } from "lucide-react";
 import {
@@ -10,13 +10,15 @@ import {
   QuestionRow,
   type EditedQuestion,
 } from "../../components/form-builder/FormBuilder";
+import { PhonePreview } from "../../components/phone/PhonePreview";
+import { daysTheAppMisses, isDaysQuestion } from "../../components/phone/formRules";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
-import { Button, Pill } from "../../components/ui";
+import { Button, Pill, SelectInput } from "../../components/ui";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
+import { LoadFailed } from "./LoadFailed";
 import { typeRowIcon } from "./checkinIcons";
-import { FormPhonePreview } from "./FormPhonePreview";
 import { answerWords } from "./formWords";
 import {
   BUILDER_FIELD_TYPES,
@@ -30,6 +32,7 @@ import {
   withFieldType,
   type FieldDraft,
 } from "./onboardingBuilder";
+import { DeleteTemplateModal } from "./DeleteTemplateModal";
 import { errorText } from "./shared";
 
 function sortedVersions(detail: OnboardingFormTemplateDetail) {
@@ -52,20 +55,42 @@ function questionSubtitle(draft: FieldDraft): string {
   return `${answerWords(draft.type)} · ${draft.required ? "Required" : "Optional"}`;
 }
 
+/** What a new form starts with: the question every intake asks. */
+function startingDrafts(): FieldDraft[] {
+  return draftsFromFields([
+    {
+      id: crypto.randomUUID(),
+      type: "short_text",
+      label: "What is your main goal?",
+      required: true,
+    },
+  ]);
+}
+
+/** `…/onboarding/new` starts a form; `…/:templateId/edit` edits a stored one. */
 export function OnboardingTemplateBuilderPage() {
-  const { templateId = "" } = useParams();
+  const { templateId } = useParams();
+  return <IntakeBuilder key={templateId ?? "new"} templateId={templateId ?? ""} />;
+}
+
+function IntakeBuilder({ templateId }: { templateId: string }) {
+  const isNew = !templateId;
+  const navigate = useNavigate();
   const online = useOnline();
   const [detail, setDetail] = useState<OnboardingFormTemplateDetail | null>(
     null,
   );
-  const [drafts, setDrafts] = useState<FieldDraft[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [start] = useState(() => (isNew ? startingDrafts() : []));
+  const [drafts, setDrafts] = useState<FieldDraft[]>(start);
+  const [name, setName] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(start[0]?.id ?? null);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState("[]");
+  const [saved, setSaved] = useState(() => JSON.stringify(start));
 
   const load = useCallback(() => {
     if (!templateId) return;
@@ -84,11 +109,15 @@ export function OnboardingTemplateBuilderPage() {
         setSelectedId(nextDrafts[0]?.id ?? null);
       })
       .catch((err: unknown) =>
-        setLoadError(errorText(err, "Could not load this onboarding form.")),
+        setLoadError(err),
       );
   }, [templateId]);
 
   useEffect(() => load(), [load]);
+  // A new form's message goes as soon as something is changed.
+  useEffect(() => {
+    if (isNew) setSaveError(null);
+  }, [isNew, drafts, name]);
 
   const nextVersion = (detail?.latestVersionNumber ?? 0) + 1;
   const dupLabels = useMemo(() => duplicateLabels(drafts), [drafts]);
@@ -100,7 +129,7 @@ export function OnboardingTemplateBuilderPage() {
         d.label.trim() ? d : { ...d, label: d.label || "Untitled" },
       ),
     );
-    return built.ok ? built.fields : [];
+    return built.ok ? built.fields : null;
   }, [drafts]);
 
   function updateDraft(id: string, patch: Partial<FieldDraft>) {
@@ -168,7 +197,7 @@ export function OnboardingTemplateBuilderPage() {
           : (nextDrafts[0]?.id ?? null),
       );
       setMessage(
-        `Saved as v${saved.latestVersionNumber}. Clients who already answered keep their version.`,
+        `Saved as v${saved.latestVersionNumber}. Clients already invited keep their version.`,
       );
     } catch (err) {
       setSaveError(errorText(err, "Could not save this version."));
@@ -180,13 +209,13 @@ export function OnboardingTemplateBuilderPage() {
   if (loadError) {
     return (
       <section className="page" data-testid="screen-TW-24">
-        <ErrorState message={loadError} onRetry={load} screenId="TW-24" />
+        <LoadFailed error={loadError} noun="form" onRetry={load} screenId="TW-24" />
         <Link to="/templates/onboarding">Back to intake forms</Link>
       </section>
     );
   }
 
-  if (!detail) {
+  if (!isNew && !detail) {
     return (
       <section className="page" data-testid="screen-TW-24">
         <LoadingBlock label="Loading form…" />
@@ -195,11 +224,12 @@ export function OnboardingTemplateBuilderPage() {
   }
 
   // FitBud's forms are read and copied, never edited (D-WEB-24).
-  if (detail.ownership === "global") {
+  if (detail?.ownership === "global") {
     return <Navigate to={`/templates/onboarding/${detail.id}`} replace />;
   }
 
-  if (!online) {
+  // A new form holds nothing from the server, so it stays on screen offline.
+  if (!online && !isNew) {
     return (
       <section className="page" data-testid="screen-TW-24">
         <ErrorState
@@ -287,28 +317,28 @@ export function OnboardingTemplateBuilderPage() {
             </FormField>
             <FormField label="Answer type">
               {(id) => (
-                <select
+                <SelectInput
                   id={id}
-                  className="fb-input"
                   value={selected.type}
-                  onChange={(event) =>
-                    updateDraft(
-                      selected.id,
-                      withFieldType(selected, event.target.value as FieldDraft["type"]),
-                    )
+                  onChange={(value) =>
+                    updateDraft(selected.id, withFieldType(selected, value as FieldDraft["type"]))
                   }
-                >
-                  {BUILDER_FIELD_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {answerWords(type)}
-                    </option>
-                  ))}
-                </select>
+                  options={BUILDER_FIELD_TYPES.map((type) => ({
+                    value: type,
+                    label: answerWords(type),
+                  }))}
+                />
               )}
             </FormField>
             {isChoiceType(selected.type) ? (
               <ChoicesEditor
                 options={selected.options}
+                note={
+                  isDaysQuestion(selected) &&
+                  daysTheAppMisses(selected.options.map((option) => option.label)).length > 0
+                    ? "Name the choices Mon, Tue, Wed, Thu, Fri, Sat and Sun. The app shows those seven days for a training days question, and clients can't pick any other choice."
+                    : null
+                }
                 onChange={(options) => updateDraft(selected.id, { options })}
               />
             ) : null}
@@ -395,11 +425,45 @@ export function OnboardingTemplateBuilderPage() {
   return (
     <FormBuilder
       testId="screen-TW-24"
-      back={`/templates/onboarding/${detail.id}`}
-      name={detail.name}
+      back={detail ? `/templates/onboarding/${detail.id}` : "/templates"}
+      name={detail?.name ?? name}
       nextVersion={nextVersion}
+      newForm={
+        isNew
+          ? {
+              onName: setName,
+              create: async (keyFor) => {
+                const built = buildFields(drafts);
+                if (!built.ok) {
+                  setSaveError(built.error);
+                  return null;
+                }
+                const body = { name: name.trim(), fields: built.fields };
+                try {
+                  const created = await apiClient.createOnboardingFormTemplate(body, keyFor(body));
+                  return `/templates/onboarding/${created.id}`;
+                } catch (err) {
+                  setSaveError(errorText(err, "Couldn't save the form."));
+                  return null;
+                }
+              },
+            }
+          : undefined
+      }
+      menu={
+        detail
+          ? [
+              {
+                id: "delete",
+                label: "Delete",
+                destructive: true,
+                onSelect: () => setDeleting(true),
+              },
+            ]
+          : undefined
+      }
       count={drafts.length}
-      dirty={JSON.stringify(drafts) !== saved}
+      dirty={name !== "" || JSON.stringify(drafts) !== saved}
       saving={acting}
       onSave={() => void saveVersion()}
       message={message}
@@ -409,12 +473,22 @@ export function OnboardingTemplateBuilderPage() {
       editing={editing}
       onStopEditing={() => setEditing(false)}
       preview={
-        <FormPhonePreview
+        <PhonePreview
+          kind="onboarding"
           fields={builtPreview}
-          title={detail.name}
-          activeIds={selected ? [selected.id] : undefined}
+          pickedIds={selected ? [selected.id] : undefined}
         />
       }
-    />
+    >
+      {deleting && detail ? (
+        <DeleteTemplateModal
+          kind="onboarding"
+          id={detail.id}
+          name={detail.name}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => navigate("/templates", { replace: true })}
+        />
+      ) : null}
+    </FormBuilder>
   );
 }

@@ -70,7 +70,7 @@ afterEach(() => {
 
 describe("NoteComposer wording (D-W14-37)", () => {
   it.each(["female", "male", undefined])("shows Rohan, never a pronoun, for gender %s", async (gender) => {
-    render(<NoteComposer relationshipId={REL_ID} traineeName="Rohan Mehta" traineeGender={gender} />);
+    render(<NoteComposer relationshipId={REL_ID} traineeName="Rohan Mehta" traineeGender={gender} onClose={() => undefined} />);
     fireEvent.click(await screen.findByRole("radio", { name: "Rohan too" }));
     expect(screen.getByText("Rohan sees it on Today and gets one notification.")).toBeTruthy();
     expect(screen.getByText("Rohan will see this on their Today screen.")).toBeTruthy();
@@ -85,10 +85,11 @@ describe("NoteComposer (frames 188 / 189)", () => {
         relationshipId={REL_ID}
         traineeName="Rohan Mehta"
         traineeGender="male"
+        onClose={() => undefined}
       />,
     );
 
-    expect(await screen.findByText("About · optional")).toBeTruthy();
+    expect(await screen.findByLabelText("About (optional)")).toBeTruthy();
     expect(
       await screen.findByRole("option", {
         name: /Workout plan · Fat loss, phase 2/,
@@ -99,8 +100,8 @@ describe("NoteComposer (frames 188 / 189)", () => {
     ).toBeTruthy();
     const onlyMe = screen.getByRole("radio", { name: "Only me" });
     const withClient = screen.getByRole("radio", { name: "Rohan too" });
-    expect((onlyMe as HTMLInputElement).checked).toBe(true);
-    expect((withClient as HTMLInputElement).checked).toBe(false);
+    expect(onlyMe.getAttribute("aria-checked")).toBe("true");
+    expect(withClient.getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText("Only you can see this note.")).toBeTruthy();
     fireEvent.click(withClient);
     expect(
@@ -119,6 +120,7 @@ describe("NoteComposer (frames 188 / 189)", () => {
         relationshipId={REL_ID}
         traineeName="Rohan Mehta"
         traineeGender="male"
+        onClose={() => undefined}
       />,
     );
     await screen.findByText(NOTE_A.body);
@@ -141,10 +143,11 @@ describe("NoteComposer (frames 188 / 189)", () => {
         relationshipId={REL_ID}
         traineeName="Rohan Mehta"
         traineeGender="male"
+        onClose={() => undefined}
         onSaved={onSaved}
       />,
     );
-    await screen.findByText("About · optional");
+    await screen.findByLabelText("About (optional)");
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "Move Tuesday session" },
     });

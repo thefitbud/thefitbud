@@ -192,7 +192,7 @@ describe("CheckinTemplateBuilderPage", () => {
     const dialog = screen.getByRole("dialog", { name: "Add a standard measure" });
     expect(within(dialog).getByText("0 selected")).toBeTruthy();
     expect(
-      (within(dialog).getByRole("button", { name: "Add 0 measures" }) as HTMLButtonElement).disabled,
+      (within(dialog).getByRole("button", { name: "Add measures" }) as HTMLButtonElement).disabled,
     ).toBe(true);
     const added = within(dialog).getByRole("checkbox", { name: /Body weight/ }) as HTMLInputElement;
     expect(added.checked).toBe(true);

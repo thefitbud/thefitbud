@@ -1,3 +1,4 @@
+import { LoadingBlock } from "../../components/StatePanels";
 import { Link } from "react-router-dom";
 import { Link2, MapPin, Video, type LucideIcon } from "lucide-react";
 import type { CoachingMode } from "@fitbud/contracts";
@@ -45,7 +46,7 @@ export function CoachingModeSection({
   settingsTo: string;
 }) {
   if (state.loading) {
-    return <p className="muted">Loading coaching mode…</p>;
+    return <LoadingBlock label="Loading coaching mode…" />;
   }
   if (state.loadFailed) {
     return (

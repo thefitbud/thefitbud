@@ -11,6 +11,14 @@
   min-width: 0;
 }
 
+/* The toolbar and the editor, as one part to switch off while a new template is saved. */
+.pb-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s4);
+  min-width: 0;
+}
+
 /* ---------- header ---------- */
 
 .pb-head {
@@ -100,6 +108,26 @@
 
 .pb-title .pb-grow input {
   height: 38px;
+}
+
+/* A new template's name is the first thing to fill in, so it looks like a field. */
+.pb-title .pb-grow.is-new {
+  min-width: min(340px, 100%);
+  margin: 4px 0 2px;
+}
+
+.pb-title .pb-grow.is-new input {
+  height: 44px;
+  border-color: var(--line-strong);
+  background: var(--card);
+}
+
+.pb-title .pb-grow.is-new input:focus {
+  border-color: var(--brand);
+}
+
+.pb-title .pb-grow.is-new input[aria-invalid="true"] {
+  border-color: var(--crit);
 }
 
 .pb-facts {
@@ -777,29 +805,10 @@
   width: 76px;
 }
 
-.pb-serving {
+.pb-qty .ui-select {
   flex: 0 1 auto;
-  min-width: 0;
   max-width: 240px;
   height: 40px;
-  padding: 0 8px;
-  border: 1px solid transparent;
-  border-radius: var(--r-ctl);
-  background: transparent;
-  color: var(--ink2);
-  font: var(--t-meta);
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.pb-serving:hover {
-  border-color: var(--line2);
-}
-
-.pb-serving:focus-visible {
-  outline: none;
-  border-color: var(--brand);
-  box-shadow: var(--focus);
 }
 
 .pb-serving-one {
@@ -1230,80 +1239,6 @@
   font: var(--t-meta);
 }
 
-.pb-preview,
-.pb-preview section {
-  display: grid;
-  gap: var(--s4);
-}
-
-.pb-preview-days {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pb-preview-part h3 {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--s3);
-  margin: 0;
-  padding: 11px 14px;
-  border-radius: var(--r-ctl);
-  background: var(--brand-tint);
-  color: var(--ink);
-  font: var(--t-h3);
-  font-weight: 700;
-}
-
-.pb-preview-part.is-meal h3 {
-  background: var(--meal-tint);
-}
-
-.pb-preview-part h3 span {
-  flex: none;
-  color: var(--ink2);
-  font: var(--t-meta);
-  font-variant-numeric: tabular-nums;
-}
-
-.pb-preview-part > p,
-.pb-preview-none {
-  margin: var(--s2) 0 0;
-  color: var(--ink2);
-  font: var(--t-body);
-}
-
-.pb-preview-part ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pb-preview-part li {
-  display: grid;
-  gap: 1px;
-  padding: 11px 4px;
-  border-bottom: 1px solid var(--line);
-  color: var(--ink3);
-  font: var(--t-meta);
-  font-variant-numeric: tabular-nums;
-}
-
-.pb-preview-part li:last-child {
-  border-bottom: 0;
-}
-
-.pb-preview-part b {
-  color: var(--ink);
-  font: var(--t-h3);
-}
-
-.pb-preview-part .pb-cue {
-  display: block;
-  white-space: pre-line;
-}
-
 @media (max-width: 599px) {
   .pb-compare {
     grid-template-columns: minmax(0, 1fr);
@@ -1322,8 +1257,7 @@
     min-height: 44px;
   }
 
-  .pb-lib .ui-chip,
-  .pb-preview-days .ui-chip {
+  .pb-lib .ui-chip {
     min-width: 44px;
     justify-content: center;
   }

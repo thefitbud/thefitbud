@@ -1,6 +1,7 @@
-import type { Notification } from "@fitbud/contracts";
-import { trainerNotificationCopy } from "@fitbud/core";
+import type { CoachAsk, Notification } from "@fitbud/contracts";
+import { labelFor, trainerNotificationCopy } from "@fitbud/core";
 import type { BellItem } from "../components/NotificationPopover";
+import { askDateLabel, askItemLabel } from "../lib/coachAskOrder";
 
 /**
  * Z14-16 (D-W14-23 b, g): the web bell rows for clients' meal-log changes.
@@ -53,12 +54,17 @@ function firstName(name: string | null | undefined): string | null {
 export function bellRowCopy(
   kind: "ask" | "checkin",
   clientName: string | null | undefined,
+  ask?: CoachAsk,
 ): { title: string; body: string } {
   const first = firstName(clientName);
   if (kind === "ask") {
     return {
       title: first ? `${first} asked on WhatsApp` : "Asked on WhatsApp",
-      body: "Open the item asked about.",
+      body: ask
+        ? [labelFor("coach_ask_topic", ask.topic), askItemLabel(ask), askDateLabel(ask)]
+            .filter(Boolean)
+            .join(" · ")
+        : "Open the item asked about.",
     };
   }
   return {

@@ -94,6 +94,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  localStorage.clear();
   cleanup();
   vi.clearAllMocks();
 });
@@ -284,7 +285,9 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
     await waitFor(() =>
       expect(within(tr).getByRole("img", { name: /^Workouts/ })).toBeTruthy(),
     );
+    fireEvent.click(screen.getByRole("radio", { name: "Nutrition" }));
     expect(within(tr).getByRole("img", { name: /^Meals/ })).toBeTruthy();
+    expect(within(tr).queryByRole("img", { name: /^Workouts/ })).toBeNull();
   });
 });
 
@@ -413,6 +416,25 @@ describe("ClientsPage states (Z12-3)", () => {
       expect(lastSearch).not.toContain("adherenceState=");
       expect(lastSearch).not.toContain("renewal=");
     });
+  });
+
+  it("offers only filters that can apply to ended clients, and says when there are none", async () => {
+    api.listClients.mockImplementation(async (query: { status?: string[] }) => ({
+      items: query.status?.includes("ended") ? [] : CURRENT,
+      nextCursor: null,
+      facets: { status: { active: 3, ended: 0 }, adherence: {}, renewal: {} },
+    }));
+    renderAt("/clients?renewal=expired");
+    await screen.findByText("Rohan Mehta");
+    fireEvent.click(await screen.findByRole("tab", { name: /^Ended/ }));
+    expect(await screen.findByText("No ended clients")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
+    const filters = within(screen.getByRole("group", { name: "Filters" }));
+    expect(filters.getByRole("button", { name: /Goal/ })).toBeTruthy();
+    for (const gone of [/Status/, /Adherence/, /Renewal/, "Updates", "Paused"]) {
+      expect(filters.queryByRole("button", { name: gone })).toBeNull();
+    }
+    expect(lastSearch).not.toContain("renewal");
   });
 
   it("hides the filter bar on true empty and shows the icon tile CTA", async () => {

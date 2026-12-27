@@ -19,8 +19,7 @@ export function ResolveForm<T extends string>({
   note,
   onNote,
   autoFocus,
-  outcomeLabel = "Resolve · Outcome",
-  plain = false,
+  outcomeLabel = "Outcome",
 }: {
   outcomes: readonly ResolveOutcomeOption<T>[];
   /** Null: nothing chosen yet (D-W14-43, the single item's outcome is optional). */
@@ -32,10 +31,7 @@ export function ResolveForm<T extends string>({
   onNote: (value: string) => void;
   /** Focus the chosen chip on open so the keyboard lands in the form. */
   autoFocus?: boolean;
-  /** Label above the chips; the bulk dialog (DS2) reads just "Outcome". */
   outcomeLabel?: string;
-  /** No card border (inside the bulk confirm dialog, DS2). */
-  plain?: boolean;
 }) {
   const outcomeLabelId = useId();
   const noteId = useId();
@@ -55,7 +51,7 @@ export function ResolveForm<T extends string>({
   return (
     <section
       ref={rootRef}
-      className={plain ? "sp-resolve-form is-plain" : "sp-resolve-form"}
+      className="sp-resolve-form"
       aria-label="Resolve"
     >
       <p id={outcomeLabelId} className="sp-form-label">
@@ -73,11 +69,11 @@ export function ResolveForm<T extends string>({
               key={o.id}
               ref={on ? chosenRef : undefined}
               type="button"
-              className={on ? "sp-outcome is-on" : "sp-outcome"}
+              className={on ? "ui-chip sp-outcome is-on" : "ui-chip sp-outcome"}
               aria-pressed={on}
               onClick={() => (on && onClear ? onClear() : onOutcome(o.id))}
             >
-              {on ? <Check size={16} strokeWidth={2} aria-hidden /> : null}
+              {on ? <Check size={14} strokeWidth={2} aria-hidden /> : null}
               {o.label}
             </button>
           );
@@ -88,7 +84,7 @@ export function ResolveForm<T extends string>({
       </label>
       <textarea
         id={noteId}
-        className="sp-note"
+        className="ui-textarea"
         rows={3}
         maxLength={2000}
         value={note}

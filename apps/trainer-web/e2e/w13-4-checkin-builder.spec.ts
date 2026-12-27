@@ -253,7 +253,7 @@ test.describe("W13-4 check-in form builder", () => {
     await expectOnePage(page, "after save");
   });
 
-  test("a FitBud base form opens read only and has no editor", async ({ page }) => {
+  test("a FitBud form opens read only and has no editor", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/templates/checkins/${GLOBAL_CHECKIN}/edit`);
     await expect(page).toHaveURL(new RegExp(`/templates/checkins/${GLOBAL_CHECKIN}$`), {

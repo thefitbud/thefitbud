@@ -1,3 +1,4 @@
+import { BootScreen } from "../components/BootScreen";
 import { ForbiddenState } from "../components/StatePanels";
 import { useAuth } from "../auth/AuthProvider";
 import { AppShell } from "../layout/AppShell";
@@ -16,11 +17,7 @@ export function ForbiddenPage() {
   );
 
   if (loading) {
-    return (
-      <main className="state-card-mount" aria-busy="true">
-        <p className="muted">Loading…</p>
-      </main>
-    );
+    return <BootScreen />;
   }
 
   if (me?.permittedRoles.includes("trainer")) {

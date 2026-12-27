@@ -68,13 +68,14 @@ function renderCodeSignIn() {
 }
 
 describe("CodeSignInPage", () => {
-  it("renders the request step with email channel and WhatsApp coming soon", () => {
+  it("says the code comes by email, with nothing to choose, and WhatsApp coming soon", () => {
     renderCodeSignIn();
 
     expect(screen.getByTestId("screen-TW-01-code")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Sign in with a code" })).toBeTruthy();
     expect(screen.getByLabelText(/Mobile number or email/i)).toBeTruthy();
-    expect(screen.getByText("Email")).toBeTruthy();
+    expect(screen.getByText(/We'll email the code/)).toBeTruthy();
+    expect(screen.queryByRole("radio")).toBeNull();
     expect(screen.getByTestId("wa-otp-coming-soon")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send code" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Use password instead" })).toBeTruthy();

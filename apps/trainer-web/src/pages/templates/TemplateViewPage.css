@@ -30,13 +30,7 @@
 .tpv-note { margin: 0; color: var(--ink3); font: var(--t-body); }
 .tpv-note a { color: var(--brand); font-weight: 600; }
 
-/* A form: its questions in order, the phone beside them. */
-.tpv-form {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
-  align-items: start;
-  gap: var(--s5);
-}
+/* A form: its questions in order. */
 .tpv-questions {
   margin: 0;
   padding: 0;
@@ -76,12 +70,6 @@
   color: var(--ink2);
   font: var(--t-meta);
   overflow-wrap: anywhere;
-}
-.tpv-phone { position: sticky; top: var(--stick); }
-
-@media (max-width: 1023px) {
-  .tpv-form { grid-template-columns: minmax(0, 1fr); }
-  .tpv-phone { position: static; justify-self: center; width: min(100%, 360px); }
 }
 
 @media (max-width: 599px) {

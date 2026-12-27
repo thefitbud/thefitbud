@@ -1,0 +1,92 @@
+/* The phone's place on a page (D-WEB-30). It is always whole: it shrinks to the height it is given. */
+.phone-try,
+.phone-try-in {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.phone-try-in {
+  align-items: center;
+  gap: var(--s2);
+  outline: none;
+}
+
+.phone-try-box {
+  width: 100%;
+  max-width: 419px;
+  /* Smaller than this it can't be read: a very short window scrolls instead. */
+  min-height: 440px;
+  flex: 0 1 auto;
+  aspect-ratio: 419 / 878;
+}
+
+.phone-try-f {
+  display: flex;
+  min-height: 44px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+}
+
+.phone-try-f p {
+  margin: 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+  text-align: center;
+}
+
+.phone-try-f .ui-btn {
+  flex: none;
+  min-height: 44px;
+}
+
+/* The shape of the phone while it loads. */
+.phone-try-wait {
+  height: 100%;
+  margin: 0 auto;
+  aspect-ratio: 419 / 878;
+  border: 1px solid var(--line);
+  border-radius: 16% / 7.6%;
+  background: var(--fill);
+}
+
+/* Beside a page, the phone keeps the right side from the top, so it is whole before any scrolling. */
+.page.has-phone {
+  /* The top bar and the space above and below the phone. */
+  --phone-room: calc(var(--top-h) + var(--stick) + var(--s2));
+  /* As wide as the phone gets in this window (its line underneath takes 52), so the page has the rest. */
+  --phone-w: clamp(280px, (100vh - var(--phone-room) - 52px) * 419 / 878, var(--rail-w));
+  position: relative;
+  /* The page's own foot is lent to the phone, so a short page does not scroll. */
+  min-height: calc(100dvh - var(--phone-room));
+  margin-bottom: calc(var(--s2) - var(--s12));
+  padding-right: calc(var(--phone-w) + var(--s6));
+  padding-bottom: calc(var(--s12) - var(--s2));
+}
+
+.phone-col {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: var(--phone-w);
+}
+
+.phone-col .phone-try {
+  position: sticky;
+  max-height: calc(100vh - var(--phone-room));
+  max-height: calc(100dvh - var(--phone-room));
+  /* #main keeps its own top padding clear, so 0 is where the column already starts. */
+  top: 0;
+}
+
+.ui-modal:has(.phone-try) {
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+}
+
+.ui-modal-b:has(> .phone-try) {
+  display: flex;
+  flex-direction: column;
+  padding: var(--s4) var(--s5) var(--s1);
+}

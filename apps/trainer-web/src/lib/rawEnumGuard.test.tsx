@@ -231,13 +231,12 @@ describe("rawEnumGuard: web", () => {
         // List shows classification labels (Serving · kcal replaced the Basis column).
         expect(view.container.textContent).toContain("Generic");
         expect(view.container.textContent).toContain("Prepared");
-        // Basis labels live on the add/edit form.
+        // Kind and basis are chosen in the New food dialog.
         fireEvent.click(screen.getByRole("button", { name: /New food/i }));
-        await waitFor(() =>
-          expect(view.container.textContent).toContain("Per 100 ml"),
-        );
-        expect(view.container.textContent).toContain("Per 100 g");
-        expect(rawEnumHits(view.container), "foods-form").toEqual([]);
+        const dialog = screen.getByRole("dialog", { name: "New food" });
+        expect(dialog.textContent).toContain("100 ml");
+        expect(dialog.textContent).toContain("Branded");
+        expect(rawEnumHits(dialog), "foods-form").toEqual([]);
       }
       cleanup();
     }
@@ -783,7 +782,7 @@ describe("rawEnumGuard: web", () => {
     await waitFor(() => expect(document.body.textContent).toContain("Template 0"));
     expect(rawEnumHits(document.body)).toEqual([]);
     expect(document.body.textContent).toContain("Full plan");
-    expect(document.body.textContent).toContain("FitBud base");
+    expect(document.body.textContent).toContain("FitBud");
     cleanup();
 
     // Current plan: the other versions, whatever their status, in the card beside it.

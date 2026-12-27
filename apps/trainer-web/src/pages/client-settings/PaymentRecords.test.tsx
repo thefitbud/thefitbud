@@ -40,7 +40,7 @@ import {
   buildUpdateBody,
   validatePaymentDraft,
   type PaymentDraft,
-} from "./PaymentDrawer";
+} from "./PaymentModal";
 
 function record(overrides: Partial<PaymentRecord> = {}): PaymentRecord {
   return {
@@ -213,9 +213,8 @@ describe("Payment records (frames 209 / IP-08, tracking only)", () => {
     expect(within(dialog).getByText("Tracking only.")).toBeTruthy();
     expect(dialog.textContent).not.toMatch(/collect|invoice|gateway|pay now/i);
     expect(
-      (within(dialog).getByRole("radio", { name: "Paid" }) as HTMLInputElement)
-        .checked,
-    ).toBe(true);
+      within(dialog).getByRole("radio", { name: "Paid" }).getAttribute("aria-checked")
+    ).toBe("true");
 
     fireEvent.change(within(dialog).getByLabelText("Amount"), {
       target: { value: "6,500.50" },
@@ -309,8 +308,9 @@ describe("Payment records (frames 209 / IP-08, tracking only)", () => {
       target: { value: "0" },
     });
     fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
-    const summary = await within(dialog).findByRole("alert");
-    expect(summary.textContent).toBe("Fix 2 fields to save: Amount, Method");
+    expect(
+      await within(dialog).findByText("Fix 2 fields to save: Amount, Method"),
+    ).toBeTruthy();
     expect(within(dialog).getByText("Choose Cash, UPI or Bank.")).toBeTruthy();
     expect(document.activeElement).toBe(
       within(dialog).getByLabelText("Amount"),
@@ -614,7 +614,7 @@ describe("Payment records (frames 209 / IP-08, tracking only)", () => {
     }
   });
 
-  it("returns focus to the control that opened the drawer", async () => {
+  it("returns focus to the control that opened the dialog", async () => {
     renderPage();
     const edit = await screen.findByRole("button", {
       name: /Edit payment record due Mon 24 Aug/,

@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { X } from "lucide-react";
 import type { AssignPlanVersionResponse, PlanContent, DietAdjustmentScope } from "@fitbud/contracts";
 import {
   addDaysToLocalDate,
@@ -12,7 +11,7 @@ import { userFacingMessage } from "@fitbud/api-client";
 import { stage1Api } from "../../lib/stage1-api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import type { PublishIssues } from "../builder/validation";
-import { CivilDateField } from "./CivilDateField";
+import { Button, DateInput, ErrorState, Field, Modal, ModalCancel, OfflineBanner, RadioCards } from "../ui";
 import { DietScopePicker, type TodayMealsPreview } from "./DietScopePicker";
 import { replacementText } from "./replacement";
 import "./plan-modals.css";
@@ -102,7 +101,6 @@ export function AssignPlanModal({
   const [acting, setActing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const keyRef = useRef<{ signature: string; key: string } | null>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
 
   const effectiveFrom = startForMode(startMode, today, pickedDate);
   const effectiveTo = effectiveFrom ? endAfterWeeks(effectiveFrom, DEFAULT_WEEKS) : "";
@@ -150,18 +148,6 @@ export function AssignPlanModal({
       cancelled = true;
     };
   }, [nutritionOnly, relationshipId, today, todayMealsEpoch]);
-
-  useEffect(() => {
-    dialogRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape" && !acting) onClose();
-    }
-    globalThis.addEventListener("keydown", onKey);
-    return () => globalThis.removeEventListener("keydown", onKey);
-  }, [acting, onClose]);
 
   async function publish(overrideFrom?: string) {
     const from = overrideFrom ?? effectiveFrom;
@@ -229,21 +215,21 @@ export function AssignPlanModal({
     : "";
 
   const mondayLabel = formatCivilDate(monday);
-  const startOptions: Array<{ mode: StartMode; title: string; body: string }> = [
+  const startOptions: Array<{ value: StartMode; title: string; detail: string }> = [
     {
-      mode: "monday",
+      value: "monday",
       title: `Start ${mondayLabel}`,
-      body: "Next Monday. Reminders start the night before.",
+      detail: "Next Monday. Reminders start the night before.",
     },
     {
-      mode: "today",
+      value: "today",
       title: "Start today",
-      body: "Today's sessions show right away.",
+      detail: "Today's sessions show right away.",
     },
     {
-      mode: "pick",
+      value: "pick",
       title: "Pick a date",
-      body: "Up to 4 weeks ahead.",
+      detail: "Up to 4 weeks ahead.",
     },
   ];
 
@@ -256,8 +242,8 @@ export function AssignPlanModal({
         preview={todayMeals}
         today={today}
         changeSummary={`${planTitle} · Nutrition adjustment for ${traineeName}`}
-        asModal
         acting={acting}
+        error={failure}
         onCancel={onClose}
         onApply={() => void publish(today)}
       />
@@ -265,47 +251,33 @@ export function AssignPlanModal({
   }
 
   return (
-    <div className="modal-scrim" role="presentation">
-      <div
-        className="modal-card assign-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="assign-title"
-        data-testid="screen-TW-16"
-        tabIndex={-1}
-        ref={dialogRef}
-      >
-        <header className="assign-head assign-head-row">
-          <div>
-            <h2 id="assign-title">Publish &amp; schedule</h2>
-            <p className="muted assign-sub">
-              {planTitle} · {planKindLabel(content)} for {traineeName}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="assign-close"
-            aria-label="Close"
-            disabled={acting}
-            onClick={onClose}
-          >
-            <X size={18} strokeWidth={2} aria-hidden />
-          </button>
-        </header>
-
+    <Modal
+      open
+      onClose={onClose}
+      title="Publish & schedule"
+      subtitle={`${planTitle} · ${planKindLabel(content)} for ${traineeName}`}
+      busy={acting}
+      testId="screen-TW-16"
+      footer={
+        <>
+          <ModalCancel />
+          <Button disabled={blocked || acting} onClick={() => void publish()}>
+            {acting ? "Publishing…" : "Publish"}
+          </Button>
+        </>
+      }
+    >
+      <div className="ui-form">
         {ended ? (
-          <p className="builder-banner is-attention" role="alert">
-            Coaching has ended. This plan can&apos;t be published.
-          </p>
+          <ErrorState>Coaching has ended. This plan can&apos;t be published.</ErrorState>
         ) : null}
-        {!online ? (
-          <p className="builder-banner is-offline" role="status">
-            You&apos;re offline. Reconnect to publish.
-          </p>
-        ) : null}
-
+        {!online ? <OfflineBanner>You&apos;re offline. Reconnect to publish.</OfflineBanner> : null}
         {issues.blocking.length > 0 || issues.notes.length > 0 ? (
-          <section className="publish-issues" aria-label="Before you publish" data-testid="publish-issues">
+          <section
+            className="publish-issues"
+            aria-label="Before you publish"
+            data-testid="publish-issues"
+          >
             {issues.blocking.length > 0 ? (
               <ul className="publish-blocking">
                 {issues.blocking.map((issue) => (
@@ -323,90 +295,53 @@ export function AssignPlanModal({
           </section>
         ) : null}
 
-        <div className="assign-body">
-          <div className="radio-cards" role="radiogroup" aria-label="Start date">
-            {startOptions.map((option) => (
-              <label
-                key={option.mode}
-                className={startMode === option.mode ? "radio-card is-selected" : "radio-card"}
-              >
-                <input
-                  type="radio"
-                  name="start-mode"
-                  checked={startMode === option.mode}
-                  disabled={acting}
-                  onChange={() => setStartMode(option.mode)}
-                />
-                <span className="radio-card-copy">
-                  <span className="radio-card-title">{option.title}</span>
-                  <span className="radio-card-detail">{option.body}</span>
-                </span>
-              </label>
-            ))}
-          </div>
+        <RadioCards
+          aria-label="Start date"
+          value={startMode}
+          onChange={setStartMode}
+          disabled={acting}
+          options={startOptions}
+        />
 
-          {startMode === "pick" ? (
-            <CivilDateField
-              id="assign-pick-date"
-              label="Start date"
+        {startMode === "pick" ? (
+          <Field
+            id="assign-pick-date"
+            label="Start date"
+            error={pickedDate ? effectiveFromError : null}
+          >
+            <DateInput
               value={pickedDate}
               min={today}
               max={pickMax}
-              invalid={Boolean(effectiveFromError)}
-              describedBy={effectiveFromError ? "assign-start-error" : undefined}
               disabled={acting}
               onChange={setPickedDate}
             />
-          ) : null}
+          </Field>
+        ) : effectiveFromError ? (
+          <ErrorState>{effectiveFromError}</ErrorState>
+        ) : null}
 
-          {effectiveFromError ? (
-            <p className="field-error" role="alert" id="assign-start-error">
-              {effectiveFromError}
-            </p>
-          ) : null}
+        <p className="publish-ends">
+          <span>Ends</span>
+          <b data-testid="assign-ends">{endsLabel}</b>
+        </p>
 
-          <div className="assign-ends">
-            <span className="assign-ends-label">Ends</span>
-            <p className="assign-ends-value" data-testid="assign-ends">
-              {endsLabel}
-            </p>
-          </div>
-
-          {activePlan ? (
-            <p className="assign-replace" role="status" data-testid="assign-replace">
-              From {effectiveFrom ? formatCivilDate(effectiveFrom) : "the start date"}, this
-              replaces{" "}
-              <em>
-                {activePlan.title} v{activePlan.versionNumber}
-              </em>
-              . {halvesText} Anything already logged stays as it is.
-            </p>
-          ) : null}
-        </div>
-
-        {failure ? (
-          <p className="field-error assign-failure" role="alert">
-            {failure} ·{" "}
-            <button type="button" className="button-link" onClick={() => void publish()}>
-              Retry
-            </button>
+        {activePlan ? (
+          <p className="publish-note" role="status" data-testid="assign-replace">
+            From {effectiveFrom ? formatCivilDate(effectiveFrom) : "the start date"}, this replaces{" "}
+            <b>
+              {activePlan.title} v{activePlan.versionNumber}
+            </b>
+            . {halvesText} Anything already logged stays as it is.
           </p>
         ) : null}
 
-        <footer className="assign-actions">
-          <button type="button" className="button-secondary" disabled={acting} onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="button-primary"
-            disabled={blocked || acting}
-            onClick={() => void publish()}
-          >
-            {acting ? "Publishing…" : "Publish"}
-          </button>
-        </footer>
+        {failure ? (
+          <ErrorState retryLabel="Retry" onRetry={() => void publish()}>
+            {failure}
+          </ErrorState>
+        ) : null}
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -151,6 +151,7 @@ export function App() {
             element={<PlanBuilderPage />}
           />
           <Route path="/templates/*" element={<TemplatesHub />} />
+          <Route path="/library" element={<Navigate to="/templates/libraries/exercises" replace />} />
           <Route path="/library/exercises/:id" element={<ExerciseDetailPage />} />
           <Route path="/clients" element={<ClientsPage />} />
           <Route path="/clients/add" element={<AddClientPage />} />

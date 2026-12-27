@@ -45,7 +45,10 @@ export function useExerciseDetail(id: string | undefined): {
       return;
     }
     let live = true;
-    setState({ status: "loading" });
+    // Reading the same exercise again keeps it on the page meanwhile.
+    setState((current) =>
+      current.status === "ready" && current.detail.item.id === id ? current : { status: "loading" },
+    );
     apiClient
       .getExerciseLibraryDetail(id)
       .then((detail) => {

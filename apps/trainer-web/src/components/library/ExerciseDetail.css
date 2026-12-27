@@ -243,16 +243,6 @@
   font: var(--t-body);
   color: var(--ink-2);
 }
-.exd-missing {
-  display: grid;
-  gap: var(--s3);
-  justify-items: start;
-}
-.exd-missing p {
-  margin: 0;
-  font: var(--t-h2);
-}
-
 .exd-loading {
   display: grid;
   gap: var(--s4);

@@ -393,7 +393,7 @@ describe("ConfigureCoachingPage on current clients (unchanged by CE1)", () => {
     const { container } = renderPage("active", "active");
     await screen.findByRole("heading", { name: "Coaching setup" });
     expect(screen.getByTestId("configure-active-banner").textContent).toBe(
-      "Version 1 is active. Edits to goal, expectations, check-in window and tracking are saved as version 2, with new targets from tomorrow. The steps target, check-in form and coaching mode change straight away.",
+      "Edits to goal, expectations, check-in window and tracking are saved as version 2, with new targets from tomorrow. The steps target, check-in form and coaching mode change straight away.",
     );
     expect(container.textContent).not.toContain("Create a new version to change it");
     expect(container.textContent).not.toContain("has ended");
@@ -415,15 +415,10 @@ describe("ConfigureCoachingPage on current clients (unchanged by CE1)", () => {
     expect(switches.map((s) => s.disabled)).toEqual([
       false, false, false, // tracking (saved as v2)
     ]);
-    // Frame 149 footer: Active · v1, Discard and Save as v2 wait for an edit.
+    // Nothing to save yet, so there is no bar (D-WEB-29).
     expect(screen.getByTestId("configure-status-pill").textContent).toBe("Active · v1");
-    expect(screen.getByTestId("configure-footer-hint").textContent).toBe(
-      "Edit a section to start v2.",
-    );
-    const discard = screen.getByRole("button", { name: "Discard" }) as HTMLButtonElement;
-    const save = screen.getByRole("button", { name: "Save as v2" }) as HTMLButtonElement;
-    expect(discard.disabled).toBe(true);
-    expect(save.disabled).toBe(true);
+    expect(screen.queryByTestId("configure-footer")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save as v2" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Activate" })).toBeNull();
   });
@@ -810,9 +805,7 @@ describe("ConfigureCoachingPage Save as vN+1 (Z8-6, frame 149, DS3)", () => {
     chooseOption(selectNamed(container, "sessionsPerWeek"), "6");
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(selectNamed(container, "sessionsPerWeek").value).toBe("3");
-    expect(screen.getByTestId("configure-footer-hint").textContent).toBe(
-      "Edit a section to start v3.",
-    );
+    expect(screen.queryByTestId("configure-footer")).toBeNull();
     expect(api.discardConfigurationDraft).not.toHaveBeenCalled();
     expect(api.saveConfigurationDraft).not.toHaveBeenCalled();
   });
@@ -911,7 +904,7 @@ describe("ConfigureCoachingPage ended copy (Z7-11, D-W7-6)", () => {
     expect(screen.getByTestId("cs-section-coaching")).toBeTruthy();
     expect(screen.getByTestId("cs-section-checkins")).toBeTruthy();
     expect(screen.getByTestId("configure-status-note").textContent).toBe(
-      `Active since ${formatCivilDate("2026-07-06")} · v1`,
+      `Since ${formatCivilDate("2026-07-06")}`,
     );
     expect(screen.getByTestId("configure-status-pill").textContent).toContain(
       "Active",
@@ -1055,9 +1048,7 @@ describe("ConfigureCoachingPage check-in form pin (Z6-2c, D-W6-19)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
     expect(selectNamed(container, "sessionsPerWeek").value).toBe("3");
     expect(select.value).toBe(TRAINER_LATEST_VERSION_ID);
-    expect(screen.getByTestId("configure-footer-hint").textContent).toBe(
-      "Edit a section to start v2.",
-    );
+    expect(screen.queryByTestId("configure-footer")).toBeNull();
     // Discard sends nothing: no re-assignment, no draft call.
     expect(api.assignPreferredCheckinForm).toHaveBeenCalledTimes(1);
     expect(api.discardConfigurationDraft).not.toHaveBeenCalled();

@@ -42,7 +42,3 @@ export {
   updateWorkoutDayName,
   updateWorkoutDayWeekday,
 } from "./content";
-export {
-  PlanCompositionEditor,
-  type PlanCompositionSections,
-} from "./PlanCompositionEditor";

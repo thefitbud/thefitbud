@@ -47,9 +47,9 @@ import { createIdempotencyKey } from "../lib/idempotency";
 import { stage1Api } from "../lib/stage1-api";
 import { whatsappHref as buildWhatsappHref } from "../lib/whatsapp";
 import { Button } from "./Button";
+import { ErrorState } from "./ui";
 import { NoteComposer } from "./NoteComposer";
 import { useOnlineStatus } from "./OfflineBanner";
-import { LoadingBlock } from "./StatePanels";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
 import {
   compactHeadline,
@@ -57,6 +57,7 @@ import {
 } from "./workspace/ResponsivenessPanel";
 import { BulkPanel } from "./side-panel/BulkPanel";
 import { compatibleIds } from "./side-panel/bulkModel";
+import { PanelLoading } from "./side-panel/PanelLoading";
 import { PanelHeader, type PanelNav } from "./side-panel/PanelHeader";
 import { ResolveForm } from "./side-panel/ResolveForm";
 import {
@@ -438,7 +439,9 @@ export function ExceptionDrawer({
   const [endedByApi, setEndedByApi] = useState(false);
   /** A write came back INVALID_TRANSITION: someone else already changed it. */
   const [changedElsewhere, setChangedElsewhere] = useState(false);
-  const [clientName, setClientName] = useState("Client");
+  /** Null until the client header answered: the panel shows no stand-in name. */
+  const [knownName, setKnownName] = useState<string | null>(null);
+  const clientName = knownName ?? "Client";
   const [clientHeader, setClientHeader] = useState<WorkspaceHeader | null>(
     null,
   );
@@ -724,12 +727,12 @@ export function ExceptionDrawer({
       try {
         const ws = await apiClient.getClientWorkspace(workspaceRid);
         if (cancelled) return;
-        setClientName(ws.header.traineeDisplayName || "Client");
+        setKnownName(ws.header.traineeDisplayName || "Client");
         setClientHeader(ws.header ?? null);
         setClientWhatsappE164(ws.header.clientWhatsappE164 ?? null);
       } catch {
         if (cancelled) return;
-        setClientName("Client");
+        setKnownName("Client");
         setClientHeader(null);
         setClientWhatsappE164(null);
       }
@@ -1367,10 +1370,9 @@ export function ExceptionDrawer({
         return;
       }
       if (ev.key !== "Tab" || !panelRef.current) return;
-      // The bulk confirm dialog keeps Tab inside itself while it is open.
-      const trap =
-        panelRef.current.querySelector<HTMLElement>(".sp-bulk-dialog") ??
-        panelRef.current;
+      // A dialog on top (the bulk confirm) keeps Tab inside itself.
+      if (document.querySelector(".ui-modal")) return;
+      const trap = panelRef.current;
       const focusable = trap.querySelectorAll<HTMLElement>(
         'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
       );
@@ -1645,6 +1647,7 @@ export function ExceptionDrawer({
       >
         <PanelHeader
           clientName={clientName}
+          loading={knownName === null && (loading || workspaceRid !== null)}
           meta={meta}
           nav={nav}
           severity={
@@ -1730,7 +1733,9 @@ export function ExceptionDrawer({
           </>
         ) : null}
         {!bulkMode && !showSummary && loading ? (
-          <LoadingBlock label="Loading…" />
+          <div className="drawer-body sp-body">
+            <PanelLoading />
+          </div>
         ) : null}
         {!bulkMode && !showSummary && error && !detail && !loading && gone ? (
           <>
@@ -1761,16 +1766,23 @@ export function ExceptionDrawer({
           </>
         ) : null}
         {!bulkMode && !showSummary && error && !detail && !loading && !gone ? (
-          <div className="drawer-body">
-            <p role="alert">{error}</p>
-            <Button variant="secondary" onClick={requestClose}>
-              Close
-            </Button>
+          <div className="drawer-body sp-body">
+            <ErrorState>{error}</ErrorState>
+            <div className="sp-actions">
+              {currentId ? (
+                <Button variant="tinted" onClick={() => void load(currentId)}>
+                  Try again
+                </Button>
+              ) : null}
+              <Button variant="secondary" onClick={requestClose}>
+                Close
+              </Button>
+            </div>
           </div>
         ) : null}
         {!bulkMode && listEmpty && !error && !loading ? (
-          <div className="drawer-body">
-            <p className="muted">No open items for {firstName}.</p>
+          <div className="drawer-body sp-body">
+            <p className="sp-age">No open items for {firstName}.</p>
           </div>
         ) : null}
 
@@ -1785,7 +1797,7 @@ export function ExceptionDrawer({
               </h3>
               <button
                 type="button"
-                className="link sp-text-action"
+                className="sp-text-action"
                 onClick={closeNote}
               >
                 Back to the item
@@ -1803,11 +1815,7 @@ export function ExceptionDrawer({
         {!bulkMode && !showSummary && detail && !noteOpen ? (
           <>
             <div className="drawer-body sp-body">
-              {error ? (
-                <p className="form-error" role="alert">
-                  {error}
-                </p>
-              ) : null}
+              {error ? <ErrorState>{error}</ErrorState> : null}
               {changedElsewhere && resolved ? (
                 <p
                   className="sp-notice sp-notice-limit"
@@ -1841,7 +1849,7 @@ export function ExceptionDrawer({
                 ) : null}
               </div>
 
-              <div className="drawer-source sp-source">
+              <div className="sp-card">
                 <p className="sp-source-head">
                   <SourceGlyph type={detail.sourceEntityType} />
                   <span>
@@ -1869,7 +1877,7 @@ export function ExceptionDrawer({
 
               {showTrainerResolveBanner && detail.resolvedAt ? (
                 <div
-                  className="drawer-resolve-banner sp-resolve-banner"
+                  className="sp-resolve-banner"
                   role="status"
                   data-testid="exception-resolve-banner"
                 >
@@ -1883,7 +1891,7 @@ export function ExceptionDrawer({
                   {resolveUndoPending ? (
                     <button
                       type="button"
-                      className="drawer-resolve-undo sp-undo"
+                      className="sp-undo"
                       onClick={undoPendingResolve}
                     >
                       Undo
@@ -2006,7 +2014,7 @@ export function ExceptionDrawer({
                 <h3 id="sp-timeline" className="sp-section-title">
                   Timeline
                 </h3>
-                <ul className="drawer-timeline sp-timeline">
+                <ul className="sp-timeline">
                   <li>
                     <span className="sp-tl-what">Detected</span>
                     <span className="sp-tl-when">

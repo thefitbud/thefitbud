@@ -75,18 +75,24 @@ export function DayTrack({
   days: readonly WeekDay[];
   dates: readonly string[];
   today: string;
-  /** Lists only have room for the icon; a card names the row. */
-  label?: "icon" | "text";
+  /** A card names the row; a list with one row per client is named by its switch. */
+  label?: "icon" | "text" | "none";
 }) {
   const byDate = new Map(days.map((day) => [day.date, day]));
   const total = daysTotal(domain, days, today);
   const Icon = DOMAIN_ICON[domain];
   return (
-    <div className={`dm-track is-${domain}`} role="img" aria-label={trackSentence(domain, days, today)}>
-      <span className="dm-name" title={domainTitle(domain)}>
-        <Icon size={15} strokeWidth={1.75} aria-hidden />
-        {label === "text" ? <span>{domainTitle(domain)}</span> : null}
-      </span>
+    <div
+      className={`dm-track is-${domain}${label === "none" ? " is-bare" : ""}`}
+      role="img"
+      aria-label={trackSentence(domain, days, today)}
+    >
+      {label === "none" ? null : (
+        <span className="dm-name" title={domainTitle(domain)}>
+          <Icon size={15} strokeWidth={1.75} aria-hidden />
+          {label === "text" ? <span>{domainTitle(domain)}</span> : null}
+        </span>
+      )}
       {dates.map((date) => {
         const day = byDate.get(date);
         if (!day) return <span key={date} className="dm-cell is-blank" />;
@@ -113,13 +119,9 @@ export function DayTrack({
 }
 
 /** Same shape as a track while the days load, so rows do not jump. */
-export function DayTrackSkeleton({ domain }: { domain: MarkDomain }) {
-  const Icon = DOMAIN_ICON[domain];
+export function DayTrackSkeleton() {
   return (
-    <div className="dm-track is-loading" aria-hidden>
-      <span className="dm-name">
-        <Icon size={15} strokeWidth={1.75} />
-      </span>
+    <div className="dm-track is-bare is-loading" aria-hidden>
       {Array.from({ length: 7 }, (_, i) => (
         <span key={i} className="dm-cell is-skel" />
       ))}
@@ -132,16 +134,19 @@ export function DayTrackSkeleton({ domain }: { domain: MarkDomain }) {
 export function DayTrackHead({
   dates,
   today,
+  label = "icon",
   children,
 }: {
   dates: readonly string[];
   today: string;
+  /** The same as the rows under it. */
+  label?: "icon" | "none";
   /** What the last column holds, for a card that names it. */
   children?: string;
 }) {
   return (
-    <div className="dm-track dm-head" aria-hidden>
-      <span className="dm-name" />
+    <div className={`dm-track dm-head${label === "none" ? " is-bare" : ""}`} aria-hidden>
+      {label === "none" ? null : <span className="dm-name" />}
       {dates.map((date) => {
         // "Wed 21 Oct" → weekday, day
         const [weekday, day] = formatCivilDate(date).split(" ");
@@ -157,19 +162,23 @@ export function DayTrackHead({
   );
 }
 
+const PART: Record<MarkDomain, { mark: DayMark; text: string }> = {
+  workouts: { mark: { kind: "partial", fill: 0.5, label: "" }, text: "Started" },
+  meals: { mark: { kind: "partial", count: "2/4", fill: 0.5, label: "" }, text: "Some meals" },
+};
+
 const LEGEND: Array<{ mark: DayMark; text: string }> = [
-  { mark: { kind: "done", label: "" }, text: "Done" },
-  { mark: { kind: "partial", count: "2/4", fill: 0.5, label: "" }, text: "Part done" },
   { mark: { kind: "missed", label: "" }, text: "Missed" },
   { mark: { kind: "skipped", label: "" }, text: "Skipped" },
   { mark: { kind: "open", label: "" }, text: "Still open today" },
   { mark: { kind: "none", label: "" }, text: "Nothing planned" },
 ];
 
-export function DayMarkLegend() {
+export function DayMarkLegend({ domain = "meals" }: { domain?: MarkDomain }) {
+  const done = { mark: { kind: "done" as const, label: "" }, text: "Done" };
   return (
     <ul className="dm-legend" aria-label="What the marks mean">
-      {LEGEND.map(({ mark, text }) => (
+      {[done, PART[domain], ...LEGEND].map(({ mark, text }) => (
         <li key={mark.kind}>
           <DayMarkCell mark={mark} title={text} />
           {text}

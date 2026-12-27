@@ -70,3 +70,31 @@ describe("useLeaveGuard, for a shortcut or quick search", () => {
     expect(press("/clients")).toBe(false);
   });
 });
+
+describe("useLeaveGuard, for links that stay on this address", () => {
+  afterEach(cleanup);
+
+  function Setup() {
+    const guard = useLeaveGuard(true, (url) => url.hash === "#reminders");
+    return (
+      <>
+        <a href="/form#checkins">Check-ins</a>
+        <a href="/form#reminders">Reminders</a>
+        {guard.leaving ? <p>Leave without saving?</p> : null}
+      </>
+    );
+  }
+
+  it("asks only for the section that would drop the work", () => {
+    window.history.replaceState(null, "", "/form");
+    render(
+      <MemoryRouter initialEntries={["/form"]}>
+        <Setup />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByText("Check-ins"));
+    expect(screen.queryByText("Leave without saving?")).toBeNull();
+    fireEvent.click(screen.getByText("Reminders"));
+    expect(screen.getByText("Leave without saving?")).toBeTruthy();
+  });
+});

@@ -17,6 +17,7 @@ import {
 import { apiClient } from "../../lib/api";
 import { isWhatsAppAutomationEnabled, useConfig } from "../../lib/config";
 import { stage1Api } from "../../lib/stage1-api";
+import { LoadingBlock } from "../../components/StatePanels";
 import { clientWhatsappHref, whatsappHref } from "../../lib/whatsapp";
 
 /** The three categories FitBud reminds about, in frame W-181 order. */
@@ -187,9 +188,7 @@ export function RemindersSection({
           {factsError}
         </p>
       ) : !data ? (
-        <p className="muted" aria-busy="true">
-          Loading reminder responsiveness…
-        </p>
+        <LoadingBlock label="Loading reminder responsiveness…" />
       ) : (
         <section
           className="cs-card cs-kpis"

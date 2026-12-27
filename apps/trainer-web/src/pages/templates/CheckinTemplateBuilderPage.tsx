@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useMemo, useState, type ReactNode } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import type { CheckinFormTemplateDetail } from "@fitbud/contracts";
 import { ArrowDown, ArrowUp, Copy, Plus } from "lucide-react";
 import {
@@ -10,7 +10,8 @@ import {
   QuestionRow,
   type EditedQuestion,
 } from "../../components/form-builder/FormBuilder";
-import { Button, Pill } from "../../components/ui";
+import { PhonePreview } from "../../components/phone/PhonePreview";
+import { Button, Pill, SelectInput } from "../../components/ui";
 import {
   ErrorState,
   LoadingBlock,
@@ -41,10 +42,11 @@ import {
   type StandardCheckinGroup,
   type StandardCheckinGroupId,
 } from "./checkinBuilder";
+import { LoadFailed } from "./LoadFailed";
 import { CheckinMeasurePicker } from "./CheckinMeasurePicker";
 import { standardRowIcon, typeRowIcon } from "./checkinIcons";
-import { FormPhonePreview } from "./FormPhonePreview";
 import { answerWords } from "./formWords";
+import { DeleteTemplateModal } from "./DeleteTemplateModal";
 import { errorText } from "./shared";
 import "./CheckinTemplateBuilderPage.css";
 
@@ -117,20 +119,53 @@ type PickerState =
   | { mode: "add" }
   | { mode: "edit"; groupId: StandardCheckinGroupId };
 
+/** What a new form starts with: the two questions every check-in tends to ask. */
+function startingDrafts(): CheckinFieldDraft[] {
+  return normalizeCheckinDraftOrder(
+    draftsFromCheckinFields([
+      {
+        id: crypto.randomUUID(),
+        type: "measurement",
+        label: "Body weight",
+        required: true,
+        measurementType: "body_weight_kg",
+      },
+      {
+        id: crypto.randomUUID(),
+        type: "scale_1_5",
+        label: "Energy",
+        required: true,
+        lowLabel: "Very low",
+        highLabel: "Very high",
+      },
+    ]),
+  );
+}
+
+/** `…/checkins/new` starts a form; `…/:templateId/edit` edits a stored one. */
 export function CheckinTemplateBuilderPage() {
-  const { templateId = "" } = useParams();
+  const { templateId } = useParams();
+  return <CheckinBuilder key={templateId ?? "new"} templateId={templateId ?? ""} />;
+}
+
+function CheckinBuilder({ templateId }: { templateId: string }) {
+  const isNew = !templateId;
+  const navigate = useNavigate();
   const online = useOnline();
   const idBase = useId();
   const [detail, setDetail] = useState<CheckinFormTemplateDetail | null>(null);
-  const [drafts, setDrafts] = useState<CheckinFieldDraft[]>([]);
+  const [start] = useState(() => (isNew ? startingDrafts() : []));
+  const [drafts, setDrafts] = useState<CheckinFieldDraft[]>(start);
+  const [name, setName] = useState("");
+  const [deleting, setDeleting] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
   const [picker, setPicker] = useState<PickerState>(null);
   const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState("[]");
+  const [saved, setSaved] = useState(() => JSON.stringify(start));
 
   const load = useCallback(() => {
     if (!templateId) return;
@@ -148,11 +183,15 @@ export function CheckinTemplateBuilderPage() {
         setSaved(JSON.stringify(next));
       })
       .catch((err: unknown) =>
-        setLoadError(errorText(err, "Could not load this check-in form.")),
+        setLoadError(err),
       );
   }, [templateId]);
 
   useEffect(() => load(), [load]);
+  // A new form's message goes as soon as something is changed.
+  useEffect(() => {
+    if (isNew) setSaveError(null);
+  }, [isNew, drafts, name]);
 
   const nextVersion = (detail?.latestVersionNumber ?? 0) + 1;
   const sections = useMemo(() => checkinDraftSections(drafts), [drafts]);
@@ -183,7 +222,7 @@ export function CheckinTemplateBuilderPage() {
         d.label.trim() ? d : { ...d, label: d.label || "Untitled" },
       ),
     );
-    return built.ok ? built.fields : [];
+    return built.ok ? built.fields : null;
   }, [drafts]);
 
   function updateDraft(id: string, patch: Partial<CheckinFieldDraft>) {
@@ -227,7 +266,7 @@ export function CheckinTemplateBuilderPage() {
       setDrafts(nextDrafts);
       setSaved(JSON.stringify(nextDrafts));
       setMessage(
-        `Saved as v${saved.latestVersionNumber}. Clients already invited keep their version.`,
+        `Saved as v${saved.latestVersionNumber}. Clients already on this form keep their version.`,
       );
     } catch (err) {
       setSaveError(errorText(err, "Could not save this version."));
@@ -239,13 +278,13 @@ export function CheckinTemplateBuilderPage() {
   if (loadError) {
     return (
       <section className="page" data-testid="screen-TW-25">
-        <ErrorState message={loadError} onRetry={load} screenId="TW-25" />
+        <LoadFailed error={loadError} noun="form" onRetry={load} screenId="TW-25" />
         <Link to="/templates/checkins">Back to check-in forms</Link>
       </section>
     );
   }
 
-  if (!detail) {
+  if (!isNew && !detail) {
     return (
       <section className="page" data-testid="screen-TW-25">
         <LoadingBlock label="Loading form…" />
@@ -254,11 +293,12 @@ export function CheckinTemplateBuilderPage() {
   }
 
   // FitBud's forms are read and copied, never edited (D-WEB-24).
-  if (detail.ownership === "global") {
+  if (detail?.ownership === "global") {
     return <Navigate to={`/templates/checkins/${detail.id}`} replace />;
   }
 
-  if (!online) {
+  // A new form holds nothing from the server, so it stays on screen offline.
+  if (!online && !isNew) {
     return (
       <section className="page" data-testid="screen-TW-25">
         <ErrorState
@@ -468,22 +508,14 @@ export function CheckinTemplateBuilderPage() {
         </FormField>
         <FormField label="Answer type">
           {(id) => (
-            <select
+            <SelectInput
               id={id}
-              className="fb-input"
               value={draft.type}
-              onChange={(event) =>
-                updateDraft(draft.id, {
-                  type: event.target.value as CheckinFieldDraft["type"],
-                })
+              onChange={(value) =>
+                updateDraft(draft.id, { type: value as CheckinFieldDraft["type"] })
               }
-            >
-              {CHECKIN_FIELD_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {answerWords(type)}
-                </option>
-              ))}
-            </select>
+              options={CHECKIN_FIELD_TYPES.map((type) => ({ value: type, label: answerWords(type) }))}
+            />
           )}
         </FormField>
         {draft.type === "scale_1_5" ? (
@@ -514,22 +546,16 @@ export function CheckinTemplateBuilderPage() {
           <>
             <FormField label="Metric">
               {(id) => (
-                <select
+                <SelectInput
                   id={id}
-                  className="fb-input"
                   value={draft.measurementType}
-                  onChange={(event) =>
+                  onChange={(value) =>
                     updateDraft(draft.id, {
-                      measurementType: event.target.value as CheckinFieldDraft["measurementType"],
+                      measurementType: value as CheckinFieldDraft["measurementType"],
                     })
                   }
-                >
-                  {measurementTypeOptions(draft.measurementType).map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  options={measurementTypeOptions(draft.measurementType)}
+                />
               )}
             </FormField>
             {draft.measurementType === "other" ? (
@@ -549,21 +575,19 @@ export function CheckinTemplateBuilderPage() {
         {draft.type === "photo_intent" ? (
           <FormField label="Photo slot">
             {(id) => (
-              <select
+              <SelectInput
                 id={id}
-                className="fb-input"
                 value={draft.photoSlot}
-                onChange={(event) =>
-                  updateDraft(draft.id, {
-                    photoSlot: event.target.value as CheckinFieldDraft["photoSlot"],
-                  })
+                onChange={(value) =>
+                  updateDraft(draft.id, { photoSlot: value as CheckinFieldDraft["photoSlot"] })
                 }
-              >
-                <option value="front">Front</option>
-                <option value="side">Side</option>
-                <option value="back">Back</option>
-                <option value="any">Any</option>
-              </select>
+                options={[
+                  { value: "front", label: "Front" },
+                  { value: "side", label: "Side" },
+                  { value: "back", label: "Back" },
+                  { value: "any", label: "Any" },
+                ]}
+              />
             )}
           </FormField>
         ) : null}
@@ -651,11 +675,45 @@ export function CheckinTemplateBuilderPage() {
   return (
     <FormBuilder
       testId="screen-TW-25"
-      back={`/templates/checkins/${detail.id}`}
-      name={detail.name}
+      back={detail ? `/templates/checkins/${detail.id}` : "/templates"}
+      name={detail?.name ?? name}
       nextVersion={nextVersion}
+      newForm={
+        isNew
+          ? {
+              onName: setName,
+              create: async (keyFor) => {
+                const built = buildCheckinFields(drafts);
+                if (!built.ok) {
+                  setSaveError(built.error);
+                  return null;
+                }
+                const body = { name: name.trim(), fields: built.fields };
+                try {
+                  const created = await apiClient.createCheckinFormTemplate(body, keyFor(body));
+                  return `/templates/checkins/${created.id}`;
+                } catch (err) {
+                  setSaveError(errorText(err, "Couldn't save the form."));
+                  return null;
+                }
+              },
+            }
+          : undefined
+      }
+      menu={
+        detail
+          ? [
+              {
+                id: "delete",
+                label: "Delete",
+                destructive: true,
+                onSelect: () => setDeleting(true),
+              },
+            ]
+          : undefined
+      }
       count={total}
-      dirty={JSON.stringify(drafts) !== saved}
+      dirty={name !== "" || JSON.stringify(drafts) !== saved}
       saving={acting}
       onSave={() => void saveVersion()}
       message={message}
@@ -665,13 +723,22 @@ export function CheckinTemplateBuilderPage() {
       editing={editing}
       onStopEditing={() => setEditing(false)}
       preview={
-        <FormPhonePreview
+        <PhonePreview
+          kind="checkin"
           fields={previewFields}
-          title={detail.name}
-          activeIds={active ? rowDraftIds(active) : undefined}
+          pickedIds={active ? rowDraftIds(active) : undefined}
         />
       }
     >
+      {deleting && detail ? (
+        <DeleteTemplateModal
+          kind="checkin"
+          id={detail.id}
+          name={detail.name}
+          onClose={() => setDeleting(false)}
+          onDeleted={() => navigate("/templates", { replace: true })}
+        />
+      ) : null}
       {picker?.mode === "add" ? (
         <CheckinMeasurePicker
           mode="add"

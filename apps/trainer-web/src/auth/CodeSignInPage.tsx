@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { AuthFlowError, useAuth } from "./AuthProvider";
 import { AuthLayout } from "./AuthLayout";
+import { CodeByEmailNote } from "./CodeByEmailNote";
 import { OtpCodeInput } from "./OtpCodeInput";
 import { Button } from "../components/Button";
 import { useConfig, isWhatsAppOtpEnabled } from "../lib/config";
@@ -162,33 +163,7 @@ export function CodeSignInPage() {
               />
             </span>
           </label>
-          <fieldset className="field auth-channel-fieldset">
-            <legend>Send code to</legend>
-            <label className="radio-row">
-              <input type="radio" name="channel" checked readOnly />
-              Email
-            </label>
-            <label className="radio-row is-disabled">
-              <input type="radio" name="channel" disabled />
-              WhatsApp
-              {!waOtp ? (
-                <span className="chip-coming" data-testid="wa-otp-coming-soon">
-                  Coming soon
-                </span>
-              ) : null}
-            </label>
-            {!waOtp ? (
-              <p className="muted">
-                Codes on WhatsApp are coming soon. For now we&apos;ll email your
-                code; check spam if you don&apos;t see it.
-              </p>
-            ) : (
-              <p className="muted">
-                We&apos;ll send the same 6-digit code to your WhatsApp and your
-                email. Use whichever arrives first.
-              </p>
-            )}
-          </fieldset>
+          <CodeByEmailNote whatsApp={waOtp} />
           {error ? (
             <p className="form-error" role="alert">
               {error}

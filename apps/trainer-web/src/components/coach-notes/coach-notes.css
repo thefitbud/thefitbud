@@ -1,4 +1,4 @@
-.cn-list li {
+.cn-list > li {
   display: flex;
   align-items: flex-start;
   gap: 8px;
@@ -6,7 +6,7 @@
   border-top: 1px solid var(--line);
 }
 
-.cn-list li > div:first-child {
+.cn-list > li > div:first-child {
   flex: 1;
   min-width: 0;
 }

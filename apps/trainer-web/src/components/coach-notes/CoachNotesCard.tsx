@@ -6,11 +6,10 @@ import { formatRelative, labelFor } from "@fitbud/core";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { stage1Api } from "../../lib/stage1-api";
-import { Card } from "../card/Card";
+import { Card, CardLoading } from "../card/Card";
 import { OverflowMenu } from "../OverflowMenu";
 import { ErrorState } from "../StatePanels";
-import { Button } from "../ui/Button";
-import { WorkspaceDialog } from "../workspace/WorkspaceModals";
+import { ConfirmDialog } from "../ui";
 import "./coach-notes.css";
 
 type LoadError = { message: string; requestId: string | null };
@@ -116,7 +115,7 @@ export function CoachNotesCard({
           screenId={screenId}
         />
       ) : notes === null ? (
-        <p className="fc-none">Loading notes…</p>
+        <CardLoading label="Loading notes…" />
       ) : notes.length === 0 ? (
         <p className="fc-none">No notes yet</p>
       ) : (
@@ -183,38 +182,27 @@ export function CoachNotesCard({
         </>
       )}
 
-      {pendingDelete ? (
-        <WorkspaceDialog
-          screenId="screen-TW-34-delete"
-          title="Delete this note?"
-          onClose={() => setPendingDelete(null)}
-          footer={
-            <>
-              <span className="ui-sp" />
-              <Button variant="secondary" onClick={() => setPendingDelete(null)}>
-                Cancel
-              </Button>
-              <Button
-                variant="danger"
-                disabled={!online}
-                onClick={() => {
-                  const note = pendingDelete;
-                  setPendingDelete(null);
-                  void change(
-                    note,
-                    () => apiClient.deleteTrainerNote(relationshipId, note.id),
-                    "Could not delete note.",
-                  );
-                }}
-              >
-                Delete note
-              </Button>
-            </>
-          }
-        >
-          <p className="muted">This cannot be undone.</p>
-        </WorkspaceDialog>
-      ) : null}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        title="Delete this note?"
+        confirmLabel="Delete note"
+        blocked={!online}
+        error={online ? null : "You're offline. Notes can't be deleted right now."}
+        testId="screen-TW-34-delete"
+        onConfirm={() => {
+          const note = pendingDelete;
+          if (!note || !online) return;
+          setPendingDelete(null);
+          void change(
+            note,
+            () => apiClient.deleteTrainerNote(relationshipId, note.id),
+            "Could not delete note.",
+          );
+        }}
+      >
+        <p>&ldquo;{pendingDelete?.body}&rdquo; will be deleted. You can&apos;t undo this.</p>
+      </ConfirmDialog>
     </Card>
   );
 }

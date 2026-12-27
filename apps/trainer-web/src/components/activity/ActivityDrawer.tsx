@@ -4,7 +4,7 @@ import type { MealAssignment, WorkoutAssignment, WorkoutExecution } from "@fitbu
 import { formatCivilDate } from "@fitbud/core";
 import { apiClient } from "../../lib/api";
 import { LoadingBlock } from "../StatePanels";
-import { SidePanel } from "../ui/SidePanel";
+import { ErrorState, SidePanel } from "../ui";
 import { MealPanel } from "./MealPanel";
 import { WorkoutPanel } from "./WorkoutPanel";
 
@@ -31,6 +31,7 @@ export function ActivityDrawer({
   const [execution, setExecution] = useState<WorkoutExecution | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const type = target?.type ?? null;
   const id = target?.id ?? null;
@@ -77,7 +78,7 @@ export function ActivityDrawer({
     return () => {
       cancelled = true;
     };
-  }, [type, id]);
+  }, [type, id, attempt]);
 
   if (!target) return null;
 
@@ -96,9 +97,7 @@ export function ActivityDrawer({
     >
       {loading ? <LoadingBlock label="Loading details…" /> : null}
       {error ? (
-        <p className="form-error" role="alert">
-          {error}
-        </p>
+        <ErrorState onRetry={() => setAttempt((n) => n + 1)}>{error}</ErrorState>
       ) : null}
       {!loading && !error && type === "meal" && meal ? (
         <MealPanel assignment={meal} clientTimezone={clientTimezone} />

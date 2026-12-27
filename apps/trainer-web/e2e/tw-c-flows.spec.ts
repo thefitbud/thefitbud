@@ -183,7 +183,7 @@ test.describe("TW-C workspace", () => {
     await expect(page.getByTestId("screen-TW-10")).toBeVisible();
     await expect(page.getByText(/Intake/i).first()).toBeVisible();
     await expect(
-      page.getByRole("button", { name: /Mark ready & configure/i }),
+      page.getByRole("button", { name: /Mark ready and set up coaching/i }),
     ).toBeVisible();
 
     await page.goto(`/clients/${VIKRAM}/onboarding`);
@@ -225,7 +225,7 @@ test.describe("TW-C workspace", () => {
     // Z9-13: the entry point is the Overview "Coach notes" card.
     await page.getByRole("button", { name: /^Add note$/i }).click();
     await expect(page.getByTestId("screen-TW-34")).toBeVisible();
-    await expect(page.getByText(/About · optional/i)).toBeVisible();
+    await expect(page.getByLabel("About (optional)")).toBeVisible();
     const onlyMe = page.getByRole("radio", { name: "Only me" });
     const clientToo = page.getByRole("radio", { name: "Rohan too" });
     await expect(onlyMe).toBeChecked();
@@ -254,7 +254,7 @@ test.describe("TW-C workspace", () => {
       page.getByRole("status").filter({ hasText: /^Saved privately$/ }),
     ).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("screen-TW-34")).toHaveCount(0);
-    await expect(page.getByText(noteBody)).toBeVisible();
+    await expect(page.getByTestId("coach-notes").getByText(noteBody)).toBeVisible();
 
     await page.goto(`/clients/${KAVYA}/overview`);
     await expect(page.getByTestId("screen-TW-30").getByText(/^Ended · /)).toBeVisible();

@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import type { MealPrescription, PlanContent, WorkoutDay } from "@fitbud/contracts";
 import { formatNumber } from "@fitbud/core";
 import { formatMealTime } from "../builder/formatters";
@@ -249,6 +249,9 @@ export function mealBoard(meals: readonly MealPrescription[]): BoardColumn[] {
 
 export type PlanHalf = "training" | "nutrition";
 
+/** What is on screen. No weekday for meals that are the same every day, or work not on a day yet. */
+export type PlanShown = { half: PlanHalf; weekday?: number };
+
 /**
  * A plan to read: the week, then the selected day in full, or the whole week at
  * once. The template view, the client's Plan page and older versions all use it
@@ -259,6 +262,7 @@ export function PlanReadView({
   initialHalf,
   initialWeekday,
   sessionAction,
+  onShow,
 }: {
   content: PlanContent;
   initialHalf?: PlanHalf;
@@ -266,6 +270,8 @@ export function PlanReadView({
   initialWeekday?: number;
   /** What the trainer can do with one session, at the right of its title. */
   sessionAction?: (day: WorkoutDay) => ReactNode;
+  /** Hears the half and day on screen, so a phone beside the plan can follow. Pass a stable function. */
+  onShow?: (shown: PlanShown) => void;
 }) {
   const panelId = useId();
   const hasTraining = content.workoutDays.length > 0;
@@ -284,6 +290,9 @@ export function PlanReadView({
   const day = strip.some((item) => item.id === picked) ? picked! : preferred.id;
 
   const weekday = day === UNPLACED ? null : Number(day);
+  const shownDay = everyDay ? undefined : (weekday ?? undefined);
+  useEffect(() => onShow?.({ half, weekday: shownDay }), [half, shownDay, onShow]);
+
   const sessions =
     weekday === null ? unplacedWorkouts(content) : workoutsOn(content, weekday);
   const meals = weekday === null ? unplacedMeals(content) : mealsOn(content, weekday);

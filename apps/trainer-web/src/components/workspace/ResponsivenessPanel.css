@@ -1,0 +1,24 @@
+/* Reminders details (frame 181) inside the kit's dialog. */
+.rem-summary {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--brand-tint);
+}
+.rem-summary p { margin: 0; font: var(--t-meta); color: var(--ink2); }
+.rem-summary .responsiveness-summary { font: var(--t-h3); color: var(--ink); }
+
+.rem-counts { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.rem-counts :is(th, td) { padding: 9px 0; text-align: right; }
+.rem-counts thead th { padding-top: 0; font: var(--t-cap); color: var(--ink3); }
+.rem-counts thead :is(th, td) { padding-bottom: 6px; }
+.rem-counts tbody tr { border-top: 1px solid var(--line); }
+.rem-counts tbody th { text-align: left; font: var(--t-body); color: var(--ink2); }
+.rem-counts tbody td { width: 21%; font: 600 14px/20px var(--font-family); color: var(--ink); }
+.rem-counts small { display: block; font: var(--t-meta); color: var(--ink3); }
+
+.rem-title { margin: 0 0 6px; text-align: left; font: var(--t-h3); color: var(--ink); }
+.rem-counts .rem-title { margin-bottom: 10px; }
+.rem-settings { margin: 0; }
+.rem-settings > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 9px 0; border-top: 1px solid var(--line); }
+.rem-settings dt { font: var(--t-body); color: var(--ink2); }
+.rem-settings dd { margin: 0; font: 600 14px/20px var(--font-family); color: var(--ink); }

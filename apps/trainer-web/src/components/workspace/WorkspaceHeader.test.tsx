@@ -133,7 +133,7 @@ describe("WorkspaceHeader ⋯ menu (W13-10: places became the Settings tab)", ()
       }
       const end = screen.getByRole("menuitem", { name: "End coaching…" });
       expect(end.querySelector(".overflow-menu-item-icon svg")).not.toBeNull();
-      expect(screen.queryAllByRole("separator")).toHaveLength(0);
+      expect(screen.queryAllByRole("separator")).toHaveLength(1);
       fireEvent.click(end);
       expect(onOpenModal).toHaveBeenCalledWith({ type: "end" });
     },

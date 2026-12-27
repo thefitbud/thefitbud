@@ -11,6 +11,7 @@ import {
   stepsTargetOptions,
   type StepsTargetState,
 } from "./useStepsTarget";
+import { SelectInput, TextInput } from "../../components/ui";
 
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -54,26 +55,18 @@ export function ExpectationsTable({
           <tr>
             <th scope="row">Workouts</th>
             <td>
-              <select
-                className="cs-target"
+              <SelectInput
                 name="sessionsPerWeek"
                 aria-label="Sessions per week"
                 disabled={disabled}
-                value={form.sessionsPerWeek}
-                onChange={(event) =>
-                  onChange({ sessionsPerWeek: Number(event.target.value) })
-                }
-              >
-                {range(1, 7).map((n) => (
-                  <option key={n} value={n}>
-                    {n} a week
-                  </option>
-                ))}
-              </select>
+                value={String(form.sessionsPerWeek)}
+                onChange={(value) => onChange({ sessionsPerWeek: Number(value) })}
+                options={range(1, 7).map((n) => ({ value: String(n), label: `${n} a week` }))}
+              />
             </td>
             <td className="cs-details">
               Log within{" "}
-              <input
+              <TextInput
                 className="cs-inline-number"
                 type="number"
                 name="completionWindowHours"
@@ -81,12 +74,8 @@ export function ExpectationsTable({
                 min={1}
                 max={72}
                 disabled={disabled}
-                value={form.completionWindowHours}
-                onChange={(event) =>
-                  onChange({
-                    completionWindowHours: Number(event.target.value),
-                  })
-                }
+                value={String(form.completionWindowHours)}
+                onChange={(value) => onChange({ completionWindowHours: Number(value) })}
               />{" "}
               h of the planned time
             </td>
@@ -94,26 +83,18 @@ export function ExpectationsTable({
           <tr>
             <th scope="row">Meals logged</th>
             <td>
-              <select
-                className="cs-target"
+              <SelectInput
                 name="mealsPerDay"
                 aria-label="Meals per day"
                 disabled={disabled}
-                value={form.mealsPerDay}
-                onChange={(event) =>
-                  onChange({ mealsPerDay: Number(event.target.value) })
-                }
-              >
-                {range(1, 8).map((n) => (
-                  <option key={n} value={n}>
-                    {n} a day
-                  </option>
-                ))}
-              </select>
+                value={String(form.mealsPerDay)}
+                onChange={(value) => onChange({ mealsPerDay: Number(value) })}
+                options={range(1, 8).map((n) => ({ value: String(n), label: `${n} a day` }))}
+              />
             </td>
             <td className="cs-details">
               Confirm within{" "}
-              <input
+              <TextInput
                 className="cs-inline-number"
                 type="number"
                 name="confirmationWindowHours"
@@ -121,53 +102,40 @@ export function ExpectationsTable({
                 min={1}
                 max={48}
                 disabled={disabled}
-                value={form.confirmationWindowHours}
-                onChange={(event) =>
-                  onChange({
-                    confirmationWindowHours: Number(event.target.value),
-                  })
-                }
+                value={String(form.confirmationWindowHours)}
+                onChange={(value) => onChange({ confirmationWindowHours: Number(value) })}
               />{" "}
               h · photos:{" "}
-              <select
-                className="cs-inline-select"
+              <SelectInput
+                fit
                 name="photoRequirement"
                 aria-label="Meal photo requirement"
                 disabled={disabled}
                 value={form.photoRequirement}
-                onChange={(event) =>
-                  onChange({
-                    photoRequirement: event.target.value as MealPhotoRequirement,
-                  })
+                onChange={(value) =>
+                  onChange({ photoRequirement: value as MealPhotoRequirement })
                 }
-              >
-                {mealPhotoRequirementSchema.options.map((option) => (
-                  <option key={option} value={option}>
-                    {labelFor("meal_photo_requirement", option)}
-                  </option>
-                ))}
-              </select>
+                options={mealPhotoRequirementSchema.options.map((option) => ({
+                  value: option,
+                  label: labelFor("meal_photo_requirement", option),
+                }))}
+              />
             </td>
           </tr>
           <tr>
             <th scope="row">Check-in</th>
             <td>
-              <select
-                className="cs-target"
+              <SelectInput
                 name="cadence"
                 aria-label="Cadence"
                 disabled={disabled}
                 value={form.cadence}
-                onChange={(event) =>
-                  onChange({ cadence: event.target.value as CheckinCadence })
-                }
-              >
-                {checkinCadenceSchema.options.map((option) => (
-                  <option key={option} value={option}>
-                    {labelFor("checkin_cadence", option)}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => onChange({ cadence: value as CheckinCadence })}
+                options={checkinCadenceSchema.options.map((option) => ({
+                  value: option,
+                  label: labelFor("checkin_cadence", option),
+                }))}
+              />
             </td>
             <td className="cs-details">
               {form.dueWindowHours} h window · {checkinFormName}
@@ -176,23 +144,20 @@ export function ExpectationsTable({
           <tr data-testid="configure-steps-row">
             <th scope="row">Steps</th>
             <td>
-              <select
-                className="cs-target"
+              <SelectInput
                 name="stepsTarget"
                 aria-label="Daily steps target"
                 aria-describedby="configure-steps-detail"
                 disabled={steps.disabled}
-                value={stepsValue}
-                onChange={(event) => {
-                  void steps.save(Number(event.target.value));
+                value={String(stepsValue)}
+                onChange={(value) => {
+                  void steps.save(Number(value));
                 }}
-              >
-                {stepsTargetOptions(stepsValue).map((n) => (
-                  <option key={n} value={n}>
-                    {stepsNumber(n)} a day
-                  </option>
-                ))}
-              </select>
+                options={stepsTargetOptions(stepsValue).map((n) => ({
+                  value: String(n),
+                  label: `${stepsNumber(n)} a day`,
+                }))}
+              />
             </td>
             <td className="cs-details" id="configure-steps-detail">
               {stepsBlockedReason ??

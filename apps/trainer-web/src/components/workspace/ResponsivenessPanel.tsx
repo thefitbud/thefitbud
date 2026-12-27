@@ -1,5 +1,5 @@
 import { userFacingMessage } from "@fitbud/api-client";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import type {
   ResponsivenessCategoryCounts,
@@ -13,9 +13,10 @@ import {
 } from "@fitbud/core";
 import { stage1Api } from "../../lib/stage1-api";
 import { clientWhatsappHref } from "../../lib/whatsapp";
-import { Button } from "../Button";
 import { LoadingBlock } from "../StatePanels";
+import { Button, ErrorState } from "../ui";
 import { WorkspaceDialog } from "./WorkspaceModals";
+import "./ResponsivenessPanel.css";
 
 /** The API's responsiveness window, in days (`?days=` on the request). */
 export const RESPONSIVENESS_WINDOW_DAYS = 14;
@@ -87,107 +88,81 @@ export function preferredWorkoutText(
   return time;
 }
 
-/* Frame 181 layout. No stylesheet is owned by this task, so the drawer's few
-   rules live here next to the markup they style. */
-const SUMMARY_BOX: CSSProperties = {
-  border: "1px solid var(--border)",
-  background: "var(--brand-tint)",
-  borderRadius: 12,
-  padding: "12px 16px",
-};
-const CAPTION: CSSProperties = {
-  margin: 0,
-  fontSize: "0.75rem",
-  lineHeight: "1rem",
-  fontWeight: 600,
-  letterSpacing: "0.04em",
-  textTransform: "uppercase",
-  color: "var(--ink-500)",
-};
-const SUMMARY_TITLE: CSSProperties = {
-  margin: "2px 0 0",
-  fontSize: "0.9375rem",
-  lineHeight: "1.375rem",
-  fontWeight: 600,
-  color: "var(--deep-navy)",
-};
-const SUMMARY_LINE: CSSProperties = {
-  margin: 0,
-  fontSize: "0.8125rem",
-  lineHeight: "1.125rem",
-  color: "var(--ink-500)",
-};
-const KV_LIST: CSSProperties = { margin: "4px 0 0", padding: 0 };
-const KV_ROW: CSSProperties = {
-  display: "grid",
-  gridTemplateColumns: "minmax(0, 0.42fr) minmax(0, 0.58fr)",
-  gap: 12,
-  padding: "4px 0",
-  fontSize: "0.8125rem",
-  lineHeight: "1.25rem",
-};
-const KV_KEY: CSSProperties = { margin: 0, color: "var(--ink-700)" };
-const KV_VALUE: CSSProperties = {
-  margin: 0,
-  fontWeight: 600,
-  color: "var(--deep-navy)",
-  fontVariantNumeric: "tabular-nums",
-};
-const SR_ONLY: CSSProperties = {
-  position: "absolute",
-  width: 1,
-  height: 1,
-  overflow: "hidden",
-  clip: "rect(0 0 0 0)",
-  whiteSpace: "nowrap",
-};
-const FOOTER_TEXT: CSSProperties = {
-  margin: 0,
-  fontSize: "0.75rem",
-  lineHeight: "1rem",
-  color: "var(--ink-500)",
-};
+type Kind = keyof NonNullable<ResponsivenessResponse["categories"]>;
 
-function KvRow({ label, value }: { label: string; value: string }) {
+const KINDS: ReadonlyArray<{ key: Kind; label: string }> = [
+  { key: "workouts", label: "Workouts" },
+  { key: "meals", label: "Meals" },
+  { key: "checkins", label: "Check-ins" },
+];
+
+/** One row per count, one column per kind, so the three can be compared (frame 181). */
+function CountsTable({ data }: { data: Record<Kind, ResponsivenessCategoryCounts> }) {
+  const counts: Array<{
+    label: string;
+    help?: string;
+    value: (row: ResponsivenessCategoryCounts) => string;
+    /** Listed only when there is something to count. */
+    skip?: boolean;
+  }> = [
+    { label: "Sent", value: (row) => String(row.sent) },
+    { label: "Opened", value: (row) => formatOpened(row.opened) },
+    { label: "Logged after reminder", value: (row) => String(row.loggedAfter) },
+    { label: "Logged on own", value: (row) => String(row.loggedOnOwn) },
+    {
+      label: "Not logged",
+      value: (row) => String(row.notLogged),
+      skip: KINDS.every(({ key }) => data[key].notLogged === 0),
+    },
+    {
+      label: "Held back",
+      help: "Quiet hours or already logged",
+      value: (row) => String(row.suppressed),
+      skip: KINDS.every(({ key }) => data[key].suppressed === 0),
+    },
+  ];
   return (
-    <div style={KV_ROW}>
-      <dt style={KV_KEY}>
-        {label}
-        {/* Read as one line by assistive tech: "Sent · 6". */}
-        <span style={SR_ONLY}> · </span>
-      </dt>
-      <dd style={KV_VALUE}>{value}</dd>
-    </div>
+    <table className="rem-counts">
+      <caption className="rem-title">What happened to each reminder</caption>
+      <thead>
+        <tr>
+          <td />
+          {KINDS.map(({ key, label }) => (
+            <th key={key} scope="col">
+              {label}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {counts
+          .filter((count) => !count.skip)
+          .map((count) => (
+            <tr key={count.label}>
+              <th scope="row">
+                {count.label}
+                {count.help ? <small>{count.help}</small> : null}
+              </th>
+              {KINDS.map(({ key }) => (
+                <td key={key}>{count.value(data[key])}</td>
+              ))}
+            </tr>
+          ))}
+      </tbody>
+    </table>
   );
 }
 
-function CategorySection({
-  title,
-  row,
-}: {
-  title: string;
-  row: ResponsivenessCategoryCounts;
-}) {
+function SettingRow({ label, value }: { label: string; value: string }) {
   return (
-    <section className="responsiveness-category" aria-label={title}>
-      <h3 style={CAPTION}>{title}</h3>
-      <dl style={KV_LIST}>
-        <KvRow label="Sent" value={String(row.sent)} />
-        <KvRow label="Opened" value={formatOpened(row.opened)} />
-        <KvRow label="Logged after reminder" value={String(row.loggedAfter)} />
-        <KvRow label="Logged on own" value={String(row.loggedOnOwn)} />
-        {/* Frame 181 lists these two only when there is something to count. */}
-        {row.notLogged > 0 ? (
-          <KvRow label="Not logged" value={String(row.notLogged)} />
-        ) : null}
-        {row.suppressed > 0 ? (
-          <KvRow
-            label="Suppressed"
-            value={`${row.suppressed} · quiet hours or already logged`}
-          />
-        ) : null}
-      </dl>
-    </section>
+    <div>
+      <dt>
+        {label}
+        {/* Read as one line by assistive tech: "Quiet hours · 10:00 pm – 7:00 am". */}
+        <span className="sr-only"> · </span>
+      </dt>
+      <dd>{value}</dd>
+    </div>
   );
 }
 
@@ -233,13 +208,7 @@ export function ResponsivenessPanel({
   }, [relationshipId, refreshEpoch]);
 
   // A failed background refresh keeps the data already on screen.
-  if (error && !data) {
-    return (
-      <p className="form-error" role="alert">
-        {error}
-      </p>
-    );
-  }
+  if (error && !data) return <ErrorState>{error}</ErrorState>;
   if (!data) return <LoadingBlock label="Loading reminder responsiveness…" />;
 
   const quiet = quietHoursText(data);
@@ -275,16 +244,13 @@ export function ResponsivenessPanel({
   }
 
   return (
-    <div className="responsiveness-panel">
-      <div style={SUMMARY_BOX}>
-        <p style={CAPTION}>Summary</p>
-        <p className="responsiveness-summary" style={SUMMARY_TITLE}>
-          {labelTitle(data.label)}
-        </p>
-        <p style={SUMMARY_LINE}>{summaryCounts(data)}</p>
+    <div className="ui-form rem">
+      <div className="rem-summary">
+        <p className="responsiveness-summary">{labelTitle(data.label)}</p>
+        <p>{summaryCounts(data)}</p>
       </div>
       {data.label === "notifications_off" && !ended ? (
-        <p className="muted" style={SUMMARY_LINE}>
+        <p className="ui-help">
           {waSuggestHref ? (
             <a href={waSuggestHref} target="_blank" rel="noreferrer">
               Ask {traineeFirstName} to turn on notifications · WhatsApp
@@ -295,24 +261,18 @@ export function ResponsivenessPanel({
         </p>
       ) : null}
 
-      {data.categories ? (
-        <div className="responsiveness-categories" style={{ gap: 4 }}>
-          <CategorySection title="Workouts" row={data.categories.workouts} />
-          <CategorySection title="Meals" row={data.categories.meals} />
-          <CategorySection title="Check-ins" row={data.categories.checkins} />
-        </div>
-      ) : null}
+      {data.categories ? <CountsTable data={data.categories} /> : null}
 
       <section aria-label={`${traineeFirstName}'s settings`}>
-        <h3 style={CAPTION}>{traineeFirstName}&apos;s settings</h3>
-        <dl style={KV_LIST}>
-          {preferred ? <KvRow label="Workout time" value={preferred} /> : null}
-          {quiet ? <KvRow label="Quiet hours" value={quiet} /> : null}
-          <KvRow label="WhatsApp reminders" value="Coming soon" />
+        <h3 className="rem-title">{traineeFirstName}&apos;s settings</h3>
+        <dl className="rem-settings">
+          {preferred ? <SettingRow label="Workout time" value={preferred} /> : null}
+          {quiet ? <SettingRow label="Quiet hours" value={quiet} /> : null}
+          <SettingRow label="WhatsApp reminders" value="Coming soon" />
         </dl>
       </section>
 
-      <p className="responsiveness-footer muted" style={FOOTER_TEXT}>
+      <p className="ui-help">
         {ended
           ? "Reminders are off while coaching is ended."
           : `Reminders are timed by FitBud and respect ${traineeFirstName}'s settings and meal times. Switch categories on or off in Settings › Reminders.`}
@@ -385,18 +345,18 @@ export function RemindersDrawer({
       onClose={onClose}
       footer={
         <>
-          <p style={{ ...FOOTER_TEXT, flex: "1 1 160px" }}>
-            {openedFromLine ? `Opened from ${openedFromLine}` : null}
-          </p>
+          {openedFromLine ? (
+            <p className="ui-modal-note">Opened from {openedFromLine}</p>
+          ) : null}
           {/* Kept as built (D-W13-13): the Overview test owns this link; the
               old route redirects into Settings (D-W13-15). */}
           <Link
-            className="button-secondary"
+            className="ui-btn ui-btn-secondary"
             to={`/clients/${relationshipId}/configure`}
           >
             {ended ? "View coaching setup" : "Open coaching setup"}
           </Link>
-          <Button type="button" variant="primary" onClick={onClose}>
+          <Button onClick={onClose}>
             Close
           </Button>
         </>

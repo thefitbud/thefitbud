@@ -19,6 +19,7 @@ import { apiClient } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { whatsappHref } from "../lib/whatsapp";
 import type { WorkspaceOutletContext } from "./workspaceContext";
+import { LoadingBlock } from "../components/StatePanels";
 import "./OnboardingReviewPage.css";
 
 type AnswerRow = {
@@ -342,8 +343,8 @@ export function OnboardingReviewPage() {
 
   if (loading) {
     return (
-      <div className="intake-review-page intake-embedded" aria-busy="true">
-        <p className="muted">Loading intake…</p>
+      <div className="intake-review-page intake-embedded">
+        <LoadingBlock label="Loading intake…" />
       </div>
     );
   }
@@ -428,7 +429,7 @@ export function OnboardingReviewPage() {
                 void markReadyAndConfigure();
               }}
             >
-              {acting ? "Working…" : "Mark ready & configure"}
+              {acting ? "Working…" : "Mark ready and set up coaching"}
             </Button>
           ) : null}
           {readOnly && submitted ? (

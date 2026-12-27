@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ChevronDown } from "lucide-react";
 import type { CheckinCadence, MealPhotoRequirement } from "@fitbud/contracts";
 import { COACHING_CONFIGURATION_DEFAULTS } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
@@ -12,7 +11,10 @@ import {
   writeCoachingDefaults,
   type CoachingDefaults,
 } from "../../lib/coachingDefaults";
+import { LeaveDialog } from "../../components/LeaveDialog";
+import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
 import { SettingsCard, SettingsRow } from "./SettingsLayout";
+import { SelectInput } from "../../components/ui";
 
 const CADENCES: Array<{ value: CheckinCadence; label: string }> = [
   { value: "weekly", label: "Weekly" },
@@ -39,18 +41,23 @@ export function CoachingDefaultsPage() {
   const { me } = useAuth();
   const userId = me?.userId ?? "anonymous";
   const [values, setValues] = useState<CoachingDefaults>(BASE);
+  const [saved, setSaved] = useState<CoachingDefaults>(BASE);
+  const guard = useLeaveGuard(JSON.stringify(values) !== JSON.stringify(saved));
   const [toast, setToast] = useState<string | null>(null);
   const [homeUpdates, setHomeUpdates] = useState(true);
   const [homeToast, setHomeToast] = useState<string | null>(null);
 
   useEffect(() => {
-    setValues({ ...BASE, ...readCoachingDefaults(userId) });
+    const stored = { ...BASE, ...readCoachingDefaults(userId) };
+    setValues(stored);
+    setSaved(stored);
     setHomeUpdates(readHomeUpdates(userId));
   }, [userId]);
 
   function save(event: FormEvent) {
     event.preventDefault();
     writeCoachingDefaults(userId, values);
+    setSaved(values);
     setToast("Defaults saved.");
     window.setTimeout(() => setToast(null), 4000);
   }
@@ -89,45 +96,22 @@ export function CoachingDefaultsPage() {
           </label>
         </SettingsRow>
         <SettingsRow label="Check-in frequency" help="The date of each check-in is still set per client">
-          <div className="ui-select settings-select">
-            <select
-              className="settings-native-select"
-              aria-label="Check-in frequency"
-              value={values.cadence}
-              onChange={(e) =>
-                setValues({ ...values, cadence: e.target.value as CheckinCadence })
-              }
-            >
-              {CADENCES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="ui-i" strokeWidth={1.75} aria-hidden />
-          </div>
+          <SelectInput
+            aria-label="Check-in frequency"
+            value={values.cadence}
+            onChange={(value) => setValues({ ...values, cadence: value as CheckinCadence })}
+            options={CADENCES}
+          />
         </SettingsRow>
         <SettingsRow label="Meal photos">
-          <div className="ui-select settings-select">
-            <select
-              className="settings-native-select"
-              aria-label="Meal photos"
-              value={values.photoRequirement}
-              onChange={(e) =>
-                setValues({
-                  ...values,
-                  photoRequirement: e.target.value as MealPhotoRequirement,
-                })
-              }
-            >
-              {PHOTO_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="ui-i" strokeWidth={1.75} aria-hidden />
-          </div>
+          <SelectInput
+            aria-label="Meal photos"
+            value={values.photoRequirement}
+            onChange={(value) =>
+              setValues({ ...values, photoRequirement: value as MealPhotoRequirement })
+            }
+            options={PHOTO_OPTIONS}
+          />
         </SettingsRow>
         <SettingsRow label="Effort and measurements">
           <Checkbox
@@ -157,6 +141,7 @@ export function CoachingDefaultsPage() {
         ) : null}
       </SettingsRow>
     </SettingsCard>
+      <LeaveDialog guard={guard}>Your new defaults are not saved yet.</LeaveDialog>
     </div>
   );
 }

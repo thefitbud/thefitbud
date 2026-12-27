@@ -5,6 +5,7 @@ import {
 } from "../openapi/document";
 import { and, asc, desc, eq, inArray, lt, or } from "drizzle-orm";
 import { Hono } from "hono";
+import { z } from "zod";
 import {
   checkinFormTemplateDetailSchema,
   checkinFormTemplateListResponseSchema,
@@ -23,6 +24,8 @@ import {
   checkinFormTemplates,
   checkinFormVersions,
   checkins,
+  checkinSchedules,
+  coachingConfigurations,
   coachingRelationships,
 } from "../db/schema";
 import { mapCheckinFormTemplateDetail } from "../domain/mappers";
@@ -129,6 +132,60 @@ async function traineePinnedVersions(
       ),
     )
     .orderBy(asc(checkinFormVersions.version));
+}
+
+/**
+ * Why these versions must stay, or null when nothing points at them. "In use" is
+ * the one case the trainer can undo by giving the client another form; every other
+ * reference is history, which is never touched.
+ */
+async function whyFormStays(db: Db, versionIds: string[]) {
+  if (versionIds.length === 0) return null;
+  const [checkin] = await db
+    .select({ submittedAt: checkins.submittedAt })
+    .from(checkins)
+    .where(inArray(checkins.checkinFormVersionId, versionIds))
+    .orderBy(desc(checkins.submittedAt))
+    .limit(1);
+  if (checkin) {
+    return {
+      code: "FORM_HAS_HISTORY",
+      message: checkin.submittedAt
+        ? "Clients have answered this form, so it can't be deleted."
+        : "A client's check-in uses this form, so it can't be deleted.",
+    };
+  }
+  const setups = await db
+    .select({
+      configuration: coachingConfigurations.status,
+      relationship: coachingRelationships.status,
+    })
+    .from(checkinSchedules)
+    .innerJoin(
+      coachingConfigurations,
+      eq(coachingConfigurations.id, checkinSchedules.coachingConfigurationId),
+    )
+    .innerJoin(
+      coachingRelationships,
+      eq(coachingRelationships.id, checkinSchedules.coachingRelationshipId),
+    )
+    .where(inArray(checkinSchedules.preferredCheckinFormVersionId, versionIds));
+  if (setups.length === 0) return null;
+  const current = setups.every(
+    (row) =>
+      row.relationship === "active" &&
+      (row.configuration === "draft" || row.configuration === "active"),
+  );
+  return current
+    ? {
+        code: "FORM_IN_USE",
+        message:
+          "A client uses this form, so it can't be deleted. Give them another form first.",
+      }
+    : {
+        code: "FORM_HAS_HISTORY",
+        message: "This form was part of a client's setup, so it can't be deleted.",
+      };
 }
 
 checkinFormTemplateRoutes.get(
@@ -683,5 +740,50 @@ checkinFormTemplateRoutes.post(
       expiresAt: addDaysIso(7),
     });
     return ok(c, data, 201);
+  },
+);
+
+checkinFormTemplateRoutes.delete(
+  "/:templateId",
+  operation({
+    tag: "Checkins",
+    summary: "Delete a trainer-owned check-in form template.",
+    description:
+      "Deletes the form and its versions. Refused (409) when any version is used by a check-in or a client's setup.",
+    roles: ["trainer"],
+    response: z.object({ deleted: z.literal(true) }),
+  }),
+  optionalAuthMiddleware,
+  requireAuthMiddleware,
+  requireRole("trainer"),
+  async (c) => {
+    const actor = c.get("actor");
+    if (!actor) {
+      return fail(c, 401, "UNAUTHENTICATED", "Authentication required.");
+    }
+
+    const db = createDb(c.env.DB);
+    const template = await loadTemplate(db, c.req.param("templateId"));
+    if (!template || !canTrainerReadCheckinFormTemplate(template, actor.userId)) {
+      return fail(c, 404, "TEMPLATE_NOT_FOUND", "Check-in form template not found.");
+    }
+    if (template.ownership === "global") {
+      return fail(
+        c,
+        403,
+        "GLOBAL_TEMPLATE_IMMUTABLE",
+        "Global check-in form templates cannot be deleted.",
+      );
+    }
+
+    const versions = await versionsForTemplates(db, [template.id]);
+    const stays = await whyFormStays(db, versions.map((version) => version.id));
+    if (stays) return fail(c, 409, stays.code, stays.message);
+
+    await db.batch([
+      db.delete(checkinFormVersions).where(eq(checkinFormVersions.templateId, template.id)),
+      db.delete(checkinFormTemplates).where(eq(checkinFormTemplates.id, template.id)),
+    ]);
+    return ok(c, { deleted: true as const });
   },
 );

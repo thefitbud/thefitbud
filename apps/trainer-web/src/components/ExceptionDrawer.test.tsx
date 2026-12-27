@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import type { ReactElement } from "react";
 import type { ExceptionDetail } from "@fitbud/contracts";
@@ -1777,6 +1777,17 @@ describe("ExceptionDrawer Nudge helper and Reminders details (Z9-14)", () => {
     const nudge = await screen.findByRole("button", { name: "Remind Rohan" });
     expect(screen.queryByText(/push notification/)).toBeNull();
     expect(nudge.getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it("shows a quiet shape, never a stand-in name, until the client is known", async () => {
+    api.getException.mockReturnValue(new Promise(() => undefined));
+    render(
+      inRouter(<ExceptionDrawer exceptionId={EXC_ID} onClose={() => undefined} />),
+    );
+    const panel = await screen.findByRole("dialog");
+    expect(panel.querySelector(".sp-head-wait")).toBeTruthy();
+    expect(panel.textContent).not.toContain("Client");
+    expect(within(panel).getByRole("status").textContent).toMatch(/^Loading/);
   });
 
   it("without a known client Remind reads just Remind", async () => {

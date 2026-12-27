@@ -56,7 +56,6 @@ export function CompareVersionsModal({
       size="lg"
       footer={
         <>
-          <span className="ui-sp" />
           <Button variant="secondary" onClick={onTakeTheirs}>
             Take theirs
           </Button>

@@ -26,12 +26,17 @@ function historyIndex(): number | null {
 /**
  * Asks before unsaved work is lost: closing the tab, following any link inside the app
  * (the menu, the way back), a shortcut, or the browser's Back and Forward. A link that
- * opens a new tab leaves this page alone.
+ * opens a new tab leaves this page alone. `loses` says which links to this same address
+ * (another section after the #) would also drop the work.
  */
-export function useLeaveGuard(dirty: boolean) {
+export function useLeaveGuard(dirty: boolean, loses?: (url: URL) => boolean) {
   const navigate = useNavigate();
   const [target, setTarget] = useState<Target | null>(null);
   const agreed = useRef(false);
+  const samePage = useRef(loses);
+  useEffect(() => {
+    samePage.current = loses;
+  });
 
   useEffect(() => {
     if (!dirty) return;
@@ -45,9 +50,8 @@ export function useLeaveGuard(dirty: boolean) {
       const link = event.target instanceof Element ? event.target.closest("a") : null;
       if (!link?.href || (link.target && link.target !== "_self")) return;
       const url = new URL(link.href);
-      if (url.origin !== window.location.origin || url.pathname === window.location.pathname) {
-        return;
-      }
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname === window.location.pathname && !samePage.current?.(url)) return;
       event.preventDefault();
       event.stopPropagation();
       setTarget(url.pathname + url.search + url.hash);
@@ -80,14 +84,24 @@ export function useLeaveGuard(dirty: boolean) {
     };
   }, [dirty]);
 
+  function go(replace: boolean) {
+    if (target === null) return;
+    agreed.current = true;
+    if (typeof target === "number") navigate(target);
+    else navigate(target, { replace });
+  }
+
   return {
     leaving: target !== null,
     stay: () => setTarget(null),
-    leave: () => {
-      if (target === null) return;
-      agreed.current = true;
-      if (typeof target === "number") navigate(target);
-      else navigate(target);
+    /** For the page's own ways out: asks while there is work to lose, else just goes. */
+    ask: (to: Target) => {
+      if (dirty) setTarget(to);
+      else if (typeof to === "number") navigate(to);
+      else navigate(to);
     },
+    leave: () => go(false),
+    /** Leaves and drops this page from the history, so Back does not return to it. */
+    leaveReplacing: () => go(true),
   };
 }

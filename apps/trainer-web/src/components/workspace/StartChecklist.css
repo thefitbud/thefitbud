@@ -68,8 +68,7 @@
   color: var(--ink2);
 }
 
-.start-list-detail,
-.start-list-count {
+.start-list-detail {
   font: var(--t-meta);
   color: var(--ink3);
 }

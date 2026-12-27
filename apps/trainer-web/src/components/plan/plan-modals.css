@@ -1,207 +1,26 @@
-/* Z12-10: assign / diet-scope / partial-failure modal polish (frames 155–157).
-   Extends shared .assign-modal / .radio-card rules from styles/plan.css. */
-
-.assign-head-row {
+/* Publish & schedule, and the diet-only change. */
+.publish-ends {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
-}
-
-.assign-sub {
-  margin: 0.25rem 0 0;
-  font-size: 0.875rem;
-}
-
-.assign-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin: -0.5rem -0.5rem 0 0;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink-500, var(--ink3));
-  cursor: pointer;
-}
-
-.assign-close:hover {
-  background: var(--hover);
-  color: var(--ink);
-}
-
-.assign-close:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.assign-ends {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.assign-ends-label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.assign-ends-value {
+  gap: 16px;
   margin: 0;
-  min-height: 44px;
-  padding: 0.625rem 0.875rem;
-  border: 1px solid var(--border, var(--line));
-  border-radius: 12px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 0.9375rem;
-  line-height: 1.4;
-  display: flex;
-  align-items: center;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+  font: var(--t-body);
+  color: var(--ink2);
 }
-
-.plan-civil-date {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.plan-civil-date-label {
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.plan-civil-date-control {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 0.875rem;
-  border: 1px solid var(--border, var(--line));
-  border-radius: 12px;
-  background: var(--white);
-}
-
-.plan-civil-date-control:focus-within {
-  border-color: var(--brand);
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
-
-.plan-civil-date.is-invalid .plan-civil-date-control {
-  border-color: var(--crit);
-}
-
-.plan-civil-date-text {
-  flex: 1;
-  color: var(--ink);
-  font-size: 0.9375rem;
-}
-
-.plan-civil-date-icon {
-  flex: none;
-  color: var(--ink-500, var(--ink3));
-  pointer-events: none;
-}
-
-.plan-civil-date-control input[type="date"] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  cursor: pointer;
-  color: transparent;
-  background: transparent;
-}
-
-.plan-civil-date-control input[type="date"]::-webkit-calendar-picker-indicator {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: pointer;
-  opacity: 0;
-}
-
-.assign-partial-banner {
-  display: flex;
-  gap: 0.625rem;
-  align-items: flex-start;
-  margin: 0;
-  padding: 0.75rem 0.875rem;
-  border: 1px solid var(--warn-line);
-  border-radius: 12px;
-  background: var(--warn-tint);
-  color: var(--ink);
-  font-size: 0.875rem;
-  line-height: 1.45;
-}
-
-.assign-partial-banner svg {
-  flex: none;
-  margin-top: 0.125rem;
-  color: #b45309;
-}
-
-.assign-partial-copy {
-  margin: 0;
-  color: var(--ink-500, var(--ink3));
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-
-.diet-scope-modal .diet-scope {
-  gap: 0.875rem;
-}
-
-.diet-scope-modal .diet-scope legend {
-  display: none;
-}
+.publish-ends b { font: var(--t-h3); color: var(--ink); text-align: right; }
+.publish-note { margin: 0; font: var(--t-body); color: var(--ink2); }
+.publish-note b { font-weight: 600; color: var(--ink); }
+.publish-help { margin: 0; font: var(--t-meta); color: var(--ink3); }
+.publish-issues { padding: 12px 16px; border-radius: 14px; background: var(--warn-tint); font: var(--t-body); }
+.publish-issues ul { margin: 0; padding-left: 18px; }
+.publish-issues ul + ul { margin-top: 6px; }
+.publish-issues li + li { margin-top: 4px; }
+.publish-blocking { color: var(--crit-ink); font-weight: 600; }
+.publish-notes { color: var(--ink2); }
 
 /* Versions filters (frame 200) — colocated with plan page ownership. */
-.pp-part-segment {
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
-  padding: 0.125rem;
-  border: 1px solid var(--border, var(--line));
-  border-radius: 12px;
-  background: var(--white);
-}
-
-.pp-part-segment button {
-  min-height: 36px;
-  min-width: 44px;
-  padding: 0.375rem 0.75rem;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink-500, var(--ink3));
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pp-part-segment button.is-on {
-  background: var(--hover);
-  color: var(--ink);
-}
-
-.pp-part-segment button:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 1px;
-}
 
 /* Template picker: search and tabs stay put, only the list scrolls. */
 .ui-modal:has(.tpl-pick) {
@@ -277,17 +96,6 @@
   outline-offset: 1px;
 }
 
-/* The whole row is the tap target, so the mark keeps its size on touch. */
-.tpl-pick-row input[type="radio"] {
-  flex: none;
-  width: 18px !important;
-  height: 18px !important;
-  min-width: 18px !important;
-  min-height: 18px !important;
-  margin: 0;
-  accent-color: var(--brand);
-}
-
 .tpl-pick-copy {
   display: flex;
   flex-direction: column;
@@ -296,7 +104,7 @@
 }
 
 .tpl-pick-title {
-  font-weight: 600;
+  font: var(--t-h3);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -314,31 +122,6 @@
 .tpl-pick-empty {
   padding: 24px 4px;
   text-align: center;
-}
-
-.ui-modal-f:has(.tpl-pick-actions) {
-  flex-wrap: wrap;
-}
-
-.tpl-pick-help {
-  flex: 1 1 260px;
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--ink2);
-}
-
-.tpl-pick-help[role="alert"] {
-  flex-basis: 100%;
-}
-
-.tpl-pick-actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.tpl-pick-actions .ui-btn {
-  min-height: 44px;
 }
 
 @media (max-width: 480px) {

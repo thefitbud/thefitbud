@@ -157,11 +157,14 @@ export function ErrorState({
 export function NotFoundState({
   title = "We couldn't find that",
   message = "The link may be old, or the client was removed. Check the address or go back to your clients.",
-  clientsHref = "/clients",
+  backTo = "/clients",
+  backLabel = "Go to Clients",
 }: {
   title?: string;
   message?: string;
-  clientsHref?: string;
+  /** Where the one button goes: the list the missing thing belonged to. */
+  backTo?: string;
+  backLabel?: string;
 }) {
   return (
     <div
@@ -175,8 +178,8 @@ export function NotFoundState({
       <h1>{title}</h1>
       <p>{message}</p>
       <div className="state-card-actions">
-        <Link className="button-primary" to={clientsHref}>
-          Go to Clients
+        <Link className="button-primary" to={backTo}>
+          {backLabel}
         </Link>
       </div>
     </div>
@@ -201,11 +204,15 @@ export function EmptyState({
   );
 }
 
+/** The shape of what is coming; the words are for a screen reader. */
 export function LoadingBlock({ label = "Loading…" }: { label?: string }) {
   return (
-    <p className="muted loading-block" aria-busy="true">
-      {label}
-    </p>
+    <div className="loading-block" role="status" aria-busy="true">
+      <span className="sr-only">{label}</span>
+      <span className="ui-skel" />
+      <span className="ui-skel" />
+      <span className="ui-skel" />
+    </div>
   );
 }
 

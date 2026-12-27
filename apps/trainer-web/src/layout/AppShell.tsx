@@ -33,6 +33,7 @@ import {
   Smartphone,
   User,
   Users,
+  X,
 } from "lucide-react";
 import {
   formatCivilDate,
@@ -45,13 +46,18 @@ import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
 import { clientToneClass } from "../lib/avatar";
 import { useConfig } from "../lib/config";
+import { sortAsks } from "../lib/coachAskOrder";
 import { onNavBadgesRefresh } from "../lib/navBadges";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
 import { NotificationPopover, type BellItem } from "../components/NotificationPopover";
 import "../components/NotificationPopover.css";
 import { LogoLockup } from "../components/ui/LogoLockup";
+import { Modal } from "../components/ui/Modal";
+import { useMenu } from "../components/ui/useMenu";
 import { asksBeforeLeaving } from "../components/form-builder/useLeaveGuard";
+import { SAVE_BAR_HOST_ID } from "../components/save-bar/SaveBar";
+import { FlashToast } from "../components/flash";
 import { usePageScroll } from "./pageScroll";
 import {
   getShellClientTitle,
@@ -68,6 +74,17 @@ const GO_TO: Record<string, string> = {
   l: "/templates/libraries/exercises",
   s: "/settings",
 };
+
+/** What the "?" sheet lists: where it goes, the keys, and the word between them. */
+const SHORTCUTS: Array<[string, [string, string], "then" | "or"]> = [
+  ["Home", ["G", "H"], "then"],
+  ["Clients", ["G", "C"], "then"],
+  ["Check-ins", ["G", "K"], "then"],
+  ["Templates", ["G", "T"], "then"],
+  ["Library", ["G", "L"], "then"],
+  ["Settings", ["G", "S"], "then"],
+  ["Search", ["/", "⌘ K"], "or"],
+];
 
 type PaletteClientHit = {
   kind: "client";
@@ -178,8 +195,11 @@ function clientPaletteMeta(row: ClientDirectoryItem): string {
   return parts.join(" · ");
 }
 
+/** The names the Templates tabs use. */
+const TYPE_NAME = { workout: "Workout", nutrition: "Nutrition", combined: "Workout and nutrition" };
+
 function ownershipLabel(ownership: "global" | "trainer"): string {
-  return ownership === "global" ? "FitBud base" : "Mine";
+  return ownership === "global" ? "FitBud" : "Yours";
 }
 
 const PAGE_TITLES: Array<{ match: (path: string) => boolean; title: string }> = [
@@ -306,21 +326,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setBellOpen(false);
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (!acctOpen) return;
-    function onPointer(ev: PointerEvent) {
-      if (!acctRef.current?.contains(ev.target as Node)) setAcctOpen(false);
-    }
-    function onKey(ev: KeyboardEvent) {
-      if (ev.key === "Escape") setAcctOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [acctOpen]);
+  useMenu(acctOpen, () => setAcctOpen(false), acctRef);
 
   useEffect(() => {
     if (!navOpen) return;
@@ -393,7 +399,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               kind: "template" as const,
               id: `plan-${row.id}`,
               name: row.title,
-              meta: `${labelFor("plan_template_type", row.templateType)} · ${ownershipLabel(row.ownership)}`,
+              meta: `${TYPE_NAME[row.templateType]} · ${ownershipLabel(row.ownership)}`,
               href: `/templates/${hub}/${row.id}`,
               icon: "plan" as const,
             };
@@ -439,9 +445,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         const [asks, inbox, directory, notifications] = await Promise.all([
-          stage1Api.listCoachAsks({
-            status: "open",
-          }) as Promise<{ items: Array<{ id: string; relationshipId: string }> }>,
+          stage1Api.listCoachAsks({ status: "open" }),
           apiClient.listTrainerCheckinInbox(),
           apiClient.listClients({ limit: 100 }).catch(() => ({ items: [] })),
           // Z14-16: a client's meal-log changes. Without them the bell still
@@ -456,14 +460,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           }
         }
         const items: BellItem[] = [];
-        for (const ask of asks.items.slice(0, 5)) {
-          const copy = bellRowCopy("ask", names.get(ask.relationshipId));
+        for (const ask of sortAsks(asks.items).slice(0, 5)) {
+          const copy = bellRowCopy("ask", names.get(ask.relationshipId), ask);
           items.push({
             id: `ask-${ask.id}`,
             kind: "ask",
             title: copy.title,
             body: copy.body,
-            at: (ask as { createdAt?: string }).createdAt ?? null,
+            at: ask.askedAt,
             href: `/?ask=${ask.id}`,
           });
         }
@@ -504,6 +508,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     function onKey(ev: KeyboardEvent) {
+      // A dialog holds the page, and may hold something half typed.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const target = ev.target as HTMLElement | null;
       const typing =
         target &&
@@ -603,6 +609,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const onSettings = location.pathname.startsWith("/settings") && !onHelp;
   const settingsCrumb = (
     [
+      ["/settings/profile", "Profile"],
+      ["/settings/defaults", "Preferences"],
       ["/settings/notifications", "Notifications"],
       ["/settings/business", "Business and packages"],
       ["/settings/units", "Units and language"],
@@ -643,7 +651,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <>
         {withTestId ? <p className="shell-nav-group">Workspace</p> : null}
         {item("/", "Home", <Home size={20} strokeWidth={1.75} aria-hidden />, location.pathname === "/" || location.pathname.startsWith("/home/"), "nav-home", attentionCount)}
-        {item("/clients", "Clients", <Users size={20} strokeWidth={1.75} aria-hidden />, location.pathname.startsWith("/clients"), "nav-clients")}
+        {item("/clients", "Clients", <Users size={20} strokeWidth={1.75} aria-hidden />, /^\/(clients|invitations)/.test(location.pathname), "nav-clients")}
         {item("/checkins", "Check-ins", <ClipboardCheck size={20} strokeWidth={1.75} aria-hidden />, location.pathname.startsWith("/checkins"), "nav-checkins", checkinBadge)}
         {withTestId ? <p className="shell-nav-group">Planning</p> : null}
         {item("/templates", "Templates", <LayoutGrid size={20} strokeWidth={1.75} aria-hidden />, onTemplates, "nav-templates")}
@@ -737,7 +745,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="shell-acct-wrap" ref={acctRef}>
             {acctOpen ? (
               <div
-                className="shell-acct-menu"
+                className="ui-menu shell-acct-menu"
                 role="menu"
                 aria-label="Account"
                 data-testid="account-menu"
@@ -751,13 +759,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <span>{me?.email ?? email}</span>
                   </span>
                 </div>
-                <Link role="menuitem" className="shell-menu-item" to="/settings/profile" onClick={() => setAcctOpen(false)}>
+                <Link role="menuitem" className="ui-menu-item" to="/settings/profile" onClick={() => setAcctOpen(false)}>
                   <User size={16} aria-hidden />
                   Profile
                 </Link>
                 <Link
                   role="menuitem"
-                  className={onSettings ? "shell-menu-item is-on" : "shell-menu-item"}
+                  className={onSettings ? "ui-menu-item is-on" : "ui-menu-item"}
                   to="/settings"
                   onClick={() => setAcctOpen(false)}
                 >
@@ -766,17 +774,18 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
                 <a
                   role="menuitem"
-                  className="shell-menu-item"
+                  className="ui-menu-item"
                   href="https://apps.apple.com/app/fitbud"
                   data-testid="account-coach-app"
                 >
                   <Smartphone size={16} aria-hidden />
                   Get the coach app
                 </a>
+                <div role="separator" className="ui-menu-sep" />
                 <button
                   type="button"
                   role="menuitem"
-                  className="shell-menu-item is-signout"
+                  className="ui-menu-item"
                   data-testid="account-sign-out"
                   onClick={() => {
                     setAcctOpen(false);
@@ -866,6 +875,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main" className="page-main main">
           {children}
         </main>
+        <div id={SAVE_BAR_HOST_ID} className="shell-foot" />
+        <FlashToast />
       </div>
 
       <nav className="shell-bottom-nav" aria-label="Primary mobile">
@@ -900,7 +911,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                   activeHit ? `palette-opt-${activeHit.id}` : undefined
                 }
               />
-              <kbd className="shell-palette-esc">esc</kbd>
+              <button
+                type="button"
+                className="shell-palette-esc"
+                aria-label="Close search"
+                onClick={closePalette}
+              >
+                <kbd>esc</kbd>
+                <X size={18} strokeWidth={1.75} aria-hidden />
+              </button>
             </div>
             <div id={paletteListId} className="shell-palette-results" role="listbox">
               {paletteLoading ? (
@@ -1054,57 +1073,28 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      {helpOpen ? (
-        <div
-          className="shell-palette-backdrop"
-          role="presentation"
-          onClick={() => setHelpOpen(false)}
-        >
-          <div
-            className="shell-help-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Keyboard shortcuts"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2>Shortcuts</h2>
-            <ul>
-              <li>
-                <kbd>G</kbd> then <kbd>H</kbd> Home
-              </li>
-              <li>
-                <kbd>G</kbd> then <kbd>C</kbd> Clients
-              </li>
-              <li>
-                <kbd>G</kbd> then <kbd>K</kbd> Check-ins
-              </li>
-              <li>
-                <kbd>G</kbd> then <kbd>T</kbd> Templates
-              </li>
-              <li>
-                <kbd>G</kbd> then <kbd>L</kbd> Library
-              </li>
-              <li>
-                <kbd>G</kbd> then <kbd>S</kbd> Settings
-              </li>
-              <li>
-                <kbd>/</kbd> or <kbd>⌘K</kbd> Search
-              </li>
-            </ul>
-            <p className="muted">We&apos;ll get back to you within a day.</p>
-            <a className="button-primary" href={helpHref}>
-              Email support
-            </a>
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={() => setHelpOpen(false)}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <Modal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        title="Keyboard shortcuts"
+        footerNote="Need a hand? We'll get back to you within a day."
+        footer={
+          <a className="ui-btn ui-btn-secondary" href={helpHref}>
+            Email support
+          </a>
+        }
+      >
+        <ul className="shell-keys">
+          {SHORTCUTS.map(([what, keys, joiner]) => (
+            <li key={what}>
+              <span>{what}</span>
+              <span className="shell-keys-combo">
+                <kbd>{keys[0]}</kbd> {joiner} <kbd>{keys[1]}</kbd>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Modal>
     </div>
   );
 }

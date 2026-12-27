@@ -10,6 +10,8 @@ import type { ExerciseLibraryDetailResponse } from "@fitbud/contracts";
 const api = vi.hoisted(() => ({
   getExerciseLibraryDetail: vi.fn(),
   createExerciseLibraryItem: vi.fn(),
+  updateExerciseLibraryItem: vi.fn(),
+  listExerciseLibrary: vi.fn(() => Promise.resolve({ items: [], nextCursor: null })),
   deleteExerciseLibraryItem: vi.fn(),
 }));
 vi.mock("../../lib/api", () => ({
@@ -178,16 +180,21 @@ describe("ExerciseDetailPage", () => {
     expect(screen.queryByText("Also works")).toBeNull();
   });
 
-  it("shows You and Edit for a trainer's own exercise, and Edit opens the library form route", async () => {
-    api.getExerciseLibraryDetail.mockResolvedValue(
-      detail({ ownership: "trainer", trainerUserId: "44444444-4444-4444-8444-444444444444" }),
-    );
+  it("shows You and Edit for a trainer's own exercise, and Edit changes it on the page", async () => {
+    const own = { ownership: "trainer", trainerUserId: "44444444-4444-4444-8444-444444444444" } as const;
+    api.getExerciseLibraryDetail
+      .mockResolvedValueOnce(detail(own))
+      .mockResolvedValue(detail({ ...own, name: "Heels-up goblet squat" }));
+    api.updateExerciseLibraryItem.mockResolvedValue({ ...detail(own).item, name: "Heels-up goblet squat" });
     renderPage();
     expect(await screen.findByText("You")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    await waitFor(() =>
-      expect(screen.getByTestId("where").textContent).toBe(`/templates/libraries/exercises?edit=${ID}`),
-    );
+    const dialog = screen.getByRole("dialog", { name: "Edit exercise" });
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Heels-up goblet squat" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Heels-up goblet squat" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("Changes saved")).toBeTruthy();
   });
 
   it("says the exercise isn't in the library for a 404 or a malformed id, with a link back", async () => {
@@ -195,14 +202,14 @@ describe("ExerciseDetailPage", () => {
       new ApiClientError({ code: "NOT_FOUND", message: "Not found.", requestId: "r", status: 404 }),
     );
     renderPage();
-    expect(await screen.findByText("This exercise isn't in your library.")).toBeTruthy();
+    expect(await screen.findByText("This exercise isn't in your library")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to exercises" }).getAttribute("href")).toBe(
       "/templates/libraries/exercises",
     );
     cleanup();
     api.getExerciseLibraryDetail.mockClear();
     renderPage("/library/exercises/not-an-id");
-    expect(await screen.findByText("This exercise isn't in your library.")).toBeTruthy();
+    expect(await screen.findByText("This exercise isn't in your library")).toBeTruthy();
     expect(api.getExerciseLibraryDetail).not.toHaveBeenCalled();
   });
 
@@ -258,7 +265,7 @@ describe("ExerciseDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Make my copy" })).toBeNull();
     fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
     expect(api.deleteExerciseLibraryItem).not.toHaveBeenCalled();
-    fireEvent.click(within(screen.getByText("Archive exercise?").closest("dialog")!).getByRole("button", { name: "Archive" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Archive exercise?" })).getByRole("button", { name: "Archive" }));
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/templates/libraries/exercises"));
     expect(api.deleteExerciseLibraryItem).toHaveBeenCalledWith(ID);
     expect(screen.getByTestId("where").getAttribute("data-notice")).toBe("Archived.");
@@ -269,7 +276,7 @@ describe("ExerciseDetailPage", () => {
     api.deleteExerciseLibraryItem.mockRejectedValue(new Error("D1_ERROR boom"));
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
-    fireEvent.click(within(screen.getByText("Archive exercise?").closest("dialog")!).getByRole("button", { name: "Archive" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Archive exercise?" })).getByRole("button", { name: "Archive" }));
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).not.toMatch(/D1_ERROR/);
   });

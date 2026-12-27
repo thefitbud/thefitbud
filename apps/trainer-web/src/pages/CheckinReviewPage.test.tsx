@@ -159,27 +159,10 @@ afterEach(() => {
 });
 
 describe("CheckinReviewPage on a workspace refresh", () => {
-  it("keeps an edit of an existing review the trainer is typing", async () => {
-    api.getCheckinReviewContext.mockResolvedValue(reviewContext(true));
-    const view = render(pageTree(0));
-    fireEvent.click(await screen.findByRole("button", { name: "Edit review" }));
-    const note = screen.getByPlaceholderText("Optional note") as HTMLTextAreaElement;
-    expect(note.value).toBe("Saved note");
-    fireEvent.change(note, { target: { value: "Rewritten note in progress" } });
-
-    view.rerender(pageTree(1));
-    await waitFor(() => expect(api.getCheckinReviewContext).toHaveBeenCalledTimes(2));
-
-    expect((screen.getByPlaceholderText("Optional note") as HTMLTextAreaElement).value).toBe(
-      "Rewritten note in progress",
-    );
-    expect(screen.queryByRole("button", { name: "Edit review" })).toBeNull();
-  });
-
   it("shows the newest response when refreshes resolve out of order", async () => {
     api.getCheckinReviewContext.mockResolvedValueOnce(reviewContext(true));
     const view = render(pageTree(0));
-    await screen.findByRole("button", { name: "Edit review" });
+    await screen.findByText(/^Reviewed by you/);
 
     // Refresh 1 is slow and returns old data; refresh 2 is fast and newer.
     let resolveSlow: (value: CheckinReviewContext) => void = () => undefined;
@@ -222,12 +205,12 @@ describe("CheckinReviewPage on a workspace refresh", () => {
   it("refetches quietly when not editing, without the loading state", async () => {
     api.getCheckinReviewContext.mockResolvedValue(reviewContext(true));
     const view = render(pageTree(0));
-    await screen.findByRole("button", { name: "Edit review" });
+    await screen.findByText(/^Reviewed by you/);
 
     view.rerender(pageTree(1));
     expect(screen.queryByText(/Loading review/i)).toBeNull();
     await waitFor(() => expect(api.getCheckinReviewContext).toHaveBeenCalledTimes(2));
-    expect(screen.getByRole("button", { name: "Edit review" })).toBeTruthy();
+    expect(screen.getByText(/^Reviewed by you/)).toBeTruthy();
   });
 });
 
@@ -457,10 +440,10 @@ describe("CheckinReviewPage side column", () => {
     const card = await screen.findByTestId("ckr-workout");
     expect(card.textContent).toContain("Strength block · version 3");
     expect(card.textContent).toContain("1 × 12 · 20 kg");
-    expect(within(card).getByRole("button", { name: "Adjust Thursday" })).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "Adjust Thursday" })).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: "Friday, rest day" }));
     expect(card.textContent).toContain("Friday · Rest day");
-    expect(within(card).queryByRole("button", { name: /^Adjust/ })).toBeNull();
+    expect(within(card).queryByRole("link", { name: /^Adjust/ })).toBeNull();
   });
 
   it("offers no Adjust for an ended client, and says when there is no plan", async () => {
@@ -508,13 +491,84 @@ describe("CheckinReviewPage side column", () => {
     expect(await screen.findByText("Review saved.")).toBeTruthy();
     expect(api.recordCheckinReview.mock.calls[0]!.slice(0, 2)).toEqual([
       CHECKIN_ID,
-      { outcome: "needs_follow_up", notes: "Good week" },
+      // The client's app shows a review's own notes, so a private one must not be there.
+      { outcome: "needs_follow_up", notes: null },
     ]);
     expect(api.createTrainerNote.mock.calls[0]![1]).toMatchObject({
       body: "Good week",
       visibility: "private",
       checkinId: CHECKIN_ID,
     });
+  });
+
+  it("puts the note on the review itself when the client may see it", async () => {
+    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+    api.recordCheckinReview.mockResolvedValue({});
+    api.createTrainerNote.mockResolvedValue({});
+    render(pageTree(0));
+    fireEvent.change(await screen.findByPlaceholderText("Optional note"), {
+      target: { value: "Good week" },
+    });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Rohan can see this note" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    expect(await screen.findByText("Review saved.")).toBeTruthy();
+    expect(api.recordCheckinReview.mock.calls[0]![1]).toEqual({
+      outcome: "acknowledged",
+      notes: "Good week",
+    });
+    expect(api.createTrainerNote.mock.calls[0]![1]).toMatchObject({ visibility: "client" });
+  });
+
+  it("sends only the note again when the review went through and the note did not", async () => {
+    api.getCheckinReviewContext.mockResolvedValue(reviewContext(false));
+    api.recordCheckinReview.mockResolvedValue({});
+    api.createTrainerNote.mockRejectedValueOnce(new Error("boom")).mockResolvedValue({});
+    render(pageTree(0));
+    fireEvent.change(await screen.findByPlaceholderText("Optional note"), {
+      target: { value: "Good week" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    expect(
+      await screen.findByText("The review is saved, but your note isn't. Try again."),
+    ).toBeTruthy();
+    // The outcome and who sees the note went with the review.
+    expect(screen.queryByRole("radiogroup", { name: "Outcome" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Rohan can see this note" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
+    expect(await screen.findByText("Review saved.")).toBeTruthy();
+    expect(api.recordCheckinReview).toHaveBeenCalledTimes(1);
+    expect(api.createTrainerNote).toHaveBeenCalledTimes(2);
+    expect(api.createTrainerNote.mock.calls[1]![2]).toBe(api.createTrainerNote.mock.calls[0]![2]);
+  });
+
+  it("asks for no review until the client has sent the answers", async () => {
+    const waiting = reviewContext(false);
+    waiting.checkin = {
+      ...waiting.checkin,
+      recordStatus: "draft",
+      status: "due",
+      submittedAt: null,
+    } as typeof waiting.checkin;
+    api.getCheckinReviewContext.mockResolvedValue(waiting);
+    render(pageTree(0));
+    expect(
+      await screen.findByText("You can review this once Rohan sends the answers."),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save review" })).toBeNull();
+    expect(screen.queryByPlaceholderText("Optional note")).toBeNull();
+  });
+
+  it("shows a private note as the trainer's own once reviewed", async () => {
+    const done = reviewContext(true);
+    done.checkin.review = { ...done.checkin.review!, notes: null };
+    done.previousNotes = [
+      { id: "n1", checkinId: CHECKIN_ID, body: "Watch the knee", visibility: "private" },
+    ] as typeof done.previousNotes;
+    api.getCheckinReviewContext.mockResolvedValue(done);
+    render(pageTree(0));
+    expect(await screen.findByText("Watch the knee")).toBeTruthy();
+    expect(screen.getByText("Only you can see this note.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Edit review" })).toBeNull();
   });
 
   it("offers Retry after a failed load, with no raw error text", async () => {
@@ -562,7 +616,7 @@ describe("CheckinReviewPage actions and pager", () => {
   it("has no bar and no Save review once reviewed, and never says Mark reviewed", async () => {
     api.getCheckinReviewContext.mockResolvedValue(reviewContext(true));
     const { container } = render(pageTree(0));
-    await screen.findByRole("button", { name: "Edit review" });
+    await screen.findByText(/^Reviewed by you/);
     expect(screen.queryByTestId("checkin-review-bar")).toBeNull();
     expect(screen.queryByRole("button", { name: "Save review" })).toBeNull();
     expect(screen.getByText("Saved note")).toBeTruthy();

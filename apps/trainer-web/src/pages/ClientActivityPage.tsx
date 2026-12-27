@@ -45,6 +45,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { ClientActivityChanges } from "./ClientActivityChanges";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import "../components/activity/activity.css";
+import { DateInput } from "../components/ui";
 
 /**
  * The slice of a meal assignment the Activity rows read, built from the
@@ -588,22 +589,16 @@ function ClientActivityLog() {
               <div className="activity-custom-range">
                 <label className="activity-date-field">
                   <span>From</span>
-                  <input
-                    type="date"
+                  <DateInput
                     value={customFrom}
-                    onChange={(event) =>
-                      patchParams({ from: event.target.value || null })
-                    }
+                    onChange={(value) => patchParams({ from: value || null })}
                   />
                 </label>
                 <label className="activity-date-field">
                   <span>To</span>
-                  <input
-                    type="date"
+                  <DateInput
                     value={customTo}
-                    onChange={(event) =>
-                      patchParams({ to: event.target.value || null })
-                    }
+                    onChange={(value) => patchParams({ to: value || null })}
                   />
                 </label>
               </div>

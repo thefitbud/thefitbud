@@ -1,5 +1,18 @@
 /* Trainer log and edit of a client's meal or measurement (Z8-16). Builds on the Z8-15 .lw-* layout. */
 
+.le-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+}
+
+.le-label {
+  margin: 0 0 var(--s2);
+  font: var(--t-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+
 .le-choices {
   display: flex;
   flex-wrap: wrap;

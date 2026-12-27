@@ -207,12 +207,6 @@ html:has(.app-shell) body {
   bottom: calc(100% + 8px);
   width: 300px;
   z-index: 40;
-  background: var(--card);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: var(--e2);
-  padding: 6px;
 }
 
 .shell-acct-menu-who {
@@ -238,42 +232,6 @@ html:has(.app-shell) body {
   font: var(--t-meta);
   color: var(--ink3);
   white-space: nowrap;
-}
-
-.shell-menu-item.is-signout {
-  margin-top: 6px;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 8px 8px;
-  height: 44px;
-}
-
-.shell-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 36px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink);
-  font: var(--t-body);
-  text-decoration: none;
-  text-align: left;
-  cursor: pointer;
-}
-
-.shell-menu-item svg {
-  width: 16px;
-  height: 16px;
-  color: var(--ink3);
-  flex: none;
-}
-
-.shell-menu-item:hover,
-.shell-menu-item.is-on {
-  background: var(--row-sel);
 }
 
 .shell-main {
@@ -396,42 +354,6 @@ html:has(.app-shell) body {
   box-sizing: content-box;
 }
 
-.shell-bell-popover {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 8px);
-  width: 360px;
-  max-height: 420px;
-  overflow: auto;
-  background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: var(--e2);
-  padding: 8px;
-  z-index: 40;
-}
-
-.shell-bell-popover ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.shell-bell-popover button {
-  width: 100%;
-  text-align: left;
-  padding: 10px 12px;
-  border: 0;
-  background: transparent;
-  border-radius: 8px;
-  cursor: pointer;
-  font: inherit;
-}
-
-.shell-bell-popover button:hover {
-  background: var(--bg);
-}
-
 .app-shell > .page-main,
 .shell-main > .page-main {
   /* Holds everything placed inside it: a screen-reader line far down a long page
@@ -451,6 +373,13 @@ html:has(.app-shell) body {
   padding: var(--s6) var(--gutter) var(--s12);
 }
 
+/* The save bar of a long form (D-WEB-29). Empty, it takes no room. */
+.shell-foot {
+  flex: none;
+  position: relative;
+  z-index: 5;
+}
+
 .shell-bottom-nav {
   display: none;
 }
@@ -466,8 +395,7 @@ html:has(.app-shell) body {
   padding-top: 12vh;
 }
 
-.shell-palette,
-.shell-help-sheet {
+.shell-palette {
   width: min(520px, calc(100vw - 32px));
   background: var(--white);
   border-radius: 16px;
@@ -476,17 +404,46 @@ html:has(.app-shell) body {
   overflow: hidden;
 }
 
-.shell-help-sheet {
-  padding: 24px;
+/* Keyboard shortcuts, in the "?" dialog. */
+.shell-keys {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  margin: -8px 0;
+  padding: 0;
+  list-style: none;
 }
 
-.shell-help-sheet ul {
-  margin: 0;
-  padding-left: 1.1rem;
-  color: var(--ink-700, var(--ink2));
+.shell-keys li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 44px;
+  font: var(--t-body);
+}
+
+.shell-keys li + li {
+  border-top: 1px solid var(--line);
+}
+
+.shell-keys-combo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: var(--t-meta);
+  color: var(--ink3);
+}
+
+.shell-keys kbd {
+  min-width: 28px;
+  padding: 3px 8px;
+  border: 1px solid var(--line2);
+  border-bottom-width: 2px;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--ink);
+  font: 600 12px/18px var(--font-family);
+  text-align: center;
 }
 
 .shell-palette-input {
@@ -533,9 +490,6 @@ html:has(.app-shell) body {
 }
 
 /* Hide legacy white sidebar styles when new shell is active */
-.app-shell .side-nav {
-  display: none;
-}
 
 @media (max-width: 1100px) {
   .shell-search {
@@ -594,11 +548,6 @@ html:has(.app-shell) body {
     padding: 0;
   }
 
-  .shell-menu-item {
-    min-height: 44px;
-    height: 44px;
-  }
-
   .shell-acct-menu {
     left: 0;
   }
@@ -609,11 +558,6 @@ html:has(.app-shell) body {
     min-width: 44px;
     min-height: 44px;
     height: 44px;
-  }
-
-  .shell-me-link,
-  .shell-help-link {
-    min-height: 44px;
   }
 }
 

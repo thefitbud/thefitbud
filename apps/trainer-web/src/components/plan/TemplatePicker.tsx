@@ -5,8 +5,8 @@ import { userFacingMessage } from "@fitbud/api-client";
 import type { PlanTemplateListItem, PlanTemplateType } from "@fitbud/contracts";
 import { apiClient } from "../../lib/api";
 import { TypeTile } from "../../pages/templates/TypeTile";
-import { ErrorState, LoadingBlock } from "../StatePanels";
-import { Button, Modal, Tabs } from "../ui";
+import { LoadingBlock } from "../StatePanels";
+import { Button, ErrorState, Modal, ModalCancel, Tabs } from "../ui";
 import { loadCurrentPlan, type CurrentPlan } from "./currentPlan";
 import { isEmptyTemplate, templateReplacementText } from "./replacement";
 
@@ -134,40 +134,36 @@ export function TemplatePicker({
       onClose={onClose}
       title={title}
       subtitle={`This makes a draft. ${clientName} sees nothing new until you publish.`}
-      footer={
-        <>
-          {currentFailed ? (
-            <p className="tpl-pick-help field-error" role="alert">
+      busy={busy}
+      error={pickError}
+      footerNote={
+        currentFailed ? (
+          <span role="alert" className="ui-err">
+            <span>
               Couldn&apos;t check {clientName}&apos;s current plan.{" "}
-              <button type="button" className="button-link" onClick={loadCurrent}>
+              <button type="button" className="ui-retry" onClick={loadCurrent}>
                 Try again
               </button>
-            </p>
-          ) : (
-            <p className="tpl-pick-help" role="status" id="template-picker-help">
-              {help}
-            </p>
-          )}
-          {pickError ? (
-            <p className="tpl-pick-help field-error" role="alert">
-              {pickError}
-            </p>
-          ) : null}
-          <div className="tpl-pick-actions">
-            <Button variant="secondary" disabled={busy} onClick={onClose}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              disabled={busy || !chosen || !current}
-              aria-describedby={currentFailed ? undefined : "template-picker-help"}
-              onClick={() => {
-                if (chosen) void pick(chosen.id);
-              }}
-            >
-              {busy ? "Working…" : confirmLabel}
-            </Button>
-          </div>
+            </span>
+          </span>
+        ) : (
+          <span role="status" id="template-picker-help">
+            {help}
+          </span>
+        )
+      }
+      footer={
+        <>
+          <ModalCancel />
+          <Button
+            disabled={busy || !chosen || !current}
+            aria-describedby={currentFailed || pickError ? undefined : "template-picker-help"}
+            onClick={() => {
+              if (chosen) void pick(chosen.id);
+            }}
+          >
+            {busy ? "Working…" : confirmLabel}
+          </Button>
         </>
       }
     >
@@ -197,7 +193,7 @@ export function TemplatePicker({
         />
         <div className="tpl-pick-scroll">
           {error ? (
-            <ErrorState message={error} onRetry={load} screenId="TW-12" />
+            <ErrorState onRetry={load}>{error}</ErrorState>
           ) : !templates ? (
             <LoadingBlock label="Loading templates…" />
           ) : templates.length === 0 ? (
@@ -217,6 +213,7 @@ export function TemplatePicker({
                 >
                   <input
                     type="radio"
+                    className="ui-tick"
                     name="template"
                     checked={selected === template.id}
                     onChange={() => {
@@ -230,7 +227,7 @@ export function TemplatePicker({
                     <span className="tpl-pick-meta">{templateMeta(template)}</span>
                   </span>
                   <span className="tpl-pick-owner">
-                    {template.ownership === "global" ? "FitBud base" : "You"}
+                    {template.ownership === "global" ? "FitBud" : "Yours"}
                   </span>
                 </label>
               ))}

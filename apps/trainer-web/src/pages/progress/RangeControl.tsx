@@ -3,6 +3,7 @@ import { addDaysToLocalDate } from "@fitbud/core";
 import { Seg } from "../../components/ui";
 import { formatPointDate } from "./metricKeys";
 import type { MetricRange } from "./useProgressMetrics";
+import { DateInput, Field } from "../../components/ui";
 
 type Preset = "2w" | "4w" | "12w" | "6m" | "all";
 type Selected = Preset | "custom";
@@ -113,24 +114,12 @@ export function RangeControl({ value, today, onChange }: Props) {
       </button>
       {open ? (
         <form id="pg-custom-range" className="pg-custom" onSubmit={apply}>
-          <label className="field">
-            <span>From</span>
-            <input
-              type="date"
-              value={from}
-              max={today}
-              onChange={(event) => setFrom(event.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span>To</span>
-            <input
-              type="date"
-              value={to}
-              max={today}
-              onChange={(event) => setTo(event.target.value)}
-            />
-          </label>
+          <Field label="From">
+            <DateInput value={from} max={today} onChange={setFrom} />
+          </Field>
+          <Field label="To">
+            <DateInput value={to} max={today} onChange={setTo} />
+          </Field>
           <button type="submit" className="pg-apply">
             Show range
           </button>

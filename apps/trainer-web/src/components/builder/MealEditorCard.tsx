@@ -22,7 +22,7 @@ import {
   updateMeal,
 } from "../plan-composition";
 import { foodKcal, kcalText, weekdaysText } from "../plan-view/planView";
-import { Button, Field } from "../ui";
+import { Button, Field, SelectInput } from "../ui";
 import { CellInput, NameInput, NoteInput, moveBetweenRows } from "./CellInput";
 import { parseQuantity } from "./cells";
 import type { Change } from "./change";
@@ -341,18 +341,14 @@ function FoodRow({
             />
           ) : null}
           {servings.length > 1 ? (
-            <select
+            <SelectInput
+              quiet
               className="pb-serving"
               aria-label={`Serving of ${item.name}`}
               value={(measured && item.sourceServingId) || servings[0]!.id}
-              onChange={(event) => setServing(event.target.value)}
-            >
-              {servings.map((serving) => (
-                <option key={serving.id} value={serving.id}>
-                  {serving.label}
-                </option>
-              ))}
-            </select>
+              onChange={setServing}
+              options={servings.map((serving) => ({ value: serving.id, label: serving.label }))}
+            />
           ) : (
             <span className="pb-serving-one">{item.serving.label}</span>
           )}
