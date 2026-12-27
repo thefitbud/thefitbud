@@ -94,6 +94,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  localStorage.clear();
   cleanup();
   vi.clearAllMocks();
 });
@@ -284,7 +285,9 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
     await waitFor(() =>
       expect(within(tr).getByRole("img", { name: /^Workouts/ })).toBeTruthy(),
     );
+    fireEvent.click(screen.getByRole("radio", { name: "Nutrition" }));
     expect(within(tr).getByRole("img", { name: /^Meals/ })).toBeTruthy();
+    expect(within(tr).queryByRole("img", { name: /^Workouts/ })).toBeNull();
   });
 });
 

@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import type { ClientDirectoryItem, RecentDaysItem } from "@fitbud/contracts";
 import { formatCivilDate, formatPersonName } from "@fitbud/core";
 import { ChevronRight } from "lucide-react";
-import { ClientDayTracks } from "./day-marks/AttentionSignals";
+import { ClientDayTrack } from "./day-marks/AttentionSignals";
+import type { MarkDomain } from "./day-marks/marks";
 import type { RecentDaysStatus } from "./day-marks/useRecentDays";
 import { ClientStatusChip } from "./ClientStatusChip";
 import { StatusChip } from "./StatusChip";
@@ -36,6 +37,7 @@ type Props = {
   recent?: RecentDaysItem | undefined;
   recentStatus?: RecentDaysStatus;
   dates?: readonly string[];
+  domain?: MarkDomain;
 };
 
 /**
@@ -51,6 +53,7 @@ export function ClientRow({
   recent,
   recentStatus = "loading",
   dates = [],
+  domain = "workouts",
 }: Props) {
   const navigate = useNavigate();
   const today = localToday();
@@ -98,7 +101,7 @@ export function ClientRow({
   const week = step ? (
     <span className="roster-step">{step}</span>
   ) : (
-    <ClientDayTracks item={recent} dates={dates} status={recentStatus} />
+    <ClientDayTrack domain={domain} item={recent} dates={dates} status={recentStatus} />
   );
 
   function open(event: MouseEvent<HTMLElement>) {

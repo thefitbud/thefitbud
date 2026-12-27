@@ -321,78 +321,6 @@
   }
 }
 
-/* Footer (Z8-6, frames 148/149): status pill, hint, actions on the right. */
-.configure-v3 .configure-sticky-footer {
-  flex-wrap: nowrap;
-  margin-top: 0;
-  padding: 0.75rem 1.125rem;
-  background: var(--surface-card);
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
-  backdrop-filter: none;
-}
-
-.cs-footer-pill {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.3125rem;
-  height: 1.625rem;
-  padding: 0 0.625rem;
-  border: 1px solid var(--border-default);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.cs-footer-pill.is-draft {
-  background: var(--semantic-neutral-fill);
-  color: var(--semantic-neutral-text);
-}
-
-.cs-footer-pill.is-active {
-  background: var(--semantic-positive-fill);
-  border-color: var(--done-line);
-  color: var(--semantic-positive-text);
-}
-
-.cs-footer-hint {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 0.875rem;
-  color: var(--ink-500);
-}
-
-.configure-v3 .configure-sticky-footer .screen-sticky-footer-actions {
-  flex: none;
-  flex-wrap: nowrap;
-}
-
-.configure-v3 .configure-sticky-footer button {
-  min-height: 44px;
-}
-
-/* At 900px and below the workspace shell hides horizontal overflow, which
-   makes it a scroll container and stops the footer sticking to the viewport.
-   clip hides the same overflow without becoming a scroll container. */
-@media (max-width: 900px) {
-  .workspace-shell:has(.configure-v3) {
-    overflow-x: clip;
-  }
-}
-
-@media (max-width: 860px) {
-  .configure-v3 .configure-sticky-footer {
-    flex-wrap: wrap;
-  }
-
-  .cs-footer-hint {
-    flex-basis: calc(100% - 8rem);
-  }
-}
-
 /* DS3 dialogs: Activate and Save as vN+1. */
 .cs-dialog-scrim {
   position: fixed;
@@ -699,13 +627,13 @@
 
 .cfg-card-head {
   display: flex;
-  align-items: baseline;
-  gap: var(--s3);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--s3);
   padding: var(--s4) var(--s5) var(--s2);
 }
 
 .cfg-card-head h2 {
-  flex: 1;
   margin: 0;
   font: var(--t-h2);
   letter-spacing: -0.005em;
@@ -713,10 +641,18 @@
 }
 
 .cfg-card-aside {
-  margin: 0;
+  margin: 0 0 0 auto;
   font: var(--t-meta);
   color: var(--ink3);
   text-align: right;
+}
+
+.cfg-card-sub {
+  flex-basis: 100%;
+  max-width: 88ch;
+  margin: 0;
+  font: var(--t-meta);
+  color: var(--ink3);
 }
 
 .configure-v3 .cfg-card > .configure-accordion.cfg-row {
@@ -834,24 +770,28 @@
   border: 0;
 }
 
-/* The footer sits under the cards, pinned to the bottom of the scroller. */
-.configure-v3 .configure-sticky-footer {
-  border-color: var(--line);
-  border-radius: var(--r-card);
-  box-shadow: var(--e2);
-}
-
-.configure-v3 .cs-footer-pill,
-.configure-v3 .cs-footer-hint {
+/* Which version applies today, beside the title. */
+.cfg-pill {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
   font: var(--t-meta);
-}
-
-.configure-v3 .cs-footer-pill {
   font-weight: 600;
+  white-space: nowrap;
 }
 
-.configure-v3 .configure-sticky-footer button {
-  min-height: var(--h-md);
+.cfg-pill.is-draft {
+  background: var(--fill);
+  color: var(--ink2);
+}
+
+.cfg-pill.is-active {
+  background: var(--done-tint);
+  color: var(--done-ink);
 }
 
 @media (max-width: 1279px) {
@@ -875,7 +815,6 @@
     margin: -14px 0;
   }
 
-  .configure-v3 .configure-sticky-footer button,
   .configure-v3 .cfg-row .cs-field input,
   .configure-v3 .cfg-row .cs-field select {
     min-height: 44px;

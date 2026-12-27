@@ -291,7 +291,7 @@ test.describe("W13-10 client header, tabs and Settings tab", () => {
     await page.goto(`/clients/${ROHAN}/configure`);
     await expect(page).toHaveURL(new RegExp(`/clients/${ROHAN}/settings#coaching$`));
     await expect(page.getByTestId("cs-section-coaching")).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId("configure-footer")).toBeVisible();
+    await expect(page.getByTestId("configure-status-pill")).toBeVisible();
 
     await page.goto(`/clients/${ROHAN}/onboarding`);
     await expect(page).toHaveURL(new RegExp(`/clients/${ROHAN}/settings#onboarding$`));

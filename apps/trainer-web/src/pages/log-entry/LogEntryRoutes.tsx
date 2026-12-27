@@ -1,5 +1,5 @@
 import { Route, Routes } from "react-router-dom";
-import { NotFoundPage } from "../NotFoundPage";
+import { NotFoundState } from "../../components/StatePanels";
 import { LogMealPage } from "./LogMealPage";
 import { LogMeasurementPage } from "./LogMeasurementPage";
 
@@ -13,7 +13,7 @@ export function LogEntryRoutes() {
       <Route path="meal/:assignmentId" element={<LogMealPage />} />
       <Route path="measurement" element={<LogMeasurementPage mode="create" />} />
       <Route path="measurement/:measurementId" element={<LogMeasurementPage mode="edit" />} />
-      <Route path="*" element={<NotFoundPage />} />
+      <Route path="*" element={<NotFoundState />} />
     </Routes>
   );
 }

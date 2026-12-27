@@ -834,32 +834,6 @@
   color: var(--ink-500, var(--ink3));
 }
 
-.screen-sticky-footer {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  margin-top: 1rem;
-  padding: 0.875rem 1rem;
-  background: rgb(243 245 251 / 96%);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 -4px 16px rgb(26 18 72 / 6%);
-}
-
-.screen-sticky-footer-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin-left: auto;
-}
-
 .configure-accordion-list {
   display: flex;
   flex-direction: column;
@@ -951,21 +925,6 @@
   font-weight: 500;
   color: var(--ink-500, var(--ink3));
   font-variant-numeric: tabular-nums;
-}
-
-.configure-toast {
-  position: fixed;
-  left: 50%;
-  bottom: 5.5rem;
-  transform: translateX(-50%);
-  z-index: 20;
-  padding: 0.625rem 1rem;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--white);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  box-shadow: 0 8px 24px rgb(26 18 72 / 18%);
 }
 
 .banner-attention {

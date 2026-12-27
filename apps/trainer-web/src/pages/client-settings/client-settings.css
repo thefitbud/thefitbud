@@ -459,7 +459,7 @@
   }
 }
 
-/* Narrower than an iPad: the sub-nav becomes a wrapping row above the content. */
+/* Narrower than an iPad: the sub-nav becomes one row above the content, scrolled sideways. */
 @media (max-width: 900px) {
   .cs-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -471,13 +471,18 @@
 
   .cs-subnav {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--s1);
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .cs-subnav::-webkit-scrollbar {
+    display: none;
   }
 
   .cs-subnav ul {
+    flex: none;
     flex-direction: row;
-    flex-wrap: wrap;
   }
 
   .cs-subnav-group {

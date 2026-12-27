@@ -1000,15 +1000,9 @@
   }
 }
 
-/* —— TW-C configure: switches, clearance under sticky top bar —— */
+/* —— TW-C configure: switches —— */
 .workspace-shell .configure-page {
   padding-top: 1rem;
-  padding-bottom: 6.5rem;
-  scroll-padding-top: 5rem;
-}
-
-.workspace-shell .configure-page .screen-sticky-footer {
-  bottom: 0.75rem;
 }
 
 .configure-switch-input {

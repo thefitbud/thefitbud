@@ -15,15 +15,8 @@ type Props = {
   updates?: { active: boolean; onToggle: () => void };
   /** Quick filter: clients the trainer has paused. */
   paused?: { active: boolean; onToggle: () => void };
-  /** Order of the list. A choice, not a filter. */
-  sort?: {
-    value: string;
-    options: Array<{ value: string; label: string }>;
-    onChange: (value: string) => void;
-  };
   showClear: boolean;
   onClear: () => void;
-  /** Right end of the same row (the Current/Ended switch, D-W8-13). */
 };
 
 /**
@@ -40,7 +33,6 @@ export function FilterBar({
   renewal,
   updates,
   paused,
-  sort,
   showClear,
   onClear,
 }: Props) {
@@ -88,21 +80,6 @@ export function FilterBar({
             </button>
           ) : null}
         </div>
-        {sort ? (
-          <label className="filter-sort">
-            <span>Sort</span>
-            <select
-              value={sort.value}
-              onChange={(e) => sort.onChange(e.target.value)}
-            >
-              {sort.options.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
       </div>
     </div>
   );

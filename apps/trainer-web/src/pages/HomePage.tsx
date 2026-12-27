@@ -40,8 +40,10 @@ import { CoachAskDrawer } from "../components/CoachAskDrawer";
 import { OverflowMenu } from "../components/OverflowMenu";
 import { useOnlineStatus } from "../components/OfflineBanner";
 import { StatusChip } from "../components/StatusChip";
+import { DayDomainSwitch, useDayDomain } from "../components/day-marks/DayDomainSwitch";
 import {
-  ClientDayTracks,
+  ClientDayTrack,
+  DOMAIN_REASON,
   ReasonChips,
   SignalsHead,
 } from "../components/day-marks/AttentionSignals";
@@ -50,6 +52,7 @@ import { lastSevenDates } from "../components/day-marks/marks";
 import { useRecentDays } from "../components/day-marks/useRecentDays";
 import { attentionReasons } from "../lib/attentionReasons";
 import { ErrorState } from "../components/StatePanels";
+import { Toast } from "../components/ui/Toast";
 import { checkinExcerpt } from "../lib/checkinExcerpt";
 import { apiClient } from "../lib/api";
 import {
@@ -420,6 +423,7 @@ export function HomePage() {
     : openGroups.slice(0, ATTENTION_CAP);
   const visibleIds = visibleOpen.map((row) => row.group.relationshipId);
   const visibleKey = visibleIds.join("|");
+  const [domain, setDomain] = useDayDomain();
   const recentDays = useRecentDays(visibleIds, groups);
   const trackDates = useMemo(() => lastSevenDates(todayLocal), [todayLocal]);
   // Index of the selected client in the current order (-1: none on screen).
@@ -1036,7 +1040,7 @@ export function HomePage() {
                       <div className="home-skel home-skel-line" />
                     </div>
                     <div data-part="tracks">
-                      <ClientDayTracks item={undefined} dates={trackDates} status="loading" />
+                      <ClientDayTrack domain={domain} item={undefined} dates={trackDates} status="loading" />
                     </div>
                     <div data-part="why" className="home-skel home-skel-chip" />
                   </div>
@@ -1146,14 +1150,11 @@ export function HomePage() {
                 <div className="home-card-ttl">
                   <h2 id="na">Needs attention</h2>
                   <span className="home-count">{attentionCount}</span>
+                  <span className="home-sort" title="By severity, then how long it's been open.">
+                    Most urgent first
+                  </span>
                 </div>
-                <span
-                  className="home-sort"
-                  title="Sorted by severity, then how long it's been open."
-                >
-                  <Info size={14} strokeWidth={1.75} aria-hidden />
-                  Sorted by severity, then age
-                </span>
+                <DayDomainSwitch value={domain} onChange={setDomain} />
               </div>
               {sectionErrors.attention ? (
                 <p className="form-error" role="alert">
@@ -1163,7 +1164,7 @@ export function HomePage() {
                   </button>
                 </p>
               ) : null}
-              <SignalsHead dates={trackDates} today={todayLocal} />
+              <SignalsHead domain={domain} dates={trackDates} today={todayLocal} />
               {recentDays.status === "failed" ? (
                 <p className="home-marks-failed" role="status">
                   Couldn&apos;t load the last 7 days ·{" "}
@@ -1223,7 +1224,8 @@ export function HomePage() {
                         </span>
                       </div>
                       <div role="gridcell" data-part="tracks">
-                        <ClientDayTracks
+                        <ClientDayTrack
+                          domain={domain}
                           item={recentDays.byClient.get(group.relationshipId)}
                           dates={trackDates}
                           status={recentDays.status}
@@ -1234,7 +1236,10 @@ export function HomePage() {
                         data-part="why"
                         title={quiet ? `${issue.title} · ${quiet}` : issue.title}
                       >
-                        <ReasonChips reasons={attentionReasons(group, todayLocal)} />
+                        <ReasonChips
+                          reasons={attentionReasons(group, todayLocal, DOMAIN_REASON[domain])}
+                          max={1}
+                        />
                       </div>
                       <div
                         role="gridcell"
@@ -1293,7 +1298,7 @@ export function HomePage() {
                 })}
               </div>
               <div className="dm-foot">
-                <DayMarkLegend />
+                <DayMarkLegend domain={domain} />
                 {openGroups.length > ATTENTION_CAP ? (
                   <span className="muted">
                     Showing {visibleOpen.length} of {openGroups.length}
@@ -1607,14 +1612,11 @@ export function HomePage() {
       ) : null}
 
       {toast ? (
-        <div className="home-toast" role="status">
-          <span>{toast.message}</span>
-          {toast.undo ? (
-            <button type="button" onClick={toast.undo}>
-              Undo
-            </button>
-          ) : null}
-        </div>
+        <Toast
+          message={toast.message}
+          actionLabel={toast.undo ? "Undo" : undefined}
+          onAction={toast.undo}
+        />
       ) : null}
     </div>
   );

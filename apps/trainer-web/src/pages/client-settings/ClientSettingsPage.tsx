@@ -21,6 +21,7 @@ import { stage1Api } from "../../lib/stage1-api";
 import { scrollToSection } from "../../lib/scrollToSection";
 import { useAuth } from "../../auth/AuthProvider";
 import { StatusChip } from "../../components/StatusChip";
+import { Toast } from "../../components/ui/Toast";
 import type { WorkspaceOutletContext } from "../workspaceContext";
 import { ConfigureCoachingPage } from "../ConfigureCoachingPage";
 import { OnboardingReviewPage } from "../OnboardingReviewPage";
@@ -753,11 +754,7 @@ export function ClientSettingsPage() {
           {body}
         </div>
       </div>
-      {toast ? (
-        <div className="home-toast" role="status">
-          {toast}
-        </div>
-      ) : null}
+      {toast ? <Toast message={toast} /> : null}
       {editing && settings ? (
         <EditBasicsDrawer
           relationshipId={relationshipId}

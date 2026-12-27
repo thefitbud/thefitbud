@@ -1,4 +1,6 @@
-export type SegOption<T extends string> = { value: T; label: string };
+import type { ReactNode } from "react";
+
+export type SegOption<T extends string> = { value: T; label: string; icon?: ReactNode };
 
 type Props<T extends string> = {
   options: SegOption<T>[];
@@ -27,6 +29,7 @@ export function Seg<T extends string>({
           className={option.value === value ? "is-on" : undefined}
           onClick={() => onChange?.(option.value)}
         >
+          {option.icon}
           {option.label}
         </button>
       ))}

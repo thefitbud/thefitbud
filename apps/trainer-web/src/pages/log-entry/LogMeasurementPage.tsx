@@ -15,6 +15,8 @@ import {
 } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
+import { Card } from "../../components/card/Card";
+import { OFFLINE_HINT, SaveBar } from "../../components/save-bar/SaveBar";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
 import { apiClient } from "../../lib/api";
 import { resolveTraineeTimezone } from "../../lib/trainee-timezone";
@@ -204,7 +206,7 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
   }
 
   const title = mode === "create" ? "Log measurement" : "Edit measurement";
-  const head = <EntryHead title={title} clientName={clientName} backTo={progressHref} />;
+  const head = <EntryHead title={title} backTo={progressHref} from="Progress" />;
 
   if (ended) {
     return (
@@ -273,63 +275,8 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
         </div>
       ) : null}
 
-      <section aria-labelledby="le-measure-label">
-        <h2 className="lw-eyebrow" id="le-measure-label">
-          Measurement
-        </h2>
-        {mode === "create" ? (
-          <div className="le-choices" role="group" aria-labelledby="le-measure-label">
-            {MEASUREMENT_TYPES.map((row) => (
-              <button
-                key={row.type}
-                type="button"
-                className="le-choice"
-                aria-pressed={type === row.type}
-                disabled={saving}
-                onClick={() => {
-                  setType(row.type);
-                  setFormProblem(null);
-                  setFailure(null);
-                }}
-              >
-                {labelFor("measurement_type", row.type)}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="le-tag">
-            <strong>{labelFor("measurement_type", type)}</strong>
-          </p>
-        )}
-        <div className="le-field" style={{ marginTop: 14 }}>
-          <label htmlFor="le-value">Value</label>
-          <div className="le-value">
-            <input
-              id="le-value"
-              inputMode="decimal"
-              value={valueText}
-              disabled={saving || !editable}
-              aria-invalid={formProblem || editValueHint ? true : undefined}
-              aria-describedby={editValueHint ? "le-value-hint" : undefined}
-              onChange={(event) => {
-                setValueText(event.target.value.trim());
-                setFormProblem(null);
-              }}
-            />
-            <em>{unit}</em>
-          </div>
-          {editValueHint ? (
-            <p className="le-hint" id="le-value-hint" role="status" data-testid="log-measurement-value-hint">
-              {editValueHint}
-            </p>
-          ) : null}
-        </div>
-      </section>
-
-      <section aria-labelledby="le-date-label">
-        <h2 className="lw-eyebrow" id="le-date-label">
-          Date · up to {LOG_WINDOW_DAYS} days back
-        </h2>
+      <div className="lw-cols">
+      <Card title="Date" sub={`Up to ${LOG_WINDOW_DAYS} days back`} className="lw-date">
         <DayChips
           today={today}
           selected={selectedDate}
@@ -360,7 +307,60 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
             </p>
           </div>
         ) : null}
-      </section>
+      </Card>
+
+      <Card title="Measurement" className="lw-main">
+        <div className="le-form">
+        {mode === "create" ? (
+          <div className="le-choices" role="group" aria-label="Measurement">
+            {MEASUREMENT_TYPES.map((row) => (
+              <button
+                key={row.type}
+                type="button"
+                className="le-choice"
+                aria-pressed={type === row.type}
+                disabled={saving}
+                onClick={() => {
+                  setType(row.type);
+                  setFormProblem(null);
+                  setFailure(null);
+                }}
+              >
+                {labelFor("measurement_type", row.type)}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="le-tag">
+            <strong>{labelFor("measurement_type", type)}</strong>
+          </p>
+        )}
+        <div className="le-field">
+          <label htmlFor="le-value">Value</label>
+          <div className="le-value">
+            <input
+              id="le-value"
+              inputMode="decimal"
+              value={valueText}
+              disabled={saving || !editable}
+              aria-invalid={formProblem || editValueHint ? true : undefined}
+              aria-describedby={editValueHint ? "le-value-hint" : undefined}
+              onChange={(event) => {
+                setValueText(event.target.value.trim());
+                setFormProblem(null);
+              }}
+            />
+            <em>{unit}</em>
+          </div>
+          {editValueHint ? (
+            <p className="le-hint" id="le-value-hint" role="status" data-testid="log-measurement-value-hint">
+              {editValueHint}
+            </p>
+          ) : null}
+        </div>
+        </div>
+      </Card>
+      </div>
 
       {formProblem ? (
         <p className="form-error" role="alert" data-testid="log-measurement-problem">
@@ -369,10 +369,9 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
       ) : null}
 
       {editable ? (
-        <div className="lw-actions">
+        <SaveBar testId="log-save-bar" hint={online ? null : OFFLINE_HINT}>
           <Button
             variant="primary"
-            className="lw-save"
             disabled={reloadNeeded ? !online || saving : !canSave}
             aria-busy={saving}
             onClick={() => (reloadNeeded ? void reload() : void save())}
@@ -385,19 +384,14 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
                   ? "Try again"
                   : "Save measurement"}
           </Button>
-        </div>
+        </SaveBar>
       ) : (
-        <div className="lw-actions">
+        <div>
           <Link className="button-secondary" to={progressHref}>
             Back to progress
           </Link>
         </div>
       )}
-      {!online ? (
-        <p className="muted" role="status">
-          You’re offline. Saving is unavailable until you reconnect.
-        </p>
-      ) : null}
     </div>
   );
 }

@@ -571,32 +571,6 @@ a.home-tile:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.home-toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--navy);
-  color: var(--white);
-  padding: 12px 16px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  z-index: 60;
-  box-shadow: 0 8px 24px rgb(26 18 72 / 20%);
-}
-
-.home-toast button {
-  background: transparent;
-  border: 0;
-  color: var(--white);
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
-}
-
 /* Drawer */
 .drawer-backdrop {
   position: fixed;

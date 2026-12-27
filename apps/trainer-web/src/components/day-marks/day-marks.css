@@ -10,6 +10,12 @@
   min-width: 0;
 }
 
+/* One row per client: the switch above the list names it. */
+.dm-track.is-bare {
+  --dm-h: 28px;
+  grid-template-columns: repeat(7, minmax(20px, var(--dm-w, 34px))) var(--dm-total-w, 62px);
+}
+
 .dm-name {
   display: inline-flex;
   align-items: center;
@@ -118,6 +124,11 @@
 
 .dm-head {
   align-items: end;
+}
+
+.dm-head .dm-total {
+  color: inherit;
+  font: inherit;
 }
 
 .dm-day {
@@ -351,7 +362,7 @@ button.dm-board-day:focus-visible {
 
 .dm-row {
   display: grid;
-  grid-template-columns: minmax(178px, 1fr) minmax(0, 330px) minmax(158px, 1fr) var(--dm-end, 62px);
+  grid-template-columns: minmax(178px, 1fr) minmax(0, 322px) minmax(188px, 1fr) var(--dm-end, 62px);
   align-items: center;
   gap: 16px;
   padding: 12px 12px 12px 20px;
@@ -365,12 +376,6 @@ button.dm-board-day:focus-visible {
   font-size: 12px;
   font-weight: 500;
   line-height: 15px;
-}
-
-.dm-tracks {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
 }
 
 .dm-who {
@@ -504,5 +509,30 @@ button.dm-board-day:focus-visible {
   .dm-row > [data-part="why"] {
     grid-row: 3;
     grid-column: 1 / -1;
+  }
+}
+
+/* On a phone the switch is as wide as the list it changes. */
+@media (max-width: 560px) {
+  .home-card-h:has(> .ui-seg) {
+    flex-wrap: wrap;
+  }
+
+  :is(.home-card-h, .hv-bar, .clients-days) > .ui-seg {
+    display: flex;
+    width: 100%;
+  }
+
+  :is(.home-card-h, .hv-bar, .clients-days) > .ui-seg button {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .clients-days {
+    width: 100%;
+  }
+
+  .clients-days > span {
+    display: none;
   }
 }

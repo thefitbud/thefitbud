@@ -208,6 +208,7 @@ describe("HomePage rows and count cards (Z7-2)", () => {
   });
 
   afterEach(() => {
+    localStorage.removeItem("fitbud.trainer.day-marks");
     cleanup();
     vi.clearAllMocks();
   });
@@ -334,7 +335,12 @@ describe("HomePage rows and count cards (Z7-2)", () => {
       `Workouts: 1 of 2 workout days done; missed ${formatCivilDate(MISSED_ON)}; today still open`,
     );
     expect(workouts.querySelectorAll("[data-mark]")).toHaveLength(7);
+    // One half of the week at a time; the other is a click away and stays chosen (D-WEB-33).
+    expect(within(row).queryByRole("img", { name: /^Meals:/ })).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Nutrition" }));
     expect(within(row).getByRole("img", { name: /^Meals: 9 of 12 meals done/ })).toBeTruthy();
+    expect(within(row).queryByRole("img", { name: /^Workouts:/ })).toBeNull();
+    expect(localStorage.getItem("fitbud.trainer.day-marks")).toBe("meals");
     expect(within(row).queryByRole("button", { name: "Review" })).toBeNull();
     expect(within(row).getAllByRole("button")).toHaveLength(1);
   });

@@ -11,6 +11,8 @@ import {
 } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
+import { Card } from "../../components/card/Card";
+import { OFFLINE_HINT, SaveBar } from "../../components/save-bar/SaveBar";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
 import { apiClient } from "../../lib/api";
 import { resolveTraineeTimezone } from "../../lib/trainee-timezone";
@@ -19,6 +21,7 @@ import { putClientMeal } from "./coachLogApi";
 import {
   EndedState,
   EntryHead,
+  clientSees,
   FailureBanner,
   IconCalendar,
   classifyFailure,
@@ -155,7 +158,7 @@ export function LogMealPage() {
   }
 
   const title = mode === "create" ? "Log meal" : "Edit meal";
-  const head = <EntryHead title={title} clientName={clientName} backTo={activityHref} />;
+  const head = <EntryHead title={title} backTo={activityHref} from="Activity" />;
 
   if (ended) {
     return (
@@ -209,22 +212,20 @@ export function LogMealPage() {
         <FailureBanner failure={failure} testId="log-meal-not-saved" />
       ) : null}
 
-      <section aria-labelledby="le-meal-label">
-        <h2 className="lw-eyebrow" id="le-meal-label">
-          Meal
-        </h2>
-        <div className="lw-card lw-workout-card">
-          <h3>{assignment.mealName}</h3>
-          <p>
+      <Card
+        title={assignment.mealName}
+        sub={
+          <>
             {formatCivilDate(assignment.localDate)} · window ends{" "}
             {formatClockTime(assignment.windowEndsAt, timezone)}
+          </>
+        }
+      >
+        {tag ? (
+          <p className="le-tag" data-testid="log-meal-tag">
+            <strong>{tag}</strong>
           </p>
-          {tag ? (
-            <p className="le-tag" data-testid="log-meal-tag">
-              <strong>{tag}</strong>
-            </p>
-          ) : null}
-        </div>
+        ) : null}
         {outsideWindow ? (
           <div className="lw-banner" data-testid="log-meal-date-limit">
             <IconCalendar />
@@ -242,14 +243,12 @@ export function LogMealPage() {
             <p>This meal is no longer on {first}’s plan, so it can’t be logged or edited.</p>
           </div>
         ) : null}
-      </section>
-
-      {!outsideWindow && !unscheduled ? (
-        <>
+        {!outsideWindow && !unscheduled ? (
+          <div className="le-form">
           <section aria-labelledby="le-outcome-label">
-            <h2 className="lw-eyebrow" id="le-outcome-label">
+            <h3 className="le-label" id="le-outcome-label">
               What happened
-            </h2>
+            </h3>
             <div className="le-choices" role="group" aria-labelledby="le-outcome-label">
               {MEAL_OUTCOMES.map((outcome) => (
                 <button
@@ -278,9 +277,9 @@ export function LogMealPage() {
 
           {draft.outcome === "modified" && !foodList ? (
             <section aria-labelledby="le-kind-label">
-              <h2 className="lw-eyebrow" id="le-kind-label">
+              <h3 className="le-label" id="le-kind-label">
                 What changed
-              </h2>
+              </h3>
               <div className="le-choices" role="group" aria-labelledby="le-kind-label">
                 {MEAL_DEVIATION_KINDS.map((kind) => (
                   <button
@@ -312,17 +311,24 @@ export function LogMealPage() {
               </span>
             </label>
           </section>
+          </div>
+        ) : null}
+      </Card>
 
+      {!outsideWindow && !unscheduled ? (
+        <>
           {formProblem ? (
             <p className="form-error" role="alert" data-testid="log-meal-problem">
               {formProblem}
             </p>
           ) : null}
 
-          <div className="lw-actions">
+          <SaveBar
+            testId="log-save-bar"
+            hint={online ? clientSees(first, mode) : OFFLINE_HINT}
+          >
             <Button
               variant="primary"
-              className="lw-save"
               disabled={reloadNeeded ? !online || saving : !canSave}
               aria-busy={saving}
               onClick={() => (reloadNeeded ? void reload() : void save())}
@@ -335,20 +341,15 @@ export function LogMealPage() {
                     ? "Try again"
                     : "Save meal"}
             </Button>
-          </div>
+          </SaveBar>
         </>
       ) : (
-        <div className="lw-actions">
+        <div>
           <Link className="button-secondary" to={activityHref}>
             Back to activity
           </Link>
         </div>
       )}
-      {!online ? (
-        <p className="muted" role="status">
-          You’re offline. Saving is unavailable until you reconnect.
-        </p>
-      ) : null}
     </div>
   );
 }

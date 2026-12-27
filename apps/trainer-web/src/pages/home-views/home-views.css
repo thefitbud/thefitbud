@@ -59,11 +59,6 @@
   color: var(--ink-500, var(--ink3));
 }
 
-.hv-sort {
-  font-size: 13px;
-  color: var(--ink-500, var(--ink3));
-}
-
 .hv-num {
   font-variant-numeric: tabular-nums;
 }
@@ -304,10 +299,6 @@ a.hv-row:focus-visible {
     line-height: 30px;
   }
 
-  .hv-sort {
-    display: none;
-  }
-
   .hv-empty {
     min-height: 0;
     padding: 40px 20px;
@@ -517,4 +508,12 @@ button.hv-row:focus-visible {
     grid-template-columns: minmax(200px, 0.8fr) minmax(0, 460px) minmax(260px, 1.2fr) var(--dm-end);
     gap: 28px;
   }
+}
+
+.hv-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
 }

@@ -31,6 +31,8 @@ import {
   planConsistencyWarnings,
 } from "@fitbud/core";
 import { Button } from "../components/Button";
+import { SaveBar } from "../components/save-bar/SaveBar";
+import { Toast } from "../components/ui/Toast";
 import { PlanConsistencyNotice } from "../components/PlanConsistencyNotice";
 import {
   ReadOnlyField,
@@ -1066,12 +1068,6 @@ export function ConfigureCoachingPage() {
         </p>
       ) : null}
 
-      {status === "active" && !relationshipEnded ? (
-        <p className="banner-info" role="status" data-testid="configure-active-banner">
-          {`Version ${configuration?.versionNumber ?? 1} is active. Edits to goal, expectations, check-in window and tracking are saved as version ${nextVersionNumber}, with new targets from tomorrow. The steps target, check-in form and coaching mode change straight away.`}
-        </p>
-      ) : null}
-
       {endedNotice ? (
         <p
           className="banner-attention"
@@ -1205,9 +1201,29 @@ export function ConfigureCoachingPage() {
         >
           <header className="cfg-card-head">
             <h2 id="cfg-coaching-title">{pageTitle}</h2>
+            <span
+              className={`cfg-pill ${editingActive ? "is-active" : "is-draft"}`}
+              data-testid="configure-status-pill"
+            >
+              {editingActive ? (
+                `Active · v${configuration?.versionNumber ?? 1}`
+              ) : (
+                <>
+                  <PencilLine size={13} strokeWidth={2.2} aria-hidden="true" />
+                  {nextDraftOpen ? `Draft · v${nextVersionNumber}` : "Draft"}
+                </>
+              )}
+            </span>
             <p className="cfg-card-aside" data-testid="configure-status-note">
-              {configureStatusNote(configuration) ?? "Goal, mode and what you agreed"}
+              {configureStatusNote(configuration)}
             </p>
+            {editingActive ? (
+              <p className="cfg-card-sub" data-testid="configure-active-banner">
+                {`Edits to goal, expectations, check-in window and tracking are saved as version ${nextVersionNumber}, with new targets from tomorrow. The steps target, check-in form and coaching mode change straight away.`}
+              </p>
+            ) : nextDraftOpen ? null : (
+              <p className="cfg-card-sub">{`${firstName}'s targets start when you activate this setup.`}</p>
+            )}
           </header>
         <AccordionSection
           variant="row"
@@ -1477,108 +1493,73 @@ export function ConfigureCoachingPage() {
       </form>
       )}
 
-      {/* Ended: no actions, and the status sits in the banner (DS7). */}
-      {relationshipEnded ? null : (
-      <footer
-        className="screen-sticky-footer configure-sticky-footer"
-        data-testid="configure-footer"
-      >
-        {editingActive || nextDraftOpen ? (
-          <>
-            <span
-              className={`cs-footer-pill ${editingActive ? "is-active" : "is-draft"}`}
-              data-testid="configure-status-pill"
-            >
-              {editingActive ? (
-                `Active · v${configuration?.versionNumber ?? 1}`
-              ) : (
-                <>
-                  <PencilLine size={13} strokeWidth={2.2} aria-hidden="true" />
-                  {`Draft · v${nextVersionNumber}`}
-                </>
-              )}
-            </span>
-            <p className="cs-footer-hint" data-testid="configure-footer-hint">
-              {editingActive
-                ? hasUnsavedEdits
-                  ? `Saving creates v${nextVersionNumber} from ${
-                      tomorrowLabel ? `tomorrow, ${tomorrowLabel}` : "tomorrow"
-                    }. Today stays on v${configuration?.versionNumber ?? 1}.`
-                  : `Edit a section to start v${nextVersionNumber}.`
-                : `v${nextVersionNumber} is a saved draft. Saving makes its targets apply from ${
-                    tomorrowLabel ? `tomorrow, ${tomorrowLabel}` : "tomorrow"
-                  }.`}
-            </p>
-            <div className="screen-sticky-footer-actions">
-              <Button
-                variant="secondary"
-                disabled={
-                  acting ||
-                  (editingActive ? !hasUnsavedEdits : mutationsBlocked)
-                }
-                onClick={() => {
-                  void discardChanges();
-                }}
-              >
-                Discard
-              </Button>
-              <Button
-                variant="primary"
-                disabled={
-                  acting ||
-                  mutationsBlocked ||
-                  (editingActive ? !hasUnsavedEdits : sectionsLeft.length > 0)
-                }
-                onClick={() => openDialog("save-version")}
-              >
-                {`Save as v${nextVersionNumber}`}
-              </Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <span
-              className="cs-footer-pill is-draft"
-              data-testid="configure-status-pill"
-            >
-              <PencilLine size={13} strokeWidth={2.2} aria-hidden="true" />
-              Draft
-            </span>
-            <p className="cs-footer-hint" data-testid="configure-footer-hint">
-              {sectionsLeft.length > 0
-                ? `${sectionsLeft.length} ${
-                    sectionsLeft.length === 1 ? "section" : "sections"
-                  } left: ${sectionsLeft.map((id) => SECTION_TITLES[id]).join(", ")}`
-                : coachingModeStatus(coachingMode) === "todo"
-                  ? "Ready to activate. Coaching mode is optional and can be added later."
-                  : "Every section is done. Activate to start coaching."}
-            </p>
-            <div className="screen-sticky-footer-actions">
-              <Button
-                variant="secondary"
-                disabled={acting || mutationsBlocked || !onboardingReady}
-                onClick={() => {
-                  void saveDraft();
-                }}
-              >
-                {acting && dialog == null ? "Saving…" : "Save draft"}
-              </Button>
-              <Button
-                variant="primary"
-                disabled={
-                  acting ||
-                  mutationsBlocked ||
-                  !onboardingReady ||
-                  sectionsLeft.length > 0
-                }
-                onClick={() => openDialog("activate")}
-              >
-                Activate
-              </Button>
-            </div>
-          </>
-        )}
-      </footer>
+      {/* Ended: no actions. Active and unchanged: nothing to save, so no bar (D-WEB-29). */}
+      {relationshipEnded || (editingActive && !hasUnsavedEdits) ? null : editingActive ||
+        nextDraftOpen ? (
+        <SaveBar
+          testId="configure-footer"
+          status={editingActive ? "Unsaved changes" : undefined}
+          hint={
+            editingActive
+              ? `Saving creates v${nextVersionNumber} from ${
+                  tomorrowLabel ? `tomorrow, ${tomorrowLabel}` : "tomorrow"
+                }. Today stays on v${configuration?.versionNumber ?? 1}.`
+              : `v${nextVersionNumber} is a saved draft. Saving makes its targets apply from ${
+                  tomorrowLabel ? `tomorrow, ${tomorrowLabel}` : "tomorrow"
+                }.`
+          }
+        >
+          <Button
+            variant="secondary"
+            disabled={acting || (!editingActive && mutationsBlocked)}
+            onClick={() => {
+              void discardChanges();
+            }}
+          >
+            Discard
+          </Button>
+          <Button
+            variant="primary"
+            disabled={
+              acting || mutationsBlocked || (!editingActive && sectionsLeft.length > 0)
+            }
+            onClick={() => openDialog("save-version")}
+          >
+            {`Save as v${nextVersionNumber}`}
+          </Button>
+        </SaveBar>
+      ) : (
+        <SaveBar
+          testId="configure-footer"
+          hint={
+            sectionsLeft.length > 0
+              ? `${sectionsLeft.length} ${
+                  sectionsLeft.length === 1 ? "section" : "sections"
+                } left: ${sectionsLeft.map((id) => SECTION_TITLES[id]).join(", ")}`
+              : coachingModeStatus(coachingMode) === "todo"
+                ? "Ready to activate. Coaching mode is optional and can be added later."
+                : "Every section is done. Activate to start coaching."
+          }
+        >
+          <Button
+            variant="secondary"
+            disabled={acting || mutationsBlocked || !onboardingReady}
+            onClick={() => {
+              void saveDraft();
+            }}
+          >
+            {acting && dialog == null ? "Saving…" : "Save draft"}
+          </Button>
+          <Button
+            variant="primary"
+            disabled={
+              acting || mutationsBlocked || !onboardingReady || sectionsLeft.length > 0
+            }
+            onClick={() => openDialog("activate")}
+          >
+            Activate
+          </Button>
+        </SaveBar>
       )}
 
       {dialog === "activate" ? (
@@ -1612,11 +1593,7 @@ export function ConfigureCoachingPage() {
         />
       ) : null}
 
-      {toast ? (
-        <div className="configure-toast" role="status">
-          {toast}
-        </div>
-      ) : null}
+      {toast ? <Toast message={toast} /> : null}
     </div>
   );
 }

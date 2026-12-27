@@ -35,8 +35,9 @@ import {
   type ClientDirectorySort,
   type RenewalFilter,
 } from "../lib/clients";
-import { DayTrackHead } from "../components/day-marks/DayMarks";
-import { lastSevenDates } from "../components/day-marks/marks";
+import { DayDomainSwitch, useDayDomain } from "../components/day-marks/DayDomainSwitch";
+import { DayMarkLegend, DayTrackHead } from "../components/day-marks/DayMarks";
+import { domainTitle, lastSevenDates } from "../components/day-marks/marks";
 import { useRecentDays } from "../components/day-marks/useRecentDays";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { localToday } from "../lib/checkinDue";
@@ -246,6 +247,7 @@ export function ClientsPage() {
   const isEnded = filters.segment === "ended";
   const today = localToday();
   const dates = lastSevenDates(today);
+  const [domain, setDomain] = useDayDomain();
   const recent = useRecentDays(
     isEnded
       ? []
@@ -257,6 +259,7 @@ export function ClientsPage() {
     recent: item.relationshipId ? recent.byClient.get(item.relationshipId) : undefined,
     recentStatus: recent.status,
     dates,
+    domain,
   });
   // Facets count every directory row regardless of filters (API directory).
   const statusFacets = facets?.status ?? null;
@@ -326,6 +329,33 @@ export function ClientsPage() {
     </div>
   );
 
+  /** How the list is ordered and what its days show; the filters above choose who is on it. */
+  const listHead = (
+    <div className="clients-list-head">
+      <label className="filter-sort">
+        <span>Sort</span>
+        <select
+          value={filters.sort}
+          onChange={(event) =>
+            updateFilters((f) => ({ ...f, sort: event.target.value as ClientDirectorySort }))
+          }
+        >
+          {CLIENT_SORTS.map((value) => (
+            <option key={value} value={value}>
+              {clientSortLabel(value)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {isEnded ? null : (
+        <span className="clients-days">
+          <span aria-hidden="true">Last 7 days</span>
+          <DayDomainSwitch value={domain} onChange={setDomain} />
+        </span>
+      )}
+    </div>
+  );
+
   const headerSubtitle = isTrueEmpty ? (
     <p className="clients-count muted" aria-live="polite">
       No clients yet
@@ -373,18 +403,6 @@ export function ClientsPage() {
             active: filters.paused,
             onToggle: () =>
               updateFilters((f) => ({ ...f, paused: !f.paused })),
-          }}
-          sort={{
-            value: filters.sort,
-            options: CLIENT_SORTS.map((value) => ({
-              value,
-              label: clientSortLabel(value),
-            })),
-            onChange: (value) =>
-              updateFilters((f) => ({
-                ...f,
-                sort: value as ClientDirectorySort,
-              })),
           }}
           status={{
             label: "Status",
@@ -516,6 +534,7 @@ export function ClientsPage() {
       {items.length > 0 ? (
         isNarrow ? (
           <div className="client-card-stack">
+            {listHead}
             {items.map((item, index) => (
               <ClientRow
                 key={
@@ -536,6 +555,7 @@ export function ClientsPage() {
           </div>
         ) : (
           <div className="clients-table-wrap card">
+            {listHead}
             <table
               className={
                 isEnded ? "clients-table clients-table-ended" : "clients-table"
@@ -556,7 +576,9 @@ export function ClientsPage() {
                     <th className="col-status">Status</th>
                     <th className="col-week">
                       <span className="sr-only">Last 7 days</span>
-                      <DayTrackHead dates={dates} today={today} />
+                      <DayTrackHead dates={dates} today={today} label="none">
+                        {domainTitle(domain)}
+                      </DayTrackHead>
                     </th>
                     <th className="col-checkin">Next check-in</th>
                     <th className="col-plan">Plan</th>
@@ -583,7 +605,11 @@ export function ClientsPage() {
             </table>
             {isEnded ? (
               <p className="clients-ended-note muted">{ENDED_NOTE}</p>
-            ) : null}
+            ) : (
+              <div className="dm-foot">
+                <DayMarkLegend domain={domain} />
+              </div>
+            )}
           </div>
         )
       ) : null}

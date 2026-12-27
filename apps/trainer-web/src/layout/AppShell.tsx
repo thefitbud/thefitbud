@@ -52,6 +52,7 @@ import { NotificationPopover, type BellItem } from "../components/NotificationPo
 import "../components/NotificationPopover.css";
 import { LogoLockup } from "../components/ui/LogoLockup";
 import { asksBeforeLeaving } from "../components/form-builder/useLeaveGuard";
+import { SAVE_BAR_HOST_ID } from "../components/save-bar/SaveBar";
 import { usePageScroll } from "./pageScroll";
 import {
   getShellClientTitle,
@@ -865,6 +866,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main id="main" className="page-main main">
           {children}
         </main>
+        <div id={SAVE_BAR_HOST_ID} className="shell-foot" />
       </div>
 
       <nav className="shell-bottom-nav" aria-label="Primary mobile">

@@ -7,7 +7,12 @@ import { ErrorState, errorKindFromFailure } from "../../components/StatePanels";
 import type { ErrorKind } from "../../components/StatePanels";
 import { StatusChip } from "../../components/StatusChip";
 import {
-  ClientDayTracks,
+  DayDomainSwitch,
+  useDayDomain,
+} from "../../components/day-marks/DayDomainSwitch";
+import {
+  ClientDayTrack,
+  DOMAIN_REASON,
   ReasonChips,
   SignalsHead,
 } from "../../components/day-marks/AttentionSignals";
@@ -200,6 +205,7 @@ export function AttentionViewPage() {
   );
   const today = localToday();
   const dates = useMemo(() => lastSevenDates(today), [today]);
+  const [domain, setDomain] = useDayDomain();
   const recentDays = useRecentDays(relationshipIds, groups);
   useRealtimeHints(apiClient, relationshipIds, () => {
     void load({ quiet: true });
@@ -258,9 +264,6 @@ export function AttentionViewPage() {
               : "Every client with an open item, most urgent first. Click a row to review it."}
           </p>
         </div>
-        {!empty && !error ? (
-          <span className="hv-sort">Sorted by severity, then age</span>
-        ) : null}
       </header>
 
       {error ? (
@@ -305,6 +308,7 @@ export function AttentionViewPage() {
 
       {groups !== null && rows.length > 0 ? (
         <>
+          <div className="hv-bar">
           <div className="hv-filters" role="group" aria-label="Filter by severity">
             {(["all", "critical", "attention"] as const).map((key) => {
               const n = counts[key];
@@ -322,6 +326,8 @@ export function AttentionViewPage() {
                 </button>
               );
             })}
+          </div>
+          <DayDomainSwitch value={domain} onChange={setDomain} />
           </div>
 
           {refreshError ? (
@@ -343,7 +349,7 @@ export function AttentionViewPage() {
           ) : null}
 
           <div className="hv-card dm-list">
-            <SignalsHead dates={dates} today={today} />
+            <SignalsHead domain={domain} dates={dates} today={today} />
             {sections.map((section) => (
               <section
                 key={section.severity}
@@ -386,7 +392,8 @@ export function AttentionViewPage() {
                             </span>
                           </span>
                           <span data-part="tracks">
-                            <ClientDayTracks
+                            <ClientDayTrack
+                              domain={domain}
                               item={recentDays.byClient.get(group.relationshipId)}
                               dates={dates}
                               status={recentDays.status}
@@ -396,7 +403,10 @@ export function AttentionViewPage() {
                             data-part="why"
                             title={quiet ? `${issue.title} · ${quiet}` : issue.title}
                           >
-                            <ReasonChips reasons={attentionReasons(group, today)} max={4} />
+                            <ReasonChips
+                              reasons={attentionReasons(group, today, DOMAIN_REASON[domain])}
+                              max={2}
+                            />
                           </span>
                           <span data-part="end">
                             <ChevronRight className="dm-chev" size={18} strokeWidth={1.75} aria-hidden />
@@ -409,7 +419,7 @@ export function AttentionViewPage() {
               </section>
             ))}
             <div className="dm-foot">
-              <DayMarkLegend />
+              <DayMarkLegend domain={domain} />
             </div>
           </div>
         </>

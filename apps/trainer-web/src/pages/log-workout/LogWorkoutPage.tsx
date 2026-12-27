@@ -13,6 +13,8 @@ import {
 } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../../components/Button";
+import { Card } from "../../components/card/Card";
+import { OFFLINE_HINT, SaveBar } from "../../components/save-bar/SaveBar";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
 import { apiClient } from "../../lib/api";
 import { resolveTraineeTimezone } from "../../lib/trainee-timezone";
@@ -29,8 +31,8 @@ import {
   isWithinWindow,
   performedAtFor,
   setProblem,
-  windowDates,
 } from "./logWorkoutModel";
+import { DayChips, EntryHead, clientSees } from "../log-entry/entryShared";
 import "./log-workout.css";
 
 type Mode = "create" | "edit";
@@ -100,11 +102,6 @@ function IconLock() {
   );
 }
 
-function dayChipLabel(localDate: string): { weekday: string; day: string } {
-  const [weekday = "", day = ""] = formatCivilDate(localDate).split(" ");
-  return { weekday, day };
-}
-
 export function LogWorkoutPage({ mode }: { mode: Mode }) {
   const { relationshipId = "", assignmentId, executionId } = useParams();
   const navigate = useNavigate();
@@ -119,7 +116,6 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
     : (me?.timezone ?? "Asia/Kolkata");
   const today = useMemo(() => formatLocalDate(new Date(), timezone), [timezone]);
   const earliest = addDaysToLocalDate(today, -LOG_WINDOW_DAYS);
-  const dates = useMemo(() => windowDates(today), [today]);
   const activityHref = `/clients/${relationshipId}/activity?type=workout`;
 
   const [loading, setLoading] = useState(true);
@@ -353,19 +349,7 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
 
   const title = mode === "create" ? "Log workout" : "Edit workout";
 
-  const head = (
-    <header className="lw-head">
-      <Link className="lw-back" to={activityHref} aria-label="Back to activity">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M15 5l-7 7 7 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </Link>
-      <div>
-        <h1>{title}</h1>
-        <p className="lw-sub">{clientName}</p>
-      </div>
-    </header>
-  );
+  const head = <EntryHead title={title} backTo={activityHref} from="Activity" />;
 
   if (ended) {
     return (
@@ -412,6 +396,8 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
     mode === "create" ? createAssignment : editAssignment;
   const workoutName = planned?.workoutDayName ?? "";
   const exerciseCount = drafts.length;
+  const sets = drafts.flatMap((exercise) => exercise.sets);
+  const setsDone = `${sets.filter((set) => set.done).length} of ${sets.length} sets done`;
   const showForm = drafts.length > 0 && planned !== null;
 
   return (
@@ -440,36 +426,20 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
         </div>
       ) : null}
 
-      <section aria-labelledby="lw-date-label">
-        <h2 className="lw-eyebrow" id="lw-date-label">
-          Date · up to {LOG_WINDOW_DAYS} days back
-        </h2>
-        <div className="lw-days" role="group" aria-label="Date">
-          {dates.map((date) => {
-            const chip = dayChipLabel(date);
-            const on = date === selectedDate;
-            return (
-              <button
-                key={date}
-                type="button"
-                className={on ? "lw-day is-on" : "lw-day"}
-                aria-pressed={on}
-                aria-label={formatCivilDate(date)}
-                disabled={saving}
-                onClick={() => {
-                  setSelectedDate(date);
-                  setPickedAssignmentId(null);
-                  setChoosing(false);
-                  setFailure(null);
-                  setNotice(null);
-                }}
-              >
-                <span>{chip.weekday}</span>
-                <strong>{chip.day}</strong>
-              </button>
-            );
-          })}
-        </div>
+      <div className="lw-cols">
+      <Card title="Date" sub={`Up to ${LOG_WINDOW_DAYS} days back`} className="lw-date">
+        <DayChips
+          today={today}
+          selected={selectedDate}
+          disabled={saving}
+          onPick={(date) => {
+            setSelectedDate(date);
+            setPickedAssignmentId(null);
+            setChoosing(false);
+            setFailure(null);
+            setNotice(null);
+          }}
+        />
         {selectedDate === earliest ? (
           <div className="lw-banner" data-testid="log-workout-date-limit">
             <IconCalendar />
@@ -490,13 +460,9 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
             </p>
           </div>
         ) : null}
-      </section>
+      </Card>
 
-      <section aria-labelledby="lw-workout-label">
-        <h2 className="lw-eyebrow" id="lw-workout-label">
-          Workout
-        </h2>
-
+      <div className="lw-main">
         {mode === "create" && !createAssignment ? (
           loggedOnDay?.execution ? (
             <div className="lw-card lw-empty" data-testid="log-workout-already">
@@ -664,7 +630,7 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
                                     aria-label={`${exercise.name} set ${set.order} load in kg`}
                                     inputMode="decimal"
                                     value={set.bodyweight ? "" : set.loadText}
-                                    placeholder={set.bodyweight ? "Bodyweight" : "kg"}
+                                    placeholder={set.bodyweight ? "None" : ""}
                                     disabled={!set.done || set.bodyweight || saving}
                                     aria-invalid={problem ? true : undefined}
                                     onChange={(event) =>
@@ -733,7 +699,8 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
             </div>
           </>
         ) : null}
-      </section>
+      </div>
+      </div>
 
       {formProblem ? (
         <p className="form-error" role="alert" data-testid="log-workout-problem">
@@ -742,10 +709,10 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
       ) : null}
 
       {showForm ? (
-        <div className="lw-actions">
+        <SaveBar testId="log-save-bar" status={setsDone}
+          hint={online ? clientSees(first, mode) : OFFLINE_HINT}>
           <Button
             variant="primary"
-            className="lw-save"
             disabled={reloadNeeded ? !online || saving : !canSave}
             aria-busy={saving}
             onClick={() => (reloadNeeded ? void reload() : void save())}
@@ -758,12 +725,7 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
                   ? "Try again"
                   : "Save workout"}
           </Button>
-        </div>
-      ) : null}
-      {!online ? (
-        <p className="muted" role="status">
-          You’re offline. Saving is unavailable until you reconnect.
-        </p>
+        </SaveBar>
       ) : null}
     </div>
   );

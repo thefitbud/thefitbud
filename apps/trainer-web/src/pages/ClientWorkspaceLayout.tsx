@@ -10,6 +10,7 @@ import {
   type ErrorKind,
 } from "../components/StatePanels";
 import { useOnlineStatus } from "../components/OfflineBanner";
+import { Toast } from "../components/ui/Toast";
 import { WorkspaceHeader } from "../components/workspace/WorkspaceHeader";
 import {
   WorkspaceModals,
@@ -232,11 +233,7 @@ export function ClientWorkspaceLayout() {
   return (
     <>
       {renderContent()}
-      {toast ? (
-        <div className="home-toast" role="status">
-          {toast.message}
-        </div>
-      ) : null}
+      {toast ? <Toast message={toast.message} /> : null}
     </>
   );
 }

@@ -789,8 +789,24 @@
   background: var(--row-hover);
 }
 
-.clients-table .dm-track {
-  --dm-h: 22px;
+.clients-list-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+}
+
+.clients-table-wrap > .clients-list-head {
+  padding: 12px 16px 12px 20px;
+}
+
+.clients-days {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s3);
+  font: var(--t-meta);
+  color: var(--ink3);
 }
 
 .clients-table th .dm-track {
