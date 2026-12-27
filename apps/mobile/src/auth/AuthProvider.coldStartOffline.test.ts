@@ -4,6 +4,7 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@fitbud/api-client";
 import type { CoachingRelationship, MeResponse } from "@fitbud/contracts";
+import { legalAgreementsDue } from "@fitbud/core";
 import { createTestIdToken } from "../lib/testToken";
 import { routerView } from "../navigation/routerView";
 
@@ -208,6 +209,55 @@ describe("cold start with no network", () => {
     expect(auth!.offlineSnapshot?.savedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     // The stored session is untouched.
     expect(h.secure.get("fitbud.testToken")).toBe(NATIVE_TOKEN);
+  });
+
+  describe("agreeing to the terms (AGREE)", () => {
+    const due = legalAgreementsDue("trainee", []).map((item) => ({
+      role: "trainee" as const,
+      ...item,
+    }));
+    const asked = { view: "route", route: { name: "agreement", role: "trainee", due } };
+    const opened = { view: "route", route: { name: "trainee_shell" } };
+    function stillDue() {
+      h.client.me = vi.fn(async () => ({ ...meFor(AARAV), agreementsDue: due }));
+    }
+
+    it("asks first, opens the app on agreeing, and does not ask on the next start, offline too", async () => {
+      storeTestSession();
+      online();
+      stillDue();
+      launch();
+      await waitFor(() => expect(view()).toMatchObject(asked));
+
+      act(() => auth!.applyAgreementsDue([]));
+      expect(view()).toMatchObject(opened);
+      await kill();
+
+      offline();
+      launch();
+      await waitFor(() => expect(view()).toMatchObject(opened));
+      expect(auth!.offlineSnapshot).not.toBeNull();
+      expect(auth!.me?.agreementsDue).toEqual([]);
+    });
+
+    it("does not lock a client out offline, and asks once the server answers", async () => {
+      storeTestSession();
+      online();
+      stillDue();
+      launch();
+      await waitFor(() => expect(view()).toMatchObject(asked));
+      await waitFor(() => expect(h.secure.has("fitbud.me.snapshot")).toBe(true));
+      await kill();
+
+      offline();
+      launch();
+      await waitFor(() => expect(view()).toMatchObject(opened));
+
+      online();
+      stillDue();
+      await act(async () => foreground());
+      await waitFor(() => expect(view()).toMatchObject(asked));
+    });
   });
 
   it("with nothing cached it still shows the error screen with Retry", async () => {
