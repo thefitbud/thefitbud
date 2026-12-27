@@ -103,7 +103,7 @@ Your trainer may record in FitBud what you have agreed to pay them, how often, w
 If you are a client, you can choose to connect Apple Health (iPhone) or Health Connect (Android). It is off until you connect it and allow it on your phone, and FitBud works without it.
 
 - **What we read:** your daily step count, and nothing else. We never write to Apple Health or Health Connect.
-- **When:** once connected, the app reads the last seven days each time you open it or come back to it. It does not read in the background.
+- **When:** once connected, the app reads the last seven days each time you open it or come back to it. When you first connect, or after a longer break, it reads up to the last 30 days. It does not read in the background.
 - **What it is for:** showing your steps to you and to your trainer, as part of your coaching.
 - **What we never do with it:** use it for advertising or marketing, sell it, give it to an advertising platform, data broker or information reseller, or use it to decide credit or lending.
 - **How to stop:** turn off FitBud's access to steps in the Health app or in Health Connect. That stops new steps. Steps already shared stay in your coaching record; to have them removed, email tech@thefitbud.com.

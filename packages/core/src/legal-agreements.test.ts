@@ -40,6 +40,8 @@ const PUBLISHED: Record<LegalAgreementDocument, Record<string, string>> = {
     "2026-12-27": "7bc595f2ce7197f651af3c4e4f28300a7acef236d3d9e647efb24c54fd148c0b",
     // The address and data location Firoz supplied replaced "To be confirmed" (27 Dec 2026).
     "2026-12-27.1": "aa6b4a6dec50937792516ec1da44d09d2e3450dabfe377d26322160fcf2adcbd",
+    // Steps are read up to 30 days back on the first sync or after a gap (D-MFX1-27).
+    "2026-12-27.2": "2b6558e3806380a1f06c6ca535641544c9d4723ee895c660df2afa6b05163793",
   },
 };
 

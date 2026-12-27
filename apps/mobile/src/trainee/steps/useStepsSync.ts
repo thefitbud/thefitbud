@@ -18,15 +18,16 @@ function useStepsRequest() {
   const timeZone = me?.timezone ?? "UTC";
   const trigger = isStepsEnabled(config) ? "auto" : "quiet";
   const sync = useCallback(() => {
-    if (userId) void stepsSyncController.sync({ api, timeZone, trigger });
+    if (userId) void stepsSyncController.sync({ userId, api, timeZone, trigger });
   }, [api, userId, timeZone, trigger]);
   return { api, userId, timeZone, trigger, sync } as const;
 }
 
 /**
  * Keeps the server's step totals current from Apple Health / Health Connect
- * (Z9-9): syncs the last seven days once per app start and each time the app
- * returns to the foreground. Runs in the trainee shell, so it does not matter
+ * (Z9-9): syncs the last seven days, or up to 30 after a longer gap
+ * (D-MFX1-27), once per app start and each time the app returns to the
+ * foreground. Runs in the trainee shell, so it does not matter
  * which screen is open. `active` is false once coaching has ended.
  *
  * A phone that already shares its steps always syncs. The `steps_enabled` flag
@@ -42,7 +43,7 @@ export function useStepsBackgroundSync(active: boolean): void {
   const { api, userId, timeZone, trigger, sync } = useStepsRequest();
   useEffect(() => {
     if (!active || !userId) return undefined;
-    void stepsSyncController.syncOnLaunch(userId, { api, timeZone, trigger });
+    void stepsSyncController.syncOnLaunch({ userId, api, timeZone, trigger });
     let previous: string | null = AppState.currentState;
     const subscription = AppState.addEventListener?.("change", (next) => {
       if (cameToForeground(previous, next)) sync();

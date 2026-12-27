@@ -5,7 +5,7 @@
  */
 import { FitBudApiClient } from "@fitbud/api-client";
 import { putStepsDayRequestSchema, putStepsDayResponseSchema, stepsLocalDateSchema, type StepsDay } from "@fitbud/contracts";
-import type { PermissionMemory } from "./stepsSync";
+import type { LastSyncedMemory, PermissionMemory } from "./stepsSync";
 import type { DailyStepTotal, DayWindow, HealthAvailability, HealthPermission, HealthStepsProvider } from "./types";
 
 export const TRAINEE_TOKEN = "trainee-access-token";
@@ -119,4 +119,16 @@ export function memoryFlag(initial = false): PermissionMemory & { asked: boolean
     },
   };
   return flag;
+}
+
+/** One trainee's last synced date (D-MFX1-27); null means no sync has saved steps yet. */
+export function memoryLastSynced(initial: string | null = null): LastSyncedMemory & { date: string | null } {
+  const memory = {
+    date: initial,
+    get: async () => memory.date,
+    set: async (localDate: string) => {
+      memory.date = localDate;
+    },
+  };
+  return memory;
 }

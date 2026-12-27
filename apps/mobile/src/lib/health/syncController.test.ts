@@ -42,14 +42,14 @@ describe("steps sync controller", () => {
       now: () => NOW,
     });
 
-    expect(await controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" })).toEqual({
+    expect(await controller.sync({ userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" })).toEqual({
       kind: "error",
       code: "STEPS-NATIVE",
     });
     expect(controller.getSnapshot()).toEqual({ status: { kind: "error", code: "STEPS-NATIVE" }, syncedAt: null });
     expect(reports).toEqual(["steps.sync.load"]);
 
-    expect(await controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" })).toMatchObject({ kind: "synced" });
+    expect(await controller.sync({ userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" })).toMatchObject({ kind: "synced" });
     expect(loads).toBe(2);
   });
 
@@ -70,16 +70,16 @@ describe("steps sync controller", () => {
       now: () => NOW,
     });
     expect(await controller.isConnected()).toBe(false);
-    await controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
+    await controller.sync({ userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
     expect(stored).toBe(true);
     expect(await controller.isConnected()).toBe(true);
     permission = "denied";
-    await controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
+    await controller.sync({ userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
     expect(stored).toBe(false);
     expect(await controller.isConnected()).toBe(false);
   });
 
-  it("steps read but not uploaded still count as connected; a week with none clears it", async () => {
+  it("steps read but not uploaded still count as connected; a read with none clears it", async () => {
     let stored = false;
     let totals: Record<string, number> = { "2026-11-11": 700 };
     const fake = fakeProvider({ source: "apple_health", permission: () => "requested" });
@@ -98,7 +98,7 @@ describe("steps sync controller", () => {
       now: () => NOW,
     });
     setErrorReporter(() => {});
-    const request = { api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" as const };
+    const request = { userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" as const };
     expect(await controller.sync(request)).toEqual({ kind: "error", code: "STEPS-SAVE" });
     expect(stored).toBe(true);
     // Access turned off in the Health app: HealthKit just returns nothing.
@@ -109,14 +109,14 @@ describe("steps sync controller", () => {
 
   it("runs the app-start sync once per launch", async () => {
     const { controller, server, fake } = controllerWith({ permission: () => "granted", totals: { "2026-11-11": 700 } });
-    const request = { api: server.api, timeZone: "Asia/Kolkata", trigger: "quiet" as const };
-    const first = controller.syncOnLaunch("trainee-1", request);
+    const request = { userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "quiet" as const };
+    const first = controller.syncOnLaunch(request);
     expect(first).not.toBeNull();
     await first;
-    expect(controller.syncOnLaunch("trainee-1", request)).toBeNull();
+    expect(controller.syncOnLaunch(request)).toBeNull();
     expect(fake.calls.reads).toHaveLength(1);
     // Another trainee signs in on this phone: their steps are sent too.
-    await controller.syncOnLaunch("trainee-2", request);
+    await controller.syncOnLaunch({ ...request, userId: "trainee-2" });
     expect(fake.calls.reads).toHaveLength(2);
   });
 
@@ -127,7 +127,7 @@ describe("steps sync controller", () => {
       afterPrompt: "requested",
       totals: { "2026-11-11": 700 },
     });
-    const request = { api: server.api, timeZone: "Asia/Kolkata" };
+    const request = { userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata" };
     const quiet = controller.sync({ ...request, trigger: "quiet" });
     const tapped = controller.sync({ ...request, trigger: "user" });
     expect(await quiet).toEqual({ kind: "not_requested" });
@@ -138,13 +138,24 @@ describe("steps sync controller", () => {
 
   it("joins a running sync instead of starting a second one", async () => {
     const { controller, server, fake } = controllerWith({ permission: () => "granted", totals: { "2026-11-11": 700 } });
-    const a = controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
-    const b = controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
+    const a = controller.sync({ userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
+    const b = controller.sync({ userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
     expect(b).toBe(a);
     await a;
     expect(fake.calls.reads).toHaveLength(1);
-    await controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
+    await controller.sync({ userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
     expect(fake.calls.reads).toHaveLength(2);
+  });
+
+  it("two trainees on one phone don't share a date, and one never joins the other's run", async () => {
+    const { controller, server, fake } = controllerWith({ permission: () => "granted", totals: { "2026-11-11": 700 } });
+    const request = { api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" as const };
+    const first = controller.sync({ ...request, userId: "trainee-1" });
+    const second = controller.sync({ ...request, userId: "trainee-2" });
+    await Promise.all([first, second]);
+    await controller.sync({ ...request, userId: "trainee-1" });
+    await controller.sync({ ...request, userId: "trainee-2" });
+    expect(fake.calls.reads.map((windows) => windows.length)).toEqual([30, 30, 7, 7]);
   });
 
   it("publishes syncing, then the result, and keeps the last syncedAt after a later failure", async () => {
@@ -153,14 +164,14 @@ describe("steps sync controller", () => {
     const unsubscribe = controller.subscribe(() => seen.push(controller.getSnapshot().status.kind));
     expect(controller.getSnapshot()).toEqual({ status: { kind: "idle" }, syncedAt: null });
 
-    await controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
+    await controller.sync({ userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
     expect(controller.getSnapshot()).toEqual({
       status: { kind: "synced", syncedAt: NOW.toISOString(), savedDays: 1 },
       syncedAt: NOW.toISOString(),
     });
 
     fake.provider.availability = async () => "unavailable";
-    await controller.sync({ api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
+    await controller.sync({ userId: "trainee-1", api: server.api, timeZone: "Asia/Kolkata", trigger: "auto" });
     expect(controller.getSnapshot()).toEqual({ status: { kind: "unavailable" }, syncedAt: NOW.toISOString() });
     expect(seen).toEqual(["syncing", "synced", "syncing", "unavailable"]);
     unsubscribe();

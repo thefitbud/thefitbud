@@ -2,8 +2,23 @@ import { formatLocalDate, localDateTimeToUtcIso } from "@fitbud/core";
 import { addDays } from "../dates";
 import type { DayWindow } from "./types";
 
-/** How many days each sync reads and saves (today and the six days before). */
+/** The fewest days a sync reads and saves (today and the six days before). */
 export const STEPS_SYNC_DAYS = 7;
+
+/** The most days a sync reads back, today included (D-MFX1-27). The server takes 30 days back. */
+export const STEPS_HISTORY_DAYS = 30;
+
+/**
+ * How many days to read, given the local date of the last sync that saved
+ * every day it read: from that date to today, both included, because the last
+ * synced day may have been saved before it was over. With no date, the full
+ * history.
+ */
+export function stepsDaysToRead(lastSyncedDate: string | null, today: string): number {
+  if (lastSyncedDate === null) return STEPS_HISTORY_DAYS;
+  const days = (Date.parse(today) - Date.parse(lastSyncedDate)) / 86_400_000 + 1;
+  return Math.min(STEPS_HISTORY_DAYS, Math.max(STEPS_SYNC_DAYS, days));
+}
 
 /**
  * The last `days` trainee-local days ending today, oldest first, as instant
