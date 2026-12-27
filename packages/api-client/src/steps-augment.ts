@@ -1,11 +1,13 @@
 import {
   putStepsDayResponseSchema,
   putStepsTargetResponseSchema,
+  stepsDaysResponseSchema,
   stepsRangeResponseSchema,
   stepsTodayResponseSchema,
   type PutStepsDayRequest,
   type PutStepsDayResponse,
   type PutStepsTargetResponse,
+  type StepsDaysResponse,
   type StepsRange,
   type StepsRangeResponse,
   type StepsTodayResponse,
@@ -19,6 +21,7 @@ declare module "./index.js" {
       body: PutStepsDayRequest,
     ): Promise<PutStepsDayResponse>;
     getStepsToday(): Promise<StepsTodayResponse>;
+    getStepsDays(from: string, to: string): Promise<StepsDaysResponse>;
     getClientSteps(
       relationshipId: string,
       range?: StepsRange,
@@ -46,6 +49,14 @@ export function installStepsClientMethods(
     return this.request("GET", "/me/steps/today", stepsTodayResponseSchema, {
       auth: true,
     });
+  };
+  proto.getStepsDays = async function getStepsDays(from, to) {
+    return this.request(
+      "GET",
+      `/me/steps/days?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+      stepsDaysResponseSchema,
+      { auth: true },
+    );
   };
   proto.getClientSteps = async function getClientSteps(relationshipId, range) {
     const suffix = range ? `?range=${encodeURIComponent(range)}` : "";

@@ -152,6 +152,7 @@ describe("steps authorization", () => {
     const uuid = "00000000-0000-4000-8000-000000000000";
     const calls: Array<[string, string, string?]> = [
       ["GET", "/me/steps/today"],
+      ["GET", "/me/steps/days?from=2026-11-01&to=2026-11-07"],
       ["PUT", "/me/steps/days/2026-11-07", JSON.stringify({ steps: 1, source: "manual" })],
       ["GET", `/steps/relationships/${uuid}`],
       ["PUT", `/steps/relationships/${uuid}/target`, JSON.stringify({ target: 9000 })],
@@ -249,6 +250,12 @@ describe("steps authorization", () => {
       testEnv(),
     );
     expect(trainerToday.status).toBe(403);
+    const trainerDays = await app.request(
+      "/me/steps/days?from=2026-11-01&to=2026-11-07",
+      { headers: client.trainer },
+      testEnv(),
+    );
+    expect(trainerDays.status).toBe(403);
     const trainerWrite = await app.request(
       "/me/steps/days/2026-11-07",
       {
@@ -260,6 +267,38 @@ describe("steps authorization", () => {
     );
     expect(trainerWrite.status).toBe(403);
     expect(await storedSteps(db, client.relationshipId)).toEqual([]);
+  });
+
+  it("reads a trainee only their own days, whatever the request names", async () => {
+    const mine = await reachCoachingReady("read-mine");
+    const theirs = await reachCoachingReady("read-theirs");
+    await addConfiguration(db, mine.relationshipId, 8000);
+    await addConfiguration(db, theirs.relationshipId, 20000);
+    for (const [relationshipId, steps] of [
+      [mine.relationshipId, 1111],
+      [theirs.relationshipId, 2222],
+    ] as const) {
+      await db.insert(schema.dailySteps).values({
+        id: createId(),
+        coachingRelationshipId: relationshipId,
+        localDate: "2026-11-05",
+        steps,
+        source: "manual",
+        syncedAt: NOW.toISOString(),
+      });
+    }
+
+    const response = await app.request(
+      `/me/steps/days?from=2026-11-01&to=2026-11-07&relationshipId=${theirs.relationshipId}&coachingRelationshipId=${theirs.relationshipId}`,
+      { headers: mine.trainee },
+      testEnv(),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      data: { target: number; days: Array<{ steps: number }> };
+    };
+    expect(body.data.target).toBe(8000);
+    expect(body.data.days.map((day) => day.steps)).toEqual([1111]);
   });
 
   it("writes a trainee's steps only to their own relationship, whatever the request names", async () => {

@@ -225,6 +225,10 @@ async function getToday(client: Client) {
   return app.request("/me/steps/today", { headers: client.trainee }, testEnv());
 }
 
+async function getDays(client: Client, query: string) {
+  return app.request(`/me/steps/days${query}`, { headers: client.trainee }, testEnv());
+}
+
 async function putTarget(trainer: Trainer, relationshipId: string, body: unknown) {
   return app.request(
     `/steps/relationships/${relationshipId}/target`,
@@ -510,6 +514,99 @@ describe("steps API", () => {
       };
       expect(rangeBody.data.target).toBe(12000);
       expect(rangeBody.data.days.map((day) => day.steps)).toEqual([5000]);
+    });
+  });
+
+  describe("trainee range read", () => {
+    async function savedClient(suffix: string) {
+      const trainer = await trainerSession(suffix);
+      const client = await addClient(trainer, suffix);
+      await activateConfiguration(trainer, client.relationshipId, `act-${suffix}`);
+      for (const [date, steps] of [
+        ["2026-11-07", 3000],
+        ["2026-11-01", 9000],
+        ["2026-11-04", 0],
+        ["2026-10-20", 5000],
+      ] as const) {
+        expect((await putDay(client, date, { steps, source: "apple_health" })).status).toBe(200);
+      }
+      return { trainer, client };
+    }
+
+    it("returns saved days oldest first, both ends included, with no gaps filled in", async () => {
+      const { trainer, client } = await savedClient("days");
+      expect((await putTarget(trainer, client.relationshipId, { target: 9500 })).status).toBe(200);
+
+      const response = await getDays(client, "?from=2026-11-01&to=2026-11-07");
+      expect(response.status).toBe(200);
+      const day = (localDate: string, steps: number) => ({
+        localDate,
+        steps,
+        source: "apple_health",
+        syncedAt: NOW.toISOString(),
+      });
+      expect(((await response.json()) as { data: unknown }).data).toEqual({
+        target: 9500,
+        from: "2026-11-01",
+        to: "2026-11-07",
+        days: [day("2026-11-01", 9000), day("2026-11-04", 0), day("2026-11-07", 3000)],
+      });
+
+      const one = await getDays(client, "?from=2026-10-20&to=2026-10-20");
+      expect(((await one.json()) as { data: { days: unknown[] } }).data.days).toEqual([
+        day("2026-10-20", 5000),
+      ]);
+      const none = await getDays(client, "?from=2026-10-21&to=2026-10-31");
+      expect(((await none.json()) as { data: { days: unknown[] } }).data.days).toEqual([]);
+      // 92 days, both ends counted, is the most one read may ask for.
+      expect((await getDays(client, "?from=2026-08-08&to=2026-11-07")).status).toBe(200);
+    });
+
+    it("rejects missing, unreal, reversed and too long ranges with a static message", async () => {
+      const { client } = await savedClient("days-bad");
+      for (const query of [
+        "",
+        "?from=2026-11-01",
+        "?to=2026-11-07",
+        "?from=&to=2026-11-07",
+        "?from=2026-02-31&to=2026-11-07",
+        "?from=2026-11-01&to=2026-13-01",
+        "?from=20261101&to=2026-11-07",
+        "?from=2026-11-07&to=2026-11-06",
+        "?from=2026-08-07&to=2026-11-07",
+      ]) {
+        const response = await getDays(client, query);
+        expect(response.status, query).toBe(400);
+        const body = (await response.json()) as ErrorBody;
+        expect(body.error.code, query).toBe("INVALID_REQUEST");
+        expect(body.error.message, query).toBe("Invalid steps dates.");
+      }
+    });
+
+    it("stays readable after coaching has ended", async () => {
+      const { trainer, client } = await savedClient("days-end");
+      await endRelationship(trainer, client.relationshipId, "end-days");
+      const response = await getDays(client, "?from=2026-11-01&to=2026-11-07");
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { data: { days: Array<{ steps: number }> } };
+      expect(body.data.days.map((row) => row.steps)).toEqual([9000, 0, 3000]);
+    });
+
+    it("answers 404 RELATIONSHIP_NOT_FOUND to a trainee with no coaching relationship", async () => {
+      const { client } = await savedClient("days-none");
+      await trainerSession("days-none-other");
+      const [otherUser] = await db
+        .select({ id: schema.users.id })
+        .from(schema.users)
+        .where(eq(schema.users.firebaseUid, "trainer-steps-days-none-other"));
+      // The signed-in trainee is left with no relationship of their own.
+      await db
+        .update(schema.coachingRelationships)
+        .set({ traineeUserId: otherUser!.id })
+        .where(eq(schema.coachingRelationships.id, client.relationshipId));
+      const response = await getDays(client, "?from=2026-11-01&to=2026-11-07");
+      expect(response.status).toBe(404);
+      expect(((await response.json()) as ErrorBody).error.code).toBe("RELATIONSHIP_NOT_FOUND");
     });
   });
 
@@ -835,6 +932,7 @@ describe("steps API", () => {
       const calls: Array<[string, () => Promise<Response>]> = [
         ["PUT day", () => putDay(client, "2026-11-07", { steps: 200, source: "manual" })],
         ["GET today", () => getToday(client)],
+        ["GET days", () => getDays(client, "?from=2026-08-08&to=2026-11-07")],
         ["GET range", () => getRange(trainer, client.relationshipId, "?range=90d")],
         ["PUT target", () => putTarget(trainer, client.relationshipId, { target: 9000 })],
       ];

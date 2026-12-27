@@ -60,6 +60,29 @@ export const stepsTodayResponseSchema = z.object({
 });
 export type StepsTodayResponse = z.infer<typeof stepsTodayResponseSchema>;
 
+/** Most days one `GET /me/steps/days` may ask for, both ends included. */
+export const STEPS_DAYS_MAX_SPAN = 92;
+
+export const stepsDaysQuerySchema = z
+  .object({ from: stepsLocalDateSchema, to: stepsLocalDateSchema })
+  .refine(({ from, to }) => {
+    const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+    return days >= 1 && days <= STEPS_DAYS_MAX_SPAN;
+  }, "Expected from on or before to, at most 92 days apart");
+export type StepsDaysQuery = z.infer<typeof stepsDaysQuerySchema>;
+
+/**
+ * `GET /me/steps/days`: the trainee's saved days only, oldest first; no gaps are
+ * filled in. Dates are the trainee's local dates, both ends included.
+ */
+export const stepsDaysResponseSchema = z.object({
+  target: stepsTargetSchema,
+  from: localDateSchema,
+  to: localDateSchema,
+  days: z.array(stepsDaySchema),
+});
+export type StepsDaysResponse = z.infer<typeof stepsDaysResponseSchema>;
+
 export const stepsRangeSchema = z.enum(["7d", "30d", "90d"]);
 export type StepsRange = z.infer<typeof stepsRangeSchema>;
 
