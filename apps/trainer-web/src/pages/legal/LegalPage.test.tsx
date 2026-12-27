@@ -149,12 +149,16 @@ describe("public legal pages", () => {
     }
   });
 
-  it("values Firoz has not supplied show as 'To be confirmed', never as brackets", async () => {
-    renderAt("/terms");
-    await screen.findByRole("heading", { level: 1, name: "Terms of Service" });
-    expect(screen.getAllByTestId("legal-tbc").length).toBeGreaterThan(0);
-    expect(document.body.textContent).toContain("To be confirmed");
-    expect(document.body.textContent).not.toMatch(/\[\[|\{\{/);
+  it("every value Firoz supplied is filled in, with no 'To be confirmed' and no brackets", async () => {
+    for (const path of ["/terms", "/privacy"]) {
+      renderAt(path);
+      await screen.findByRole("heading", { level: 1 });
+      expect(screen.queryAllByTestId("legal-tbc"), path).toHaveLength(0);
+      expect(document.body.textContent, path).not.toContain("To be confirmed");
+      expect(document.body.textContent, path).toContain(LEGAL_VALUES.ownerAddress ?? "x");
+      expect(document.body.textContent, path).not.toMatch(/\[\[|\{\{/);
+      cleanup();
+    }
   });
 
   it("the retired /beta address is no longer a legal page", async () => {

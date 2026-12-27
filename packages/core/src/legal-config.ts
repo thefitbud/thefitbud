@@ -52,14 +52,14 @@ export type LegalKey = keyof LegalValues;
 
 export const LEGAL_VALUES: LegalValues = {
   partyName: "Shaik Firoz Basha",
-  ownerAddress: null,
+  ownerAddress: "402, ARK Villa, HITEC City, Hyderabad, Telangana, 500082",
   grievanceOfficer: "Shaik Firoz Basha",
   liabilityCapFloor: "₹10,000",
   noticePeriod: "30 days",
   changeNoticePeriod: "30 days",
   disputeResolutionPeriod: "30 days",
   medicalClearanceAge: "45",
-  dataLocation: null,
+  dataLocation: "Our primary database and media storage bucket are hosted in Cloudflare's Asia-Pacific (APAC) region.",
   deletionPeriod: "30 days",
   endedRelationshipRetention: "Until the client's account is deleted",
   backupRetention: "30 days",
