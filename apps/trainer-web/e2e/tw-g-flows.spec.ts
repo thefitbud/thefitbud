@@ -140,7 +140,9 @@ test.describe("TW-G history, settings, ended, reminders", () => {
   test("TW-30 end coaching modal type-to-confirm (cancel)", async ({ page }) => {
     await page.goto(`/clients/${AARAV}/overview`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: 20_000 });
-    await page.getByRole("button", { name: /More actions|Open menu/i }).click();
+    // The Overview also lists coach notes, each with its own "More actions for
+    // the note ..." menu, so pick the header menu by its exact name (same as TW-C).
+    await page.getByRole("button", { name: "More actions", exact: true }).click();
     await page.getByRole("menuitem", { name: /End coaching/i }).click();
     await expect(page.getByRole("heading", { name: /End coaching with/i })).toBeVisible();
     await expect(page.getByText(/keeps .* account and history/i)).toBeVisible();
