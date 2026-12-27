@@ -57,8 +57,9 @@ Doesn't depend on A and shares no file with it, so it can go first if the agreem
 **The rule** (D-MFX1-27)
 - Remember, per signed-in user, the local date of the last sync that saved every day it read (`result.kind === "synced"`). Keep it on the phone across sign-out, next to the other steps flags in `syncController.ts` (`secureGet` / `secureSet`).
 - Days to read = the days since that date, today included, never fewer than 7 and never more than 30. No date remembered: 30.
+- `StepsSyncRequest` has no user today: add `userId` to it. Two places send it: the background sync (`useStepsSync.ts`) and Connect on the Steps screen (`useStepsSetup.ts`), which is the first-connect case.
 - So an ordinary run still reads 7 days and stays quick. `recentDayWindows` already takes the number of days, and the server already accepts 30 days back (`MAX_DAYS_BACK`).
-- Today is still sent first. If any day fails to save, the date is not moved forward, so the next run fills the gap.
+- Today is still sent first. If any day fails to save, the date is not moved forward, so the next run fills the gap. A run that finds no steps at all doesn't set the date either, so the full 30 days are read once steps are turned on.
 - The first sync with a new coach includes days from before the coaching started. That is intended.
 - Only the daily step count is read. No new permission and no other health data (D-MFX1-29).
 
@@ -69,9 +70,9 @@ Doesn't depend on A and shares no file with it, so it can go first if the agreem
 - Give `privacy` a new version in `packages/core/src/legal-agreements.ts` and **add** a line to `PUBLISHED.privacy` in `legal-agreements.test.ts`. Do not replace the existing hash: this change matters to the reader, so everyone is asked to agree again. Firoz knows this and agreed.
 - Change nothing else in the legal text.
 
-**Tests:** no date remembered reads 30; synced yesterday reads 7; synced 12 days ago reads 13; synced 60 days ago reads 30; a failed day keeps the old date; two users on one phone don't share a date; sign-out keeps it. Update the "seven days" expectations and comments that change (`stepsSync.ts`, `dayWindows.ts`, `useStepsSync.ts`, `stepsSync.test.ts`).
+**Tests:** no date remembered reads 30; synced yesterday reads 7; synced 12 days ago reads 13; synced 60 days ago reads 30; a failed day keeps the old date; two users on one phone don't share a date; Connect on the Steps screen reads 30 the first time; sign-out keeps it. Update the "seven days" expectations and comments that change (`stepsSync.ts`, `dayWindows.ts`, `useStepsSync.ts`, `stepsSync.test.ts`).
 
-**Files:** `apps/mobile/src/lib/health/**`, `apps/mobile/src/trainee/steps/useStepsSync.ts` and its test, `docs/legal/published/privacy.md`, `documents.ts`, `packages/core/src/legal-agreements.ts` and its test.
+**Files:** `apps/mobile/src/lib/health/**`, `apps/mobile/src/trainee/steps/useStepsSync.ts`, `useStepsSetup.ts` and their tests (`useStepsSync.test.tsx`, `StepsSetup.test.tsx`), `docs/legal/published/privacy.md`, `documents.ts`, `packages/core/src/legal-agreements.ts` and its test.
 
 ---
 
@@ -85,7 +86,7 @@ Doesn't depend on A and shares no file with it, so it can go first if the agreem
 |---|---|---|
 | 1 | Weight and waist chart, Log buttons | None |
 | 2 | This week | None |
-| 3 | Training consistency | New. Workouts finished out of planned for each of the last 4 weeks (`workoutsPerWeek` from `getStrength(relationshipId, { range: "12w" })`). Leave out the "This week" line at the bottom of the card, because section 2 already says it. |
+| 3 | Training consistency | New. Workouts finished out of planned for each of the last 4 weeks (`workoutsPerWeek` from `getStrength(relationshipId, { range: "12w" })`). Leave out the "This week" line at the bottom of the card for the client (a prop; the trainer keeps it), because section 2 already says it. |
 | 4 | Exercise progress | New row under the card: "14 exercises logged · last 12 weeks". Opens the shared sheet with each exercise's best sets. |
 | 5 | Daily steps | The row becomes a chart, see below |
 | 6 | Check-ins, Training log | None |
