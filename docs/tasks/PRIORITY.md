@@ -139,6 +139,15 @@ Notes for the coordinator:
 - After row 54 merges, FitBud UI queues one Android build for the lock-screen check. Never dispatch it from here.
 - Rows 57 and 58 were added on 10 Dec 2026 from Firoz's lock-screen comparison with Hevy and his check-in photo finding. Row 57 waits for row 54 (same Android file) and can run alongside row 58. Row 58 waits for row 53 (same screen). Both need a manual device check; row 57 needs new iOS and Android builds.
 
+## Wave 9 · steps history and charts for the client (Firoz, 27 Dec 2026) → API deploy + staging build
+One task file, three PRs, one after the other: [MFX-1/F-MFX1-7.md](MFX-1/F-MFX1-7.md). It ends with a prompt to start.
+
+| P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| 59 | [F-MFX1-7 A](MFX-1/F-MFX1-7.md) | Today shows steps on past days, also those spent signed out | S–M | sonnet | Needed | — | API `me-steps.ts`, contracts, api-client, `TodayTab.tsx`, `TodaySummaryCard.tsx` | Firoz's finding: past days always read "—" although the server has the steps. | todo |
+| 60 | [F-MFX1-7 B](MFX-1/F-MFX1-7.md) | Up to 30 days of steps after a gap; privacy policy says so | S–M | sonnet | Needed | — | `lib/health/**`, `privacy.md`, `legal-agreements.ts` | Best merged before the agreement screens reach real people, so they agree once. | todo |
+| 61 | [F-MFX1-7 C](MFX-1/F-MFX1-7.md) | Client's Progress: workouts by week, exercise progress and daily steps as charts | M | sonnet | Needed | P59 | `components/progress/**`, both `ProgressTab.tsx` | Same charts the coach already sees. | todo |
+
 ## Parked / post-MVP (do not start)
 - **AI integration:** parked by Firoz on 1 Dec 2026. No task files on `main`.
 - **LIB-MICRO-1** micronutrients: pending Firoz's scope and D-W14-54. Not tiny (api + web + contracts).

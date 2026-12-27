@@ -79,6 +79,10 @@ There is no flag: the step appears as soon as the API is deployed with the new w
 - [ ] **AGREE · Firoz (only he can).** Before the first real person joins: the lawyer's sign-off and the 13 empty legal values (D-W14-31), so that nobody agrees to text marked "not yet in force". If people have already agreed by then, give the changed documents a new version ([how](AGREE/README.md#changing-a-legal-document)).
 - [ ] **AGREE · FitBud UI (my computer).** Production: migration, API and trainer web, then the next phone build. Phones that have not updated keep working and are not asked.
 
+### Client steps and charts (F-MFX1-7, 27 Dec 2026)
+- [ ] **F-MFX1-7 · FitBud UI (my computer).** After parts A to C merge: deploy the API, then make the phone build. No migration.
+- [ ] **F-MFX1-7 · Firoz, optional.** Let the app ask for steps by itself once after sign-in, on staging (from `apps/api`): `wrangler d1 execute fitbud-staging --env staging --remote --command "UPDATE feature_flags SET enabled = 1 WHERE key = 'steps_enabled'"`; the same command with `0` turns it off. It also lists Steps in the client's More.
+
 ### AI connections for trainers (AI-MCP, 26 Dec 2026)
 In this order. Nothing is visible to trainers until the flag is on.
 - [ ] **AI-MCP · FitBud UI (my computer).** Staging: apply migration `0046_trainer_mcp` (`pnpm --filter @fitbud/api db:migrate:staging`), then deploy the API and trainer web. No new secret.
