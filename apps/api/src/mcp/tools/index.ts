@@ -19,7 +19,7 @@ import {
   listClientNotes,
 } from "./coaching.js";
 import { whoami } from "./whoami.js";
-import { acknowledgeException, createPrivateNote, recordInterventionNote } from "./writes.js";
+import { acknowledgeException, createPrivateNote } from "./writes.js";
 
 /**
  * Everything an AI connection can do, in the order AI apps list it. There is no
@@ -47,6 +47,5 @@ export const MCP_TOOLS: readonly McpToolDefinition[] = [
   getOnboardingSummary,
   listClientNotes,
   createPrivateNote,
-  recordInterventionNote,
   acknowledgeException,
 ];

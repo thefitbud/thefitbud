@@ -17,7 +17,7 @@ export const MCP_CONSENT_COPY = {
     "FitBud sends first names, or the name you gave a client. If two clients share a first name, it adds the first letters of the last name. It leaves out emails, phone numbers, dates of birth and photos.",
     "The company behind the AI app receives this information. Its own terms and privacy policy apply. Use an account that does not train AI models on your content.",
     "Tell your clients before you connect one. If a client asks you to stop, disconnect it.",
-    "It can't publish plans, message your clients or send WhatsApp. If you allow notes, it can save private notes, record what you did for a client and mark Needs you items as noted. Only you can resolve them.",
+    "It can't publish plans, message your clients or send WhatsApp. If you allow notes, it can save private notes and mark Needs you items as noted. Only you can resolve them.",
     "You can disconnect it here at any time. That stops new access. It does not delete what the AI app already received.",
     "AI answers can be wrong. They are not advice or a diagnosis from FitBud. Check them before you act on them.",
   ],

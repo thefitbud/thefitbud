@@ -27,7 +27,7 @@ const ACCESS: Array<{ value: McpTokenScopes; label: string; help: string }> = [
   {
     value: "read_write",
     label: "Read and notes",
-    help: "It can also save private notes, record what you did, and mark Needs you items as noted.",
+    help: "It can also save private notes and mark Needs you items as noted.",
   },
 ];
 

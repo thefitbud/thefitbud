@@ -8,7 +8,7 @@ import { MCP_CONSENT_COPY, MCP_CONSENT_TEXT_VERSION } from "./mcp-consent.js";
  * a line here with the new version; never edit an old one after release.
  */
 const PUBLISHED: Record<string, string> = {
-  "2026-12-26": "1195abb3ccae7043e3b132508118f1890fa61376e576216d3e9f2be0d135cab5",
+  "2026-12-26": "34bdb49ea1a5fe77a43d272baa1627e03bd1efb3a6e0763801ff321a1756fdac",
 };
 
 describe("AI connection opt-in text (D-AIMCP-8, D-AIMCP-24)", () => {

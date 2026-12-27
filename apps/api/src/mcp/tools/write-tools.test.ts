@@ -134,40 +134,6 @@ describe("create_private_note", () => {
   });
 });
 
-describe("record_intervention_note", () => {
-  it("records what the trainer did once, as a note, and leaves the item open", async () => {
-    const item = await openItem(id.rohan);
-    const before = (await interventionsOf(id.rohan)).length;
-    const args = { relationshipId: id.rohan, summary: "Called about the missed sessions. Moving Friday to Saturday.", exceptionId: item.id };
-    const first = await tool<{ interventionId: string }>("record_intervention_note", args);
-    const again = await tool<{ interventionId: string; result: string }>("record_intervention_note", args);
-    expect(again.data).toMatchObject({ interventionId: first.data.interventionId, result: expect.stringMatching(/already recorded/) });
-    const rows = await interventionsOf(id.rohan);
-    expect(rows).toHaveLength(before + 1);
-    expect(rows.find((row) => row.id === first.data.interventionId)).toMatchObject({
-      kind: "note", exceptionId: item.id, summary: args.summary, resultingPlanVersionId: null });
-    expect((await stored(item.id)).status).toBe("active");
-
-    // What the tool promises about where to find it.
-    const back = await tool<{ interventions: Array<{ interventionId: string }> }>("list_client_interventions", { relationshipId: id.rohan });
-    expect(back.data.interventions.map((i) => i.interventionId)).toContain(first.data.interventionId);
-    const inApp = await api(env, "GET", `/history/relationships/${id.rohan}?limit=50`, { headers: rahul.headers });
-    expect(inApp.text).not.toContain(first.data.interventionId);
-    expect((await tool("record_intervention_note", { ...args, summary: "Sent a new warm-up." })).text).toContain("FitBud's screens do not show it");
-  });
-
-  it("takes no other kind, and no one else's item", async () => {
-    const before = await footprint();
-    for (const kind of ["resolve", "plan_adjustment", "note"]) {
-      expect((await tool("record_intervention_note", { relationshipId: id.rohan, summary: "x", kind })).isError, kind).toBe(true);
-    }
-    const theirs = await openItem(id.theirs);
-    expect((await tool("record_intervention_note", { relationshipId: id.rohan, summary: "x", exceptionId: theirs.id })).text).toBe(
-      "Nothing was saved. That item was not found for this client.");
-    expect(await footprint()).toEqual(before);
-  });
-});
-
 describe("acknowledge_exception", () => {
   it("notes an item, keeps it open, and can note it again after an undo", async () => {
     const item = await openItem(id.rohan);
@@ -199,7 +165,6 @@ describe("acknowledge_exception", () => {
 describe("what every write refuses", () => {
   const calls = (relationshipId: string, exceptionId: string): Array<[string, Record<string, unknown>]> => [
     ["create_private_note", { relationshipId, note: "Knee pain on lunges" }],
-    ["record_intervention_note", { relationshipId, summary: "Knee pain on lunges" }],
     ["acknowledge_exception", { exceptionId }],
   ];
   const audit = (tokenScoped: { outcome: string }) =>
@@ -217,11 +182,10 @@ describe("what every write refuses", () => {
     for (const [name, args] of calls(id.theirs, theirs.id)) {
       expect((await tool(name, args)).text, name).toBe("Client not found.");
     }
-    for (const [name, args] of calls(id.kavya, "").slice(0, 2)) {
-      expect((await tool(name, args)).text, name).toBe(CLIENT_ENDED);
-    }
+    const [[note, noteArgs]] = calls(id.kavya, "") as [[string, Record<string, unknown>]];
+    expect((await tool(note, noteArgs)).text).toBe(CLIENT_ENDED);
     expect(await footprint()).toEqual(before);
-    expect(await audit({ outcome: "denied" })).toHaveLength(deniedBefore + 8);
+    expect(await audit({ outcome: "denied" })).toHaveLength(deniedBefore + 5);
   });
 
   it("keeps an ended client's open item as it was", async () => {

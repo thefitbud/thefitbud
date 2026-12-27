@@ -28,7 +28,7 @@ With a `read_write` token, the trainer's AI can save a **private** trainer note,
 | Tool | Effect | Token scope |
 |---|---|---|
 | `create_private_note` | private `trainer_notes` row | `read_write` |
-| `record_intervention_note` | `interventions.kind = note` | `read_write` |
+| ~~`record_intervention_note`~~ | removed by the owner, 27 Dec 2026 (D-AIMCP-36) | |
 | `acknowledge_exception` | exception status acknowledged | `read_write` |
 
 Not registered: resolve, share note, answer coach ask, publish plan, delete, nudge, WhatsApp, pause/end client, payments.

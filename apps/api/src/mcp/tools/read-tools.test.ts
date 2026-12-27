@@ -77,9 +77,9 @@ describe("the tool list", () => {
       "list_client_history", "list_client_interventions", "list_client_notes", "list_clients",
       "list_coach_asks", "list_needs_you", "whoami",
     ]);
-    // Adding to this list is a product decision (D-AIMCP-5, D-AIMCP-6).
+    // Adding to this list is a product decision (D-AIMCP-5, D-AIMCP-6, D-AIMCP-36).
     expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual([
-      "acknowledge_exception", "create_private_note", "record_intervention_note",
+      "acknowledge_exception", "create_private_note",
     ]);
     for (const item of tools) {
       expect(item.annotations.openWorldHint, item.name).toBe(false);

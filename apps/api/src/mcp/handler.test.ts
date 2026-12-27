@@ -275,16 +275,16 @@ describe("limits and the record of use", () => {
 describe("what a tool can reach", () => {
   const id = "11111111-1111-4111-8111-111111111111";
 
-  it("allows three writing routes and no others", () => {
-    expect(MCP_WRITE_ROUTES).toHaveLength(3);
+  it("allows two writing routes and no others", () => {
+    expect(MCP_WRITE_ROUTES).toHaveLength(2);
     for (const path of [
       `/checkins/relationships/${id}/notes`,
-      `/exceptions/relationships/${id}/interventions`,
       `/exceptions/${id}/acknowledge`,
     ]) {
       expect(isMcpRouteAllowed("POST", path), path).toBe(true);
     }
     for (const path of [
+      `/exceptions/relationships/${id}/interventions`,
       `/exceptions/${id}/resolve`,
       `/exceptions/${id}/undo`,
       `/exceptions/bulk`,

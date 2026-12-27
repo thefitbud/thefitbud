@@ -43,7 +43,6 @@ export const MCP_READ_ROUTES: readonly RegExp[] = [
 
 export const MCP_WRITE_ROUTES: readonly RegExp[] = [
   route("/checkins/relationships/:id/notes"),
-  route("/exceptions/relationships/:id/interventions"),
   route("/exceptions/:id/acknowledge"),
 ];
 

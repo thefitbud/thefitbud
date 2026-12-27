@@ -80,7 +80,7 @@ We may remove a question or a form that breaks this clause, and may suspend your
 - (b) tell your clients before you connect it: which app it is, and that it can read their coaching and health information. If a client asks you to stop, disconnect it;
 - (c) use it only to coach the clients it reads about, and only with an account or setting where the provider does not use your content to train its models;
 - (d) keep the token secret, as you would a password. If someone else may have it, revoke it in Settings and tell us as clause 4.9 says;
-- (e) its answers can be wrong, and they are not advice from FitBud. Check them before you act on them. Anything it saves in FitBud for you, such as a private note, a record of what you did or an item marked as noted, counts as yours, so read the exact words before you let it save them;
+- (e) its answers can be wrong, and they are not advice from FitBud. Check them before you act on them. Anything it saves in FitBud for you, such as a private note or an item marked as noted, counts as yours, so read the exact words before you let it save them;
 - (f) what the app has received is a copy you hold outside FitBud, and clause 4.6 applies to it.
 
 We may disconnect an AI app or switch this feature off at any time.

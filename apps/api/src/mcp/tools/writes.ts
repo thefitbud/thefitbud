@@ -1,4 +1,4 @@
-import type { Exception, Intervention, TrainerNote } from "@fitbud/contracts";
+import type { Exception, TrainerNote } from "@fitbud/contracts";
 import { eq } from "drizzle-orm";
 import { z } from "zod4";
 import { trainerNotes } from "../../db/schema.js";
@@ -8,8 +8,8 @@ import { defineTool, McpToolError, type McpToolContext } from "../tool.js";
 import { clientRef, itemStatus, relationshipId } from "./shared.js";
 
 /**
- * AI-MCP-8: the only three things an AI connection can save (D-AIMCP-6). All of
- * them stay with the trainer: nothing here reaches a client, and nothing closes,
+ * AI-MCP-8: the only two things an AI connection can save (D-AIMCP-6, D-AIMCP-36). Both
+ * stay with the trainer: nothing here reaches a client, and nothing closes,
  * edits or deletes anything.
  */
 
@@ -79,37 +79,6 @@ export const createPrivateNote = defineTool({
       };
     }
     throw new McpToolError("Nothing was saved. This note was deleted several times today; add it in FitBud instead.");
-  },
-});
-
-export const recordInterventionNote = defineTool({
-  name: "record_intervention_note",
-  title: "Record what the trainer did",
-  description:
-    "Records an action the trainer took for one client, such as \"Called about the missed sessions, moving Friday to Saturday\", next to the open item it was about. The client can't see it and the item stays open. list_client_interventions reads it back, but FitBud's screens do not show it: use create_private_note for anything the trainer wants to read in FitBud. Show the trainer the exact text and get their agreement first.",
-  input: {
-    relationshipId,
-    summary: z.string().trim().min(1).max(500).describe("What the trainer did, exactly as they agreed it."),
-    exceptionId: z.guid().optional().describe("The open item this was about, if any."),
-  },
-  access: "write",
-  run: async (ctx, args) => {
-    const client = await ctx.client(args.relationshipId);
-    const exceptionId = args.exceptionId ?? null;
-    const saved = await ctx.rest
-      .post<Intervention>(
-        `/exceptions/relationships/${client.relationshipId}/interventions`,
-        { kind: "note", summary: args.summary, exceptionId },
-        await derivedKey(ctx, "record_intervention_note", [client.relationshipId, args.summary, exceptionId]),
-      )
-      .catch(linkNotFound("EXCEPTION_NOT_FOUND", "Nothing was saved. That item was not found for this client."));
-    return {
-      client: clientRef(client),
-      interventionId: saved.id,
-      result: isRepeat(ctx, saved.createdAt)
-        ? "This was already recorded today. Nothing new was added."
-        : "Recorded. You can read it back here; FitBud's screens do not show it. The client can't see it.",
-    };
   },
 });
 
