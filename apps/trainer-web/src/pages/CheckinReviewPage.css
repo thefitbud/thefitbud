@@ -59,6 +59,7 @@ a.checkin-review-step:focus-visible {
   .checkin-review-page .fc-cols,
   .checkin-review-page .fc-cols > aside.fc-col {
     grid-template-columns: minmax(0, 1fr);
+    columns: 1;
   }
 
   /* A clipped box, not a scroller, so the bar can stick to the page (D-WEB-20). */
@@ -90,7 +91,8 @@ a.checkin-review-step:focus-visible {
   }
 
   .checkin-review-page .ckr-bar > :not(:first-child) {
-    padding-inline: 8px;
+    gap: 5px;
+    padding-inline: 6px;
     font-size: 13px;
   }
 

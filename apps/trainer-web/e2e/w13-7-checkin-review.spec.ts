@@ -174,6 +174,11 @@ test.describe("W13-7 check-in review", () => {
       const barBox = (await bar.boundingBox())!;
       expect(barBox.y + barBox.height).toBeLessThanOrEqual(h + 1);
       expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      // Every button is as wide as its words.
+      const spilling = await bar
+        .getByRole("button")
+        .evaluateAll((all) => all.filter((b) => b.scrollWidth > b.clientWidth).map((b) => b.textContent));
+      expect(spilling, `bar buttons at ${w}`).toEqual([]);
       // Scrolled to the end, the bar covers nothing of the form.
       await page.evaluate(() => {
         const m = document.querySelector("main.main")!;

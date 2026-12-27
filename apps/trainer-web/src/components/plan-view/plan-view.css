@@ -27,7 +27,8 @@
 .pv-strip {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(92px, 1fr);
+  /* Seven days fit beside the side cards from a tablet held sideways up. */
+  grid-auto-columns: minmax(80px, 1fr);
   gap: 8px;
   padding: 2px;
   margin: -2px;
@@ -86,8 +87,10 @@
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+  max-width: 100%;
   font-size: 13px;
   line-height: 17px;
+  overflow-wrap: anywhere;
 }
 
 .pv-day-m {
@@ -105,14 +108,14 @@
 
 .pv-bars {
   position: absolute;
-  bottom: 10px;
-  left: 12px;
+  inset: auto 12px 10px;
   display: flex;
   gap: 3px;
 }
 
 .pv-bars i {
-  width: 10px;
+  /* Narrower when a long day has more than fit. */
+  flex: 0 1 10px;
   height: 4px;
   border-radius: 2px;
   background: var(--brand-line);
