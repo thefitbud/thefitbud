@@ -55,30 +55,88 @@
 }
 
 .mcp-agree .ui-cbx,
-.mcp-access .ui-rdo {
+.mcp-callout .ui-cbx {
   align-items: flex-start;
   min-height: 44px;
   text-align: left;
 }
 
-.mcp-access {
+.mcp-presets {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
-.mcp-access b,
-.mcp-access small {
-  display: block;
+.mcp-presets .ui-chip {
+  min-height: 44px;
 }
 
-.mcp-access b {
-  font: var(--t-h3);
+.mcp-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
 }
 
-.mcp-access small {
+.mcp-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mcp-area-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.mcp-area-label {
+  font: var(--t-body);
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 140px;
+}
+
+.mcp-risk {
+  margin: 0;
+  padding-left: 4px;
   font: var(--t-meta);
-  color: var(--ink3);
+  color: var(--ink2);
+}
+
+.mcp-callout {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  background: var(--fill);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mcp-callout p {
+  margin: 0;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+
+.mcp-edit-body {
+  padding: 4px 20px 8px;
+}
+
+.mcp-list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mcp-list-actions .ui-btn {
+  min-height: 44px;
 }
 
 /* Holds its place in the page for screen readers, and no space while empty. */
