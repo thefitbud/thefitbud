@@ -65,7 +65,7 @@ describe("ClientsTab paused clients", () => {
         facets: { status: { active: 2 }, adherence: { on_track: 2 }, renewal: {} },
       }),
     );
-    render(<ClientsTab onOpenClient={vi.fn()} />);
+    render(<ClientsTab onOpenClient={vi.fn()} onAddClient={vi.fn()} />);
     await waitFor(() => expect(screen.getAllByText(/^Client 00\d$/)).toHaveLength(2));
     expect(screen.getAllByText("Paused")).toHaveLength(1);
   });

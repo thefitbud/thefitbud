@@ -17,12 +17,14 @@ const LOG_QUESTION = {
  * unsaved input it asks "Discard this log?" first (Discard / Keep editing).
  * `stepBack` lets a screen with an inner view (the meal log's "something
  * different") step out of that view first; return true when it did.
+ * `active` is false while another screen lies on top and answers back itself.
  */
 export function useDiscardGuard(
   dirty: boolean,
   onBack: () => void,
   stepBack?: () => boolean,
   question: Pick<DiscardDialogProps, "title" | "body" | "keepLabel" | "discardLabel"> = LOG_QUESTION,
+  active = true,
 ): { requestBack: () => void; dialog: ReactNode } {
   const [asking, setAsking] = useState(false);
   const requestBack = () => {
@@ -37,7 +39,7 @@ export function useDiscardGuard(
     }
     requestBack();
     return true;
-  });
+  }, active);
   const dialog = (
     <DiscardDialog
       {...question}

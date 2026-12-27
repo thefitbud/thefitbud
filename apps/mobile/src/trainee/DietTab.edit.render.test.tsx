@@ -95,7 +95,8 @@ function meal(opts: Opts = {}): MealAssignment {
         : {}),
       lastEditedByRole: opts.lastEditedByRole ?? null,
       editableUntil:
-        opts.editableUntil === undefined ? iso(now + 23 * 3_600_000) : opts.editableUntil,
+        // Just logged: 24 h less a second. 23 h is still today between midnight and 1 am.
+        opts.editableUntil === undefined ? iso(now + 24 * 3_600_000 - 1_000) : opts.editableUntil,
       canRemove: opts.canRemove ?? true,
       createdAt: iso(now - 60_000),
       updatedAt: iso(now - 60_000),
