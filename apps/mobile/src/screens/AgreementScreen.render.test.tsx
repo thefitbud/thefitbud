@@ -132,10 +132,11 @@ describe("AgreementScreen", () => {
     expect(tick("terms").getAttribute("aria-checked")).toBe("false");
   });
 
-  it("lets a person who does not agree sign out", () => {
+  it("lets a person who does not agree sign out, without dropping unsent logs", () => {
     render(<AgreementScreen role="trainee" due={dueFor("trainee")} />);
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
-    expect(auth.signOut).toHaveBeenCalledTimes(1);
+    expect(auth.signOutKeepingLogs).toHaveBeenCalledTimes(1);
+    expect(auth.signOut).not.toHaveBeenCalled();
     expect(agreeToLegal).not.toHaveBeenCalled();
   });
 });

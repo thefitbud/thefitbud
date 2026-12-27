@@ -5,7 +5,8 @@
  * A version is the date a document last changed in a way that matters to the
  * reader. Changing one here makes every user read that document and agree
  * again (Terms §16, Privacy §15). `legal-agreements.test.ts` ties each version
- * to the published text, so the text cannot change without that choice.
+ * to what people read (the text, the values filled into it, whether it is in
+ * force), so none of that can change without that choice.
  */
 export type LegalAgreementRole = "trainer" | "trainee";
 

@@ -9,6 +9,7 @@ import {
   legalAgreementsDue,
   type LegalAgreementDocument,
 } from "./legal-agreements.js";
+import { fillLegalTokens, isLegalInForce, LEGAL_EFFECTIVE_DATE } from "./legal-config.js";
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 const documents = Object.entries(LEGAL_AGREEMENT_DOCUMENTS) as Array<
@@ -16,20 +17,23 @@ const documents = Object.entries(LEGAL_AGREEMENT_DOCUMENTS) as Array<
 >;
 
 /**
- * The published text behind each version. If this fails, the text changed.
- * - The change matters to the reader (a new use of their data, a new duty):
+ * What a person reads: the published text with the values from
+ * `legal-config.ts` filled in, the date it takes effect, and whether it is in
+ * force. If this fails, one of them changed.
+ * - The change matters to the reader (a new use of their data, a new duty, a
+ *   period or limit filled in, the documents coming into force):
  *   give the document a new version in `legal-agreements.ts` and add a line
  *   here. Everyone is asked to agree again.
  * - It does not (a typo, a clearer sentence): replace the hash of the current
  *   version. Nobody is asked again.
  */
 const PUBLISHED: Record<LegalAgreementDocument, Record<string, string>> = {
-  terms: { "2026-12-27": "850fa6db796c83ae53ca2c78eb869c5e3a833a977b320c494b3318fc224c1feb" },
-  "trainer-terms": { "2026-12-27": "30d5a5111fde0ca89be539104c7aeee642622bc6c61167330645ae931dae9726" },
-  "trainee-terms": { "2026-12-27": "a15456e586ce9027a30736e26cae8a009d0dec65d61dc5d313822e997697f065" },
-  health: { "2026-12-27": "6c81be7f81c9b2ea0851ed5da70f295b0a31092eb55f7e00feeced46d7306135" },
-  beta: { "2026-12-27": "ea72df4bcf2b408e8485f92773b401200cd9bd967192633a8a0474751a020557" },
-  privacy: { "2026-12-27": "93adc11f18840529d52d889df3f22b91121b351ad354f0e3c255a644b38e87a5" },
+  terms: { "2026-12-27": "097709308893d9a3c48f797153a8ce1db92946481435715effef6b483d09b2a0" },
+  "trainer-terms": { "2026-12-27": "eda0be87af1717606ffe67fd4173ea3b7d5c92acf74b6084c19731ad693a9dc9" },
+  "trainee-terms": { "2026-12-27": "a65e44f9b467eaffc0acfb6ea1bd6b0cc00826bb5ce44a8c87b8247a64ab24b2" },
+  health: { "2026-12-27": "75b3dea283723015e5bfc1e32b3e005239914b47c1b68ddde57d14acf24ea8e7" },
+  beta: { "2026-12-27": "d35f175bdd4fcebf094095df57d79c8d023297681483cdbd3bb170cbc80de61d" },
+  privacy: { "2026-12-27": "f0c284761eed8bd5dabcc3ebc3a2ca86dc78db00ae745403247167af0637fceb" },
 };
 
 /** The words next to the boxes. New words mean new versions above. */
@@ -41,7 +45,9 @@ describe("legal agreement versions", () => {
       new URL(`../../../docs/legal/published/${document}.md`, import.meta.url),
       "utf8",
     );
-    expect(PUBLISHED[document][version]).toBe(sha256(text));
+    expect(PUBLISHED[document][version]).toBe(
+      sha256(JSON.stringify([fillLegalTokens(text), LEGAL_EFFECTIVE_DATE, isLegalInForce()])),
+    );
   });
 
   it("ties the words next to the boxes to these versions", () => {

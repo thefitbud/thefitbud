@@ -18,6 +18,7 @@ Decisions: [DECISIONS.md](DECISIONS.md). Captures: [`docs/qa/AGREE-2/`](../../qa
 - The first box covers the terms and being 18 or over. The second is the consent to use of information, on its own, as privacy §6.1 says.
 - Someone who does not agree can sign out, and is told where to write to close the account.
 - Opening the phone app without a connection is never blocked. The question comes when the server is reachable.
+- Signing out here does not delete logs the phone has not sent yet.
 
 ## Parts
 
@@ -31,9 +32,9 @@ API: `GET /me` returns `agreementsDue`. `POST /me/agreements` records them (409 
 
 ## Changing a legal document
 
-A test ties each document's version to its published text, and fails when the text changes.
+A test ties each document's version to what people read, and fails when that changes: the text, a value filled into it from `legal-config.ts` (a period, a limit, an address), the effective date, or the lawyer's sign-off.
 
-1. Edit `docs/legal/published/*.md` and run `node docs/legal/published/build-documents.mjs`.
+1. Edit `docs/legal/published/*.md` and run `node docs/legal/published/build-documents.mjs`, or change `packages/core/src/legal-config.ts`.
 2. Choose, in `packages/core/src/legal-agreements.ts`:
    - **The meaning changed:** set a new `version` for that document. Everyone it applies to is asked again.
    - **A typo or layout fix:** keep the version. Nobody is asked.
@@ -43,4 +44,10 @@ The API and trainer web must be deployed together after a version change, so tha
 
 ## Before launch
 
-The steps are in [manual-steps.md](../manual-steps.md). The published documents still say "not yet in force", and 13 legal values are empty (D-W14-31). People can agree today, but to that draft text. Get the lawyer's sign-off first, or bump the versions when it arrives and everyone is asked once more.
+The steps are in [manual-steps.md](../manual-steps.md). The published documents still say "not yet in force", and 13 legal values are empty (D-W14-31). People can agree today, but to that draft text. Get the lawyer's sign-off first, or bump the versions when it arrives and everyone is asked once more. The test above fails when the sign-off or a missing value is filled in, so this cannot be forgotten.
+
+## Known limits
+
+- Someone who does not agree can close the account only by email, because the in-app button is behind this step. It comes back after agreeing.
+- If the phone app was opened offline, the question replaces the open screen when the connection returns. Logs are safe; text typed into an unsaved form is not.
+- No run on a real phone yet. The phone screens were checked in the browser preview.

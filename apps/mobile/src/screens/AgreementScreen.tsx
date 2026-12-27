@@ -30,7 +30,7 @@ export function AgreementScreen({
   role: "trainer" | "trainee";
   due: LegalAgreementDue[];
 }) {
-  const { api, applyAgreementsDue, reloadMe, signOut } = useAuth();
+  const { api, applyAgreementsDue, reloadMe, signOutKeepingLogs } = useAuth();
   const legal = useLegalDocument();
   const [ticks, setTicks] = useState<AgreementTicks>({});
   const [busy, setBusy] = useState(false);
@@ -75,7 +75,12 @@ export function AgreementScreen({
               void agree();
             }}
           />
-          <Button label="Sign out" variant="tertiary" disabled={busy} onPress={signOut} />
+          <Button
+            label="Sign out"
+            variant="tertiary"
+            disabled={busy}
+            onPress={signOutKeepingLogs}
+          />
         </>
       }
     >

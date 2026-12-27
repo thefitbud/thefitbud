@@ -133,6 +133,13 @@ type AuthContextValue = {
   offerPushRoleSwitch: (pushType: NotificationType, onCancel: () => void) => void;
   signInWithToken: (token: string, refresh?: SessionRefresh) => Promise<void>;
   signOut: () => void;
+  /**
+   * Sign out without dropping what this client has not sent yet. For screens
+   * that stand in front of the app, where the unsent warning (TR-20f) and the
+   * sync status cannot be reached. The same person gets it back at the next
+   * sign-in; anyone else signing in removes it (Z12-41).
+   */
+  signOutKeepingLogs: () => void;
   clearError: () => void;
   refreshSession: () => Promise<void>;
   /**
@@ -909,7 +916,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * Ends the session. An explicit sign-out also drops the unsent logs, as
    * the sign-out sheet says (TR-20f). A session the server ended keeps them:
    * they are keyed by user id, so the same user gets them back on the next
-   * sign-in and nobody else can read them (Z12-41).
+   * sign-in and nobody else can read them (Z12-41). So does signing out
+   * instead of agreeing to the terms (D-AGREE-13).
    */
   const endSession = useCallback((unsentLogs: "drop" | "keep") => {
     // Meal photos still waiting to upload: the runner stops before anything
@@ -980,6 +988,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (unsentLogs === "drop") void clearSyncDataOnSignOut();
   }, [leaveSnapshotMode, tokens]);
   const signOut = useCallback(() => endSession("drop"), [endSession]);
+  const signOutKeepingLogs = useCallback(() => endSession("keep"), [endSession]);
   onExpiredRef.current = () => endSession("keep");
 
   /**
@@ -1194,6 +1203,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       offerPushRoleSwitch,
       signInWithToken,
       signOut,
+      signOutKeepingLogs,
       clearError: () => setErrorMessage(null),
       refreshSession,
       reloadMe,
@@ -1226,6 +1236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       offerPushRoleSwitch,
       signInWithToken,
       signOut,
+      signOutKeepingLogs,
       refreshSession,
       reloadMe,
       applyAgreementsDue,

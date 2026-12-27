@@ -68,6 +68,8 @@ vi.mock("../notifications/register", () => ({
 vi.mock("../navigation/useAppDeepLinks", () => ({ useAppDeepLinks: () => undefined }));
 
 import { flushPersistedSession } from "../lib/sessionStorage";
+import type { NewOutboxEntry } from "../sync/engine";
+import { syncStoreForUser } from "../sync/userStore";
 import {
   readTrainerCache,
   setTrainerCacheOwner,
@@ -98,6 +100,17 @@ function meFor(userId: string): MeResponse {
     trainerProfile: null,
   } as MeResponse;
 }
+
+const unsentMeal: NewOutboxEntry = {
+  mutationId: "3d5f7a9b-1c2e-4d4f-8a6b-0c1d2e3f4a5b",
+  idempotencyKey: "3d5f7a9b-1c2e-4d4f-8a6b-0c1d2e3f4a5b",
+  entityType: "meal_compliance",
+  recordId: "7b9d1f3a-5c6e-4f80-9a1b-2c3d4e5f6a7b",
+  operation: "meal.confirm",
+  expectedServerVersion: null,
+  clientOccurredAt: "2026-12-27T07:05:00.000Z",
+  payloadJson: JSON.stringify({ mealName: "Breakfast" }),
+};
 
 const coachingReady = {
   id: RELATIONSHIP,
@@ -257,6 +270,24 @@ describe("cold start with no network", () => {
       stillDue();
       await act(async () => foreground());
       await waitFor(() => expect(view()).toMatchObject(asked));
+    });
+
+    it.each([
+      ["signing out instead of agreeing keeps the unsent logs", "signOutKeepingLogs", 1],
+      ["an ordinary sign-out still drops them", "signOut", 0],
+    ] as const)("%s", async (_name, leave, left) => {
+      storeTestSession();
+      online();
+      stillDue();
+      launch();
+      await waitFor(() => expect(view()).toMatchObject(asked));
+      await syncStoreForUser(AARAV).enqueueOutbox(unsentMeal);
+
+      await act(async () => auth![leave]());
+      expect(auth!.me).toBeNull();
+      await waitFor(async () => {
+        expect(await syncStoreForUser(AARAV).listOutbox()).toHaveLength(left);
+      });
     });
   });
 
