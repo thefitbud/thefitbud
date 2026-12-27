@@ -144,7 +144,7 @@ One task file, three PRs, one after the other: [MFX-1/F-MFX1-7.md](MFX-1/F-MFX1-
 
 | P | Task | Outcome | Size | Model | MVP | Depends on | Files (overlap) | Why this rank | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| 59 | [F-MFX1-7 A](MFX-1/F-MFX1-7.md) | Today shows steps on past days, also those spent signed out | S–M | sonnet | Needed | — | API `me-steps.ts`, contracts, api-client, `TodayTab.tsx`, `TodaySummaryCard.tsx` | Firoz's finding: past days always read "—" although the server has the steps. | todo |
+| 59 | [F-MFX1-7 A](MFX-1/F-MFX1-7.md) | Today shows steps on past days, also those spent signed out | S–M | sonnet | Needed | — | API `me-steps.ts`, contracts, api-client, `TodayTab.tsx`, `TodaySummaryCard.tsx` | Firoz's finding: past days always read "—" although the server has the steps. | done (#734) |
 | 60 | [F-MFX1-7 B](MFX-1/F-MFX1-7.md) | Up to 30 days of steps after a gap; privacy policy says so | S–M | sonnet | Needed | — | `lib/health/**`, `privacy.md`, `legal-agreements.ts` | Best merged before the agreement screens reach real people, so they agree once. | todo |
 | 61 | [F-MFX1-7 C](MFX-1/F-MFX1-7.md) | Client's Progress: workouts by week, exercise progress and daily steps as charts | M | sonnet | Needed | P59 | `components/progress/**`, both `ProgressTab.tsx` | Same charts the coach already sees. | todo |
 

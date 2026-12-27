@@ -35,7 +35,7 @@ import {
 } from "../providers/ThemeProvider";
 import { StatusChip } from "../components/StatusChip";
 import { formatInstant } from "@fitbud/core";
-import { addDays } from "../lib/dates";
+import { addDays, startOfWeekMonday } from "../lib/dates";
 import { FutureDayBanner } from "./FutureDayBanner";
 import { PlannedMealSheet } from "./PlannedMealSheet";
 import { todayFutureBannerText } from "./futureDay";
@@ -88,8 +88,10 @@ import {
 import { useStepsSync } from "./steps/useStepsSync";
 import {
   TodaySummaryCard,
+  pastStepsTileState,
   stepsTileState,
   type StepsChipState,
+  type StepsWeekRead,
 } from "./today/TodaySummaryCard";
 import { PastDayBanner } from "./today/PastDayBanner";
 import { WeekCard } from "./today/WeekCard";
@@ -524,16 +526,27 @@ function TodayTabInner({
   useEffect(() => {
     if (bundle?.day) setStripDay(bundle.day);
   }, [bundle]);
-  // Steps chip (D-W9-3): the server's answer, not native sync.
-  const [stepsChip, setStepsChip] = useState<StepsChipState>({
-    status: "loading",
-  });
+  // Steps chip (D-W9-3): the server's answer, not native sync. Kept with the
+  // day it was asked on, so it is never shown as a later day's.
+  const [todaySteps, setTodaySteps] = useState<{
+    date: string;
+    chip: StepsChipState;
+  } | null>(null);
+  const stepsChip: StepsChipState =
+    todaySteps?.date === today ? todaySteps.chip : { status: "loading" };
   const { status: stepsSync, sync: syncSteps } = useStepsSync();
   // A run that may have saved steps; a new object per run, so each one re-reads.
   const stepsSaved =
     stepsSync.kind === "synced" || stepsSync.kind === "error" ? stepsSync : null;
   // The run the chip's answer came after.
   const [stepsReadFor, setStepsReadFor] = useState<typeof stepsSaved>(null);
+  // Past days read their whole week at once (D-MFX1-26), and again only when a
+  // run settles, not when the next one starts.
+  const [stepsWeek, setStepsWeek] = useState<StepsWeekRead | null>(null);
+  const pastStepsWeek = dayState.isPast ? startOfWeekMonday(selectedDate) : null;
+  const lastStepsSaved = useRef(stepsSaved);
+  if (stepsSaved) lastStepsSaved.current = stepsSaved;
+  const settledStepsRun = lastStepsSaved.current;
   // Rest-day card: the next scheduled workout, from the same assignments
   // endpoint. Null when none is scheduled or the read failed (line omitted).
   const [nextWorkout, setNextWorkout] = useState<WorkoutAssignment | null>(
@@ -584,22 +597,42 @@ function TodayTabInner({
       .getStepsToday()
       .then((res) => {
         if (cancelled) return;
-        setStepsChip(
-          res.steps == null
-            ? { status: "not_synced", target: res.target }
-            : { status: "synced", steps: res.steps, target: res.target },
-        );
+        setTodaySteps({
+          date: today,
+          chip:
+            res.steps == null
+              ? { status: "not_synced", target: res.target }
+              : { status: "synced", steps: res.steps, target: res.target },
+        });
         setStepsReadFor(stepsSaved);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
         reportError("TodayTab.getStepsToday", err);
-        setStepsChip({ status: "unavailable" });
+        setTodaySteps({ date: today, chip: { status: "unavailable" } });
       });
     return () => {
       cancelled = true;
     };
-  }, [api, isToday, refreshNonce, stepsSaved]);
+  }, [api, isToday, today, refreshNonce, stepsSaved]);
+
+  useEffect(() => {
+    if (!pastStepsWeek) return;
+    let cancelled = false;
+    api
+      .getStepsDays(pastStepsWeek, addDays(pastStepsWeek, 6))
+      .then((week) => {
+        if (!cancelled) setStepsWeek({ weekStart: pastStepsWeek, week });
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        reportError("TodayTab.getStepsDays", err);
+        setStepsWeek({ weekStart: pastStepsWeek, week: null });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, pastStepsWeek, refreshNonce, settledStepsRun]);
 
   // Rest only from a day the server answered (now or in a saved snapshot): a
   // failed load with nothing cached also leaves `workout` null, and must not
@@ -1039,9 +1072,11 @@ function TodayTabInner({
             mealsDone={mealsDone}
             mealsTotal={meals.length}
             steps={
-              !isToday
-                ? { status: "unavailable" }
-                : stepsTileState(stepsChip, stepsSync.kind, stepsReadFor === stepsSaved)
+              isToday
+                ? stepsTileState(stepsChip, stepsSync.kind, stepsReadFor === stepsSaved)
+                : isFuture
+                  ? { status: "unavailable" }
+                  : pastStepsTileState(stepsWeek, selectedDate)
             }
             // A day shown from the phone still knows its workout (TR-06e); only
             // a day with nothing cached does not.

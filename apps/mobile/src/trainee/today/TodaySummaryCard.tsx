@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
+import type { StepsDaysResponse } from "@fitbud/contracts";
 import { formatNumber } from "@fitbud/core";
 import type { RingDatum } from "@fitbud/ui-mobile";
 import { Card } from "../../components/Card";
@@ -9,14 +10,16 @@ import { LinkButton } from "../../components/LinkButton";
 import { SectionTitle } from "../../components/Mast";
 import { Text } from "../../components/Text";
 import { Ticks, Track } from "../../components/Ticks";
+import { startOfWeekMonday } from "../../lib/dates";
 import type { StepsSyncStatus } from "../../lib/health";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 
 /**
- * Steps chip content (D-W9-3): read from `GET /me/steps/today`, so Today does
- * not wait for native sync (Z9-10). `not_synced` is a server answer of
- * `steps: null`; `unavailable` is a request that failed, which must not claim
- * the trainee has not set steps up.
+ * Steps chip content (D-W9-3): read from the server, so Today does not wait
+ * for native sync (Z9-10). `not_synced` is today's answer of `steps: null`;
+ * `no_data` is a past day with nothing saved, which never offers "Set up";
+ * `unavailable` is a request that failed, which must not claim the trainee has
+ * not set steps up.
  */
 export type StepsChipState =
   | { readonly status: "loading" }
@@ -26,7 +29,29 @@ export type StepsChipState =
       readonly steps: number;
       readonly target: number;
     }
+  | { readonly status: "no_data" }
   | { readonly status: "unavailable" };
+
+/** `GET /me/steps/days` for the week starting `weekStart`; `week` is null when it failed. */
+export type StepsWeekRead = {
+  readonly weekStart: string;
+  readonly week: StepsDaysResponse | null;
+};
+
+/**
+ * The Steps tile for a past day. A read of another week says nothing about
+ * this one, so it is loading until the day's own week has answered.
+ */
+export function pastStepsTileState(
+  read: StepsWeekRead | null,
+  localDate: string,
+): StepsChipState {
+  if (read?.weekStart !== startOfWeekMonday(localDate)) return { status: "loading" };
+  if (!read.week) return { status: "unavailable" };
+  const day = read.week.days.find((item) => item.localDate === localDate);
+  if (!day) return { status: "no_data" };
+  return { status: "synced", steps: day.steps, target: read.week.target };
+}
 
 /**
  * What the Steps tile shows, given the phone's own sync. "Set up" is only for
@@ -335,6 +360,8 @@ export function stepsChipText(steps: StepsChipState): {
       // Short copy so the chip fits at 360 dp (Z12-46fu; was "Set up st…").
       // Same "Set up" label as main (#515 FitBud batch 2).
       return { value: "Set up", a11y: "Steps: set up steps" };
+    case "no_data":
+      return { value: "—", a11y: "No steps for this day" };
     case "unavailable":
       return { value: "—", a11y: "Steps unavailable" };
     default:

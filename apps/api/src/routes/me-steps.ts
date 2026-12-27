@@ -1,8 +1,10 @@
 import { Hono } from "hono";
-import { sql } from "drizzle-orm";
+import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import {
   putStepsDayRequestSchema,
   putStepsDayResponseSchema,
+  stepsDaysQuerySchema,
+  stepsDaysResponseSchema,
   stepsLocalDateSchema,
   stepsSettingsResponseSchema,
   stepsTodayResponseSchema,
@@ -149,6 +151,80 @@ meStepRoutes.get(
         steps: row?.steps ?? null,
         target: relationship.target,
       }),
+    );
+  },
+);
+
+meStepRoutes.get(
+  "/days",
+  operation({
+    tag: "Trainee",
+    summary: "Saved daily steps between two dates, with the current target.",
+    description:
+      "Dates are the trainee's local dates, both ends included, at most 92 days. Only days that have been saved are returned, oldest first. Works after the relationship has ended.",
+    roles: ["trainee"],
+    parameters: [
+      {
+        name: "from",
+        in: "query",
+        required: true,
+        description: "First date, YYYY-MM-DD.",
+        schema: { type: "string", format: "date" },
+      },
+      {
+        name: "to",
+        in: "query",
+        required: true,
+        description: "Last date, YYYY-MM-DD.",
+        schema: { type: "string", format: "date" },
+      },
+    ],
+    response: stepsDaysResponseSchema,
+    errors: [
+      { status: 400, description: "A date is missing or invalid, or the range is reversed or too long." },
+      { status: 404, description: "The trainee has no coaching relationship." },
+    ],
+  }),
+  optionalAuthMiddleware,
+  requireAuthMiddleware,
+  requireRole("trainee"),
+  async (c) => {
+    const actor = c.get("actor");
+    if (!actor?.userId) {
+      return fail(c, 401, "UNAUTHENTICATED", "Authentication required.");
+    }
+    const query = stepsDaysQuerySchema.safeParse({
+      from: c.req.query("from"),
+      to: c.req.query("to"),
+    });
+    if (!query.success) {
+      return fail(c, 400, "INVALID_REQUEST", "Invalid steps dates.");
+    }
+    const db = createDb(c.env.DB);
+    const relationship = await loadTraineeStepsRelationship(db, actor.userId);
+    if (!relationship) {
+      return fail(c, 404, "RELATIONSHIP_NOT_FOUND", "No coaching relationship.");
+    }
+    const { from, to } = query.data;
+    const days = await db
+      .select({
+        localDate: dailySteps.localDate,
+        steps: dailySteps.steps,
+        source: dailySteps.source,
+        syncedAt: dailySteps.syncedAt,
+      })
+      .from(dailySteps)
+      .where(
+        and(
+          eq(dailySteps.coachingRelationshipId, relationship.id),
+          gte(dailySteps.localDate, from),
+          lte(dailySteps.localDate, to),
+        ),
+      )
+      .orderBy(asc(dailySteps.localDate));
+    return ok(
+      c,
+      stepsDaysResponseSchema.parse({ target: relationship.target, from, to, days }),
     );
   },
 );
