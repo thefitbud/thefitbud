@@ -49,7 +49,11 @@ function createFitbudMcpServer(deps: McpServerDeps): McpServer {
 
 /** The registered tool of that name, so an audit row never stores a caller's own text. */
 export function findMcpToolName(name: unknown): string | undefined {
-  return MCP_TOOLS.find((tool) => tool.name === name)?.name;
+  return findMcpTool(name)?.name;
+}
+
+export function findMcpTool(name: unknown) {
+  return typeof name === "string" ? MCP_TOOLS.find((tool) => tool.name === name) : undefined;
 }
 
 export function fetchMcpMessage(

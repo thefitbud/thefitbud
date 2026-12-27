@@ -12,7 +12,7 @@ import {
   userIdentities,
 } from "../../db/schema.js";
 import { createId } from "../../lib/crypto.js";
-import { api, connectDemoTrainer, mcpTestEnv } from "../../test-support/mcp.js";
+import { api, connectDemoTrainer, mcpTestEnv, mintToken } from "../../test-support/mcp.js";
 import { mcpCall, mcpTool } from "../../test-support/mcp-client.js";
 import type { MemoryDbHandle } from "../../test-support/memory-db.js";
 import { createDemoSeededDb } from "../../test-support/seeded-db.js";
@@ -65,25 +65,28 @@ type Page = { nextCursor: string | null };
 type Ref = { relationshipId: string; name: string };
 
 describe("the tool list", () => {
-  it("is exactly the agreed set, reads marked as reads", async () => {
+  it("lists only granted reads for a Look-only-style v1 read token; write tools stay hidden while writes flag is off", async () => {
     const { result } = await mcpCall(env, rahul.token, "tools/list");
     const tools = (result as {
       tools: Array<{ name: string; description: string; annotations: Record<string, unknown>; inputSchema: { additionalProperties?: boolean } }>;
     }).tools;
-    expect(tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual([
-      "get_active_plans", "get_checkin_review_context", "get_client_progress", "get_client_responsiveness",
-      "get_client_week", "get_client_workspace", "get_onboarding_summary", "list_activity_feed",
-      "list_checkin_inbox", "list_client_activity", "list_client_checkins", "list_client_exceptions",
-      "list_client_history", "list_client_interventions", "list_client_notes", "list_clients",
-      "list_coach_asks", "list_needs_you", "whoami",
-    ]);
-    // Adding to this list is a product decision (D-AIMCP-5, D-AIMCP-6, D-AIMCP-36).
-    expect(tools.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name).sort()).toEqual([
-      "acknowledge_exception", "create_private_note",
-    ]);
+    const names = tools.map((t) => t.name).sort();
+    expect(names).toContain("whoami");
+    expect(names).toContain("list_needs_you");
+    expect(names).toContain("search_library");
+    expect(names).toContain("get_templates");
+    expect(names).toContain("get_client_plan");
+    expect(names).toContain("list_invitations");
+    expect(names).toContain("list_coach_asks"); // v1 read mapping includes messaging read
+    expect(names).not.toContain("create_private_note");
+    expect(names).not.toContain("upsert_library_items");
+    expect(names).not.toContain("publish_client_plan");
+    expect(names).not.toContain("invite_client");
+    expect(names).not.toContain("answer_coach_ask");
     for (const item of tools) {
       expect(item.annotations.openWorldHint, item.name).toBe(false);
       expect(item.inputSchema.additionalProperties, item.name).toBe(false);
+      expect(item.annotations.readOnlyHint, item.name).toBe(true);
     }
   });
 });
@@ -423,6 +426,60 @@ describe("what leaves FitBud", () => {
     for (const { userId } of roster) expect(everything).not.toContain(userId);
     expect(everything).not.toContain(rahul.userId);
   }, 60_000);
+});
+
+describe("compact reads (AI-MCP-V2-5)", () => {
+  it("searches libraries, lists templates and invitations without contact fields", async () => {
+    const library = await tool<{
+      exercises?: Array<{ id: string; name: string; ownership: string }>;
+      foods?: Array<{ id: string; name: string }>;
+    }>("search_library", { kind: "both", query: "bench", limit: 10 });
+    expect(library.isError).toBe(false);
+    expect(library.text).not.toMatch(/mediaAsset|downloadUrl|uploadUrl|objectKey/i);
+
+    const templates = await tool<{
+      templates: Array<{ id: string; title: string; templateType: string }>;
+    }>("get_templates", { limit: 10 });
+    expect(templates.isError).toBe(false);
+    expect(templates.data.templates.length).toBeGreaterThan(0);
+
+    const invites = await tool<{
+      invitations: Array<{ invitationId: string; displayName: string; status: string }>;
+    }>("list_invitations", { status: "pending", limit: 20 });
+    expect(invites.isError).toBe(false);
+    expect(invites.text).not.toMatch(/@|whatsapp|\+91|token/i);
+    for (const row of invites.data.invitations) {
+      expect(row).not.toHaveProperty("recipientEmail");
+      expect(row).not.toHaveProperty("inviteUrl");
+    }
+  });
+
+  it("returns a smaller plan summary than detail=full", async () => {
+    const rohan = await relationshipOf("rohan.slipping@demo.fitbud.test");
+    const summary = await tool("get_client_plan", { relationshipId: rohan, detail: "summary" });
+    const full = await tool("get_client_plan", { relationshipId: rohan, detail: "full" });
+    expect(summary.isError).toBe(false);
+    expect(full.isError).toBe(false);
+    expect(summary.text.length).toBeLessThan(full.text.length);
+  });
+
+  it("hides search_library when libraries is off", async () => {
+    const { MCP_CAPABILITIES_LOOK_ONLY } = await import("@fitbud/contracts");
+    const token = (
+      await mintToken(env, rahul.headers, "read", "No libraries", {
+        ...MCP_CAPABILITIES_LOOK_ONLY,
+        libraries: "off",
+      })
+    ).token;
+    const { result } = await mcpCall(env, token, "tools/list");
+    const names = (
+      result as { tools: Array<{ name: string }> }
+    ).tools.map((t) => t.name);
+    expect(names).not.toContain("search_library");
+    expect((await tool("search_library", { kind: "exercise" }, token)).text).toBe(
+      "This connection cannot use that tool. Change its access in FitBud under Settings, AI connections.",
+    );
+  });
 });
 
 it("adds a fixed cost to the REST read behind it", async () => {

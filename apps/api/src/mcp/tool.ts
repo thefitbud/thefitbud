@@ -71,6 +71,10 @@ const REST_MESSAGES: Record<string, McpToolError> = {
     "Nothing was changed. Someone else updated this configuration. Load it again and retry.",
     "denied",
   ),
+  INVALID_TRANSITION: new McpToolError(
+    "Nothing was changed. That item is not in a state that allows this action.",
+    "denied",
+  ),
   INVITE_PENDING: new McpToolError(
     "A pending invite already exists for that person. Reissue it if you need a new link.",
     "denied",

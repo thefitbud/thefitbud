@@ -12,14 +12,16 @@ import {
   trainerNotes,
   userIdentities,
 } from "../../db/schema.js";
+import { createId } from "../../lib/crypto.js";
 import { api, connectDemoTrainer, mcpTestEnv, mintToken } from "../../test-support/mcp.js";
 import { mcpTool } from "../../test-support/mcp-client.js";
 import type { MemoryDbHandle } from "../../test-support/memory-db.js";
 import { createDemoSeededDb } from "../../test-support/seeded-db.js";
-import { CLIENT_ENDED, WRITE_SCOPE_REQUIRED } from "../tool.js";
+import { CLIENT_ENDED, GRANT_DENIED } from "../tool.js";
 
 const NOW = "2026-12-26T06:30:00.000Z";
-const env = mcpTestEnv();
+/** v1 note tools need the write-tier flag (D-AIMCPV2-6). */
+const env = mcpTestEnv({ FLAG_TRAINER_MCP_WRITES: "1" });
 let handle: MemoryDbHandle;
 let db: Db;
 let rahul: Awaited<ReturnType<typeof connectDemoTrainer>>;
@@ -177,7 +179,7 @@ describe("what every write refuses", () => {
     const deniedBefore = (await audit({ outcome: "denied" })).length;
 
     for (const [name, args] of calls(id.rohan, mine.id)) {
-      expect((await tool(name, args, readOnly)).text, name).toBe(WRITE_SCOPE_REQUIRED);
+      expect((await tool(name, args, readOnly)).text, name).toBe(GRANT_DENIED);
     }
     for (const [name, args] of calls(id.theirs, theirs.id)) {
       expect((await tool(name, args)).text, name).toBe("Client not found.");
@@ -201,5 +203,124 @@ describe("what every write refuses", () => {
     const rows = await db.select().from(trainerMcpAudit).where(eq(trainerMcpAudit.trainerUserId, rahul.userId));
     expect(rows).toContainEqual(expect.objectContaining({ toolName: "create_private_note", relationshipId: id.rohan, outcome: "ok" }));
     expect(JSON.stringify(rows)).not.toMatch(/meniscus|Knee|Sleep/);
+  });
+});
+
+describe("V2 write tools (AI-MCP-V2-6..11)", () => {
+  let draftsToken: string;
+  let fullToken: string;
+
+  beforeAll(async () => {
+    const {
+      MCP_CAPABILITIES_COACHING_DRAFTS,
+      MCP_CAPABILITIES_FULL_COACHING,
+    } = await import("@fitbud/contracts");
+    // Fixture already holds the default read_write + readOnly tokens (2 of 5).
+    draftsToken = (
+      await mintToken(env, rahul.headers, "read_write", "Drafts app", MCP_CAPABILITIES_COACHING_DRAFTS)
+    ).token;
+    fullToken = (
+      await mintToken(env, rahul.headers, "read_write", "Full coaching", MCP_CAPABILITIES_FULL_COACHING)
+    ).token;
+  });
+
+  it("refuses resolve_exceptions and review_checkin without confirm", async () => {
+    const item = await openItem(id.rohan);
+    const [checkin] = await db.select().from(checkins).where(eq(checkins.coachingRelationshipId, id.rohan));
+    const before = await footprint();
+    expect((await tool("resolve_exceptions", { exceptionIds: [item.id] }, fullToken)).text).toMatch(
+      /confirm/i,
+    );
+    expect(
+      (await tool("review_checkin", { checkinId: checkin!.id, outcome: "acknowledged" }, fullToken)).text,
+    ).toMatch(/confirm/i);
+    expect(await footprint()).toEqual(before);
+    expect((await stored(item.id)).status).toBe("active");
+  });
+
+  it("resolves an open item when confirm is true", async () => {
+    const item = await openItem(id.rohan);
+    const reply = await tool<{ items?: Array<{ result: string }>; result?: string }>(
+      "resolve_exceptions",
+      {
+        exceptionIds: [item.id],
+        confirm: true,
+        outcome: "talked",
+      },
+      fullToken,
+    );
+    expect(reply.isError, reply.text).toBe(false);
+    expect((await stored(item.id)).status).toBe("resolved");
+  });
+
+  it("creates trainer-owned library items once under libraries write", async () => {
+    const args = {
+      items: [
+        {
+          kind: "exercise",
+          name: "MCP V2 Goblet squat",
+          primaryMuscles: ["quads"],
+          equipment: ["dumbbell"],
+        },
+      ],
+    };
+    const first = await tool<{ items: Array<{ id: string; result: string }> }>(
+      "upsert_library_items",
+      args,
+      draftsToken,
+    );
+    expect(first.isError, first.text).toBe(false);
+    expect(first.data.items[0]?.id).toMatch(/^[0-9a-f-]{36}$/i);
+    const again = await tool<{ items: Array<{ id: string }> }>("upsert_library_items", args, draftsToken);
+    expect(again.data.items[0]?.id).toBe(first.data.items[0]?.id);
+    expect((await tool("upsert_library_items", args, readOnly)).text).toBe(GRANT_DENIED);
+  });
+
+  it("invites with confirm, strips email from the payload, and keeps inviteUrl", async () => {
+    const email = "mcp.v2.invitee@example.com";
+    const missing = await tool(
+      "invite_client",
+      { email, displayName: "MCP Invitee", sendEmail: false },
+      fullToken,
+    );
+    expect(missing.text).toMatch(/confirm/i);
+
+    const created = await tool<{ inviteUrl: string; invitation: { displayName: string } }>(
+      "invite_client",
+      { email, displayName: "MCP Invitee", sendEmail: false, confirm: true },
+      fullToken,
+    );
+    expect(created.isError, created.text).toBe(false);
+    expect(created.data.inviteUrl).toMatch(/^https?:\/\//);
+    expect(created.text).not.toContain(email);
+    expect(created.text).not.toMatch(/token["']?\s*:/);
+
+    const denied = await tool(
+      "invite_client",
+      { email: "other@example.com", displayName: "No", sendEmail: false, confirm: true },
+      readOnly,
+    );
+    expect(denied.text).toBe(GRANT_DENIED);
+  });
+
+  it("keeps messaging tools denied when messaging is off on Full coaching", async () => {
+    expect(
+      (
+        await tool(
+          "answer_coach_ask",
+          { askId: createId(), answer: "Try earlier sessions.", confirm: true },
+          fullToken,
+        )
+      ).text,
+    ).toBe(GRANT_DENIED);
+    expect(
+      (
+        await tool(
+          "send_client_nudge",
+          { relationshipId: id.rohan, title: "Check in", body: "How did Thursday go?", confirm: true },
+          fullToken,
+        )
+      ).text,
+    ).toBe(GRANT_DENIED);
   });
 });

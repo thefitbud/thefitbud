@@ -20,6 +20,21 @@ export const cursor = z
 export const pageLimit = (fallback: number) =>
   z.number().int().min(1).max(50).default(fallback).describe(`How many to return, up to 50. Default ${fallback}.`);
 
+/** Compact vs full payloads (D-AIMCPV2-17). Default summary. */
+export const detailLevel = z
+  .enum(["summary", "full"])
+  .default("summary")
+  .describe("summary (default) returns ids and short fields; full returns more detail.");
+
+/**
+ * Optional so a missing or false value reaches the tool and returns the static
+ * CONFIRM_REQUIRED sentence (D-AIMCPV2-19) instead of a schema refusal.
+ */
+export const confirmTrue = z
+  .boolean()
+  .optional()
+  .describe("Must be true after the trainer agrees to the exact action. Missing confirm writes nothing.");
+
 /** Who a payload is about. The id is what other tools take. */
 export function clientRef(client: McpClient) {
   return { relationshipId: client.relationshipId, name: client.name };

@@ -31,6 +31,14 @@ describe("maskContacts", () => {
     });
   });
 
+  it("keeps inviteUrl exact so path tokens are not phone-masked", () => {
+    const inviteUrl = "https://app.thefitbud.com/invite/98765432109876543210abcdef";
+    expect(maskPayload({ inviteUrl, note: "mail a@b.co" })).toEqual({
+      inviteUrl,
+      note: "mail [email hidden]",
+    });
+  });
+
   it("stays fast on long text", () => {
     const started = performance.now();
     maskContacts("a".repeat(10_000) + " " + "1 ".repeat(5_000) + "+".repeat(5_000));

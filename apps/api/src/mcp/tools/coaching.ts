@@ -366,22 +366,30 @@ export const getOnboardingSummary = defineTool({
   name: "get_onboarding_summary",
   title: "One client's onboarding answers",
   description:
-    "What one client answered when they joined, question by question as the trainer's form asked it: goals, training history, injuries, conditions, medication, equipment, days, diet. Contact questions are left out. Contains health information.",
+    "What one client answered when they joined, question by question as the trainer's form asked it: goals, training history, injuries, conditions, medication, equipment, days, diet. Contact questions are left out. Contains health information. Also includes compact coaching-configuration status when present.",
   input: { relationshipId },
   access: "read",
   capability: "clients_activity",
   altCapability: "onboarding",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
-    const response = await ctx.rest
-      .get<OnboardingFormResponse>(`/onboarding/relationships/${client.relationshipId}`)
-      .catch((error: unknown) => {
-        if (error instanceof McpRestError && error.code === "ONBOARDING_NOT_FOUND") return null;
-        throw error;
-      });
+    const { configurationStatus } = await import("./onboarding.js");
+    const [response, configuration] = await Promise.all([
+      ctx.rest
+        .get<OnboardingFormResponse>(`/onboarding/relationships/${client.relationshipId}`)
+        .catch((error: unknown) => {
+          if (error instanceof McpRestError && error.code === "ONBOARDING_NOT_FOUND") return null;
+          throw error;
+        }),
+      configurationStatus(ctx.rest, client.relationshipId),
+    ]);
     // Half-typed answers are the client's until they press send (D-AIMCP-17).
     if (!response?.submittedAt) {
-      return { client: clientRef(client), answers: "The client has not submitted their onboarding form yet." };
+      return {
+        client: clientRef(client),
+        answers: "The client has not submitted their onboarding form yet.",
+        configuration,
+      };
     }
     const form = await ctx.rest.get<OnboardingFormVersion>("/onboarding/forms/current", {
       relationshipId: client.relationshipId,
@@ -402,6 +410,7 @@ export const getOnboardingSummary = defineTool({
         answer: bandAgeAnswer(field.label, answer),
       })),
       contactAnswersLeftOut: answered.length - shown.length,
+      configuration,
     };
   },
 });

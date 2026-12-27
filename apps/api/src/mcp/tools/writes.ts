@@ -1,29 +1,15 @@
-import type { Exception, TrainerNote } from "@fitbud/contracts";
+import type { Checkin, Exception, TrainerNote } from "@fitbud/contracts";
 import { eq } from "drizzle-orm";
 import { z } from "zod4";
 import { trainerNotes } from "../../db/schema.js";
-import { sha256Hex } from "../../lib/crypto.js";
 import { McpRestError } from "../dispatch.js";
-import { defineTool, McpToolError, type McpToolContext } from "../tool.js";
-import { clientRef, itemStatus, relationshipId } from "./shared.js";
+import { CONFIRM_REQUIRED, defineTool, McpToolError } from "../tool.js";
+import { derivedKey, isRepeat } from "./derived-key.js";
+import { clientRef, confirmTrue, itemStatus, relationshipId } from "./shared.js";
 
 /**
- * AI-MCP-8: the only two things an AI connection can save (D-AIMCP-6, D-AIMCP-36). Both
- * stay with the trainer: nothing here reaches a client, and nothing closes,
- * edits or deletes anything.
+ * AI-MCP-8 / AI-MCP-V2-9: private notes, acknowledge, resolve, check-in review.
  */
-
-/**
- * AI apps retry without an Idempotency-Key, so the key is what was asked: the
- * same words for the same client on the same day are one record (D-AIMCP-19).
- */
-async function derivedKey(ctx: McpToolContext, tool: string, parts: unknown[]): Promise<string> {
-  const day = ctx.startedAt.slice(0, 10);
-  return `mcp:${await sha256Hex(JSON.stringify([ctx.caller.token.id, tool, day, ...parts]))}`;
-}
-
-/** A record older than this call was already there, so this was a repeat. */
-const isRepeat = (ctx: McpToolContext, createdAt: string) => createdAt < ctx.startedAt;
 
 /** The client is known to be the trainer's by now, so naming the bad link is safe. */
 function linkNotFound(code: string, message: string) {
@@ -117,5 +103,175 @@ export const acknowledgeException = defineTool({
       await derivedKey(ctx, "acknowledge_exception", [item.id, item.updatedAt]),
     );
     return reply(noted.status, "Noted. The item is still open until the trainer resolves it in FitBud.");
+  },
+});
+
+async function acknowledgeOne(
+  ctx: Parameters<typeof acknowledgeException.run>[0],
+  exceptionId: string,
+) {
+  const path = `/exceptions/${exceptionId}`;
+  const item = await ctx.rest.get<Exception>(path);
+  const client = await ctx.client(item.coachingRelationshipId);
+  if (item.status === "acknowledged") {
+    return {
+      client: clientRef(client),
+      exceptionId: item.id,
+      status: itemStatus(item.status),
+      result: "already noted",
+    };
+  }
+  if (item.status === "resolved") {
+    return {
+      client: clientRef(client),
+      exceptionId: item.id,
+      status: itemStatus(item.status),
+      result: "already resolved",
+    };
+  }
+  const noted = await ctx.rest.post<Exception>(
+    `${path}/acknowledge`,
+    {},
+    await derivedKey(ctx, "acknowledge_exceptions", [item.id, item.updatedAt]),
+  );
+  return {
+    client: clientRef(client),
+    exceptionId: noted.id,
+    status: itemStatus(noted.status),
+    result: "noted",
+  };
+}
+
+export const acknowledgeExceptions = defineTool({
+  name: "acknowledge_exceptions",
+  title: "Note items, keep them open",
+  description:
+    "Marks 1–20 open items as noted in one call. Items stay open until resolved. Use only when the trainer says so.",
+  input: {
+    exceptionIds: z.array(z.guid()).min(1).max(20),
+  },
+  access: "write",
+  capability: "exceptions_reviews",
+  minLevel: "draft",
+  run: async (ctx, args) => {
+    const items = [];
+    for (const id of args.exceptionIds) {
+      items.push(await acknowledgeOne(ctx, id));
+    }
+    return { items };
+  },
+});
+
+const BULK_TYPES = new Set(["missed_workout", "missed_meal", "missed_log"]);
+
+export const resolveExceptions = defineTool({
+  name: "resolve_exceptions",
+  title: "Resolve open items",
+  description:
+    "Resolves 1–20 items the trainer asked to close. confirm must be true. For a single item, acknowledges first if needed. Compatible missed-workout / missed-meal / missed-log ids on one client may use bulk resolve. No undo. Nothing auto-resolves.",
+  input: {
+    exceptionIds: z.array(z.guid()).min(1).max(20),
+    note: z.string().trim().max(2000).nullable().optional(),
+    outcome: z.enum(["talked", "plan_adjusted", "no_action", "other"]).optional(),
+    confirm: confirmTrue,
+  },
+  access: "write",
+  capability: "exceptions_reviews",
+  minLevel: "write",
+  run: async (ctx, args) => {
+    if (args.confirm !== true) throw new McpToolError(CONFIRM_REQUIRED, "denied");
+    const loaded: Exception[] = [];
+    for (const id of args.exceptionIds) {
+      loaded.push(await ctx.rest.get<Exception>(`/exceptions/${id}`));
+    }
+    const relationshipIds = new Set(loaded.map((item) => item.coachingRelationshipId));
+    if (relationshipIds.size > 1) {
+      throw new McpToolError(
+        "Nothing was changed. Resolve items for one client at a time.",
+        "denied",
+      );
+    }
+    const client = await ctx.client(loaded[0]!.coachingRelationshipId);
+    const allBulk = loaded.every((item) => BULK_TYPES.has(item.type));
+    if (allBulk && loaded.length > 1) {
+      const result = await ctx.rest.post<{ resolvedIds?: string[]; skippedIds?: string[] }>(
+        "/exceptions/bulk/resolve",
+        {
+          relationshipId: client.relationshipId,
+          exceptionIds: loaded.map((item) => item.id),
+          note: args.note,
+          outcome: args.outcome,
+        },
+        await derivedKey(ctx, "resolve_exceptions", [
+          "bulk",
+          client.relationshipId,
+          ...loaded.map((item) => item.id).sort(),
+        ]),
+      );
+      return {
+        client: clientRef(client),
+        resolved: result.resolvedIds ?? loaded.map((item) => item.id),
+        skipped: result.skippedIds ?? [],
+        result: "Resolved.",
+      };
+    }
+    const items = [];
+    for (const item of loaded) {
+      if (item.status === "resolved") {
+        items.push({ exceptionId: item.id, result: "already resolved" });
+        continue;
+      }
+      // Resolve requires acknowledged (canResolveException). Bulk types skip this
+      // only on the multi-id bulk path above, which acknowledges inside REST.
+      if (item.status === "active") {
+        await ctx.rest.post(
+          `/exceptions/${item.id}/acknowledge`,
+          {},
+          await derivedKey(ctx, "resolve_exceptions", ["ack", item.id, item.updatedAt]),
+        );
+      }
+      const resolved = await ctx.rest.post<Exception>(
+        `/exceptions/${item.id}/resolve`,
+        { note: args.note, outcome: args.outcome },
+        await derivedKey(ctx, "resolve_exceptions", [item.id, args.outcome ?? null, args.note ?? null]),
+      );
+      items.push({
+        exceptionId: resolved.id,
+        status: itemStatus(resolved.status),
+        result: "resolved",
+      });
+    }
+    return { client: clientRef(client), items };
+  },
+});
+
+export const reviewCheckin = defineTool({
+  name: "review_checkin",
+  title: "Record a check-in review",
+  description:
+    "Records the trainer's review of a submitted check-in. confirm must be true. Notes stay with the trainer and are not shared with the client by this tool.",
+  input: {
+    checkinId: z.guid(),
+    outcome: z.enum(["acknowledged", "needs_follow_up", "adjust_coaching"]),
+    notes: z.string().trim().max(2000).nullable().optional(),
+    confirm: confirmTrue,
+  },
+  access: "write",
+  capability: "exceptions_reviews",
+  minLevel: "write",
+  run: async (ctx, args) => {
+    if (args.confirm !== true) throw new McpToolError(CONFIRM_REQUIRED, "denied");
+    const reviewed = await ctx.rest.post<Checkin>(
+      `/checkins/${args.checkinId}/review`,
+      { outcome: args.outcome, notes: args.notes },
+      await derivedKey(ctx, "review_checkin", [args.checkinId, args.outcome, args.notes ?? null]),
+    );
+    const client = await ctx.client(reviewed.coachingRelationshipId);
+    return {
+      client: clientRef(client),
+      checkinId: reviewed.id,
+      outcome: args.outcome,
+      result: "Check-in review saved.",
+    };
   },
 });

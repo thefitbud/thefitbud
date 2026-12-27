@@ -62,7 +62,7 @@ describe("who may call /mcp", () => {
 
     const who = await mcpTool(env, token, "whoami");
     expect(who.isError).toBe(false);
-    expect(who.data).toMatchObject({ connectionName: "Claude on my laptop", access: "read only", timezone: "Asia/Kolkata" });
+    expect(who.data).toMatchObject({ connectionName: "Claude on my laptop", access: "look only", timezone: "Asia/Kolkata" });
     // No email, phone or user id in what the AI app reads.
     expect(who.text).not.toMatch(/@|example\.com|\+91/);
     expect(who.text).not.toContain(trainer.userId);
@@ -275,29 +275,47 @@ describe("limits and the record of use", () => {
 describe("what a tool can reach", () => {
   const id = "11111111-1111-4111-8111-111111111111";
 
-  it("allows two writing routes and no others", () => {
-    expect(MCP_WRITE_ROUTES).toHaveLength(2);
+  it("allows the V2 write routes and still blocks destructive and foreign paths", () => {
+    expect(MCP_WRITE_ROUTES.length).toBeGreaterThan(2);
     for (const path of [
       `/checkins/relationships/${id}/notes`,
       `/exceptions/${id}/acknowledge`,
-    ]) {
-      expect(isMcpRouteAllowed("POST", path), path).toBe(true);
-    }
-    for (const path of [
-      `/exceptions/relationships/${id}/interventions`,
       `/exceptions/${id}/resolve`,
+      `/exceptions/bulk/resolve`,
+      `/checkins/${id}/review`,
+      `/libraries/exercises`,
+      `/libraries/exercises/${id}`,
+      `/templates`,
+      `/templates/${id}`,
+      `/plans/relationships/${id}`,
+      `/plans/${id}/versions/${id}`,
+      `/plans/${id}/versions/${id}/publish`,
+      `/invitations`,
+      `/invitations/${id}/reissue`,
+      `/onboarding/relationships/${id}/review`,
+      `/configurations/relationships/${id}/draft`,
+      `/configurations/relationships/${id}/activate`,
+      `/coach-asks/${id}/answer`,
+      `/notifications/relationships/${id}/nudges`,
+    ]) {
+      expect(isMcpRouteAllowed("POST", path) || isMcpRouteAllowed("PUT", path), path).toBe(true);
+    }
+    expect(isMcpRouteAllowed("PUT", `/plans/${id}/versions/${id}`)).toBe(true);
+    expect(isMcpRouteAllowed("PUT", `/libraries/exercises/${id}`)).toBe(true);
+    for (const path of [
       `/exceptions/${id}/undo`,
       `/exceptions/bulk`,
-      `/coach-asks/${id}/answer`,
-      `/plans/${id}/versions/${id}/publish`,
+      `/exceptions/bulk/undo`,
       `/relationships/${id}/end`,
-      `/checkins/${id}/review`,
-      `/notifications/nudges`,
+      `/templates/${id}/delete`,
+      `/libraries/exercises/${id}/archive`,
+      `/invitations/${id}/revoke`,
       `/mcp-tokens`,
       `/mcp`,
       `/checkins/relationships/${id}/notes/../../../exceptions/${id}/resolve`,
     ]) {
       expect(isMcpRouteAllowed("POST", path), path).toBe(false);
+      expect(isMcpRouteAllowed("PUT", path), path).toBe(false);
     }
     for (const path of ["/me", "/account", `/files/${id}`, "/mcp-tokens", "/auth/session"]) {
       expect(isMcpRouteAllowed("GET", path), path).toBe(false);
