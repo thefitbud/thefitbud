@@ -2,6 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ApiClientError } from "@fitbud/api-client";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -149,6 +150,23 @@ describe("template preview (D-WEB-24)", () => {
     expect(await screen.findByRole("button", { name: /try again|retry/i })).toBeTruthy();
     expect(screen.queryByText("boom")).toBeNull();
     expect(screen.queryByRole("button", { name: "Use for client" })).toBeNull();
+  });
+
+  it("says a deleted template is gone and leads back, with nothing to retry", async () => {
+    api.getPlanTemplate.mockRejectedValue(
+      new ApiClientError({
+        status: 404,
+        code: "TEMPLATE_NOT_FOUND",
+        message: "Template not found.",
+        requestId: "req-1",
+      }),
+    );
+    open(`/templates/workouts/${ID}`);
+    expect(await screen.findByText("This template isn't here any more")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Go to Templates" }).getAttribute("href")).toBe(
+      "/templates",
+    );
+    expect(screen.queryByRole("button", { name: /try again|retry/i })).toBeNull();
   });
 });
 

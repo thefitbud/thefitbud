@@ -16,6 +16,7 @@ import { Button, Pill } from "../../components/ui";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
+import { LoadFailed } from "./LoadFailed";
 import { typeRowIcon } from "./checkinIcons";
 import { answerWords } from "./formWords";
 import {
@@ -83,7 +84,7 @@ function IntakeBuilder({ templateId }: { templateId: string }) {
   const [name, setName] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(start[0]?.id ?? null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
@@ -107,7 +108,7 @@ function IntakeBuilder({ templateId }: { templateId: string }) {
         setSelectedId(nextDrafts[0]?.id ?? null);
       })
       .catch((err: unknown) =>
-        setLoadError(errorText(err, "Could not load this onboarding form.")),
+        setLoadError(err),
       );
   }, [templateId]);
 
@@ -195,7 +196,7 @@ function IntakeBuilder({ templateId }: { templateId: string }) {
           : (nextDrafts[0]?.id ?? null),
       );
       setMessage(
-        `Saved as v${saved.latestVersionNumber}. Clients who already answered keep their version.`,
+        `Saved as v${saved.latestVersionNumber}. Clients already invited keep their version.`,
       );
     } catch (err) {
       setSaveError(errorText(err, "Could not save this version."));
@@ -207,7 +208,7 @@ function IntakeBuilder({ templateId }: { templateId: string }) {
   if (loadError) {
     return (
       <section className="page" data-testid="screen-TW-24">
-        <ErrorState message={loadError} onRetry={load} screenId="TW-24" />
+        <LoadFailed error={loadError} noun="form" onRetry={load} screenId="TW-24" />
         <Link to="/templates/onboarding">Back to intake forms</Link>
       </section>
     );

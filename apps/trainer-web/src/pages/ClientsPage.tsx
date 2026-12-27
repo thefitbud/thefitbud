@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Plus, SearchX, UserPlus } from "lucide-react";
+import { Plus, SearchX, UserPlus, Users } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { ClientDirectoryItem, OnboardingStatus } from "@fitbud/contracts";
@@ -282,12 +282,21 @@ export function ClientsPage() {
     !filtersActive &&
     !isEnded &&
     (endedCount === null || endedCount === 0);
-  const isFilteredEmpty = listEmpty && !isTrueEmpty;
+  const isEndedEmpty = listEmpty && isEnded && !filtersActive;
+  const isFilteredEmpty = listEmpty && !isTrueEmpty && !isEndedEmpty;
 
   function selectSegment(segment: "current" | "ended") {
     updateFilters((f) =>
       segment === "ended"
-        ? { ...f, segment: "ended", status: ["ended"] }
+        ? {
+            ...f,
+            segment: "ended",
+            status: ["ended"],
+            adherenceState: [],
+            renewal: [],
+            updates: false,
+            paused: false,
+          }
         : {
             ...f,
             segment: "current",
@@ -394,58 +403,74 @@ export function ClientsPage() {
           }
           showClear={filtersActive}
           onClear={() => updateFilters(clearFiltersKeepingSegment)}
-          updates={{
-            active: filters.updates,
-            onToggle: () =>
-              updateFilters((f) => ({ ...f, updates: !f.updates })),
-          }}
-          paused={{
-            active: filters.paused,
-            onToggle: () =>
-              updateFilters((f) => ({ ...f, paused: !f.paused })),
-          }}
-          status={{
-            label: "Status",
-            selected: filters.status.filter((s) => s !== "ended"),
-            options: CLIENT_STATUS_FILTERS.map((value) => ({
-              value,
-              label: labelFor("onboarding_status", value),
-              count: facets?.status?.[value],
-            })),
-            onToggle: (value) =>
-              updateFilters((f) => ({
-                ...f,
-                status: toggleClientDirectoryValue(
-                  CLIENT_STATUS_FILTERS,
-                  f.status.filter((s) => s !== "ended"),
-                  value as OnboardingStatus,
-                ),
-              })),
-            onClear: () =>
-              updateFilters((f) => ({
-                ...f,
-                status: f.segment === "ended" ? ["ended"] : [],
-              })),
-          }}
-          adherence={{
-            label: "Adherence",
-            selected: filters.adherenceState,
-            options: CLIENT_ADHERENCE_FILTERS.map((value) => ({
-              value,
-              label: labelFor("adherence_state", value),
-              count: facets?.adherence?.[value],
-            })),
-            onToggle: (value) =>
-              updateFilters((f) => ({
-                ...f,
-                adherenceState: toggleClientDirectoryValue(
-                  CLIENT_ADHERENCE_FILTERS,
-                  f.adherenceState,
-                  value as (typeof CLIENT_ADHERENCE_FILTERS)[number],
-                ),
-              })),
-            onClear: () => updateFilters((f) => ({ ...f, adherenceState: [] })),
-          }}
+          updates={
+            isEnded
+              ? undefined
+              : {
+                  active: filters.updates,
+                  onToggle: () =>
+                    updateFilters((f) => ({ ...f, updates: !f.updates })),
+                }
+          }
+          paused={
+            isEnded
+              ? undefined
+              : {
+                  active: filters.paused,
+                  onToggle: () =>
+                    updateFilters((f) => ({ ...f, paused: !f.paused })),
+                }
+          }
+          status={
+            isEnded
+              ? undefined
+              : {
+                  label: "Status",
+                  selected: filters.status.filter((s) => s !== "ended"),
+                  options: CLIENT_STATUS_FILTERS.map((value) => ({
+                    value,
+                    label: labelFor("onboarding_status", value),
+                    count: facets?.status?.[value],
+                  })),
+                  onToggle: (value) =>
+                    updateFilters((f) => ({
+                      ...f,
+                      status: toggleClientDirectoryValue(
+                        CLIENT_STATUS_FILTERS,
+                        f.status.filter((s) => s !== "ended"),
+                        value as OnboardingStatus,
+                      ),
+                    })),
+                  onClear: () =>
+                    updateFilters((f) => ({
+                      ...f,
+                      status: f.segment === "ended" ? ["ended"] : [],
+                    })),
+                }
+          }
+          adherence={
+            isEnded
+              ? undefined
+              : {
+                  label: "Adherence",
+                  selected: filters.adherenceState,
+                  options: CLIENT_ADHERENCE_FILTERS.map((value) => ({
+                    value,
+                    label: labelFor("adherence_state", value),
+                    count: facets?.adherence?.[value],
+                  })),
+                  onToggle: (value) =>
+                    updateFilters((f) => ({
+                      ...f,
+                      adherenceState: toggleClientDirectoryValue(
+                        CLIENT_ADHERENCE_FILTERS,
+                        f.adherenceState,
+                        value as (typeof CLIENT_ADHERENCE_FILTERS)[number],
+                      ),
+                    })),
+                  onClear: () => updateFilters((f) => ({ ...f, adherenceState: [] })),
+                }
+          }
           goal={{
             label: "Goal",
             selected: filters.goal,
@@ -457,25 +482,29 @@ export function ClientsPage() {
               })),
             onClear: () => updateFilters((f) => ({ ...f, goal: [] })),
           }}
-          renewal={{
-            label: "Renewal",
-            selected: filters.renewal,
-            options: CLIENT_RENEWAL_FILTERS.map((value) => ({
-              value,
-              label: renewalFilterLabel(value),
-              count: facets?.renewal?.[value],
-            })),
-            onToggle: (value) =>
-              updateFilters((f) => ({
-                ...f,
-                renewal: toggleClientDirectoryValue(
-                  CLIENT_RENEWAL_FILTERS,
-                  f.renewal,
-                  value as RenewalFilter,
-                ),
-              })),
-            onClear: () => updateFilters((f) => ({ ...f, renewal: [] })),
-          }}
+          renewal={
+            isEnded
+              ? undefined
+              : {
+                  label: "Renewal",
+                  selected: filters.renewal,
+                  options: CLIENT_RENEWAL_FILTERS.map((value) => ({
+                    value,
+                    label: renewalFilterLabel(value),
+                    count: facets?.renewal?.[value],
+                  })),
+                  onToggle: (value) =>
+                    updateFilters((f) => ({
+                      ...f,
+                      renewal: toggleClientDirectoryValue(
+                        CLIENT_RENEWAL_FILTERS,
+                        f.renewal,
+                        value as RenewalFilter,
+                      ),
+                    })),
+                  onClear: () => updateFilters((f) => ({ ...f, renewal: [] })),
+                }
+          }
         />
       ) : null}
 
@@ -510,6 +539,16 @@ export function ClientsPage() {
           >
             Clear filters
           </Button>
+        </div>
+      ) : null}
+
+      {isEndedEmpty ? (
+        <div className="clients-state-panel" data-testid="clients-empty" role="status">
+          <span className="clients-state-icon" aria-hidden="true">
+            <Users size={28} strokeWidth={1.75} />
+          </span>
+          <h2>No ended clients</h2>
+          <p>When you end coaching, the client moves here with their history.</p>
         </div>
       ) : null}
 

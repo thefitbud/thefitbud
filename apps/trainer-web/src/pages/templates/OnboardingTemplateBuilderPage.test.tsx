@@ -190,7 +190,7 @@ describe("OnboardingTemplateBuilderPage", () => {
     };
     expect(body.fields[0]!.label).toBe("Main goal now");
     expect(
-      await screen.findByText(/Saved as v4\. Clients who already answered keep their version\./),
+      await screen.findByText(/Saved as v4\. Clients already invited keep their version\./),
     ).toBeTruthy();
   });
 });

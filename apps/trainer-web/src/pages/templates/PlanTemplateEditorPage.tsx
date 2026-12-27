@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { userFacingMessage } from "@fitbud/api-client";
 import type { PlanContent, PlanTemplate, PlanTemplateType } from "@fitbud/contracts";
 import { PlanBuilder, type BuilderTab } from "../../components/builder/PlanBuilder";
 import {
   addWorkoutDayOnWeekday,
   blankContentForTemplateType,
 } from "../../components/plan-composition";
-import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { LoadingBlock } from "../../components/StatePanels";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import "../../styles/plan.css";
+import { LoadFailed } from "./LoadFailed";
 import { DeleteTemplateModal } from "./DeleteTemplateModal";
 
 const TYPE_BY_SLUG: Record<string, PlanTemplateType> = {
@@ -117,7 +117,7 @@ function TemplateBuilder({
   const online = useOnline();
   const tabs = useBuilderTab(templateType);
   const [template, setTemplate] = useState<PlanTemplate | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [deleting, setDeleting] = useState<string | null>(null);
   const recordVersion = useRef(0);
   const viewPath = `/templates/${hubSlug}/${templateId}`;
@@ -132,9 +132,7 @@ function TemplateBuilder({
         recordVersion.current = loaded.recordVersion;
         setTemplate(loaded);
       })
-      .catch((err: unknown) =>
-        setError(userFacingMessage(err, { fallback: "Couldn't load this template." })),
-      );
+      .catch(setError);
   }, [templateId]);
 
   useEffect(() => load(), [load]);
@@ -156,7 +154,12 @@ function TemplateBuilder({
   if (error) {
     return (
       <section className="page plan-builder-page" data-testid={screenId}>
-        <ErrorState message={error} onRetry={load} screenId={screenId.replace("screen-", "")} />
+        <LoadFailed
+          error={error}
+          noun="template"
+          onRetry={load}
+          screenId={screenId.replace("screen-", "")}
+        />
       </section>
     );
   }

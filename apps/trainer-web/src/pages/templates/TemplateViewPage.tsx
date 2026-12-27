@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { Copy, Pencil, Smartphone } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { userFacingMessage } from "@fitbud/api-client";
 import type { PlanTemplate } from "@fitbud/contracts";
 import { PhonePreview, PhonePreviewDialog } from "../../components/phone/PhonePreview";
 import { PlanReadView } from "../../components/plan-view/PlanReadView";
 import { nutritionFacts, trainingFacts } from "../../components/plan-view/planView";
-import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { LoadingBlock } from "../../components/StatePanels";
 import { OverflowMenu } from "../../components/OverflowMenu";
 import { Button } from "../../components/ui";
 import { useAuth } from "../../auth/AuthProvider";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
+import { LoadFailed } from "./LoadFailed";
 import { BackToTemplates } from "./BackToTemplates";
 import { DeleteTemplateModal } from "./DeleteTemplateModal";
 import { ForkTemplateModal } from "./ForkTemplateModal";
@@ -30,7 +30,7 @@ export function TemplateViewPage() {
   const online = useOnline();
   const { me } = useAuth();
   const [template, setTemplate] = useState<PlanTemplate | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [copying, setCopying] = useState(false);
   const [using, setUsing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -44,9 +44,7 @@ export function TemplateViewPage() {
     apiClient
       .getPlanTemplate(templateId)
       .then(setTemplate)
-      .catch((err: unknown) =>
-        setError(userFacingMessage(err, { fallback: "Couldn't load this template." })),
-      );
+      .catch(setError);
   }, [templateId]);
 
   useEffect(() => load(), [load]);
@@ -55,7 +53,7 @@ export function TemplateViewPage() {
     return (
       <section className="page tpv" data-testid="screen-template-view">
         <BackToTemplates />
-        <ErrorState message={error} onRetry={load} screenId="TW-23" />
+        <LoadFailed error={error} noun="template" onRetry={load} screenId="TW-23" />
       </section>
     );
   }

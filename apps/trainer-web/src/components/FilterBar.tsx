@@ -7,10 +7,11 @@ type Props = {
   search: string;
   onSearchChange: (value: string) => void;
   searchPlaceholder?: string;
-  status: FilterDropdownProps;
-  adherence: FilterDropdownProps;
   goal: FilterDropdownProps;
-  renewal: FilterDropdownProps;
+  /** These three describe current coaching; the Ended list leaves them out. */
+  status?: FilterDropdownProps;
+  adherence?: FilterDropdownProps;
+  renewal?: FilterDropdownProps;
   /** Quick filter: clients with something waiting for the trainer. */
   updates?: { active: boolean; onToggle: () => void };
   /** Quick filter: clients the trainer has paused. */
@@ -50,10 +51,10 @@ export function FilterBar({
           />
         </label>
         <div className="filter-dropdowns" role="group" aria-label="Filters">
-          <FilterDropdown {...status} />
-          <FilterDropdown {...adherence} />
+          {status ? <FilterDropdown {...status} /> : null}
+          {adherence ? <FilterDropdown {...adherence} /> : null}
           <FilterDropdown {...goal} />
-          <FilterDropdown {...renewal} />
+          {renewal ? <FilterDropdown {...renewal} /> : null}
           {updates ? (
             <button
               type="button"

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Copy, Pencil, Smartphone } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { userFacingMessage } from "@fitbud/api-client";
 import type {
   CheckinFieldDefinition,
   CheckinFormTemplateDetail,
@@ -9,13 +8,14 @@ import type {
   OnboardingFormTemplateDetail,
 } from "@fitbud/contracts";
 import { PhonePreview, PhonePreviewDialog } from "../../components/phone/PhonePreview";
-import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { LoadingBlock } from "../../components/StatePanels";
 import { OverflowMenu } from "../../components/OverflowMenu";
 import { Button } from "../../components/ui";
 import { useAuth } from "../../auth/AuthProvider";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
+import { LoadFailed } from "./LoadFailed";
 import { BackToTemplates } from "./BackToTemplates";
 import { DeleteTemplateModal } from "./DeleteTemplateModal";
 import { ForkTemplateModal } from "./ForkTemplateModal";
@@ -50,7 +50,7 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
   const online = useOnline();
   const { me } = useAuth();
   const [detail, setDetail] = useState<Detail | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [copying, setCopying] = useState(false);
   const [using, setUsing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -68,11 +68,7 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
       kind === "checkin"
         ? apiClient.getCheckinFormTemplate(templateId)
         : apiClient.getOnboardingFormTemplate(templateId);
-    request
-      .then(setDetail)
-      .catch((err: unknown) =>
-        setError(userFacingMessage(err, { fallback: "Couldn't load this form." })),
-      );
+    request.then(setDetail).catch(setError);
   }, [kind, templateId]);
 
   useEffect(() => load(), [load]);
@@ -81,7 +77,7 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
     return (
       <section className="page tpv" data-testid="screen-form-view">
         <BackToTemplates />
-        <ErrorState message={error} onRetry={load} screenId={screenId} />
+        <LoadFailed error={error} noun="form" onRetry={load} screenId={screenId} />
       </section>
     );
   }
@@ -178,8 +174,8 @@ export function FormViewPage({ kind }: { kind: FormKind }) {
         <p className="tpv-note">
           Version {detail.latestVersionNumber} is live.{" "}
           {kind === "checkin"
-            ? "Clients already invited keep their version."
-            : "Clients who already answered keep their version."}
+            ? "Clients already on this form keep their version."
+            : "Clients already invited keep their version."}
         </p>
       ) : null}
       {kind === "onboarding" ? (

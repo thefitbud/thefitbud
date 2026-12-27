@@ -330,16 +330,26 @@ button.fc-link:disabled {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* The side cards sit two by two instead of one long column. */
+  /* The side cards fill two columns, each as tall as its own cards. */
   .fc-cols > aside.fc-col {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
+    display: block;
+    columns: 2;
+    column-gap: 20px;
+  }
+
+  .fc-cols > aside.fc-col:has(> :only-child) {
+    columns: 1;
+  }
+
+  .fc-cols > aside.fc-col > * {
+    break-inside: avoid;
+    margin-bottom: 20px;
   }
 }
 
 @media (max-width: 767px) {
   .fc-cols > aside.fc-col {
-    grid-template-columns: minmax(0, 1fr);
+    columns: 1;
   }
 
   .fc-h {

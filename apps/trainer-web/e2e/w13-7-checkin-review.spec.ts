@@ -141,7 +141,7 @@ test.describe("W13-7 check-in review", () => {
     expect(card!.x).toBeGreaterThan(answers!.x + answers!.width - 1);
     expect(card!.y).toBeGreaterThanOrEqual(0);
     await expect(
-      page.getByRole("button", { name: /Save review|Edit review/ }),
+      page.getByRole("button", { name: "Save review" }),
     ).toBeInViewport();
     await checks(page, "1440");
   });

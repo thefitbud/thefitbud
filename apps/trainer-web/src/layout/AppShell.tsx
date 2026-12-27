@@ -648,7 +648,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <>
         {withTestId ? <p className="shell-nav-group">Workspace</p> : null}
         {item("/", "Home", <Home size={20} strokeWidth={1.75} aria-hidden />, location.pathname === "/" || location.pathname.startsWith("/home/"), "nav-home", attentionCount)}
-        {item("/clients", "Clients", <Users size={20} strokeWidth={1.75} aria-hidden />, location.pathname.startsWith("/clients"), "nav-clients")}
+        {item("/clients", "Clients", <Users size={20} strokeWidth={1.75} aria-hidden />, /^\/(clients|invitations)/.test(location.pathname), "nav-clients")}
         {item("/checkins", "Check-ins", <ClipboardCheck size={20} strokeWidth={1.75} aria-hidden />, location.pathname.startsWith("/checkins"), "nav-checkins", checkinBadge)}
         {withTestId ? <p className="shell-nav-group">Planning</p> : null}
         {item("/templates", "Templates", <LayoutGrid size={20} strokeWidth={1.75} aria-hidden />, onTemplates, "nav-templates")}

@@ -206,11 +206,13 @@
 }
 
 .settings-phone > .settings-phone-code.ui-select {
-  width: 96px;
-  flex: 0 0 96px;
-  min-width: 96px;
-  max-width: 96px;
-  color: var(--ink);
+  justify-content: center;
+  width: 60px;
+  flex: none;
+  min-width: 0;
+  padding: 0;
+  background: var(--fill);
+  color: var(--ink2);
 }
 
 .settings-phone > .ui-input {
@@ -354,5 +356,18 @@ select.settings-native-select {
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
+  }
+}
+
+/* On a phone a button gets its own line; a switch or a short list stays beside its label. */
+@media (max-width: 480px) {
+  .srow-inline:has(> .srow-value > .ui-btn) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .srow-inline:has(> .srow-value > .ui-btn) .srow-value {
+    justify-content: flex-start;
+    flex-wrap: wrap;
   }
 }

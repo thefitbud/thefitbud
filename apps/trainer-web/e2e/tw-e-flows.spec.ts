@@ -68,7 +68,7 @@ test.describe("TW-E activity, progress, check-ins", () => {
       expect(box.y + Math.min(box.height, 80)).toBeLessThanOrEqual(900);
     }
     await expect(
-      page.getByRole("button", { name: /Save review|Edit review/i }),
+      page.getByRole("button", { name: "Save review" }),
     ).toBeVisible();
   });
 

@@ -859,6 +859,15 @@ a.home-tile:focus-visible {
     justify-self: end;
   }
 
+  /* The other rows do the same: words first, chip and button under them. */
+  .home-triage.has-panel .home-col:not(.home-rail) .home-li:not(.home-li-ask) > .home-li-tx {
+    flex: 1 1 calc(100% - 44px);
+  }
+
+  .home-triage.has-panel .home-col:not(.home-rail) .home-li:not(.home-li-ask) > .home-li-tx + * {
+    margin-left: 44px;
+  }
+
   .home-triage.has-panel .home-ask-inline {
     display: flex;
     width: fit-content;

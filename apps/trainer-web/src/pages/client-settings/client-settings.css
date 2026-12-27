@@ -1003,6 +1003,26 @@
     flex-basis: 100%;
   }
 
+  .cs-card-head:has(> .cs-card-aside) {
+    display: block;
+  }
+
+  .cs-card-aside {
+    margin-top: 2px;
+    text-align: left;
+  }
+
+  /* Pause and End coaching: the words, then the button under them. */
+  .cs-danger-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s3);
+  }
+
+  .cs-danger-row > .ui-btn {
+    align-self: flex-start;
+  }
+
   .cs-drawer-foot-note {
     flex-wrap: wrap;
   }
