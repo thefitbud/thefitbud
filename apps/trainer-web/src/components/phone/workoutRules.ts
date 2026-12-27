@@ -115,7 +115,11 @@ export function planChip(exercise: PhoneExercise): string {
     }),
   );
   const load = loads.size === 1 ? [...loads][0]! : "";
-  return isBodyweight(load) ? repsRange(exercise) : `${repsRange(exercise)} · ${load}`;
+  const sets = exercise.sets.length;
+  const reps = exercise.sets.every((set) => set.reps != null)
+    ? repsRange(exercise)
+    : `${sets} ${sets === 1 ? "set" : "sets"}`;
+  return isBodyweight(load) ? reps : `${reps} · ${load}`;
 }
 
 function pair(load: string | null, reps: number | null): string {

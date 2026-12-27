@@ -134,6 +134,23 @@ describe("OnboardingTemplateBuilderPage", () => {
     expect(within(list).getAllByText("Another question uses this label.")).toHaveLength(2);
   });
 
+  it("says when the app has no pill for a training day choice", async () => {
+    const saved = detail();
+    const [goal, ...rest] = fields();
+    const options = ["Mon", "Tue"].map((label) => ({ id: label, label }));
+    saved.versions[0]!.fields = [
+      { id: "days", label: "Days you can train", type: "multiple_choice", required: true, options },
+      goal!,
+      ...rest,
+    ];
+    api.getOnboardingFormTemplate.mockResolvedValue(saved);
+    renderPage();
+    const second = await screen.findByRole("textbox", { name: "Choice 2" });
+    expect(screen.queryByText(/shows those seven days/)).toBeNull();
+    fireEvent.change(second, { target: { value: "Weekends" } });
+    expect(screen.getByText(/shows those seven days/)).toBeTruthy();
+  });
+
   it("adds, moves and deletes a question", async () => {
     renderPage();
     const list = await screen.findByRole("list", { name: "Questions" });

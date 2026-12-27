@@ -11,6 +11,7 @@ import {
   type EditedQuestion,
 } from "../../components/form-builder/FormBuilder";
 import { PhonePreview } from "../../components/phone/PhonePreview";
+import { daysTheAppMisses, isDaysQuestion } from "../../components/phone/formRules";
 import { ErrorState, LoadingBlock } from "../../components/StatePanels";
 import { Button, Pill } from "../../components/ui";
 import { useOnline } from "../../hooks/useOnline";
@@ -338,6 +339,12 @@ function IntakeBuilder({ templateId }: { templateId: string }) {
             {isChoiceType(selected.type) ? (
               <ChoicesEditor
                 options={selected.options}
+                note={
+                  isDaysQuestion(selected) &&
+                  daysTheAppMisses(selected.options.map((option) => option.label)).length > 0
+                    ? "Name the choices Mon, Tue, Wed, Thu, Fri, Sat and Sun. The app shows those seven days for a training days question, and clients can't pick any other choice."
+                    : null
+                }
                 onChange={(options) => updateDraft(selected.id, { options })}
               />
             ) : null}

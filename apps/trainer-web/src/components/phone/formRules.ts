@@ -123,8 +123,15 @@ export function choiceOptions(field: OnboardingFieldDefinition): Array<{ id: str
   return field.type === "single_choice" || field.type === "multiple_choice" ? field.options : [];
 }
 
-export const isDaysQuestion = (field: OnboardingFieldDefinition): boolean =>
+export const isDaysQuestion = (field: Pick<OnboardingFieldDefinition, "type" | "label">): boolean =>
   field.type === "multiple_choice" && /day/i.test(field.label) && /train/i.test(field.label);
+
+/** The app's own day pills, whatever the options are called. */
+export const APP_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+
+/** Options of a training days question the client could never pick, by name. */
+export const daysTheAppMisses = (labels: readonly string[]): string[] =>
+  labels.filter((label) => label.trim() !== "" && !APP_DAYS.some((day) => day === label.trim()));
 
 export const isSleepQuestion = (field: OnboardingFieldDefinition): boolean =>
   field.type === "number" && /sleep/i.test(field.label);

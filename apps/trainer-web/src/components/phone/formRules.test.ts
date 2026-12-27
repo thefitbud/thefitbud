@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CheckinFieldDefinition } from "@fitbud/contracts";
-import { checkinSteps, fitAnswer, intakeSteps, measureProblem, type MeasurementField } from "./formRules";
+import { checkinSteps, daysTheAppMisses, fitAnswer, intakeSteps, measureProblem, type MeasurementField } from "./formRules";
 
 const field = (id: string, type: string, more: object = {}) =>
   ({ id, type, label: id, required: false, ...more }) as unknown as CheckinFieldDefinition;
@@ -51,6 +51,13 @@ describe("the client app's intake steps", () => {
     const steps = intakeSteps(Array.from({ length: count }, (_, i) => i));
     expect(steps.map((step) => step.length)).toEqual(sizes);
     expect(steps.flat()).toEqual(Array.from({ length: count }, (_, i) => i));
+  });
+});
+
+describe("training days", () => {
+  it("names the choices the app has no pill for", () => {
+    expect(daysTheAppMisses(["Mon", "Sun ", ""])).toEqual([]);
+    expect(daysTheAppMisses(["Monday", "Tue", "Weekends"])).toEqual(["Monday", "Weekends"]);
   });
 });
 

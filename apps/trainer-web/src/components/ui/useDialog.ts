@@ -39,7 +39,7 @@ export function useDialog(
       }
       if (event.key !== "Tab" || !node) return;
       const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-        (el) => !el.hasAttribute("disabled") && el.tabIndex >= 0,
+        (el) => !el.hasAttribute("disabled") && el.tabIndex >= 0 && !el.closest("[hidden], [inert]"),
       );
       const first = items[0];
       const last = items[items.length - 1];

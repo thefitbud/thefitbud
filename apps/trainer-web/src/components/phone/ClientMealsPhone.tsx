@@ -122,23 +122,29 @@ export function ClientMealsPhone({
         }
         tabs={<TabBar active="diet" onPick={onTab} />}
       >
-        <NutritionPanel nutrition={nutrition} />
-        <div className="phn-seg" role="group" aria-label="Meals shown">
-          {([["today", "Today"], ["plan", "Assigned plan"]] as const).map(([id, label]) => (
-            <Tap key={id} aria-pressed={view === id} className={cx(view === id && "is-on")} onClick={() => setView(id)}>
-              {label}
-            </Tap>
-          ))}
-        </div>
+        {meals.length > 0 ? (
+          <>
+            <NutritionPanel nutrition={nutrition} />
+            <div className="phn-seg" role="group" aria-label="Meals shown">
+              {([["today", "Today"], ["plan", "Assigned plan"]] as const).map(([id, label]) => (
+                <Tap
+                  key={id}
+                  aria-pressed={view === id}
+                  className={cx(view === id && "is-on")}
+                  onClick={() => setView(id)}
+                >
+                  {label}
+                </Tap>
+              ))}
+            </div>
+          </>
+        ) : null}
         {meals.length === 0 ? (
           <div className="phn-card phn-empty">
             <IconTile icon="meal" />
-            <p className="phn-h3">{view === "today" ? "No meals planned today" : (planName ?? "Your meal plan")}</p>
-            <p>
-              {view === "today"
-                ? `${coachFirst} hasn’t set meals for today.`
-                : "Meals from your coach’s plan appear here when a plan is published."}
-            </p>
+            <p className="phn-h3">No meals planned today</p>
+            <p>{coachFirst} hasn’t set meals for today.</p>
+            <AppButton label={`Ask ${coachFirst} on WhatsApp`} variant="tint" />
           </div>
         ) : view === "plan" ? (
           <AssignedPlan meals={meals} planName={planName ?? "Your meal plan"} coachFirst={coachFirst} />
@@ -323,7 +329,9 @@ function NutritionPanel({ nutrition }: { nutrition: DayNutrition }) {
               <span>
                 <b>{key[0]!.toUpperCase() + key.slice(1)}</b>
                 <span>
-                  {formatNumber(nutrition[key].eaten)} / {formatNumber(nutrition[key].goal)} g
+                  {prefix}
+                  {formatNumber(nutrition[key].eaten)}
+                  {nutrition[key].goal > 0 ? ` / ${formatNumber(nutrition[key].goal)}` : ""} g
                 </span>
               </span>
               <i className={`is-${key}`}>

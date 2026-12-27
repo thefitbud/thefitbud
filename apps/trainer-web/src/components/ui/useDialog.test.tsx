@@ -52,4 +52,21 @@ describe("useDialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(opener);
   });
+
+  it("keeps Tab inside, past controls that are hidden", () => {
+    render(
+      <Modal open title="Preview" onClose={() => {}}>
+        <button>Training</button>
+        <div hidden>
+          <button>Nutrition</button>
+        </div>
+      </Modal>,
+    );
+    const close = screen.getByRole("button", { name: "Close" });
+    close.focus();
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Training" }));
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(close);
+  });
 });

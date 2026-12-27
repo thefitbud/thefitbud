@@ -1,6 +1,7 @@
 import type { CheckinFieldDefinition, OnboardingFieldDefinition } from "@fitbud/contracts";
 import { cx, Glyph, Tap } from "./appKit";
 import {
+  APP_DAYS,
   choiceOptions,
   cleanDecimal,
   isBlank,
@@ -194,6 +195,9 @@ export function CheckinQuestion({
 
 /* --------------------------------------------------------------- intake */
 
+/** Where the app's stepper starts, before the first tap adds or takes half an hour. */
+const SLEEP_START = 6.5;
+
 export function IntakeQuestion({
   field,
   answer,
@@ -213,7 +217,7 @@ export function IntakeQuestion({
 
   if (isSleepQuestion(field)) {
     const value = typeof answer === "number" ? answer : null;
-    const move = (by: number) => onAnswer(Math.min(12, Math.max(4, (value ?? 7) + by)));
+    const move = (by: number) => onAnswer(Math.min(12, Math.max(4, (value ?? SLEEP_START) + by)));
     return (
       <div role="group" aria-label={field.label}>
         {heading()}
@@ -267,16 +271,21 @@ export function IntakeQuestion({
         <div role="group" aria-label={field.label}>
           {heading("pick all that work")}
           <div className="phn-daypills">
-            {choiceOptions(field).map((option) => (
-              <Tap
-                key={option.id}
-                className={cx("phn-chip", picked.includes(option.id) && "is-on")}
-                aria-pressed={picked.includes(option.id)}
-                onClick={() => toggle(option.id)}
-              >
-                {option.label}
-              </Tap>
-            ))}
+            {/* The app always draws these seven, and answers with the option of the same name. */}
+            {APP_DAYS.map((day) => {
+              const option = choiceOptions(field).find((one) => one.label === day);
+              const on = option !== undefined && picked.includes(option.id);
+              return (
+                <Tap
+                  key={day}
+                  className={cx("phn-chip", on && "is-on")}
+                  aria-pressed={on}
+                  onClick={() => option && toggle(option.id)}
+                >
+                  {day}
+                </Tap>
+              );
+            })}
           </div>
         </div>
       );
@@ -314,6 +323,7 @@ export function IntakeQuestion({
         <textarea
           aria-label={field.label}
           value={String(answer ?? "")}
+          maxLength={field.maxLength}
           onChange={(event) => onAnswer(event.target.value)}
         />
         {help}
@@ -328,6 +338,7 @@ export function IntakeQuestion({
         className="phn-in"
         aria-label={field.label}
         inputMode={number ? "decimal" : undefined}
+        maxLength={number ? undefined : field.maxLength}
         value={String(answer ?? "")}
         onChange={(event) => onAnswer(number ? cleanDecimal(event.target.value) : event.target.value)}
       />

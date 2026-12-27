@@ -145,12 +145,8 @@ export function WorkoutLog({
 
   function togglePause() {
     if (paused) {
-      const away = Date.now() - run.pausedAt!;
-      onRun((current) => ({
-        ...current,
-        pausedAt: null,
-        session: { ...current.session, startedAt: current.session.startedAt + away },
-      }));
+      // The app's clock runs from the start, so the break is in it once they are back.
+      onRun((current) => ({ ...current, pausedAt: null }));
       return;
     }
     setKeypad(null);

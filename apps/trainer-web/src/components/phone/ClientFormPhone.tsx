@@ -208,7 +208,7 @@ function CheckinPhone({
   const photos = answered.filter((field) => field.type === "photo_intent").length;
   const sent = [
     ...(weight ? [{ label: "Weight", value: answerText(weight, answers[weight.id]) }] : []),
-    ...(photos > 0 ? [{ label: "Photos", value: String(photos) }] : []),
+    ...(photos > 0 ? [{ label: photos === 1 ? "Photo" : "Photos", value: String(photos) }] : []),
   ];
 
   return (

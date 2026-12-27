@@ -366,9 +366,12 @@ const MAX_CHOICES = 50;
 /** The answers a client picks from: two or more. */
 export function ChoicesEditor({
   options,
+  note,
   onChange,
 }: {
   options: Array<{ id: string; label: string }>;
+  /** Something wrong with these choices, in words the trainer can act on. */
+  note?: string | null;
   onChange: (options: Array<{ id: string; label: string }>) => void;
 }) {
   const filled = options.filter((option) => option.label.trim()).length;
@@ -404,6 +407,10 @@ export function ChoicesEditor({
       ))}
       {filled < 2 ? (
         <p className="fb-error">A choice question needs at least 2 options.</p>
+      ) : note ? (
+        <p className="fb-error" role="status">
+          {note}
+        </p>
       ) : null}
       <Button
         variant="quiet"

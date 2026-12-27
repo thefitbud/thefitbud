@@ -3,7 +3,7 @@
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CheckinFieldDefinition, PlanContent } from "@fitbud/contracts";
+import type { CheckinFieldDefinition, OnboardingFieldDefinition, PlanContent } from "@fitbud/contracts";
 
 vi.mock("../../auth/AuthProvider", () => ({
   useOptionalAuth: () => ({
@@ -154,6 +154,32 @@ describe("meals on the phone", () => {
     expect(app.getByText("12 / 32 g")).toBeTruthy();
     expect(app.getByRole("button", { name: "Breakfast, logged" })).toBeTruthy();
   });
+
+  it("marks every total as at least when a planned food has no figures", async () => {
+    const plain = food("Sattu drink", 0, 0);
+    const unknown = { ...plain, calculated: null } as unknown as typeof plain;
+    const holed = {
+      ...plan,
+      mealPrescriptions: [...plan.mealPrescriptions, meal(22, "Snack", "17:00", unknown)],
+    } as unknown as PlanContent;
+    render(<PhonePreview kind="plan" content={holed} tab="diet" />);
+    const app = await phone();
+    expect(app.getByRole("img", { name: /^≥ 0/ })).toBeTruthy();
+    expect(app.queryByText(/kcal left/)).toBeNull();
+    expect(app.getByText("≥ 0 / 32 g")).toBeTruthy();
+  });
+
+  it("shows only the empty card on a day with no meals", async () => {
+    const weekdays = {
+      ...plan,
+      mealPrescriptions: plan.mealPrescriptions.map((one) => ({ ...one, applicableWeekdays: [] })),
+    } as unknown as PlanContent;
+    render(<PhonePreview kind="plan" content={weekdays} tab="diet" />);
+    const app = await phone();
+    expect(app.getByText("No meals planned today")).toBeTruthy();
+    expect(app.queryByRole("group", { name: "Meals shown" })).toBeNull();
+    expect(app.queryByText("Nutrition")).toBeNull();
+  });
 });
 
 describe("a form on the phone", () => {
@@ -173,6 +199,28 @@ describe("a form on the phone", () => {
     rerender(<PhonePreview kind="checkin" fields={renamed} pickedIds={["win"]} />);
     rerender(<PhonePreview kind="checkin" fields={null} pickedIds={["win"]} />);
     expect((app.getByRole("textbox", { name: /Best moment/ }) as HTMLInputElement).value).toBe("Walked daily");
+  });
+
+  it("asks an intake question the way the app does", async () => {
+    const options = ["Mon", "Tuesday"].map((label) => ({ id: label, label }));
+    const intake = [
+      ask("days", "multiple_choice", "Which days can you train?", { options }),
+      ask("sleep", "number", "Hours of sleep"),
+      ask("goal", "short_text", "Main goal", { maxLength: 40 }),
+    ] as unknown as OnboardingFieldDefinition[];
+    render(<PhonePreview kind="onboarding" fields={intake} />);
+    const app = await phone();
+
+    // Seven days, whatever the options are called; "Tuesday" is not one the app can send.
+    const days = within(app.getByRole("group", { name: "Which days can you train?" })).getAllByRole("button");
+    expect(days.map((day) => day.textContent)).toEqual(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
+    fireEvent.click(days[0]!);
+    fireEvent.click(days[1]!);
+    expect(days.map((day) => day.getAttribute("aria-pressed")).slice(0, 2)).toEqual(["true", "false"]);
+
+    tap(app, "Increase Hours of sleep");
+    expect(within(app.getByRole("group", { name: "Hours of sleep" })).getByText("7")).toBeTruthy();
+    expect((app.getByRole("textbox", { name: "Main goal" }) as HTMLInputElement).maxLength).toBe(40);
   });
 
   it("closes the app's own sheet on Escape before the dialog around it", async () => {

@@ -5,22 +5,21 @@ import { dayMacrosFromScaledItems, formatHhMmTime, formatNumber } from "@fitbud/
 
 export type Macro = { eaten: number; goal: number };
 export type DayNutrition = Record<"kcal" | "protein" | "carbs" | "fat", Macro> & {
-  /** Something eaten has no kcal figure, so the sum is a lower bound. */
+  /** A food planned today has a figure missing, so every sum here is a lower bound. */
   atLeast: boolean;
 };
 
 const sum = (items: readonly MealFoodItem[]) => dayMacrosFromScaledItems(items.map((item) => item.calculated));
 
 export function dayNutrition(meals: readonly MealPrescription[], eatenIds: ReadonlySet<string>): DayNutrition {
-  const eatenItems = meals.filter((meal) => eatenIds.has(meal.id)).flatMap((meal) => meal.items);
   const goal = sum(meals.flatMap((meal) => meal.items));
-  const eaten = sum(eatenItems);
+  const eaten = sum(meals.filter((meal) => eatenIds.has(meal.id)).flatMap((meal) => meal.items));
   return {
     kcal: { eaten: eaten.kcal, goal: goal.kcal },
     protein: { eaten: eaten.proteinG, goal: goal.proteinG },
     carbs: { eaten: eaten.carbsG, goal: goal.carbsG },
     fat: { eaten: eaten.fatG, goal: goal.fatG },
-    atLeast: eatenItems.some((item) => item.calculated?.energyKcalScaled == null),
+    atLeast: goal.unknown || eaten.unknown,
   };
 }
 
