@@ -268,6 +268,24 @@ describe("daily steps", () => {
     expect(chosen()).toBe(line(12, "6,100 steps"));
   });
 
+  it.each([false, true])(
+    "stays on the month it opened on when a sync adds a recent day (day chosen: %s)",
+    async (choosesDay) => {
+      api.getStepsDays.mockResolvedValue(steps([[12, 6100], [20, 5000]]));
+      const { relationship, rerender } = show();
+      await screen.findByTestId("steps-chart");
+      if (choosesDay) tap(9, 30);
+      api.getStepsDays.mockResolvedValue(steps([[0, 3204], [12, 6100], [20, 5000]]));
+      syncedAt = "2026-12-27T07:00:00.000Z";
+      rerender(<ProgressTab relationship={relationship} onOpenOverlay={openOverlay} active />);
+      await screen.findByTestId(`steps-bar-${TODAY}`);
+      expect(screen.queryAllByTestId(/^steps-day-/)).toHaveLength(30);
+      expect(chosen()).toBe(choosesDay ? line(20, "5,000 steps") : line(0, "3,204 steps"));
+      fireEvent.click(screen.getByRole("tab", { name: "1W" }));
+      expect(screen.queryAllByTestId(/^steps-day-/)).toHaveLength(7);
+    },
+  );
+
   it("is one adjustable control that moves day by day and stops at the ends", async () => {
     api.getStepsDays.mockResolvedValue(steps([[1, 7006], [2, 9412]]));
     show();

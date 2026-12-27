@@ -50,7 +50,7 @@ The client's Progress shows workouts finished by week, each exercise's best sets
 |---|---|---|
 | 1 | Consistency waits for a first finished workout. | A new client with a plan would otherwise get a card of zeros, and should see the page as it was. |
 | 2 | The chart opens on the newest day with more than 0 steps, then on the newest saved day. | Early in the morning today is often saved as 0. |
-| 3 | It opens on 1M when the last 7 days hold nothing. | An empty week would be an empty chart box. The weight chart widens the same way. |
+| 3 | It opens on 1M when the last 7 days hold nothing, and stays there when a sync adds a recent day. | An empty week would be an empty chart box. The weight chart widens the same way. The range must not change under the client. |
 | 4 | A day saved as 0 has a thin mark; a missing day has none. | They mean different things. |
 | 5 | At 1W, too, the whole chart takes the tap and is one adjustable control. | One way to use it at both ranges. |
 | 6 | The plain row always says "Nothing saved today", and `GET /me/steps/today` is no longer read here. | The row only shows when none of the 30 days, today included, was saved. |
