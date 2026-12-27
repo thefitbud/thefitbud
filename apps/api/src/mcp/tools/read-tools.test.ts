@@ -345,10 +345,13 @@ describe("whose clients", () => {
       expect((await tool(name, { relationshipId: theirs, ...extra[name] }, priya.token)).isError, name).toBe(false);
     }
     const [theirCheckin] = await db.select().from(checkins).where(eq(checkins.coachingRelationshipId, theirs));
-    expect((await tool("get_checkin_review_context", { checkinId: theirCheckin!.id })).text).toBe("Client not found.");
+    const foreignCheckin = await tool("get_checkin_review_context", { checkinId: theirCheckin!.id });
+    const unknownCheckin = await tool("get_checkin_review_context", { checkinId: "00000000-0000-4000-8000-000000000000" });
+    expect(foreignCheckin.text).toBe("Check-in not found.");
+    expect(unknownCheckin.text).toBe(foreignCheckin.text);
 
     const audit = await db.select().from(trainerMcpAudit).where(and(eq(trainerMcpAudit.trainerUserId, rahul.userId), eq(trainerMcpAudit.outcome, "denied")));
-    expect(audit.length).toBe(reads.length * 2 + 1);
+    expect(audit.length).toBe(reads.length * 2 + 2);
     // Someone else's client id is not written into this trainer's log.
     expect(audit.every((row) => row.relationshipId === null)).toBe(true);
   });

@@ -1,7 +1,9 @@
 import { labelFor } from "@fitbud/core";
-import type { ExceptionStatus } from "@fitbud/contracts";
+import type { ExceptionStatus, ExerciseLibraryItem, FoodLibraryItem } from "@fitbud/contracts";
 import { z } from "zod4";
 import type { McpClient } from "../clients.js";
+import { McpRestError } from "../dispatch.js";
+import { CLIENT_ENDED, McpToolError, type McpToolContext } from "../tool.js";
 
 /** Arguments several tools share, described once for the AI app. */
 export const relationshipId = z
@@ -34,6 +36,13 @@ export const confirmTrue = z
   .boolean()
   .optional()
   .describe("Must be true after the trainer agrees to the exact action. Missing confirm writes nothing.");
+
+/** The trainer's own client, still being coached. Checked before a tool writes anything. */
+export async function writableClient(ctx: McpToolContext, id: string): Promise<McpClient> {
+  const client = await ctx.client(id);
+  if (client.ended) throw new McpToolError(CLIENT_ENDED, "denied");
+  return client;
+}
 
 /** Who a payload is about. The id is what other tools take. */
 export function clientRef(client: McpClient) {
@@ -68,4 +77,21 @@ export const label = labelFor;
 /** Reads as many rows as asked and says when there are more, for unpaged REST lists. */
 export function firstRows<T>(rows: readonly T[], limit: number): { rows: readonly T[]; more: boolean } {
   return { rows: rows.slice(0, limit), more: rows.length > limit };
+}
+
+type LibraryRows = { exercises: ExerciseLibraryItem; foods: FoodLibraryItem };
+
+/** One library row the trainer can use, or null. The exercise route wraps its row; the food route does not. */
+export async function libraryRow<K extends keyof LibraryRows>(
+  ctx: McpToolContext,
+  kind: K,
+  id: string,
+): Promise<LibraryRows[K] | null> {
+  const found = await ctx.rest
+    .get<LibraryRows[K] | { item: LibraryRows[K] }>(`/libraries/${kind}/${id}`)
+    .catch((error: unknown) => {
+      if (error instanceof McpRestError && (error.status === 404 || error.status === 403)) return null;
+      throw error;
+    });
+  return found && "item" in found ? found.item : found;
 }

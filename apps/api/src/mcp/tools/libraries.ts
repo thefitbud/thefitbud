@@ -4,11 +4,11 @@ import type {
   ExerciseLibraryItem,
   FoodLibraryItem,
 } from "@fitbud/contracts";
+import { NUTRIENT_SCALE } from "@fitbud/contracts";
 import { z } from "zod4";
 import { McpRestError } from "../dispatch.js";
-import { defineTool, McpToolError } from "../tool.js";
-import { derivedKey } from "./derived-key.js";
-import { cursor, detailLevel, pageLimit } from "./shared.js";
+import { defineTool, McpToolError, type McpToolContext } from "../tool.js";
+import { cursor, detailLevel, libraryRow, pageLimit } from "./shared.js";
 
 type ExerciseList = { items: ExerciseLibraryItem[]; nextCursor: string | null };
 type FoodList = { items: FoodLibraryItem[]; nextCursor: string | null };
@@ -62,11 +62,24 @@ function foodSummary(item: FoodLibraryItem) {
   };
 }
 
+function exerciseFull(item: ExerciseLibraryItem) {
+  return { ...exerciseSummary(item), secondaryMuscles: item.secondaryMuscles, instructions: item.instructions };
+}
+
+function foodFull(item: FoodLibraryItem) {
+  return {
+    ...foodSummary(item),
+    servings: item.servings
+      .filter((serving) => serving.conversionScaled !== null)
+      .map((serving) => ({ servingId: serving.id, label: serving.label })),
+  };
+}
+
 export const searchLibrary = defineTool({
   name: "search_library",
   title: "Search exercises and foods",
   description:
-    "Search the trainer's exercise and food libraries (global plus own). Returns id, name, ownership and key labels. No media URLs. Default 15.",
+    "Search the trainer's exercise and food libraries (global plus own). Returns id, name, ownership and key labels. detail=full adds food servings and exercise instructions. No media URLs. Default 15.",
   input: {
     kind: z.enum(["exercise", "food", "both"]).default("both"),
     query: z.string().trim().min(1).max(120).optional().describe("Name search."),
@@ -80,8 +93,8 @@ export const searchLibrary = defineTool({
   capability: "libraries",
   run: async ({ rest }, args) => {
     const out: {
-      exercises?: ReturnType<typeof exerciseSummary>[];
-      foods?: ReturnType<typeof foodSummary>[];
+      exercises?: Array<ReturnType<typeof exerciseSummary>>;
+      foods?: Array<ReturnType<typeof foodSummary>>;
       nextCursor?: string | null;
     } = {};
     if (args.kind === "exercise" || args.kind === "both") {
@@ -91,7 +104,7 @@ export const searchLibrary = defineTool({
         limit: args.limit,
         cursor: args.cursor,
       });
-      out.exercises = page.items.map(exerciseSummary);
+      out.exercises = page.items.map(args.detail === "full" ? exerciseFull : exerciseSummary);
       out.nextCursor = page.nextCursor;
     }
     if (args.kind === "food" || args.kind === "both") {
@@ -102,7 +115,7 @@ export const searchLibrary = defineTool({
       });
       out.foods = page.items
         .filter((item) => !args.cuisine || item.cuisineRegion === args.cuisine)
-        .map(foodSummary);
+        .map(args.detail === "full" ? foodFull : foodSummary);
       if (args.kind === "food") out.nextCursor = page.nextCursor;
     }
     return out;
@@ -122,11 +135,70 @@ const libraryItemInput = z.discriminatedUnion("kind", [
   }),
 ]);
 
+type LibraryItemInput = z.infer<typeof libraryItemInput>;
+type LibraryRow = ExerciseLibraryItem | FoodLibraryItem;
+
+const LIBRARIES = { exercise: "exercises", food: "foods" } as const;
+const ROUTES = { exercise: "/libraries/exercises", food: "/libraries/foods" } as const;
+const WORDS = { exercise: ["Exercise", "exercises"], food: ["Food", "foods"] } as const;
+
+/** The row an edit is for, checked before the first write so a refusal changes nothing. */
+async function rowToEdit(ctx: McpToolContext, item: LibraryItemInput): Promise<LibraryRow | null> {
+  if (!item.id) return null;
+  const [one, many] = WORDS[item.kind];
+  const row = await libraryRow(ctx, LIBRARIES[item.kind], item.id);
+  if (!row) throw new McpToolError(`Nothing was changed. ${one} not found.`, "denied");
+  if (row.ownership === "global") {
+    throw new McpToolError(`Nothing was changed. Global ${many} cannot be edited.`, "denied");
+  }
+  return row;
+}
+
+const unscaled = (value: number | null) => (value === null ? null : value / NUTRIENT_SCALE);
+
+/** REST replaces the whole row, so an edit keeps every field the trainer did not mention. */
+function libraryBody(
+  item: LibraryItemInput,
+  current: LibraryRow | null,
+): CreateExerciseLibraryItemRequest | CreateFoodLibraryItemRequest {
+  if (item.kind === "exercise") {
+    const row = current as ExerciseLibraryItem | null;
+    return {
+      name: item.name,
+      instructions: item.instructions === undefined ? row?.instructions : item.instructions,
+      primaryMuscles: item.primaryMuscles ?? row?.primaryMuscles,
+      secondaryMuscles: item.secondaryMuscles ?? row?.secondaryMuscles,
+      equipment: item.equipment ?? row?.equipment,
+      difficulty: item.difficulty === undefined ? row?.difficulty : item.difficulty,
+    };
+  }
+  const row = current as FoodLibraryItem | null;
+  const keep = <T>(value: T | undefined, before: T | undefined) => (value === undefined ? before : value);
+  return {
+    name: item.name,
+    classification: item.classification,
+    basis: item.basis,
+    servings: item.servings,
+    notes: keep(item.notes, row?.notes),
+    description: keep(item.description, row?.description),
+    energyKcal: keep(item.energyKcal, row ? unscaled(row.energyKcalScaled) : undefined),
+    proteinGrams: keep(item.proteinGrams, row ? unscaled(row.proteinScaled) : undefined),
+    carbsGrams: keep(item.carbsGrams, row ? unscaled(row.carbsScaled) : undefined),
+    fatGrams: keep(item.fatGrams, row ? unscaled(row.fatScaled) : undefined),
+  };
+}
+
+/** These routes take no Idempotency-Key, so a create first looks for the same name (D-AIMCPV2-16). */
+async function sameNameRow(ctx: McpToolContext, item: LibraryItemInput): Promise<LibraryRow | undefined> {
+  const found = await ctx.rest.get<{ items: LibraryRow[] }>(ROUTES[item.kind], { q: item.name, limit: 50 });
+  return found.items.find((row) => row.ownership === "trainer" && row.name.toLowerCase() === item.name.toLowerCase());
+}
+
 export const upsertLibraryItems = defineTool({
   name: "upsert_library_items",
   title: "Add or edit library items",
   description:
-    "Creates or edits up to 10 trainer-owned exercises or foods in one call. Global rows cannot be edited. Deletes stay in FitBud. Show the trainer the names first. Retrying the same creates the same day does not duplicate.",
+    "Creates or edits up to 10 of the trainer's own exercises or foods in one call. An item with the same name is not added twice. Global rows cannot be edited. Deletes stay in FitBud. Show the trainer the names first. Read each item's result.",
   input: {
     items: z.array(libraryItemInput).min(1).max(10),
   },
@@ -134,89 +206,30 @@ export const upsertLibraryItems = defineTool({
   capability: "libraries",
   minLevel: "write",
   run: async (ctx, args) => {
-    const results: Array<{ id: string; name: string; result: string }> = [];
-    for (const item of args.items) {
-      if (item.kind === "exercise") {
-        const body: CreateExerciseLibraryItemRequest = {
-          name: item.name,
-          instructions: item.instructions,
-          primaryMuscles: item.primaryMuscles,
-          secondaryMuscles: item.secondaryMuscles,
-          equipment: item.equipment,
-          difficulty: item.difficulty,
-        };
+    const current: Array<LibraryRow | null> = [];
+    for (const item of args.items) current.push(await rowToEdit(ctx, item));
+
+    const items: Array<{ id: string | null; name: string; result: string }> = [];
+    for (const [index, item] of args.items.entries()) {
+      try {
         if (item.id) {
-          const existing = await ctx.rest.get<ExerciseLibraryItem>(`/libraries/exercises/${item.id}`).catch((error: unknown) => {
-            if (error instanceof McpRestError && (error.status === 404 || error.status === 403)) {
-              throw new McpToolError("Exercise not found.", "denied");
-            }
-            throw error;
-          });
-          if (existing.ownership === "global") {
-            throw new McpToolError("Nothing was changed. Global exercises cannot be edited.", "denied");
-          }
-          const saved = await ctx.rest.put<ExerciseLibraryItem>(`/libraries/exercises/${item.id}`, body);
-          results.push({ id: saved.id, name: saved.name, result: "Updated." });
-        } else {
-          // Content lookup for retry safety when REST has no Idempotency-Key (D-AIMCPV2-16).
-          const found = await ctx.rest.get<ExerciseList>("/libraries/exercises", {
-            q: item.name,
-            limit: 20,
-          });
-          const match = found.items.find(
-            (row) => row.ownership === "trainer" && row.name.toLowerCase() === item.name.toLowerCase(),
-          );
-          if (match) {
-            results.push({ id: match.id, name: match.name, result: "Already in your library. Nothing new was added." });
-            continue;
-          }
-          await derivedKey(ctx, "upsert_library_items", ["exercise", item.name]);
-          const saved = await ctx.rest.post<ExerciseLibraryItem>("/libraries/exercises", body);
-          results.push({ id: saved.id, name: saved.name, result: "Added." });
+          const saved = await ctx.rest.put<LibraryRow>(`${ROUTES[item.kind]}/${item.id}`, libraryBody(item, current[index]!));
+          items.push({ id: saved.id, name: saved.name, result: "Updated." });
+          continue;
         }
-      } else {
-        const body: CreateFoodLibraryItemRequest = {
-          name: item.name,
-          classification: item.classification,
-          basis: item.basis,
-          notes: item.notes,
-          description: item.description,
-          energyKcal: item.energyKcal,
-          proteinGrams: item.proteinGrams,
-          carbsGrams: item.carbsGrams,
-          fatGrams: item.fatGrams,
-          servings: item.servings,
-        };
-        if (item.id) {
-          const existing = await ctx.rest.get<FoodLibraryItem>(`/libraries/foods/${item.id}`).catch((error: unknown) => {
-            if (error instanceof McpRestError && (error.status === 404 || error.status === 403)) {
-              throw new McpToolError("Food not found.", "denied");
-            }
-            throw error;
-          });
-          if (existing.ownership === "global") {
-            throw new McpToolError("Nothing was changed. Global foods cannot be edited.", "denied");
-          }
-          const saved = await ctx.rest.put<FoodLibraryItem>(`/libraries/foods/${item.id}`, body);
-          results.push({ id: saved.id, name: saved.name, result: "Updated." });
-        } else {
-          const found = await ctx.rest.get<FoodList>("/libraries/foods", {
-            q: item.name,
-            limit: 20,
-          });
-          const match = found.items.find(
-            (row) => row.ownership === "trainer" && row.name.toLowerCase() === item.name.toLowerCase(),
-          );
-          if (match) {
-            results.push({ id: match.id, name: match.name, result: "Already in your library. Nothing new was added." });
-            continue;
-          }
-          await derivedKey(ctx, "upsert_library_items", ["food", item.name]);
-          const saved = await ctx.rest.post<FoodLibraryItem>("/libraries/foods", body);
-          results.push({ id: saved.id, name: saved.name, result: "Added." });
+        const existing = await sameNameRow(ctx, item);
+        if (existing) {
+          items.push({ id: existing.id, name: existing.name, result: "Already in your library. Nothing new was added." });
+          continue;
         }
+        const saved = await ctx.rest.post<LibraryRow>(ROUTES[item.kind], libraryBody(item, null));
+        items.push({ id: saved.id, name: saved.name, result: "Added." });
+      } catch (error) {
+        // Earlier items are saved by now, so one bad item must not hide them.
+        if (!(error instanceof McpRestError) || args.items.length === 1) throw error;
+        items.push({ id: null, name: item.name, result: "Not saved. Check this item's values and try it again." });
       }
     }
-    return { items: results };
+    return { items };
   },
 });

@@ -84,14 +84,75 @@ const REST_MESSAGES: Record<string, McpToolError> = {
     "denied",
   ),
   CLIENT_ENDED: new McpToolError(CLIENT_ENDED, "denied"),
+  INVITATION_NOT_FOUND: new McpToolError("Invitation not found.", "denied"),
+  IDEMPOTENCY_KEY_REUSE: new McpToolError(
+    "Nothing new was saved. Something very similar was already saved today. Load it again before you change it.",
+    "denied",
+  ),
+  PLAN_NOT_FOUND: new McpToolError("Plan not found.", "denied"),
+  PLAN_VERSION_NOT_FOUND: new McpToolError("Plan not found.", "denied"),
+  PLAN_NOT_ALLOWED: new McpToolError(
+    "Nothing was saved. This client needs to be coaching-ready before they can have a plan.",
+    "denied",
+  ),
+  PLAN_DRAFT_EXISTS: new McpToolError(
+    "Nothing was changed. This plan already has an open draft. Load it and edit that draft.",
+    "denied",
+  ),
+  INVALID_PLAN_TRANSITION: new McpToolError("Nothing was published. That version is not a draft any more.", "denied"),
+  PLAN_WORKOUTS_UNSCHEDULED: new McpToolError(
+    "Nothing was published. Pick a weekday for at least one workout first.",
+    "denied",
+  ),
+  PLAN_MEALS_UNSCHEDULED: new McpToolError("Nothing was published. Pick days for at least one meal first.", "denied"),
+  CONSISTENCY_FINGERPRINT_MISMATCH: new McpToolError(
+    "Nothing was published. The plan or coaching setup changed. Review the differences again.",
+    "denied",
+  ),
+  TEMPLATE_NOT_FOUND: new McpToolError("Template not found.", "denied"),
+  TEMPLATE_VERSION_CONFLICT: new McpToolError(
+    "Nothing was changed. Someone else updated this template. Load it again and retry.",
+    "denied",
+  ),
+  TEMPLATE_CONTENT_MISMATCH: new McpToolError(
+    "Nothing was saved. The template type must match what is in it: workout, nutrition, or combined for both.",
+  ),
+  ONBOARDING_NOT_SUBMITTED: new McpToolError(
+    "Nothing was changed. This client has not submitted their onboarding form yet.",
+    "denied",
+  ),
+  UNSUPPORTED_TRANSITION: new McpToolError(
+    "Nothing was changed. This client is not at the step where that is possible.",
+    "denied",
+  ),
+  CHECKIN_NOT_FOUND: new McpToolError("Check-in not found.", "denied"),
+  CHECKIN_NOT_REVIEWABLE: new McpToolError(
+    "Nothing was saved. Only a submitted check-in can be reviewed.",
+    "denied",
+  ),
+  COACH_ASK_CLOSED: new McpToolError("Nothing was sent. This question is no longer open.", "denied"),
+  ACTIVITY_NOT_FOUND: new McpToolError("Nothing was sent. That item is no longer open.", "denied"),
+  ACTIVITY_RESOLVED: new McpToolError("Nothing was sent. The client already completed that item.", "denied"),
+  NUDGE_LIMIT: new McpToolError(
+    "Nothing was sent. This client already had 2 reminders today. You can remind them again tomorrow.",
+    "denied",
+  ),
+  NUDGE_RATE_LIMITED: new McpToolError("Nothing was sent. Reminder limit reached. Try again later.", "denied"),
+  NUDGE_BODY_HAS_LINK: new McpToolError("Nothing was sent. Reminders can't include links."),
 };
 
 /** Turns a REST refusal into a fixed sentence. Its own text never leaves here. */
-function fromRestError(error: McpRestError): McpToolError {
+function fromRestError(error: McpRestError, access: "read" | "write"): McpToolError {
   const known = REST_MESSAGES[error.code];
   if (known) return known;
   if (error.status === 403 || error.status === 404) return new McpToolError(CLIENT_NOT_FOUND, "denied");
+  if (access === "write" && error.status === 409) {
+    return new McpToolError("Nothing was changed. It changed since you loaded it. Load it again first.", "denied");
+  }
   if (error.status === 400 || error.status === 422) {
+    if (access === "write") {
+      return new McpToolError("Nothing was saved. FitBud could not accept those values. Check them against the tool's description.");
+    }
     return new McpToolError("FitBud could not use those filters. Check them against the tool's description and try again.");
   }
   return new McpToolError(TRY_AGAIN);
@@ -148,8 +209,8 @@ export function defineTool<Shape extends z.ZodRawShape>(tool: {
     annotations: {
       title: tool.title,
       readOnlyHint: tool.access === "read",
-      // Writes only ever add or advance state: nothing the connection can do deletes.
-      destructiveHint: false,
+      // Nothing here deletes, but these reach a client or can't be undone, so AI apps should ask first.
+      destructiveHint: "confirm" in tool.input,
       idempotentHint: true,
       openWorldHint: false,
     },
@@ -223,7 +284,7 @@ export async function runTool(
       error instanceof McpToolError
         ? error
         : error instanceof McpRestError
-          ? fromRestError(error)
+          ? fromRestError(error, tool.access)
           : new McpToolError(TRY_AGAIN);
     if (!(error instanceof McpToolError)) {
       logMcpFailure("mcp.tool_failed", { caller, requestId: deps.requestId, toolName: tool.name, error });

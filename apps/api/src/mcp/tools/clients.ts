@@ -93,14 +93,15 @@ export const listClients = defineTool({
 function activityRow(item: WorkspaceActivityItem) {
   const base = { type: item.type, title: item.title, day: formatDay(item.localDate) };
   if (item.type === "workout") {
-    return { ...base, status: label("workout_assignment_status", item.state) };
+    return { ...base, activityId: item.id, status: label("workout_assignment_status", item.state) };
   }
   if (item.type === "checkin") {
-    return { ...base, checkinId: item.id, status: label("checkin_status", item.state) };
+    return { ...base, activityId: item.id, checkinId: item.id, status: label("checkin_status", item.state) };
   }
   const log = item.compliance;
   return {
     ...base,
+    activityId: item.id,
     status: label("meal_assignment_status", item.state),
     plannedKcal: item.plannedEnergyKcal ?? null,
     ...(log

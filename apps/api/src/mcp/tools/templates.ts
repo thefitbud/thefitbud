@@ -1,13 +1,14 @@
 import type {
   CreatePlanTemplateRequest,
-  PlanContent,
   PlanTemplate,
   UpdatePlanTemplateRequest,
 } from "@fitbud/contracts";
+import { inferPlanTemplateType } from "@fitbud/core";
 import { z } from "zod4";
 import { McpRestError } from "../dispatch.js";
 import { defineTool, McpToolError, type McpToolContext } from "../tool.js";
-import { derivedKey } from "./derived-key.js";
+import { onceToday } from "./derived-key.js";
+import { applyContentOps, assertBodyFits, contentDetail, contentOps, EMPTY_CONTENT, type ContentOp } from "./plan-content.js";
 import { cursor, detailLevel, pageLimit } from "./shared.js";
 
 type TemplateList = { items: PlanTemplate[]; nextCursor: string | null };
@@ -24,89 +25,26 @@ function templateSummary(item: PlanTemplate) {
 }
 
 function templateFull(item: PlanTemplate) {
-  return {
-    ...templateSummary(item),
-    workoutDays: item.content.workoutDays.map((day) => ({
-      id: day.id,
-      name: day.name,
-      weekday: day.weekday ?? null,
-      exerciseCount: day.exercises.length,
-      exercises: day.exercises.map((ex) => ({
-        id: ex.id,
-        name: ex.name,
-        libraryId: ex.sourceExerciseLibraryItemId ?? null,
-      })),
-    })),
-    meals: item.content.mealPrescriptions.map((meal) => ({
-      id: meal.id,
-      name: meal.name,
-      foodCount: meal.items.length,
-    })),
-  };
+  return { ...templateSummary(item), ...contentDetail(item.content) };
 }
 
-const renameOp = z.object({
-  op: z.literal("rename"),
-  title: z.string().trim().min(1).max(160),
-});
-const renameDayOp = z.object({
-  op: z.literal("rename_day"),
-  dayId: z.guid(),
-  name: z.string().trim().min(1).max(120),
-});
-const addExerciseOp = z.object({
-  op: z.literal("add_exercise"),
-  dayId: z.guid(),
-  libraryItemId: z.guid(),
-  name: z.string().trim().min(1).max(120).optional(),
-});
-const removeExerciseOp = z.object({
-  op: z.literal("remove_exercise"),
-  dayId: z.guid(),
-  exerciseId: z.guid(),
-});
-const templateOp = z.discriminatedUnion("op", [renameOp, renameDayOp, addExerciseOp, removeExerciseOp]);
+const templateOp = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("rename"), title: z.string().trim().min(1).max(160) }),
+  ...contentOps,
+]);
+type TemplateOp = z.infer<typeof templateOp>;
 
-function applyTemplateOps(content: PlanContent, title: string, ops: z.infer<typeof templateOp>[]): {
-  title: string;
-  content: PlanContent;
-} {
-  let nextTitle = title;
-  const next = structuredClone(content);
-  for (const op of ops) {
-    if (op.op === "rename") {
-      nextTitle = op.title;
-      continue;
-    }
-    const day = next.workoutDays.find((d) => d.id === op.dayId);
-    if (!day) throw new McpToolError("Nothing was changed. That day was not found on this template.");
-    if (op.op === "rename_day") {
-      day.name = op.name;
-    } else if (op.op === "remove_exercise") {
-      day.exercises = day.exercises.filter((ex) => ex.id !== op.exerciseId);
-    } else if (op.op === "add_exercise") {
-      day.exercises.push({
-        id: crypto.randomUUID(),
-        order: day.exercises.length + 1,
-        name: op.name ?? "Exercise",
-        instructions: null,
-        primaryMuscles: [],
-        secondaryMuscles: [],
-        equipment: [],
-        difficulty: null,
-        setTargets: [{ id: crypto.randomUUID(), order: 1, reps: 10, loadLabel: null, rpe: null }],
-        sourceExerciseLibraryItemId: op.libraryItemId,
-      });
-    }
-  }
-  return { title: nextTitle, content: next };
+const isContentOp = (op: TemplateOp): op is ContentOp => op.op !== "rename";
+
+function lastTitle(ops: readonly TemplateOp[]): string | undefined {
+  return ops.flatMap((op) => (op.op === "rename" ? [op.title] : [])).at(-1);
 }
 
 export const getTemplates = defineTool({
   name: "get_templates",
   title: "List or get templates",
   description:
-    "Lists the trainer's workout and diet templates, or one template by id. Default detail=summary (id, title, type, updated). detail=full adds day and meal names.",
+    "Lists the trainer's workout and diet templates, or one template by id. Default detail=summary (id, title, type, updated). detail=full adds days, exercises, meals and foods.",
   input: {
     templateId: z.guid().optional(),
     type: z.enum(["workout", "nutrition", "combined"]).optional(),
@@ -140,101 +78,98 @@ export const getTemplates = defineTool({
   },
 });
 
+type TemplateRef = { templateId: string };
+
 export const saveTemplate = defineTool({
   name: "save_template",
   title: "Create or edit a template",
   description:
-    "Creates a trainer-owned template, forks a global one, copies from a plan version, or edits with up to 20 ops. Global templates cannot be edited in place. Show the trainer the title first. Stale record versions are refused.",
+    "Saves one of the trainer's own templates. create: title and ops that add at least one day or meal. fork: copies a global template. from_plan_version: copies a client plan version. edit: up to 20 ops on the trainer's own template. Global templates cannot be edited in place. Show the trainer the title first. Days and meals get new ids on every save.",
   input: {
     mode: z.enum(["create", "fork", "from_plan_version", "edit"]),
     templateId: z.guid().optional().describe("Required for fork and edit."),
     planId: z.guid().optional(),
     versionId: z.guid().optional(),
     title: z.string().trim().min(1).max(160).optional(),
-    templateType: z.enum(["workout", "nutrition", "combined"]).optional(),
-    expectedRecordVersion: z.number().int().nonnegative().optional(),
-    ops: z.array(templateOp).max(20).optional(),
+    templateType: z
+      .enum(["workout", "nutrition", "combined"])
+      .optional()
+      .describe("Required for from_plan_version. Otherwise it follows what is in the template."),
+    expectedRecordVersion: z.number().int().nonnegative().optional().describe("Required for edit."),
+    ops: z.array(templateOp).max(20).optional().describe("For create and edit only."),
   },
   access: "write",
   capability: "templates",
   minLevel: "draft",
   run: async (ctx, args) => {
-    if (args.mode === "create") {
-      if (!args.title || !args.templateType) {
-        throw new McpToolError("Create needs a title and templateType.");
-      }
-      const body: CreatePlanTemplateRequest = {
-        title: args.title,
-        templateType: args.templateType,
-        content: { workoutDays: [], mealPrescriptions: [] },
-      };
-      const saved = await ctx.rest.post<PlanTemplate>(
-        "/templates",
-        body,
-        await derivedKey(ctx, "save_template", ["create", args.title, args.templateType]),
-      );
-      return { template: templateSummary(saved), result: "Created." };
-    }
-    if (args.mode === "fork") {
-      if (!args.templateId) throw new McpToolError("Fork needs templateId.");
-      const saved = await ctx.rest.post<PlanTemplate>(
-        `/templates/${args.templateId}/fork`,
-        { title: args.title },
-        await derivedKey(ctx, "save_template", ["fork", args.templateId, args.title ?? null]),
-      );
-      return { template: templateSummary(saved), result: "Forked into your templates." };
-    }
-    if (args.mode === "from_plan_version") {
-      if (!args.planId || !args.versionId || !args.title || !args.templateType) {
-        throw new McpToolError("from_plan_version needs planId, versionId, title and templateType.");
-      }
-      const saved = await ctx.rest.post<PlanTemplate>(
-        "/templates/from-plan-version",
-        {
-          planId: args.planId,
-          versionId: args.versionId,
-          title: args.title,
-          templateType: args.templateType,
-        },
-        await derivedKey(ctx, "save_template", [
-          "from_plan_version",
-          args.planId,
-          args.versionId,
-          args.title,
-        ]),
-      );
-      return { template: templateSummary(saved), result: "Saved from plan version." };
-    }
-    // edit
-    if (!args.templateId || args.expectedRecordVersion === undefined) {
-      throw new McpToolError("Edit needs templateId and expectedRecordVersion.");
-    }
-    const current = await loadOwnTemplate(ctx, args.templateId);
+    const { mode, templateId, planId, versionId, title, templateType, expectedRecordVersion } = args;
     const ops = args.ops ?? [];
-    if (ops.length === 0 && !args.title && !args.templateType) {
-      throw new McpToolError("Edit needs ops, a new title, or a new templateType.");
+    if (ops.length > 0 && (mode === "fork" || mode === "from_plan_version")) {
+      throw new McpToolError("Nothing was saved. Copy the template first, then edit the copy.");
     }
-    const applied = applyTemplateOps(current.content, args.title ?? current.title, ops);
-    const body: UpdatePlanTemplateRequest = {
-      expectedRecordVersion: args.expectedRecordVersion,
-      title: applied.title,
-      templateType: args.templateType ?? current.templateType,
-      content: applied.content,
-    };
-    const encoded = JSON.stringify(body);
-    if (encoded.length > 60_000) {
-      throw new McpToolError("Those edits are too large for one call. Send fewer ops.");
-    }
-    const saved = await ctx.rest.put<PlanTemplate>(`/templates/${args.templateId}`, body).catch((error: unknown) => {
-      if (error instanceof McpRestError && error.code === "TEMPLATE_VERSION_CONFLICT") {
-        throw new McpToolError(
-          "Nothing was changed. Someone else updated this template. Load it again and retry.",
-          "denied",
-        );
+
+    const write = async (key: string): Promise<PlanTemplate> => {
+      if (mode === "fork") {
+        if (!templateId) throw new McpToolError("Fork needs templateId.");
+        return ctx.rest.post<PlanTemplate>(`/templates/${templateId}/fork`, { title }, key);
       }
-      throw error;
-    });
-    return { template: templateSummary(saved), result: "Updated." };
+      if (mode === "from_plan_version") {
+        if (!planId || !versionId || !title || !templateType) {
+          throw new McpToolError("from_plan_version needs planId, versionId, title and templateType.");
+        }
+        return ctx.rest.post<PlanTemplate>("/templates/from-plan-version", { planId, versionId, title, templateType }, key);
+      }
+      if (mode === "create") {
+        const newTitle = lastTitle(ops) ?? title;
+        if (!newTitle) throw new McpToolError("Create needs a title.");
+        const content = await applyContentOps(ctx, EMPTY_CONTENT, ops.filter(isContentOp));
+        if (content.workoutDays.length + content.mealPrescriptions.length === 0) {
+          throw new McpToolError("Nothing was saved. Add at least one day or meal with add_day or add_meal.");
+        }
+        const body: CreatePlanTemplateRequest = {
+          title: newTitle,
+          templateType: templateType ?? inferPlanTemplateType(content),
+          content,
+        };
+        assertBodyFits(body);
+        return ctx.rest.post<PlanTemplate>("/templates", body, key);
+      }
+      if (!templateId || expectedRecordVersion === undefined) {
+        throw new McpToolError("Edit needs templateId and expectedRecordVersion.");
+      }
+      if (ops.length === 0 && !title) throw new McpToolError("Edit needs ops or a new title.");
+      const current = await loadOwnTemplate(ctx, templateId);
+      const content = await applyContentOps(ctx, current.content, ops.filter(isContentOp));
+      const body: UpdatePlanTemplateRequest = {
+        expectedRecordVersion,
+        title: lastTitle(ops) ?? title ?? current.title,
+        templateType: templateType ?? inferPlanTemplateType(content),
+        content,
+      };
+      assertBodyFits(body);
+      return ctx.rest.put<PlanTemplate>(`/templates/${templateId}`, body);
+    };
+
+    const { value: saved, repeat } = await onceToday<TemplateRef, PlanTemplate>(
+      ctx,
+      "save_template",
+      [mode, templateId ?? null, planId ?? null, versionId ?? null, title ?? null, templateType ?? null, expectedRecordVersion ?? null, ops],
+      {
+        stored: (ref) =>
+          ctx.rest.get<PlanTemplate>(`/templates/${ref.templateId}`).catch((error: unknown) => {
+            if (error instanceof McpRestError && error.status === 404) return null;
+            throw error;
+          }),
+        run: async (key) => {
+          const value = await write(key);
+          return { ref: { templateId: value.id }, value };
+        },
+      },
+    );
+    return {
+      template: templateSummary(saved),
+      result: repeat ? "This was already saved today. Nothing new was added." : mode === "edit" ? "Updated." : "Saved in your templates.",
+    };
   },
 });
 

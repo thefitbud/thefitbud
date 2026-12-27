@@ -1,154 +1,40 @@
 import type {
+  ApplyPlanTemplateResponse,
+  AssignPlanVersionRequest,
+  AssignPlanVersionResponse,
   CreatePlanResponse,
   EffectivePlanResponse,
   Plan,
-  PlanContent,
+  PlanConsistencyResponse,
   PlanListResponse,
   PlanVersion,
   PlanVersionSummary,
+  PlanWithVersions,
   PublishPlanRequest,
 } from "@fitbud/contracts";
+import { addDaysToLocalDate, formatLocalDate, localDateTimeToUtcIso } from "@fitbud/core";
 import { z } from "zod4";
-import { dayOfOrNull } from "../time.js";
+import type { McpClient } from "../clients.js";
+import { McpRestError } from "../dispatch.js";
+import { dayOfOrNull, formatDay } from "../time.js";
 import { CONFIRM_REQUIRED, defineTool, McpToolError, type McpToolContext } from "../tool.js";
-import { derivedKey } from "./derived-key.js";
-import { clientRef, confirmTrue, detailLevel, relationshipId } from "./shared.js";
+import { onceToday } from "./derived-key.js";
+import {
+  applyContentOps,
+  assertBodyFits,
+  contentDetail,
+  contentOp,
+  EMPTY_CONTENT,
+  type ContentOp,
+} from "./plan-content.js";
+import { clientRef, confirmTrue, detailLevel, localDate, relationshipId, writableClient } from "./shared.js";
 
-type PlanVersionRow = {
-  plan: Plan;
-  version: PlanVersion;
-};
+type PlanVersionRow = { plan: Plan; version: PlanVersion };
+type VersionRef = { planId: string; versionId: string };
 
-const renameDayOp = z.object({
-  op: z.literal("rename_day"),
-  dayId: z.guid().optional(),
-  dayName: z.string().trim().min(1).max(120).optional(),
-  weekday: z.number().int().min(0).max(6).optional(),
-  name: z.string().trim().min(1).max(120),
-});
-const setInstructionsOp = z.object({
-  op: z.literal("set_instructions"),
-  dayId: z.guid().optional(),
-  dayName: z.string().trim().min(1).max(120).optional(),
-  instructions: z.string().trim().max(2000).nullable(),
-});
-const addExerciseOp = z.object({
-  op: z.literal("add_exercise"),
-  dayId: z.guid().optional(),
-  dayName: z.string().trim().min(1).max(120).optional(),
-  weekday: z.number().int().min(0).max(6).optional(),
-  libraryItemId: z.guid(),
-  name: z.string().trim().min(1).max(120).optional(),
-});
-const removeExerciseOp = z.object({
-  op: z.literal("remove_exercise"),
-  dayId: z.guid().optional(),
-  dayName: z.string().trim().min(1).max(120).optional(),
-  exerciseId: z.guid().optional(),
-  exerciseName: z.string().trim().min(1).max(120).optional(),
-});
-const setDayExercisesOp = z.object({
-  op: z.literal("set_day_exercises"),
-  dayId: z.guid().optional(),
-  dayName: z.string().trim().min(1).max(120).optional(),
-  weekday: z.number().int().min(0).max(6).optional(),
-  exercises: z
-    .array(
-      z.object({
-        libraryItemId: z.guid().optional(),
-        name: z.string().trim().min(1).max(120),
-        reps: z.number().int().min(1).max(100).optional(),
-      }),
-    )
-    .max(40),
-});
-const setMealFoodsOp = z.object({
-  op: z.literal("set_meal_foods"),
-  mealId: z.guid().optional(),
-  mealName: z.string().trim().min(1).max(120).optional(),
-  note: z.string().trim().max(2000).nullable().optional(),
-});
-
-export const planOp = z.discriminatedUnion("op", [
-  renameDayOp,
-  setInstructionsOp,
-  addExerciseOp,
-  removeExerciseOp,
-  setDayExercisesOp,
-  setMealFoodsOp,
-]);
-type PlanOp = z.infer<typeof planOp>;
-
-function findDay(content: PlanContent, op: { dayId?: string; dayName?: string; weekday?: number }) {
-  return content.workoutDays.find((day) => {
-    if (op.dayId) return day.id === op.dayId;
-    if (op.weekday !== undefined && day.weekday === op.weekday) return true;
-    if (op.dayName) return day.name.toLowerCase() === op.dayName.toLowerCase();
-    return false;
-  });
-}
-
-function applyPlanOps(content: PlanContent, ops: PlanOp[]): PlanContent {
-  const next = structuredClone(content);
-  for (const op of ops) {
-    if (op.op === "set_meal_foods") {
-      const meal = next.mealPrescriptions.find(
-        (m) =>
-          (op.mealId && m.id === op.mealId) ||
-          (op.mealName && m.name.toLowerCase() === op.mealName.toLowerCase()),
-      );
-      if (!meal) throw new McpToolError("Nothing was changed. That meal was not found on this draft.");
-      if (op.note !== undefined) meal.instructions = op.note;
-      continue;
-    }
-    const day = findDay(next, op);
-    if (!day) throw new McpToolError("Nothing was changed. That day was not found on this draft.");
-    if (op.op === "rename_day") day.name = op.name;
-    else if (op.op === "set_instructions") day.instructions = op.instructions;
-    else if (op.op === "remove_exercise") {
-      day.exercises = day.exercises.filter((ex) => {
-        if (op.exerciseId) return ex.id !== op.exerciseId;
-        if (op.exerciseName) return ex.name.toLowerCase() !== op.exerciseName.toLowerCase();
-        return true;
-      });
-    } else if (op.op === "add_exercise") {
-      day.exercises.push({
-        id: crypto.randomUUID(),
-        order: day.exercises.length + 1,
-        name: op.name ?? "Exercise",
-        instructions: null,
-        primaryMuscles: [],
-        secondaryMuscles: [],
-        equipment: [],
-        difficulty: null,
-        setTargets: [{ id: crypto.randomUUID(), order: 1, reps: 10, loadLabel: null, rpe: null }],
-        sourceExerciseLibraryItemId: op.libraryItemId,
-      });
-    } else if (op.op === "set_day_exercises") {
-      day.exercises = op.exercises.map((ex, index) => ({
-        id: crypto.randomUUID(),
-        order: index + 1,
-        name: ex.name,
-        instructions: null,
-        primaryMuscles: [],
-        secondaryMuscles: [],
-        equipment: [],
-        difficulty: null,
-        setTargets: [
-          {
-            id: crypto.randomUUID(),
-            order: 1,
-            reps: ex.reps ?? 10,
-            loadLabel: null,
-            rpe: null,
-          },
-        ],
-        sourceExerciseLibraryItemId: ex.libraryItemId,
-      }));
-    }
-  }
-  return next;
-}
+const versionPath = (ref: VersionRef) => `/plans/${ref.planId}/versions/${ref.versionId}`;
+/** One draft is the norm; each is an extra read. */
+const MAX_DRAFTS = 5;
 
 function planSummary(
   plan: { id: string; title: string },
@@ -174,31 +60,14 @@ function planSummary(
       days: content?.workoutDays.map((d) => d.name) ?? null,
     };
   }
-  return {
-    ...base,
-    workoutDays: content.workoutDays.map((day) => ({
-      id: day.id,
-      name: day.name,
-      weekday: day.weekday ?? null,
-      exercises: day.exercises.map((ex) => ({
-        id: ex.id,
-        name: ex.name,
-        libraryId: ex.sourceExerciseLibraryItemId ?? null,
-      })),
-    })),
-    meals: content.mealPrescriptions.map((meal) => ({
-      id: meal.id,
-      name: meal.name,
-      foodCount: meal.items.length,
-    })),
-  };
+  return { ...base, ...contentDetail(content) };
 }
 
 export const getClientPlan = defineTool({
   name: "get_client_plan",
   title: "One client's plan and drafts",
   description:
-    "Current plan plus any open draft (id, recordVersion) and a scheduled version. Default detail=summary. Use detail=full for day and exercise names.",
+    "Current plan plus any open draft (id, recordVersion) and a scheduled version. Default detail=summary. Use detail=full for days, exercises, meals and foods.",
   input: { relationshipId, detail: detailLevel },
   access: "read",
   capability: "plans",
@@ -209,10 +78,15 @@ export const getClientPlan = defineTool({
       ctx.rest.get<EffectivePlanResponse>(`${base}/effective`),
       ctx.rest.get<PlanListResponse>(base),
     ]);
-    const drafts = list.items.flatMap(({ plan, versions }) =>
-      versions
-        .filter((version) => version.status === "draft")
-        .map((version) => planSummary(plan, version, client.timezone, args.detail)),
+    // The list leaves content out, so days and meals need the draft itself.
+    const drafts = await Promise.all(
+      list.items
+        .flatMap(({ plan, versions }) => versions.filter((v) => v.status === "draft").map((version) => ({ plan, version })))
+        .slice(0, MAX_DRAFTS)
+        .map(async ({ plan, version }) => {
+          const loaded = await ctx.rest.get<PlanVersion>(versionPath({ planId: plan.id, versionId: version.id }));
+          return planSummary(plan, loaded, client.timezone, args.detail);
+        }),
     );
     const scheduled = list.items.flatMap(({ plan, versions }) =>
       versions
@@ -231,79 +105,117 @@ export const getClientPlan = defineTool({
   },
 });
 
-async function putDraft(
-  ctx: McpToolContext,
-  plan: Plan,
-  versionId: string,
-  expectedRecordVersion: number,
-  content: PlanContent,
-): Promise<PlanVersionRow> {
-  // REST returns the version only.
-  const version = await ctx.rest.put<PlanVersion>(`/plans/${plan.id}/versions/${versionId}`, {
-    expectedRecordVersion,
-    title: plan.title,
-    content,
+/** A version made earlier today, or null when the trainer has discarded it since. */
+async function loadVersion(ctx: McpToolContext, ref: VersionRef): Promise<PlanVersion | null> {
+  return ctx.rest.get<PlanVersion>(versionPath(ref)).catch((error: unknown) => {
+    if (error instanceof McpRestError && error.status === 404) return null;
+    throw error;
   });
+}
+
+async function loadRow(ctx: McpToolContext, ref: VersionRef): Promise<PlanVersionRow | null> {
+  const version = await loadVersion(ctx, ref);
+  if (!version) return null;
+  const { plan } = await ctx.rest.get<PlanWithVersions>(`/plans/${ref.planId}`);
   return { plan, version };
+}
+
+const refOf = (row: PlanVersionRow): VersionRef => ({ planId: row.plan.id, versionId: row.version.id });
+
+/** The title stays as it is: a draft must not rename the plan the client is on. */
+async function saveOps(ctx: McpToolContext, row: PlanVersionRow, ops: readonly ContentOp[]): Promise<PlanVersionRow> {
+  const content = await applyContentOps(ctx, row.version.content, ops);
+  const body = { expectedRecordVersion: row.version.recordVersion, content };
+  assertBodyFits(body);
+  return { plan: row.plan, version: await ctx.rest.put<PlanVersion>(versionPath(refOf(row)), body) };
+}
+
+/** The open draft the app would open: the one touched last. */
+async function openDraft(ctx: McpToolContext, client: McpClient): Promise<VersionRef | null> {
+  const list = await ctx.rest.get<PlanListResponse>(`/plans/relationships/${client.relationshipId}`, {
+    versionStatus: "draft",
+    limit: 50,
+  });
+  const [newest] = list.items
+    .flatMap(({ versions }) => versions.filter((version) => version.status === "draft"))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return newest ? { planId: newest.planId, versionId: newest.id } : null;
 }
 
 export const draftClientPlan = defineTool({
   name: "draft_client_plan",
   title: "Create a client plan draft",
   description:
-    "Creates a blank draft or copies a template into a draft for one client, then optionally applies up to 20 edit ops in the same call. Does not publish. Returns planId, versionId, recordVersion and a short summary.",
+    "Makes a draft for one client and applies up to 20 edit ops in the same call. With templateId it copies the template: an open draft, or a draft of the current plan, gets that template's workouts or meals in place of its own. Without templateId it needs ops that add at least one day or meal, and the client must not have a plan yet. Never publishes.",
   input: {
     relationshipId,
     templateId: z.guid().optional(),
-    title: z.string().trim().min(1).max(160).optional(),
-    ops: z.array(planOp).max(20).optional(),
+    title: z.string().trim().min(1).max(160).optional().describe("Used only when the client has no plan yet."),
+    ops: z.array(contentOp).max(20).optional().describe("After a template copy, pick days and meals by name or weekday."),
     detail: detailLevel,
   },
   access: "write",
   capability: "plans",
   minLevel: "draft",
   run: async (ctx, args) => {
-    const client = await ctx.client(args.relationshipId);
+    const client = await writableClient(ctx, args.relationshipId);
     const base = `/plans/relationships/${client.relationshipId}`;
-    let created: CreatePlanResponse;
-    if (args.templateId) {
-      created = await ctx.rest.post<CreatePlanResponse>(
-        `${base}/from-template`,
-        { templateId: args.templateId, title: args.title },
-        await derivedKey(ctx, "draft_client_plan", [
-          client.relationshipId,
-          args.templateId,
-          args.title ?? null,
-        ]),
-      );
-    } else {
-      created = await ctx.rest.post<CreatePlanResponse>(
-        base,
-        {
-          title: args.title ?? "Draft plan",
-          content: { workoutDays: [], mealPrescriptions: [] },
-        },
-        await derivedKey(ctx, "draft_client_plan", [
-          client.relationshipId,
-          "blank",
-          args.title ?? "Draft plan",
-        ]),
-      );
-    }
-    let version = created.version;
-    let plan = created.plan;
     const ops = args.ops ?? [];
-    if (ops.length > 0) {
-      const content = applyPlanOps(version.content, ops);
-      if (args.title) plan = { ...plan, title: args.title };
-      const updated = await putDraft(ctx, plan, version.id, version.recordVersion, content);
-      plan = updated.plan;
-      version = updated.version;
-    }
+    let unapplied: string | null = null;
+    let replacedDraft = false;
+
+    const { value: row, repeat } = await onceToday<VersionRef, PlanVersionRow>(
+      ctx,
+      "draft_client_plan",
+      [client.relationshipId, args.templateId ?? null, args.title ?? null, ops],
+      {
+        stored: (ref) => loadRow(ctx, ref),
+        run: async (key) => {
+          if (!args.templateId) {
+            const existing = await ctx.rest.get<PlanListResponse>(base, { limit: 1 });
+            if (existing.items.length > 0) {
+              throw new McpToolError(
+                "Nothing was saved. This client already has a plan. Use edit_plan_draft, or start from a template.",
+              );
+            }
+            const content = await applyContentOps(ctx, EMPTY_CONTENT, ops);
+            if (content.workoutDays.length + content.mealPrescriptions.length === 0) {
+              throw new McpToolError("Nothing was saved. Add at least one day or meal with add_day or add_meal, or pass templateId.");
+            }
+            const body = { title: args.title ?? "Draft plan", content };
+            assertBodyFits(body);
+            const created = await ctx.rest.post<CreatePlanResponse>(base, body, key);
+            return { ref: refOf(created), value: created };
+          }
+          const copied = await ctx.rest.post<ApplyPlanTemplateResponse>(
+            `${base}/from-template`,
+            { templateId: args.templateId, title: args.title },
+            key,
+          );
+          replacedDraft = copied.updatedExistingDraft;
+          const draft: PlanVersionRow = { plan: copied.plan, version: copied.version };
+          if (ops.length === 0) return { ref: refOf(draft), value: draft };
+          try {
+            const edited = await saveOps(ctx, draft, ops);
+            return { ref: refOf(edited), value: edited };
+          } catch (error) {
+            // The copy is already saved, so "nothing was changed" would be false.
+            if (!(error instanceof McpToolError)) throw error;
+            unapplied = error.message.replace(/^Nothing was (changed|saved)\. /, "");
+            return { ref: null, value: draft };
+          }
+        },
+      },
+    );
+    const start = repeat
+      ? "This draft was already made today. Nothing new was added."
+      : replacedDraft
+        ? "The template replaced its part of the draft that was already open."
+        : "Draft ready.";
     return {
       client: clientRef(client),
-      draft: planSummary(plan, version, client.timezone, args.detail),
-      result: "Draft ready. It is not published.",
+      draft: planSummary(row.plan, row.version, client.timezone, args.detail),
+      result: `${start}${unapplied ? ` Your edits were not applied: ${unapplied} Use edit_plan_draft to try them again.` : ""} It is not published.`,
     };
   },
 });
@@ -312,155 +224,209 @@ export const editPlanDraft = defineTool({
   name: "edit_plan_draft",
   title: "Edit a client plan draft",
   description:
-    "Loads a draft, applies up to 20 ops, and saves with expectedRecordVersion. If only a live plan exists, creates an adjustment draft first. Published versions cannot be edited in place.",
+    "Applies up to 20 ops to one draft. Pass planId and versionId, or relationshipId for the client's open draft. If the client has only a live plan, this makes a draft of it first and the live plan stays as it is. Never publishes.",
   input: {
     relationshipId: relationshipId.optional(),
     planId: z.guid().optional(),
     versionId: z.guid().optional(),
-    expectedRecordVersion: z.number().int().nonnegative(),
-    ops: z.array(planOp).min(1).max(20),
+    expectedRecordVersion: z
+      .number()
+      .int()
+      .nonnegative()
+      .describe("recordVersion of the draft, or of the live plan when there is no draft, from get_client_plan."),
+    ops: z.array(contentOp).min(1).max(20),
     detail: detailLevel,
   },
   access: "write",
   capability: "plans",
   minLevel: "draft",
   run: async (ctx, args) => {
-    let planId = args.planId;
-    let versionId = args.versionId;
-    let clientRel = args.relationshipId;
-    if ((!planId || !versionId) && args.relationshipId) {
-      const client = await ctx.client(args.relationshipId);
-      clientRel = client.relationshipId;
-      const list = await ctx.rest.get<PlanListResponse>(`/plans/relationships/${client.relationshipId}`);
-      const draft = list.items.flatMap(({ plan, versions }) =>
-        versions.filter((v) => v.status === "draft").map((v) => ({ plan, version: v })),
-      )[0];
-      if (draft) {
-        planId = draft.plan.id;
-        versionId = draft.version.id;
-      } else {
-        const effective = await ctx.rest.get<EffectivePlanResponse>(
-          `/plans/relationships/${client.relationshipId}/effective`,
-        );
-        if (!effective.plan || !effective.version) {
-          throw new McpToolError("Nothing was changed. This client has no plan to edit.");
-        }
-        const created = await ctx.rest.post<CreatePlanResponse>(
-          `/plans/${effective.plan.id}/versions`,
-          { sourceVersionId: effective.version.id, asAdjustment: true },
-          await derivedKey(ctx, "edit_plan_draft", [
-            effective.plan.id,
-            effective.version.id,
-            "adjustment",
-          ]),
-        );
-        planId = created.plan.id;
-        versionId = created.version.id;
+    let client: McpClient;
+    let target: VersionRef | null = null;
+    if (args.planId && args.versionId) {
+      const { plan } = await ctx.rest.get<PlanWithVersions>(`/plans/${args.planId}`);
+      client = await writableClient(ctx, plan.coachingRelationshipId);
+      if (args.relationshipId && args.relationshipId.toLowerCase() !== client.relationshipId) {
+        throw new McpToolError("Nothing was changed. That plan belongs to a different client.", "denied");
       }
+      target = { planId: args.planId, versionId: args.versionId };
+    } else if (args.relationshipId && !args.planId && !args.versionId) {
+      client = await writableClient(ctx, args.relationshipId);
+    } else {
+      throw new McpToolError("Nothing was changed. Pass planId and versionId together, or only relationshipId.");
     }
-    if (!planId || !versionId) {
-      throw new McpToolError("Edit needs planId and versionId, or relationshipId of a client with a plan.");
-    }
-    const loaded = await ctx.rest.get<PlanVersion>(`/plans/${planId}/versions/${versionId}`);
-    if (loaded.status !== "draft") {
-      throw new McpToolError(
-        "Nothing was changed. That plan version is published and cannot be edited. Create a new draft instead.",
-        "denied",
-      );
-    }
-    const content = applyPlanOps(loaded.content, args.ops);
-    const list = clientRel
-      ? await ctx.rest.get<PlanListResponse>(`/plans/relationships/${clientRel}`)
-      : null;
-    const plan =
-      list?.items.find((row) => row.plan.id === planId)?.plan ??
-      ({
-        id: planId,
-        title: "Draft",
-        coachingRelationshipId: clientRel ?? "",
-        createdAt: loaded.createdAt,
-        updatedAt: loaded.updatedAt,
-      } satisfies Plan);
-    const updated = await putDraft(ctx, plan, versionId, args.expectedRecordVersion, content);
-    const timezone = clientRel
-      ? (await ctx.client(clientRel)).timezone
-      : ctx.caller.actor.timezone;
+
+    const { value: row, repeat } = await onceToday<VersionRef, PlanVersionRow>(
+      ctx,
+      "edit_plan_draft",
+      [client.relationshipId, target, args.expectedRecordVersion, args.ops],
+      {
+        stored: (ref) => loadRow(ctx, ref),
+        run: async (key) => {
+          const conflict = () =>
+            new McpToolError("Nothing was changed. Someone else updated this plan. Load it again and retry.", "denied");
+          const draft = target ?? (await openDraft(ctx, client));
+          if (draft) {
+            const loaded = await loadRow(ctx, draft);
+            if (!loaded) throw new McpToolError("Plan not found.", "denied");
+            if (loaded.version.status !== "draft") {
+              throw new McpToolError(
+                "Nothing was changed. That plan version is published and cannot be edited. Pass only relationshipId to work on a new draft.",
+                "denied",
+              );
+            }
+            if (loaded.version.recordVersion !== args.expectedRecordVersion) throw conflict();
+            const saved = await saveOps(ctx, loaded, args.ops);
+            return { ref: refOf(saved), value: saved };
+          }
+          const live = await ctx.rest.get<EffectivePlanResponse>(
+            `/plans/relationships/${client.relationshipId}/effective`,
+          );
+          if (!live.plan || !live.version) {
+            throw new McpToolError("Nothing was changed. This client has no plan to edit. Use draft_client_plan.");
+          }
+          if (live.version.recordVersion !== args.expectedRecordVersion) throw conflict();
+          // Refuse bad ops before a draft exists, so a refusal leaves nothing behind.
+          await applyContentOps(ctx, live.version.content, args.ops);
+          const copy = await ctx.rest.post<PlanVersion>(
+            `/plans/${live.plan.id}/versions`,
+            { sourceVersionId: live.version.id, asAdjustment: true },
+            key,
+          );
+          const saved = await saveOps(ctx, { plan: live.plan, version: copy }, args.ops);
+          return { ref: refOf(saved), value: saved };
+        },
+      },
+    );
     return {
-      ...(clientRel ? { client: clientRef(await ctx.client(clientRel)) } : {}),
-      draft: planSummary(updated.plan, updated.version, timezone, args.detail),
-      result: "Draft updated. It is not published.",
+      client: clientRef(client),
+      draft: planSummary(row.plan, row.version, client.timezone, args.detail),
+      result: repeat
+        ? "These edits were already saved today. Nothing new was changed."
+        : "Draft updated. It is not published.",
     };
   },
 });
+
+/** The same window the app's Assign plan form sends. */
+const ASSIGN_WINDOW_DAYS = 7;
+const ASSIGN_WEEKS = 8;
+
+function assignRequest(from: string, timezone: string): AssignPlanVersionRequest {
+  return {
+    window: ASSIGN_WINDOW_DAYS,
+    effectiveFrom: localDateTimeToUtcIso(from, timezone),
+    effectiveTo: localDateTimeToUtcIso(addDaysToLocalDate(from, ASSIGN_WEEKS * 7 - 1), timezone, 23, 59, 59),
+    windowFrom: from,
+    windowTo: addDaysToLocalDate(from, ASSIGN_WINDOW_DAYS - 1),
+    notifyClient: true,
+    dryRun: false,
+  };
+}
+
+type PublishOutcome = { version: PlanVersion; assigned?: AssignPlanVersionResponse } | { differences: string[] };
 
 export const publishClientPlan = defineTool({
   name: "publish_client_plan",
   title: "Publish or assign a plan draft",
   description:
-    "Previews a draft, then publishes, schedules, or assigns it after the trainer confirms. confirm must be true. Consistency issues are returned and block publish until acknowledgeConsistency is true on a later call.",
+    "Puts a draft live for the client. confirm must be true. immediate: live now. scheduled: live from effectiveFrom. assign: live from effectiveFrom or today for 8 weeks, with the first week of workouts and meals scheduled and the client told. If the plan differs from the coaching setup, it returns the differences and publishes nothing; call again with acknowledgeConsistency true only after the trainer accepts them.",
   input: {
     planId: z.guid(),
     versionId: z.guid(),
     expectedRecordVersion: z.number().int().nonnegative(),
     mode: z.enum(["immediate", "scheduled", "assign"]).default("immediate"),
-    effectiveFrom: z.string().datetime().optional(),
+    effectiveFrom: localDate.optional().describe("First day in the client's time zone, YYYY-MM-DD. Required for scheduled."),
     acknowledgeConsistency: z.boolean().optional(),
     confirm: confirmTrue,
-    detail: detailLevel,
   },
   access: "write",
   capability: "plans",
   minLevel: "write",
   run: async (ctx, args) => {
     if (args.confirm !== true) throw new McpToolError(CONFIRM_REQUIRED, "denied");
-    const base = `/plans/${args.planId}/versions/${args.versionId}`;
-    const preview = await ctx.rest.post<{
-      ok: boolean;
-      consistencyIssues?: Array<{ code: string; message?: string }>;
-    }>(base + "/preview", {}, await derivedKey(ctx, "publish_client_plan", ["preview", args.versionId]));
-    if (preview.consistencyIssues && preview.consistencyIssues.length > 0 && !args.acknowledgeConsistency) {
+    const ref: VersionRef = { planId: args.planId, versionId: args.versionId };
+    const { plan } = await ctx.rest.get<PlanWithVersions>(`/plans/${args.planId}`);
+    const client = await writableClient(ctx, plan.coachingRelationshipId);
+    const today = formatLocalDate(new Date(ctx.startedAt), client.timezone);
+    if (args.mode === "immediate" && args.effectiveFrom) {
+      throw new McpToolError("Nothing was published. Use mode scheduled or assign to choose a start day.");
+    }
+    if (args.mode === "scheduled" && (!args.effectiveFrom || args.effectiveFrom <= today)) {
+      throw new McpToolError("Nothing was published. Scheduling needs effectiveFrom on a later day.");
+    }
+    if (args.effectiveFrom && args.effectiveFrom < today) {
+      throw new McpToolError("Nothing was published. The plan can't start in the past.");
+    }
+
+    const { value, repeat } = await onceToday<VersionRef, PublishOutcome>(
+      ctx,
+      "publish_client_plan",
+      [ref, args.expectedRecordVersion, args.mode, args.effectiveFrom ?? null],
+      {
+        stored: async () => {
+          const version = await loadVersion(ctx, ref);
+          return version && version.status !== "draft" ? { version } : null;
+        },
+        run: async (key) => {
+          const path = versionPath(ref);
+          const draft = await ctx.rest.post<PlanVersion>(`${path}/preview`, {});
+          if (draft.status !== "draft") {
+            throw new McpToolError("Nothing was published. That version is not a draft any more.", "denied");
+          }
+          if (draft.recordVersion !== args.expectedRecordVersion) {
+            throw new McpToolError(
+              "Nothing was published. Someone else updated this draft. Load it again and show the trainer what changed.",
+              "denied",
+            );
+          }
+          const check = await ctx.rest.get<PlanConsistencyResponse>(`${path}/consistency`);
+          if (check.warnings.length > 0 && !check.acknowledged) {
+            if (!args.acknowledgeConsistency) {
+              return { ref: null, value: { differences: check.warnings.map((warning) => warning.message) } };
+            }
+            await ctx.rest.post(`${path}/consistency-acknowledgement`, { fingerprint: check.fingerprint });
+          }
+          if (args.mode === "assign") {
+            const body = assignRequest(args.effectiveFrom ?? today, client.timezone);
+            const assigned = await ctx.rest.post<AssignPlanVersionResponse>(`${path}/assign`, body, key);
+            return { ref, value: { version: (await loadVersion(ctx, ref))!, assigned } };
+          }
+          const body: PublishPlanRequest = {
+            expectedRecordVersion: args.expectedRecordVersion,
+            mode: args.mode,
+            effectiveFrom: args.effectiveFrom && localDateTimeToUtcIso(args.effectiveFrom, client.timezone),
+          };
+          return { ref, value: { version: await ctx.rest.post<PlanVersion>(`${path}/publish`, body, key) } };
+        },
+      },
+    );
+
+    if ("differences" in value) {
       return {
-        result: "Not published. Fix or acknowledge these consistency issues first.",
-        consistencyIssues: preview.consistencyIssues.map((issue) => issue.code),
+        client: clientRef(client),
+        result: "Not published. This plan differs from the coaching setup. Show the trainer these differences first.",
+        differences: value.differences,
       };
     }
-    if (args.acknowledgeConsistency) {
-      await ctx.rest.post(
-        `${base}/consistency-acknowledgement`,
-        { expectedRecordVersion: args.expectedRecordVersion },
-        await derivedKey(ctx, "publish_client_plan", ["ack", args.versionId, args.expectedRecordVersion]),
-      );
-    }
-    const key = await derivedKey(ctx, "publish_client_plan", [
-      args.mode,
-      args.versionId,
-      args.expectedRecordVersion,
-      args.effectiveFrom ?? null,
-    ]);
-    if (args.mode === "assign") {
-      const assigned = await ctx.rest.post<{
-        version: PlanVersion;
-        assignmentsCreated?: number;
-      }>(`${base}/assign`, { expectedRecordVersion: args.expectedRecordVersion }, key);
-      return {
-        result: "Published and assigned.",
-        versionNumber: assigned.version.versionNumber,
-        status: assigned.version.status,
-        effectiveFrom: dayOfOrNull(assigned.version.effectiveFrom, ctx.caller.actor.timezone),
-        assignmentsCreated: assigned.assignmentsCreated ?? null,
-      };
-    }
-    const body: PublishPlanRequest = {
-      expectedRecordVersion: args.expectedRecordVersion,
-      mode: args.mode,
-      effectiveFrom: args.effectiveFrom,
-    };
-    const published = await ctx.rest.post<{ version: PlanVersion }>(`${base}/publish`, body, key);
+    const { version, assigned } = value;
     return {
-      result: args.mode === "scheduled" ? "Scheduled." : "Published.",
-      versionNumber: published.version.versionNumber,
-      status: published.version.status,
-      effectiveFrom: dayOfOrNull(published.version.effectiveFrom, ctx.caller.actor.timezone),
+      client: clientRef(client),
+      planId: args.planId,
+      versionId: args.versionId,
+      versionNumber: version.versionNumber,
+      status: version.status,
+      effectiveFrom: dayOfOrNull(version.effectiveFrom, client.timezone),
+      ...(assigned
+        ? { workoutsCreated: assigned.created.workouts, mealsCreated: assigned.created.meals, days: assigned.dates.map(formatDay) }
+        : {}),
+      result: repeat
+        ? "This was already published today. Nothing new was changed."
+        : args.mode === "scheduled"
+          ? "Scheduled."
+          : args.mode === "assign"
+            ? "Published and assigned. The client was told."
+            : "Published.",
     };
   },
 });
