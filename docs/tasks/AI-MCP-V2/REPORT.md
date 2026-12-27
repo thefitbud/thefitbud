@@ -28,7 +28,7 @@ Built 27 Dec 2026 on `cursor/ai-mcp-v2-implement-99f7` (PR #741). Tasks **AI-MCP
 
 ## Capability → tools (summary)
 
-| Area | Levels | Reads | Writes (need `trainer_mcp_writes`) |
+| Area | Levels | Reads | Writes (need `trainer_mcp_writes`, except notes and ack) |
 |---|---|---|---|
 | `clients_activity` | off\|read | clients, week, activity, history, progress, onboarding summary (alt) | — |
 | `exceptions_reviews` | off…write | needs you, exceptions, notes, check-in inbox/review | notes/ack (draft); resolve/review check-in (write) |
@@ -73,6 +73,14 @@ Still **zero extra Cloudflare product**: `/mcp` stays stateless on `fitbud-api`.
 - Check-in review notes were shown to the client while the tool said they were private (D-AIMCPV2-32).
 - `invite_client` reported an email as sent when it failed, and could replace an invite the client had already accepted.
 - A first coaching setup was filled with defaults the trainer never saw (D-AIMCPV2-33).
+
+Found by a fresh review:
+
+- "Edit access" could give an app more access without the trainer agreeing to the new text (D-AIMCPV2-38).
+- Connections made in v1 lost notes and "noted" while the write flag is off (D-AIMCPV2-37).
+- Some failures said nothing was saved when a draft had been saved, a plan had gone live or a coaching setup had been kept.
+- Editing a food made the app send its type, basis and servings again, so it had to guess them.
+- `list_invitations` took a status filter that did nothing (D-AIMCPV2-39).
 
 `apps/api/src/mcp/tools/coaching-writes.test.ts` runs every write tool on the demo data: success, retry, missing `confirm`, stale version, limits, ended client, another trainer's client and the write flag off.
 

@@ -72,3 +72,6 @@ Each is the recommended option, taken without waiting. Firoz can change any of t
 - **D-AIMCPV2-34**: consent and legal text say that the AI app sends the confirmation and that FitBud cannot check that the trainer agreed. The earlier wording said the trainer confirms in FitBud, which is not how `confirm: true` works.
 - **D-AIMCPV2-35**: tools that need `confirm` carry `destructiveHint: true`, so AI apps that honour the hint ask the trainer first.
 - **D-AIMCPV2-36**: several-item resolve needs an `outcome` and one client, as REST does. Kinds that REST only resolves one at a time come back as not changed, with the reason.
+- **D-AIMCPV2-37** (settles a conflict between V2-4's text and its acceptance criteria): `trainer_mcp_writes` does not cover `create_private_note`, `acknowledge_exception` and `acknowledge_exceptions`. The first two shipped in v1 under `trainer_mcp` alone, none of them reaches a client, and the README's write-tier list leaves them out. Existing connections keep them.
+- **D-AIMCPV2-38**: raising any area on a live connection needs the current opt-in text, as a new connection does. Lowering access never does.
+- **D-AIMCPV2-39**: `list_invitations` has no status filter, because `GET /invitations` has none. Each row carries its status.

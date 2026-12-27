@@ -36,7 +36,7 @@ const PUBLISHED: Record<LegalAgreementDocument, Record<string, string>> = {
   "trainer-terms": {
     "2026-12-27": "6cc8ea3a3ed4297f6d99a257c6f114f535e6b1f1f73a87566dab90b4354fd9e7",
     // AI-MCP-V2-12: per-area grants, confirm publish, invite email, activation, messaging (27 Dec 2026).
-    "2026-12-27.1": "33068fcf0c3f79d213ff71ba6b78442dcf6ca8dff22e27d38e414e2df3ad2b9c",
+    "2026-12-27.1": "b7653981e85eab9349465a17148135ffb6815334ad0b0816cff5de334dd5dd7f",
   },
   "trainee-terms": {
     "2026-12-27": "d76d48e8afdbb5ad0bac507ab2ac5e77dee79103f56cfa46e4b12402abf03a99",
@@ -53,7 +53,7 @@ const PUBLISHED: Record<LegalAgreementDocument, Record<string, string>> = {
     // Steps are read up to 30 days back on the first sync or after a gap (D-MFX1-27).
     "2026-12-27.2": "2b6558e3806380a1f06c6ca535641544c9d4723ee895c660df2afa6b05163793",
     // AI-MCP-V2-12: grant-based §7.3 and trainer_mcp_writes in §5 (27 Dec 2026).
-    "2026-12-27.3": "45e94e9da10053f881d3381f546752391a9735c81002218183b9f2cf6af6127f",
+    "2026-12-27.3": "d369636de1a9458280f434a4b9e4db9af7aee49bdfa432b20a700566e3771109",
   },
 };
 
