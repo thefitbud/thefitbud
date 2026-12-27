@@ -607,6 +607,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ["/settings/business", "Business and packages"],
       ["/settings/units", "Units and language"],
       ["/settings/ended", "Ended clients"],
+      ["/settings/ai", "AI connections"],
       ["/settings/privacy", "Privacy and data"],
       ["/settings/help", "Help"],
     ] as const

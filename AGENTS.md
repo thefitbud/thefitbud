@@ -117,7 +117,7 @@ PASS means layout, copy and every state match the frame. Tests and CI passing ar
 ## Architecture
 
 ```
-apps/api            API, authorization, D1, R2, sync, jobs, realtime coordination
+apps/api            API, authorization, D1, R2, sync, jobs, realtime coordination, trainer MCP endpoint (`src/mcp`)
 apps/trainer-web    Trainer web app (online-only)
 apps/mobile         Role-aware trainer and trainee Expo app
 packages/contracts  Shared Zod request, response and domain schemas

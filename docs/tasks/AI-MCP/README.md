@@ -1,6 +1,6 @@
 # AI-MCP · Trainer Remote MCP server on Cloudflare Workers
 
-**Status:** Post-MVP / Ready for pickup. Written 24 Dec 2026 (IST) by the planning agent against `main` at `0ddb7a9e`.
+**Status:** AI-MCP-1 to AI-MCP-9 built 26 Dec 2026, flag off. AI-MCP-10 not started. Read [REPORT.md](REPORT.md) for what was built, the cost decisions and what Firoz does next. The text below is the original plan, written 24 Dec 2026 (IST) against `main` at `0ddb7a9e`; where it differs, [DECISIONS.md](DECISIONS.md) wins (D-AIMCP-13 onwards).
 **Not in** [PRIORITY.md](../PRIORITY.md). The January 2027 MVP queue is unchanged (D-AIMCP-9).
 **Decisions:** [DECISIONS.md](DECISIONS.md) (`D-AIMCP-n`).
 

@@ -1,3 +1,4 @@
+import { LEGAL_AGREEMENT_DOCUMENTS, LEGAL_AGREEMENTS_BY_ROLE } from "@fitbud/core";
 import { DEMO_ACCOUNTS, DEMO_PASSWORD_PLAINTEXT } from "./spec.js";
 import { DEMO_EXTRA_ACCOUNTS } from "./spec-extra.js";
 import { personaConfig } from "./generator/personas.js";
@@ -104,6 +105,11 @@ DELETE FROM workout_expectations;
 DELETE FROM coaching_configurations;
 DELETE FROM onboarding_reviews;
 DELETE FROM onboarding_form_responses;
+DELETE FROM legal_agreements;
+DELETE FROM trainer_mcp_audit;
+DELETE FROM trainer_mcp_rate_limits;
+DELETE FROM trainer_mcp_tokens;
+DELETE FROM trainer_mcp_consents;
 DELETE FROM coaching_relationships;
 DELETE FROM client_invitations;
 DELETE FROM auth_otps;
@@ -156,6 +162,21 @@ function insertUser(input: {
     `INSERT INTO user_identities (user_id, email, email_norm, mobile_e164, password_hash, password_updated_at, failed_login_count, locked_until, created_at, updated_at) VALUES (${sqlQuote(userId)}, ${sqlQuote(input.email)}, ${sqlQuote(input.email.toLowerCase())}, ${input.phone ? sqlQuote(input.phone) : "NULL"}, ${sqlQuote(input.passwordHash)}, ${sqlQuote(input.now)}, 0, NULL, ${sqlQuote(input.now)}, ${sqlQuote(input.now)});`,
   );
   return lines.join("\n");
+}
+
+/**
+ * Demo people agreed to the current documents when they joined, so the apps
+ * open straight away. The first-run trainer has not: that account shows the
+ * agreement step. `agreed_at` follows the account in `backdateAccountsSql`.
+ */
+function insertAgreements(email: string, role: "trainer" | "trainee", now: string): string {
+  return LEGAL_AGREEMENTS_BY_ROLE[role]
+    .map((document) => {
+      const { version } = LEGAL_AGREEMENT_DOCUMENTS[document];
+      const surface = role === "trainer" ? "trainer_web" : "mobile";
+      return `INSERT INTO legal_agreements (id, user_id, role, document, version, surface, agreed_at) VALUES (${sqlQuote(demoUuid("agreement", email, role, document))}, ${sqlQuote(demoUuid("user", email))}, ${sqlQuote(role)}, ${sqlQuote(document)}, ${sqlQuote(version)}, ${sqlQuote(surface)}, ${sqlQuote(now)});`;
+    })
+    .join("\n");
 }
 
 /** (table, timestamp) facts of a relationship that must not predate its started_at (Z11-5 A2). */
@@ -234,6 +255,7 @@ function backdateAccountsSql(now: string): string {
     since("trainer_profiles"),
     since("trainee_profiles"),
     since("user_identities"),
+    "UPDATE legal_agreements SET agreed_at = (SELECT u.created_at FROM users u WHERE u.id = legal_agreements.user_id);",
   ].join("\n");
 }
 
@@ -279,8 +301,12 @@ export function buildDemoSeedSql(input: DemoSeedInput): string {
         now,
       }),
     );
+    if (account.state !== "first_run") {
+      parts.push(insertAgreements(account.email, account.role, now));
+    }
     if (account.state === "dual_role" && account.role === "trainee") {
       const userId = demoUuid("user", account.email);
+      parts.push(insertAgreements(account.email, "trainer", now));
       parts.push(
         `INSERT INTO user_roles (id, user_id, role, created_at) VALUES (${sqlQuote(demoUuid("role", account.email, "trainer"))}, ${sqlQuote(userId)}, 'trainer', ${sqlQuote(now)});`,
       );

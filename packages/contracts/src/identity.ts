@@ -58,6 +58,40 @@ export const healthResponseSchema = z.object({
 });
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
 
+/** One document in one version, as shown to the person who agreed. */
+export const legalAgreementRefSchema = z.object({
+  document: z.string().min(1).max(40),
+  version: z.string().min(1).max(40),
+});
+export type LegalAgreementRef = z.infer<typeof legalAgreementRefSchema>;
+
+/**
+ * A document this person must agree to before they go on. `title` and `path`
+ * come with it, so an older app can still show a document it does not know.
+ */
+export const legalAgreementDueSchema = legalAgreementRefSchema.extend({
+  role: roleSchema,
+  title: z.string().min(1),
+  /** Path of the public page, for example `/terms/trainer`. */
+  path: z.string().startsWith("/"),
+  /** They agreed to an earlier version of this document. */
+  changed: z.boolean(),
+});
+export type LegalAgreementDue = z.infer<typeof legalAgreementDueSchema>;
+
+export const agreeToLegalRequestSchema = z.object({
+  role: roleSchema,
+  /** The documents that were on screen, with the versions that were shown. */
+  agreements: z.array(legalAgreementRefSchema).min(1).max(20),
+});
+export type AgreeToLegalRequest = z.infer<typeof agreeToLegalRequestSchema>;
+
+export const agreeToLegalResponseSchema = z.object({
+  /** What is still open, for every role of the account. */
+  agreementsDue: z.array(legalAgreementDueSchema),
+});
+export type AgreeToLegalResponse = z.infer<typeof agreeToLegalResponseSchema>;
+
 export const meResponseSchema = z.object({
   userId: uuidSchema,
   firebaseUid: z.string().min(1),
@@ -77,6 +111,8 @@ export const meResponseSchema = z.object({
     })
     .nullable()
     .optional(),
+  /** Legal documents still to agree to, for every role. Missing on an older API. */
+  agreementsDue: z.array(legalAgreementDueSchema).optional(),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
 

@@ -279,26 +279,18 @@ export function useLegalDocument(): {
 }
 
 /**
- * "Terms · Privacy · Health notice" with each opening in the app. Used where a
- * person has not signed in: sign-in and Accept invite. Reading is enough; this
- * adds no consent step.
+ * "Terms · Privacy · Health notice" with each opening in the app, on sign-in.
+ * Reading only: a person agrees on Accept invite or on the agreement screen
+ * (docs/tasks/AGREE).
  */
 export function LegalEntryLinks({
   onOpen,
-  lead,
 }: {
   onOpen: (path: LegalPath) => void;
-  /** Words before the links, for example "Before you join, read". */
-  lead?: string;
 }) {
   const styles = useStyles();
   return (
     <View style={styles.entry} testID="legal-entry-links">
-      {lead ? (
-        <Text tone="ink3" style={styles.entryText}>
-          {lead}
-        </Text>
-      ) : null}
       <View style={styles.entryRow}>
         {LEGAL_ENTRY_PATHS.map((path, i) => {
           const doc = legalDocByPath(path);

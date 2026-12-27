@@ -6,6 +6,7 @@ import {
   reactivationRequests,
   userIdentities,
   users,
+  trainerMcpTokens,
   webSessions,
 } from "../db/schema.js";
 import { endCoachingRelationship } from "./relationship-lifecycle.js";
@@ -226,6 +227,7 @@ export async function archiveAccount(
         ),
       revokeAllWebSessions(db, input.userId, archivedAt, archivedByThisCall),
       revokeAllDeviceTokens(db, input.userId, archivedAt, archivedByThisCall),
+      revokeAllMcpTokens(db, input.userId, archivedAt, archivedByThisCall),
       cancelPendingReactivations(db, input.userId, archivedAt, archivedByThisCall),
     ]);
 
@@ -273,6 +275,28 @@ export function revokeAllDeviceTokens(
     .set({ status: "revoked", updatedAt: now })
     .where(
       and(eq(deviceTokens.userId, userId), eq(deviceTokens.status, "active"), guard),
+    );
+}
+
+/**
+ * Revokes every live AI connection of the user (D-AIMCP-22), so a token does not
+ * start working again if the account is reactivated before the purge.
+ */
+export function revokeAllMcpTokens(
+  db: Db,
+  userId: string,
+  now: string,
+  guard?: SQL,
+) {
+  return db
+    .update(trainerMcpTokens)
+    .set({ revokedAt: now })
+    .where(
+      and(
+        eq(trainerMcpTokens.trainerUserId, userId),
+        isNull(trainerMcpTokens.revokedAt),
+        guard,
+      ),
     );
 }
 

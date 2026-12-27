@@ -24,6 +24,7 @@ const routes: Record<AppRoute["name"], AppRoute> = {
   unsupported_role: { name: "unsupported_role" },
   role_select: { name: "role_select" },
   accept_invite: { name: "accept_invite" },
+  agreement: { name: "agreement", role: "trainee", due: [] },
   intake: { name: "intake", relationshipId: rel.id },
   waiting_review: { name: "waiting_review", relationship: rel },
   trainee_shell: { name: "trainee_shell", relationship: rel },

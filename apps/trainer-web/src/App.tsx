@@ -94,6 +94,7 @@ const TemplatesHub = page(() => import("./pages/TemplatesHub"), "TemplatesHub");
 const ExerciseDetailPage = page(() => import("./pages/library/ExerciseDetailPage"), "ExerciseDetailPage");
 const BusinessPackagesPage = page(() => import("./pages/settings/BusinessPackagesPage"), "BusinessPackagesPage");
 const EndedClientsSettingsPage = page(() => import("./pages/settings/EndedClientsSettingsPage"), "EndedClientsSettingsPage");
+const McpSettingsPage = page(() => import("./pages/settings/McpSettingsPage"), "McpSettingsPage");
 const NotificationSettingsPage = page(() => import("./pages/settings/NotificationSettingsPage"), "NotificationSettingsPage");
 const ProfileSettingsPage = page(() => import("./pages/settings/ProfileSettingsPage"), "ProfileSettingsPage");
 const PrivacyDataPage = page(() => import("./pages/settings/PrivacyDataPage"), "PrivacyDataPage");
@@ -164,6 +165,7 @@ export function App() {
             <Route path="defaults" element={<CoachingDefaultsPage />} />
             <Route path="units" element={<UnitsLanguagePage />} />
             <Route path="help" element={<SettingsHelpPage />} />
+            <Route path="ai" element={<McpSettingsPage />} />
             <Route path="privacy" element={<PrivacyDataPage />} />
           </Route>
           <Route

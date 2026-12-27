@@ -73,6 +73,20 @@ From PR #148's `manual-steps-w5-w11.md`, with task IDs renumbered (PLAN-v2 mappi
 - [ ] **W16 · FitBud UI (my computer), Firoz reviews.** Draw DS6: `DS6-session-log-after-web.png`, `DS6-session-log-after-ipad.png`, `DS6-session-log-live-ipad.png` for Z16-11.
 - [ ] **W14 (Z14-48) · Firoz (only he can; remote R2).** After the Z14-48 PR merges and the staging API is deployed (`pnpm --filter @fitbud/api deploy:staging -- --yes`), load the 919 exercise drawings into the staging bucket: `pnpm --filter @fitbud/api media:upload-exercises -- --target staging --yes` (drop `--yes` to print the commands first; staging keys get the `staging/` prefix of `fitbud-media-nonprod`; about 15 to 40 minutes, safe to re-run). Check one drawing: a trainer's `GET /libraries/exercises?q=bench` returns `thumbnailUrl`, and that path returns a PNG. Run the same with `--target production` at the next production deploy (bucket `fitbud-media-prod`). Until then the route answers 404 `LIBRARY_MEDIA_NOT_FOUND` and the apps fall back to no image.
 
+### Read the terms and agree (AGREE, 27 Dec 2026)
+There is no flag: the step appears as soon as the API is deployed with the new web app or phone build.
+- [ ] **AGREE · FitBud UI (my computer).** Staging: apply migration `0047_legal_agreements` (`pnpm --filter @fitbud/api db:migrate:staging`) **before** deploying the API, then deploy the API and trainer web together. Demo people on staging are asked once, unless staging is re-seeded.
+- [ ] **AGREE · Firoz (only he can).** Before the first real person joins: the lawyer's sign-off and the 13 empty legal values (D-W14-31), so that nobody agrees to text marked "not yet in force". If people have already agreed by then, give the changed documents a new version ([how](AGREE/README.md#changing-a-legal-document)).
+- [ ] **AGREE · FitBud UI (my computer).** Production: migration, API and trainer web, then the next phone build. Phones that have not updated keep working and are not asked.
+
+### AI connections for trainers (AI-MCP, 26 Dec 2026)
+In this order. Nothing is visible to trainers until the flag is on.
+- [ ] **AI-MCP · FitBud UI (my computer).** Staging: apply migration `0046_trainer_mcp` (`pnpm --filter @fitbud/api db:migrate:staging`), then deploy the API and trainer web. No new secret.
+- [ ] **AI-MCP · Firoz.** Turn `trainer_mcp` on in staging (from `apps/api`: `wrangler d1 execute fitbud-staging --env staging --remote --command "INSERT INTO feature_flags (key, enabled, updated_at) VALUES ('trainer_mcp', 1, strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(key) DO UPDATE SET enabled = excluded.enabled, updated_at = excluded.updated_at"`; the same command with `0` turns it off at once), connect Claude from Settings → AI connections, ask it about two clients, save one private note, then revoke the connection and check that Claude loses access.
+- [ ] **AI-MCP · Firoz (only he can).** Lawyer's review of the changed privacy policy, trainer terms, client terms and health notice. The questions are in [AI-MCP/REPORT.md](AI-MCP/REPORT.md).
+- [ ] **AI-MCP · Firoz.** Before production: tell trainers and clients by email and in the app (privacy §15), remove "switched off" and "once it is switched on" from privacy §1, §5, §6.1, §6.3 and §7.3, and from client terms 4.3, and check the current Workers Logs price.
+- [ ] **AI-MCP · FitBud UI (my computer).** Production: migration, deploy, then the same flag command with `fitbud-prod --env production`.
+
 ## P1 · decisions
 - None open. Answered or decided on 3 Nov: D-W5-11 (W5), D-W11-9..10 (W11), D-W6-7..9 (W6: account archive, reactivation, immediate deletion by email, backup token scope), D-W7-6..8 (W7 copy and frames), D-W9-5..6 (W9 health libraries), D-W12-4..6 (W12: Phase 10 to W16, BP1 frames and copy), D-W16-1..9 (W16).
 

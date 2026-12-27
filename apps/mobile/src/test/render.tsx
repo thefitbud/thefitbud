@@ -294,6 +294,7 @@ export function mockAuth(overrides: Record<string, unknown> = {}): Record<string
     pendingDeepLink: null,
     signInWithToken: vi.fn(async () => undefined),
     signOut: vi.fn(),
+    signOutKeepingLogs: vi.fn(),
     clearError: vi.fn(),
     refreshSession: vi.fn(async () => undefined),
     selectRole: vi.fn(async () => undefined),

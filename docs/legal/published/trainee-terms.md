@@ -48,7 +48,7 @@ If you do not want your trainer to see something, do not enter it in FitBud.
 
 Your trainer can also write notes about you. They can choose to show you a note or keep it to themselves, so you may not see everything your trainer has written about you.
 
-**4.3 No other trainer or client sees it.** Nobody else you meet on FitBud can see anything about you. We do not sell your information, we do not advertise to you, we do not use it to train any model, and we do not give it to anyone except the service providers listed in the Privacy Policy, who process it for us so that FitBud works.
+**4.3 No other trainer or client sees it.** Nobody else you meet on FitBud can see anything about you. We do not sell your information, we do not advertise to you, we do not use it to train any model, and we do not give it to anyone except the service providers listed in the Privacy Policy, who process it for us so that FitBud works. The one exception is an AI app your trainer chooses to connect. That feature is switched off today. Privacy Policy §7.3 says what it could read, and you can ask your trainer to disconnect it at any time.
 
 **4.4 Health information.** Some of what your trainer asks you for will be about your body and your health. You decide what to share. If you are not comfortable giving something, say so to your trainer — but understand that they may not be able to coach you safely without it.
 

@@ -4,8 +4,9 @@ FitBud is a tool your personal trainer uses to coach you, or that you use to coa
 
 The short version:
 
-- **If you are a client, your trainer sees everything you enter — including your health information and your photos. No other trainer or client does.** There is no private section. No other trainer on FitBud can see anything about you.
-- **We do not advertise, and we do not sell or share your information** with anyone except the service providers who run the software for us. They are all listed in §7.
+- **If you are a client, your trainer sees everything you enter — including your health information and your photos. No other trainer or client does**, unless your trainer connects an AI app of their own (§7.3). There is no private section. No other trainer on FitBud can see anything about you.
+- **We do not advertise, and we do not sell or share your information** with anyone except the service providers who run the software for us. They are all listed in §7. The one other case is an AI app your trainer chooses to connect, which §7.3 explains and which is switched off today.
+- **Your trainer may use an AI app of their own to help coach you.** We store your information securely for you and your trainer. We do not put it through AI ourselves, and we use it only to run FitBud. This is switched off today; §7.3 explains it.
 - **We run no analytics and no trackers.** FitBud contains no advertising identifier, no tracking SDK and no analytics code. We do not record your location. If the app crashes, we receive an error report (§4.3).
 - **We do not read your messages.** When FitBud opens WhatsApp for you, you press Send. We never see the conversation.
 - **Nothing is decided about you automatically.** FitBud has no scores, no percentages, no streaks and no risk ratings, and it never makes a coaching decision. Your trainer does that.
@@ -45,7 +46,7 @@ If a trainer invites you and you do not accept, we still hold the name, email ad
 
 If you are a client, we hold what your coaching consists of.
 
-> **Your trainer can see everything in this section.** FitBud has no private area for clients: anything you enter into FitBud while your trainer is coaching you — including your health information, your measurements and every photograph you upload — is visible to your trainer. If you do not want your trainer to see something, do not enter it in FitBud. Nobody at FitBud looks at it except where support you asked for, §7.3 or §12 requires, and no other trainer can see it at all.
+> **Your trainer can see everything in this section.** FitBud has no private area for clients: anything you enter into FitBud while your trainer is coaching you — including your health information, your measurements and every photograph you upload — is visible to your trainer. If you do not want your trainer to see something, do not enter it in FitBud. Nobody at FitBud looks at it except where support you asked for, §7.4 or §12 requires, and no other trainer can see it at all.
 
 | What | Examples |
 |---|---|
@@ -86,7 +87,7 @@ We have kept this list as short as the software allows, and it is short.
 - No advertising identifier, and no advertising or marketing profile. We do not advertise in FitBud.
 - No location data, of any precision.
 - No access to your contacts, calendar, photo library (other than a photograph you deliberately choose), microphone or camera feed.
-- Nothing you enter is used to train artificial-intelligence or machine-learning models.
+- We do not use anything you enter to train artificial-intelligence or machine-learning models, and our service providers may not either. An AI app your trainer connects has its own terms; see §7.3.
 - No message content, from WhatsApp or anywhere else.
 - No device fingerprint.
 - No identity numbers (Aadhaar, PAN or any other), bank details, card details or UPI identifiers. Our Trainer Terms forbid a trainer from asking you for them through FitBud. **If a trainer asks you for any of these inside FitBud, tell us at tech@thefitbud.com.**
@@ -109,13 +110,15 @@ If you are a client, you can choose to connect Apple Health (iPhone) or Health C
 
 FitBud's use of information received from Health Connect adheres to the Health Connect Permissions policy, including its Limited Use requirements.
 
-## 5. A feature that is built but not switched on
+## 5. Features that are built but not switched on
 
 **FitBud-sent WhatsApp messages.** FitBud has been built so that it could send reminders and sign-in codes over WhatsApp. This is **switched off**: FitBud does not send WhatsApp messages. Today, WhatsApp works only when **you** press Send. Before we switch it on, we will update this policy, tell you, and ask for your explicit opt-in, which you will be able to withdraw.
 
+**AI apps connected by trainers.** FitBud can let a trainer connect an AI app they already use, so they can ask it about the clients they coach. It is **switched off**, and no information has been sent to an AI app. §7.3 says what would be shared if we switch it on.
+
 ## 6. Why we are allowed to hold this, and what we use it for
 
-**6.1 Consent.** We rely on your **consent**. This policy is linked from the screens where you sign in and where you join, so that you can read it first. You give your consent when, having had that chance, you create a trainer account or accept an invitation to be coached, and when you choose to enter information or add a photo. If you are a client, that covers your health information and photographs and your trainer seeing everything you enter. You do not have to answer a question about your health to have an account, although your trainer may not be able to coach you safely without the answer. Your phone asks you separately before FitBud can send notifications, use your camera or read your steps. Your consent is limited to the purposes in §6.3, and we ask for nothing beyond what those purposes need.
+**6.1 Consent.** We rely on your **consent**. This policy is linked from the screens where you sign in and where you join, so that you can read it first. You give your consent when, having had that chance, you create a trainer account or accept an invitation to be coached, and when you choose to enter information or add a photo. If you are a client, that covers your health information and photographs, your trainer seeing everything you enter, and, once it is switched on, your trainer using an AI app of their own as §7.3 describes. You do not have to answer a question about your health to have an account, although your trainer may not be able to coach you safely without the answer. Your phone asks you separately before FitBud can send notifications, use your camera or read your steps. Your consent is limited to the purposes in §6.3, and we ask for nothing beyond what those purposes need.
 
 **6.2 Withdrawing it.** You can withdraw your consent at any time, by deleting your account, by emailing tech@thefitbud.com, or by changing the relevant setting in the app or on your phone where one exists. Be aware of the consequence: FitBud cannot work without processing your coaching information, so withdrawing your main consent means we close your account and delete your information as §12 describes. Withdrawing a separate consent, such as notifications or steps, only switches that feature off. We will tell you plainly what will happen before it takes effect. Withdrawal does not undo what was lawfully done beforehand.
 
@@ -125,6 +128,7 @@ FitBud's use of information received from Health Connect adheres to the Health C
 |---|---|
 | Making coaching work between you and your trainer | Showing your trainer what you recorded; showing you what your trainer expects |
 | Running your account | Sign-in, passcodes, password reset, keeping the account secure |
+| Letting your trainer use an AI app of their own (switched off today; §5) | Sending your trainer's app the coaching information listed in §7.3, when it asks |
 | Reminders and service notifications | Push notifications about items you have not logged; emails such as invitations and password resets |
 | Working out and showing coaching state | Deriving missed, overdue and logged-late from your plan and your records, and showing the reason |
 | Keeping FitBud working and secure | Diagnosing faults, preventing abuse, rate-limiting sign-in attempts, keeping backups |
@@ -154,9 +158,19 @@ FitBud's use of information received from Health Connect adheres to the Health C
 
 Meta Platforms (WhatsApp Cloud API) is **set up but not in use**. See §5.
 
-**7.3 FitBud, and nobody else.** Because we run the system, we can technically open what is stored in it. We do so only when we need to: to answer a request from you, fix a fault, deal with a complaint, keep FitBud secure or meet a legal duty. We do not disclose your information to anyone else, except where the law requires it — a valid order, a lawful request from an authority with the power to make it, or to establish or defend a legal claim. If we are permitted to tell you about such a request, we will.
+**7.3 An AI app your trainer connects.** This feature is switched off today; see §5. When it is on, your trainer can use your coaching information, including your health information, in their own work with an AI app they choose. For example, they can ask it what changed in your week, or to help prepare a check-in review.
 
-**7.4 If the business changes hands.** If FitBud is incorporated, sold or transferred, your information may transfer with it. The new operator will be bound by this policy or one no less protective, and we will tell you.
+Our part is to store your information securely and, when your trainer's app asks, to send it only what is listed below. We do not put your information through any AI ourselves, and we use it only for the purposes in §6.3. This policy is how we tell you; we do not ask you to agree to each app separately. If your trainer connects one:
+
+- **Your trainer chooses the app**, and its own terms and privacy policy apply. The company behind it is not one of our service providers in §7.2. It does not work for us, we do not control what it does with the information, and it may hold it outside India.
+- **FitBud sends only what your trainer can already see, and not all of that.** It can send your first name (or the name your trainer uses for you), with the first letters of your last name if your trainer has another client with the same first name, your age range, plan, workouts, meals, check-ins, measurements, your trainer's notes, and the health information you entered. It leaves out your email address, mobile number, date of birth and photographs. We also hide contact details we find in what you typed, but we cannot promise to find every one.
+- **The app cannot act for you or on you.** It cannot change your plan, send you a message or close anything your trainer needs to look at. If your trainer allows it, it can save private notes for your trainer and mark an item as seen.
+- **We keep a record** of when the app asked and which client it asked about, for up to 365 days. The record does not hold what was asked or what was sent.
+- **You have a say.** Your trainer must also tell you before they connect an AI app, and you can ask them to disconnect it at any time. If they do not, write to tech@thefitbud.com. Disconnecting stops new access. It does not delete what the company behind the app already received, so ask your trainer to have that deleted.
+
+**7.4 FitBud, and nobody else.** Because we run the system, we can technically open what is stored in it. We do so only when we need to: to answer a request from you, fix a fault, deal with a complaint, keep FitBud secure or meet a legal duty. We do not disclose your information to anyone else, except where the law requires it — a valid order, a lawful request from an authority with the power to make it, or to establish or defend a legal claim. If we are permitted to tell you about such a request, we will.
+
+**7.5 If the business changes hands.** If FitBud is incorporated, sold or transferred, your information may transfer with it. The new operator will be bound by this policy or one no less protective, and we will tell you.
 
 ## 8. Where your information is
 
@@ -251,7 +265,7 @@ We will acknowledge your grievance within {{grievanceAckPeriod}} and resolve it 
 
 ## 15. Changes to this policy
 
-We will update this policy when what we do changes. If a change is material — a new purpose, a new category of information, a new recipient, or switching on the feature in §5 — we will tell you by email **before** it takes effect, and where the law requires it we will ask for your consent again. The dates at the top always tell you which policy is in force.
+We will update this policy when what we do changes. If a change is material — a new purpose, a new category of information, a new recipient, or switching on a feature in §5 — we will tell you by email **before** it takes effect, and where the law requires it we will ask for your consent again. The dates at the top always tell you which policy is in force.
 
 ## 16. Contact
 

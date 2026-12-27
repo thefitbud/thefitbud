@@ -10,7 +10,7 @@ import {
   webSessions,
 } from "../db/schema";
 import { addDaysIso, createId, createSessionToken, nowIso, sha256Hex } from "../lib/crypto";
-import type { ActorContext } from "../types";
+import type { ActorContext, RestSurface } from "../types";
 import type { VerifiedFirebaseIdentity } from "./firebase";
 
 /**
@@ -45,7 +45,7 @@ export type IdentityRow = {
 };
 
 /** Correlated sub-selects on `users`: one statement, no row multiplication. */
-function identityColumns() {
+export function identityColumns() {
   return {
     id: users.id,
     firebaseUid: users.firebaseUid,
@@ -185,7 +185,7 @@ export async function loadLiveWebSessionIdentity(
 export function actorFromIdentity(
   identity: IdentityRow,
   input: {
-    surface: ActorContext["surface"];
+    surface: RestSurface;
     authMethod: ActorContext["authMethod"];
     requestedRole?: Role | null;
   },
@@ -366,7 +366,7 @@ export async function loadActorByUserId(
   db: Db,
   input: {
     userId: string;
-    surface: ActorContext["surface"];
+    surface: RestSurface;
     authMethod: ActorContext["authMethod"];
     requestedRole?: Role | null;
   },

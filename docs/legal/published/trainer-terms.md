@@ -48,9 +48,9 @@ This section is the heart of this agreement. Read it.
 
 **4.1 Our role and yours.** FitBud is the Data Fiduciary for the personal data in the platform under the Digital Personal Data Protection Act, 2023. You access your clients' personal data as an **authorised user** of FitBud, under this agreement. You are separately and fully responsible for any personal data you take out of FitBud and hold yourself. You will comply with data-protection law for that data, keep your devices locked and up to date, and let nobody else view client data through your account.
 
-**4.2 Purpose limitation.** You may use a client's personal data **only** to coach that client. You must not use it for marketing, for research, to train any model, to build a mailing list, to sell or share with anyone, or for any purpose that client would not expect from the coaching they asked for.
+**4.2 Purpose limitation.** You may use a client's personal data **only** to coach that client. You must not use it for marketing, for research, to train any model, to build a mailing list, to sell or share with anyone, or for any purpose that client would not expect from the coaching they asked for. Clause 4.11 says when you may use an AI app.
 
-**4.3 Confidentiality.** Treat everything you learn about a client through FitBud as confidential: their health information, body measurements, step counts, photographs, check-in answers, eating and training behaviour, and what they tell you. Do not disclose any of it to anyone without that client's explicit, specific permission, unless the law requires you to.
+**4.3 Confidentiality.** Treat everything you learn about a client through FitBud as confidential: their health information, body measurements, step counts, photographs, check-in answers, eating and training behaviour, and what they tell you. Do not disclose any of it to anyone without that client's explicit, specific permission, unless the law requires you to or clause 4.11 allows it.
 
 **4.4 What you may ask for.** You can compose your own onboarding and check-in questions. When you do:
 
@@ -73,6 +73,17 @@ We may remove a question or a form that breaks this clause, and may suspend your
 **4.9 If something goes wrong.** Tell us at tech@thefitbud.com **within 24 hours** if you learn or suspect that your account has been accessed by someone else, that client data has gone somewhere it should not, or that you have lost a device with client data on it. We may have a legal duty to report it, and we cannot do so if we do not know.
 
 **4.10 Help us when we have to answer.** If we receive a data-protection request, a complaint or a regulator's query that concerns your clients, you will give us the information we reasonably need to answer it.
+
+**4.11 AI apps you connect.** Where FitBud offers it, you can connect an AI app you already use from Settings, so it can read your clients' coaching information, including health information they entered. This is your choice. You may do it only on these terms:
+
+- (a) you choose the app, you accept its terms, and you are responsible for using it. It is not part of FitBud, and its provider does not work for us;
+- (b) tell your clients before you connect it: which app it is, and that it can read their coaching and health information. If a client asks you to stop, disconnect it;
+- (c) use it only to coach the clients it reads about, and only with an account or setting where the provider does not use your content to train its models;
+- (d) keep the token secret, as you would a password. If someone else may have it, revoke it in Settings and tell us as clause 4.9 says;
+- (e) its answers can be wrong, and they are not advice from FitBud. Check them before you act on them. Anything it saves in FitBud for you, such as a private note or an item marked as noted, counts as yours, so read the exact words before you let it save them;
+- (f) what the app has received is a copy you hold outside FitBud, and clause 4.6 applies to it.
+
+We may disconnect an AI app or switch this feature off at any time.
 
 ## 5. Messages you send
 

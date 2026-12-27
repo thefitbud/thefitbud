@@ -75,7 +75,7 @@ export const LEGAL_SUPPORT_EMAIL = "tech@thefitbud.com";
 /** Date the documents take effect. Set for the January 2027 launch (D-W15-6). */
 export const LEGAL_EFFECTIVE_DATE = "1 January 2027";
 /** Date of the last change to the published text. */
-export const LEGAL_LAST_UPDATED = "26 December 2026";
+export const LEGAL_LAST_UPDATED = "27 December 2026";
 
 /** What a missing value shows. */
 export const TO_BE_CONFIRMED = "To be confirmed";

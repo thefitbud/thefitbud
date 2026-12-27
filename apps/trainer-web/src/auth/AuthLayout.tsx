@@ -10,6 +10,7 @@ export function AuthLayout({
   children,
   screenTestId,
   showGlimpse = true,
+  help,
   footer,
 }: {
   title: string;
@@ -17,6 +18,8 @@ export function AuthLayout({
   children: ReactNode;
   screenTestId?: string;
   showGlimpse?: boolean;
+  /** Replaces the "Trouble signing in?" line. */
+  help?: ReactNode;
   /** Links-only footer rendered below the help line (D-W3-15). */
   footer?: ReactNode;
 }) {
@@ -134,14 +137,18 @@ export function AuthLayout({
                 : { fontSize: "0.8125rem" }
             }
           >
-            Trouble signing in?{" "}
-            <a
-              className="link"
-              style={footer ? { alignItems: "flex-end" } : undefined}
-              href={`mailto:${supportEmail}?subject=${encodeURIComponent("FitBud support · Trainer web · TW-01")}`}
-            >
-              Need help?
-            </a>
+            {help ?? (
+              <>
+                Trouble signing in?{" "}
+                <a
+                  className="link"
+                  style={footer ? { alignItems: "flex-end" } : undefined}
+                  href={`mailto:${supportEmail}?subject=${encodeURIComponent("FitBud support · Trainer web · TW-01")}`}
+                >
+                  Need help?
+                </a>
+              </>
+            )}
           </p>
           {footer}
         </div>
