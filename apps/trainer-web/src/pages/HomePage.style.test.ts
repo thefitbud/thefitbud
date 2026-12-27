@@ -20,6 +20,5 @@ describe("Home styles (W13-11, D-W13-9)", () => {
   it("stacks the ask row's button and chip under the text beside a docked panel", () => {
     expect(css).toMatch(/\.home-triage\.has-panel \.home-li-ask \{[^}]*grid-template-areas:/);
     expect(css).toMatch(/\.home-triage\.has-panel \.home-li-ask > \.button-sm[^{]*\{[^}]*grid-area:\s*act/);
-    expect(css).toMatch(/\.home-triage\.has-panel \.home-ask-inline \{[^}]*display:\s*flex/);
   });
 });

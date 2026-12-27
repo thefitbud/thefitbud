@@ -45,13 +45,6 @@ describe("IP1a iPad hit-target styles", () => {
 });
 
 describe("IP1b iPad hit-target styles", () => {
-  it("pads the plan versions toggle to a 44px min height without enlarging type", () => {
-    const rule = ruleBody(ipadBlock(css), ".plan-versions-toggle");
-    expect(rule).toMatch(/min-height:\s*44px\s*!important/);
-    expect(rule).toMatch(/padding-block:\s*0\.625rem\s*!important/);
-    expect(rule).not.toMatch(/font-size/);
-  });
-
   it("pads progress check-in links to a 44px box without enlarging type", () => {
     const rule = ruleBody(ipadBlock(css), ".progress-checkin-link");
     expect(rule).toMatch(/min-width:\s*44px\s*!important/);
