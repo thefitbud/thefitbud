@@ -161,9 +161,9 @@ describe("deleting a form a client depends on", () => {
         onDeleted={onDeleted}
       />,
     );
-    fireEvent.click(button("Delete template"));
+    fireEvent.click(button("Delete form"));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(why));
-    expect(screen.queryByRole("button", { name: "Delete template" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete form" })).toBeNull();
     expect(onDeleted).not.toHaveBeenCalled();
   });
 });
