@@ -7,7 +7,7 @@ import {
   Shield,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   LEGAL_EFFECTIVE_DATE,
@@ -17,6 +17,7 @@ import {
 import { LEGAL_MARKDOWN } from "../../../../../docs/legal/published/documents";
 import { parseLegalMarkdown, type Block } from "../../../../../docs/legal/published/markdown";
 import { BrandMark } from "../../components/BrandMark";
+import { useSelectedInView } from "../../hooks/useSelectedInView";
 import { getStoredAccessToken } from "../../lib/session";
 import "./legal.css";
 import {
@@ -164,6 +165,8 @@ export function LegalPage({ path }: { path: LegalPath }) {
   const doc = legalDocByPath(path);
   const { hash } = useLocation();
   const signedIn = Boolean(getStoredAccessToken());
+  const nav = useRef<HTMLElement>(null);
+  useSelectedInView(nav, path);
   // A link such as /privacy#delete-account scrolls to its heading once the text is on screen.
   useEffect(() => {
     if (!hash) return;
@@ -183,7 +186,7 @@ export function LegalPage({ path }: { path: LegalPath }) {
         </Link>
       </header>
       <div className="legal-layout">
-        <nav className="legal-nav" aria-label={LEGAL_CHROME.navLabel}>
+        <nav className="legal-nav" aria-label={LEGAL_CHROME.navLabel} ref={nav}>
           <p className="legal-nav-kicker" aria-hidden="true">
             {LEGAL_CHROME.navLabel}
           </p>
@@ -202,16 +205,16 @@ export function LegalPage({ path }: { path: LegalPath }) {
               </Link>
             );
           })}
-          <p className="legal-help">
-            {LEGAL_CHROME.questionsPrefix}{" "}
-            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
-          </p>
         </nav>
         <main className="legal-doc">
           <h1>{doc.title}</h1>
           <Dates />
           {path === "/credits" ? <CreditsBody doc={credits} /> : <DocumentBody path={path} />}
         </main>
+        <p className="legal-help">
+          {LEGAL_CHROME.questionsPrefix}{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+        </p>
       </div>
     </div>
   );

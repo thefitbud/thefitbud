@@ -42,7 +42,8 @@
 .legal-layout {
   display: grid;
   grid-template-columns: 240px minmax(0, 760px);
-  gap: 48px;
+  grid-template-rows: auto 1fr;
+  column-gap: 48px;
   justify-content: center;
   padding: 40px 24px 64px;
 }
@@ -88,6 +89,7 @@
   color: var(--semantic-brand-selected-text);
 }
 .legal-help {
+  grid-area: 2 / 1;
   margin: 20px 12px 0;
   font-size: 13px;
   line-height: 18px;
@@ -99,6 +101,8 @@
   line-height: 44px;
 }
 .legal-doc {
+  grid-area: 1 / 2 / span 2;
+  min-width: 0;
   background: var(--surface-card);
   border: 1px solid var(--border-default);
   border-radius: 16px;
@@ -336,8 +340,30 @@
   }
   .legal-layout {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding: 24px 16px 48px;
+    grid-template-rows: none;
+    row-gap: 12px;
+    padding: 12px 16px 48px;
+  }
+  /* A strip above the page, so the text itself is on screen. */
+  .legal-nav {
+    flex-direction: row;
+    min-width: 0;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .legal-nav::-webkit-scrollbar,
+  .legal-nav-kicker {
+    display: none;
+  }
+  .legal-nav-link {
+    flex: none;
+    white-space: nowrap;
+  }
+  .legal-doc,
+  .legal-help {
+    grid-area: auto;
   }
   .legal-doc {
     padding: 24px 20px 28px;
