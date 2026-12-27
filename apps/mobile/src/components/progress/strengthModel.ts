@@ -60,6 +60,23 @@ export function chartSeries(exercise: StrengthExercise): Array<{ date: string; v
   });
 }
 
+/** "14 exercises logged · last 12 weeks" */
+export function exercisesLoggedText(count: number): string {
+  return `${count} ${count === 1 ? "exercise" : "exercises"} logged · last 12 weeks`;
+}
+
+/**
+ * Whether a client has weeks worth comparing: something planned in the weeks
+ * the card shows, and at least one workout finished in the whole read. A
+ * client who has only just been given a plan has neither chart nor zeros.
+ */
+export function hasConsistency(weeks: StrengthReadModel["workoutsPerWeek"]): boolean {
+  return (
+    weeks.slice(-CONSISTENCY_WEEKS).some((week) => week.planned > 0) &&
+    weeks.some((week) => week.count > 0)
+  );
+}
+
 export function sessionsText(count: number): string {
   return `${count} ${count === 1 ? "session" : "sessions"}`;
 }
