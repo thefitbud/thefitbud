@@ -19,6 +19,7 @@ import { intakeFormName } from "../lib/intakeFormName";
 import { stage1Api } from "../lib/stage1-api";
 import "./AddClientPage.css";
 import "./WelcomePage.css";
+import { formatTimeZone } from "./client-settings/clientSettingsFormat";
 
 const DRAFT_KEY = "fitbud.welcome.draft";
 
@@ -94,12 +95,9 @@ function loadDraft(): Draft | null {
   }
 }
 
-/** Frame 125: "India (IST) · detected" — never raw IANA in the control. */
+/** Frame 125: "India Standard Time (IST) · detected" — never raw IANA in the control. */
 function timezoneOptionLabel(iana: string, detected: string): string {
-  const base =
-    iana === "Asia/Kolkata" || iana === "Asia/Calcutta"
-      ? "India (IST)"
-      : iana;
+  const base = formatTimeZone(iana);
   return iana === detected ? `${base} · detected` : base;
 }
 
@@ -233,10 +231,12 @@ export function WelcomePage() {
           <BrandMark size={28} />
           <span>FitBud</span>
         </div>
-        <p className="welcome-draft-note">
-          Draft saved
-          <span className="welcome-draft-more"> · you can leave and come back</span>
-        </p>
+        {step > 1 ? (
+          <p className="welcome-draft-note">
+            Profile saved
+            <span className="welcome-draft-more"> · you can do the rest later</span>
+          </p>
+        ) : null}
       </header>
 
       <div className="welcome-main">
@@ -305,13 +305,13 @@ export function WelcomePage() {
               </label>
 
               <label className="field">
-                <span>Timezone</span>
+                <span>Time zone</span>
                 <span className="input-shell">
                   <select
                     required
                     value={timezone}
                     onChange={(e) => setTimezone(e.target.value)}
-                    aria-label="Timezone"
+                    aria-label="Time zone"
                   >
                     {timezoneChoices.map((z) => (
                       <option key={z} value={z}>

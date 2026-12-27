@@ -63,3 +63,11 @@
 .agreement-decline {
   line-height: 1.5;
 }
+
+/* A link inside a sentence keeps the sentence's own spacing. */
+.agreement-decline .link {
+  display: inline;
+  padding: 0;
+  min-width: 0 !important;
+  min-height: 0 !important;
+}

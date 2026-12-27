@@ -572,11 +572,11 @@ export function CheckinsPage() {
           <Inbox size={24} strokeWidth={1.75} />
         </span>
         <h2>No check-ins waiting</h2>
-        {nextDue ? (
-          <div className="state-panel-body">
-            {`You're up to date. Next due: ${nextDue.list} on ${nextDue.date}.`}
-          </div>
-        ) : null}
+        <div className="state-panel-body">
+          {nextDue
+            ? `You're up to date. Next due: ${nextDue.list} on ${nextDue.date}.`
+            : "When a client sends a check-in, it shows here."}
+        </div>
       </div>
     ) : (
       <p className="fc ci-none">

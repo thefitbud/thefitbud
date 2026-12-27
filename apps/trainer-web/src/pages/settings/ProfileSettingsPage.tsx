@@ -14,16 +14,9 @@ import {
 } from "../client-settings/clientSettingsFormat";
 import { LeaveDialog } from "../../components/LeaveDialog";
 import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
+import { formatTimeZone } from "../client-settings/clientSettingsFormat";
 import { SettingsCard, SettingsRow } from "./SettingsLayout";
 import "./settings.css";
-
-/** Frame W-176: "India Standard Time (IST)" — never raw IANA in the control. */
-function timezoneOptionLabel(iana: string): string {
-  if (iana === "Asia/Kolkata" || iana === "Asia/Calcutta") {
-    return "India Standard Time (IST)";
-  }
-  return iana;
-}
 
 function todayCivil(): string {
   const now = new Date();
@@ -329,7 +322,7 @@ export function ProfileSettingsPage() {
               >
                 {timezoneChoices.map((z) => (
                   <option key={z} value={z}>
-                    {timezoneOptionLabel(z)}
+                    {formatTimeZone(z)}
                   </option>
                 ))}
               </select>

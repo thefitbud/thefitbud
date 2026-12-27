@@ -1750,6 +1750,11 @@ body.is-offline .button-destructive {
   box-shadow: 0 0 0 3px rgb(69 39 198 / 16%);
 }
 
+/* The ring is on the box; a second one on the field inside it would double it. */
+.input-shell :is(input, select, textarea):focus-visible {
+  outline: none;
+}
+
 .input-shell input {
   flex: 1;
   border: 0;

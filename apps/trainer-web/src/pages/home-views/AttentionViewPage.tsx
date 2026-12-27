@@ -252,7 +252,7 @@ export function AttentionViewPage() {
         <div className="hv-hdr-main">
           <h1 className="hv-title">
             Needs attention
-            {groups !== null ? (
+            {counts.all > 0 ? (
               <span className="hv-count" aria-label={`${counts.all} clients`}>
                 {counts.all}
               </span>

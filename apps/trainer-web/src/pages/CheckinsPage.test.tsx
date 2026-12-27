@@ -249,6 +249,7 @@ describe("CheckinsPage (Z7-3)", () => {
     renderAt("/checkins?tab=to-review");
     expect(await screen.findByText("No check-ins waiting")).toBeTruthy();
     expect(screen.queryByText(/Next due/)).toBeNull();
+    expect(screen.getByText("When a client sends a check-in, it shows here.")).toBeTruthy();
     expect(screen.getByText("Nothing to review")).toBeTruthy();
   });
 

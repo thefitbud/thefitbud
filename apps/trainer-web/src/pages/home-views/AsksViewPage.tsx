@@ -201,7 +201,7 @@ export function AsksViewPage() {
         <div className="hv-hdr-main">
           <h1 className="hv-title" ref={titleRef} tabIndex={-1}>
             Asked you on WhatsApp
-            {asks !== null ? (
+            {rows.length > 0 ? (
               <span
                 className="hv-count"
                 aria-label={`${rows.length} open ${rows.length === 1 ? "question" : "questions"}`}
