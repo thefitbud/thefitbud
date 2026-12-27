@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Tabs } from "../../components/ui";
+import { useMenu } from "../../components/ui/useMenu";
 
 /** Type tabs and filters aligned to W-168. */
 export type TemplateTypeFilter =
@@ -67,28 +68,16 @@ export function FilterChipSelect({
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const baseId = useId();
   const selected = options.find((option) => option.value === value);
 
-  useEffect(() => {
-    if (!open) return;
-    function onPointerDown(event: PointerEvent) {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    }
-    function onKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
+  useMenu(open, () => setOpen(false), rootRef);
 
   return (
     <div className="templates-filter-dropdown" ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className={
           value !== defaultValue
@@ -109,8 +98,8 @@ export function FilterChipSelect({
           id={`${baseId}-menu`}
           className={
             align === "right"
-              ? "templates-filter-menu is-right"
-              : "templates-filter-menu"
+              ? "ui-menu templates-filter-menu is-right"
+              : "ui-menu templates-filter-menu"
           }
           role="listbox"
           aria-label={label}
@@ -121,13 +110,14 @@ export function FilterChipSelect({
                 type="button"
                 role="option"
                 aria-selected={value === option.value}
-                className={value === option.value ? "is-on" : undefined}
+                className={value === option.value ? "ui-menu-item is-on" : "ui-menu-item"}
                 onClick={() => {
                   onChange(option.value);
                   setOpen(false);
+                  triggerRef.current?.focus();
                 }}
               >
-                {option.label}
+                <span className="ui-menu-text">{option.label}</span>
                 {value === option.value ? (
                   <Check size={16} strokeWidth={2} aria-hidden="true" />
                 ) : null}

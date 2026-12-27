@@ -1,9 +1,7 @@
 import {
   AlertCircle,
-  Calendar,
   Check,
   ChevronDown,
-  ChevronUp,
   Dumbbell,
   LayoutGrid,
   ListChecks,
@@ -17,13 +15,22 @@ import {
 import { useState } from "react";
 import { Button } from "../components/ui/Button";
 import { Chip } from "../components/ui/Chip";
+import { ConfirmDialog } from "../components/ui/ConfirmDialog";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorState, OfflineBanner } from "../components/ui/ErrorState";
-import { Checkbox, Field, Radio, SelectField, TextInput } from "../components/ui/Field";
+import {
+  Checkbox,
+  DateInput,
+  Field,
+  Radio,
+  SelectInput,
+  TextInput,
+} from "../components/ui/Field";
 import type { ReactNode } from "react";
 import { LibraryThumb } from "../components/ui/LibraryThumb";
 import { LoadingState } from "../components/ui/LoadingState";
 import { LogoLockup } from "../components/ui/LogoLockup";
+import { Modal, ModalCancel } from "../components/ui/Modal";
 import { Pill } from "../components/ui/Pill";
 import { Seg } from "../components/ui/Seg";
 import { Tabs } from "../components/ui/Tabs";
@@ -42,6 +49,10 @@ export function DesignSystemPage() {
   const [nudge, setNudge] = useState<"push" | "note">("push");
   const [reminders, setReminders] = useState(true);
   const [off, setOff] = useState(false);
+  const [name, setName] = useState("Strength foundations");
+  const [method, setMethod] = useState("upi");
+  const [starts, setStarts] = useState("2026-11-23");
+  const [open, setOpen] = useState<"form" | "confirm" | null>(null);
 
   return (
     <div className="ds-sheet" data-testid="screen-W-00">
@@ -139,26 +150,29 @@ export function DesignSystemPage() {
             </div>
             <div className="ds-fields">
               <Field label="Template name" help="Clients see this name.">
-                <TextInput aria-label="Template name" value="Strength foundations" />
+                <TextInput value={name} onChange={setName} />
               </Field>
-              <Field label="Client">
-                <SelectField aria-label="Client" open chevron={<ChevronUp className="ui-i" strokeWidth={1.75} aria-hidden />}>
-                  <span className="ui-av is-sm ui-av1">AB</span>
-                  Ananya Bose
-                </SelectField>
+              <Field label="Paid by">
+                <SelectInput
+                  value={method}
+                  onChange={setMethod}
+                  options={[
+                    { value: "upi", label: "UPI" },
+                    { value: "cash", label: "Cash" },
+                    { value: "bank", label: "Bank transfer" },
+                  ]}
+                />
               </Field>
               <Field label="Starts">
-                <SelectField aria-label="Starts" chevron={<ChevronDown className="ui-i" strokeWidth={1.75} aria-hidden />}>
-                  <Calendar className="ui-i" strokeWidth={1.75} aria-hidden />
-                  Mon 23 Nov
-                </SelectField>
+                <DateInput value={starts} onChange={setStarts} />
               </Field>
-              <Field label="Search">
+              <Field label="Protein" error="Enter grams per 100 g, up to 100.">
+                <TextInput value="120" suffix="g" inputMode="decimal" />
+              </Field>
+              <Field label="Search" optional>
                 <TextInput
-                  aria-label="Search"
-                  value="Ana"
-                  focused
-                  caret
+                  value=""
+                  placeholder="Search clients"
                   icon={<Search className="ui-i" strokeWidth={1.75} aria-hidden />}
                 />
               </Field>
@@ -270,15 +284,51 @@ export function DesignSystemPage() {
           <section className="ui-card ds-section">
             <div className="ui-card-h">
               <h2>Modal vs side panel</h2>
+              <span className="ui-t-meta">420 to confirm, 560, 720, 920 for two columns</span>
             </div>
+            <div className="ds-row">
+              <Button variant="secondary" onClick={() => setOpen("form")}>
+                Open a form
+              </Button>
+              <Button variant="secondary" onClick={() => setOpen("confirm")}>
+                Open a question
+              </Button>
+            </div>
+            <Modal
+              open={open === "form"}
+              onClose={() => setOpen(null)}
+              title="Rename template"
+              dirty={name !== "Strength foundations"}
+              onSubmit={() => setOpen(null)}
+              footerNote="Plans already sent keep their name."
+              footer={
+                <>
+                  <ModalCancel />
+                  <Button type="submit">Save</Button>
+                </>
+              }
+            >
+              <Field label="Template name" help="Clients see this name.">
+                <TextInput value={name} onChange={setName} autoFocus />
+              </Field>
+            </Modal>
+            <ConfirmDialog
+              open={open === "confirm"}
+              onClose={() => setOpen(null)}
+              title="Archive this template?"
+              confirmLabel="Archive"
+              onConfirm={() => setOpen(null)}
+            >
+              <p>It leaves your templates. Plans already sent stay as they are.</p>
+            </ConfirmDialog>
             <div className="ds-split">
               <div className="ds-diagram">
                 <div className="ds-modal-stage">
                   <i />
                 </div>
-                <b className="ui-t-h3">Centred modal · 560 / 720</b>
+                <b className="ui-t-h3">Centred modal, bottom sheet on a phone</b>
                 <span className="ui-t-meta">
-                  From a detail page or for one decision: exception review on a client, Use template, confirm.
+                  To write, edit or decide one thing: New exercise, Use template, Record payment, confirm.
                 </span>
               </div>
               <div className="ds-diagram">
@@ -294,7 +344,7 @@ export function DesignSystemPage() {
                 </div>
                 <b className="ui-t-h3">Side panel · 540</b>
                 <span className="ui-t-meta">
-                  Only when opened from a list that stays useful: Home queue, Check-ins inbox, Activity.
+                  To read one item beside its list: Home queue, Activity, a food in the library.
                 </span>
               </div>
             </div>

@@ -1,0 +1,5 @@
+.life-lead { margin: 0; font: var(--t-body); color: var(--ink2); }
+.life-facts { display: grid; gap: 8px; margin: 0 0 16px; }
+.life-facts > div { padding: 14px 16px; border-radius: 14px; background: var(--row-hover); }
+.life-facts dt { font: var(--t-h3); }
+.life-facts dd { margin: 4px 0 0; font: var(--t-body); color: var(--ink2); }

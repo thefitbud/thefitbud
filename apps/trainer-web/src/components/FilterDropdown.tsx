@@ -182,7 +182,7 @@ export function FilterDropdown({
           id={menuId}
           role="menu"
           aria-label={label}
-          className="filter-dropdown-menu"
+          className="ui-menu filter-dropdown-menu"
           onKeyDown={onMenuKeyDown}
         >
           {options.map((option) => {
@@ -193,7 +193,7 @@ export function FilterDropdown({
                 type="button"
                 role="menuitemcheckbox"
                 aria-checked={checked}
-                className="filter-dropdown-option"
+                className="ui-menu-item filter-dropdown-option"
                 data-filter-item
                 tabIndex={-1}
                 onClick={() => onToggle(option.value)}
@@ -201,9 +201,7 @@ export function FilterDropdown({
                 <span className="filter-dropdown-check" aria-hidden="true">
                   {checked ? <Check size={14} strokeWidth={2} /> : null}
                 </span>
-                <span className="filter-dropdown-option-label">
-                  {option.label}
-                </span>
+                <span className="ui-menu-text">{option.label}</span>
                 {typeof option.count === "number" ? (
                   <>
                     {" "}
@@ -217,19 +215,22 @@ export function FilterDropdown({
             <p className="filter-dropdown-empty">No options</p>
           ) : null}
           {selected.length > 0 ? (
-            <button
-              type="button"
-              role="menuitem"
-              className="filter-dropdown-clear"
-              data-filter-item
-              tabIndex={-1}
-              onClick={() => {
-                onClear();
-                close(true);
-              }}
-            >
-              Clear {label.toLowerCase()}
-            </button>
+            <>
+              <div role="separator" className="ui-menu-sep" />
+              <button
+                type="button"
+                role="menuitem"
+                className="ui-menu-item"
+                data-filter-item
+                tabIndex={-1}
+                onClick={() => {
+                  onClear();
+                  close(true);
+                }}
+              >
+                Clear {label.toLowerCase()}
+              </button>
+            </>
           ) : null}
         </div>
       ) : null}

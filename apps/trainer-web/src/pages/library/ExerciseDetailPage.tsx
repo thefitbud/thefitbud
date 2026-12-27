@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import type { ExerciseLibraryItem } from "@fitbud/contracts";
 import { BackLink } from "../../components/BackLink";
 import { apiClient } from "../../lib/api";
-import { Button as LegacyButton } from "../../components/Button";
+import { ExerciseDialog } from "../../components/library/ExerciseDialog";
 import { NotFoundState } from "../../components/StatePanels";
-import { Button, ErrorState, LoadingState } from "../../components/ui";
+import { Button, ConfirmDialog, ErrorState, LoadingState, Toast } from "../../components/ui";
 import { errorText } from "../templates/shared";
 import {
   ExerciseChips,
@@ -15,8 +15,7 @@ import {
 
 /**
  * Library exercise page at /library/exercises/:id (Z14-52, D-W14-51). FitBud exercises are
- * read-only; a trainer's own exercise gets Edit, which opens the existing edit form in the
- * Library list and returns here after Save or Cancel.
+ * read-only; a trainer's own exercise can be edited here or archived.
  */
 const LIST_PATH = "/templates/libraries/exercises";
 
@@ -26,8 +25,10 @@ export function ExerciseDetailPage() {
   const location = useLocation();
   const { state, reload } = useExerciseDetail(id);
   const [acting, setActing] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   // Same calls and copy the Library drawer used before this page replaced it.
   async function makeCopy(item: ExerciseLibraryItem) {
@@ -57,14 +58,18 @@ export function ExerciseDetailPage() {
       await apiClient.deleteExerciseLibraryItem(item.id);
       navigate(LIST_PATH, { state: { notice: "Archived." } });
     } catch (err) {
-      setConfirmArchive(false);
       setActionError(errorText(err, "Could not archive. It may be referenced."));
     } finally {
       setActing(false);
     }
   }
 
+  // Make my copy opens the copy's page with its message.
   const notice = (location.state as { notice?: unknown } | null)?.notice;
+  useEffect(() => {
+    if (typeof notice === "string") setToast(notice);
+  }, [notice, id]);
+
   const name = state.status === "ready" ? state.detail.item.name : null;
   useEffect(() => {
     if (!name) return;
@@ -111,15 +116,18 @@ export function ExerciseDetailPage() {
                 <>
                   <Button
                     variant="secondary"
-                    onClick={() =>
-                      navigate(`${LIST_PATH}?edit=${encodeURIComponent(state.detail.item.id)}`, {
-                        state: { returnTo: `/library/exercises/${state.detail.item.id}` },
-                      })
-                    }
+                    onClick={() => setEditing(true)}
                   >
                     Edit
                   </Button>
-                  <Button variant="secondary" disabled={acting} onClick={() => setConfirmArchive(true)}>
+                  <Button
+                    variant="secondary"
+                    disabled={acting}
+                    onClick={() => {
+                      setActionError(null);
+                      setConfirmArchive(true);
+                    }}
+                  >
                     Archive
                   </Button>
                 </>
@@ -130,12 +138,7 @@ export function ExerciseDetailPage() {
               )}
             </div>
           </header>
-          {typeof notice === "string" ? (
-            <p className="form-success" role="status">
-              {notice}
-            </p>
-          ) : null}
-          {actionError ? (
+          {actionError && !confirmArchive ? (
             <p className="form-error" role="alert">
               {actionError}
             </p>
@@ -145,32 +148,39 @@ export function ExerciseDetailPage() {
               FitBud base exercises can&apos;t be edited. Make your own copy to change it.
             </p>
           ) : null}
-          {confirmArchive ? (
-            <div className="modal-scrim" role="presentation" onClick={() => setConfirmArchive(false)}>
-              <dialog open className="modal-card" aria-labelledby="exd-archive-title" onClick={(event) => event.stopPropagation()}>
-                <h2 id="exd-archive-title">Archive exercise?</h2>
-                <p>
-                  Archive <em>{state.detail.item.name}</em>? Referenced items are archived, not
-                  deleted.
-                </p>
-                <div className="button-row">
-                  <LegacyButton
-                    variant="destructive"
-                    disabled={acting}
-                    onClick={() => void archive(state.detail.item)}
-                  >
-                    Archive
-                  </LegacyButton>
-                  <LegacyButton variant="tertiary" onClick={() => setConfirmArchive(false)}>
-                    Cancel
-                  </LegacyButton>
-                </div>
-              </dialog>
-            </div>
+          <ConfirmDialog
+            open={confirmArchive}
+            onClose={() => {
+              setConfirmArchive(false);
+              setActionError(null);
+            }}
+            title="Archive exercise?"
+            confirmLabel="Archive"
+            busyLabel="Archiving…"
+            busy={acting}
+            error={actionError}
+            onConfirm={() => void archive(state.detail.item)}
+          >
+            <p>
+              {state.detail.item.name} leaves your library. Plans and templates that already use it
+              keep it.
+            </p>
+          </ConfirmDialog>
+          {editing ? (
+            <ExerciseDialog
+              item={state.detail.item}
+              onClose={() => setEditing(false)}
+              onSaved={() => {
+                setEditing(false);
+                setToast("Changes saved");
+                reload();
+              }}
+            />
           ) : null}
           <ExerciseDetailBody detail={state.detail} layout="page" />
         </>
       ) : null}
+      {toast ? <Toast message={toast} onDismiss={() => setToast(null)} /> : null}
     </div>
   );
 }

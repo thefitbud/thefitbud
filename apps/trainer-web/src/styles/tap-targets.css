@@ -69,13 +69,12 @@
     padding: 0;
   }
 
-  /* IP1a: ⋯ menu rows are ~42px from 0.55rem block padding. */
-  .overflow-menu-item {
+  .overflow-menu-item,
+  .ui-menu-item {
     box-sizing: border-box !important;
     display: flex;
     align-items: center;
     min-height: 44px !important;
-    padding-block: 0.625rem;
   }
 
   .button-sm {
@@ -195,6 +194,15 @@
   .ui-chip {
     box-sizing: border-box;
     min-height: 44px !important;
+  }
+
+  .ui-tag,
+  .ui-tag button {
+    min-height: 44px;
+  }
+
+  .ui-tag button {
+    width: 44px;
   }
 
   /* Visible mark keeps its 18 / 36 px size; the control is the hit area. */

@@ -22,38 +22,40 @@
 
 .templates-hub-new { position: relative; flex: none; }
 
+/* The kit's menu look (`.ui-menu`, `.ui-menu-item`), by element. */
 .templates-hub-new-menu {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   right: 0;
   z-index: 20;
-  min-width: 12rem;
-  padding: 6px;
+  min-width: 200px;
   margin: 0;
+  padding: 6px;
   list-style: none;
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: var(--r-card);
+  border-radius: 14px;
   box-shadow: var(--e2);
 }
 
 .templates-hub-new-menu button {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
   min-height: 44px;
-  padding: 0 12px;
+  padding: 8px 12px;
   border: 0;
   border-radius: var(--r-ctl);
   background: transparent;
   color: var(--ink);
-  font: var(--t-body);
-  font-weight: 500;
+  font: 500 14px/20px var(--font-family);
   text-align: left;
   cursor: pointer;
 }
 
-.templates-hub-new-menu button:hover,
-.templates-hub-new-menu button:focus-visible { background: var(--row-hover); outline: none; }
+.templates-hub-new-menu button:is(:hover, :focus) { background: var(--row-sel); outline: none; }
+.templates-hub-new-menu button:focus-visible { box-shadow: inset 0 0 0 2px var(--brand); }
 
 /* Filter row */
 .templates-hub-toolbar {
@@ -98,39 +100,11 @@
 
 .templates-filter-menu {
   position: absolute;
-  top: calc(100% + 4px);
+  top: calc(100% + 6px);
   left: 0;
   z-index: 20;
-  min-width: 11rem;
-  padding: 6px;
-  margin: 0;
-  list-style: none;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  box-shadow: var(--e2);
 }
 .templates-filter-menu.is-right { left: auto; right: 0; }
-
-.templates-filter-menu button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--r-ctl);
-  background: transparent;
-  color: var(--ink);
-  font: var(--t-body);
-  text-align: left;
-  cursor: pointer;
-}
-.templates-filter-menu button.is-on { font-weight: 600; background: var(--row-sel); }
-.templates-filter-menu button:hover,
-.templates-filter-menu button:focus-visible { background: var(--row-hover); outline: none; }
 
 .templates-filter-clear {
   min-height: 44px;

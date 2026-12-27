@@ -19,14 +19,12 @@ export type OverflowMenuItem = {
   icon?: ReactNode;
   /** Secondary line under the label, exposed as the item's accessible description. */
   description?: string;
-  /** Draws a separator above this item. Separators are not menu items. */
+  /** Draws a separator above this item. A destructive item always gets one. */
   dividerBefore?: boolean;
 };
 
 /**
- * `default` keeps the original compact list. `wide` (frame 208) is 260 px
- * wide with 44 px rows; its styles live with the client header in
- * `styles/workspace.css`.
+ * `wide` (frame 208) is 260 px across, for items with an icon and a second line.
  */
 export type OverflowMenuVariant = "default" | "wide";
 
@@ -335,20 +333,20 @@ export function OverflowMenu({
           role="menu"
           className={
             variant === "wide"
-              ? "overflow-menu-list overflow-menu-list-wide"
-              : "overflow-menu-list"
+              ? "ui-menu overflow-menu-list overflow-menu-list-wide"
+              : "ui-menu overflow-menu-list"
           }
           style={listStyle}
         >
-          {items.map((item) => {
+          {items.map((item, index) => {
             const rich = item.icon != null || Boolean(item.description);
             const descriptionId = item.description
               ? `${menuId}-${item.id}-desc`
               : undefined;
             return (
               <Fragment key={item.id}>
-                {item.dividerBefore ? (
-                  <li role="separator" className="overflow-menu-divider" />
+                {item.dividerBefore || (item.destructive && index > 0) ? (
+                  <li role="separator" className="ui-menu-sep" />
                 ) : null}
                 <li role="none">
                   <button
@@ -358,8 +356,8 @@ export function OverflowMenu({
                     data-menu-item-id={item.id}
                     className={
                       item.destructive
-                        ? "overflow-menu-item overflow-menu-item-destructive"
-                        : "overflow-menu-item"
+                        ? "ui-menu-item overflow-menu-item is-danger"
+                        : "ui-menu-item overflow-menu-item"
                     }
                     disabled={item.disabled}
                     onClick={() => activate(item)}

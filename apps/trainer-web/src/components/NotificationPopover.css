@@ -7,11 +7,11 @@
   max-width: calc(100vw - 32px);
   max-height: 440px;
   overflow: auto;
-  background: var(--white);
+  background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: var(--e2);
-  padding: 8px;
+  padding: 6px;
   z-index: 40;
 }
 .notif-popover:focus { outline: none; }
@@ -22,12 +22,13 @@
   gap: 12px;
   min-height: 44px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--r-ctl);
   color: var(--ink);
   text-decoration: none;
 }
 .notif-row:hover,
-.notif-row:focus-visible { background: var(--bg); }
+.notif-row:focus { background: var(--row-sel); outline: none; }
+.notif-row:focus-visible { box-shadow: inset 0 0 0 2px var(--brand); }
 .notif-icon {
   flex: none;
   width: 32px;

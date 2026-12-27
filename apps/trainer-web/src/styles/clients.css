@@ -539,9 +539,7 @@
 }
 
 .filter-dropdown-trigger:focus-visible,
-.clients-segment-tab:focus-visible,
-.filter-dropdown-option:focus-visible,
-.filter-dropdown-clear:focus-visible {
+.clients-segment-tab:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
@@ -567,40 +565,11 @@
   top: calc(100% + 6px);
   left: 0;
   z-index: 30;
-  display: flex;
-  flex-direction: column;
   min-width: 220px;
-  padding: 6px;
-  border-radius: 12px;
-  border: 1px solid var(--border, var(--line));
-  background: var(--white);
-  box-shadow: var(--e2);
 }
 
-.filter-dropdown-option,
-.filter-dropdown-clear {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  min-height: 36px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
+.filter-dropdown-option {
   white-space: nowrap;
-}
-
-.filter-dropdown-option:hover,
-.filter-dropdown-option:focus-visible,
-.filter-dropdown-clear:hover,
-.filter-dropdown-clear:focus-visible {
-  background: var(--row-sel);
 }
 
 .filter-dropdown-check {
@@ -620,22 +589,14 @@
   border-color: var(--brand);
 }
 
-.filter-dropdown-option-label {
-  flex: 1 1 auto;
+.filter-dropdown-option .filter-dropdown-check svg {
+  color: var(--white);
 }
 
 .filter-dropdown-count {
   margin-left: 12px;
   font-variant-numeric: tabular-nums;
-  color: var(--ink-500, var(--ink3));
-}
-
-.filter-dropdown-clear {
-  margin-top: 4px;
-  border-top: 1px solid var(--border, var(--line));
-  border-radius: 0 0 8px 8px;
-  color: var(--brand);
-  font-weight: 600;
+  color: var(--ink3);
 }
 
 .filter-dropdown-empty {
@@ -700,9 +661,7 @@
   .filter-search,
   .filter-dropdown-trigger,
   .filter-toggle,
-  .filter-sort select,
-  .filter-dropdown-option,
-  .filter-dropdown-clear {
+  .filter-sort select {
     height: 44px;
     min-height: 44px;
   }
@@ -1188,34 +1147,6 @@
   border-radius: 16px;
   padding: 20px;
   box-shadow: var(--e2);
-}
-
-.invite-detail-card .overflow-menu {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  margin-top: 4px;
-  background: var(--white);
-  border: 1px solid var(--border, var(--line));
-  border-radius: 10px;
-  box-shadow: var(--e2);
-  min-width: 160px;
-  z-index: 5;
-  display: flex;
-  flex-direction: column;
-  padding: 4px;
-}
-
-.invite-detail-card .overflow-menu button {
-  text-align: left;
-  padding: 8px 12px;
-  border-radius: 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.invite-detail-card .overflow-menu button:hover {
-  background: var(--bg);
 }
 
 .input-shell select {

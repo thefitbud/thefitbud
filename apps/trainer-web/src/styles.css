@@ -646,36 +646,27 @@ body.is-offline .button-destructive {
   right: 0;
   top: calc(100% + 4px);
   z-index: 40;
-  min-width: 12rem;
-  margin: 0;
-  padding: 0.35rem;
-  list-style: none;
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: var(--e2);
 }
 
-.overflow-menu-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  border: none;
-  background: transparent;
-  padding: 0.55rem 0.75rem;
-  border-radius: 8px;
-  color: var(--ink);
-  font-weight: 500;
-  cursor: pointer;
+.overflow-menu-list-wide {
+  width: 260px;
 }
 
-.overflow-menu-item:hover,
-.overflow-menu-item:focus-visible {
-  background: var(--pale-lavender);
+.overflow-menu-item-icon {
+  display: inline-flex;
+  flex: none;
 }
 
-.overflow-menu-item-destructive {
-  color: var(--semantic-critical-text, var(--crit));
+.overflow-menu-item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.overflow-menu-item-desc {
+  font: var(--t-meta);
+  color: var(--ink3);
+  white-space: normal;
 }
 
 .button-link:focus-visible {

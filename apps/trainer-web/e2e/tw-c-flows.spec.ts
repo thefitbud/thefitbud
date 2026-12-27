@@ -223,7 +223,7 @@ test.describe("TW-C workspace", () => {
     // Z9-13: the entry point is the Overview "Coach notes" card.
     await page.getByRole("button", { name: /^Add note$/i }).click();
     await expect(page.getByTestId("screen-TW-34")).toBeVisible();
-    await expect(page.getByText(/About · optional/i)).toBeVisible();
+    await expect(page.getByLabel("About (optional)")).toBeVisible();
     const onlyMe = page.getByRole("radio", { name: "Only me" });
     const clientToo = page.getByRole("radio", { name: "Rohan too" });
     await expect(onlyMe).toBeChecked();

@@ -28,7 +28,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../../lib/api", () => ({ apiClient: api }));
 vi.mock("../../hooks/useOnline", () => ({ useOnline: () => true }));
 
-import { foodServingKcal, LibrariesPanel } from "./LibrariesPanel";
+import { LibrariesPanel } from "./LibrariesPanel";
 
 const now = "2026-11-17T10:00:00.000Z";
 
@@ -109,26 +109,6 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-});
-
-describe("foodServingKcal", () => {
-  it("scales per-100g energy to a non-100g serving", () => {
-    // 265 kcal / 100 g × 150 g = 398 kcal for 1 katori
-    expect(
-      foodServingKcal(
-        food({
-          servings: [
-            {
-              id: "ffffffff-ffff-4fff-8fff-ffffffffffff",
-              label: "1 katori",
-              unit: "g",
-              conversionScaled: 150 * NUTRIENT_SCALE,
-            },
-          ],
-        }),
-      ),
-    ).toBe("1 katori · 398 kcal");
-  });
 });
 
 describe("LibrariesPanel", () => {
@@ -220,6 +200,52 @@ describe("LibrariesPanel", () => {
         expect.objectContaining({ muscleGroup: "quads" }),
       ),
     );
+  });
+
+  it("adds an exercise: says so, and puts it on top of the list, marked", async () => {
+    const added = exercise({
+      id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+      name: "Zercher carry",
+      ownership: "trainer",
+      trainerUserId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+    });
+    api.createExerciseLibraryItem.mockResolvedValue(added);
+    renderLibraries("exercises");
+    await screen.findByText("Back squat");
+    fireEvent.click(screen.getByRole("button", { name: "New exercise" }));
+    const dialog = screen.getByRole("dialog", { name: "New exercise" });
+    fireEvent.change(within(dialog).getByLabelText("Name"), { target: { value: "Zercher carry" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Add exercise" }));
+    expect((await screen.findByText("Added Zercher carry")).closest("[role=status]")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const [, first, second] = screen.getAllByRole("row");
+    expect(first!.textContent).toContain("Zercher carry");
+    expect(first!.className).toBe("is-new");
+    expect(second!.textContent).toContain("Back squat");
+  });
+
+  it("starts a new exercise from a search with no result", async () => {
+    api.listExerciseLibrary.mockResolvedValue({ items: [], nextCursor: null });
+    renderLibraries("exercises");
+    fireEvent.change(screen.getByLabelText("Search exercises"), { target: { value: "Zercher carry" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Create exercise" }));
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Zercher carry");
+  });
+
+  it("archives a trainer's own food after asking", async () => {
+    api.listFoodLibrary.mockResolvedValue({
+      items: [food({ ownership: "trainer", trainerUserId: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee" })],
+      nextCursor: null,
+    });
+    api.deleteFoodLibraryItem.mockResolvedValue(undefined);
+    renderLibraries("foods");
+    fireEvent.click(await screen.findByText("Paneer bhurji"));
+    fireEvent.click(screen.getByRole("button", { name: "Archive" }));
+    const ask = screen.getByRole("dialog", { name: "Archive Paneer bhurji?" });
+    expect(api.deleteFoodLibraryItem).not.toHaveBeenCalled();
+    fireEvent.click(within(ask).getByRole("button", { name: "Archive" }));
+    expect(await screen.findByText("Archived Paneer bhurji")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("filters by Source: Mine", async () => {

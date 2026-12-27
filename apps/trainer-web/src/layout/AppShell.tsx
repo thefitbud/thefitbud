@@ -51,6 +51,8 @@ import { stage1Api } from "../lib/stage1-api";
 import { NotificationPopover, type BellItem } from "../components/NotificationPopover";
 import "../components/NotificationPopover.css";
 import { LogoLockup } from "../components/ui/LogoLockup";
+import { Modal } from "../components/ui/Modal";
+import { useMenu } from "../components/ui/useMenu";
 import { asksBeforeLeaving } from "../components/form-builder/useLeaveGuard";
 import { SAVE_BAR_HOST_ID } from "../components/save-bar/SaveBar";
 import { FlashToast } from "../components/flash";
@@ -70,6 +72,17 @@ const GO_TO: Record<string, string> = {
   l: "/templates/libraries/exercises",
   s: "/settings",
 };
+
+/** What the "?" sheet lists: where it goes, the keys, and the word between them. */
+const SHORTCUTS: Array<[string, [string, string], "then" | "or"]> = [
+  ["Home", ["G", "H"], "then"],
+  ["Clients", ["G", "C"], "then"],
+  ["Check-ins", ["G", "K"], "then"],
+  ["Templates", ["G", "T"], "then"],
+  ["Library", ["G", "L"], "then"],
+  ["Settings", ["G", "S"], "then"],
+  ["Search", ["/", "⌘ K"], "or"],
+];
 
 type PaletteClientHit = {
   kind: "client";
@@ -308,21 +321,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     setBellOpen(false);
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (!acctOpen) return;
-    function onPointer(ev: PointerEvent) {
-      if (!acctRef.current?.contains(ev.target as Node)) setAcctOpen(false);
-    }
-    function onKey(ev: KeyboardEvent) {
-      if (ev.key === "Escape") setAcctOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [acctOpen]);
+  useMenu(acctOpen, () => setAcctOpen(false), acctRef);
 
   useEffect(() => {
     if (!navOpen) return;
@@ -506,6 +505,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     function onKey(ev: KeyboardEvent) {
+      // A dialog holds the page, and may hold something half typed.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const target = ev.target as HTMLElement | null;
       const typing =
         target &&
@@ -740,7 +741,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="shell-acct-wrap" ref={acctRef}>
             {acctOpen ? (
               <div
-                className="shell-acct-menu"
+                className="ui-menu shell-acct-menu"
                 role="menu"
                 aria-label="Account"
                 data-testid="account-menu"
@@ -754,13 +755,13 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <span>{me?.email ?? email}</span>
                   </span>
                 </div>
-                <Link role="menuitem" className="shell-menu-item" to="/settings/profile" onClick={() => setAcctOpen(false)}>
+                <Link role="menuitem" className="ui-menu-item" to="/settings/profile" onClick={() => setAcctOpen(false)}>
                   <User size={16} aria-hidden />
                   Profile
                 </Link>
                 <Link
                   role="menuitem"
-                  className={onSettings ? "shell-menu-item is-on" : "shell-menu-item"}
+                  className={onSettings ? "ui-menu-item is-on" : "ui-menu-item"}
                   to="/settings"
                   onClick={() => setAcctOpen(false)}
                 >
@@ -769,17 +770,18 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </Link>
                 <a
                   role="menuitem"
-                  className="shell-menu-item"
+                  className="ui-menu-item"
                   href="https://apps.apple.com/app/fitbud"
                   data-testid="account-coach-app"
                 >
                   <Smartphone size={16} aria-hidden />
                   Get the coach app
                 </a>
+                <div role="separator" className="ui-menu-sep" />
                 <button
                   type="button"
                   role="menuitem"
-                  className="shell-menu-item is-signout"
+                  className="ui-menu-item"
                   data-testid="account-sign-out"
                   onClick={() => {
                     setAcctOpen(false);
@@ -1059,57 +1061,28 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ) : null}
 
-      {helpOpen ? (
-        <div
-          className="shell-palette-backdrop"
-          role="presentation"
-          onClick={() => setHelpOpen(false)}
-        >
-          <div
-            className="shell-help-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Keyboard shortcuts"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2>Shortcuts</h2>
-            <ul>
-              <li>
-                <kbd>G</kbd> then <kbd>H</kbd> Home
-              </li>
-              <li>
-                <kbd>G</kbd> then <kbd>C</kbd> Clients
-              </li>
-              <li>
-                <kbd>G</kbd> then <kbd>K</kbd> Check-ins
-              </li>
-              <li>
-                <kbd>G</kbd> then <kbd>T</kbd> Templates
-              </li>
-              <li>
-                <kbd>G</kbd> then <kbd>L</kbd> Library
-              </li>
-              <li>
-                <kbd>G</kbd> then <kbd>S</kbd> Settings
-              </li>
-              <li>
-                <kbd>/</kbd> or <kbd>⌘K</kbd> Search
-              </li>
-            </ul>
-            <p className="muted">We&apos;ll get back to you within a day.</p>
-            <a className="button-primary" href={helpHref}>
-              Email support
-            </a>
-            <button
-              type="button"
-              className="button-secondary"
-              onClick={() => setHelpOpen(false)}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      ) : null}
+      <Modal
+        open={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        title="Keyboard shortcuts"
+        footerNote="Need a hand? We'll get back to you within a day."
+        footer={
+          <a className="ui-btn ui-btn-secondary" href={helpHref}>
+            Email support
+          </a>
+        }
+      >
+        <ul className="shell-keys">
+          {SHORTCUTS.map(([what, keys, joiner]) => (
+            <li key={what}>
+              <span>{what}</span>
+              <span className="shell-keys-combo">
+                <kbd>{keys[0]}</kbd> {joiner} <kbd>{keys[1]}</kbd>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Modal>
     </div>
   );
 }

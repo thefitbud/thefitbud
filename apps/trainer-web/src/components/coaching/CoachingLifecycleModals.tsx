@@ -2,6 +2,15 @@ import { userFacingMessage } from "@fitbud/api-client";
 import { useState } from "react";
 import { stage1Api } from "../../lib/stage1-api";
 import { createIdempotencyKey } from "../../lib/idempotency";
+import { Button, Checkbox, Field, Modal, ModalCancel, SelectInput, TextInput } from "../ui";
+import "./CoachingLifecycleModals.css";
+
+const REASONS = [
+  { value: "", label: "No reason" },
+  { value: "completed", label: "Goals reached" },
+  { value: "paused", label: "Taking a break" },
+  { value: "other", label: "Other" },
+];
 
 function firstName(full: string): string {
   return full.trim().split(/\s+/)[0] ?? full;
@@ -31,15 +40,13 @@ export function CoachingLifecycleModals({
   const [error, setError] = useState<string | null>(null);
 
   const given = firstName(traineeName);
+  const named = confirmName.trim() === traineeName.trim();
   const planRef = lastPlanTitle?.trim()
     ? `${given}'s last plan (${lastPlanTitle.trim()}) is ready to re-assign.`
     : `${given}'s last plan is ready to re-assign when you publish one.`;
 
   async function confirmEnd() {
-    if (confirmName.trim() !== traineeName.trim()) {
-      setError(`Type ${traineeName} to confirm.`);
-      return;
-    }
+    if (!named) return;
     setActing(true);
     setError(null);
     try {
@@ -79,88 +86,79 @@ export function CoachingLifecycleModals({
 
   if (mode === "end") {
     return (
-      <div className="drawer-backdrop" role="presentation">
-        <dialog className="modal-card" open>
-          <h2>End coaching with {traineeName}?</h2>
-          <p className="muted">
-            {given} keeps the account and history. You&apos;ll both have
-            read-only access. Plans and reminders stop today. You can
-            reactivate later.
+      <Modal
+        open
+        onClose={onClose}
+        title={`End coaching with ${traineeName}?`}
+        busy={acting}
+        error={error}
+        onSubmit={() => void confirmEnd()}
+        footer={
+          <>
+            <ModalCancel />
+            <Button variant="danger" type="submit" disabled={acting || !named}>
+              {acting ? "Ending…" : "End coaching"}
+            </Button>
+          </>
+        }
+      >
+        <div className="ui-form">
+          <p className="life-lead">
+            {given} keeps the account and history. You&apos;ll both have read-only access. Plans and
+            reminders stop today. You can reactivate later.
           </p>
-          <label className="field">
-            <span>Reason (private, optional)</span>
-            <select value={endReason} onChange={(e) => setEndReason(e.target.value)}>
-              <option value="">No reason</option>
-              <option value="completed">Goals reached</option>
-              <option value="paused">Taking a break</option>
-              <option value="other">Other</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>Type {traineeName} to confirm</span>
-            <input
-              value={confirmName}
-              onChange={(e) => setConfirmName(e.target.value)}
+          <Field label="Reason" optional help="Only you see this.">
+            <SelectInput value={endReason} onChange={setEndReason} options={REASONS} />
+          </Field>
+          <Field label={`Type ${traineeName} to confirm`}>
+            <TextInput
               autoComplete="off"
+              placeholder={traineeName}
+              value={confirmName}
+              onChange={setConfirmName}
             />
-          </label>
-          {error ? <p className="form-error" role="alert">{error}</p> : null}
-          <div className="button-row">
-            <button type="button" className="button-secondary" onClick={onClose}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="button-danger"
-              disabled={acting}
-              onClick={() => void confirmEnd()}
-            >
-              End coaching
-            </button>
-          </div>
-        </dialog>
-      </div>
+          </Field>
+        </div>
+      </Modal>
     );
   }
 
   return (
-    <div className="drawer-backdrop" role="presentation">
-      <dialog className="modal-card" open>
-        <h2>Reactivate coaching with {traineeName}?</h2>
-        <div className="modal-copy-block">
-          <p>
-            <strong>What comes back.</strong> {given}&apos;s history, your notes, {given}&apos;s intake answers, coaching
-            configuration and check-in schedule. {planRef}
-          </p>
-          <p>
-            <strong>What doesn&apos;t.</strong> Reminders and check-ins start again
-            only after you assign a plan and pick a start date. Exceptions that
-            were open when coaching ended stay closed.
-          </p>
+    <Modal
+      open
+      onClose={onClose}
+      title={`Reactivate coaching with ${traineeName}?`}
+      busy={acting}
+      error={error}
+      onSubmit={() => void confirmReactivate()}
+      footer={
+        <>
+          <ModalCancel />
+          <Button type="submit" disabled={acting}>
+            {acting ? "Sending…" : "Send reactivation request"}
+          </Button>
+        </>
+      }
+    >
+      <dl className="life-facts">
+        <div>
+          <dt>What comes back</dt>
+          <dd>
+            {given}&apos;s history, your notes, {given}&apos;s intake answers, coaching configuration
+            and check-in schedule. {planRef}
+          </dd>
         </div>
-        <label className="switch-row">
-          <input
-            type="checkbox"
-            checked={intakeUpdate}
-            onChange={(e) => setIntakeUpdate(e.target.checked)}
-          />
-          Ask {given} to update the intake
-        </label>
-        {error ? <p className="form-error" role="alert">{error}</p> : null}
-        <div className="button-row">
-          <button type="button" className="button-secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            className="button-primary"
-            disabled={acting}
-            onClick={() => void confirmReactivate()}
-          >
-            Send reactivation request
-          </button>
+        <div>
+          <dt>What doesn&apos;t</dt>
+          <dd>
+            Reminders and check-ins start again only after you assign a plan and pick a start date.
+            Exceptions that were open when coaching ended stay closed.
+          </dd>
         </div>
-      </dialog>
-    </div>
+      </dl>
+      <Checkbox checked={intakeUpdate} onChange={setIntakeUpdate}>
+        Ask {given} to update the intake
+      </Checkbox>
+    </Modal>
   );
 }

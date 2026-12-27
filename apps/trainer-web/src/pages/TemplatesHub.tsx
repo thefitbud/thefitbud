@@ -1,6 +1,5 @@
 import {
   Fragment,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -33,6 +32,7 @@ import {
   ErrorState,
   LoadingBlock,
 } from "../components/StatePanels";
+import { useMenu } from "../components/ui/useMenu";
 import { useOnline } from "../hooks/useOnline";
 import { apiClient } from "../lib/api";
 import { listPlanTemplatesExtended } from "../lib/http-api";
@@ -223,16 +223,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
   const [newOpen, setNewOpen] = useState(false);
   const newMenuRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!newOpen) return;
-    function onPointerDown(event: PointerEvent) {
-      if (!newMenuRef.current?.contains(event.target as Node)) {
-        setNewOpen(false);
-      }
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [newOpen]);
+  useMenu(newOpen, () => setNewOpen(false), newMenuRef);
 
   const loading =
     workouts.loading ||

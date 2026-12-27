@@ -41,7 +41,14 @@ export function NotificationPopover({ items, anchorRef, onClose, now }: Props) {
       if (ev.key === "Escape") {
         ev.stopPropagation();
         closeRef.current();
+        return;
       }
+      const step = { ArrowDown: 1, ArrowUp: -1 }[ev.key];
+      const rows = [...(panelRef.current?.querySelectorAll<HTMLElement>("a") ?? [])];
+      if (!step || rows.length === 0) return;
+      ev.preventDefault();
+      const at = rows.indexOf(document.activeElement as HTMLElement);
+      rows[(at + step + rows.length) % rows.length]?.focus();
     }
     function onDown(ev: MouseEvent) {
       const target = ev.target as Node;

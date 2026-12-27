@@ -1,6 +1,9 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+/** Open dialogs, oldest first. Only the last one answers Escape and Tab. */
+const stack: symbol[] = [];
 
 export function useDialog(
   open: boolean,
@@ -13,13 +16,22 @@ export function useDialog(
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
+  // Read while rendering: by the time effects run, an autoFocus field inside the
+  // dialog already has the focus and the opener is lost.
+  const opener = useRef<HTMLElement | null>(null);
+  const wasOpen = useRef(false);
+  if (open && !wasOpen.current) opener.current = document.activeElement as HTMLElement | null;
+  wasOpen.current = open;
+
   useEffect(() => {
     if (!open) return;
     const node = ref.current;
-    const previously = document.activeElement as HTMLElement | null;
-    node?.focus();
+    if (node && !node.contains(document.activeElement)) node.focus();
+    const token = Symbol("dialog");
+    stack.push(token);
 
     function onKey(event: KeyboardEvent) {
+      if (stack[stack.length - 1] !== token || event.defaultPrevented) return;
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current();
@@ -27,25 +39,74 @@ export function useDialog(
       }
       if (event.key !== "Tab" || !node) return;
       const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-        (el) => !el.hasAttribute("disabled"),
+        (el) => !el.hasAttribute("disabled") && el.tabIndex >= 0,
       );
-      if (items.length === 0) return;
       const first = items[0];
       const last = items[items.length - 1];
       if (!first || !last) return;
-      if (event.shiftKey && document.activeElement === first) {
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === node)) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && (active === last || !node.contains(active))) {
         event.preventDefault();
         first.focus();
       }
     }
 
-    document.addEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener("keydown", onKey);
-      previously?.focus?.();
+      window.removeEventListener("keydown", onKey);
+      stack.splice(stack.indexOf(token), 1);
+      // Focus is only lost when the dialog went away and nothing else took it over,
+      // such as a second dialog opening in its place.
+      const active = document.activeElement;
+      const lost = !active || active === document.body || !active.isConnected;
+      if (!node?.isConnected && lost) opener.current?.focus?.();
     };
   }, [open, ref]);
+}
+
+/**
+ * Lets an overlay leave the way it came. React takes the real one out at once, so
+ * nothing waits for the animation; a lifeless copy fades in its place.
+ */
+export function useLeave(ref: RefObject<HTMLElement | null>, part?: string) {
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    return () => {
+      const visible = node.offsetWidth > 0;
+      const scrolled = [...node.querySelectorAll<HTMLElement>("*")].map((el) => el.scrollTop);
+      queueMicrotask(() => {
+        if (visible && !node.isConnected) playLeave(node, scrolled, part);
+      });
+    };
+  }, [ref, part]);
+}
+
+function playLeave(node: HTMLElement, scrolled: number[], part: string | undefined) {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const copy = node.cloneNode(true) as HTMLElement;
+  const was = node.querySelectorAll<HTMLElement>("*");
+  const all = copy.querySelectorAll<HTMLElement>("*");
+  copy.inert = true;
+  copy.setAttribute("aria-hidden", "true");
+  copy.classList.add("ui-leaving");
+  for (const el of [copy, ...all]) {
+    for (const name of ["id", "role", "data-testid", "aria-label", "for"]) el.removeAttribute(name);
+  }
+  document.body.append(copy);
+  all.forEach((el, index) => {
+    if (scrolled[index]) el.scrollTop = scrolled[index];
+    if (el instanceof HTMLTextAreaElement) el.value = (was[index] as HTMLTextAreaElement).value;
+    if (el instanceof HTMLSelectElement) el.value = (was[index] as HTMLSelectElement).value;
+  });
+  const timing: KeyframeAnimationOptions = { duration: 160, easing: "ease-in", fill: "forwards" };
+  const moving = part ? copy.querySelector<HTMLElement>(part) : copy;
+  const slide = copy.classList.contains("ui-panel") ? "translateX(40px)" : "translateY(8px)";
+  if (!copy.classList.contains("ui-panel-scrim")) moving?.animate({ transform: slide }, timing);
+  const fade = copy.animate({ opacity: 0 }, timing);
+  fade.onfinish = () => copy.remove();
+  fade.oncancel = () => copy.remove();
 }

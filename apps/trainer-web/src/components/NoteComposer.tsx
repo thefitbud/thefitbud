@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { TrainerNote } from "@fitbud/contracts";
 import {
@@ -10,7 +10,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
 import { createIdempotencyKey } from "../lib/idempotency";
-import { Button } from "./Button";
+import { Button, ConfirmDialog, Field, Modal, ModalCancel, Seg, SelectInput, TextArea } from "./ui";
 import "./NoteComposer.css";
 
 type TrainerNoteVisibility = "private" | "client";
@@ -43,6 +43,7 @@ export function NoteComposer({
   checkinId,
   note,
   readOnly = false,
+  dialogTitle,
   onSaved,
   onClose,
 }: {
@@ -55,6 +56,8 @@ export function NoteComposer({
   checkinId?: string;
   note?: TrainerNote;
   readOnly?: boolean;
+  /** Opens as a dialog of its own; without it the form fills the panel it sits in. */
+  dialogTitle?: string;
   /**
    * Called with the confirmation copy ("Saved privately" / "Shared with Rohan")
    * once the note is saved. The parent shows it and closes the composer: the
@@ -62,7 +65,7 @@ export function NoteComposer({
    * the confirmation.
    */
   onSaved?: (message: string) => void;
-  onClose?: () => void;
+  onClose: () => void;
 }) {
   const { me } = useAuth();
   const isEdit = Boolean(note);
@@ -80,6 +83,7 @@ export function NoteComposer({
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const firstName = useMemo(() => {
     const raw = (traineeName ?? "Client").trim().split(/\s+/)[0];
@@ -87,10 +91,8 @@ export function NoteComposer({
   }, [traineeName]);
 
   const trainerFirstName = useMemo(() => {
-    const raw = (me?.trainerProfile?.displayName ?? "Coach")
-      .trim()
-      .split(/\s+/)[0];
-    return (raw || "Coach").toLowerCase();
+    const raw = (me?.trainerProfile?.displayName ?? "").trim().split(/\s+/)[0];
+    return raw || "your coach";
   }, [me?.trainerProfile?.displayName]);
 
   const trainerTz = me?.timezone ?? null;
@@ -197,8 +199,7 @@ export function NoteComposer({
     }
   }
 
-  async function onSubmit(event: FormEvent) {
-    event.preventDefault();
+  async function save() {
     const trimmed = body.trim();
     if (!trimmed) return;
     setSubmitting(true);
@@ -266,7 +267,7 @@ export function NoteComposer({
   async function confirmDelete() {
     if (!pendingDelete) return;
     setBusyId(pendingDelete.id);
-    setError(null);
+    setDeleteError(null);
     try {
       await apiClient.deleteTrainerNote(relationshipId, pendingDelete.id);
       setPendingDelete(null);
@@ -277,206 +278,170 @@ export function NoteComposer({
       }
       await reloadEarlier();
     } catch (err) {
-      setError(
-        userFacingMessage(err, { fallback: "Could not delete note." }),
-      );
+      setDeleteError(userFacingMessage(err, { fallback: "Could not delete note." }));
     } finally {
       setBusyId(null);
     }
   }
 
-  const activeNote = editingNote;
-  const counterLabel = `${body.length.toLocaleString("en-IN")} of ${MAX_CHARS.toLocaleString("en-IN")}`;
+  const shared = visibility === "client";
+  const dirty =
+    body.trim() !== (editingNote?.body ?? "") ||
+    shared !== (editingNote?.visibility === "client");
+
+  const fields = (
+    <div className="ui-form note-fields">
+      <Field
+        label="Note"
+        aside={`${body.length.toLocaleString("en-IN")} of ${MAX_CHARS.toLocaleString("en-IN")}`}
+      >
+        <TextArea autoFocus={dialogTitle != null} rows={5} maxLength={MAX_CHARS} value={body} onChange={setBody} />
+      </Field>
+
+      <Field label="About" optional>
+        <SelectInput
+          value={aboutValue}
+          onChange={setAboutValue}
+          disabled={Boolean(editingNote)}
+          options={aboutOptions}
+        />
+      </Field>
+
+      <Field
+        label="Who can see this note"
+        group
+        help={
+          shared
+            ? `${firstName} sees it on Today and gets one notification.`
+            : "Only you can see this note."
+        }
+      >
+        <Seg
+          aria-label="Who can see this note"
+          value={visibility}
+          onChange={setVisibility}
+          options={[
+            { value: "private", label: "Only me" },
+            { value: "client", label: `${firstName} too` },
+          ]}
+        />
+      </Field>
+
+      {shared ? (
+        <div className="note-look">
+          <p>
+            {editingNote?.visibility === "client"
+              ? `${firstName} can see this on their Today screen.`
+              : `${firstName} will see this on their Today screen.`}
+          </p>
+          <div className="note-look-card">
+            <b>From {trainerFirstName} · just now</b>
+            <span className={body.trim() ? undefined : "is-blank"}>{body.trim() || "Your note"}</span>
+          </div>
+        </div>
+      ) : null}
+
+      {earlierNotes.length > 0 ? (
+        <section className="note-earlier" aria-label="Earlier notes">
+          <h3>Earlier notes</h3>
+          <ul>
+            {earlierNotes.map((item) => (
+              <li key={item.id}>
+                <p>{item.body}</p>
+                <div className="note-earlier-meta">
+                  <span>
+                    {labelFor("trainer_note_visibility", item.visibility)} ·{" "}
+                    <time dateTime={item.createdAt}>{noteCivilDay(item.createdAt, trainerTz)}</time>
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busyId === item.id}
+                    onClick={() => startEdit(item)}
+                  >
+                    Edit
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={busyId === item.id}
+                    onClick={() => {
+                      setDeleteError(null);
+                      setPendingDelete(item);
+                    }}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </div>
+  );
+
+  const saveButton = (
+    <Button type="submit" disabled={submitting || !body.trim()}>
+      {submitting ? "Saving…" : editingNote ? "Save changes" : "Save note"}
+    </Button>
+  );
 
   return (
     <>
-      <form className="note-composer" onSubmit={onSubmit}>
-        <label className="field">
-          <span>Note</span>
-          <textarea
-            required
-            rows={5}
-            maxLength={MAX_CHARS}
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            aria-describedby="note-char-count"
-          />
-          <span id="note-char-count" className="field-hint">
-            {counterLabel}
-          </span>
-        </label>
-
-        <label className="field">
-          <span>About · optional</span>
-          <select
-            value={aboutValue}
-            onChange={(e) => setAboutValue(e.target.value)}
-            disabled={Boolean(activeNote)}
-          >
-            {aboutOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="note-vis-row">
-          <div
-            className="note-vis-seg"
-            role="radiogroup"
-            aria-label="Who can see this note"
-            aria-describedby="note-vis-line"
-          >
-            <label
-              className={`note-vis-opt${visibility === "private" ? " is-on" : ""}`}
-            >
-              <input
-                type="radio"
-                name="note-visibility"
-                value="private"
-                checked={visibility === "private"}
-                onChange={() => setVisibility("private")}
-              />
-              <span>Only me</span>
-            </label>
-            <label
-              className={`note-vis-opt${visibility === "client" ? " is-on" : ""}`}
-            >
-              <input
-                type="radio"
-                name="note-visibility"
-                value="client"
-                checked={visibility === "client"}
-                onChange={() => setVisibility("client")}
-              />
-              <span>{firstName} too</span>
-            </label>
-          </div>
-          <p id="note-vis-line" className="note-vis-line">
-            {visibility === "client"
-              ? `${firstName} sees it on Today and gets one notification.`
-              : "Only you can see this note."}
-          </p>
-        </div>
-
-        {visibility === "client" ? (
-          <div className="note-visible-preview">
-            <p className="muted">
-              {activeNote && activeNote.visibility === "client"
-                ? `${firstName} can see this on their Today screen.`
-                : `${firstName} will see this on their Today screen.`}
-            </p>
-            <span className="note-preview-chip" aria-hidden="true">
-              From {trainerFirstName} · just now
-            </span>
-          </div>
-        ) : null}
-
-        {earlierNotes.length > 0 ? (
-          <section className="note-earlier" aria-label="Earlier notes">
-            <h3 className="note-earlier-title">Earlier notes</h3>
-            <ul className="note-earlier-list">
-              {earlierNotes.map((item) => (
-                <li key={item.id}>
-                  <p>{item.body}</p>
-                  <div className="note-earlier-meta">
-                    <span>
-                      {labelFor("trainer_note_visibility", item.visibility)}
-                    </span>
-                    <span aria-hidden>·</span>
-                    <time dateTime={item.createdAt}>
-                      {noteCivilDay(item.createdAt, trainerTz)}
-                    </time>
-                    <button
-                      type="button"
-                      className="text-link"
-                      disabled={busyId === item.id}
-                      onClick={() => startEdit(item)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="text-link"
-                      disabled={busyId === item.id}
-                      onClick={() => setPendingDelete(item)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-
-        {error ? (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-
-        <div className="note-composer-actions">
-          <p className="note-composer-helper">
-            {visibility === "client"
-              ? `${firstName} will see this note on Today.`
-              : "Private notes are only for you."}
-          </p>
-          {onClose ? (
-            <Button type="button" variant="secondary" onClick={onClose}>
+      {dialogTitle != null ? (
+        <Modal
+          open
+          onClose={onClose}
+          title={dialogTitle}
+          dirty={dirty}
+          busy={submitting}
+          error={error}
+          onSubmit={() => void save()}
+          footer={
+            <>
+              <ModalCancel />
+              {saveButton}
+            </>
+          }
+        >
+          <div data-testid="screen-TW-34">{fields}</div>
+        </Modal>
+      ) : (
+        <form
+          className="note-panel"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <div className="ui-modal-b">{fields}</div>
+          <footer className="ui-modal-f">
+            {error ? (
+              <p className="ui-modal-note ui-err" role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button variant="secondary" onClick={onClose}>
               Cancel
             </Button>
-          ) : null}
-          <Button type="submit" variant="primary" disabled={submitting}>
-            {submitting
-              ? "Saving…"
-              : activeNote
-                ? "Save changes"
-                : "Save note"}
-          </Button>
-        </div>
-      </form>
+            {saveButton}
+          </footer>
+        </form>
+      )}
 
-      {pendingDelete ? (
-        <div
-          className="modal-scrim"
-          role="presentation"
-          onClick={() => setPendingDelete(null)}
-        >
-          <dialog
-            className="modal-card note-delete-modal"
-            open
-            aria-labelledby="note-delete-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="note-delete-title">Delete this note?</h2>
-            <p>
-              &ldquo;{pendingDelete.body}&rdquo; will be deleted. You can&apos;t
-              undo this.
-            </p>
-            <div className="button-row">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setPendingDelete(null)}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={busyId === pendingDelete.id}
-                onClick={() => {
-                  void confirmDelete();
-                }}
-              >
-                Delete note
-              </Button>
-            </div>
-          </dialog>
-        </div>
-      ) : null}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        title="Delete this note?"
+        confirmLabel="Delete note"
+        busyLabel="Deleting…"
+        busy={busyId !== null}
+        error={deleteError}
+        onConfirm={() => void confirmDelete()}
+      >
+        <p>&ldquo;{pendingDelete?.body}&rdquo; will be deleted. You can&apos;t undo this.</p>
+      </ConfirmDialog>
     </>
   );
 }

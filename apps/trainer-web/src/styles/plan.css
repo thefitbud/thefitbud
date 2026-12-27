@@ -1572,25 +1572,6 @@
 
 /* library */
 
-.library-drawer {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.library-drawer.is-overlay {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 45;
-  width: min(24rem, 100vw);
-  padding: 1rem;
-  background: var(--white);
-  box-shadow: -8px 0 24px rgb(26 18 72 / 14%);
-  overflow-y: auto;
-}
-
 .library-note {
   margin: 0;
 }
@@ -1659,33 +1640,6 @@
   .modal-card.assign-modal {
     max-height: 100vh;
   }
-}
-
-/* compact library rows and filters inside the builder */
-
-.library-drawer .templates-library-pane.is-compact {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-}
-
-.library-drawer .templates-library-pane.is-compact > * {
-  grid-column: 1 / -1;
-}
-
-.library-drawer .templates-library-pane.is-compact > label.field:nth-of-type(n + 2) {
-  grid-column: span 1;
-}
-
-.library-drawer .templates-library-pane.is-compact .field {
-  font-size: 0.75rem;
-  gap: 0.25rem;
-}
-
-.library-drawer .templates-library-pane.is-compact .field input,
-.library-drawer .templates-library-pane.is-compact .field select {
-  padding: 0.4rem 0.5rem;
-  font-size: 0.8125rem;
 }
 
 .meal-head {
