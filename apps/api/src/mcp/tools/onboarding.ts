@@ -45,11 +45,10 @@ function invitationPublic(item: Invitation, timezone: string) {
 
 export const listInvitations = defineTool({
   name: "list_invitations",
-  title: "Pending client invitations",
+  title: "Client invitations",
   description:
-    "Lists invitations the trainer has sent: id, display name, status and expiry. Email addresses, phone numbers and invite tokens are never included.",
+    "Lists the invitations the trainer has sent, newest first, whatever their status: id, display name, status and expiry. Email addresses, phone numbers and invite tokens are never included.",
   input: {
-    status: z.enum(["pending", "accepted", "revoked", "expired"]).optional(),
     limit: pageLimit(15),
     cursor,
   },
@@ -57,7 +56,6 @@ export const listInvitations = defineTool({
   capability: "onboarding",
   run: async ({ rest, caller }, args) => {
     const page = await rest.get<InvitationList>("/invitations", {
-      status: args.status,
       limit: args.limit,
       cursor: args.cursor,
     });
@@ -130,6 +128,9 @@ export const inviteClient = defineTool({
       {
         stored: async (ref) => {
           const row = await ownInvitation(ctx, ref.invitationId);
+          if (row?.status === "accepted") {
+            throw new McpToolError("Nothing was sent. This person already accepted the invite.", "denied");
+          }
           if (row?.status !== "pending") return null;
           const invitation = await ctx.rest.get<Invitation>(`/invitations/${ref.invitationId}`);
           return { invitation, inviteUrl: ref.inviteUrl };
@@ -324,7 +325,24 @@ export const activateClientCoaching = defineTool({
             return { ref: null, value: notActive(current.missingSections, false) };
           }
           const body: ActivateConfigurationRequest = { expectedVersion };
-          const activated = await ctx.rest.post<CoachingConfiguration>(`${path}/activate`, body, key);
+          const activated = await ctx.rest
+            .post<CoachingConfiguration>(`${path}/activate`, body, key)
+            .catch((error: unknown) => {
+              // The draft is saved by now, so "nothing was changed" would be false.
+              if (hasSetup && error instanceof McpRestError) return null;
+              throw error;
+            });
+          if (!activated) {
+            return {
+              ref: null,
+              value: {
+                client: clientRef(client),
+                status: "not active",
+                recordVersion: expectedVersion,
+                result: "The setup was saved as a draft, but FitBud could not activate it. Try again without the setup fields.",
+              },
+            };
+          }
           return {
             ref: { relationshipId: client.relationshipId },
             value: { client: clientRef(client), status: "active", recordVersion: activated.recordVersion, result: "Coaching setup is active." },
@@ -344,6 +362,9 @@ export async function configurationStatus(
   status: string;
   recordVersion: number;
   missingSections: string[];
+  setup: Pick<CoachingConfiguration, "goalShort" | "workout" | "nutrition" | "tracking"> & {
+    checkin: Pick<CoachingConfiguration["checkin"], "cadence" | "dueWindowHours">;
+  };
 } | null> {
   try {
     const row = await rest.get<CoachingConfiguration | null>(
@@ -353,7 +374,14 @@ export async function configurationStatus(
     return {
       status: row.status,
       recordVersion: row.recordVersion,
-      missingSections: row.missingSections ?? [],
+      missingSections: (row.missingSections ?? []).map((section) => SECTION_WORDS[section]),
+      setup: {
+        goalShort: row.goalShort,
+        workout: row.workout,
+        nutrition: row.nutrition,
+        checkin: { cadence: row.checkin.cadence, dueWindowHours: row.checkin.dueWindowHours },
+        tracking: row.tracking,
+      },
     };
   } catch (error) {
     if (error instanceof McpRestError && (error.status === 404 || error.code === "CONFIGURATION_NOT_FOUND")) {

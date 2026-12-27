@@ -25,21 +25,31 @@ const exerciseFields = z.object({
 const foodServing = z.object({
   label: z.string().trim().min(1).max(120),
   unit: z.string().trim().min(1).max(40),
-  conversion: z.number().positive().max(5000),
+  conversion: z.number().positive().max(5000).describe("Grams or millilitres in one serving."),
 });
 
 const foodFields = z.object({
   name: z.string().trim().min(1).max(120),
-  classification: z.enum(["raw_ingredient", "generic_food", "prepared_food", "branded_product"]),
-  basis: z.enum(["per_100_g", "per_100_ml"]),
+  classification: z
+    .enum(["raw_ingredient", "generic_food", "prepared_food", "branded_product"])
+    .optional()
+    .describe("Required for a new food."),
+  basis: z.enum(["per_100_g", "per_100_ml"]).optional().describe("Required for a new food."),
   notes: z.string().trim().max(2000).nullable().optional(),
   description: z.string().trim().max(2000).nullable().optional(),
   energyKcal: z.number().nonnegative().max(2000).nullable().optional(),
   proteinGrams: z.number().nonnegative().max(100).nullable().optional(),
   carbsGrams: z.number().nonnegative().max(100).nullable().optional(),
   fatGrams: z.number().nonnegative().max(100).nullable().optional(),
-  servings: z.array(foodServing).min(1).max(12),
+  servings: z
+    .array(foodServing)
+    .min(1)
+    .max(12)
+    .optional()
+    .describe("Required for a new food. On an edit it replaces every serving, so leave it out to keep them."),
 });
+
+const unscaled = (value: number | null) => (value === null ? null : value / NUTRIENT_SCALE);
 
 function exerciseSummary(item: ExerciseLibraryItem) {
   return {
@@ -69,9 +79,19 @@ function exerciseFull(item: ExerciseLibraryItem) {
 function foodFull(item: FoodLibraryItem) {
   return {
     ...foodSummary(item),
+    basis: item.basis,
+    energyKcal: unscaled(item.energyKcalScaled),
+    proteinGrams: unscaled(item.proteinScaled),
+    carbsGrams: unscaled(item.carbsScaled),
+    fatGrams: unscaled(item.fatScaled),
     servings: item.servings
       .filter((serving) => serving.conversionScaled !== null)
-      .map((serving) => ({ servingId: serving.id, label: serving.label })),
+      .map((serving) => ({
+        servingId: serving.id,
+        label: serving.label,
+        unit: serving.unit,
+        conversion: unscaled(serving.conversionScaled),
+      })),
   };
 }
 
@@ -84,7 +104,10 @@ export const searchLibrary = defineTool({
     kind: z.enum(["exercise", "food", "both"]).default("both"),
     query: z.string().trim().min(1).max(120).optional().describe("Name search."),
     muscle: z.string().trim().min(1).max(80).optional().describe("Exercise primary muscle filter."),
-    cuisine: z.enum(["indian", "indian_pantry", "global"]).optional(),
+    cuisine: z
+      .enum(["indian", "indian_pantry", "global"])
+      .optional()
+      .describe("Foods only. Filters each page, so a page can be short; follow nextCursor."),
     limit: pageLimit(15),
     cursor,
     detail: detailLevel,
@@ -154,7 +177,14 @@ async function rowToEdit(ctx: McpToolContext, item: LibraryItemInput): Promise<L
   return row;
 }
 
-const unscaled = (value: number | null) => (value === null ? null : value / NUTRIENT_SCALE);
+/** Null when a serving has no weight yet, because REST would refuse it back. */
+function keptServings(row: FoodLibraryItem | null) {
+  if (!row || row.servings.length === 0) return null;
+  const servings = row.servings.flatMap(({ label, unit, conversionScaled }) =>
+    conversionScaled === null ? [] : [{ label, unit, conversion: conversionScaled / NUTRIENT_SCALE }],
+  );
+  return servings.length === row.servings.length ? servings : null;
+}
 
 /** REST replaces the whole row, so an edit keeps every field the trainer did not mention. */
 function libraryBody(
@@ -174,11 +204,19 @@ function libraryBody(
   }
   const row = current as FoodLibraryItem | null;
   const keep = <T>(value: T | undefined, before: T | undefined) => (value === undefined ? before : value);
+  const classification = item.classification ?? row?.classification;
+  const basis = item.basis ?? row?.basis;
+  const servings = item.servings ?? keptServings(row);
+  if (!classification || !basis || !servings) {
+    throw new McpToolError(
+      `Nothing was changed. ${item.name} needs classification, basis and servings. Ask the trainer; do not guess them.`,
+    );
+  }
   return {
     name: item.name,
-    classification: item.classification,
-    basis: item.basis,
-    servings: item.servings,
+    classification,
+    basis,
+    servings,
     notes: keep(item.notes, row?.notes),
     description: keep(item.description, row?.description),
     energyKcal: keep(item.energyKcal, row ? unscaled(row.energyKcalScaled) : undefined),
@@ -206,14 +244,14 @@ export const upsertLibraryItems = defineTool({
   capability: "libraries",
   minLevel: "write",
   run: async (ctx, args) => {
-    const current: Array<LibraryRow | null> = [];
-    for (const item of args.items) current.push(await rowToEdit(ctx, item));
+    const bodies: Array<ReturnType<typeof libraryBody>> = [];
+    for (const item of args.items) bodies.push(libraryBody(item, await rowToEdit(ctx, item)));
 
     const items: Array<{ id: string | null; name: string; result: string }> = [];
     for (const [index, item] of args.items.entries()) {
       try {
         if (item.id) {
-          const saved = await ctx.rest.put<LibraryRow>(`${ROUTES[item.kind]}/${item.id}`, libraryBody(item, current[index]!));
+          const saved = await ctx.rest.put<LibraryRow>(`${ROUTES[item.kind]}/${item.id}`, bodies[index]);
           items.push({ id: saved.id, name: saved.name, result: "Updated." });
           continue;
         }
@@ -222,7 +260,7 @@ export const upsertLibraryItems = defineTool({
           items.push({ id: existing.id, name: existing.name, result: "Already in your library. Nothing new was added." });
           continue;
         }
-        const saved = await ctx.rest.post<LibraryRow>(ROUTES[item.kind], libraryBody(item, null));
+        const saved = await ctx.rest.post<LibraryRow>(ROUTES[item.kind], bodies[index]);
         items.push({ id: saved.id, name: saved.name, result: "Added." });
       } catch (error) {
         // Earlier items are saved by now, so one bad item must not hide them.

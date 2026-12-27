@@ -17,7 +17,7 @@ import { z } from "zod4";
 import type { McpClient } from "../clients.js";
 import { McpRestError } from "../dispatch.js";
 import { dayOfOrNull, formatDay } from "../time.js";
-import { CONFIRM_REQUIRED, defineTool, McpToolError, type McpToolContext } from "../tool.js";
+import { CONFIRM_REQUIRED, defineTool, McpToolError, TRY_AGAIN, type McpToolContext } from "../tool.js";
 import { onceToday } from "./derived-key.js";
 import {
   applyContentOps,
@@ -130,6 +130,26 @@ async function saveOps(ctx: McpToolContext, row: PlanVersionRow, ops: readonly C
   return { plan: row.plan, version: await ctx.rest.put<PlanVersion>(versionPath(refOf(row)), body) };
 }
 
+/** For a copy that is already saved: "nothing was changed" would be false if the ops then fail. */
+async function saveOpsOnCopy(
+  ctx: McpToolContext,
+  copy: PlanVersionRow,
+  ops: readonly ContentOp[],
+): Promise<{ row: PlanVersionRow; unapplied: string | null }> {
+  try {
+    return { row: await saveOps(ctx, copy, ops), unapplied: null };
+  } catch (error) {
+    if (error instanceof McpToolError) {
+      return { row: copy, unapplied: error.message.replace(/^Nothing was (changed|saved)\. /, "") };
+    }
+    if (error instanceof McpRestError) return { row: copy, unapplied: "FitBud could not save them." };
+    throw error;
+  }
+}
+
+const unappliedText = (unapplied: string | null) =>
+  unapplied ? ` Your edits were not applied: ${unapplied} Use edit_plan_draft to try them again.` : "";
+
 /** The open draft the app would open: the one touched last. */
 async function openDraft(ctx: McpToolContext, client: McpClient): Promise<VersionRef | null> {
   const list = await ctx.rest.get<PlanListResponse>(`/plans/relationships/${client.relationshipId}`, {
@@ -195,15 +215,9 @@ export const draftClientPlan = defineTool({
           replacedDraft = copied.updatedExistingDraft;
           const draft: PlanVersionRow = { plan: copied.plan, version: copied.version };
           if (ops.length === 0) return { ref: refOf(draft), value: draft };
-          try {
-            const edited = await saveOps(ctx, draft, ops);
-            return { ref: refOf(edited), value: edited };
-          } catch (error) {
-            // The copy is already saved, so "nothing was changed" would be false.
-            if (!(error instanceof McpToolError)) throw error;
-            unapplied = error.message.replace(/^Nothing was (changed|saved)\. /, "");
-            return { ref: null, value: draft };
-          }
+          const edited = await saveOpsOnCopy(ctx, draft, ops);
+          unapplied = edited.unapplied;
+          return { ref: unapplied ? null : refOf(edited.row), value: edited.row };
         },
       },
     );
@@ -215,7 +229,7 @@ export const draftClientPlan = defineTool({
     return {
       client: clientRef(client),
       draft: planSummary(row.plan, row.version, client.timezone, args.detail),
-      result: `${start}${unapplied ? ` Your edits were not applied: ${unapplied} Use edit_plan_draft to try them again.` : ""} It is not published.`,
+      result: `${start}${unappliedText(unapplied)} It is not published.`,
     };
   },
 });
@@ -256,6 +270,7 @@ export const editPlanDraft = defineTool({
       throw new McpToolError("Nothing was changed. Pass planId and versionId together, or only relationshipId.");
     }
 
+    let unapplied: string | null = null;
     const { value: row, repeat } = await onceToday<VersionRef, PlanVersionRow>(
       ctx,
       "edit_plan_draft",
@@ -293,8 +308,9 @@ export const editPlanDraft = defineTool({
             { sourceVersionId: live.version.id, asAdjustment: true },
             key,
           );
-          const saved = await saveOps(ctx, { plan: live.plan, version: copy }, args.ops);
-          return { ref: refOf(saved), value: saved };
+          const saved = await saveOpsOnCopy(ctx, { plan: live.plan, version: copy }, args.ops);
+          unapplied = saved.unapplied;
+          return { ref: unapplied ? null : refOf(saved.row), value: saved.row };
         },
       },
     );
@@ -303,7 +319,9 @@ export const editPlanDraft = defineTool({
       draft: planSummary(row.plan, row.version, client.timezone, args.detail),
       result: repeat
         ? "These edits were already saved today. Nothing new was changed."
-        : "Draft updated. It is not published.",
+        : unapplied
+          ? `A draft of the current plan was made.${unappliedText(unapplied)} It is not published.`
+          : "Draft updated. It is not published.",
     };
   },
 });
@@ -324,7 +342,9 @@ function assignRequest(from: string, timezone: string): AssignPlanVersionRequest
   };
 }
 
-type PublishOutcome = { version: PlanVersion; assigned?: AssignPlanVersionResponse } | { differences: string[] };
+type PublishOutcome =
+  | { version: PlanVersion; assigned?: AssignPlanVersionResponse; unscheduled?: boolean }
+  | { differences: string[] };
 
 export const publishClientPlan = defineTool({
   name: "publish_client_plan",
@@ -389,8 +409,17 @@ export const publishClientPlan = defineTool({
           }
           if (args.mode === "assign") {
             const body = assignRequest(args.effectiveFrom ?? today, client.timezone);
-            const assigned = await ctx.rest.post<AssignPlanVersionResponse>(`${path}/assign`, body, key);
-            return { ref, value: { version: (await loadVersion(ctx, ref))!, assigned } };
+            const assigned = await ctx.rest
+              .post<AssignPlanVersionResponse>(`${path}/assign`, body, key)
+              .catch((error: unknown) => {
+                if (error instanceof McpRestError && error.code === "GENERATION_FAILED") return null;
+                throw error;
+              });
+            const version = (await loadVersion(ctx, ref))!;
+            if (assigned) return { ref, value: { version, assigned } };
+            // REST publishes first and schedules second, so the plan may be live by now.
+            if (version.status === "draft") throw new McpToolError(TRY_AGAIN);
+            return { ref: null, value: { version, unscheduled: true } };
           }
           const body: PublishPlanRequest = {
             expectedRecordVersion: args.expectedRecordVersion,
@@ -409,7 +438,7 @@ export const publishClientPlan = defineTool({
         differences: value.differences,
       };
     }
-    const { version, assigned } = value;
+    const { version, assigned, unscheduled } = value;
     return {
       client: clientRef(client),
       planId: args.planId,
@@ -422,7 +451,9 @@ export const publishClientPlan = defineTool({
         : {}),
       result: repeat
         ? "This was already published today. Nothing new was changed."
-        : args.mode === "scheduled"
+        : unscheduled
+          ? "The plan was published, but its first week could not be scheduled. Open the plan in FitBud and assign it there."
+          : args.mode === "scheduled"
           ? "Scheduled."
           : args.mode === "assign"
             ? "Published and assigned. The client was told."

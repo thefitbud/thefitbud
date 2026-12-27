@@ -22,7 +22,7 @@ import {
   workoutAssignments,
 } from "../../db/schema.js";
 import { api, connectDemoTrainer, mcpTestEnv, mintToken } from "../../test-support/mcp.js";
-import { mcpTool } from "../../test-support/mcp-client.js";
+import { mcpCall, mcpTool } from "../../test-support/mcp-client.js";
 import type { MemoryDbHandle } from "../../test-support/memory-db.js";
 import { createDemoSeededDb } from "../../test-support/seeded-db.js";
 import { CLIENT_ENDED, CONFIRM_REQUIRED, GRANT_DENIED } from "../tool.js";
@@ -178,6 +178,24 @@ describe("upsert_library_items", () => {
     const [row] = await db.select().from(foodLibraryItems).where(eq(foodLibraryItems.id, food!.id));
     const perUnit = row!.energyKcalScaled! / 160;
     expect(row!.proteinScaled).toBe(9.5 * perUnit);
+
+    // Only what changed is needed; the servings and basis stay as they were.
+    await ok("upsert_library_items", { items: [{ kind: "food", id: food!.id, name: "Moong chilla mix", energyKcal: 170 }] });
+    const [edited] = await db.select().from(foodLibraryItems).where(eq(foodLibraryItems.id, food!.id));
+    expect(edited).toMatchObject({ classification: "prepared_food", proteinScaled: 9.5 * perUnit, energyKcalScaled: 170 * perUnit });
+    const full = await ok<{ foods: Array<Record<string, unknown>> }>("search_library", { kind: "food", query: "Moong chilla mix", detail: "full" });
+    expect(full.foods.find((row) => row.id === food!.id)).toMatchObject({
+      basis: "per_100_g",
+      energyKcal: 170,
+      proteinGrams: 9.5,
+      servings: [{ label: "1 bowl", unit: "bowl", conversion: 180 }],
+    });
+
+    const count = async () => (await db.select().from(foodLibraryItems)).length;
+    const before = await count();
+    const vague = await tool("upsert_library_items", { items: [{ ...base, name: "Fine food" }, { kind: "food", name: "Vague food" }] });
+    expect(vague.text).toMatch(/Nothing was changed\. Vague food needs classification, basis and servings/);
+    expect(await count()).toBe(before);
   });
 });
 
@@ -264,6 +282,8 @@ describe("plan drafts", () => {
     expect(missingDay.text).toBe("Nothing was changed. That day was not found.");
     const staleLive = await tool("edit_plan_draft", edit([{ op: "add_day", name: "Extra" }], { expectedRecordVersion: current.recordVersion + 7 }));
     expect(staleLive.text).toMatch(/Someone else updated this plan/);
+    const tooMany = await tool("edit_plan_draft", edit(Array.from({ length: 15 }, (_, index) => ({ op: "add_day", name: `Day ${index}` }))));
+    expect(tooMany.text).toMatch(/Nothing was changed\. The result is more than a plan can hold/);
     expect(await versions()).toBe(before);
 
     const args = edit([{ op: "set_instructions", dayName: current.days![0], instructions: "Slow lowering." }]);
@@ -290,6 +310,26 @@ describe("plan drafts", () => {
     const reply = await ok<DraftReply>("draft_client_plan", { relationshipId, templateId: template!.id, ops: [{ op: "rename_day", dayName: "No such day", name: "X" }] });
     expect(reply.result).toMatch(/Your edits were not applied: That day was not found\./);
     expect((await versionRow(reply.draft.versionId)).status).toBe("draft");
+  });
+
+  it("says a draft exists when the live plan was copied but the save failed", async () => {
+    const relationshipId = await relationshipOf("rajesh.senior");
+    const { current } = await ok<{ current: Draft }>("get_client_plan", { relationshipId });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    handle.sqlite.exec("CREATE TRIGGER no_edit BEFORE UPDATE OF content_json ON plan_versions BEGIN SELECT RAISE(ABORT, 'forced'); END");
+    try {
+      const reply = await tool<DraftReply>("edit_plan_draft", {
+        relationshipId,
+        expectedRecordVersion: current.recordVersion,
+        ops: [{ op: "add_day", name: "Extra" }],
+      });
+      expect(reply.isError, reply.text).toBe(false);
+      expect(reply.data.result).toMatch(/A draft of the current plan was made\. Your edits were not applied/);
+      expect((await versionRow(reply.data.draft.versionId)).status).toBe("draft");
+    } finally {
+      handle.sqlite.exec("DROP TRIGGER no_edit");
+      vi.restoreAllMocks();
+    }
   });
 });
 
@@ -358,6 +398,20 @@ describe("publish_client_plan", () => {
     expect(await inboxOf(relationshipId)).toBeGreaterThan(inbox);
     await ok("publish_client_plan", { ...args, acknowledgeConsistency: true });
     expect(await db.select().from(workoutAssignments).where(eq(workoutAssignments.planVersionId, draft.versionId))).toHaveLength(assigned.length);
+  });
+
+  it("says the plan is live when only the first week could not be scheduled", async () => {
+    const { draft, target } = await draftFor("siddharth.yearly", "Assign day");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    handle.sqlite.exec("CREATE TRIGGER no_assign BEFORE INSERT ON workout_assignments BEGIN SELECT RAISE(ABORT, 'forced'); END");
+    try {
+      const done = await ok<Published>("publish_client_plan", { ...target, mode: "assign", acknowledgeConsistency: true, confirm: true });
+      expect(done.result).toMatch(/^The plan was published, but its first week could not be scheduled/);
+      expect((await versionRow(draft.versionId)).status).toBe("effective");
+    } finally {
+      handle.sqlite.exec("DROP TRIGGER no_assign");
+      vi.restoreAllMocks();
+    }
   });
 });
 
@@ -458,6 +512,8 @@ describe("invite_client", () => {
     await db.update(clientInvitations).set({ status: "accepted" }).where(eq(clientInvitations.id, invitation.invitationId));
     const reply = await tool("invite_client", { invitationId: invitation.invitationId, confirm: true });
     expect(reply.text).toMatch(/Only a pending or expired invite/);
+    const repeat = await tool("invite_client", { email: "accepted@example.com", sendEmail: false, confirm: true });
+    expect(repeat.text).toMatch(/already accepted the invite/);
     expect((await byEmail("accepted@example.com")).map((row) => row.status)).toEqual(["accepted"]);
   });
 
@@ -515,6 +571,8 @@ describe("onboarding", () => {
     expect(done).toMatchObject({ status: "active", result: "Coaching setup is active." });
     expect((await ok<{ result: string }>("activate_client_coaching", full)).result).toMatch(/already activated/);
     expect(await configs()).toHaveLength(1);
+    const summary = await ok<{ configuration: Record<string, unknown> }>("get_onboarding_summary", { relationshipId });
+    expect(JSON.stringify(summary)).toContain('"goalShort":"Lose 5 kg by March"');
     expect((await ok<{ result: string }>("activate_client_coaching", { relationshipId, confirm: true })).result).toMatch(/already active/);
   });
 });
@@ -605,5 +663,18 @@ describe("every client write", () => {
     expect(reply.text).toMatch(/switched off in this environment/);
     expect(await db.select().from(exerciseLibraryItems)).toHaveLength(before);
     expect((await tool("list_clients", {}, rahul.token, off)).isError).toBe(false);
+  });
+
+  it("keeps notes and noted for a connection made before the write flag existed", async () => {
+    const off = mcpTestEnv();
+    const { token } = await mintToken(env, rahul.headers, "read_write", "Made in v1");
+    const { result } = await mcpCall(off, token, "tools/list");
+    const writes = (result as { tools: Array<{ name: string; annotations: { readOnlyHint: boolean } }> }).tools
+      .filter((item) => !item.annotations.readOnlyHint)
+      .map((item) => item.name);
+    expect(writes.sort()).toEqual(["acknowledge_exception", "acknowledge_exceptions", "create_private_note"]);
+    const relationshipId = await relationshipOf("rohan.slipping");
+    const reply = await tool("create_private_note", { relationshipId, note: "Prefers mornings." }, token, off);
+    expect(reply.isError, reply.text).toBe(false);
   });
 });

@@ -23,7 +23,8 @@ const MAX_REPEATS = 5;
 /**
  * Runs a write that takes several REST calls once per day for the same request.
  * REST keys alone do not cover these: the second call of a retry would meet the
- * version the first attempt already moved on. `ref` holds ids only.
+ * version the first attempt already moved on. `ref` holds ids,
+ * and for an invite the link that REST already keeps in the same table.
  *
  * `stored` returns null when the trainer has since removed what was made, and
  * the write then runs again. A null `ref` means nothing was written.

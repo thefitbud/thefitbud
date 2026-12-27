@@ -344,6 +344,20 @@ describe("AI connection tokens (AI-MCP-2)", () => {
     });
     expect(patched.text).not.toContain(custom.data.token);
 
+    // Older opt-in text: more access is refused, less access and a new name are not.
+    await db.update(schema.trainerMcpConsents).set({ consentTextVersion: "2020-01-01" });
+    const patch = (body: unknown) =>
+      api<{ item: McpToken }>(env, "PATCH", `/mcp-tokens/${custom.data.item.id}`, { headers: rahul.headers, body });
+    const raised = await patch({ name: "Raised", capabilities: { ...MCP_CAPABILITIES_LOOK_ONLY, plans: "write", onboarding: "write" } });
+    expect(raised.status).toBe(409);
+    expect(raised.error?.code).toBe("MCP_CONSENT_REQUIRED");
+    const lowered = await patch({ name: "Lowered", capabilities: { ...MCP_CAPABILITIES_LOOK_ONLY, plans: "off" } });
+    expect(lowered.status).toBe(200);
+    expect(lowered.data.item).toMatchObject({ name: "Lowered", capabilities: { plans: "off", onboarding: "read" } });
+    expect((await patch({ capabilities: MCP_CAPABILITIES_LOOK_ONLY })).status).toBe(409);
+    await optIn(env, rahul.headers);
+    expect((await patch({ capabilities: MCP_CAPABILITIES_LOOK_ONLY })).status).toBe(200);
+
     const other = await api(env, "PATCH", `/mcp-tokens/${custom.data.item.id}`, {
       headers: meera.headers,
       body: { name: "Stolen" },

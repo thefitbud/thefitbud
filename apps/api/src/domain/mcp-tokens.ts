@@ -1,8 +1,10 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
+  MCP_CAPABILITY_IDS,
   MCP_MAX_LIVE_TOKENS,
   MCP_TOKEN_LIFETIME_DAYS,
   mcpCapabilitiesFromStored,
+  mcpLevelAtLeast,
   mcpScopesFromCapabilities,
   type McpCapabilities,
   type McpToken,
@@ -225,11 +227,13 @@ export async function revokeMcpToken(
 export type PatchMcpTokenResult =
   | { kind: "updated"; item: McpToken }
   | { kind: "not_found" }
-  | { kind: "not_live" };
+  | { kind: "not_live" }
+  | { kind: "consent_required" };
 
 /**
  * Changes a live connection's name and/or capability map without rotating the
- * secret (D-AIMCPV2-5, D-AIMCPV2-28).
+ * secret (D-AIMCPV2-5, D-AIMCPV2-28). Any area going up needs the current
+ * opt-in text, as a new connection does; taking access away never does.
  */
 export async function patchMcpToken(
   db: Db,
@@ -251,7 +255,10 @@ export async function patchMcpToken(
     return { kind: "not_live" };
   }
 
-  const capabilities = input.capabilities ?? mcpCapabilitiesFromStored(existing.capabilitiesJson, existing.scopes);
+  const current = mcpCapabilitiesFromStored(existing.capabilitiesJson, existing.scopes);
+  const capabilities = input.capabilities ?? current;
+  const raised = MCP_CAPABILITY_IDS.some((id) => !mcpLevelAtLeast(current[id], capabilities[id]));
+  if (raised && !(await loadMcpConsent(db, input.trainerUserId)).consented) return { kind: "consent_required" };
   const scopes = mcpScopesFromCapabilities(capabilities);
   const name = input.name ?? existing.name;
   const capabilitiesJson = JSON.stringify(capabilities);

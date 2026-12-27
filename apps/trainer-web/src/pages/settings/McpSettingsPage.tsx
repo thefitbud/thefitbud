@@ -259,10 +259,14 @@ export function McpSettingsPage() {
             setStatus(null);
             setConfirm({ kind: "revoke", token });
           }}
-          onEdit={(token) => {
-            setStatus(null);
-            setEditAccess({ token });
-          }}
+          onEdit={
+            consent.consented
+              ? (token) => {
+                  setStatus(null);
+                  setEditAccess({ token });
+                }
+              : undefined
+          }
         />
       ) : null}
 
@@ -737,7 +741,8 @@ function ConnectionsCard({
   tokens: McpToken[];
   day: (iso: string) => string;
   onRevoke: (token: McpToken) => void;
-  onEdit: (token: McpToken) => void;
+  /** Left out until the trainer has agreed to the current opt-in text. */
+  onEdit?: (token: McpToken) => void;
 }) {
   return (
     <SettingsCard title="Your connections" testId="mcp-connections">
@@ -759,13 +764,15 @@ function ConnectionsCard({
                 </span>
               </div>
               <div className="mcp-list-actions">
-                <Button
-                  variant="secondary"
-                  aria-label={`Edit access for ${token.name}`}
-                  onClick={() => onEdit(token)}
-                >
-                  Edit access
-                </Button>
+                {onEdit ? (
+                  <Button
+                    variant="secondary"
+                    aria-label={`Edit access for ${token.name}`}
+                    onClick={() => onEdit(token)}
+                  >
+                    Edit access
+                  </Button>
+                ) : null}
                 <Button
                   variant="danger-quiet"
                   aria-label={`Revoke ${token.name}`}

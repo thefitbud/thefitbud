@@ -31,7 +31,7 @@ export const WRITES_FLAG_OFF =
   "Nothing was saved. Writing through AI connections is switched off in this environment.";
 export const CONFIRM_REQUIRED =
   "Nothing was changed. Show the trainer the exact action first, then call again with confirm set to true.";
-const TRY_AGAIN = "Something went wrong on FitBud's side. Try again in a moment.";
+export const TRY_AGAIN = "Something went wrong on FitBud's side. Try again in a moment.";
 export const GRANT_DENIED =
   "This connection cannot use that tool. Change its access in FitBud under Settings, AI connections.";
 
@@ -218,6 +218,15 @@ export function defineTool<Shape extends z.ZodRawShape>(tool: {
   };
 }
 
+/**
+ * Notes and "noted" shipped in v1 under `trainer_mcp` alone and never reach a
+ * client, so the write flag does not take them away (D-AIMCPV2-37).
+ */
+function needsWritesFlag(tool: McpToolDefinition): boolean {
+  if (tool.minLevel !== "draft" && tool.minLevel !== "write") return false;
+  return !(tool.capability === "exceptions_reviews" && tool.minLevel === "draft");
+}
+
 /** Whether this token's grants (and write flag) allow listing or calling the tool. */
 export function toolAllowedForCaller(tool: McpToolDefinition, caller: McpCaller): boolean {
   if (!tool.capability) return true;
@@ -226,10 +235,7 @@ export function toolAllowedForCaller(tool: McpToolDefinition, caller: McpCaller)
     mcpLevelAtLeast(caps[tool.capability], tool.minLevel) ||
     (tool.altCapability != null && mcpLevelAtLeast(caps[tool.altCapability], tool.minLevel));
   if (!granted) return false;
-  if ((tool.minLevel === "draft" || tool.minLevel === "write") && !caller.writesEnabled) {
-    return false;
-  }
-  return true;
+  return caller.writesEnabled || !needsWritesFlag(tool);
 }
 
 export type McpToolResult = { content: Array<{ type: "text"; text: string }>; isError?: true };
@@ -269,7 +275,7 @@ export async function runTool(
     if (!toolAllowedForCaller(tool, caller)) {
       if (
         tool.capability &&
-        (tool.minLevel === "draft" || tool.minLevel === "write") &&
+        needsWritesFlag(tool) &&
         mcpLevelAtLeast(caller.token.capabilities[tool.capability], tool.minLevel) &&
         !caller.writesEnabled
       ) {

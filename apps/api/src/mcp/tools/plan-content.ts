@@ -7,7 +7,7 @@ import type {
   WorkoutDay,
   WorkoutExercise,
 } from "@fitbud/contracts";
-import { NUTRIENT_SCALE } from "@fitbud/contracts";
+import { NUTRIENT_SCALE, planContentSchema } from "@fitbud/contracts";
 import {
   LibraryPrescriptionError,
   exercisePrescriptionFromLibrary,
@@ -281,6 +281,13 @@ export async function applyContentOps(
   const rows = await loadLibraryRows(ctx, ops);
   const next = structuredClone(content);
   for (const op of ops) applyOp(next, op, rows);
+  // Checked here so callers can refuse before they save a copy. Empty content is theirs to explain.
+  const empty = next.workoutDays.length + next.mealPrescriptions.length === 0;
+  if (!empty && !planContentSchema.safeParse(next).success) {
+    throw new McpToolError(
+      "Nothing was changed. The result is more than a plan can hold: 14 days, 12 meals, and a limited number of exercises or foods in each.",
+    );
+  }
   return next;
 }
 

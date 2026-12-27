@@ -448,7 +448,7 @@ describe("compact reads (AI-MCP-V2-5)", () => {
 
     const invites = await tool<{
       invitations: Array<{ invitationId: string; displayName: string; status: string }>;
-    }>("list_invitations", { status: "pending", limit: 20 });
+    }>("list_invitations", { limit: 20 });
     expect(invites.isError).toBe(false);
     expect(invites.text).not.toMatch(/@|whatsapp|\+91|token/i);
     for (const row of invites.data.invitations) {

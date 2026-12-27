@@ -133,6 +133,9 @@ describe("AI connections", () => {
     open({ ...agreed, consented: false, consentTextVersion: "2026-01-01" }, [connection()]);
     expect(await screen.findByText(/This text has changed since you agreed/)).toBeTruthy();
     expect(screen.getAllByTestId("mcp-connection")).toHaveLength(1);
+    // Access can be taken away before agreeing, but not added.
+    expect(screen.getByRole("button", { name: /^Revoke / })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Edit access/ })).toBeNull();
   });
 
   it("defaults to Look only and mints capabilities", async () => {

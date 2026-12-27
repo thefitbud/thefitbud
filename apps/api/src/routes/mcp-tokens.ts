@@ -238,7 +238,7 @@ mcpTokenRoutes.patch(
     errors: [
       unavailable,
       { status: 404, description: "No such connection, or AI connections are switched off." },
-      { status: 409, description: "The connection is revoked or expired." },
+      { status: 409, description: "The connection is revoked or expired, or raising access needs the current opt-in text." },
     ],
   }),
   async (c) => {
@@ -255,6 +255,14 @@ mcpTokenRoutes.patch(
     });
     if (result.kind === "not_found") {
       return fail(c, 404, "MCP_TOKEN_NOT_FOUND", "Connection not found.");
+    }
+    if (result.kind === "consent_required") {
+      return fail(
+        c,
+        409,
+        "MCP_CONSENT_REQUIRED",
+        "Agree to the AI connection text before you give an app more access.",
+      );
     }
     if (result.kind === "not_live") {
       return fail(
