@@ -8,6 +8,7 @@ import {
   Play,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { asksBeforeLeaving } from "../form-builder/useLeaveGuard";
 import type { Checkin, ClientWorkspace } from "@fitbud/contracts";
 import {
   deviceTimeZone,
@@ -296,7 +297,7 @@ export function WorkspaceHeader({
       onOpenModal({ type: "reactivate" });
       return;
     }
-    navigate(primary.to);
+    if (!asksBeforeLeaving(primary.to)) navigate(primary.to);
   }
 
   // W13-10: Client settings, Coaching setup, Onboarding answers and Reminder

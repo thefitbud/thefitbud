@@ -19,10 +19,12 @@ const ICON: Record<ReasonIcon, typeof Dumbbell> = {
   quiet: CalendarOff,
 };
 
-/** Reasons as chips, at most `max`. The rest is a count, and its tooltip names them. */
+/** Reasons as chips, at most `max`. The rest is a count with the kind of each, named in full for a tooltip or a screen reader. */
 export function ReasonChips({ reasons, max = 3 }: { reasons: AttentionReason[]; max?: number }) {
   const shown = reasons.slice(0, max);
   const rest = reasons.slice(shown.length);
+  const restNames = rest.map((reason) => reason.text).join("; ");
+  const restIcons = [...new Set(rest.map((reason) => reason.icon))];
   return (
     <span className="dm-reasons">
       {shown.map((reason) => {
@@ -35,8 +37,13 @@ export function ReasonChips({ reasons, max = 3 }: { reasons: AttentionReason[]; 
         );
       })}
       {rest.length > 0 ? (
-        <span className="dm-reason is-neutral" title={rest.map((r) => r.text).join("; ")}>
-          +{rest.length}
+        <span className="dm-reason is-neutral" title={restNames}>
+          <span aria-hidden>+{rest.length}</span>
+          {restIcons.map((icon) => {
+            const Icon = ICON[icon];
+            return <Icon key={icon} size={13} strokeWidth={2} aria-hidden />;
+          })}
+          <span className="sr-only">and {restNames}</span>
         </span>
       ) : null}
     </span>

@@ -8,6 +8,7 @@ import {
   type RefObject,
 } from "react";
 import { formatCivilDate } from "@fitbud/core";
+import { inertWhen } from "../../lib/inertWhen";
 import { useLast, usePresence } from "./motion";
 import { weekRangeLabel } from "./weekDates";
 
@@ -374,8 +375,6 @@ export function Screen({
     </div>
   );
 }
-
-const inertWhen = (on: boolean) => (on ? { inert: true } : {}) as object;
 
 /** Focus follows what opens and goes back to what opened it. */
 function useFocusOn(open: boolean, ref: RefObject<HTMLElement | null>) {

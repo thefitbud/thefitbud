@@ -12,7 +12,11 @@ export type ReviewDraft = {
   outcome: CheckinReviewOutcome;
   note: string;
   visible: boolean;
+  /** The review is stored but its note is not yet: saving again sends the note alone. */
+  noteOwed?: boolean;
 };
+
+const NOTE_OWED = "The review is saved, but your note isn't. Try again.";
 
 const EMPTY: ReviewDraft = { outcome: "acknowledged", note: "", visible: false };
 
@@ -36,7 +40,7 @@ export function useCheckinReview({
   /** After a successful save. Return true when the caller moves on itself. */
   onSaved?: (outcome: CheckinReviewOutcome, relationshipId: string) => boolean | void;
   /** The error is in `error`; this is for a caller that may show another check-in by now. */
-  onSaveFailed?: () => void;
+  onSaveFailed?: (missing: "review" | "note") => void;
 }) {
   const online = useOnline();
   const [context, setContext] = useState<CheckinReviewContext | null>(null);
@@ -47,8 +51,7 @@ export function useCheckinReview({
   const [form, setForm] = useState<ReviewDraft>(
     () => draft ?? EMPTY,
   );
-  /** The review is stored but its note is not yet: Try again sends the note alone. */
-  const [noteOwed, setNoteOwed] = useState(false);
+  const noteOwed = form.noteOwed === true;
   const [saveFailed, setSaveFailed] = useState(false);
   /** One key per request, so a retry after a lost answer is not a second review or note. */
   const keys = useRef(new Map<string, string>());
@@ -141,7 +144,6 @@ export function useCheckinReview({
       }
       keys.current.clear();
       onDraft?.(checkinId, null);
-      setNoteOwed(false);
       setForm(EMPTY);
       refreshNavBadges();
       if (onSaved?.(form.outcome, relationshipId) === true) return;
@@ -149,13 +151,10 @@ export function useCheckinReview({
       await load();
     } catch (err) {
       setSaveFailed(true);
-      setNoteOwed(stored);
-      setError(
-        stored
-          ? "The review is saved, but your note isn't. Try again."
-          : userFacingMessage(err, { fallback: "Could not save review." }),
-      );
-      onSaveFailed?.();
+      // Kept with the draft, so another row and back does not lose what is still to send.
+      if (stored) change({ noteOwed: true });
+      else setError(userFacingMessage(err, { fallback: "Could not save review." }));
+      onSaveFailed?.(stored ? "note" : "review");
     } finally {
       setActing(false);
     }
@@ -187,11 +186,13 @@ export function useCheckinReview({
     context,
     loading,
     acting,
-    error,
+    error: error ?? (noteOwed && !acting ? NOTE_OWED : null),
     message,
     online,
     form,
     change,
+    /** Only the note is still to send: the outcome and who sees it are settled. */
+    noteOwed,
     /** The server takes one review, and only once the client has sent the answers. */
     writing:
       noteOwed ||
@@ -199,7 +200,7 @@ export function useCheckinReview({
     save,
     scheduleNext,
     /** Does the thing that failed again. */
-    retry: () => void (saveFailed ? save() : load()),
+    retry: () => void (saveFailed || (noteOwed && !error) ? save() : load()),
   };
 }
 

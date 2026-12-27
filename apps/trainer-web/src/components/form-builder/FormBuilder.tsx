@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { Eye, Pencil, Plus, Trash2, X, type LucideIcon } from "lucide-react";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { inertWhen } from "../../lib/inertWhen";
 import { BackToTemplates } from "../../pages/templates/BackToTemplates";
 import { BackLink } from "../BackLink";
 import { OverflowMenu, type OverflowMenuItem } from "../OverflowMenu";
@@ -121,6 +122,7 @@ export function FormBuilder({
                   ref={nameInput}
                   className="fb-name"
                   value={name}
+                  readOnly={creation.saving}
                   maxLength={120}
                   autoFocus
                   autoComplete="off"
@@ -203,7 +205,8 @@ export function FormBuilder({
         </p>
       ) : null}
 
-      <div className="fb-cols">
+      {/* What is on its way to the server stays as sent: a change made now would be lost. */}
+      <div className="fb-cols" {...inertWhen(saving || creation.saving)}>
         <div className="fb-list" data-testid="form-questions">
           {questions}
         </div>

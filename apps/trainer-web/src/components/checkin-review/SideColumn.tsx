@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import type {
   CheckinReviewContext,
   CheckinReviewOutcome,
@@ -43,7 +43,7 @@ function ReviewCard({
   trainerTimeZone: string;
   whatsapp: string | null;
 }) {
-  const { context, form, change, writing, acting, online } = review;
+  const { context, form, change, writing, noteOwed, acting, online } = review;
   const { checkin, previousNotes } = context!;
   const saved = checkin.review;
   // The client reads a review's own notes; a private one is kept as a coach note.
@@ -116,38 +116,47 @@ function ReviewCard({
       ) : (
         <>
           <div className="fc-body ckr-form">
-            <Seg
-              aria-label="Outcome"
-              full
-              options={OUTCOMES}
-              value={form.outcome}
-              onChange={(outcome) => change({ outcome })}
-            />
+            {noteOwed ? null : (
+              <Seg
+                aria-label="Outcome"
+                full
+                options={OUTCOMES}
+                value={form.outcome}
+                onChange={(outcome) => change({ outcome })}
+              />
+            )}
             <label className="ckr-note">
               <span>{form.visible ? `Note to ${firstName}` : "Note"}</span>
               <textarea
                 rows={3}
                 value={form.note}
+                readOnly={acting}
                 onChange={(e) => change({ note: e.target.value })}
                 maxLength={2000}
                 placeholder="Optional note"
               />
             </label>
-            <div className="ckr-visible">
-              <Checkbox checked={form.visible} onChange={(visible) => change({ visible })}>
-                {firstName} can see this note
-              </Checkbox>
-            </div>
+            {noteOwed ? null : (
+              <div className="ckr-visible">
+                <Checkbox checked={form.visible} onChange={(visible) => change({ visible })}>
+                  {firstName} can see this note
+                </Checkbox>
+              </div>
+            )}
             <p className="ckr-meta">
               {form.visible
                 ? `${firstName} sees this in the app with a push notification.`
-                : `Private unless you mark it visible to ${firstName}.`}
+                : noteOwed
+                  ? "Only you can see this note."
+                  : `Private unless you mark it visible to ${firstName}.`}
             </p>
-            <p className="ckr-meta">Saving closes this check-in in Needs attention.</p>
+            {noteOwed ? null : (
+              <p className="ckr-meta">Saving closes this check-in in Needs attention.</p>
+            )}
           </div>
           <div className="ckr-bar" data-testid="checkin-review-bar">
             <Button disabled={acting || !online} onClick={() => void review.save()}>
-              {acting ? "Saving…" : "Save review"}
+              {acting ? "Saving…" : noteOwed ? "Save note" : "Save review"}
             </Button>
             {whatsappButton}
             {scheduleButton}
@@ -167,7 +176,6 @@ function WorkoutCard({ plan, ended, relationshipId, timeZone }: {
   relationshipId: string;
   timeZone: string;
 }) {
-  const navigate = useNavigate();
   const [picked, setPicked] = useState<number | null>(null);
   const to = `/clients/${relationshipId}/plan`;
   const { workspace } = plan;
@@ -251,12 +259,12 @@ function WorkoutCard({ plan, ended, relationshipId, timeZone }: {
           ))
         )}
         {workouts[0] && !ended ? (
-          <Button
-            variant="secondary"
-            onClick={() => navigate(`${to}?adjust=${encodeURIComponent(workouts[0]!.id)}`)}
+          <Link
+            className="ui-btn ui-btn-secondary"
+            to={`${to}?adjust=${encodeURIComponent(workouts[0]!.id)}`}
           >
             Adjust {weekdayLong(selected)}
-          </Button>
+          </Link>
         ) : null}
       </div>
     </Card>

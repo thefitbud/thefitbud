@@ -440,10 +440,10 @@ describe("CheckinReviewPage side column", () => {
     const card = await screen.findByTestId("ckr-workout");
     expect(card.textContent).toContain("Strength block · version 3");
     expect(card.textContent).toContain("1 × 12 · 20 kg");
-    expect(within(card).getByRole("button", { name: "Adjust Thursday" })).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "Adjust Thursday" })).toBeTruthy();
     fireEvent.click(within(card).getByRole("button", { name: "Friday, rest day" }));
     expect(card.textContent).toContain("Friday · Rest day");
-    expect(within(card).queryByRole("button", { name: /^Adjust/ })).toBeNull();
+    expect(within(card).queryByRole("link", { name: /^Adjust/ })).toBeNull();
   });
 
   it("offers no Adjust for an ended client, and says when there is no plan", async () => {
@@ -531,7 +531,10 @@ describe("CheckinReviewPage side column", () => {
     expect(
       await screen.findByText("The review is saved, but your note isn't. Try again."),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Save review" }));
+    // The outcome and who sees the note went with the review.
+    expect(screen.queryByRole("radiogroup", { name: "Outcome" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Rohan can see this note" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save note" }));
     expect(await screen.findByText("Review saved.")).toBeTruthy();
     expect(api.recordCheckinReview).toHaveBeenCalledTimes(1);
     expect(api.createTrainerNote).toHaveBeenCalledTimes(2);

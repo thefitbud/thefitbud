@@ -88,7 +88,7 @@ test.describe("TWF-1 trainer web quick fixes", () => {
 
     await bell.click();
     await expect(pop).toBeVisible();
-    await page.getByRole("heading").first().click();
+    await page.locator("#main").getByRole("heading").first().click();
     await expect(pop).toHaveCount(0);
 
     await bell.click();

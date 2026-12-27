@@ -21,6 +21,7 @@ import { useNewTemplate } from "../form-builder/useNewTemplate";
 import { OverflowMenu, type OverflowMenuItem } from "../OverflowMenu";
 import { useBackTo } from "../../layout/pageScroll";
 import { onBeforeBack } from "../../lib/beforeBack";
+import { inertWhen } from "../../lib/inertWhen";
 import {
   PLAN_COMPOSITION_LIMITS,
   addExerciseFromLibrary,
@@ -791,7 +792,8 @@ export function PlanBuilder({
       {banner}
 
       {editable ? (
-        <>
+        // A new template on its way to the server stays as sent: a change made now would be lost.
+        <div className="pb-edit" {...inertWhen(creation.saving)}>
           <div className="pb-bar">
             {onTabChange ? (
               <>
@@ -919,7 +921,7 @@ export function PlanBuilder({
               library={library}
             />
           )}
-        </>
+        </div>
       ) : content.workoutDays.length + content.mealPrescriptions.length > 0 ? (
         <div data-testid="builder-readonly-summary">
           <PlanReadView
