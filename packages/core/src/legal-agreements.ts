@@ -64,7 +64,7 @@ export const LEGAL_AGREEMENT_COPY = {
     },
   },
   button: "Agree and continue",
-  missing: "Tick both boxes to join.",
+  missing: "To join, read these and tick to agree.",
   decline: "If you don't agree, you can sign out. To close your account, write to",
 } as const;
 

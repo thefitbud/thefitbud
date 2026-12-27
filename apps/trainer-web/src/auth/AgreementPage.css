@@ -1,0 +1,65 @@
+.agreement-docs {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+}
+
+.agreement-docs li + li {
+  border-top: 1px solid var(--line);
+}
+
+.agreement-docs a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.agreement-docs a:hover {
+  text-decoration: underline;
+}
+
+.agreement-docs svg {
+  color: var(--ink3);
+  flex: none;
+}
+
+.agreement-boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.agreement-boxes .ui-cbx {
+  align-items: flex-start;
+  min-height: 44px;
+  text-align: left;
+}
+
+.agreement-boxes + .form-error {
+  margin: 12px 0 0;
+}
+
+.agreement-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.agreement-actions button {
+  min-height: 44px;
+}
+
+.agreement-decline {
+  line-height: 1.5;
+}

@@ -22,6 +22,8 @@ export {
 } from "./errors.js";
 import {
   acceptInvitationRequestSchema,
+  agreeToLegalRequestSchema,
+  agreeToLegalResponseSchema,
   authOtpStartRequestSchema,
   authOtpStartResponseSchema,
   authOtpVerifyRequestSchema,
@@ -178,6 +180,8 @@ import {
   type AuthOtpVerifyResponse,
   type AuthRefreshResponse,
   type AcceptInvitationRequest,
+  type AgreeToLegalRequest,
+  type AgreeToLegalResponse,
   type AcceptInvitationResponse,
   type AcceptInvitationWithTokenResponse,
   type AcknowledgeExceptionRequest,
@@ -385,6 +389,14 @@ export class FitBudApiClient {
 
   async me(): Promise<MeResponse> {
     return this.request("GET", "/me", meResponseSchema, { auth: true });
+  }
+
+  /** Records the document versions this person agreed to. Safe to repeat. */
+  async agreeToLegal(body: AgreeToLegalRequest): Promise<AgreeToLegalResponse> {
+    return this.request("POST", "/me/agreements", agreeToLegalResponseSchema, {
+      auth: true,
+      body: agreeToLegalRequestSchema.parse(body),
+    });
   }
 
   async createWebSession(
