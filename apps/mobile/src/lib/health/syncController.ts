@@ -3,6 +3,7 @@
  * (and per signed-in trainee) and again each time the app comes to the foreground, with a status the
  * Steps chip and the setup screens (Z9-10) can subscribe to.
  */
+import { stepsLocalDateSchema } from "@fitbud/contracts";
 import { reportError } from "../reportError";
 import { secureGet, secureSet } from "../secureSessionStore";
 import { loadHealthStepsProvider } from "./provider";
@@ -27,6 +28,8 @@ export type StepsSyncSnapshot = {
 };
 
 export type StepsSyncRequest = {
+  /** The signed-in trainee: whose last synced date the run reads and moves. */
+  userId: string;
   api: StepsDayWriter;
   timeZone: string;
   trigger: StepsSyncTrigger;
@@ -44,16 +47,28 @@ export type ConnectedMemory = {
   setConnected(connected: boolean): Promise<void>;
 };
 
+/**
+ * Survives app restarts and sign-out: per user, the local date of the last
+ * sync that found steps and saved every day it read (D-MFX1-27).
+ */
+export type LastSyncedDates = {
+  get(userId: string): Promise<string | null>;
+  set(userId: string, localDate: string): Promise<void>;
+};
+
 export type StepsSyncDeps = {
   loadProvider: () => Promise<HealthStepsProvider>;
   memory: PermissionMemory;
   /** Defaults to a flag that lasts only this process. */
   connected?: ConnectedMemory;
+  /** Defaults to dates that last only this process. */
+  lastSynced?: LastSyncedDates;
   now: () => Date;
 };
 
 const ASKED_KEY = "fitbud.steps.permissionAsked";
 const CONNECTED_KEY = "fitbud.steps.connected";
+const lastSyncedKey = (userId: string) => `fitbud.steps.lastSynced.${userId}`;
 
 /** Keychain / keystore flag that Steps was connected on this install. */
 export const secureConnectedMemory: ConnectedMemory = {
@@ -69,6 +84,25 @@ export const secureConnectedMemory: ConnectedMemory = {
       await secureSet(CONNECTED_KEY, connected ? "1" : "0");
     } catch (err) {
       reportError("steps.connected.save", err);
+    }
+  },
+};
+
+/** Keychain / keystore date per user; an unreadable one means the full history is read. */
+export const secureLastSyncedDates: LastSyncedDates = {
+  async get(userId) {
+    try {
+      const stored = stepsLocalDateSchema.safeParse(await secureGet(lastSyncedKey(userId)));
+      return stored.success ? stored.data : null;
+    } catch {
+      return null;
+    }
+  },
+  async set(userId, localDate) {
+    try {
+      await secureSet(lastSyncedKey(userId), localDate);
+    } catch (err) {
+      reportError("steps.lastSynced.save", err);
     }
   },
 };
@@ -91,13 +125,20 @@ export const securePermissionMemory: PermissionMemory = {
 export function createStepsSyncController(deps: StepsSyncDeps) {
   let snapshot: StepsSyncSnapshot = { status: { kind: "idle" }, syncedAt: null };
   const listeners = new Set<() => void>();
-  let inFlight: { run: Promise<StepsSyncResult>; rank: number } | null = null;
+  let inFlight: { run: Promise<StepsSyncResult>; rank: number; userId: string } | null = null;
   const launched = new Set<string>();
   let processConnected = false;
   const connected: ConnectedMemory = deps.connected ?? {
     isConnected: async () => processConnected,
     setConnected: async (value) => {
       processConnected = value;
+    },
+  };
+  const processDates = new Map<string, string>();
+  const lastSynced: LastSyncedDates = deps.lastSynced ?? {
+    get: async (userId) => processDates.get(userId) ?? null,
+    set: async (userId, localDate) => {
+      processDates.set(userId, localDate);
     },
   };
 
@@ -109,12 +150,16 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
   /**
    * Runs a sync; a call while one is running joins it instead of starting
    * another. A run that may ask for access waits for one that may not, then
-   * runs, so tapping Connect always gets the prompt.
+   * runs, so tapping Connect always gets the prompt. So does a run for another
+   * trainee, whose days and last synced date are their own.
    */
   function sync(request: StepsSyncRequest): Promise<StepsSyncResult> {
     const rank = PROMPT_RANK[request.trigger];
+    const { userId } = request;
     if (inFlight) {
-      return inFlight.rank >= rank ? inFlight.run : inFlight.run.then(() => sync(request));
+      return inFlight.userId === userId && inFlight.rank >= rank
+        ? inFlight.run
+        : inFlight.run.then(() => sync(request));
     }
     set({ ...snapshot, status: { kind: "syncing" } });
     const run = (async () => {
@@ -134,10 +179,14 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
           timeZone: request.timeZone,
           now: deps.now,
           memory: deps.memory,
+          lastSynced: {
+            get: () => lastSynced.get(userId),
+            set: (localDate) => lastSynced.set(userId, localDate),
+          },
           trigger: request.trigger,
           onStepsRead: () => connected.setConnected(true),
         });
-        // HealthKit hides a denial: a week without one step is what it looks like.
+        // HealthKit hides a denial: a read without one step is what it looks like.
         if (result.kind === "synced") await connected.setConnected(true);
         else if (result.kind === "denied" || result.kind === "no_data") {
           await connected.setConnected(false);
@@ -151,7 +200,7 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
         inFlight = null;
       }
     })();
-    inFlight = { run, rank };
+    inFlight = { run, rank, userId };
     return run;
   }
 
@@ -161,8 +210,8 @@ export function createStepsSyncController(deps: StepsSyncDeps) {
      * The app-start sync: runs once per launch for each signed-in trainee, and
      * once more if asking for access becomes allowed after a quiet run.
      */
-    syncOnLaunch(userId: string, request: StepsSyncRequest): Promise<StepsSyncResult> | null {
-      const key = `${userId}:${request.trigger}`;
+    syncOnLaunch(request: StepsSyncRequest): Promise<StepsSyncResult> | null {
+      const key = `${request.userId}:${request.trigger}`;
       if (launched.has(key)) return null;
       launched.add(key);
       return sync(request);
@@ -191,5 +240,6 @@ export const stepsSyncController = createStepsSyncController({
   loadProvider: loadHealthStepsProvider,
   memory: securePermissionMemory,
   connected: secureConnectedMemory,
+  lastSynced: secureLastSyncedDates,
   now: () => new Date(),
 });
