@@ -291,7 +291,7 @@ describe("trainer More v3 layout (TM-07a)", () => {
       "Help",
     ]);
     expect(rows[0]?.props.subtitle).toBe("Needs you, check-ins, asks");
-    expect(rows[1]?.props.subtitle).toBe("Invite clients, coaching defaults");
+    expect(rows[1]?.props.subtitle).toBe("Packages, payments, your own forms");
     expect(rows[2]?.props.subtitle).toBe("Follow your own plan");
     expect(rows[3]?.props.subtitle).toBe("Email the FitBud team");
   });

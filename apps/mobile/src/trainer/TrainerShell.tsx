@@ -35,6 +35,8 @@ import { DietDayReviewScreen } from "./diet/DietDayReviewScreen";
 import { SessionDetailScreen } from "./session/SessionDetailScreen";
 import type { ClientTab } from "./clientStatus/ClientHeader";
 import type { PlanEditorTarget } from "./plan/openPlan";
+import { AddClientScreen } from "./invite/AddClientScreen";
+import { InvitationScreen } from "./invite/InvitationScreen";
 import { PlanEditorScreen } from "./plan/PlanEditorScreen";
 import { TemplatesTab, type TemplatesSegment } from "./templates/TemplatesTab";
 import { isCaptureModeEnabled,
@@ -93,6 +95,8 @@ type Overlay =
     }
   // Each opening is its own screen: a template's editor can open a client's.
   | { kind: "planEditor"; id: string; target: PlanEditorTarget }
+  | { kind: "addClient" }
+  | { kind: "invitation"; invitationId: string; displayName: string }
   | { kind: "notifications" }
   | { kind: "profile" };
 
@@ -203,7 +207,13 @@ function TrainerShellBody() {
   const latestPushRef = useRef(0);
 
   function openClientFromRow(row: ClientDirectoryRow, onTab?: ClientTab) {
-    if (!row.relationshipId) return;
+    if (!row.relationshipId) {
+      // Invited, not joined yet: the invite is all there is to open.
+      if (row.invitationId) {
+        startAt({ kind: "invitation", invitationId: row.invitationId, displayName: row.name });
+      }
+      return;
+    }
     startAt({
       kind: "client",
       relationshipId: row.relationshipId,
@@ -449,6 +459,10 @@ function TrainerShellBody() {
         return "Session";
       case "planEditor":
         return below.target.owner === "template" ? "Template" : "Plan";
+      case "addClient":
+        return "Add client";
+      case "invitation":
+        return below.displayName.split(" ")[0] || "Back";
       case "notifications":
         return "Notifications";
       default:
@@ -575,6 +589,29 @@ function TrainerShellBody() {
         backRef={editorBack}
       />
     );
+  } else if (overlay?.kind === "addClient") {
+    overlayNode = (
+      <AddClientScreen
+        backLabel={parentLabel(index)}
+        active={index === overlays.length - 1}
+        backRef={editorBack}
+        onBack={() => goBack()}
+        onOpenInvitation={(invitationId, displayName) =>
+          open({ kind: "invitation", invitationId, displayName })
+        }
+        onOpenClient={(relationshipId) => openClientById(relationshipId)}
+      />
+    );
+  } else if (overlay?.kind === "invitation") {
+    overlayNode = (
+      <InvitationScreen
+        invitationId={overlay.invitationId}
+        displayName={overlay.displayName}
+        backLabel={parentLabel(index)}
+        onBack={() => goBack()}
+        onOpenClient={(relationshipId) => openClientById(relationshipId)}
+      />
+    );
   } else if (overlay?.kind === "notifications") {
     overlayNode = (
       <TrainerNotificationSettingsScreen onBack={() => goBack()} />
@@ -652,6 +689,7 @@ function TrainerShellBody() {
             active={atTabs && tab === "clients"}
             returnNonce={returnNonce}
             onOpenClient={openClientFromRow}
+            onAddClient={() => startAt({ kind: "addClient" })}
             onOpenClientProfile={(relationshipId) =>
               openClientById(relationshipId)
             }
@@ -738,8 +776,8 @@ function TrainerShellBody() {
             style={[StyleSheet.absoluteFill, { pointerEvents: isTop ? "auto" : "none" }]}
             {...(isTop ? {} : HIDDEN_FROM_READERS)}
           >
-            {item.kind === "planEditor" ? (
-              // Leaving saves the draft first, so the screen decides when.
+            {item.kind === "planEditor" || item.kind === "addClient" ? (
+              // Leaving saves the draft or asks first, so the screen decides when.
               <PushedScreen swipe={false} onBack={() => editorBack.current?.()}>
                 {renderOverlay(item, index)}
               </PushedScreen>
@@ -767,6 +805,8 @@ function overlayKey(item: Overlay): string {
       return `session:${item.executionId}`;
     case "planEditor":
       return `planEditor:${item.id}`;
+    case "invitation":
+      return `invitation:${item.invitationId}`;
     default:
       return item.kind;
   }

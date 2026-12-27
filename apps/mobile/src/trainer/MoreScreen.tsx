@@ -191,7 +191,7 @@ export function TrainerMoreScreen({
           divider
           icon={(color) => <Glyph name="globe" size={18} color={color} />}
           title="Open FitBud on web"
-          subtitle="Invite clients, coaching defaults"
+          subtitle="Packages, payments, your own forms"
           accessibilityLabel="Open FitBud on web, opens in your browser"
           onPress={() => {
             void Linking.openURL(trainerWebUrl());

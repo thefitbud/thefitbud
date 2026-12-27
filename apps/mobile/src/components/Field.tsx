@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Platform, TextInput, View, type TextInputProps } from "react-native";
 import { defaultTextStyle } from "@fitbud/ui-mobile";
+import { Glyph } from "./Glyph";
 import { Text } from "./Text";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
@@ -27,13 +28,15 @@ export function inputSelectionProps(
 type Props = TextInputProps & {
   label?: string;
   hint?: string;
+  /** What is wrong with this entry; takes the hint's place. */
+  error?: string | undefined;
 };
 
 /**
  * Kit `.field`: ink2 label, a 50 pt card input with a line2 edge that turns
  * into a 2 pt brand edge while focused, and an ink3 help line.
  */
-export function Field({ label, hint, onFocus, onBlur, ...inputProps }: Props) {
+export function Field({ label, hint, error, onFocus, onBlur, ...inputProps }: Props) {
   const theme = useTheme();
   const styles = useStyles();
   const [focused, setFocused] = useState(false);
@@ -48,6 +51,7 @@ export function Field({ label, hint, onFocus, onBlur, ...inputProps }: Props) {
         style={[
           styles.input,
           focused ? styles.inputFocused : undefined,
+          error ? styles.inputError : undefined,
           inputProps.multiline ? styles.multiline : undefined,
           inputProps.multiline && inputProps.numberOfLines === 2 ? styles.twoLines : undefined,
         ]}
@@ -66,9 +70,19 @@ export function Field({ label, hint, onFocus, onBlur, ...inputProps }: Props) {
         // accessible name only while it is unique on the screen; a screen with
         // two same-labelled fields passes its own label or a `testID`.
         accessibilityLabel={label || inputProps.accessibilityLabel || hint}
+        {...(error ? { accessibilityHint: error } : {})}
         {...inputProps}
       />
-      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+      {error ? (
+        <View style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <Glyph name="alert" color={theme.colors.crit} size={16} />
+          <Text tone="crit" style={styles.errorText}>
+            {error}
+          </Text>
+        </View>
+      ) : hint ? (
+        <Text style={styles.hint}>{hint}</Text>
+      ) : null}
     </View>
   );
 }
@@ -103,6 +117,9 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 11,
     paddingVertical: 10,
   },
+  inputError: { borderColor: t.colors.crit },
+  error: { flexDirection: "row", gap: 6, marginHorizontal: 2, marginTop: 6 },
+  errorText: { flex: 1, fontSize: 12.5, lineHeight: 17 },
   multiline: {
     minHeight: 84,
     textAlignVertical: "top",
