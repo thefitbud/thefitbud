@@ -37,9 +37,12 @@ describe("legal config values", () => {
     expect(LEGAL_EFFECTIVE_DATE).toBe("1 January 2027");
   });
 
-  it("leaves what he has not supplied unfilled, never guessed", () => {
-    // The Hyderabad business address and the production data location.
-    expect(missingLegalValues()).toEqual(["ownerAddress", "dataLocation"]);
+  it("holds the address and data location Firoz supplied, with nothing left unfilled", () => {
+    expect(LEGAL_VALUES.ownerAddress).toBe("402, ARK Villa, HITEC City, Hyderabad, Telangana, 500082");
+    expect(LEGAL_VALUES.dataLocation).toBe(
+      "Our primary database and media storage bucket are hosted in Cloudflare's Asia-Pacific (APAC) region.",
+    );
+    expect(missingLegalValues()).toEqual([]);
   });
 });
 
@@ -75,8 +78,8 @@ describe("assertLegalPublishable (production gate)", () => {
     expect(missingLegalValues(filled())).toEqual([]);
   });
 
-  it("fails on the values as they are today: the open ones block production", () => {
-    expect(() => assertLegalPublishable()).toThrow(/not ready to publish.*: ownerAddress, dataLocation\.$/);
+  it("passes on the values as they are today: nothing blocks production", () => {
+    expect(() => assertLegalPublishable()).not.toThrow();
   });
 
   it("fails when any single required value is emptied, and names it", () => {
