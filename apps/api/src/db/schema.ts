@@ -2573,6 +2573,35 @@ export const trainerMcpTokens = sqliteTable(
   ],
 );
 
+/**
+ * AGREE: which version of which legal document a person agreed to, as which
+ * role, and when. Rows are only added; a new version adds a row.
+ */
+export const legalAgreements = sqliteTable(
+  "legal_agreements",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id),
+    role: text("role", { enum: ["trainer", "trainee"] }).notNull(),
+    document: text("document").notNull(),
+    version: text("version").notNull(),
+    surface: text("surface", { enum: ["trainer_web", "mobile"] }).notNull(),
+    agreedAt: text("agreed_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("legal_agreements_user_role_document_version_uidx").on(
+      table.userId,
+      table.role,
+      table.document,
+      table.version,
+    ),
+    check("legal_agreements_role_chk", sql`${table.role} IN ('trainer', 'trainee')`),
+    check("legal_agreements_surface_chk", sql`${table.surface} IN ('trainer_web', 'mobile')`),
+  ],
+);
+
 /** AI-MCP-1: the trainer's explicit opt-in, one row per trainer (D-AIMCP-8). */
 export const trainerMcpConsents = sqliteTable("trainer_mcp_consents", {
   trainerUserId: text("trainer_user_id")

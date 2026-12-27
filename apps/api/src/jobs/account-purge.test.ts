@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { formatLocalDate } from "@fitbud/core";
+import { formatLocalDate, LEGAL_AGREEMENT_DOCUMENTS } from "@fitbud/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../index.js";
 import { setTestDbOverride, type Db } from "../db/client.js";
@@ -7,6 +7,7 @@ import * as schema from "../db/schema.js";
 import { createTestIdToken } from "../auth/firebase.js";
 import { hashPassword } from "../auth/password.js";
 import { createMemoryR2Bucket } from "../lib/memory-r2.js";
+import { recordAgreements } from "../domain/legal-agreements.js";
 import { createId } from "../lib/crypto.js";
 import { mediaKey } from "../lib/media-key.js";
 import {
@@ -630,6 +631,18 @@ describe("account purge (Z6-17)", () => {
         .values({ bucketKey: `trainer:${owner}`, trainerUserId: owner, windowStart: at, count: 1 });
     }
 
+    // What each of them agreed to goes with the person (AGREE).
+    for (const owner of [trainer.userId, otherTrainer.userId]) {
+      await recordAgreements(db, {
+        userId: owner,
+        role: "trainer",
+        surface: "trainer_web",
+        agreements: [
+          { document: "privacy", version: LEGAL_AGREEMENT_DOCUMENTS.privacy.version },
+        ],
+      });
+    }
+
     const endedRelationship = await call(`/relationships/${client.relationshipId}/end`, {
       method: "POST",
       headers: trainer.headers,
@@ -642,6 +655,9 @@ describe("account purge (Z6-17)", () => {
     expect(result).toEqual({ selected: 1, purged: 1, failed: 0 });
 
     const s = handle.sqlite;
+    for (const [owner, left] of [[trainer.userId, 0], [otherTrainer.userId, 1]] as const) {
+      expect(count(s, `SELECT count(*) FROM legal_agreements WHERE user_id = '${owner}'`)).toBe(left);
+    }
     expect((await userRow(db, trainer.userId)).accountState).toBe("disabled");
     const [profile] = await db
       .select()

@@ -18,6 +18,8 @@ import {
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import {
+  agreeToLegalRequestSchema,
+  agreeToLegalResponseSchema,
   createWebSessionRequestSchema,
   meResponseSchema,
   createWebSessionResponseSchema,
@@ -35,6 +37,12 @@ import {
   loadActorByUserId,
   revokeWebSession,
 } from "../auth/identity";
+import {
+  agreedDocumentsQuery,
+  agreementsDueFor,
+  isCurrentAgreement,
+  recordAgreements,
+} from "../domain/legal-agreements";
 import { nowIso } from "../lib/crypto";
 import { fail, ok } from "../lib/envelope";
 import {
@@ -232,18 +240,21 @@ meRoutes.get("/",
   }
 
   const db = createDb(c.env.DB);
-  // Z14-28: email and (for trainers) the profile share one D1 trip.
+  // Z14-28: email, agreements and (for trainers) the profile share one D1 trip.
+  const agreedQuery = agreedDocumentsQuery(db, actor.userId);
   const identityQuery = db
     .select({ email: userIdentities.email })
     .from(userIdentities)
     .where(eq(userIdentities.userId, actor.userId))
     .limit(1);
   let identity: { email: string | null } | undefined;
+  let agreed: Awaited<typeof agreedQuery>;
   let trainerProfile: { displayName: string; whatsappE164: string | null } | null =
     null;
   if (actor.trainerProfileId) {
-    const [identityRows, profileRows] = await db.batch([
+    const [identityRows, agreedRows, profileRows] = await db.batch([
       identityQuery,
+      agreedQuery,
       db
         .select({
           displayName: trainerProfiles.displayName,
@@ -254,6 +265,7 @@ meRoutes.get("/",
         .limit(1),
     ]);
     identity = identityRows[0];
+    agreed = agreedRows;
     const profile = profileRows[0];
     if (profile) {
       trainerProfile = {
@@ -262,7 +274,9 @@ meRoutes.get("/",
       };
     }
   } else {
-    [identity] = await identityQuery;
+    const [identityRows, agreedRows] = await db.batch([identityQuery, agreedQuery]);
+    identity = identityRows[0];
+    agreed = agreedRows;
   }
 
   const data = meResponseSchema.parse({
@@ -277,10 +291,67 @@ meRoutes.get("/",
     trainerProfileId: actor.trainerProfileId,
     traineeProfileId: actor.traineeProfileId,
     trainerProfile,
+    agreementsDue: agreementsDueFor(actor.permittedRoles, agreed),
   });
 
   return ok(c, data);
 });
+
+meRoutes.post(
+  "/agreements",
+  operation({
+    tag: "Auth",
+    summary: "Records the legal documents the caller agreed to",
+    description:
+      "Stores the document versions the caller read and agreed to, for one of their roles. Safe to repeat. Refused when a document is not one this role agrees to now, in its current version; read `GET /me` again and show the new one.",
+    body: agreeToLegalRequestSchema,
+    response: agreeToLegalResponseSchema,
+  }),
+  optionalAuthMiddleware,
+  requireAuthMiddleware,
+  async (c) => {
+    const actor = c.get("actor");
+    if (!actor) {
+      return fail(c, 401, "UNAUTHENTICATED", "Authentication required.");
+    }
+    const parsed = agreeToLegalRequestSchema.safeParse(
+      await c.req.json().catch(() => null),
+    );
+    if (!parsed.success) {
+      return fail(c, 400, "INVALID_REQUEST", "Invalid agreement request.", {
+        issues: parsed.error.issues,
+      });
+    }
+    const { role, agreements } = parsed.data;
+    if (!actor.permittedRoles.includes(role)) {
+      return fail(c, 403, "FORBIDDEN_ROLE", "Your account does not have this role.");
+    }
+    if (!agreements.every((ref) => isCurrentAgreement(role, ref))) {
+      return fail(
+        c,
+        409,
+        "AGREEMENT_OUT_OF_DATE",
+        "These documents have changed. Read the new version, then agree again.",
+      );
+    }
+    const db = createDb(c.env.DB);
+    await recordAgreements(db, {
+      userId: actor.userId,
+      role,
+      surface: actor.surface === "trainer_web" ? "trainer_web" : "mobile",
+      agreements,
+    });
+    return ok(
+      c,
+      agreeToLegalResponseSchema.parse({
+        agreementsDue: agreementsDueFor(
+          actor.permittedRoles,
+          await agreedDocumentsQuery(db, actor.userId),
+        ),
+      }),
+    );
+  },
+);
 
 function isValidIanaTimezone(zone: string): boolean {
   try {

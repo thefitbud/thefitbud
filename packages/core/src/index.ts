@@ -395,3 +395,14 @@ export {
   type LegalValues,
 } from "./legal-config.js";
 export { MCP_CONSENT_COPY, MCP_CONSENT_TEXT_VERSION } from "./mcp-consent.js";
+export {
+  LEGAL_AGREEMENT_COPY,
+  LEGAL_AGREEMENT_DOCUMENTS,
+  LEGAL_AGREEMENTS_BY_ROLE,
+  legalAgreementBoxes,
+  legalAgreementsDue,
+  type LegalAgreementDocument,
+  type LegalAgreementDue,
+  type LegalAgreementRef,
+  type LegalAgreementRole,
+} from "./legal-agreements.js";
