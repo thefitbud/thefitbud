@@ -137,7 +137,7 @@ type AuthContextValue = {
    * Sign out without dropping what this client has not sent yet. For screens
    * that stand in front of the app, where the unsent warning (TR-20f) and the
    * sync status cannot be reached. The same person gets it back at the next
-   * sign-in; anyone else signing in removes it (Z12-41).
+   * sign-in; nobody else signing in can read or send it (Z12-41).
    */
   signOutKeepingLogs: () => void;
   clearError: () => void;

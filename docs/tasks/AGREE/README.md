@@ -62,5 +62,5 @@ The steps are in [manual-steps.md](../manual-steps.md). The published documents 
 | Banned wording scan, with the agreement page added | Pass |
 | Phone flow against the local API in the browser preview | A new client joins with the emailed code and is not asked twice; an existing client agrees and the app opens. iPhone size in light, Android size in dark |
 | Breaking each rule on purpose (server, web, phone) | 20 of 20 noticed by the tests |
-| Independent review | Two problems found, both fixed: unsent logs lost on sign-out (D-AGREE-13), and a version test that missed filled-in values (D-AGREE-4) |
+| Independent review | Two problems found, both fixed: unsent logs lost on sign-out (D-AGREE-13), and a version test that missed filled-in values (D-AGREE-4). The second look passed |
 | Real phone, staging | Not run |
