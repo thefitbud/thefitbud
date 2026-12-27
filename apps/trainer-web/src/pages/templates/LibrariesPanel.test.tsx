@@ -119,7 +119,10 @@ describe("LibrariesPanel", () => {
     expect(
       screen.getByText("Foods and exercises you can add to any plan"),
     ).toBeTruthy();
-    expect(screen.getByRole("columnheader", { name: "Food" })).toBeTruthy();
+    // The list loads after the screen frame, so wait for the table itself.
+    expect(
+      await screen.findByRole("columnheader", { name: "Food" }),
+    ).toBeTruthy();
     expect(
       screen.getByRole("columnheader", { name: "Serving · kcal" }),
     ).toBeTruthy();
