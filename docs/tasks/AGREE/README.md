@@ -1,0 +1,46 @@
+# AGREE · read the terms and agree before using FitBud
+
+**Asked for by the owner, 27 Dec 2026:** "Our app should work as any app does: when we open an app it'll ask us to read the terms and agree. We should build that."
+**Status:** built 27 Dec 2026 on `claude/magical-dijkstra-a09htc`. Not in [PRIORITY.md](../PRIORITY.md).
+**Why it was needed:** privacy §6.1 already promised a consent box of its own and a record of the version each person agreed to. The invite screen only linked to the documents, and nothing was recorded.
+
+Decisions: [DECISIONS.md](DECISIONS.md). Captures: [`docs/qa/AGREE-2/`](../../qa/AGREE-2/) (web), [`docs/qa/AGREE-3/`](../../qa/AGREE-3/) (phone).
+
+## What people see
+
+| Who | When | What |
+|---|---|---|
+| New client | On the invitation screen, before the code is emailed | The five documents and two boxes. "Join" does nothing until both are ticked. |
+| Trainer, on web or phone | Once, after signing in | "Before you start": four documents and two boxes, then the workspace. |
+| Client who already has an account | Once, after signing in | The same screen with the client documents. |
+| Anyone, after a document changes | Next time they are online | "Our terms have changed", listing only the documents that changed. |
+
+- The first box covers the terms and being 18 or over. The second is the consent to use of information, on its own, as privacy §6.1 says.
+- Someone who does not agree can sign out, and is told where to write to close the account.
+- Opening the phone app without a connection is never blocked. The question comes when the server is reachable.
+
+## Parts
+
+| ID | Part | Where |
+|---|---|---|
+| AGREE-1 | Table, API, seed, account purge | `packages/core/src/legal-agreements.ts`, `apps/api/src/domain/legal-agreements.ts`, migration `0047_legal_agreements` |
+| AGREE-2 | Trainer web page | `apps/trainer-web/src/auth/AgreementPage.tsx`, shown by `RequireAuth` |
+| AGREE-3 | Phone screen and invitation boxes | `apps/mobile/src/screens/AgreementScreen.tsx`, `src/components/AgreementBoxes.tsx` |
+
+API: `GET /me` returns `agreementsDue`. `POST /me/agreements` records them (409 `AGREEMENT_OUT_OF_DATE` when the version is no longer the current one). `POST /invitations/accept` takes the same list.
+
+## Changing a legal document
+
+A test ties each document's version to its published text, and fails when the text changes.
+
+1. Edit `docs/legal/published/*.md` and run `node docs/legal/published/build-documents.mjs`.
+2. Choose, in `packages/core/src/legal-agreements.ts`:
+   - **The meaning changed:** set a new `version` for that document. Everyone it applies to is asked again.
+   - **A typo or layout fix:** keep the version. Nobody is asked.
+3. Update the pinned hash in `legal-agreements.test.ts`.
+
+The API and trainer web must be deployed together after a version change, so that the page shows the text the API asks about. A phone app with older text opens the web page instead.
+
+## Before launch
+
+The steps are in [manual-steps.md](../manual-steps.md). The published documents still say "not yet in force", and 13 legal values are empty (D-W14-31). People can agree today, but to that draft text. Get the lawyer's sign-off first, or bump the versions when it arrives and everyone is asked once more.

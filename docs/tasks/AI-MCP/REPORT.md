@@ -62,7 +62,7 @@ The steps are in [manual-steps.md](../manual-steps.md). In short: apply migratio
 
 **For the lawyer, with the review of the text:** the wording that carries that decision, 365 days for the audit rows, and no per-client opt-out (D-AIMCP-32).
 
-**Gap found on `main`, not part of this feature:** privacy §6.1 says people agree by ticking a box when they register or accept an invitation, and that FitBud records which version they agreed to. Neither exists. The invite screen only links to the documents ("Before you join, you can read"), and the database has no such record. Build it or change §6.1 before the policy is in force, because D-AIMCP-35 relies on clients having been told.
+**Closed since:** privacy §6.1 promised a consent box and a record of the version each person agreed to, and neither existed. Both are built now ([AGREE](../AGREE/README.md)). Client consent names the trainer's AI app. Taking "switched off" out of the policy before production (see the manual steps) changes its meaning, so give it a new version there.
 
 ## Known limits
 

@@ -13,6 +13,7 @@
 | [DPF/](DPF/README.md) | Device-pass and phone fixes (Wave 8) | Queued (10 Dec 2026) |
 | [LIB-MICRO/](LIB-MICRO/LIB-MICRO-1.md) | Micronutrients on food detail | Parked (pending Firoz) |
 | [AI-MCP/](AI-MCP/README.md) | Trainer Remote MCP server on Workers (read + bounded writes; no plan generation) | Built 26 Dec 2026 with the flag off ([report](AI-MCP/REPORT.md)); OAuth (AI-MCP-10) not started. Not in PRIORITY.md |
+| [AGREE/](AGREE/README.md) | Read the terms and agree, on web and phone, with a record of the version | Built 27 Dec 2026. Not in PRIORITY.md |
 | [AI-SUM/](AI-SUM/README.md) | On-demand cached Needs You and client activity summaries (Workers AI) | Post-MVP. Ready for pickup (24 Dec 2026). Not in PRIORITY.md |
 | W14-build6/ | Build 6 fix batch | Done (record only) |
 
