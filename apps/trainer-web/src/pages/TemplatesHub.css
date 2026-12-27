@@ -38,6 +38,14 @@
   box-shadow: var(--e2);
 }
 
+/* The button starts at the left on a phone, so its menu opens from there. */
+@media (max-width: 640px) {
+  .templates-hub-new-menu {
+    right: auto;
+    left: 0;
+  }
+}
+
 .templates-hub-new-menu button {
   display: flex;
   align-items: center;

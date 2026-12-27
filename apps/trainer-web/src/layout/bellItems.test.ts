@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Notification } from "@fitbud/contracts";
+import type { CoachAsk, Notification } from "@fitbud/contracts";
 import { bellRowCopy, logEditBellItems } from "./bellItems";
 
 const REL = "11111111-1111-4111-8111-111111111111";
@@ -64,5 +64,17 @@ describe("bellRowCopy (TWF-1)", () => {
     expect(checkin.title).toBe("Deepak sent a check-in");
     expect(`${checkin.title} ${checkin.body}`).not.toMatch(/\b(their|they|them|he|she|his|her)\b/i);
     expect(bellRowCopy("ask", null).title).toBe("Asked on WhatsApp");
+  });
+
+  it("says what a question is about", () => {
+    const ask = {
+      topic: "pain",
+      itemType: "workout_assignment",
+      itemLabel: "Mobility + walk",
+      itemDate: "2026-12-26",
+    } as unknown as CoachAsk;
+    expect(bellRowCopy("ask", "Rajesh Pillai", ask).body).toBe(
+      "Pain · Mobility + walk · Sat 26 Dec",
+    );
   });
 });

@@ -1847,41 +1847,8 @@ body.is-offline .button-destructive {
   font-size: 13px;
 }
 
-.auth-channel-fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-
-.auth-channel-fieldset legend {
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 8px;
-}
-
-.radio-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  margin-bottom: 6px;
-}
-
-.radio-row.is-disabled {
-  color: var(--ink3);
-}
-
-.chip-coming {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--ink2);
-  font-size: 11px;
-  font-weight: 600;
-  border: 1px solid #e3e5ea;
+.auth-code-note {
+  margin-top: 0;
 }
 
 .otp-boxes {

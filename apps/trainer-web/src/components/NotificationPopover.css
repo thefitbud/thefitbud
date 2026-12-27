@@ -5,8 +5,9 @@
   top: calc(100% + 8px);
   width: 360px;
   max-width: calc(100vw - 32px);
-  max-height: 440px;
-  overflow: auto;
+  max-height: min(480px, calc(100dvh - 140px));
+  display: flex;
+  flex-direction: column;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -15,7 +16,14 @@
   z-index: 40;
 }
 .notif-popover:focus { outline: none; }
-.notif-list { list-style: none; margin: 0; padding: 0; }
+.notif-head {
+  flex: none;
+  margin: 0;
+  padding: 10px 12px 8px;
+  color: var(--ink);
+  font: var(--t-h3);
+}
+.notif-list { list-style: none; margin: 0; padding: 0; min-height: 0; overflow: auto; }
 .notif-row {
   display: flex;
   align-items: flex-start;

@@ -2,6 +2,7 @@ import { userFacingMessage } from "@fitbud/api-client";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthLayout } from "./AuthLayout";
+import { CodeByEmailNote } from "./CodeByEmailNote";
 import { OtpCodeInput } from "./OtpCodeInput";
 import { Button } from "../components/Button";
 import { useAuth } from "./AuthProvider";
@@ -163,22 +164,7 @@ export function ForgotPasswordPage() {
               />
             </span>
           </label>
-          <fieldset className="field auth-channel-fieldset">
-            <legend>Send code to</legend>
-            <label className="radio-row">
-              <input type="radio" name="channel" checked readOnly />
-              Email
-            </label>
-            <label className="radio-row is-disabled">
-              <input type="radio" name="channel" disabled />
-              WhatsApp
-              <span className="chip-coming">Coming soon</span>
-            </label>
-            <p className="muted">
-              Codes on WhatsApp are coming soon. For now we&apos;ll email your
-              code; check spam if you don&apos;t see it.
-            </p>
-          </fieldset>
+          <CodeByEmailNote />
           {error ? (
             <p className="form-error" role="alert">
               {error}

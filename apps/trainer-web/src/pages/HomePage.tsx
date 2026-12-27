@@ -31,10 +31,10 @@ import {
   formatRelative,
   labelFor,
 } from "@fitbud/core";
-import type { ClientDirectoryItem, CoachAsk } from "@fitbud/contracts";
+import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
 import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
-import { isPain, sortAsks } from "../lib/coachAskOrder";
+import { askDateLabel, askItemLabel, isPain, sortAsks } from "../lib/coachAskOrder";
 import { readHomeUpdates } from "../lib/homePrefs";
 import { Card, CardLink, CardRow } from "../components/card/Card";
 import { Button } from "../components/Button";
@@ -119,19 +119,6 @@ function initials(name: string): string {
 
 function avatarClass(name: string): string {
   return `home-av ${clientToneClass(name)}`;
-}
-
-function askItemLabel(ask: CoachAsk): string {
-  return (
-    ask.itemLabel?.trim() ||
-    labelFor("coach_ask_item_type", ask.itemType) ||
-    "an item"
-  );
-}
-
-function askDateLabel(ask: CoachAsk): string | null {
-  if (ask.itemDate) return formatCivilDate(ask.itemDate);
-  return null;
 }
 
 /**
@@ -1021,7 +1008,7 @@ export function HomePage() {
       ) : null}
 
       {!error && loading ? (
-        <div className="home-grid" aria-busy="true" aria-label="Loading">
+        <div className="home-grid" role="status" aria-busy="true" aria-label="Loading">
           <div className="home-col">
             <section className="home-card dm-list">
               <div className="home-card-h">

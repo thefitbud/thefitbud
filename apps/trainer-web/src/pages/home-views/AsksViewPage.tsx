@@ -13,7 +13,7 @@ import { BackLink } from "../../components/BackLink";
 import { useAuth } from "../../auth/AuthProvider";
 import { CoachAskDrawer } from "../../components/CoachAskDrawer";
 import { ErrorState } from "../../components/StatePanels";
-import { isPain, sortAsks } from "../../lib/coachAskOrder";
+import { askItemLabel, isPain, sortAsks } from "../../lib/coachAskOrder";
 import { stage1Api } from "../../lib/stage1-api";
 import { useBackTo } from "../../layout/pageScroll";
 import {
@@ -26,14 +26,6 @@ import {
 } from "./RenewalsViewPage";
 import "./home-views.css";
 import { clientToneClass } from "../../lib/avatar";
-
-function askItemLabel(ask: CoachAsk): string {
-  return (
-    ask.itemLabel?.trim() ||
-    labelFor("coach_ask_item_type", ask.itemType) ||
-    "an item"
-  );
-}
 
 /** "Asked about Lunch · Wed 4 Nov" (the same facts Home's ask row shows). */
 export function askLine(ask: CoachAsk): string {

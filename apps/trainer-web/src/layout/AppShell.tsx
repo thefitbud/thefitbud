@@ -33,6 +33,7 @@ import {
   Smartphone,
   User,
   Users,
+  X,
 } from "lucide-react";
 import {
   formatCivilDate,
@@ -45,6 +46,7 @@ import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { useAuth } from "../auth/AuthProvider";
 import { clientToneClass } from "../lib/avatar";
 import { useConfig } from "../lib/config";
+import { sortAsks } from "../lib/coachAskOrder";
 import { onNavBadgesRefresh } from "../lib/navBadges";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
@@ -193,8 +195,11 @@ function clientPaletteMeta(row: ClientDirectoryItem): string {
   return parts.join(" · ");
 }
 
+/** The names the Templates tabs use. */
+const TYPE_NAME = { workout: "Workout", nutrition: "Nutrition", combined: "Workout and nutrition" };
+
 function ownershipLabel(ownership: "global" | "trainer"): string {
-  return ownership === "global" ? "FitBud base" : "Mine";
+  return ownership === "global" ? "FitBud" : "Yours";
 }
 
 const PAGE_TITLES: Array<{ match: (path: string) => boolean; title: string }> = [
@@ -394,7 +399,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               kind: "template" as const,
               id: `plan-${row.id}`,
               name: row.title,
-              meta: `${labelFor("plan_template_type", row.templateType)} · ${ownershipLabel(row.ownership)}`,
+              meta: `${TYPE_NAME[row.templateType]} · ${ownershipLabel(row.ownership)}`,
               href: `/templates/${hub}/${row.id}`,
               icon: "plan" as const,
             };
@@ -440,9 +445,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         const [asks, inbox, directory, notifications] = await Promise.all([
-          stage1Api.listCoachAsks({
-            status: "open",
-          }) as Promise<{ items: Array<{ id: string; relationshipId: string }> }>,
+          stage1Api.listCoachAsks({ status: "open" }),
           apiClient.listTrainerCheckinInbox(),
           apiClient.listClients({ limit: 100 }).catch(() => ({ items: [] })),
           // Z14-16: a client's meal-log changes. Without them the bell still
@@ -457,14 +460,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           }
         }
         const items: BellItem[] = [];
-        for (const ask of asks.items.slice(0, 5)) {
-          const copy = bellRowCopy("ask", names.get(ask.relationshipId));
+        for (const ask of sortAsks(asks.items).slice(0, 5)) {
+          const copy = bellRowCopy("ask", names.get(ask.relationshipId), ask);
           items.push({
             id: `ask-${ask.id}`,
             kind: "ask",
             title: copy.title,
             body: copy.body,
-            at: (ask as { createdAt?: string }).createdAt ?? null,
+            at: ask.askedAt,
             href: `/?ask=${ask.id}`,
           });
         }
@@ -908,7 +911,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                   activeHit ? `palette-opt-${activeHit.id}` : undefined
                 }
               />
-              <kbd className="shell-palette-esc">esc</kbd>
+              <button
+                type="button"
+                className="shell-palette-esc"
+                aria-label="Close search"
+                onClick={closePalette}
+              >
+                <kbd>esc</kbd>
+                <X size={18} strokeWidth={1.75} aria-hidden />
+              </button>
             </div>
             <div id={paletteListId} className="shell-palette-results" role="listbox">
               {paletteLoading ? (

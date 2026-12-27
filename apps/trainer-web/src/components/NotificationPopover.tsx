@@ -74,6 +74,7 @@ export function NotificationPopover({ items, anchorRef, onClose, now }: Props) {
       tabIndex={-1}
       data-testid="notification-popover"
     >
+      <h2 className="notif-head">Notifications</h2>
       {items.length === 0 ? (
         <div className="notif-empty" data-testid="notification-empty">
           <Bell size={20} strokeWidth={1.75} aria-hidden />
