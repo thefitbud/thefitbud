@@ -1,4 +1,4 @@
-This disclaimer forms part of the FitBud Terms of Service. It must be shown to every client before they accept an invitation, and be available in the app at any time.
+This notice forms part of the FitBud Terms of Service. Read it before you follow any plan in FitBud. You can open it in the app at any time.
 
 ---
 
@@ -7,6 +7,8 @@ This disclaimer forms part of the FitBud Terms of Service. It must be shown to e
 FitBud is software. It does not create plans, set targets, prescribe exercises or meals, or give fitness, nutrition, dietary, medical or health advice of any kind.
 
 **Everything of that sort in FitBud comes from your trainer**, a person you chose, who is solely responsible for it. We do not write it, review it, approve it or check that it is safe or suitable for you.
+
+**The same goes for AI.** FitBud does not use AI to coach you. If your trainer connects an AI app of their own, what that app says is not advice or a diagnosis from FitBud. Your trainer decides what to do with it, and is responsible for that.
 
 ## 2. FitBud is not medical care
 
@@ -60,11 +62,11 @@ Food and nutrition information in FitBud comes from public databases and from en
 
 ## 8. Exercise descriptions and illustrations
 
-Exercise illustrations and descriptions in FitBud come partly from third-party libraries, licensed and credited on our Credits and Licences page. They are general reference material. They are **not** instruction tailored to you, and following a picture is not the same as being taught a movement. Technique that is wrong for your body can injure you. If you are not confident in an exercise, ask your trainer to teach it to you in person.
+Exercise illustrations and descriptions in FitBud come partly from third-party libraries, licensed and credited on our Credits and licences page. They are general reference material. They are **not** instruction tailored to you, and following a picture is not the same as being taught a movement. Technique that is wrong for your body can injure you. If you are not confident in an exercise, ask your trainer to teach it to you in person.
 
-## 9. Reminders are not a safety system
+## 9. Reminders and step counts are not a safety system
 
-FitBud's reminders exist to help you log what you did. They depend on your device, your operating system, your network and third-party delivery services, and any of them may fail. **Do not rely on FitBud to remind you about medication or anything else of medical importance.**
+FitBud's reminders exist to help you log what you did. They depend on your device, your operating system, your network and third-party delivery services, and any of them may fail. **Do not rely on FitBud to remind you about medication or anything else of medical importance.** Step counts come from your phone or watch and may be wrong or missing. They are not a health measurement, and nobody at FitBud watches them.
 
 ## 10. You accept the risk
 
@@ -76,7 +78,7 @@ By using FitBud to follow a coaching plan you acknowledge that:
 - your trainer, not FitBud, is responsible for the coaching they give you;
 - to the fullest extent the law allows, FitBud is not liable for any injury, illness, health consequence or loss arising from exercise, training or dietary change, or from any plan or instruction your trainer gives you.
 
-Nothing in this disclaimer limits any liability that cannot lawfully be limited, including for death or personal injury caused by our own negligence.
+Nothing in this notice limits any liability that cannot lawfully be limited, including for death or personal injury caused by our own negligence.
 
 ## 11. In an emergency
 

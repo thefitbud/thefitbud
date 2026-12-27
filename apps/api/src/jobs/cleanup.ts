@@ -22,6 +22,10 @@ import type { Env } from "../types.js";
  *   notification_deliveries rows (the foreign key has no cascade). The
  *   responsiveness label reads at most 90 days back. Unread, pending, queued,
  *   deferred, failed and suppressed notifications are never deleted.
+ * - trainer_mcp_tokens (AI connections) that expired or were revoked more than
+ *   30 days ago; until then Settings can show them as expired or disconnected.
+ * - trainer_mcp_audit rows (which AI tool ran, no content) older than 365 days.
+ * - trainer_mcp_rate_limits windows older than a day.
  *
  * Coaching records (plans, logs, check-ins, exceptions, notes, change log,
  * media, payments) are never touched.
@@ -41,6 +45,10 @@ const DAY_MS = 86_400_000;
 export const SYNC_VERDICT_RETENTION_DAYS = 30;
 export const READ_NOTIFICATION_RETENTION_DAYS = 90;
 export const LOGIN_CODE_RETENTION_DAYS = 1;
+/** D-AIMCP-21. */
+export const MCP_DEAD_TOKEN_RETENTION_DAYS = 30;
+export const MCP_AUDIT_RETENTION_DAYS = 365;
+export const MCP_RATE_LIMIT_RETENTION_DAYS = 1;
 
 export type CleanupCounts = {
   idempotencyRecords: number;
@@ -49,6 +57,9 @@ export type CleanupCounts = {
   loginCodes: number;
   readNotifications: number;
   notificationDeliveries: number;
+  aiConnections: number;
+  aiToolLog: number;
+  aiRateLimits: number;
 };
 
 export type CleanupOptions = {
@@ -84,12 +95,12 @@ async function drain(
   return total;
 }
 
-/** `DELETE FROM <table> WHERE id IN (SELECT id … WHERE <predicate> LIMIT n)`. */
-function boundedDelete(db: Db, table: string, predicate: SQL) {
+/** `DELETE FROM <table> WHERE <key> IN (SELECT <key> … WHERE <predicate> LIMIT n)`. */
+function boundedDelete(db: Db, table: string, predicate: SQL, key = "id") {
   return async (limit: number) =>
     changesOf(
       await db.run(
-        sql`DELETE FROM ${sql.identifier(table)} WHERE id IN (SELECT id FROM ${sql.identifier(table)} WHERE ${predicate} LIMIT ${limit})`,
+        sql`DELETE FROM ${sql.identifier(table)} WHERE ${sql.identifier(key)} IN (SELECT ${sql.identifier(key)} FROM ${sql.identifier(table)} WHERE ${predicate} LIMIT ${limit})`,
       ),
     );
 }
@@ -152,6 +163,31 @@ export async function runCleanup(
     return changesOf(rows);
   }, opts);
 
+  const mcpTokenCutoff = new Date(now.getTime() - MCP_DEAD_TOKEN_RETENTION_DAYS * DAY_MS).toISOString();
+  const mcpAuditCutoff = new Date(now.getTime() - MCP_AUDIT_RETENTION_DAYS * DAY_MS).toISOString();
+  const mcpRateCutoff = new Date(now.getTime() - MCP_RATE_LIMIT_RETENTION_DAYS * DAY_MS).toISOString();
+  const aiConnections = await drain(
+    boundedDelete(
+      db,
+      "trainer_mcp_tokens",
+      sql`revoked_at < ${mcpTokenCutoff} OR expires_at < ${mcpTokenCutoff}`,
+    ),
+    opts,
+  );
+  const aiToolLog = await drain(
+    boundedDelete(db, "trainer_mcp_audit", sql`created_at < ${mcpAuditCutoff}`),
+    opts,
+  );
+  const aiRateLimits = await drain(
+    boundedDelete(
+      db,
+      "trainer_mcp_rate_limits",
+      sql`window_start < ${mcpRateCutoff}`,
+      "bucket_key",
+    ),
+    opts,
+  );
+
   return {
     idempotencyRecords,
     syncVerdicts,
@@ -159,6 +195,9 @@ export async function runCleanup(
     loginCodes,
     readNotifications,
     notificationDeliveries,
+    aiConnections,
+    aiToolLog,
+    aiRateLimits,
   };
 }
 

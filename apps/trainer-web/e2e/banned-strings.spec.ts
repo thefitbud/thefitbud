@@ -52,6 +52,7 @@ const WEB_HARD_FAIL_ROUTES = new Set([
   "/sign-in",
   "/sign-in/code",
   "/forgot-password",
+  "/agreement",
   "/welcome",
   "/clients",
   "/clients/add",
@@ -197,11 +198,11 @@ function partitionHits(
   return { hard, report };
 }
 
-async function signInTrainerWeb(page: Page) {
+async function signInTrainerWeb(page: Page, email = EMAIL) {
   await page.goto("/sign-in");
   await page
     .getByRole("textbox", { name: /mobile number or email/i })
-    .fill(EMAIL);
+    .fill(email);
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.getByRole("button", { name: /^sign in$/i }).click();
   await expect(page).toHaveURL("/", { timeout: 45_000 });
@@ -222,6 +223,16 @@ test.describe("banned-strings · trainer web", () => {
       );
       allHits.push(...(await scanRoleChecks(page, route, "web")));
     }
+
+    // The first-run trainer has not agreed yet, so "/" is the agreement step.
+    // It is only read here: agreeing would change the account for other specs.
+    await signInTrainerWeb(page, "nova.coach@demo.fitbud.test");
+    await page.getByTestId("agreement").waitFor();
+    const agreement = await collectText(page);
+    allHits.push(...scanText(agreement.text, "/agreement", "web", agreement.foodNames));
+    allHits.push(...(await scanRoleChecks(page, "/agreement", "web")));
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL(/\/sign-in/);
 
     await signInTrainerWeb(page);
     const hardRoutes = [

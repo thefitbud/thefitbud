@@ -31,6 +31,8 @@ const TOUCHED = [
   "auth_otps",
   "notifications",
   "notification_deliveries",
+  "trainer_mcp_tokens",
+  "trainer_mcp_audit",
 ] as const;
 const COACHING = [
   "coaching_relationships",
@@ -159,6 +161,46 @@ function addNotification(
   }
 }
 
+function addMcpToken(
+  sqlite: SqlJsCompatDatabase,
+  id: string,
+  trainerId: string,
+  expiresAt: string,
+  revokedAt: string | null,
+): void {
+  sqlite.run(
+    `INSERT INTO trainer_mcp_tokens (id, trainer_user_id, token_hash, token_prefix, name, scopes, expires_at, revoked_at, last_used_at, created_at)
+     VALUES (?, ?, ?, 'fb_mcp_Ab3dEf9h', 'Claude on my laptop', 'read', ?, ?, NULL, ?)`,
+    [id, trainerId, `hash-${id}`, expiresAt, revokedAt, iso(-200 * DAY)],
+  );
+}
+
+function addMcpAudit(
+  sqlite: SqlJsCompatDatabase,
+  w: World,
+  id: string,
+  tokenId: string,
+  createdAt: string,
+): void {
+  sqlite.run(
+    `INSERT INTO trainer_mcp_audit (id, trainer_user_id, token_id, tool_name, relationship_id, outcome, created_at)
+     VALUES (?, ?, ?, 'get_client_week', ?, 'ok', ?)`,
+    [id, w.trainerId, tokenId, w.relationshipId, createdAt],
+  );
+}
+
+function addMcpRateLimit(
+  sqlite: SqlJsCompatDatabase,
+  key: string,
+  trainerId: string,
+  windowStart: string,
+): void {
+  sqlite.run(
+    "INSERT INTO trainer_mcp_rate_limits (bucket_key, trainer_user_id, window_start, count) VALUES (?, ?, ?, 4)",
+    [key, trainerId, windowStart],
+  );
+}
+
 /** Adds one realistic set of rows; returns the ids the job must delete. */
 function addRows(sqlite: SqlJsCompatDatabase, w: World): Record<(typeof TOUCHED)[number], string[]> {
   addIdempotency(sqlite, "idem-expired", w.traineeId, iso(-1 * MIN));
@@ -187,7 +229,20 @@ function addRows(sqlite: SqlJsCompatDatabase, w: World): Record<(typeof TOUCHED)
     addNotification(sqlite, w, `n-${state}-old`, state, iso(-120 * DAY), true);
   }
 
+  addMcpToken(sqlite, "mcp-expired-old", w.trainerId, iso(-31 * DAY), null);
+  addMcpToken(sqlite, "mcp-revoked-old", w.trainerId, iso(+20 * DAY), iso(-31 * DAY));
+  addMcpToken(sqlite, "mcp-expired-recent", w.trainerId, iso(-29 * DAY), null);
+  addMcpToken(sqlite, "mcp-revoked-recent", w.trainerId, iso(+20 * DAY), iso(-1 * DAY));
+  addMcpToken(sqlite, "mcp-live", w.trainerId, iso(+20 * DAY), null);
+  addMcpAudit(sqlite, w, "mcp-audit-old", "mcp-gone", iso(-366 * DAY));
+  // Its token goes in this run; the log row stays (no foreign key, D-AIMCP-21).
+  addMcpAudit(sqlite, w, "mcp-audit-recent", "mcp-revoked-old", iso(-364 * DAY));
+  addMcpRateLimit(sqlite, "token:old", w.trainerId, iso(-25 * HOUR));
+  addMcpRateLimit(sqlite, "token:live", w.trainerId, iso(-1 * MIN));
+
   return {
+    trainer_mcp_tokens: ["mcp-expired-old", "mcp-revoked-old"],
+    trainer_mcp_audit: ["mcp-audit-old"],
     idempotency_records: ["idem-expired"],
     sync_mutations: ["sync-applied-old", "sync-already-old"],
     web_sessions: ["web-expired", "web-revoked"],
@@ -232,7 +287,11 @@ describe("runCleanup", () => {
       loginCodes: 3,
       readNotifications: 2,
       notificationDeliveries: 1,
+      aiConnections: 2,
+      aiToolLog: 1,
+      aiRateLimits: 1,
     });
+    expect(one(sqlite, "SELECT group_concat(bucket_key) FROM trainer_mcp_rate_limits")).toBe("token:live");
     // Kept: every unread state, recent read rows and their deliveries.
     expect([...ids(sqlite, "notification_deliveries")].filter((id) => id.startsWith("delivery-n-")).sort()).toEqual(
       [
@@ -280,6 +339,9 @@ describe("runCleanup", () => {
       loginCodes: 0,
       readNotifications: 0,
       notificationDeliveries: 0,
+      aiConnections: 0,
+      aiToolLog: 0,
+      aiRateLimits: 0,
     });
   });
 });

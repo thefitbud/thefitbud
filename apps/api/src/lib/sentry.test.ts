@@ -103,6 +103,8 @@ describe("scrubSentryEvent", () => {
         headers: {
           Authorization: "Bearer secret-token",
           Cookie: "fitbud_session=session-value",
+          "CF-Connecting-IP": "203.0.113.7",
+          "x-forwarded-for": "203.0.113.7",
           "Content-Type": "application/json",
         },
         data: { password: "hunter2", note: "knee pain" },
@@ -142,6 +144,10 @@ describe("scrubSentryEvent", () => {
     expect(scrubbed.request?.headers?.Cookie).toBeUndefined();
     expect(scrubbed.request?.headers?.["Content-Type"]).toBe("application/json");
     expect(scrubbed.request?.url).toBe("https://api-staging.thefitbud.com/clients");
+  });
+
+  it("drops the client address headers (Privacy Policy §4.3)", () => {
+    expect(JSON.stringify(scrubSentryEvent(event()))).not.toContain("203.0.113.7");
   });
 
   it("removes emails, names, notes and health fields from extra and contexts", () => {

@@ -22,7 +22,7 @@
  * source other than these predicates: the reset changes nothing at all when no QA
  * row is present, and leaves every non-QA row untouched beside the demo world.
  *
- * The schema declares 141 foreign-key columns, 20 of them `ON DELETE CASCADE` and none
+ * The schema declares 142 foreign-key columns, 20 of them `ON DELETE CASCADE` and none
  * `ON DELETE SET NULL` (`PRAGMA foreign_key_list`, migrations in `drizzle/`).
  * They are why the order matters, and they are also safe for the reset: every
  * cascading child of a table in this plan is itself in this plan, so a cascade from
@@ -72,6 +72,7 @@ export type QaScopeIdentity = {
 export const QA_TABLE_PLAN: readonly QaTablePlan[] = [
   { table: "users", pk: ["id"], userColumns: ["id"] },
   { table: "user_roles", pk: ["id"], userColumns: ["user_id"] },
+  { table: "legal_agreements", pk: ["id"], userColumns: ["user_id"] },
   { table: "trainer_profiles", pk: ["id"], userColumns: ["user_id"] },
   { table: "trainee_profiles", pk: ["id"], userColumns: ["user_id"] },
   { table: "user_identities", pk: ["user_id"], userColumns: ["user_id"] },
@@ -363,6 +364,26 @@ export const QA_TABLE_PLAN: readonly QaTablePlan[] = [
   { table: "sync_mutations", pk: ["id"], resetOnly: true, userColumns: ["actor_user_id"] },
   { table: "idempotency_records", pk: ["id"], resetOnly: true, userColumns: ["actor_user_id"] },
   { table: "web_sessions", pk: ["id"], resetOnly: true, userColumns: ["user_id"] },
+  { table: "trainer_mcp_tokens", pk: ["id"], resetOnly: true, userColumns: ["trainer_user_id"] },
+  {
+    table: "trainer_mcp_consents",
+    pk: ["trainer_user_id"],
+    resetOnly: true,
+    userColumns: ["trainer_user_id"],
+  },
+  {
+    table: "trainer_mcp_audit",
+    pk: ["id"],
+    resetOnly: true,
+    userColumns: ["trainer_user_id"],
+    parents: [{ column: "relationship_id", table: "coaching_relationships" }],
+  },
+  {
+    table: "trainer_mcp_rate_limits",
+    pk: ["bucket_key"],
+    resetOnly: true,
+    userColumns: ["trainer_user_id"],
+  },
   {
     table: "auth_otps",
     pk: ["id"],

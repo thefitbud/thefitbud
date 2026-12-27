@@ -1,18 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
-  LEGAL_COUNSEL_SIGNOFF,
   LEGAL_EFFECTIVE_DATE,
   LEGAL_VALUES,
   TO_BE_CONFIRMED,
   assertLegalPublishable,
   fillLegalTokens,
-  isLegalInForce,
   missingLegalValues,
   type LegalKey,
   type LegalValues,
 } from "./legal-config.js";
 
-/** A fully filled copy, as it would be once Firoz and counsel have answered everything. */
+/** A fully filled copy, as it would be once Firoz has answered everything. */
 function filled(): LegalValues {
   const out = { ...LEGAL_VALUES };
   for (const key of Object.keys(out) as LegalKey[]) {
@@ -22,38 +20,26 @@ function filled(): LegalValues {
 }
 
 describe("legal config values", () => {
-  it("holds the values Firoz supplied on 24 Nov 2026", () => {
-    expect(LEGAL_VALUES.partyName).toBe("Shaik Firoz Basha");
-    expect(LEGAL_VALUES.grievanceOfficer).toBe("Shaik Firoz Basha");
-    expect(LEGAL_VALUES.ownerAddress).toMatch(/Andhra Pradesh/);
-    expect(LEGAL_EFFECTIVE_DATE).toBe("1 December 2026");
+  it("holds the values Firoz supplied", () => {
+    expect(LEGAL_VALUES).toMatchObject({
+      partyName: "Shaik Firoz Basha",
+      grievanceOfficer: "Shaik Firoz Basha",
+      liabilityCapFloor: "₹10,000",
+      noticePeriod: "30 days",
+      changeNoticePeriod: "30 days",
+      disputeResolutionPeriod: "30 days",
+      deletionPeriod: "30 days",
+      rightsResponsePeriod: "30 days",
+      grievanceAckPeriod: "24 hours",
+      medicalClearanceAge: "45",
+      backupRetention: "30 days",
+    });
+    expect(LEGAL_EFFECTIVE_DATE).toBe("1 January 2027");
   });
 
-  it("leaves every value he has not supplied unfilled, never guessed", () => {
-    // These are open: counsel or Firoz must answer them. A number here would be invented.
-    for (const key of [
-      "liabilityCapFloor",
-      "noticePeriod",
-      "changeNoticePeriod",
-      "disputeResolutionPeriod",
-      "medicalClearanceAge",
-      "dataLocation",
-      "retentionSchedule",
-      "deletionPeriod",
-      "endedRelationshipRetention",
-      "backupRetention",
-      "rightsResponsePeriod",
-      "grievanceAckPeriod",
-      "fontIconLicences",
-    ] as const) {
-      expect(LEGAL_VALUES[key], key).toBeNull();
-    }
-  });
-
-  it("has no counsel sign-off recorded, so the pending banner stays", () => {
-    expect(LEGAL_COUNSEL_SIGNOFF).toBeNull();
-    expect(isLegalInForce()).toBe(false);
-    expect(isLegalInForce({ name: "A. Counsel", date: "1 January 2027" })).toBe(true);
+  it("leaves what he has not supplied unfilled, never guessed", () => {
+    // The Hyderabad business address and the production data location.
+    expect(missingLegalValues()).toEqual(["ownerAddress", "dataLocation"]);
   });
 });
 
@@ -63,9 +49,9 @@ describe("fillLegalTokens (staging and local)", () => {
   });
 
   it("renders a missing value as a marked 'To be confirmed' and does not throw", () => {
-    expect(missingLegalValues().length).toBeGreaterThan(0);
-    const out = fillLegalTokens("within {{deletionPeriod}} days");
-    expect(out).toBe(`within ==${TO_BE_CONFIRMED}== days`);
+    const values = { ...filled(), deletionPeriod: null };
+    const out = fillLegalTokens("within {{deletionPeriod}} of", values);
+    expect(out).toBe(`within ==${TO_BE_CONFIRMED}== of`);
     expect(out).not.toContain("{{");
   });
 
@@ -74,9 +60,9 @@ describe("fillLegalTokens (staging and local)", () => {
   });
 
   it("builds the possessive notice period from the one value", () => {
-    expect(fillLegalTokens("{{noticePeriodPossessive}} notice")).toBe(
-      `==${TO_BE_CONFIRMED}== notice`,
-    );
+    expect(
+      fillLegalTokens("{{noticePeriodPossessive}} notice", { ...LEGAL_VALUES, noticePeriod: null }),
+    ).toBe(`==${TO_BE_CONFIRMED}== notice`);
     expect(
       fillLegalTokens("{{noticePeriodPossessive}} notice", { ...LEGAL_VALUES, noticePeriod: "30 days" }),
     ).toBe("30 days' notice");
@@ -89,8 +75,8 @@ describe("assertLegalPublishable (production gate)", () => {
     expect(missingLegalValues(filled())).toEqual([]);
   });
 
-  it("fails on the values as they are today: open values must block production", () => {
-    expect(() => assertLegalPublishable()).toThrow(/not ready to publish/);
+  it("fails on the values as they are today: the open ones block production", () => {
+    expect(() => assertLegalPublishable()).toThrow(/not ready to publish.*: ownerAddress, dataLocation\.$/);
   });
 
   it("fails when any single required value is emptied, and names it", () => {

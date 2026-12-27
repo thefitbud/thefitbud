@@ -102,7 +102,6 @@ describe("trainee More (TR-20a)", () => {
     expect(screen.getByText(/FitBud 1\.0\.0 \(214\)/)).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "Terms of Service, opens in the app" }));
     expect(screen.getByRole("heading", { name: "Terms of Service" })).toBeTruthy();
-    expect(screen.getByTestId("legal-draft-notice").textContent).toMatch(/not yet in force/);
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     fireEvent.click(screen.getByRole("link", { name: "Privacy Policy, opens in the app" }));
     expect(screen.getByRole("heading", { name: "Privacy Policy" })).toBeTruthy();
@@ -120,7 +119,6 @@ describe("trainee More (TR-20a)", () => {
       "Trainee Terms",
       "Health and Fitness notice",
       "Acceptable Use Policy",
-      "Beta Terms",
       "Credits and licences",
     ]) {
       expect(screen.getByRole("button", { name: title })).toBeTruthy();

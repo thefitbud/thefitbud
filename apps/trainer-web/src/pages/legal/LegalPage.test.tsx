@@ -45,9 +45,8 @@ const EXCERPTS: Record<string, string> = {
   "/terms/trainer": "These Trainer Terms add to the FitBud",
   "/terms/trainee": "These terms add to the FitBud",
   "/privacy": "We do not advertise, and we do not sell or share your information",
-  "/health": "This disclaimer forms part of the FitBud Terms of Service.",
+  "/health": "This notice forms part of the FitBud Terms of Service.",
   "/acceptable-use": "This policy forms part of the FitBud Terms of Service and applies to everyone.",
-  "/beta": "FitBud is in closed beta.",
   "/credits": "Nutrition figures are estimates and may not match the food in front of you.",
 };
 
@@ -60,8 +59,9 @@ describe("published documents", () => {
     }
   });
 
-  it("publishes only the eight user-facing documents, no counsel notes or draft markers", () => {
+  it("publishes only the seven user-facing documents, no counsel notes or draft markers", () => {
     const files = readdirSync(publishedDir).filter((f) => f.endsWith(".md")).sort();
+    expect(files).toHaveLength(7);
     expect(files).toEqual(LEGAL_DOC_LIST.map((d) => `${d.slug}.md`).sort());
     for (const doc of LEGAL_DOC_LIST) {
       const text = LEGAL_MARKDOWN[doc.slug];
@@ -78,11 +78,21 @@ describe("published documents", () => {
     }
   });
 
-  it("the owner's address appears only through the config token", () => {
-    const address = LEGAL_VALUES.ownerAddress ?? "";
-    expect(address.length).toBeGreaterThan(10);
+  it("the address appears only through the config token", () => {
+    for (const slug of ["terms", "privacy"] as const) {
+      expect(LEGAL_MARKDOWN[slug], slug).toContain("{{ownerAddress}}");
+    }
     for (const doc of LEGAL_DOC_LIST) {
-      expect(LEGAL_MARKDOWN[doc.slug], doc.slug).not.toContain(address);
+      // An Indian PIN code would mean an address was typed into the text.
+      expect(LEGAL_MARKDOWN[doc.slug], doc.slug).not.toMatch(/\b[1-9]\d{5}\b/);
+    }
+  });
+
+  it("claims no lawyer's approval, no beta and no consent step the app does not have", () => {
+    for (const doc of LEGAL_DOC_LIST) {
+      expect(LEGAL_MARKDOWN[doc.slug], doc.slug).not.toMatch(
+        /counsel|closed beta|beta terms|during the beta|tick(ing)? (a )?box|which version of this policy you/i,
+      );
     }
   });
 
@@ -96,7 +106,7 @@ describe("published documents", () => {
 
 describe("public legal pages", () => {
   it.each(LEGAL_DOC_LIST.map((d) => [d.path, d.title] as const))(
-    "%s renders signed out with its h1, dates, banner and a back link to sign-in",
+    "%s renders signed out with its h1, dates and a back link to sign-in",
     async (path, title) => {
       renderAt(path);
       expect(await screen.findByRole("heading", { level: 1, name: title })).toBeTruthy();
@@ -110,14 +120,11 @@ describe("public legal pages", () => {
       const dates = screen.getByTestId("legal-dates").textContent ?? "";
       expect(dates).toContain(`Effective ${LEGAL_EFFECTIVE_DATE}`);
       expect(dates).toContain(`Last updated ${LEGAL_LAST_UPDATED}`);
-      const banner = screen.getByTestId("legal-draft-notice");
-      expect(banner.getAttribute("role")).toBe("note");
-      expect(banner.textContent).toMatch(/pending counsel review/i);
-      expect(banner.textContent).toMatch(/not yet in force/i);
+      expect(document.body.textContent).not.toMatch(/counsel review|not yet in force/i);
     },
   );
 
-  it.each(Object.entries(EXCERPTS))("%s shows the matching draft text", async (path, excerpt) => {
+  it.each(Object.entries(EXCERPTS))("%s shows the matching published text", async (path, excerpt) => {
     renderAt(path);
     await screen.findByRole("heading", { level: 1 });
     expect(document.body.textContent).toContain(excerpt);
@@ -150,11 +157,17 @@ describe("public legal pages", () => {
     expect(document.body.textContent).not.toMatch(/\[\[|\{\{/);
   });
 
-  it("fills the contracting party and address from the config on the terms page", async () => {
+  it("the retired /beta address is no longer a legal page", async () => {
+    renderAt("/beta");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByTestId("legal-beta")).toBeNull();
+    expect(document.body.textContent).not.toContain("Beta Terms");
+  });
+
+  it("fills the contracting party from the config on the terms page", async () => {
     renderAt("/terms");
     await screen.findByRole("heading", { level: 1, name: "Terms of Service" });
     expect(document.body.textContent).toContain(LEGAL_VALUES.partyName ?? "x");
-    expect(document.body.textContent).toContain(LEGAL_VALUES.ownerAddress ?? "x");
   });
 
   it("privacy has the #delete-account heading and describes the shipped in-app deletion", async () => {
@@ -168,12 +181,15 @@ describe("public legal pages", () => {
     expect(text).toContain("archived for 6 months");
     expect(text).toContain("deleted for good");
     expect(text).toContain("Delete my FitBud account");
+    // D-W15-8: the coaching record stays, so the page must say so.
+    expect(text).toContain("including answers about your health");
+    expect(text).toContain("Deleted user");
     expect(text).not.toMatch(/building it into the app|we are building this into the app/);
   });
 
   it("the deletion wording matches the public API page", async () => {
     const api = readFileSync(repoPath("apps/api/src/routes/account-deletion-page.ts"), "utf8");
-    for (const phrase of ["More → Privacy → Delete account", "archived for 6 months", "deleted for good", "tech@thefitbud.com"]) {
+    for (const phrase of ["More → Privacy → Delete account", "archived for 6 months", "deleted for good", "Deleted user", "tech@thefitbud.com"]) {
       expect(api, phrase).toContain(phrase);
     }
   });
@@ -214,7 +230,7 @@ describe("public legal pages", () => {
     expect(credits.drawings.rows).toHaveLength(4);
   });
 
-  it("credits adds the draft 08 notices: wger text, estimates note, fonts to be confirmed, questions", async () => {
+  it("credits adds the draft 08 notices: wger text, estimates note, fonts and icons, questions", async () => {
     renderAt("/credits");
     await screen.findByRole("heading", { level: 1, name: "Credits and licences" });
     const text = document.body.textContent ?? "";
@@ -223,8 +239,9 @@ describe("public legal pages", () => {
     expect(text).toContain("Nutrition figures are estimates");
     expect(screen.getByRole("heading", { name: "Fonts, icons and software" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Questions" })).toBeTruthy();
-    // The font and icon licence list is not generated yet: it must say so.
-    expect(screen.getAllByTestId("legal-tbc").length).toBeGreaterThan(0);
+    expect(text).toContain("SIL Open Font License 1.1");
+    expect(text).toContain("Lucide");
+    expect(screen.queryAllByTestId("legal-tbc")).toHaveLength(0);
   });
 });
 

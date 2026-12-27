@@ -10,6 +10,7 @@ import {
   useTheme,
 } from "../providers/ThemeProvider";
 import { AcceptInviteScreen } from "../screens/AcceptInviteScreen";
+import { AgreementScreen } from "../screens/AgreementScreen";
 import { AuthScreen } from "../screens/AuthScreen";
 import { CenteredState } from "../screens/auth/authParts";
 import { IntakeScreen } from "../screens/IntakeScreen";
@@ -122,6 +123,9 @@ function routeScreen(current: Exclude<AppRoute, { name: "loading" }>) {
       return <RoleSelectScreen />;
     case "accept_invite":
       return <AcceptInviteScreen />;
+    case "agreement":
+      // Keyed by role: ticks for one role never carry over to the other.
+      return <AgreementScreen key={current.role} role={current.role} due={current.due} />;
     case "intake":
       return <IntakeScreen relationshipId={current.relationshipId} />;
     case "waiting_review":

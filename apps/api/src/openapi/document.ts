@@ -3,7 +3,7 @@ import { describeRoute, resolver, type DescribeRouteOptions } from "hono-openapi
 import { apiDataEnvelopeSchema, apiErrorBodySchema } from "@fitbud/contracts";
 import type { ZodTypeAny } from "zod";
 
-export type OperationSecurity = "public" | "sessionOrBearer" | "bearer";
+export type OperationSecurity = "public" | "sessionOrBearer" | "bearer" | "mcpToken";
 export type FitbudRole = "trainer" | "trainee";
 
 type JsonSchema = Record<string, unknown>;
@@ -311,6 +311,9 @@ function authParagraph(input: OperationInput): string {
   if (input.security === "bearer") {
     return "Requires a Firebase bearer token. A session cookie is not accepted, because the caller may not have a FitBud account yet. The server resolves the actor from that token.";
   }
+  if (input.security === "mcpToken") {
+    return "Requires an AI connection token created by a trainer in Settings, sent as Authorization: Bearer. The session cookie and Firebase tokens are not accepted here, and this token is not accepted anywhere else.";
+  }
   return `Accepts the session cookie (default name fitbud_session) or a Firebase bearer token. ${roleSentence(input.roles)} Send x-fitbud-role to select trainer or trainee. The server resolves the actor and allows access only to coaching relationships that actor owns or belongs to.`;
 }
 
@@ -412,7 +415,9 @@ export function operation(input: OperationInput): MiddlewareHandler {
       ? []
       : securityMode === "bearer"
         ? [{ bearerAuth: [] }]
-        : [{ sessionCookie: [] }, { bearerAuth: [] }];
+        : securityMode === "mcpToken"
+          ? [{ mcpToken: [] }]
+          : [{ sessionCookie: [] }, { bearerAuth: [] }];
   const spec: DescribeRouteOptions = {
     tags: [input.tag],
     summary: input.summary,
@@ -486,6 +491,12 @@ export const fitbudOpenApiDocument = {
         scheme: "bearer",
         bearerFormat: "Firebase ID token",
         description: "Firebase ID token. POST /invitations/accept accepts only a bearer token.",
+      },
+      mcpToken: {
+        type: "http" as const,
+        scheme: "bearer",
+        bearerFormat: "fb_mcp_ connection token",
+        description: "AI connection token from POST /mcp-tokens. Accepted only by /mcp.",
       },
     },
   },

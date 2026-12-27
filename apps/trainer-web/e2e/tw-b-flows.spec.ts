@@ -275,7 +275,7 @@ test.describe("TW-B auth flows", () => {
 });
 
 test.describe("TW-B first-run welcome", () => {
-  test("fresh trainer completes welcome steps 1–3 and finish", async ({
+  test("fresh trainer agrees to the terms, completes welcome steps 1–3 and finish", async ({
     page,
   }) => {
     test.setTimeout(120_000);
@@ -283,7 +283,25 @@ test.describe("TW-B first-run welcome", () => {
     await page.getByRole("textbox", { name: /mobile number or email/i }).fill(NOVA);
     await page.locator('input[name="password"]').fill(PASSWORD);
     await page.getByRole("button", { name: /^sign in$/i }).click();
+    // AGREE: nothing opens before both boxes are ticked, Welcome included.
+    const agreement = page.getByTestId("agreement");
+    await expect(agreement).toBeVisible({ timeout: 45_000 });
+    await page.goto("/welcome");
+    await expect(agreement).toBeVisible();
+    const agree = page.getByRole("button", { name: "Agree and continue" });
+    await expect(agree).toBeDisabled();
+    const [doc] = await Promise.all([
+      page.context().waitForEvent("page"),
+      page.getByRole("link", { name: /^Trainer Terms/ }).click(),
+    ]);
+    await expect(doc.getByRole("heading", { name: "Trainer Terms", level: 1 })).toBeVisible();
+    await doc.close();
+    for (const box of await page.getByRole("checkbox").all()) await box.click();
+    await agree.click();
     await page.waitForURL(/\/welcome/, { timeout: 45_000 });
+    await page.getByTestId("screen-TW-02").waitFor({ state: "visible" });
+    // Asked once: a reload goes straight on.
+    await page.reload();
     await page.getByTestId("screen-TW-02").waitFor({ state: "visible" });
     await page.getByLabel(/display name/i).fill("Nova Coach");
     await page.getByPlaceholder(/98765/i).fill("9876500999");

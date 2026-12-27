@@ -26,6 +26,21 @@ FitBud exists so that one trainer can coach one client well. Use it for that. Do
 
 **2.9 Use it as something it is not.** FitBud is not a medical record system, not an emergency service, not a payment service and not a general messaging app. Do not rely on it as any of those.
 
+**2.10 Post what the law prohibits.** Under rule 3(1)(b) of the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, you must not host, display, upload, modify, publish, transmit, store, update or share any information that:
+
+- belongs to another person and that you have no right to;
+- is obscene, pornographic, paedophilic, invasive of another's privacy (including bodily privacy), insulting or harassing on the basis of gender, racially or ethnically objectionable, relating to or encouraging money laundering or gambling, or an online game that causes user harm, or promotes enmity between groups on the grounds of religion or caste with the intent to incite violence;
+- is harmful to a child;
+- infringes any patent, trade mark, copyright or other proprietary right;
+- deceives or misleads the recipient about where a message came from, or knowingly and intentionally communicates misinformation or information that is patently false, untrue or misleading;
+- impersonates another person;
+- threatens the unity, integrity, defence, security or sovereignty of India, friendly relations with foreign States or public order, incites the commission of a cognisable offence, prevents the investigation of any offence, or insults another nation;
+- contains a virus or any other code, file or program designed to interrupt, destroy or limit the functionality of any computer resource;
+- is an online game that is not verified as a permissible online game, or advertises or promotes one;
+- violates any law for the time being in force.
+
+If you break this rule, we can remove the content and suspend or close your account immediately. You may also be liable to penalty or punishment under the Information Technology Act, 2000 or other laws, and where the law requires an offence to be reported, we will report it.
+
 ## 3. Additional rules for trainers
 
 These exist because trainers hold other people's health information.
@@ -67,7 +82,7 @@ Do not use a free-text question to get around this. We may remove a question or 
 
 **5.1** We can investigate a suspected breach and, depending on what we find, warn you, remove content, remove a form or a question, restrict a feature, suspend your account or close it.
 
-**5.2** We act immediately, without warning, where someone's safety or someone's personal data is at risk — in particular a breach of §2.4, §2.6, §3.2, §3.4 or §3.8.
+**5.2** We act immediately, without warning, where someone's safety or someone's personal data is at risk — in particular a breach of §2.4, §2.6, §2.10, §3.2, §3.4 or §3.8.
 
 **5.3** Where we can, we tell you what we found and why we acted, and where the breach can be put right we give you the chance to put it right.
 
@@ -76,5 +91,11 @@ Do not use a free-text question to get around this. We may remove a question or 
 ## 6. Telling us about a problem
 
 Email **tech@thefitbud.com**. Tell us what happened, who was involved and when. If you are a client reporting your own trainer, say so — we will not pass your report to them, and we will not tell them it was you without asking you first.
+
+Your report goes to our Grievance Officer, **{{grievanceOfficer}}**. We will:
+
+- acknowledge it within {{grievanceAckPeriod}} and resolve it within 7 days;
+- decide a request to remove content that breaks §2.10 within 36 hours, where the 2021 Rules set that limit;
+- act within 2 hours on a report of an image that shows you nude, partly nude or in a sexual act, or that impersonates you, including a morphed image. You, or someone on your behalf, can report it. Put "Urgent: image" in the subject and tell us where the image appears.
 
 If someone is in immediate danger, call **112** before you email us.

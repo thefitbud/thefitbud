@@ -6,6 +6,7 @@ import {
   ACCOUNT_DELETION_CONFIRM_WORD,
   ACCOUNT_DELETION_EMAIL,
   ACCOUNT_DELETION_MAILTO,
+  LEGAL_SUPPORT_EMAIL,
   accountDeletionCopy as copy,
 } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
@@ -19,6 +20,9 @@ const STORED: ReadonlyArray<[string, string]> = [
   ["What clients send", "Intake, check-ins, meals, workouts and progress, only for clients you coach."],
   ["Your preferences", "Notifications and quiet hours."],
 ];
+
+/** Data requests are answered from the support inbox (Privacy Policy §12); there is no export job. */
+const DATA_EXPORT_MAILTO = `mailto:${LEGAL_SUPPORT_EMAIL}?subject=${encodeURIComponent("Copy of my FitBud data")}`;
 
 /** The typed word matches (spaces around it ignored; letters must be capitals). */
 export function isDeleteConfirmed(typed: string): boolean {
@@ -96,7 +100,6 @@ export async function requestAccountDeletion(input: {
 
 export function PrivacyDataPage() {
   const { me, finishAccountDeletion } = useAuth();
-  const [toast, setToast] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState<Step>("confirm");
   const [typed, setTyped] = useState("");
@@ -109,13 +112,6 @@ export function PrivacyDataPage() {
 
   const confirmed = isDeleteConfirmed(typed);
   const email = me?.email ?? null;
-
-  function requestExport() {
-    setToast(
-      "We received your export request. We'll email you when your download is ready.",
-    );
-    window.setTimeout(() => setToast(null), 6000);
-  }
 
   function resetModal() {
     setStep("confirm");
@@ -221,17 +217,17 @@ export function PrivacyDataPage() {
       <SettingsCard title="Your data">
         <SettingsRow
           label="Data export"
-          help="A copy of your trainer account data. We email you a secure link when it is ready."
+          help="Email us to ask for a copy of your trainer account data."
           inline
         >
-          <button type="button" className="ui-btn ui-btn-secondary" onClick={requestExport}>
-            Request data export
-          </button>
+          <a className="ui-btn ui-btn-secondary" href={DATA_EXPORT_MAILTO}>
+            Email us for your data
+          </a>
         </SettingsRow>
         <div data-testid="delete-account-section">
           <SettingsRow
             label={copy.title}
-            help="Archives your account for 6 months, then deletes it for good."
+            help="Archives your account for 6 months, then deletes it for good. Past coaching records stay under the name “Deleted user”."
             inline
           >
             <button
@@ -245,11 +241,6 @@ export function PrivacyDataPage() {
           </SettingsRow>
         </div>
       </SettingsCard>
-      {toast ? (
-        <p className="form-success" role="status">
-          {toast}
-        </p>
-      ) : null}
 
       {open ? (
         <div

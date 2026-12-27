@@ -1,4 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { AgreementPage } from "../auth/AgreementPage";
 import { useAuth } from "../auth/AuthProvider";
 import { BootScreen } from "../components/BootScreen";
 import { ErrorState } from "../components/StatePanels";
@@ -73,6 +74,17 @@ export function RequireAuth() {
           </a>
         </div>
       </main>
+    );
+  }
+
+  // Before anything else, Welcome included: read the terms and agree (AGREE).
+  const agreementsDue = (me.agreementsDue ?? []).filter((item) => item.role === "trainer");
+  if (agreementsDue.length > 0) {
+    return (
+      <>
+        <OfflineBanner />
+        <AgreementPage due={agreementsDue} />
+      </>
     );
   }
 

@@ -1,5 +1,6 @@
 import type {
   CoachingRelationship,
+  LegalAgreementDue,
   MeResponse,
   Role,
 } from "@fitbud/contracts";
@@ -11,6 +12,7 @@ export type AppRoute =
   | { name: "unsupported_role" }
   | { name: "role_select" }
   | { name: "accept_invite" }
+  | { name: "agreement"; role: "trainer" | "trainee"; due: LegalAgreementDue[] }
   | { name: "intake"; relationshipId: string }
   | { name: "waiting_review"; relationship: CoachingRelationship }
   | { name: "trainee_shell"; relationship: CoachingRelationship }
@@ -33,6 +35,12 @@ export function resolveAppRoute(input: {
    * Honoured only while the account has both mobile roles.
    */
   roleSelectRequested?: boolean;
+  /**
+   * The app is open on the stored account with no connection (Z12-41). Nobody
+   * can agree offline, so the step waits: a client can still log a workout,
+   * and is asked as soon as the server answers.
+   */
+  offline?: boolean;
 }): AppRoute {
   if (!input.accessToken) {
     return { name: "auth" };
@@ -67,13 +75,26 @@ export function resolveAppRoute(input: {
     return { name: "loading" };
   }
 
-  if (input.selectedRole === "trainer") {
-    return { name: "trainer_shell" };
+  // The terms come before everything the role opens (docs/tasks/AGREE).
+  const { selectedRole } = input;
+  const due = input.offline
+    ? []
+    : (input.me.agreementsDue ?? []).filter((item) => item.role === selectedRole);
+
+  if (selectedRole === "trainer") {
+    return due.length > 0
+      ? { name: "agreement", role: selectedRole, due }
+      : { name: "trainer_shell" };
   }
 
   // Trainee path — relationships required for shell / onboarding.
   if (input.relationships === null) {
     return { name: "loading" };
+  }
+
+  // With no coach yet, Accept invite is next and asks there.
+  if (due.length > 0 && input.relationships.length > 0) {
+    return { name: "agreement", role: "trainee", due };
   }
 
   const pending = input.relationships.find(

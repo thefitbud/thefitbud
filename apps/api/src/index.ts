@@ -61,6 +61,9 @@ import { devRoutes } from "./routes/dev";
 import { coachAskRoutes } from "./routes/coach-asks";
 import { activityFeedRoutes } from "./routes/activity-feed";
 import { linkRoutes } from "./routes/links";
+import { mcpTokenRoutes } from "./routes/mcp-tokens";
+import { bindMcpApp } from "./mcp/dispatch";
+import { mcpRoutes } from "./mcp/handler";
 import { whatsappWebhookRoutes } from "./routes/webhooks-whatsapp";
 import { openApiRouteOptions, operation } from "./openapi/document";
 import { runtimeGuardMiddleware } from "./middleware/runtime-guard";
@@ -140,8 +143,11 @@ app.route("/realtime", realtimeRoutes);
 app.route("/coach-asks", coachAskRoutes);
 app.route("/activity", activityFeedRoutes);
 app.route("/links", linkRoutes);
+app.route("/mcp-tokens", mcpTokenRoutes);
+app.route("/mcp", mcpRoutes);
 app.route("/webhooks/whatsapp", whatsappWebhookRoutes);
 bindSyncApp(app);
+bindMcpApp(app);
 
 const openApiDocumentSchema = z
   .object({

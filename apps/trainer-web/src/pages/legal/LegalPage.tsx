@@ -3,21 +3,16 @@ import {
   Ban,
   Copyright,
   FileText,
-  FlaskConical,
   HeartPulse,
   Shield,
-  TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
-  LEGAL_BANNER,
-  LEGAL_COUNSEL_SIGNOFF,
   LEGAL_EFFECTIVE_DATE,
   LEGAL_LAST_UPDATED,
   fillLegalTokens,
-  isLegalInForce,
 } from "@fitbud/core";
 import { LEGAL_MARKDOWN } from "../../../../../docs/legal/published/documents";
 import { parseLegalMarkdown, type Block } from "../../../../../docs/legal/published/markdown";
@@ -43,7 +38,6 @@ const NAV_ICONS: Record<LegalPath, LucideIcon> = {
   "/terms/trainee": FileText,
   "/health": HeartPulse,
   "/acceptable-use": Ban,
-  "/beta": FlaskConical,
   "/credits": Copyright,
 };
 
@@ -52,18 +46,6 @@ function blocksFor(path: LegalPath): Block[] {
   const doc = legalDocByPath(path);
   if (!doc) return [];
   return parseLegalMarkdown(fillLegalTokens(LEGAL_MARKDOWN[doc.slug]));
-}
-
-function Banner() {
-  if (isLegalInForce(LEGAL_COUNSEL_SIGNOFF)) return null;
-  return (
-    <div className="legal-draft-banner" role="note" data-testid="legal-draft-notice">
-      <TriangleAlert size={18} strokeWidth={1.75} aria-hidden="true" />
-      <span>
-        <b>{LEGAL_BANNER.title}.</b> {LEGAL_BANNER.text}
-      </span>
-    </div>
-  );
 }
 
 function Dates() {
@@ -228,7 +210,6 @@ export function LegalPage({ path }: { path: LegalPath }) {
         <main className="legal-doc">
           <h1>{doc.title}</h1>
           <Dates />
-          <Banner />
           {path === "/credits" ? <CreditsBody doc={credits} /> : <DocumentBody path={path} />}
         </main>
       </div>
@@ -253,9 +234,6 @@ export function HealthPage() {
 }
 export function AcceptableUsePage() {
   return <LegalPage path="/acceptable-use" />;
-}
-export function BetaTermsPage() {
-  return <LegalPage path="/beta" />;
 }
 export function CreditsPage() {
   return <LegalPage path="/credits" />;

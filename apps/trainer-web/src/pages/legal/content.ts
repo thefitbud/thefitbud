@@ -2,10 +2,7 @@
  * Chrome and structured credits for the public legal pages (BT3, Z14-27).
  *
  * The text of each document is published markdown (`docs/legal/published/*.md`,
- * bundled by `documents.ts`), copied from the drafts prepared for counsel in
- * PR #177. Counsel has not approved it: every page keeps the "pending counsel
- * review, not yet in force" banner until Firoz records sign-off
- * (`LEGAL_COUNSEL_SIGNOFF` in packages/core/src/legal-config.ts).
+ * bundled by `documents.ts`), published on Firoz's approval (D-W15-6).
  *
  * The credits page keeps the factual exercise and food credits as structured
  * tables (docs/spec/credits-and-licences.md) and adds the remaining notices

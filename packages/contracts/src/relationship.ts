@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { authTokenKindSchema } from "./auth.js";
-import { isoDateTimeSchema, uuidSchema } from "./identity.js";
+import { isoDateTimeSchema, legalAgreementRefSchema, uuidSchema } from "./identity.js";
 
 /** Invitation lifecycle as persisted on client_invitations. */
 export const invitationStatusSchema = z.enum([
@@ -83,6 +83,8 @@ export const acceptInvitationRequestSchema = z.object({
   mobileE164: z.string().trim().min(8).max(20).optional(),
   password: z.string().min(8).max(64).optional(),
   otpProof: z.string().min(1).optional(),
+  /** Documents the client agreed to on the invite screen (docs/tasks/AGREE). */
+  agreements: z.array(legalAgreementRefSchema).max(20).optional(),
 });
 
 export const acceptInvitationWithTokenResponseSchema = z.object({
