@@ -51,3 +51,16 @@ The steps are in [manual-steps.md](../manual-steps.md). The published documents 
 - Someone who does not agree can close the account only by email, because the in-app button is behind this step. It comes back after agreeing.
 - If the phone app was opened offline, the question replaces the open screen when the connection returns. Logs are safe; text typed into an unsaved form is not.
 - No run on a real phone yet. The phone screens were checked in the browser preview.
+
+## Checks (27 Dec 2026)
+
+| Check | Result |
+|---|---|
+| Build, lint and type checks for the whole repo | Pass |
+| Unit and API tests, all packages | API 2,100, phone 2,859, trainer web 1,297, shared packages 640: all pass |
+| Full trainer web browser suite on a fresh demo database | 154 pass, 1 failed: "TW-20 review" named a check-in that drops out of the demo data from 27 Dec. Fixed on this branch; its file passes (8 of 8) |
+| Banned wording scan, with the agreement page added | Pass |
+| Phone flow against the local API in the browser preview | A new client joins with the emailed code and is not asked twice; an existing client agrees and the app opens. iPhone size in light, Android size in dark |
+| Breaking each rule on purpose (server, web, phone) | 20 of 20 noticed by the tests |
+| Independent review | Two problems found, both fixed: unsent logs lost on sign-out (D-AGREE-13), and a version test that missed filled-in values (D-AGREE-4) |
+| Real phone, staging | Not run |
