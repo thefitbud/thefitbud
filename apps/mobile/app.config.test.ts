@@ -8,6 +8,7 @@ import appJson from "./app.json";
 import appConfig from "./app.config.js";
 import mobilePackage from "./package.json";
 import liveActivityPlugin from "./plugins/withLiveActivity.js";
+import iosDeviceFamilyPlugin from "./plugins/withIosDeviceFamily.js";
 import liveActivityTarget from "./targets/FitBudLiveActivity/expo-target.config.js";
 
 const requireFromHere = createRequire(import.meta.url);
@@ -125,7 +126,7 @@ describe("app.config.js variants", () => {
     (variant, aps, hostId) => {
       const config = configFor(variant);
       expect(config.ios.appleTeamId).toBe("26257QDTHP");
-      expect(config.ios.supportsTablet).toBe(true);
+      expect(config.ios.supportsTablet).toBe(false);
       expect(config.ios.config.usesNonExemptEncryption).toBe(false);
       expect(config.ios.entitlements["aps-environment"]).toBe(aps);
       expect(config.ios.entitlements[APP_GROUPS]).toHaveLength(1);
@@ -546,5 +547,41 @@ describe("userInterfaceStyle (MFX-1, D-W12-12/13)", () => {
   it("follows the system on iOS and Android, no light pin", () => {
     expect(appJson.userInterfaceStyle).toBe("automatic");
     expect(configFor(undefined).userInterfaceStyle).toBe("automatic");
+  });
+});
+
+describe("iOS device family (iPhone-only MVP)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it.each(["production", "staging", "development", undefined])(
+    "%s: declares iPhone only, so App Store Connect does not require iPad screenshots",
+    (variant) => {
+      expect(appJson.ios.supportsTablet).toBe(false);
+      expect(configFor(variant).ios.supportsTablet).toBe(false);
+      expect(configFor(variant).ios.isTabletOnly).toBeUndefined();
+      expect(iosDeviceFamilyPlugin.isIphoneOnly(configFor(variant))).toBe(true);
+    },
+  );
+
+  it("pins every native target, including the Live Activity widget, to iPhone", () => {
+    const pbxproj = [
+      'TARGETED_DEVICE_FAMILY = 1;',
+      'TARGETED_DEVICE_FAMILY = "1,2";',
+      "TARGETED_DEVICE_FAMILY = 1,2;",
+    ].join("\n");
+    expect(iosDeviceFamilyPlugin.pinPbxprojToIphone(pbxproj)).toBe(
+      [
+        "TARGETED_DEVICE_FAMILY = 1;",
+        "TARGETED_DEVICE_FAMILY = 1;",
+        "TARGETED_DEVICE_FAMILY = 1;",
+      ].join("\n"),
+    );
+  });
+
+  it("registers a finalized iOS mod so prebuild can rewrite the widget family", () => {
+    const config = configFor("production");
+    expect(typeof config.mods?.ios?.finalized).toBe("function");
   });
 });

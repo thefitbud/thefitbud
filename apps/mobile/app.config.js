@@ -3,6 +3,7 @@ const { withAppBuildGradle, withXcodeProject } = require("expo/config-plugins");
 const withLiveActivity = require("./plugins/withLiveActivity");
 const withMailtoQueries = require("./plugins/withMailtoQueries");
 const withPredictiveBackDisabled = require("./plugins/withPredictiveBackDisabled");
+const withIosDeviceFamily = require("./plugins/withIosDeviceFamily");
 
 /**
  * Sentry org and project Firoz created (manual-steps step 15, 1 Nov 2026).
@@ -316,6 +317,9 @@ function createExpoConfig({ config }) {
   next = withPredictiveBackDisabled(next);
   // Production keeps the Sentry upload. Every other variant bakes it off.
   if (variantKey !== "production") next = withSentryUploadDisabled(next);
+  // After apple-targets writes the widget: pin every iOS target to iPhone
+  // when ios.supportsTablet is false. Finalized so it runs last.
+  next = withIosDeviceFamily(next);
   return next;
 }
 
