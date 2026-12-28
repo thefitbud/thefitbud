@@ -290,7 +290,7 @@ Never render: UUIDs, `ruleVersion` strings like `mvp.v2`, enum literals with und
 | Surface | Breakpoints | Layout |
 |---|---|---|
 | Trainer web | ≥1280: a 240 px sidebar plus content (max 1200) · 1024–1279: a 72 px icon rail ([R48]) · 768–1023: a collapsible rail with drawers overlaying · <768: a top bar plus a bottom navigation bar of 5 items ([R47]). Tables become stacked cards. | This fixes the current 390 px failures (the sidebar stacks, Home overflows, the Check-ins label is clipped). The 390 px trainer **web** is a fallback. Trainers on phones should use trainer mobile (TM). |
-| Trainer mobile and trainee mobile | Phones 360–430 pt wide · tablets get a centred max-width column of 600 (`supportsTablet` is true in `app.json`) | Portrait only (`app.json` orientation). |
+| Trainer mobile and trainee mobile | Phones 360–430 pt wide. The iOS app is iPhone-only for MVP (`supportsTablet` is false in `app.json`); trainers on iPad use trainer web. | Portrait only (`app.json` orientation). |
 | Plan builder (TW-13, TW-14) | ≥1280: three panes · 1024–1279: two panes, with the library as a toggle drawer · <1024: read-only preview plus "Open on a larger screen" | Deep editing is web-optimised (UX §7). |
 
 ### 1.6.8 Motion

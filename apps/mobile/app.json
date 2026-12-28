@@ -12,7 +12,7 @@
     "backgroundColor": "#F6F6FB"
   },
   "ios": {
-    "supportsTablet": true,
+    "supportsTablet": false,
     "appleTeamId": "26257QDTHP",
     "config": {
       "usesNonExemptEncryption": false
