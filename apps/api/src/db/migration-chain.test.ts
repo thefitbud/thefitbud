@@ -287,7 +287,7 @@ function insertPaymentFixtures(sqlite: SqliteLike): void {
 }
 
 describe("migration chain and seeds", () => {
-  it("places 0030 to 0047 in order after 0029, with 0047 last", async () => {
+  it("places 0030 to 0048 in order after 0029, with 0048 last", async () => {
     const journal = JSON.parse(
       readFileSync(join(drizzleDir, "meta/_journal.json"), "utf8"),
     ) as JournalEntry[];
@@ -312,7 +312,8 @@ describe("migration chain and seeds", () => {
     expect(tags[previous + 16]).toBe("0045_relationship_pause_reason");
     expect(tags[previous + 17]).toBe("0046_trainer_mcp");
     expect(tags[previous + 18]).toBe("0047_legal_agreements");
-    expect(tags.at(-1)).toBe("0047_legal_agreements");
+    expect(tags[previous + 19]).toBe("0048_trainer_mcp_capabilities");
+    expect(tags.at(-1)).toBe("0048_trainer_mcp_capabilities");
     expect(journal[previous + 1]?.idx).toBe(journal[previous]!.idx + 1);
     expect(journal[previous + 1]?.idx).toBe(30);
     expect(journal[previous + 2]?.idx).toBe(31);
@@ -350,7 +351,8 @@ describe("migration chain and seeds", () => {
     expect(files[previousFile + 16]).toBe("0045_relationship_pause_reason.sql");
     expect(files[previousFile + 17]).toBe("0046_trainer_mcp.sql");
     expect(files[previousFile + 18]).toBe("0047_legal_agreements.sql");
-    expect(files.at(-1)).toBe("0047_legal_agreements.sql");
+    expect(files[previousFile + 19]).toBe("0048_trainer_mcp_capabilities.sql");
+    expect(files.at(-1)).toBe("0048_trainer_mcp_capabilities.sql");
     expect(readFileSync(join(drizzleDir, "0030_perf_indexes.sql"), "utf8")).toBe(
       PERF_INDEXES_SQL,
     );
@@ -2462,6 +2464,38 @@ describe("migration chain and seeds", () => {
       expect(() => add("a4", "admin", "mobile")).toThrow(/CHECK/);
       expect(() => add("a5", "trainee", "mcp")).toThrow(/CHECK/);
       expect(() => add("a6", "trainee", "mobile", "nobody")).toThrow(/FOREIGN KEY/);
+    } finally {
+      handle.close();
+    }
+  });
+
+  it("0048 adds nullable capabilities_json on trainer_mcp_tokens and leaves existing rows readable", async () => {
+    const sqlText = readFileSync(join(drizzleDir, "0048_trainer_mcp_capabilities.sql"), "utf8");
+    expect(sqlText).toMatch(/ALTER TABLE `trainer_mcp_tokens` ADD `capabilities_json` text/);
+    expect(sqlText).not.toMatch(/DROP |UPDATE |DELETE FROM|INSERT INTO/);
+    const handle = await createMemoryDb();
+    try {
+      const { sqlite } = handle;
+      expect([...tableColumns(sqlite, "trainer_mcp_tokens")].sort()).toContain("capabilities_json");
+      const at = "2026-12-27T12:00:00.000Z";
+      sqlite.run(
+        "INSERT INTO users (id, firebase_uid, account_state, timezone, created_at, updated_at) VALUES ('mcp-cap', 'mcp-cap', 'active', 'Asia/Kolkata', ?, ?)",
+        [at, at],
+      );
+      sqlite.run(
+        "INSERT INTO trainer_mcp_tokens (id, trainer_user_id, token_hash, token_prefix, name, scopes, expires_at, created_at) VALUES ('t-cap', 'mcp-cap', 'hash-cap', 'fb_mcp_Ab3dEf9h', 'Claude', 'read', ?, ?)",
+        [at, at],
+      );
+      const row = sqlite.exec("SELECT capabilities_json, scopes FROM trainer_mcp_tokens WHERE id = 't-cap'")[0]
+        ?.values?.[0];
+      expect(row?.[0]).toBeNull();
+      expect(row?.[1]).toBe("read");
+      sqlite.run("UPDATE trainer_mcp_tokens SET capabilities_json = ? WHERE id = 't-cap'", [
+        JSON.stringify({ clients_activity: "read", libraries: "write" }),
+      ]);
+      const updated = sqlite.exec("SELECT capabilities_json FROM trainer_mcp_tokens WHERE id = 't-cap'")[0]
+        ?.values?.[0]?.[0];
+      expect(String(updated)).toContain('"libraries":"write"');
     } finally {
       handle.close();
     }

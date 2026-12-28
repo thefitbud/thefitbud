@@ -70,6 +70,7 @@ export const listClients = defineTool({
     cursor,
   },
   access: "read",
+  capability: "clients_activity",
   run: async ({ rest, roster }, args) => {
     const [page, clients] = await Promise.all([
       rest.get<ClientDirectoryListResponse>("/clients", {
@@ -92,14 +93,15 @@ export const listClients = defineTool({
 function activityRow(item: WorkspaceActivityItem) {
   const base = { type: item.type, title: item.title, day: formatDay(item.localDate) };
   if (item.type === "workout") {
-    return { ...base, status: label("workout_assignment_status", item.state) };
+    return { ...base, activityId: item.id, status: label("workout_assignment_status", item.state) };
   }
   if (item.type === "checkin") {
-    return { ...base, checkinId: item.id, status: label("checkin_status", item.state) };
+    return { ...base, activityId: item.id, checkinId: item.id, status: label("checkin_status", item.state) };
   }
   const log = item.compliance;
   return {
     ...base,
+    activityId: item.id,
     status: label("meal_assignment_status", item.state),
     plannedKcal: item.plannedEnergyKcal ?? null,
     ...(log
@@ -135,6 +137,7 @@ export const getClientWorkspace = defineTool({
     "Where one client stands now: goal, coaching setup, current plan name, the most pressing open item, next check-in, any check-in waiting for review, and the latest activity. Good before writing to or about a client.",
   input: { relationshipId },
   access: "read",
+  capability: "clients_activity",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const { header, overview, configuration } = await ctx.rest.get<ClientWorkspace>(
@@ -206,6 +209,7 @@ export const getClientWeek = defineTool({
       .describe("The Monday of the week, YYYY-MM-DD. Leave out for this week."),
   },
   access: "read",
+  capability: "clients_activity",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const week = await ctx.rest.get<WeekReadModel>(
@@ -265,6 +269,7 @@ export const listClientActivity = defineTool({
     cursor,
   },
   access: "read",
+  capability: "clients_activity",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     // REST lists the days still to come first, which reads as "nothing logged".
@@ -296,6 +301,7 @@ export const listActivityFeed = defineTool({
     cursor,
   },
   access: "read",
+  capability: "clients_activity",
   run: async (ctx, args) => {
     const one = args.relationshipId ? await ctx.client(args.relationshipId) : null;
     const [page, clients] = await Promise.all([
@@ -359,6 +365,7 @@ export const listClientHistory = defineTool({
     cursor,
   },
   access: "read",
+  capability: "clients_activity",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const page = await ctx.rest.get<HistoryListResponse>(
@@ -396,6 +403,7 @@ export const getClientResponsiveness = defineTool({
     days: z.number().int().min(1).max(90).default(14).describe("How many days back to look. Default 14."),
   },
   access: "read",
+  capability: "clients_activity",
   run: async (ctx, args) => {
     const client = await ctx.client(args.relationshipId);
     const reply = await ctx.rest.get<ResponsivenessResponse>(

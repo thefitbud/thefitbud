@@ -334,5 +334,12 @@
     "when": 1731427200000,
     "tag": "0047_legal_agreements",
     "breakpoints": true
+  },
+  {
+    "idx": 48,
+    "version": "7",
+    "when": 1731513600000,
+    "tag": "0048_trainer_mcp_capabilities",
+    "breakpoints": true
   }
 ]

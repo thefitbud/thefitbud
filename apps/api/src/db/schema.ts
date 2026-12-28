@@ -2560,6 +2560,8 @@ export const trainerMcpTokens = sqliteTable(
     tokenPrefix: text("token_prefix").notNull(),
     name: text("name").notNull(),
     scopes: text("scopes", { enum: ["read", "read_write"] }).notNull(),
+    /** Per-area grants JSON; null → v1 mapping from scopes (D-AIMCPV2-3). */
+    capabilitiesJson: text("capabilities_json"),
     expiresAt: text("expires_at").notNull(),
     revokedAt: text("revoked_at"),
     lastUsedAt: text("last_used_at"),

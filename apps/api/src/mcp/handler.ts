@@ -156,7 +156,31 @@ async function serveMessage(
   // Loaded here and not at the top: the MCP library and zod 4 take tens of
   // milliseconds to start, which every cold start of the whole API would pay,
   // also while the feature is off (D-AIMCP-29).
-  const { fetchMcpMessage, findMcpToolName } = await import("./server.js");
+  const { fetchMcpMessage, findMcpTool, findMcpToolName } = await import("./server.js");
+  const { runTool, toolAllowedForCaller } = await import("./tool.js");
+
+  // Hidden tools stay off tools/list but a call by name still gets a static
+  // refusal and an audit row (D-AIMCPV2-4).
+  if (method === "tools/call" && typeof params?.name === "string") {
+    const tool = findMcpTool(params.name);
+    if (tool && !toolAllowedForCaller(tool, caller)) {
+      const result = await runTool(
+        tool,
+        ((params as { arguments?: Record<string, unknown> }).arguments ?? {}) as Record<
+          string,
+          unknown
+        >,
+        { db, caller, rest, requestId, log },
+      );
+      await rest.flush();
+      return c.json({
+        jsonrpc: "2.0",
+        id: id ?? null,
+        result: { content: result.content, isError: result.isError === true },
+      });
+    }
+  }
+
   const response = await fetchMcpMessage(c.req.raw, message, report, { db, caller, rest, requestId, log });
   // Older clients get their answer as an event stream, and the tool runs while it
   // is read. Reading it here means the call, and its audit row, are finished

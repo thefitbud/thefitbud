@@ -33,15 +33,27 @@ const PUBLISHED: Record<LegalAgreementDocument, Record<string, string>> = {
     // The address Firoz supplied replaced "To be confirmed" (27 Dec 2026).
     "2026-12-27.1": "0914525c47f64498976552305175fc7d2ed91e5d8fca2fba1e485e5b0efb9553",
   },
-  "trainer-terms": { "2026-12-27": "6cc8ea3a3ed4297f6d99a257c6f114f535e6b1f1f73a87566dab90b4354fd9e7" },
-  "trainee-terms": { "2026-12-27": "d76d48e8afdbb5ad0bac507ab2ac5e77dee79103f56cfa46e4b12402abf03a99" },
-  health: { "2026-12-27": "f22294ff381d8025fa106900908ccb702f51b87fbe213d7bebff89e8ec26d5e4" },
+  "trainer-terms": {
+    "2026-12-27": "6cc8ea3a3ed4297f6d99a257c6f114f535e6b1f1f73a87566dab90b4354fd9e7",
+    // AI-MCP-V2-12: per-area grants, confirm publish, invite email, activation, messaging (27 Dec 2026).
+    "2026-12-27.1": "b7653981e85eab9349465a17148135ffb6815334ad0b0816cff5de334dd5dd7f",
+  },
+  "trainee-terms": {
+    "2026-12-27": "d76d48e8afdbb5ad0bac507ab2ac5e77dee79103f56cfa46e4b12402abf03a99",
+    "2026-12-27.1": "d10293fd1db5f44b56d796bbf14a1fa62e26826c45ec45f1382def28708c8748",
+  },
+  health: {
+    "2026-12-27": "f22294ff381d8025fa106900908ccb702f51b87fbe213d7bebff89e8ec26d5e4",
+    "2026-12-27.1": "d2e240ccc07b44dbcf36e2d1be427acfe23c361456b750ea2becbd9efe7b4e6c",
+  },
   privacy: {
     "2026-12-27": "7bc595f2ce7197f651af3c4e4f28300a7acef236d3d9e647efb24c54fd148c0b",
     // The address and data location Firoz supplied replaced "To be confirmed" (27 Dec 2026).
     "2026-12-27.1": "aa6b4a6dec50937792516ec1da44d09d2e3450dabfe377d26322160fcf2adcbd",
     // Steps are read up to 30 days back on the first sync or after a gap (D-MFX1-27).
     "2026-12-27.2": "2b6558e3806380a1f06c6ca535641544c9d4723ee895c660df2afa6b05163793",
+    // AI-MCP-V2-12: grant-based §7.3 and trainer_mcp_writes in §5 (27 Dec 2026).
+    "2026-12-27.3": "d369636de1a9458280f434a4b9e4db9af7aee49bdfa432b20a700566e3771109",
   },
 };
 

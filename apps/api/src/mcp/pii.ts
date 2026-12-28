@@ -21,8 +21,12 @@ export function maskContacts(text: string): string {
     .replace(INDIAN_MOBILE, "[phone hidden]");
 }
 
-/** Ids and page markers are ours, never typed by a person, and must stay exact. */
-const EXACT_KEY = /^(?:id|nextCursor)$|Id$/;
+/**
+ * Ids, page markers and invite links are ours (or FitBud-built), never free-typed
+ * contact text, and must stay exact. inviteUrl holds a path token that phone
+ * masking would otherwise corrupt (AI-MCP-V2-10 / D-AIMCPV2-26).
+ */
+const EXACT_KEY = /^(?:id|nextCursor|inviteUrl)$|Id$/;
 
 /** The last line of defence: runs over every payload before it is sent. */
 export function maskPayload(value: unknown, key = ""): unknown {

@@ -1,7 +1,12 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
+  MCP_CAPABILITY_IDS,
   MCP_MAX_LIVE_TOKENS,
   MCP_TOKEN_LIFETIME_DAYS,
+  mcpCapabilitiesFromStored,
+  mcpLevelAtLeast,
+  mcpScopesFromCapabilities,
+  type McpCapabilities,
   type McpToken,
   type McpTokenScopes,
 } from "@fitbud/contracts";
@@ -12,9 +17,9 @@ import { addDaysIso, createId, sha256Hex } from "../lib/crypto.js";
 import { revokeAllMcpTokens } from "./account-deletion.js";
 
 /**
- * AI-MCP-2: the trainer's opt-in and personal access tokens for `/mcp`.
- * Only the SHA-256 of a token is ever stored; the token itself is returned by
- * `mintMcpToken` once and exists nowhere else (D-AIMCP-3).
+ * AI-MCP-2 / AI-MCP-V2-1..2: the trainer's opt-in and personal access tokens for
+ * `/mcp`. Only the SHA-256 of a token is ever stored; the token itself is
+ * returned by `mintMcpToken` once and exists nowhere else (D-AIMCP-3).
  */
 
 export const MCP_TOKEN_PREFIX = "fb_mcp_";
@@ -40,11 +45,13 @@ function createMcpToken(): string {
 }
 
 export function toMcpTokenItem(row: TokenRow): McpToken {
+  const capabilities = mcpCapabilitiesFromStored(row.capabilitiesJson, row.scopes);
   return {
     id: row.id,
     name: row.name,
     prefix: row.tokenPrefix,
     scopes: row.scopes,
+    capabilities,
     expiresAt: row.expiresAt,
     lastUsedAt: row.lastUsedAt,
     createdAt: row.createdAt,
@@ -150,16 +157,24 @@ export type MintMcpTokenResult =
  */
 export async function mintMcpToken(
   db: Db,
-  input: { trainerUserId: string; name: string; scopes: McpTokenScopes; now: string },
+  input: {
+    trainerUserId: string;
+    name: string;
+    capabilities: McpCapabilities;
+    now: string;
+  },
 ): Promise<MintMcpTokenResult> {
   const token = createMcpToken();
+  const scopes: McpTokenScopes = mcpScopesFromCapabilities(input.capabilities);
+  const capabilitiesJson = JSON.stringify(input.capabilities);
   const row: TokenRow = {
     id: createId(),
     trainerUserId: input.trainerUserId,
     tokenHash: await sha256Hex(token),
     tokenPrefix: token.slice(0, MCP_TOKEN_PREFIX.length + DISPLAY_CHARS),
     name: input.name,
-    scopes: input.scopes,
+    scopes,
+    capabilitiesJson,
     expiresAt: addDaysIso(MCP_TOKEN_LIFETIME_DAYS, new Date(input.now)),
     revokedAt: null,
     lastUsedAt: null,
@@ -167,9 +182,9 @@ export async function mintMcpToken(
   };
   const result = await db.run(sql`
     INSERT INTO trainer_mcp_tokens
-      (id, trainer_user_id, token_hash, token_prefix, name, scopes, expires_at, created_at)
+      (id, trainer_user_id, token_hash, token_prefix, name, scopes, capabilities_json, expires_at, created_at)
     SELECT ${row.id}, ${row.trainerUserId}, ${row.tokenHash}, ${row.tokenPrefix},
-      ${row.name}, ${row.scopes}, ${row.expiresAt}, ${row.createdAt}
+      ${row.name}, ${row.scopes}, ${row.capabilitiesJson}, ${row.expiresAt}, ${row.createdAt}
     WHERE EXISTS (
         SELECT 1 FROM trainer_mcp_consents
         WHERE trainer_user_id = ${row.trainerUserId}
@@ -207,4 +222,56 @@ export async function revokeMcpToken(
     .where(and(own, isNull(trainerMcpTokens.revokedAt)));
   const [row] = await db.select().from(trainerMcpTokens).where(own).limit(1);
   return row ? toMcpTokenItem(row) : null;
+}
+
+export type PatchMcpTokenResult =
+  | { kind: "updated"; item: McpToken }
+  | { kind: "not_found" }
+  | { kind: "not_live" }
+  | { kind: "consent_required" };
+
+/**
+ * Changes a live connection's name and/or capability map without rotating the
+ * secret (D-AIMCPV2-5, D-AIMCPV2-28). Any area going up needs the current
+ * opt-in text, as a new connection does; taking access away never does.
+ */
+export async function patchMcpToken(
+  db: Db,
+  input: {
+    trainerUserId: string;
+    tokenId: string;
+    name?: string;
+    capabilities?: McpCapabilities;
+    now: string;
+  },
+): Promise<PatchMcpTokenResult> {
+  const own = and(
+    eq(trainerMcpTokens.id, input.tokenId),
+    eq(trainerMcpTokens.trainerUserId, input.trainerUserId),
+  );
+  const [existing] = await db.select().from(trainerMcpTokens).where(own).limit(1);
+  if (!existing) return { kind: "not_found" };
+  if (existing.revokedAt !== null || existing.expiresAt <= input.now) {
+    return { kind: "not_live" };
+  }
+
+  const current = mcpCapabilitiesFromStored(existing.capabilitiesJson, existing.scopes);
+  const capabilities = input.capabilities ?? current;
+  const raised = MCP_CAPABILITY_IDS.some((id) => !mcpLevelAtLeast(current[id], capabilities[id]));
+  if (raised && !(await loadMcpConsent(db, input.trainerUserId)).consented) return { kind: "consent_required" };
+
+  await db
+    .update(trainerMcpTokens)
+    .set({
+      name: input.name ?? existing.name,
+      ...(input.capabilities && {
+        scopes: mcpScopesFromCapabilities(capabilities),
+        capabilitiesJson: JSON.stringify(capabilities),
+      }),
+    })
+    .where(and(own, isNull(trainerMcpTokens.revokedAt)));
+
+  const [row] = await db.select().from(trainerMcpTokens).where(own).limit(1);
+  if (!row || row.revokedAt !== null) return { kind: "not_live" };
+  return { kind: "updated", item: toMcpTokenItem(row) };
 }

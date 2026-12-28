@@ -49,6 +49,8 @@ export type Env = {
   FLAG_STEPS_ENABLED?: string;
   /** AI-MCP: per-environment override of the `trainer_mcp` flag. */
   FLAG_TRAINER_MCP?: string;
+  /** AI-MCP-V2: write-tier tools; default off (D-AIMCPV2-6). */
+  FLAG_TRAINER_MCP_WRITES?: string;
   LIBRARY_MEDIA_BASE_URL?: string;
   /** R2 key prefix per env; applied only by mediaKey(). */
   MEDIA_PREFIX?: string;

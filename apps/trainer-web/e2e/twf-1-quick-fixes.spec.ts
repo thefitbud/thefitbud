@@ -10,6 +10,16 @@ import { signIn } from "./support/session";
 const OUT = path.resolve("../../docs/qa/TWF-1");
 const ROHAN = "c422296e-ed7b-4196-a2b4-647096af3002";
 
+/**
+ * The last eight days of Rohan's meals. The default "This week" starts on
+ * Monday, so early on a Monday it has no past meal to remind about.
+ */
+function recentMeals(): string {
+  const day = (offset: number) =>
+    new Date(Date.now() + offset * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  return `/clients/${ROHAN}/activity?type=meal&range=custom&from=${day(-7)}&to=${day(0)}`;
+}
+
 async function shot(page: Page, name: string) {
   await mkdir(OUT, { recursive: true });
   await page.screenshot({ path: path.join(OUT, `${name}.png`) });
@@ -61,7 +71,7 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await expect(page.getByText("Loading")).toHaveCount(0);
     await page.waitForLoadState("networkidle");
     await shot(page, "client-header");
-    await page.goto(`/clients/${ROHAN}/activity?type=meal`);
+    await page.goto(recentMeals());
     await expect(page.getByTestId("activity-row").first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Remind" }).first()).toBeVisible();
   });
@@ -118,7 +128,7 @@ test.describe("TWF-1 trainer web quick fixes", () => {
   });
 
   test("item 8: three rapid Remind taps never show an error page; limit shows inline copy", async ({ page }) => {
-    await page.goto(`/clients/${ROHAN}/activity?type=meal`);
+    await page.goto(recentMeals());
     const rows = page.getByTestId("activity-row");
     await expect(rows.first()).toBeVisible({ timeout: 30_000 });
     const remindable = () =>

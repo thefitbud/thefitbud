@@ -421,7 +421,7 @@ V2-1 adds `trainer_mcp_writes` default off. V2-5 to V2-11 must not turn it on. V
 No new Worker secret.
 
 1. Apply the V2-1 migration on staging, then production, after that PR merges.
-2. Leave `trainer_mcp_writes` off until V2-12 legal copy is published and the lawyer has reviewed it.
+2. Rollout order: merge **V2-12** (published legal + consent) → lawyer review → turn `trainer_mcp_writes` on in staging, then production. Leave the flag off until then. Agents never turn it on.
 3. Staging then production deploys for API and trainer web.
 4. Do not turn writes on in production from an agent session.
 

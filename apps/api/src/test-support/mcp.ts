@@ -4,7 +4,7 @@
  */
 import { expect } from "vitest";
 import { MCP_CONSENT_TEXT_VERSION } from "@fitbud/core";
-import type { McpToken, McpTokenScopes } from "@fitbud/contracts";
+import type { McpCapabilities, McpToken, McpTokenScopes } from "@fitbud/contracts";
 import { app } from "../index.js";
 import { createTestIdToken } from "../auth/firebase.js";
 import { createMemoryR2Bucket } from "../lib/memory-r2.js";
@@ -87,10 +87,11 @@ export async function mintToken(
   headers: Record<string, string>,
   scopes: McpTokenScopes = "read",
   name = "Claude on my laptop",
+  capabilities?: McpCapabilities,
 ): Promise<{ token: string; item: McpToken }> {
   const result = await api<{ token: string; item: McpToken }>(env, "POST", "/mcp-tokens", {
     headers,
-    body: { name, scopes },
+    body: capabilities ? { name, capabilities } : { name, scopes },
   });
   expect(result.status).toBe(201);
   return result.data;
@@ -101,10 +102,11 @@ export async function connectDemoTrainer(
   env: Env,
   email: string,
   scopes: McpTokenScopes = "read",
+  capabilities?: McpCapabilities,
 ): Promise<{ userId: string; token: string; tokenId: string; headers: Record<string, string> }> {
   const headers = await loginHeaders(email, "trainer", env);
   const me = await api<{ userId: string }>(env, "GET", "/me", { headers });
   await optIn(env, headers);
-  const { token, item } = await mintToken(env, headers, scopes);
+  const { token, item } = await mintToken(env, headers, scopes, "Claude on my laptop", capabilities);
   return { userId: me.data.userId, token, tokenId: item.id, headers };
 }

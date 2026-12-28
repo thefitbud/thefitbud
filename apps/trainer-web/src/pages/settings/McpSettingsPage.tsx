@@ -1,11 +1,19 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import {
+  MCP_CAPABILITY_IDS,
+  MCP_CAPABILITIES_LOOK_ONLY,
   MCP_MAX_LIVE_TOKENS,
+  MCP_PRESET_CAPABILITIES,
   MCP_TOKEN_LIFETIME_DAYS,
   MCP_TOKEN_NAME_MAX_LENGTH,
+  mcpCapabilitiesFromV1Scopes,
+  type McpCapabilities,
+  type McpCapabilityId,
+  type McpCapabilityLevel,
   type McpConsentResponse,
+  type McpPresetId,
   type McpToken,
   type McpTokenScopes,
 } from "@fitbud/contracts";
@@ -18,20 +26,116 @@ import {
 import { useAuth } from "../../auth/AuthProvider";
 import { apiClient } from "../../lib/api";
 import { ErrorState, LoadingBlock, errorKindFromFailure } from "../../components/StatePanels";
-import { Button, Checkbox, ConfirmDialog, Radio } from "../../components/ui";
+import { Button, Checkbox, Chip, ConfirmDialog, Modal, ModalCancel } from "../../components/ui";
+import type { SegOption } from "../../components/ui/Seg";
+import { Seg } from "../../components/ui/Seg";
 import { SettingsCard, SettingsRow } from "./SettingsLayout";
 import "./McpSettingsPage.css";
 
-const ACCESS: Array<{ value: McpTokenScopes; label: string; help: string }> = [
-  { value: "read", label: "Read", help: "It can look up your clients. It can't change anything." },
-  {
-    value: "read_write",
-    label: "Read and notes",
-    help: "It can also save private notes and mark Needs you items as noted.",
-  },
+const PRESET_ORDER: McpPresetId[] = [
+  "look_only",
+  "look_and_notes",
+  "coaching_drafts",
+  "full_coaching",
+  "custom",
 ];
 
-const accessLabel = (scopes: McpTokenScopes) => ACCESS.find((a) => a.value === scopes)!.label;
+const PRESET_LABEL: Record<McpPresetId, string> = {
+  look_only: "Look only",
+  look_and_notes: "Look and notes",
+  coaching_drafts: "Coaching drafts",
+  full_coaching: "Full coaching",
+  custom: "Custom",
+};
+
+const LEGACY_SCOPE_LABEL: Record<McpTokenScopes, string> = {
+  read: "Read",
+  read_write: "Read and notes",
+};
+
+const AREA_LABEL: Record<McpCapabilityId, string> = {
+  clients_activity: "Clients and activity",
+  exceptions_reviews: "Exceptions and reviews",
+  libraries: "Exercises and libraries",
+  templates: "Templates",
+  plans: "Client plans",
+  onboarding: "Client onboarding",
+  client_messaging: "Client messages",
+};
+
+const LEVEL_LABEL: Record<McpCapabilityLevel, string> = {
+  off: "Off",
+  read: "Read",
+  draft: "Draft",
+  write: "Write",
+};
+
+const LEVEL_RANK: Record<McpCapabilityLevel, number> = { off: 0, read: 1, draft: 2, write: 3 };
+
+const RISK_WRITE_NOTE: Partial<Record<McpCapabilityId, string>> = {
+  exceptions_reviews: "It can resolve items and record check-in reviews. The client is told about a review.",
+  plans: "It can publish, schedule, or assign live plans to clients.",
+  onboarding: "It can send invite emails, review onboarding, and activate coaching for a client.",
+  client_messaging: "It can answer clients' questions and send reminders that reach the client.",
+};
+
+function capabilitiesEqual(a: McpCapabilities, b: McpCapabilities): boolean {
+  return MCP_CAPABILITY_IDS.every((id) => a[id] === b[id]);
+}
+
+function presetFromCapabilities(caps: McpCapabilities): McpPresetId {
+  for (const id of PRESET_ORDER) {
+    if (id === "custom") continue;
+    if (capabilitiesEqual(caps, MCP_PRESET_CAPABILITIES[id])) return id;
+  }
+  return "custom";
+}
+
+/** Short list label; legacy v1 rows keep the old scope names when the map matches. */
+export function grantSummaryLabel(caps: McpCapabilities, scopes: McpTokenScopes): string {
+  const preset = presetFromCapabilities(caps);
+  if (preset !== "custom") return PRESET_LABEL[preset];
+  if (capabilitiesEqual(caps, mcpCapabilitiesFromV1Scopes(scopes))) return LEGACY_SCOPE_LABEL[scopes];
+  return PRESET_LABEL.custom;
+}
+
+function levelsForArea(id: McpCapabilityId): McpCapabilityLevel[] {
+  switch (id) {
+    case "clients_activity":
+      return ["off", "read"];
+    case "exceptions_reviews":
+    case "plans":
+      return ["off", "read", "draft", "write"];
+    case "libraries":
+      return ["off", "read", "write"];
+    case "templates":
+      return ["off", "read", "draft"];
+    case "onboarding":
+    case "client_messaging":
+      return ["off", "read", "write"];
+    default:
+      return ["off", "read"];
+  }
+}
+
+function areaSegOptions(id: McpCapabilityId): SegOption<McpCapabilityLevel>[] {
+  return levelsForArea(id).map((value) => ({ value, label: LEVEL_LABEL[value] }));
+}
+
+function isClientFacingWriteLevel(id: McpCapabilityId, level: McpCapabilityLevel): boolean {
+  return (
+    level === "write" &&
+    (id === "plans" || id === "onboarding" || id === "client_messaging")
+  );
+}
+
+function raisedClientFacingWrite(before: McpCapabilities, after: McpCapabilities): boolean {
+  for (const id of MCP_CAPABILITY_IDS) {
+    if (!isClientFacingWriteLevel(id, after[id])) continue;
+    if (LEVEL_RANK[after[id]] > LEVEL_RANK[before[id]]) return true;
+  }
+  return false;
+}
 
 type PageState =
   | { kind: "loading" }
@@ -39,12 +143,14 @@ type PageState =
   | { kind: "error"; error: unknown }
   | { kind: "ready"; consent: McpConsentResponse; tokens: McpToken[] };
 
-type Confirm = { kind: "revoke"; token: McpToken } | { kind: "turn-off" };
+type Confirm =
+  | { kind: "revoke"; token: McpToken }
+  | { kind: "turn-off" };
+
+type EditAccess = { token: McpToken };
 
 /**
- * AI-MCP-3: a trainer agrees to connect an AI app, creates a token for it and
- * disconnects it. The token lives only in this component's state, so it is gone
- * as soon as the trainer leaves the page (D-AIMCP-3).
+ * AI-MCP-3 / AI-MCP-V2-3: opt in, mint with per-area grants, edit live connections, revoke.
  */
 export function McpSettingsPage() {
   const { me } = useAuth();
@@ -52,10 +158,10 @@ export function McpSettingsPage() {
   const [state, setState] = useState<PageState>({ kind: "loading" });
   const [secret, setSecret] = useState<{ token: string; item: McpToken } | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [editAccess, setEditAccess] = useState<EditAccess | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const latest = useRef(0);
 
-  /** A quiet refresh that fails keeps what is on screen, above all a new token. */
   const load = useCallback(async (quiet = false) => {
     const run = ++latest.current;
     try {
@@ -153,6 +259,14 @@ export function McpSettingsPage() {
             setStatus(null);
             setConfirm({ kind: "revoke", token });
           }}
+          onEdit={
+            consent.consented
+              ? (token) => {
+                  setStatus(null);
+                  setEditAccess({ token });
+                }
+              : undefined
+          }
         />
       ) : null}
 
@@ -170,13 +284,28 @@ export function McpSettingsPage() {
         </SettingsCard>
       ) : null}
 
+      {editAccess ? (
+        <EditAccessModal
+          token={editAccess.token}
+          onClose={() => setEditAccess(null)}
+          onSaved={(item) => {
+            setEditAccess(null);
+            setStatus(`${item.name}'s access is updated.`);
+            setState({
+              kind: "ready",
+              consent,
+              tokens: tokens.map((t) => (t.id === item.id ? item : t)),
+            });
+          }}
+        />
+      ) : null}
+
       {confirm ? (
         <ConfirmModal
           confirm={confirm}
           onClose={() => setConfirm(null)}
           onDone={(message, next) => {
             setConfirm(null);
-            // Revoking an older connection must not take away a token not copied yet.
             if (confirm.kind === "turn-off" || confirm.token.id === secret?.item.id) setSecret(null);
             setStatus(message);
             setState({
@@ -254,6 +383,97 @@ function OptInCard({
   );
 }
 
+function CapabilityAccessEditor({
+  capabilities,
+  preset,
+  messagingAck,
+  onCapabilitiesChange,
+  onPresetChange,
+  onMessagingAckChange,
+}: {
+  capabilities: McpCapabilities;
+  preset: McpPresetId;
+  messagingAck: boolean;
+  onCapabilitiesChange: (next: McpCapabilities) => void;
+  onPresetChange: (id: McpPresetId) => void;
+  onMessagingAckChange: (on: boolean) => void;
+}) {
+  function applyPreset(id: Exclude<McpPresetId, "custom">) {
+    onPresetChange(id);
+    onCapabilitiesChange({ ...MCP_PRESET_CAPABILITIES[id] });
+    onMessagingAckChange(false);
+  }
+
+  function setArea(id: McpCapabilityId, level: McpCapabilityLevel) {
+    const next = { ...capabilities, [id]: level };
+    onCapabilitiesChange(next);
+    onPresetChange(presetFromCapabilities(next));
+    if (id === "client_messaging" && level !== "write") onMessagingAckChange(false);
+  }
+
+  const messagingWrite = capabilities.client_messaging === "write";
+
+  return (
+    <>
+      <SettingsRow label="Preset" labelId="mcp-presets">
+        <div className="mcp-presets" role="group" aria-labelledby="mcp-presets">
+          {PRESET_ORDER.map((id) => (
+            <Chip
+              key={id}
+              selected={preset === id}
+              data-testid={`mcp-preset-${id}`}
+              onClick={() => {
+                if (id === "custom") {
+                  onPresetChange("custom");
+                  return;
+                }
+                applyPreset(id);
+              }}
+            >
+              {PRESET_LABEL[id]}
+            </Chip>
+          ))}
+        </div>
+      </SettingsRow>
+      <div className="mcp-areas" data-testid="mcp-areas">
+        {MCP_CAPABILITY_IDS.map((id) => {
+          const level = capabilities[id];
+          const risk = level === "write" ? RISK_WRITE_NOTE[id] : null;
+          return (
+            <div key={id} className="mcp-area" data-testid={`mcp-area-${id}`}>
+              <div className="mcp-area-head">
+                <span className="mcp-area-label">{AREA_LABEL[id]}</span>
+                <Seg
+                  aria-label={`${AREA_LABEL[id]} access`}
+                  options={areaSegOptions(id)}
+                  value={level}
+                  onChange={(value) => setArea(id, value)}
+                />
+              </div>
+              {risk && id !== "client_messaging" ? (
+                <p className="mcp-risk" role="note">
+                  {risk}
+                </p>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      {messagingWrite ? (
+        <div className="mcp-callout" data-testid="mcp-messaging-callout">
+          <p>
+            Client questions and meal names can try to steer the AI. If you allow send, a steered model
+            can reach your client through FitBud.
+          </p>
+          <Checkbox checked={messagingAck} onChange={onMessagingAckChange}>
+            <span>I understand client text can steer the AI, and sending still reaches the client.</span>
+          </Checkbox>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function CreateCard({
   liveCount,
   onCreated,
@@ -265,23 +485,27 @@ function CreateCard({
 }) {
   const nameId = useId();
   const [name, setName] = useState("");
-  const [scopes, setScopes] = useState<McpTokenScopes>("read");
+  const [preset, setPreset] = useState<McpPresetId>("look_only");
+  const [capabilities, setCapabilities] = useState<McpCapabilities>({ ...MCP_CAPABILITIES_LOOK_ONLY });
+  const [messagingAck, setMessagingAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const full = liveCount >= MCP_MAX_LIVE_TOKENS;
+  const messagingWrite = capabilities.client_messaging === "write";
+  const canSave =
+    name.trim().length > 0 && !busy && !full && (!messagingWrite || messagingAck);
 
   async function create(event: FormEvent) {
     event.preventDefault();
-    if (!name.trim() || busy || full) return;
+    if (!canSave) return;
     setBusy(true);
     setError(null);
     try {
-      const created = await apiClient.createMcpToken({ name: name.trim(), scopes });
+      const created = await apiClient.createMcpToken({ name: name.trim(), capabilities });
       onCreated(created.token, created.item);
     } catch (err) {
       setError(userFacingMessage(err));
       setBusy(false);
-      // The answer may have been lost after the token was made: show what exists.
       onFailed();
     }
   }
@@ -311,20 +535,14 @@ function CreateCard({
           </div>
         </div>
         <SettingsRow label="What it can do" labelId="mcp-access">
-          <div className="mcp-access" role="radiogroup" aria-labelledby="mcp-access">
-            {ACCESS.map((option) => (
-              <Radio
-                key={option.value}
-                checked={scopes === option.value}
-                onChange={() => setScopes(option.value)}
-              >
-                <span>
-                  <b>{option.label}</b>
-                  <small>{option.help}</small>
-                </span>
-              </Radio>
-            ))}
-          </div>
+          <CapabilityAccessEditor
+            capabilities={capabilities}
+            preset={preset}
+            messagingAck={messagingAck}
+            onCapabilitiesChange={setCapabilities}
+            onPresetChange={setPreset}
+            onMessagingAckChange={setMessagingAck}
+          />
         </SettingsRow>
         {error ? (
           <p className="form-error mcp-pad" role="alert">
@@ -332,7 +550,7 @@ function CreateCard({
           </p>
         ) : null}
         <footer className="settings-card-f">
-          <Button type="submit" disabled={!name.trim() || busy || full}>
+          <Button type="submit" disabled={!canSave}>
             {busy ? "Creating…" : "Create token"}
           </Button>
           <span className="settings-note">
@@ -343,6 +561,103 @@ function CreateCard({
         </footer>
       </form>
     </SettingsCard>
+  );
+}
+
+function EditAccessModal({
+  token,
+  onClose,
+  onSaved,
+}: {
+  token: McpToken;
+  onClose: () => void;
+  onSaved: (item: McpToken) => void;
+}) {
+  const initial = useMemo(() => ({ ...token.capabilities }), [token.capabilities]);
+  const [capabilities, setCapabilities] = useState<McpCapabilities>(initial);
+  const [preset, setPreset] = useState<McpPresetId>(() => presetFromCapabilities(initial));
+  const [messagingAck, setMessagingAck] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmRaise, setConfirmRaise] = useState(false);
+
+  const dirty = !capabilitiesEqual(capabilities, initial);
+  const needsMessagingAck =
+    capabilities.client_messaging === "write" && initial.client_messaging !== "write";
+  const canSave = dirty && !busy && (!needsMessagingAck || messagingAck);
+
+  async function save(forceClientConfirm = false) {
+    if (!dirty || busy) return;
+    if (needsMessagingAck && !messagingAck) return;
+    if (!forceClientConfirm && raisedClientFacingWrite(initial, capabilities)) {
+      setConfirmRaise(true);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await apiClient.patchMcpToken(token.id, { capabilities });
+      onSaved(updated.item);
+    } catch (err) {
+      setError(userFacingMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <Modal
+        open
+        testId="mcp-edit-access"
+        title={`Edit access for ${token.name}`}
+        size="lg"
+        dirty={dirty}
+        busy={busy}
+        error={error}
+        onClose={onClose}
+        onSubmit={() => void save()}
+        footer={
+          <>
+            <ModalCancel />
+            <Button type="submit" disabled={!canSave}>
+              {busy ? "Saving…" : "Save access"}
+            </Button>
+          </>
+        }
+        footerNote="The token secret stays the same."
+      >
+        <div className="mcp-edit-body">
+          <CapabilityAccessEditor
+            capabilities={capabilities}
+            preset={preset}
+            messagingAck={messagingAck}
+            onCapabilitiesChange={setCapabilities}
+            onPresetChange={setPreset}
+            onMessagingAckChange={setMessagingAck}
+          />
+        </div>
+      </Modal>
+      {confirmRaise ? (
+        <ConfirmDialog
+          open
+          title="Allow client-facing actions?"
+          confirmLabel="Save access"
+          busy={busy}
+          busyLabel="Saving…"
+          error={error}
+          onClose={() => setConfirmRaise(false)}
+          onConfirm={() => {
+            setConfirmRaise(false);
+            void save(true);
+          }}
+        >
+          <p>
+            These grants let the AI app publish plans, invite or activate clients, or send messages that
+            reach your clients. Check every action yourself before you confirm it in the AI app.
+          </p>
+        </ConfirmDialog>
+      ) : null}
+    </>
   );
 }
 
@@ -397,7 +712,6 @@ function CopyLine({ label, value, testId }: { label: string; value: string; test
       await navigator.clipboard.writeText(value);
       setResult("copied");
     } catch {
-      // Blocked or missing clipboard: the value is on screen to select by hand.
       setResult("failed");
     }
   }
@@ -422,22 +736,26 @@ function ConnectionsCard({
   tokens,
   day,
   onRevoke,
+  onEdit,
 }: {
   tokens: McpToken[];
   day: (iso: string) => string;
   onRevoke: (token: McpToken) => void;
+  /** Left out until the trainer has agreed to the current opt-in text. */
+  onEdit?: (token: McpToken) => void;
 }) {
   return (
     <SettingsCard title="Your connections" testId="mcp-connections">
       <ul className="mcp-list">
         {tokens.map((token) => {
           const expired = new Date(token.expiresAt).getTime() <= Date.now();
+          const summary = grantSummaryLabel(token.capabilities, token.scopes);
           return (
             <li key={token.id} data-testid="mcp-connection">
               <div>
                 <b>{token.name}</b>
                 <span>
-                  {accessLabel(token.scopes)} · <code>{token.prefix}…</code>
+                  {summary} · <code>{token.prefix}…</code>
                 </span>
                 <span>
                   Created {day(token.createdAt)} ·{" "}
@@ -445,13 +763,24 @@ function ConnectionsCard({
                   {expired ? `Stopped working ${day(token.expiresAt)}` : `Works until ${day(token.expiresAt)}`}
                 </span>
               </div>
-              <Button
-                variant="danger-quiet"
-                aria-label={`Revoke ${token.name}`}
-                onClick={() => onRevoke(token)}
-              >
-                Revoke
-              </Button>
+              <div className="mcp-list-actions">
+                {onEdit ? (
+                  <Button
+                    variant="secondary"
+                    aria-label={`Edit access for ${token.name}`}
+                    onClick={() => onEdit(token)}
+                  >
+                    Edit access
+                  </Button>
+                ) : null}
+                <Button
+                  variant="danger-quiet"
+                  aria-label={`Revoke ${token.name}`}
+                  onClick={() => onRevoke(token)}
+                >
+                  Revoke
+                </Button>
+              </div>
             </li>
           );
         })}
@@ -467,7 +796,6 @@ function ConfirmModal({
 }: {
   confirm: Confirm;
   onClose: () => void;
-  /** `consent` is the new state after turning everything off. */
   onDone: (message: string, consent?: McpConsentResponse) => void;
 }) {
   const [busy, setBusy] = useState(false);

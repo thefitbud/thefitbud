@@ -74,14 +74,17 @@ We may remove a question or a form that breaks this clause, and may suspend your
 
 **4.10 Help us when we have to answer.** If we receive a data-protection request, a complaint or a regulator's query that concerns your clients, you will give us the information we reasonably need to answer it.
 
-**4.11 AI apps you connect.** Where FitBud offers it, you can connect an AI app you already use from Settings, so it can read your clients' coaching information, including health information they entered. This is your choice. You may do it only on these terms:
+**4.11 AI apps you connect.** Where FitBud offers it, you can connect an AI app you already use from Settings. For each connection you choose which coaching areas it may use and how far each may go. It can only do what that connection allows. FitBud does not run the app or any model. This is your choice. You may do it only on these terms:
 
 - (a) you choose the app, you accept its terms, and you are responsible for using it. It is not part of FitBud, and its provider does not work for us;
-- (b) tell your clients before you connect it: which app it is, and that it can read their coaching and health information. If a client asks you to stop, disconnect it;
+- (b) tell your clients before you connect it: which app it is, what areas you allowed on the connection, and that it can read their coaching and health information and may do more if you granted it. If a client asks you to stop, disconnect it;
 - (c) use it only to coach the clients it reads about, and only with an account or setting where the provider does not use your content to train its models;
 - (d) keep the token secret, as you would a password. If someone else may have it, revoke it in Settings and tell us as clause 4.9 says;
-- (e) its answers can be wrong, and they are not advice from FitBud. Check them before you act on them. Anything it saves in FitBud for you, such as a private note or an item marked as noted, counts as yours, so read the exact words before you let it save them;
-- (f) what the app has received is a copy you hold outside FitBud, and clause 4.6 applies to it.
+- (e) its answers can be wrong, and they are not advice from FitBud. Check them before you act on them. Anything it saves, publishes or sends in FitBud counts as yours — read the exact words before you agree to a note, a plan, an invite email, coaching activation, a check-in review, a resolved item or a message to a client;
+- (f) if you allow it, the app can save notes, templates, library items and plan drafts without a separate confirmation. Publishing or assigning a plan, invite emails, marking a client coaching-ready, coaching activation, check-in reviews, resolving items and client messages need the matching access and a confirmation that the app sends to FitBud. We tell the app to show you the exact action and get your agreement first, but we cannot check that it did. Set the app to ask you before every action. What it does under the access you gave counts as your decision. Apart from notes and marking an item as noted, none of these actions work until we switch them on, as the Privacy Policy §5 describes;
+- (g) text a client wrote can try to steer the app. Read every message before you agree to send it. A client is told when you answer their question, review their check-in or assign them a plan;
+- (h) FitBud never sends WhatsApp for you;
+- (i) what the app has received is a copy you hold outside FitBud, and clause 4.6 applies to it.
 
 We may disconnect an AI app or switch this feature off at any time.
 

@@ -59,3 +59,19 @@ Recorded by the planning agent on 27 Dec 2026 against `main` at `ec1dec11`. Spec
 - **D-AIMCPV2-27** (Firoz, 27 Dec 2026; confirms D-AIMCPV2-6 and D-AIMCPV2-20): legal copy and `trainer_mcp_writes` readiness ship **in this same AI-MCP-V2 sequence**, not as an external afterthought. V2-1 adds the flag default off. V2-4 honours it. V2-12 updates `docs/legal/published/` (privacy, trainer terms, trainee terms, health) and consent copy, and records that Firoz may turn writes on only after that PR is merged and the lawyer has reviewed. Agents never turn the flag on.
 
 - **D-AIMCPV2-28** (Firoz, 27 Dec 2026; confirms D-AIMCPV2-5): trainers may edit a live connection's grants without minting a new token.
+
+## Taken while building (implementing agent, 27 Dec 2026, PR #741)
+
+Each is the recommended option, taken without waiting. Firoz can change any of them.
+
+- **D-AIMCPV2-29**: `save_template` and the plan draft tools also accept `add_day` and `add_meal`. The spec's op list had no way to put the first day into a blank template or draft, and REST refuses empty content.
+- **D-AIMCPV2-30**: `draft_client_plan` without a template is refused when the client already has a plan. REST would make a second plan, and publishing it would not replace the first. The tool points to `edit_plan_draft` or a template instead.
+- **D-AIMCPV2-31**: `publish_client_plan` returns the differences from the coaching setup and publishes nothing until it is called again with `acknowledgeConsistency: true`. `effectiveFrom` is a day in the client's time zone. `assign` sends what the app's Assign plan form sends: 8 weeks, the first 7 days scheduled, client told.
+- **D-AIMCPV2-32** (corrects V2-9): `review_checkin` takes `privateNote`, saved as a private note linked to the check-in. V2-9 says review notes are not shared with the client, but the client app shows them. The client still sees the outcome and is told, and the tool says so.
+- **D-AIMCPV2-33**: `activate_client_coaching` never uses REST's default setup. A first setup must include every section, or the missing ones are named and nothing is saved.
+- **D-AIMCPV2-34**: consent and legal text say that the AI app sends the confirmation and that FitBud cannot check that the trainer agreed. The earlier wording said the trainer confirms in FitBud, which is not how `confirm: true` works.
+- **D-AIMCPV2-35**: tools that need `confirm` carry `destructiveHint: true`, so AI apps that honour the hint ask the trainer first.
+- **D-AIMCPV2-36**: several-item resolve needs an `outcome` and one client, as REST does. Kinds that REST only resolves one at a time come back as not changed, with the reason.
+- **D-AIMCPV2-37** (settles a conflict between V2-4's text and its acceptance criteria): `trainer_mcp_writes` does not cover `create_private_note`, `acknowledge_exception` and `acknowledge_exceptions`. The first two shipped in v1 under `trainer_mcp` alone, none of them reaches a client, and the README's write-tier list leaves them out. Existing connections keep them.
+- **D-AIMCPV2-38**: raising any area on a live connection needs the current opt-in text, as a new connection does. Lowering access never does.
+- **D-AIMCPV2-39**: `list_invitations` has no status filter, because `GET /invitations` has none. Each row carries its status.
