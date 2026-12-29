@@ -69,7 +69,7 @@
  */
 import { createElement, forwardRef, type ReactNode } from "react";
 import { afterEach, vi } from "vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure, getConfig } from "@testing-library/react";
 import type { AppRoute } from "../navigation/resolveRoute";
 
 /*
@@ -262,6 +262,25 @@ vi.mock("react-native-gesture-handler", () => {
     GestureHandlerRootView: passThrough,
     Swipeable: passThrough,
   };
+});
+
+/*
+ * `findBy…` and `waitFor` hand back as soon as the page shows the right thing, and
+ * React runs that render's effects a beat later. react-native-web takes a press only
+ * once such an effect has run, so on a busy machine the next line of a test pressed a
+ * button that was drawn as enabled and nothing happened (CI, 29 Dec 2026). React queues
+ * those effects with `setImmediate`, so one queued after them runs after them. The real
+ * one is kept here, for the tests that use fake timers.
+ */
+const afterQueued = globalThis.setImmediate;
+const { asyncWrapper } = getConfig();
+configure({
+  asyncWrapper: (wait) =>
+    asyncWrapper(async () => {
+      const found = await wait();
+      await new Promise<void>((resolve) => afterQueued(() => resolve()));
+      return found;
+    }),
 });
 
 afterEach(() => {
