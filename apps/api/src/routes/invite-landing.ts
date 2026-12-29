@@ -134,7 +134,7 @@ inviteLandingRoutes.get(
        </ul>
        <p><a class="btn" href="${appDeepLink}">Open in FitBud</a></p>
        <p><a href="${escapeHtml(continueOnWeb)}">Continue on web</a></p>
-       <p class="muted">Have a code instead? Open the app and tap <strong>Have a code?</strong> on the sign-in screen.</p>`;
+       <p class="muted">Just installed FitBud? Come back to this page and tap <strong>Open in FitBud</strong>.</p>`;
 
   return c.html(
     `<!doctype html>

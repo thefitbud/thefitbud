@@ -375,6 +375,45 @@ describe("invitations accept (password + otp)", () => {
     }
   });
 
+  it("returns 409 MOBILE_IN_USE for another account's number, and the same invite then works with a free one", async () => {
+    const trainer = await createTrainerSession("invite-mobile-coach@example.com");
+    const join = async (recipientEmail: string, inviteToken: string, mobileE164: string) => {
+      const otpProof = await inviteOtpProof(recipientEmail);
+      return app.request(
+        "/invitations/accept",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: inviteToken,
+            password: "Str0ng-enough",
+            otpProof,
+            displayName: "Invite Trainee",
+            mobileE164,
+          }),
+        },
+        testEnv(),
+      );
+    };
+    const first = await createInvitation(trainer.cookie, "invite-mobile-one@example.com");
+    const second = await createInvitation(trainer.cookie, "invite-mobile-two@example.com");
+    expect(
+      (await join("invite-mobile-one@example.com", first.data.token, "+919812300001")).status,
+    ).toBe(200);
+
+    const taken = await join("invite-mobile-two@example.com", second.data.token, "+919812300001");
+    expect(taken.status).toBe(409);
+    const body = (await taken.json()) as { error: { code: string; message: string } };
+    expect(body.error).toMatchObject({
+      code: "MOBILE_IN_USE",
+      message: "Another FitBud account already uses this mobile number.",
+    });
+
+    expect(
+      (await join("invite-mobile-two@example.com", second.data.token, "+919812300002")).status,
+    ).toBe(200);
+  });
+
   it("returns 409 INVITATION_EXPIRED for an expired token", async () => {
     const trainer = await createTrainerSession("invite-exp-coach@example.com");
     const invite = await createInvitation(trainer.cookie, "invite-exp@example.com");
