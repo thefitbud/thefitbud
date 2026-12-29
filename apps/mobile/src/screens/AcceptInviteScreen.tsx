@@ -24,47 +24,27 @@ import {
   M2Screen,
 } from "../components/m2";
 import { pickSessionRefresh } from "../lib/api";
+import { inviteParamsFromUrl } from "../lib/inviteLink";
 import { stage1Api } from "../lib/stage1Api";
 import { InlineError } from "./auth/authParts";
 import { useLegalDocument } from "./LegalDocumentScreen";
 import { Glyph } from "../components/Glyph";
 
-function inviteParamsFromUrl(url: string | null): {
+function inviteParamsFromLinkOrWeb(url: string | null): {
   token: string | null;
   email: string | null;
 } {
-  const empty = { token: null, email: null };
-  if (!url) return empty;
-  try {
-    const parsed = Linking.parse(url);
-    const qInvite = parsed.queryParams?.invite;
-    const qEmail = parsed.queryParams?.email;
-    const email = typeof qEmail === "string" && qEmail.trim() ? qEmail.trim() : null;
-    if (typeof qInvite === "string" && qInvite.trim()) {
-      return { token: qInvite.trim(), email };
-    }
-    const path = parsed.path ?? "";
-    const inviteMatch = path.match(/(?:^|\/)invite\/([^/?#]+)/i);
-    if (inviteMatch?.[1]) {
-      return { token: decodeURIComponent(inviteMatch[1]), email };
-    }
-    const iMatch = path.match(/(?:^|\/)i\/([^/?#]+)/i);
-    if (iMatch?.[1]) {
-      return { token: decodeURIComponent(iMatch[1]), email };
-    }
-  } catch (err) {
-    // An unparseable deep link just means no prefilled invite; nothing is shown.
-    reportError("inviteParamsFromUrl", err);
-  }
+  const fromUrl = inviteParamsFromUrl(url);
+  if (fromUrl.token) return fromUrl;
   if (Platform.OS === "web" && typeof window !== "undefined") {
     const params = new URLSearchParams(window.location.search);
     const invite = params.get("invite");
     const email = params.get("email");
     if (invite?.trim()) {
-      return { token: invite.trim(), email: email?.trim() || null };
+      return { token: invite.trim(), email: email?.trim() || fromUrl.email };
     }
   }
-  return empty;
+  return fromUrl;
 }
 
 function formatMobileDisplay(digits: string): string {
@@ -76,11 +56,13 @@ function formatMobileDisplay(digits: string): string {
 type Props = {
   onBackToSignIn?: () => void;
   initialToken?: string;
+  initialEmail?: string | null;
 };
 
 function AcceptInviteScreenBody({
   onBackToSignIn,
   initialToken,
+  initialEmail,
 }: Props = {}) {
   const theme = useTheme();
   const styles = useStyles();
@@ -113,7 +95,9 @@ function AcceptInviteScreenBody({
   const [showPassword, setShowPassword] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [otpProof, setOtpProof] = useState<string | null>(null);
-  const [inviteEmail, setInviteEmail] = useState<string | null>(null);
+  const [inviteEmail, setInviteEmail] = useState<string | null>(
+    initialEmail?.trim() || null,
+  );
   const [showCodeEntry, setShowCodeEntry] = useState(!initialToken);
   const [showOtpEntry, setShowOtpEntry] = useState(false);
   const [trainerName, setTrainerName] = useState<string | null>(null);
@@ -133,7 +117,7 @@ function AcceptInviteScreenBody({
     let cancelled = false;
     void (async () => {
       const initial = await Linking.getInitialURL();
-      const fromLink = inviteParamsFromUrl(initial);
+      const fromLink = inviteParamsFromLinkOrWeb(initial);
       if (!cancelled && fromLink.token && !token) {
         setToken(fromLink.token);
         setShowCodeEntry(false);
@@ -152,7 +136,7 @@ function AcceptInviteScreenBody({
       }
     })();
     const sub = Linking.addEventListener("url", (event) => {
-      const fromLink = inviteParamsFromUrl(event.url);
+      const fromLink = inviteParamsFromLinkOrWeb(event.url);
       if (fromLink.token) {
         setToken(fromLink.token);
         setShowCodeEntry(false);
