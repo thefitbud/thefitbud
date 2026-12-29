@@ -1,6 +1,6 @@
 /** AI connections in the coach's app, opened from the shell: behaviour and copy, not layout. */
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { ApiClientError } from "@fitbud/api-client";
 import {
   MCP_PRESET_CAPABILITIES,
@@ -79,6 +79,16 @@ const { TrainerShell } = await import("../TrainerShell");
 const refused = (status: number, code: string, message = code) =>
   new ApiClientError({ status, code, message, requestId: "r" });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+/**
+ * Presses a button again after a failure. react-native-web takes a press only a
+ * beat after it draws the button as enabled, so one press can come too early.
+ */
+const pressAgain = (name: string | RegExp, call: Mock, times: number) =>
+  waitFor(() => {
+    press(name);
+    expect(call).toHaveBeenCalledTimes(times);
+  });
 
 function open() {
   render(<TrainerShell />);
@@ -279,7 +289,7 @@ describe("a connection", () => {
     expect(await screen.findByText(/offline/)).toBeTruthy();
     api.revokeMcpToken.mockResolvedValue({ item: connection() });
     api.listMcpTokens.mockResolvedValue(listOf());
-    press("Revoke");
+    await pressAgain("Revoke", api.revokeMcpToken, 2);
     expect(await screen.findByText("Laptop is disconnected.")).toBeTruthy();
     expect(await screen.findByText("No AI app connected")).toBeTruthy();
   });

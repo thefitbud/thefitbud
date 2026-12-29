@@ -414,6 +414,139 @@ describe("invitations accept (password + otp)", () => {
     ).toBe(200);
   });
 
+  describe("the invited email already has an account", () => {
+    const EMAIL = "invite-again-client@example.com";
+    const PASSWORD = "Str0ng-enough";
+
+    const post = (path: string, body: unknown, bearer?: string) =>
+      app.request(
+        path,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}),
+          },
+          body: JSON.stringify(body),
+        },
+        testEnv(),
+      );
+    const joinSignedOut = async (token: string, over: Record<string, unknown> = {}) =>
+      post("/invitations/accept", {
+        token,
+        password: PASSWORD,
+        otpProof: await inviteOtpProof(EMAIL),
+        displayName: "Meera Iyer",
+        ...over,
+      });
+    const invitationRow = async (id: string) =>
+      (await db.select().from(schema.clientInvitations).where(eq(schema.clientInvitations.id, id)))[0]!;
+    /** Everything a join writes, to compare before and after a refusal. */
+    const written = async () => ({
+      users: await db.select().from(schema.users),
+      identities: await db.select().from(schema.userIdentities),
+      roles: await db.select().from(schema.userRoles),
+      trainees: await db.select().from(schema.traineeProfiles),
+      relationships: await db.select().from(schema.coachingRelationships),
+      agreements: await db.select().from(schema.legalAgreements),
+    });
+
+    it("signed out: 409 ACCOUNT_EXISTS, nothing written, invite still pending; signed in: joined", async () => {
+      const coachA = await createTrainerSession("invite-again-coach-a@example.com");
+      const coachB = await createTrainerSession("invite-again-coach-b@example.com");
+      const first = await createInvitation(coachA.cookie, EMAIL);
+      const joined = await joinSignedOut(first.data.token, { mobileE164: "+919812300011" });
+      expect(joined.status).toBe(200);
+      const { userId } = ((await joined.json()) as { data: { userId: string } }).data;
+
+      const second = await createInvitation(coachB.cookie, EMAIL);
+      const before = await written();
+      // Their own number too: the account is the answer, not the number.
+      const refused = await joinSignedOut(second.data.token, {
+        password: "An0ther-password",
+        mobileE164: "+919812300011",
+      });
+      expect(refused.status).toBe(409);
+      expect(((await refused.json()) as { error: unknown }).error).toMatchObject({
+        code: "ACCOUNT_EXISTS",
+        message: "This email already has a FitBud account. Sign in to join your coach.",
+      });
+      expect(await written()).toEqual(before);
+      expect(await invitationRow(second.data.id)).toMatchObject({
+        status: "pending",
+        acceptedUserId: null,
+      });
+
+      // The password they had still signs them in, and the same invite joins them.
+      const login = await post("/auth/login", { identifier: EMAIL, password: PASSWORD });
+      expect(login.status).toBe(200);
+      const session = ((await login.json()) as { data: { token: string; userId: string } }).data;
+      expect(session.userId).toBe(userId);
+      const accepted = await post(
+        "/invitations/accept",
+        { token: second.data.token },
+        session.token,
+      );
+      expect(accepted.status).toBe(200);
+      expect(await invitationRow(second.data.id)).toMatchObject({
+        status: "accepted",
+        acceptedUserId: userId,
+      });
+      const after = await written();
+      expect(after.users).toHaveLength(before.users.length);
+      expect(
+        after.relationships
+          .filter((row) => row.traineeUserId === userId && row.status === "active")
+          .map((row) => row.invitationId)
+          .sort(),
+      ).toEqual([first.data.id, second.data.id].sort());
+    });
+
+    it("is said only after the email is proven", async () => {
+      const coachA = await createTrainerSession("invite-again-coach-a@example.com");
+      const coachB = await createTrainerSession("invite-again-coach-b@example.com");
+      const first = await createInvitation(coachA.cookie, EMAIL);
+      expect((await joinSignedOut(first.data.token)).status).toBe(200);
+      const second = await createInvitation(coachB.cookie, EMAIL);
+      const someoneElse = await inviteOtpProof("invite-again-other@example.com");
+      for (const otpProof of ["not-a-proof", someoneElse]) {
+        const response = await joinSignedOut(second.data.token, { otpProof });
+        expect(response.status).toBe(401);
+        expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
+          "OTP_PROOF_INVALID",
+        );
+      }
+    });
+
+    it("a join that stopped halfway can still be finished with the same invite", async () => {
+      const coach = await createTrainerSession("invite-again-coach-a@example.com");
+      const invite = await createInvitation(coach.cookie, EMAIL);
+      // What an earlier try leaves when it stops after the account was written.
+      const at = "2026-12-29T10:00:00.000Z";
+      const halfJoined = crypto.randomUUID();
+      await db.insert(schema.users).values({
+        id: halfJoined,
+        firebaseUid: `invite-${invite.data.id}`,
+        accountState: "active",
+        timezone: "UTC",
+        createdAt: at,
+        updatedAt: at,
+      });
+      await db.insert(schema.userIdentities).values({
+        userId: halfJoined,
+        email: EMAIL,
+        emailNorm: EMAIL,
+        createdAt: at,
+        updatedAt: at,
+      });
+      const response = await joinSignedOut(invite.data.token);
+      expect(response.status).toBe(200);
+      expect(((await response.json()) as { data: { userId: string } }).data.userId).toBe(
+        halfJoined,
+      );
+    });
+  });
+
   it("returns 409 INVITATION_EXPIRED for an expired token", async () => {
     const trainer = await createTrainerSession("invite-exp-coach@example.com");
     const invite = await createInvitation(trainer.cookie, "invite-exp@example.com");

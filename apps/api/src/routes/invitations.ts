@@ -764,6 +764,24 @@ invitationRoutes.post("/accept",
     ) {
       return invitationUnavailable(c);
     }
+    const firebaseUid = `invite-${invitation.id}`;
+    // One email, one account: the person signs in and accepts there, so their
+    // password is never replaced here. An earlier try of this same invite that
+    // stopped halfway is not another account, and may finish.
+    const [account] = await db
+      .select({ firebaseUid: users.firebaseUid })
+      .from(userIdentities)
+      .innerJoin(users, eq(users.id, userIdentities.userId))
+      .where(eq(userIdentities.emailNorm, invitation.recipientEmail.toLowerCase()))
+      .limit(1);
+    if (account && account.firebaseUid !== firebaseUid) {
+      return fail(
+        c,
+        409,
+        "ACCOUNT_EXISTS",
+        "This email already has a FitBud account. Sign in to join your coach.",
+      );
+    }
     // One number, one account: without this the insert below fails as a 500
     // the client can never get past. Asked only once the email is proven.
     if (parsed.data.mobileE164) {
@@ -781,7 +799,6 @@ invitationRoutes.post("/accept",
         );
       }
     }
-    const firebaseUid = `invite-${invitation.id}`;
     const identity = { uid: firebaseUid, email: invitation.recipientEmail };
     const { userId } = await findOrCreateUserFromFirebase(
       db,
