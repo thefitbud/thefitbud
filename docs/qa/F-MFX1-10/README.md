@@ -22,9 +22,12 @@ Decision: D-MFX1-34 in [DECISIONS.md](../../tasks/MFX-1/DECISIONS.md). Smaller c
 | 3 | The launch image is the plain page colour. | The app draws the logo itself; with both, it showed, vanished and was drawn again. |
 | 4 | Under the logo the app is hidden from screen readers; from the moment the logo fades, taps reach the page. With Reduce Motion on, a ready app shows after 0.4 s. | Otherwise something could be picked that can't be touched yet. |
 | 5 | Home's title sits where the other tabs' titles do (18 px lower than before). | With the tabs fading into each other, the jump showed. |
+| 6 | The loading blocks change shade in 8 steps per half breath, not on every frame. | They move by a dozen shades at most, so it looks the same and the page is painted far less often. |
 
 ## Checked
 
 On Expo web at 393×852, light and dark. With Reduce Motion on, the finished state is there in the first frame (`8-finish-a-workout-reduce-motion-dark`).
 
-No device run. The launch image needs a **new app build**; everything else is JavaScript. On a phone, check the hand-over from the launch image to the drawn logo in light and dark, and that an older Android phone keeps up. Android 12 and later always show the app icon for a moment first.
+The device gate runs with motion off on both platforms (Android already did; the iPhone simulator does since PR 746). The simulator draws on the test machine's processor, next to the local API the page waits for, so motion there slows the page down in a way a phone does not. The gate therefore does not show the motion itself.
+
+Not seen on a phone yet. The launch image needs a **new app build**; everything else is JavaScript. On a phone, check the hand-over from the launch image to the drawn logo in light and dark, and that an older Android phone keeps up. Android 12 and later always show the app icon for a moment first.
