@@ -1,5 +1,5 @@
 /** The first coaching setup, and the intake review that leads to it: behaviour and copy, not layout. */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { ApiClientError } from "@fitbud/api-client";
 import {
   clientWorkspaceSchema,
@@ -180,6 +180,16 @@ const { IntakeReviewScreen } = await import("../intake/IntakeReviewScreen");
 
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
 
+/**
+ * Presses a button again after a failure. react-native-web takes a press only a
+ * beat after it draws the button as enabled, so one press can come too early.
+ */
+const pressAgain = (name: string | RegExp, call: Mock, times: number) =>
+  waitFor(() => {
+    press(name);
+    expect(call).toHaveBeenCalledTimes(times);
+  });
+
 beforeEach(() => {
   vi.clearAllMocks();
   api.getClientWorkspace.mockResolvedValue(workspace());
@@ -280,7 +290,7 @@ describe("CoachingSetupScreen", () => {
     expect((await screen.findByRole("alert")).textContent).not.toMatch(/Network request failed/);
     expect(on.onSaved).not.toHaveBeenCalled();
     expect((await goal()).value).toBe("Lose 6 kg");
-    press("Save and build the plan");
+    await pressAgain("Save and build the plan", api.saveConfigurationDraft, 2);
     await waitFor(() => expect(on.onBuildPlan).toHaveBeenCalledTimes(1));
     expect(api.saveConfigurationDraft.mock.calls.map(([, body]) => body.expectedVersion)).toEqual([0, 1]);
   });
@@ -296,7 +306,7 @@ describe("CoachingSetupScreen", () => {
     expect(await screen.findByText("A newer version of this setup is already saved.")).toBeTruthy();
     press("Load the latest");
     await waitFor(async () => expect((await goal()).value).toBe("Run 5 km"));
-    press("Save and build the plan");
+    await pressAgain("Save and build the plan", api.saveConfigurationDraft, 2);
     await waitFor(() => expect(on.onBuildPlan).toHaveBeenCalled());
     expect(api.saveConfigurationDraft.mock.calls.at(-1)?.[1].expectedVersion).toBe(7);
   });
@@ -417,7 +427,7 @@ describe("IntakeReviewScreen", () => {
     expect(on.onReviewed).toHaveBeenCalledTimes(1);
     expect(api.reviewOnboarding.mock.calls[0]?.slice(0, 2)).toEqual([RID, { outcome: "coaching_ready" }]);
     // Back from the setup: the review is done, only the setup is left.
-    press("Set up coaching");
+    fireEvent.click(await screen.findByRole("button", { name: "Set up coaching" }));
     expect(api.reviewOnboarding).toHaveBeenCalledTimes(1);
   });
 
@@ -429,7 +439,7 @@ describe("IntakeReviewScreen", () => {
     press("Mark ready and set up coaching");
     expect((await screen.findByRole("alert")).textContent).not.toMatch(/Network request failed/);
     expect(on.onSetUpCoaching).not.toHaveBeenCalled();
-    press("Mark ready and set up coaching");
+    await pressAgain("Mark ready and set up coaching", api.reviewOnboarding, 2);
     await waitFor(() => expect(on.onSetUpCoaching).toHaveBeenCalled());
     const keys = api.reviewOnboarding.mock.calls.map((call) => call[2]);
     expect(keys[0]).toBeTruthy();
