@@ -1,57 +1,59 @@
-import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Platform, View } from "react-native";
 import * as Linking from "expo-linking";
-import { Text } from "../components/Text";
 import { ApiClientError } from "@fitbud/api-client";
 import { LEGAL_AGREEMENT_COPY, legalAgreementsDue } from "@fitbud/core";
-import { spacing } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
-import { authErrorCopy, mismatchedResponseCopy } from "../lib/authErrors";
-import { reportError } from "../lib/reportError";
+import { allTicked, type AgreementTicks } from "../components/AgreementBoxes";
 import {
-  AgreementBoxes,
-  allTicked,
-  type AgreementTicks,
-} from "../components/AgreementBoxes";
-import { ErrorBanner } from "../components/ErrorBanner";
-import { Button } from "../components/Button";
-import {
-  BrandRow,
-  InviteHeroCard,
-  M2Field,
-  M2InputRow,
-  M2Screen,
-} from "../components/m2";
+  INVITE_PROOF_COPY,
+  authErrorCopy,
+  inviteGone,
+  isOtpRejected,
+  mismatchedResponseCopy,
+  type InviteGone,
+} from "../lib/authErrors";
 import { pickSessionRefresh } from "../lib/api";
-import { inviteParamsFromUrl } from "../lib/inviteLink";
+import { inviteParamsFromUrl, type InviteLinkParams } from "../lib/inviteLink";
+import { reportError } from "../lib/reportError";
 import { stage1Api } from "../lib/stage1Api";
-import { InlineError } from "./auth/authParts";
+import { useHardwareBack } from "../lib/useHardwareBack";
+import { StepPane, useStepSide } from "../motion/StepPane";
+import { ThemeScope, createThemedStyles } from "../providers/ThemeProvider";
+import { InviteDetailsPage } from "./invite/InviteDetailsPage";
+import {
+  InviteCodePage,
+  InviteGonePage,
+  InviteJoiningPage,
+  InviteVerifyPage,
+} from "./invite/InvitePages";
+import {
+  coachFirstName,
+  inviteFormErrors,
+  type InviteForm,
+  type InviteFormErrors,
+} from "./invite/inviteForm";
 import { useLegalDocument } from "./LegalDocumentScreen";
-import { Glyph } from "../components/Glyph";
 
-function inviteParamsFromLinkOrWeb(url: string | null): {
-  token: string | null;
-  email: string | null;
-} {
+/** A second code can be asked for after this long. */
+const RESEND_SECONDS = 60;
+
+function inviteFrom(url: string | null): InviteLinkParams {
   const fromUrl = inviteParamsFromUrl(url);
   if (fromUrl.token) return fromUrl;
   if (Platform.OS === "web" && typeof window !== "undefined") {
     const params = new URLSearchParams(window.location.search);
-    const invite = params.get("invite");
-    const email = params.get("email");
-    if (invite?.trim()) {
-      return { token: invite.trim(), email: email?.trim() || fromUrl.email };
-    }
+    const token = params.get("invite")?.trim();
+    if (token) return { token, email: params.get("email")?.trim() || fromUrl.email };
   }
   return fromUrl;
 }
 
-function formatMobileDisplay(digits: string): string {
-  const d = digits.replace(/\D/g, "").slice(-10);
-  if (d.length <= 5) return d;
-  return `${d.slice(0, 5)} ${d.slice(5)}`;
-}
+/** The steps, in order: a page comes in from the side of the one it follows. */
+const STEPS = ["paste", "details", "verify", "joining"] as const;
+type Step = (typeof STEPS)[number];
+
+type Coach = { name: string | null; loading: boolean };
 
 type Props = {
   onBackToSignIn?: () => void;
@@ -59,24 +61,57 @@ type Props = {
   initialEmail?: string | null;
 };
 
-function AcceptInviteScreenBody({
-  onBackToSignIn,
-  initialToken,
-  initialEmail,
-}: Props = {}) {
-  const theme = useTheme();
+/**
+ * Joining a coach from an invite (TR-02a, TR-02b): the invite is read first, so
+ * one that is over says so at once; then the details, the emailed code, and the
+ * account is made. Signed in already, only a name and the documents are asked.
+ */
+function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: Props = {}) {
   const styles = useStyles();
   const {
     api,
     refreshSession,
     signInWithToken,
+    signOutKeepingLogs,
     accessToken,
     me,
     errorMessage,
     clearError,
   } = useAuth();
-  const s1 = stage1Api(api);
+  const s1 = useMemo(() => stage1Api(api), [api]);
   const legal = useLegalDocument();
+  const signedIn = Boolean(accessToken);
+
+  const [invite, setInvite] = useState<InviteLinkParams>(() => {
+    const token = initialToken?.trim();
+    return token ? { token, email: initialEmail?.trim() || null } : inviteFrom(null);
+  });
+  /** Whether the link that opened the app has been read; until then nothing is asked. */
+  const [linkRead, setLinkRead] = useState(Boolean(invite.token));
+  const [step, setStep] = useState<Step>("details");
+  const [coach, setCoach] = useState<Coach>({ name: null, loading: Boolean(invite.token) });
+  const [gone, setGone] = useState<InviteGone | null>(null);
+
+  const [form, setForm] = useState<InviteForm>({
+    name: "",
+    mobile: "",
+    email: invite.email ?? "",
+    password: "",
+  });
+  const [errors, setErrors] = useState<InviteFormErrors>({});
+  const [failure, setFailure] = useState<string | null>(null);
+  const [ticks, setTicks] = useState<AgreementTicks>({});
+  const [busy, setBusy] = useState(false);
+
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<{ copy: string; rejected: boolean } | null>(null);
+  /** The email a code was last sent to, and the proof its code gave. */
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const [proof, setProof] = useState<{ email: string; value: string } | null>(null);
+  const [resendSeconds, setResendSeconds] = useState(0);
+  /** One request at a time, whatever is tapped twice in the same frame. */
+  const running = useRef(false);
+
   // A signed-in client is asked only for what is still open; anyone else for
   // every client document (docs/tasks/AGREE).
   const agreementItems = useMemo(
@@ -86,26 +121,6 @@ function AcceptInviteScreenBody({
         : legalAgreementsDue("trainee", []),
     [me],
   );
-  const [agreementTicks, setAgreementTicks] = useState<AgreementTicks>({});
-  const [agreementMissing, setAgreementMissing] = useState(false);
-  const [token, setToken] = useState(initialToken?.trim() ?? "");
-  const [displayName, setDisplayName] = useState("");
-  const [mobileDigits, setMobileDigits] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
-  const [otpProof, setOtpProof] = useState<string | null>(null);
-  const [inviteEmail, setInviteEmail] = useState<string | null>(
-    initialEmail?.trim() || null,
-  );
-  const [showCodeEntry, setShowCodeEntry] = useState(!initialToken);
-  const [showOtpEntry, setShowOtpEntry] = useState(false);
-  const [trainerName, setTrainerName] = useState<string | null>(null);
-  const [previewStatus, setPreviewStatus] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [otpSending, setOtpSending] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
-  const [resendSeconds, setResendSeconds] = useState(0);
 
   useEffect(() => {
     if (resendSeconds <= 0) return;
@@ -113,195 +128,133 @@ function AcceptInviteScreenBody({
     return () => clearTimeout(timer);
   }, [resendSeconds]);
 
+  /** Start over with this invite. What the client typed about themselves stays. */
+  const open = useCallback((next: InviteLinkParams) => {
+    setInvite(next);
+    setForm((was) => ({ ...was, email: next.email ?? "" }));
+    setStep("details");
+    setGone(null);
+    setErrors({});
+    setFailure(null);
+    setCode("");
+    setCodeError(null);
+    setProof(null);
+  }, []);
+
+  const opened = useRef(invite.token);
   useEffect(() => {
-    let cancelled = false;
+    let left = false;
     void (async () => {
-      const initial = await Linking.getInitialURL();
-      const fromLink = inviteParamsFromLinkOrWeb(initial);
-      if (!cancelled && fromLink.token && !token) {
-        setToken(fromLink.token);
-        setShowCodeEntry(false);
+      const url = opened.current ? null : await Linking.getInitialURL();
+      if (left) return;
+      const fromLink = inviteFrom(url);
+      if (!opened.current && fromLink.token) open(fromLink);
+      // Demo / capture: a seeded invite, so the card shows a coach.
+      else if (!opened.current && process.env.EXPO_PUBLIC_SCREEN_CAPTURE === "1") {
+        open({
+          token: "fitbud-demo-anita-invite-pending",
+          email: "anita.invite@demo.fitbud.test",
+        });
       }
-      if (!cancelled && fromLink.email) setInviteEmail(fromLink.email);
-      // Demo / capture: seed pending invite so hero shows the coach name.
-      if (
-        !cancelled &&
-        !fromLink.token &&
-        !token &&
-        process.env.EXPO_PUBLIC_SCREEN_CAPTURE === "1"
-      ) {
-        setToken("fitbud-demo-anita-invite-pending");
-        setInviteEmail("anita.invite@demo.fitbud.test");
-        setShowCodeEntry(false);
-      }
+      setLinkRead(true);
     })();
     const sub = Linking.addEventListener("url", (event) => {
-      const fromLink = inviteParamsFromLinkOrWeb(event.url);
-      if (fromLink.token) {
-        setToken(fromLink.token);
-        setShowCodeEntry(false);
-      }
-      if (fromLink.email) setInviteEmail(fromLink.email);
+      const fromLink = inviteFrom(event.url);
+      if (fromLink.token) open(fromLink);
     });
     return () => {
-      cancelled = true;
+      left = true;
       sub.remove();
     };
-  }, [token]);
+  }, [open]);
 
-  const preview = useCallback(
-    async (raw: string) => {
-      const trimmed = raw.trim();
-      if (trimmed.length < 8) {
-        setTrainerName(null);
-        setPreviewStatus(null);
-        return;
-      }
+  // Reads the invite each time one is opened, the same link twice included.
+  useEffect(() => {
+    const { token } = invite;
+    if (!token) return;
+    let left = false;
+    setCoach({ name: null, loading: true });
+    void (async () => {
       try {
-        const result = await s1.getInvitationPreview(trimmed);
-        setTrainerName(result.trainerDisplayName);
-        setPreviewStatus(result.status);
-        setLocalError(null);
-        if (result.status === "expired" || result.status === "revoked") {
-          setLocalError(
-            "This invite link has expired or was already used. Ask your coach for a new one.",
-          );
+        const result = await s1.getInvitationPreview(token);
+        if (left) return;
+        setCoach({ name: result.trainerDisplayName, loading: false });
+        if (result.status !== "pending") {
+          setGone(result.status === "accepted" ? "used" : result.status);
         }
       } catch (error) {
-        // A failed preview only hides the coach name; it shows an error only
-        // when the API says the invite is gone.
+        // Only the API can say the invite is gone. Anything else hides the
+        // coach's name; joining is still possible and reports its own failure.
         reportError("invitePreview", error);
-        if (error instanceof ApiClientError && (error.status === 410 || error.status === 409)) {
-          setLocalError(
-            "This invite link has expired. Ask your coach to send a new one.",
-          );
-          setPreviewStatus("expired");
-        }
-        setTrainerName(null);
+        if (left) return;
+        setCoach({ name: null, loading: false });
+        setGone(inviteGone(error));
       }
-    },
-    [s1],
-  );
+    })();
+    return () => {
+      left = true;
+    };
+  }, [invite, s1]);
 
-  useEffect(() => {
-    if (token.trim().length >= 8) void preview(token);
-  }, [token, preview]);
-
-  async function sendInviteCode() {
-    clearError();
-    setLocalError(null);
-    const email = inviteEmail?.trim();
-    if (!email) {
-      setLocalError("Enter the email your coach invited, then request a code.");
-      return;
+  const page: Step = invite.token ? step : "paste";
+  /** Android's back does what the page's own Back does; it never leaves mid-join. */
+  function goBack(): boolean {
+    if (page === "verify" && !gone) {
+      setStep("details");
+      return true;
     }
-    setOtpSending(true);
+    if (page === "joining" && !gone) return true;
+    if (!onBackToSignIn) return false;
+    onBackToSignIn();
+    return true;
+  }
+  useHardwareBack(goBack);
+
+  async function once(run: () => Promise<void>) {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      await run();
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  }
+
+  async function sendCode(email: string): Promise<boolean> {
     try {
       await s1.startOtp({ identifier: email, purpose: "invite" });
-      setResendSeconds(60);
-      setShowOtpEntry(true);
-      setLocalError(null);
-    } catch (err) {
-      setLocalError(authErrorCopy(err, "invite-send", "sendInviteCode"));
-    } finally {
-      setOtpSending(false);
+    } catch (error) {
+      const copy = authErrorCopy(error, "invite-send", "sendInviteCode");
+      if (page === "verify") setCodeError({ copy, rejected: false });
+      else setFailure(copy);
+      return false;
     }
+    setCodeSentTo(email);
+    setResendSeconds(RESEND_SECONDS);
+    return true;
   }
 
-  async function verifyInviteCode() {
-    clearError();
-    setLocalError(null);
-    const email = inviteEmail?.trim();
-    if (!email || otpCode.trim().length !== 6) {
-      setLocalError("Enter the 6-digit code from your email.");
-      return;
-    }
-    setLoading(true);
+  /** Makes the account and the coaching. `otpProof` is null for someone signed in. */
+  async function accept(otpProof: string | null) {
+    const common = {
+      token: invite.token ?? "",
+      displayName: form.name.trim() || undefined,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      agreements: agreementItems.map(({ document, version }) => ({ document, version })),
+    };
     try {
-      const result = await s1.verifyOtp({
-        identifier: email,
-        purpose: "invite",
-        code: otpCode.trim(),
-      });
-      if (result.purpose !== "invite" || !("otpProof" in result) || !result.otpProof) {
-        setLocalError(mismatchedResponseCopy("verifyInviteCode.purpose"));
+      if (otpProof === null) {
+        await api.acceptInvitation(common);
+        await refreshSession();
         return;
       }
-      setOtpProof(result.otpProof);
-      setShowOtpEntry(false);
-    } catch (err) {
-      setLocalError(authErrorCopy(err, "invite-verify", "verifyInviteCode"));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function accept() {
-    clearError();
-    setLocalError(null);
-    const trimmed = token.trim();
-    if (!trimmed) {
-      setLocalError("Paste the invitation code from your coach.");
-      setShowCodeEntry(true);
-      return;
-    }
-    if (previewStatus === "expired" || previewStatus === "revoked") {
-      setLocalError(
-        "This invite link has expired. Ask your coach to send a new one.",
-      );
-      return;
-    }
-    // Before anything is sent, the emailed code included.
-    if (!allTicked("trainee", agreementItems, agreementTicks)) {
-      setAgreementMissing(true);
-      return;
-    }
-    const agreements = agreementItems.map(({ document, version }) => ({ document, version }));
-
-    if (accessToken && !password) {
-      setLoading(true);
-      try {
-        await api.acceptInvitation({
-          token: trimmed,
-          displayName: displayName.trim() || undefined,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-          agreements,
-        });
-        await refreshSession();
-      } catch (error) {
-        setLocalError(authErrorCopy(error, "invite-accept", "acceptInvite.signedIn"));
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
-
-    if (password.trim().length < 8) {
-      setLocalError("Create a password with at least 8 characters.");
-      return;
-    }
-    if (!otpProof) {
-      await sendInviteCode();
-      if (!inviteEmail?.trim()) return;
-      setLocalError("Enter the 6-digit code we emailed you to continue.");
-      return;
-    }
-
-    const mobileE164 =
-      mobileDigits.replace(/\D/g, "").length >= 10
-        ? `+91${mobileDigits.replace(/\D/g, "").slice(-10)}`
-        : undefined;
-
-    setLoading(true);
-    try {
       const result = await api.acceptInvitation({
-        token: trimmed,
-        displayName: displayName.trim() || undefined,
-        password: password.trim(),
+        ...common,
+        password: form.password.trim(),
         otpProof,
-        mobileE164,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-        agreements,
+        mobileE164: form.mobile ? `+91${form.mobile}` : undefined,
       });
       if ("token" in result && result.token) {
         await signInWithToken(result.token, pickSessionRefresh(result));
@@ -309,239 +262,174 @@ function AcceptInviteScreenBody({
         await refreshSession();
       }
     } catch (error) {
-      setLocalError(authErrorCopy(error, "invite-accept", "acceptInvite"));
-    } finally {
-      setLoading(false);
+      const copy = authErrorCopy(error, "invite-accept", "acceptInvite");
+      const apiCode = error instanceof ApiClientError ? error.code : "";
+      // Asked for a session it did not need before: this invite has been joined
+      // with, for example when the first answer never reached the phone.
+      const joined = otpProof !== null && apiCode === "UNAUTHENTICATED";
+      setGone(joined ? "used" : inviteGone(error));
+      setStep("details");
+      if (apiCode === "OTP_PROOF_INVALID") {
+        setProof(null);
+        setErrors({ email: INVITE_PROOF_COPY });
+      } else if (apiCode === "MOBILE_IN_USE") {
+        setErrors({ mobile: copy });
+      } else if (apiCode.startsWith("PASSWORD_")) {
+        setErrors({ password: copy });
+      } else {
+        setFailure(copy);
+      }
     }
   }
 
-  const displayError = localError ?? errorMessage;
-  const coachDisplay = trainerName ?? "Your coach";
-  const coachFirst =
-    (trainerName ?? coachDisplay).trim().split(/\s+/)[0] || null;
-  const joinLabel =
-    coachFirst && coachFirst.toLowerCase() !== "your"
-      ? `Join ${coachFirst}`
-      : "Join";
-  // Mockup 20 always shows Mobile / Email / Create password on invite accept.
-  const needsNewAccount = true;
-  const emailLocked = Boolean(inviteEmail?.trim());
+  function join() {
+    clearError();
+    setFailure(null);
+    const found: InviteFormErrors = signedIn ? {} : inviteFormErrors(form);
+    // Before anything is sent, the emailed code included.
+    if (!allTicked("trainee", agreementItems, ticks)) {
+      found.agreements = LEGAL_AGREEMENT_COPY.missing;
+    }
+    setErrors(found);
+    if (Object.keys(found).length > 0) return;
+    void once(async () => {
+      if (signedIn) {
+        await accept(null);
+        return;
+      }
+      const email = form.email.trim();
+      if (proof?.email === email) {
+        await accept(proof.value);
+        return;
+      }
+      // Back and forth inside the minute keeps the code that was just sent.
+      if (codeSentTo !== email || resendSeconds === 0) {
+        if (!(await sendCode(email))) return;
+        setCode("");
+      }
+      setCodeError(null);
+      setStep("verify");
+    });
+  }
 
-  const footer = (
-    <View style={styles.footerStack}>
-      {agreementMissing ? (
-        <InlineError message={LEGAL_AGREEMENT_COPY.missing} testID="agreement-missing" />
-      ) : null}
-      <Button
-        label={joinLabel}
-        loading={loading}
-        onPress={() => {
-          void accept();
-        }}
-      />
-      <Text style={styles.codeNote}>
-        We&apos;ll email you a 6-digit code to confirm it&apos;s you.
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setShowCodeEntry(true)}
-        style={styles.codeLinkHit}
-      >
-        <Text style={styles.codeLink}>Have a code instead?</Text>
-      </Pressable>
+  function verify(full: string) {
+    clearError();
+    void once(async () => {
+      setCodeError(null);
+      const email = form.email.trim();
+      let value: string;
+      try {
+        const result = await s1.verifyOtp({ identifier: email, purpose: "invite", code: full });
+        if (result.purpose !== "invite" || !("otpProof" in result) || !result.otpProof) {
+          setCodeError({
+            copy: mismatchedResponseCopy("verifyInviteCode.purpose"),
+            rejected: false,
+          });
+          return;
+        }
+        value = result.otpProof;
+      } catch (error) {
+        setCodeError({
+          copy: authErrorCopy(error, "invite-verify", "verifyInviteCode"),
+          rejected: isOtpRejected(error),
+        });
+        return;
+      }
+      setProof({ email, value });
+      setStep("joining");
+      await accept(value);
+    });
+  }
+
+  function change(patch: Partial<InviteForm>) {
+    setForm((was) => ({ ...was, ...patch }));
+    setErrors((was) => {
+      const next = { ...was };
+      for (const key of Object.keys(patch) as (keyof InviteForm)[]) delete next[key];
+      return next;
+    });
+    setFailure(null);
+  }
+
+  // An invite that is over ends the flow, wherever it was found out.
+  const at = gone ? STEPS.length : STEPS.indexOf(page);
+  const from = useStepSide(at);
+  if (!linkRead) return <View style={styles.page} />;
+
+  const first = coachFirstName(coach.name);
+  const signOut = signedIn ? signOutKeepingLogs : undefined;
+  return (
+    <View style={styles.page}>
+      <StepPane key={at} from={from}>
+        {gone ? (
+          <InviteGonePage
+            why={gone}
+            coach={first}
+            onPaste={() => open({ token: null, email: null })}
+            onSignIn={onBackToSignIn}
+          />
+        ) : page === "paste" ? (
+          <InviteCodePage
+            onSubmit={(pasted) => {
+              const fromLink = inviteParamsFromUrl(pasted);
+              open(fromLink.token ? fromLink : { token: pasted.trim(), email: null });
+            }}
+            onBack={onBackToSignIn}
+            onSignOut={signOut}
+          />
+        ) : page === "verify" ? (
+          <InviteVerifyPage
+            email={form.email.trim()}
+            code={code}
+            error={codeError?.copy ?? null}
+            rejected={codeError?.rejected ?? false}
+            checking={busy}
+            resendSeconds={resendSeconds}
+            onChange={(next) => {
+              setCode(next);
+              setCodeError(null);
+            }}
+            onVerify={verify}
+            onResend={() => {
+              setCode("");
+              setCodeError(null);
+              void once(async () => {
+                await sendCode(form.email.trim());
+              });
+            }}
+            onBack={goBack}
+          />
+        ) : page === "joining" ? (
+          <InviteJoiningPage coach={first} />
+        ) : (
+          <InviteDetailsPage
+            coach={coach}
+            signedIn={signedIn}
+            form={form}
+            emailLocked={Boolean(invite.email)}
+            errors={errors}
+            failure={failure ?? errorMessage}
+            loading={busy}
+            onChange={change}
+            agreements={{ items: agreementItems, ticks }}
+            onTicks={(next) => {
+              setTicks(next);
+              setErrors((current) => ({ ...current, agreements: undefined }));
+            }}
+            onOpenDocument={legal.open}
+            onJoin={join}
+            onSignIn={onBackToSignIn}
+            onSignOut={signOut}
+          />
+        )}
+      </StepPane>
       {legal.modal}
     </View>
-  );
-
-  return (
-    <M2Screen footer={footer}>
-      <BrandRow />
-      {displayError ? <ErrorBanner message={displayError} /> : null}
-
-      {trainerName ? (
-        <InviteHeroCard coachName={trainerName} />
-      ) : (
-        <InviteHeroCard coachName={coachDisplay} />
-      )}
-
-      <M2Field label="Your name">
-        <M2InputRow
-          value={displayName}
-          onChangeText={setDisplayName}
-          inputProps={{
-            placeholder: "How your coach should address you",
-            autoCapitalize: "words",
-          }}
-        />
-      </M2Field>
-
-      {needsNewAccount ? (
-        <>
-          <M2Field label="Mobile number">
-            <M2InputRow
-              value={formatMobileDisplay(mobileDigits)}
-              onChangeText={(text) =>
-                setMobileDigits(text.replace(/\D/g, "").slice(0, 10))
-              }
-              prefix={<Text style={styles.prefix}>+91</Text>}
-              inputProps={{
-                keyboardType: "phone-pad",
-                placeholder: "98201 45632",
-              }}
-            />
-          </M2Field>
-          <M2Field label="Email">
-            <M2InputRow
-              value={inviteEmail ?? ""}
-              onChangeText={(text) => setInviteEmail(text)}
-              readOnly={emailLocked}
-              suffix={
-                emailLocked ? (
-                  <Glyph name="lock" color={theme.colors.ink3} size={18} />
-                ) : null
-              }
-              inputProps={{
-                autoCapitalize: "none",
-                keyboardType: "email-address",
-                placeholder: "you@example.com",
-              }}
-            />
-          </M2Field>
-          <M2Field
-            label="Create a password"
-            help="At least 8 characters. You'll sign in with your mobile number or email and this password."
-          >
-            <M2InputRow
-              value={password}
-              onChangeText={setPassword}
-              focused={password.length > 0}
-              suffix={
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => setShowPassword((v) => !v)}
-                >
-                  <Text style={styles.showPwd}>
-                    {showPassword ? "Hide" : "Show"}
-                  </Text>
-                </Pressable>
-              }
-              inputProps={{
-                secureTextEntry: !showPassword,
-                placeholder: "••••••••••",
-              }}
-            />
-          </M2Field>
-          {showOtpEntry ? (
-            <>
-              <M2Field label="6-digit code">
-                <M2InputRow
-                  value={otpCode}
-                  onChangeText={setOtpCode}
-                  inputProps={{
-                    keyboardType: "number-pad",
-                    placeholder: "000000",
-                    maxLength: 6,
-                  }}
-                />
-              </M2Field>
-              <Button
-                label={
-                  resendSeconds > 0 ? `Resend in ${resendSeconds}s` : "Resend code"
-                }
-                variant="secondary"
-                loading={otpSending}
-                disabled={resendSeconds > 0}
-                onPress={() => {
-                  void sendInviteCode();
-                }}
-              />
-              <Button
-                label="Verify code"
-                variant="secondary"
-                loading={loading}
-                onPress={() => {
-                  void verifyInviteCode();
-                }}
-              />
-            </>
-          ) : otpProof ? (
-            <Text style={styles.verified}>Email verified</Text>
-          ) : null}
-        </>
-      ) : null}
-
-      {showCodeEntry ? (
-        <M2Field label="Invitation code">
-          <M2InputRow
-            value={token}
-            onChangeText={(value) => {
-              setToken(value);
-              void preview(value);
-            }}
-            inputProps={{
-              autoCapitalize: "none",
-              placeholder: "Paste code from your coach",
-            }}
-          />
-        </M2Field>
-      ) : null}
-
-      {agreementItems.length > 0 ? (
-        <M2Field label="Read and agree">
-          <AgreementBoxes
-            role="trainee"
-            items={agreementItems}
-            ticks={agreementTicks}
-            onChange={(next) => {
-              setAgreementTicks(next);
-              setAgreementMissing(false);
-            }}
-            onOpen={legal.open}
-          />
-        </M2Field>
-      ) : null}
-
-      {onBackToSignIn ? (
-        <Button label="Back to sign in" variant="tertiary" onPress={onBackToSignIn} />
-      ) : null}
-    </M2Screen>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
-  prefix: {
-    color: t.colors.ink3,
-    fontSize: 14,
-  },
-  showPwd: {
-    color: t.colors.brand,
-    fontSize: 14,
-    fontWeight: "600",
-  },
-  verified: {
-    color: t.colors.ink,
-    fontSize: 13,
-    fontWeight: "600",
-    marginTop: spacing.sm,
-  },
-  footerStack: {
-    gap: spacing.sm,
-  },
-  codeNote: {
-    color: t.colors.ink3,
-    fontSize: 12,
-    textAlign: "center",
-  },
-  codeLinkHit: {
-    alignItems: "center",
-    minHeight: 44,
-    justifyContent: "center",
-  },
-  codeLink: {
-    color: t.colors.brand,
-    fontSize: 14,
-    fontWeight: "600",
-  },
+  page: { backgroundColor: t.colors.bg, flex: 1 },
 }));
 
 /** AcceptInviteScreen in the system theme (Z12-49): its own styles read the scope. */

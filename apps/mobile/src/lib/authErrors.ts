@@ -77,6 +77,40 @@ export function isOtpRejected(err: unknown): boolean {
   );
 }
 
+/** Why an invite can no longer be used. */
+export type InviteGone = "expired" | "revoked" | "used" | "missing";
+
+export const INVITE_GONE_COPY: Record<InviteGone, string> = {
+  expired: "This invite has expired. Ask your coach to send a new one.",
+  revoked: "This invite is no longer active. Ask your coach to send a new one.",
+  used: "This invite was already used. Sign in, or ask your coach for a new one.",
+  missing: "We can't find this invite. Check the link, or ask your coach to send it again.",
+};
+/** The code was for another email, or it was confirmed too long ago. */
+export const INVITE_PROOF_COPY =
+  "We couldn't match this email to the invite. Check it's the one your coach used, then get a new code.";
+
+export const INVITE_MOBILE_COPY =
+  "Another FitBud account already uses this number. Use a different one, or leave it empty.";
+
+/** Set only when the API's own code says the invite is gone. */
+export function inviteGone(err: unknown): InviteGone | null {
+  if (!(err instanceof ApiClientError)) return null;
+  switch (err.code) {
+    case "INVITATION_EXPIRED":
+      return "expired";
+    case "INVITATION_REVOKED":
+      return "revoked";
+    case "INVITATION_ALREADY_ACCEPTED":
+    case "INVITATION_NOT_ACCEPTABLE":
+      return "used";
+    case "INVITATION_NOT_FOUND":
+      return "missing";
+    default:
+      return null;
+  }
+}
+
 function isNetworkFailure(err: unknown): boolean {
   if (err instanceof ApiClientError) return false;
   if (!(err instanceof Error)) return false;
@@ -118,20 +152,29 @@ function known(err: unknown, context: AuthErrorContext): AuthFailure | null {
         };
       }
       return null;
-    case "invite-accept":
-      if (err.status === 409) {
+    case "invite-accept": {
+      const gone = inviteGone(err);
+      if (gone) return { code: null, copy: INVITE_GONE_COPY[gone] };
+      if (err.code === "ALREADY_COACHED") {
         return {
           code: null,
           copy: "You're already coaching with someone on FitBud. Sign in to continue.",
         };
       }
-      if (err.status === 410) {
+      if (err.code === "INVITATION_UNAVAILABLE") {
+        return { code: null, copy: "This invite can't be used right now. Ask your coach about it." };
+      }
+      if (err.code === "OTP_PROOF_INVALID") return { code: null, copy: INVITE_PROOF_COPY };
+      if (err.code === "MOBILE_IN_USE") return { code: null, copy: INVITE_MOBILE_COPY };
+      // The account was made before the session could be: signing in is all that is left.
+      if (err.code === "AUTH_EXCHANGE_FAILED") {
         return {
           code: null,
-          copy: "This invite link has expired. Ask your coach to send a new one.",
+          copy: "Your account is ready, but we couldn't sign you in. Use Sign in with your email and new password.",
         };
       }
       return null;
+    }
     default:
       return null;
   }

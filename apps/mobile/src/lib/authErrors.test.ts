@@ -135,14 +135,22 @@ describe("classifyAuthError", () => {
     );
   });
 
-  it("invite-accept keeps the 409 and 410 copy and the API's own 4xx message", () => {
-    expect(classifyAuthError(apiError(409, "ALREADY_COACHED"), "invite-accept").copy).toContain(
-      "already coaching",
-    );
-    expect(classifyAuthError(apiError(410, "GONE"), "invite-accept").copy).toContain("expired");
-    expect(classifyAuthError(apiError(404, "NOT_FOUND", "Invitation not found."), "invite-accept").copy).toBe(
-      "We couldn't find that.",
-    );
+  it("invite-accept blames only what the API's code proves", () => {
+    const copy = (status: number, code: string, message?: string) =>
+      classifyAuthError(apiError(status, code, message), "invite-accept").copy;
+    expect(copy(409, "ALREADY_COACHED")).toContain("already coaching");
+    expect(copy(409, "INVITATION_EXPIRED")).toContain("expired");
+    expect(copy(410, "INVITATION_REVOKED")).toContain("no longer active");
+    expect(copy(409, "INVITATION_ALREADY_ACCEPTED")).toContain("already used");
+    expect(copy(404, "INVITATION_NOT_FOUND")).toContain("can't find");
+    expect(copy(409, "MOBILE_IN_USE")).toContain("already uses this number");
+    expect(copy(401, "OTP_PROOF_INVALID")).toContain("couldn't match this email");
+    expect(copy(401, "AUTH_EXCHANGE_FAILED")).toContain("Your account is ready");
+    // Every other 409 used to read "You're already coaching with someone".
+    for (const code of ["INVITATION_EXPIRED", "INVITATION_UNAVAILABLE", "CONFLICT"]) {
+      expect(copy(409, code)).not.toContain("already coaching");
+    }
+    expect(copy(404, "NOT_FOUND", "Invitation not found.")).toBe("We couldn't find that.");
   });
 
   it("a plain Error is AUTH-UNK, and AUTH-SESSION when finishing sign-in", () => {

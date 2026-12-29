@@ -1,6 +1,6 @@
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, BackHandler, Platform, Pressable, ScrollView, View } from "react-native";
+import { BackHandler, Platform, Pressable, ScrollView, View } from "react-native";
 import { IconButton } from "../components/IconTile";
 import { Mast } from "../components/Mast";
 import { Ticks } from "../components/Ticks";
@@ -35,6 +35,9 @@ import {
 import { createIdempotencyKey } from "../lib/idempotency";
 import { reportError } from "../lib/reportError";
 import { DeleteAccountScreen } from "../trainee/settings/DeleteAccountScreen";
+import { Bone, useWaited } from "../motion/Bone";
+import { Reveal } from "../motion/Reveal";
+import { StepPane, useStepSide } from "../motion/StepPane";
 import { groupIntakeSteps } from "./intakeSteps";
 import {
   intakeControlForField,
@@ -639,15 +642,16 @@ function IntakeScreenBody({ relationshipId }: Props) {
     </BottomSheet>
   );
 
+  const waited = useWaited(loading);
+  const stepSide = useStepSide(stepIndex);
+
   if (deleting) return <DeleteAccountScreen onBack={() => setDeleting(false)} />;
 
   if (loading) {
     return (
       <SafeArea style={styles.safe}>
         <IntakeHeader onClose={() => void openCloseSheet()} disabled={saving || submitting} />
-        <View style={styles.loading} accessibilityLabel="Loading">
-          <ActivityIndicator size="large" color={theme.colors.brand} />
-        </View>
+        <IntakeShape />
         {closeSheet}
       </SafeArea>
     );
@@ -678,26 +682,30 @@ function IntakeScreenBody({ relationshipId }: Props) {
         step={stepNumber}
         total={totalSteps}
       />
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
+      <Reveal play={waited} style={styles.flex}>
+        <StepPane key={stepIndex} from={stepSide}>
+          <ScrollView
+            style={styles.flex}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            {errorMessage ? <ErrorBanner message={errorMessage} /> : null}
 
-        {stepFields.length > 0 ? (
-          stepFields.map((field) => (
-            <View key={field.id}>
-              {renderField(field, readOnly)}
-              {fieldErrors[field.id] ? (
-                <Text style={styles.fieldError}>{fieldErrors[field.id]}</Text>
-              ) : null}
-            </View>
-          ))
-        ) : (
-          <Text style={styles.muted}>{NO_QUESTIONS_COPY}</Text>
-        )}
-      </ScrollView>
+            {stepFields.length > 0 ? (
+              stepFields.map((field) => (
+                <View key={field.id}>
+                  {renderField(field, readOnly)}
+                  {fieldErrors[field.id] ? (
+                    <Text style={styles.fieldError}>{fieldErrors[field.id]}</Text>
+                  ) : null}
+                </View>
+              ))
+            ) : (
+              <Text style={styles.muted}>{NO_QUESTIONS_COPY}</Text>
+            )}
+          </ScrollView>
+        </StepPane>
+      </Reveal>
       {!readOnly ? (
         <View style={styles.footer}>
           <View style={styles.footerRow}>
@@ -721,11 +729,34 @@ function IntakeScreenBody({ relationshipId }: Props) {
               />
             </View>
           </View>
-          {savedFlash ? <Text style={styles.savedLine}>Answers saved</Text> : null}
+          {/* The question can be off screen; this line never is. */}
+          {stepFields.some((field) => fieldErrors[field.id]) ? (
+            <Text style={[styles.savedLine, styles.needed]} accessibilityRole="alert">
+              Some answers above are still needed.
+            </Text>
+          ) : savedFlash ? (
+            <Text style={styles.savedLine}>Answers saved</Text>
+          ) : null}
         </View>
       ) : null}
       {closeSheet}
     </SafeArea>
+  );
+}
+
+/** The first questions while the form loads: a question over its choices. */
+function IntakeShape() {
+  const styles = useStyles();
+  return (
+    <View style={styles.shape} accessibilityLabel="Loading">
+      <Bone style={[styles.bone, styles.boneQuestion]} />
+      {[96, 128, 104, 168, 112].map((width) => (
+        <View key={width} style={styles.shapeChoice}>
+          <Bone style={[styles.bone, styles.boneDot]} />
+          <Bone style={[styles.bone, styles.boneLine, { width }]} />
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -812,7 +843,28 @@ const useStyles = createThemedStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.mast },
   steps: { marginTop: 11 },
   body: { backgroundColor: t.colors.bg, flex: 1, paddingHorizontal: 15, paddingTop: spacing.md },
-  loading: { alignItems: "center", backgroundColor: t.colors.bg, flex: 1, justifyContent: "center" },
+  shape: {
+    backgroundColor: t.colors.bg,
+    flex: 1,
+    paddingHorizontal: 15,
+    paddingTop: spacing.xl,
+  },
+  shapeChoice: {
+    alignItems: "center",
+    backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
+    borderRadius: t.radii.tile,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: spacing.md,
+    marginTop: spacing.sm,
+    minHeight: 56,
+    paddingHorizontal: 14,
+  },
+  bone: { backgroundColor: t.colors.skel1, borderRadius: 6 },
+  boneQuestion: { height: 16, marginBottom: 6, width: "78%" },
+  boneDot: { borderRadius: 11, height: 22, width: 22 },
+  boneLine: { height: 13 },
   scrollContent: { paddingHorizontal: 15, paddingTop: spacing.sm, paddingBottom: spacing.xl },
   footer: {
     backgroundColor: t.colors.mast,
@@ -825,6 +877,7 @@ const useStyles = createThemedStyles((t) => ({
   footerRow: { flexDirection: "row", gap: spacing.md },
   footerBack: { flex: 1 },
   footerMain: { flex: 2 },
+  needed: { color: t.colors.critInk },
   savedLine: {
     color: t.colors.ink3,
     fontSize: 12,

@@ -65,7 +65,7 @@ describe("AuthScreen invite deep links", () => {
     expect(screen.getByText(EMAIL)).toBeTruthy();
   });
 
-  it("enters invite mode from a warm url event and Back to sign in still works", async () => {
+  it("enters invite mode from a warm url event and Sign in still goes back", async () => {
     let onUrl: ((event: { url: string }) => void) | undefined;
     vi.mocked(Linking.addEventListener).mockImplementation((_event, handler) => {
       onUrl = handler as (event: { url: string }) => void;
@@ -78,7 +78,7 @@ describe("AuthScreen invite deep links", () => {
     onUrl?.({ url: `fitbud://invite/${TOKEN}?email=${encodeURIComponent(EMAIL)}` });
 
     expect(await screen.findByRole("button", { name: "Join Rahul" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     await waitFor(() => {
       expect(screen.getByText("Sign in with a code instead")).toBeTruthy();
     });

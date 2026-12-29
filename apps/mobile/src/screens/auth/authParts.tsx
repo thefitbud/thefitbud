@@ -41,8 +41,10 @@ type PageProps = {
   title?: string;
   subtitle?: ReactNode;
   children: ReactNode;
-  /** Pinned to the bottom of the page (a primary action, or legal links). */
+  /** After the content, at the bottom of the page (legal links). */
   footer?: ReactNode;
+  /** Always on screen under the page: the one action of a long form. */
+  bar?: ReactNode;
   testID?: string;
 };
 
@@ -55,6 +57,7 @@ export function AuthPage({
   subtitle,
   children,
   footer,
+  bar,
   testID,
 }: PageProps) {
   return (
@@ -66,6 +69,7 @@ export function AuthPage({
         title={title}
         subtitle={subtitle}
         footer={footer}
+        bar={bar}
         testID={testID}
       >
         {children}
@@ -82,6 +86,7 @@ function AuthPageBody({
   subtitle,
   children,
   footer,
+  bar,
   testID,
 }: PageProps) {
   const styles = usePageStyles();
@@ -138,6 +143,7 @@ function AuthPageBody({
           </View>
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </ScrollView>
+        {bar ? <View style={styles.bar}>{bar}</View> : null}
       </KeyboardAvoidingView>
     </SafeArea>
   );
@@ -164,6 +170,14 @@ const usePageStyles = createThemedStyles((t) => ({
   title: { marginBottom: t.spacing.sm },
   subtitle: { lineHeight: 22, marginBottom: t.spacing.lg },
   footer: { marginTop: t.spacing.xl },
+  bar: {
+    backgroundColor: t.colors.mast,
+    borderTopColor: t.colors.line,
+    borderTopWidth: 1,
+    paddingBottom: t.spacing.sm,
+    paddingHorizontal: PAGE_PADDING,
+    paddingTop: 10,
+  },
 }));
 
 /** Kit `.field-err`: alert icon and crit text under a field. */
@@ -219,19 +233,36 @@ const useInlineStyles = createThemedStyles((t) => ({
   bannerText: { color: t.colors.critInk, flex: 1, fontSize: 14, lineHeight: 20 },
 }));
 
-type PasswordProps = Omit<TextInputProps, "secureTextEntry"> & {
+type AuthInputProps = TextInputProps & {
   label: string;
-  /** Crit edge (TR-01e); the message itself is an `InlineError` below. */
+  /** Fixed text before the value ("+91"). */
+  prefix?: string;
+  trailing?: ReactNode;
+  hint?: string;
+  /** What is wrong with this entry; takes the hint's place. */
+  error?: string | undefined;
+  /** Crit edge with the message shown elsewhere. */
   invalid?: boolean;
+  /** Shown, not editable: it came with the invite. */
+  locked?: boolean;
 };
 
-/** A password field with the kit's eye toggle inside the input (TR-01a, TR-01d). */
-export function PasswordInput({ label, invalid = false, onFocus, onBlur, ...rest }: PasswordProps) {
+/** Kit `.field` with something inside the box: a prefix, a lock or the eye. */
+export function AuthInput({
+  label,
+  prefix,
+  trailing,
+  hint,
+  error,
+  invalid = false,
+  locked = false,
+  onFocus,
+  onBlur,
+  ...rest
+}: AuthInputProps) {
   const theme = useTheme();
   const styles = useFieldStyles();
   const [focused, setFocused] = useState(false);
-  const [shown, setShown] = useState(false);
-  const Icon = shown ? Eye : EyeOff;
   return (
     <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
@@ -239,28 +270,77 @@ export function PasswordInput({ label, invalid = false, onFocus, onBlur, ...rest
         style={[
           styles.box,
           focused ? styles.boxFocused : null,
-          invalid ? styles.boxInvalid : null,
+          invalid || error ? styles.boxInvalid : null,
+          locked ? styles.boxLocked : null,
         ]}
       >
-        <TextInput
-          placeholderTextColor={theme.colors.ink3}
-          {...inputSelectionProps(theme.colors)}
-          keyboardAppearance={theme.scheme}
-          style={styles.input}
-          accessibilityLabel={label}
-          secureTextEntry={!shown}
-          autoCapitalize="none"
-          autoCorrect={false}
-          onFocus={(event) => {
-            setFocused(true);
-            onFocus?.(event);
-          }}
-          onBlur={(event) => {
-            setFocused(false);
-            onBlur?.(event);
-          }}
-          {...rest}
-        />
+        {prefix ? (
+          <Text tone="ink3" style={styles.prefix}>
+            {prefix}
+          </Text>
+        ) : null}
+        {locked ? (
+          <Text style={styles.lockedText} numberOfLines={1}>
+            {rest.value}
+          </Text>
+        ) : (
+          <TextInput
+            placeholderTextColor={theme.colors.ink3}
+            {...inputSelectionProps(theme.colors)}
+            keyboardAppearance={theme.scheme}
+            style={styles.input}
+            accessibilityLabel={label}
+            {...(error ? { accessibilityHint: error } : {})}
+            onFocus={(event) => {
+              setFocused(true);
+              onFocus?.(event);
+            }}
+            onBlur={(event) => {
+              setFocused(false);
+              onBlur?.(event);
+            }}
+            {...rest}
+          />
+        )}
+        {trailing ??
+          (locked ? (
+            <View style={styles.lock}>
+              <Glyph name="lock" color={theme.colors.ink3} size={18} />
+            </View>
+          ) : null)}
+      </View>
+      {error ? (
+        <View style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <Glyph name="alert" color={theme.colors.crit} size={16} />
+          <Text tone="crit" style={styles.errorText}>
+            {error}
+          </Text>
+        </View>
+      ) : hint ? (
+        <Text style={styles.hint}>{hint}</Text>
+      ) : null}
+    </View>
+  );
+}
+
+type PasswordProps = Omit<
+  AuthInputProps,
+  "secureTextEntry" | "prefix" | "trailing" | "locked"
+>;
+
+/** A password field with the kit's eye toggle inside the input (TR-01a, TR-01d). */
+export function PasswordInput(props: PasswordProps) {
+  const theme = useTheme();
+  const styles = useFieldStyles();
+  const [shown, setShown] = useState(false);
+  const Icon = shown ? Eye : EyeOff;
+  return (
+    <AuthInput
+      secureTextEntry={!shown}
+      autoCapitalize="none"
+      autoCorrect={false}
+      {...props}
+      trailing={
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={shown ? "Hide password" : "Show password"}
@@ -269,8 +349,8 @@ export function PasswordInput({ label, invalid = false, onFocus, onBlur, ...rest
         >
           <Icon color={theme.colors.ink3} size={20} strokeWidth={1.8} />
         </Pressable>
-      </View>
-    </View>
+      }
+    />
   );
 }
 
@@ -295,6 +375,19 @@ const useFieldStyles = createThemedStyles((t) => ({
   },
   boxFocused: { borderColor: t.colors.currentEdge, borderWidth: 2, paddingLeft: 11 },
   boxInvalid: { borderColor: t.colors.crit, borderWidth: 2, paddingLeft: 11 },
+  boxLocked: { backgroundColor: t.colors.fill },
+  prefix: { fontSize: 16, marginRight: 8 },
+  lockedText: { color: t.colors.ink2, flex: 1, fontSize: 16 },
+  lock: { alignItems: "center", justifyContent: "center", width: 44 },
+  hint: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginHorizontal: 2, marginTop: 6 },
+  error: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6,
+    marginHorizontal: 2,
+    marginTop: 6,
+  },
+  errorText: { flex: 1, fontSize: 13, lineHeight: 18 },
   input: {
     ...defaultTextStyle,
     color: t.colors.ink,
@@ -323,6 +416,9 @@ export function CodeBoxes({ value, onChange, onComplete, invalid = false, autoFo
   const input = useRef<TextInput>(null);
   const [focused, setFocused] = useState(false);
   const digits = value.split("");
+  // A refused code fills every box, so there is no room to type. The next digit
+  // starts a new code instead of being dropped.
+  const refused = invalid && value.length === 6;
   return (
     <Pressable
       accessibilityRole="none"
@@ -330,14 +426,14 @@ export function CodeBoxes({ value, onChange, onComplete, invalid = false, autoFo
       style={styles.row}
     >
       {Array.from({ length: 6 }, (_, index) => {
-        const active = focused && !invalid && index === Math.min(value.length, 5);
+        const active = focused && !refused && index === Math.min(value.length, 5);
         return (
           <View
             key={index}
             style={[
               styles.box,
               active ? styles.boxActive : null,
-              invalid ? styles.boxInvalid : null,
+              refused ? styles.boxInvalid : null,
             ]}
           >
             <Text variant="numberMd" style={styles.digit}>
@@ -353,14 +449,15 @@ export function CodeBoxes({ value, onChange, onComplete, invalid = false, autoFo
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onChangeText={(text) => {
-          const next = text.replace(/\D/g, "").slice(0, 6);
+          const typed = refused && text.startsWith(value) ? text.slice(value.length) : text;
+          const next = typed.replace(/\D/g, "").slice(0, 6);
           onChange(next);
           if (next.length === 6) onComplete?.(next);
         }}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="sms-otp"
-        maxLength={6}
+        maxLength={refused ? 12 : 6}
         keyboardAppearance={theme.scheme}
         accessibilityLabel="6-digit code"
         caretHidden
@@ -393,6 +490,45 @@ const useCodeStyles = createThemedStyles((t) => ({
     top: 0,
     width: "100%",
   },
+}));
+
+function countdown(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+/** "Resend in 0:42" and the link it is counting to (TR-01c). */
+export function ResendRow({
+  seconds,
+  busy = false,
+  note,
+  onResend,
+}: {
+  /** Left until another code can be asked for. */
+  seconds: number;
+  busy?: boolean;
+  /** Said in the countdown's place while something runs. */
+  note?: string | undefined;
+  onResend: () => void;
+}) {
+  const styles = useResendStyles();
+  return (
+    <View style={styles.row}>
+      <Text tone="ink2" style={styles.text}>
+        {note ?? (seconds > 0 ? `Resend in ${countdown(seconds)}` : "")}
+      </Text>
+      <TextLink label="Resend code" disabled={seconds > 0 || busy} onPress={onResend} />
+    </View>
+  );
+}
+
+const useResendStyles = createThemedStyles((t) => ({
+  row: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: t.spacing.md,
+  },
+  text: { flex: 1, fontSize: 13 },
 }));
 
 /** "—— or ——" between two ways to sign in (TR-01a). */
@@ -455,7 +591,11 @@ const useLinkStyles = createThemedStyles(() => ({
 
 type StateProps = {
   /** Icon in the tinted tile; receives the icon colour. */
-  icon: (color: string) => ReactNode;
+  icon?: (color: string) => ReactNode;
+  /** In place of the icon tile (a tick that draws itself). */
+  tile?: ReactNode;
+  /** FitBud mark and word at the top, on a page outside the app (TR-02b). */
+  brand?: boolean;
   title: string;
   body: string;
   /** Main action (kit `.btn.primary`, or `.btn.tint` with `actionTint`). */
@@ -484,6 +624,8 @@ export function CenteredState(props: StateProps) {
 
 function CenteredStateBody({
   icon,
+  tile,
+  brand = false,
   title,
   body,
   action,
@@ -507,9 +649,18 @@ function CenteredStateBody({
           leading={onBack ? <HeaderBack onPress={onBack} /> : undefined}
         />
       ) : null}
+      {brand ? (
+        <View style={styles.brand}>
+          <BrandMark wordmark size={40} />
+        </View>
+      ) : null}
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
         <View role="main" style={styles.center}>
-          <View style={styles.tile}>{icon(theme.colors.brandInk)}</View>
+          {tile ? (
+            <View style={styles.ownTile}>{tile}</View>
+          ) : (
+            <View style={styles.tile}>{icon?.(theme.colors.brandInk)}</View>
+          )}
           <Text variant="title" style={styles.title} accessibilityRole="header">
             {title}
           </Text>
@@ -540,6 +691,12 @@ const useStateStyles = createThemedStyles((t) => ({
   scroll: { backgroundColor: t.colors.bg, flex: 1 },
   content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 40, paddingBottom: 80 },
   center: { alignItems: "center" },
+  brand: {
+    backgroundColor: t.colors.bg,
+    paddingHorizontal: PAGE_PADDING,
+    paddingTop: t.spacing.lg,
+  },
+  ownTile: { marginBottom: 20 },
   tile: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,
