@@ -17,6 +17,7 @@ import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
  * - `tint`: brand tint, brand-ink label.
  * - `outline`: card with a line2 edge, ink label.
  * - `danger`: crit fill, on-brand label. `dangerQuiet`: crit tint, crit label.
+ *   `dangerText`: no fill, crit label.
  * - `text`: no fill, brand label.
  * - `whatsapp`: outline with the WhatsApp green edge (a wa.me redirect, never a send).
  * Legacy names stay for existing call sites: `tinted` → tint, `tertiary` and
@@ -29,6 +30,7 @@ export type ButtonVariant =
   | "outline"
   | "danger"
   | "dangerQuiet"
+  | "dangerText"
   | "text"
   | "whatsapp"
   /** @deprecated Use tint. */
@@ -74,6 +76,7 @@ function labelColor(theme: Theme, variant: Resolved): string {
     case "outline":
       return c.brandInk;
     case "dangerQuiet":
+    case "dangerText":
       return c.crit;
     case "text":
       return c.brand;
@@ -175,6 +178,9 @@ const useStyles = createThemedStyles((t) => ({
   },
   dangerQuiet: {
     backgroundColor: t.colors.critTint,
+  },
+  dangerText: {
+    backgroundColor: "transparent",
   },
   text: {
     backgroundColor: "transparent",

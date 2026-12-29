@@ -7,7 +7,7 @@ import { Ticks } from "../components/Ticks";
 import { SafeArea } from "../components/SafeArea";
 import { Text } from "../components/Text";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
-import { onboardingAnswerErrors } from "@fitbud/core";
+import { accountDeletionCopy, onboardingAnswerErrors } from "@fitbud/core";
 import type {
   OnboardingAnswers,
   OnboardingFormResponse,
@@ -34,6 +34,7 @@ import {
 } from "../dev/captureBridge";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { reportError } from "../lib/reportError";
+import { DeleteAccountScreen } from "../trainee/settings/DeleteAccountScreen";
 import { groupIntakeSteps } from "./intakeSteps";
 import {
   intakeControlForField,
@@ -161,6 +162,7 @@ function IntakeScreenBody({ relationshipId }: Props) {
   const [stepIndex, setStepIndex] = useState(0);
   const [savedFlash, setSavedFlash] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [closeSaveFailed, setCloseSaveFailed] = useState(false);
   const [closeNothingToSave, setCloseNothingToSave] = useState(false);
   const [useCaptureRoutine, setUseCaptureRoutine] = useState(false);
@@ -589,13 +591,14 @@ function IntakeScreenBody({ relationshipId }: Props) {
 
   // Android hardware back (D-W14-24): the sheet on step 1, else the step before.
   const busy = saving || submitting;
-  const backState = useRef({ stepIndex, closeOpen, openCloseSheet, busy });
-  backState.current = { stepIndex, closeOpen, openCloseSheet, busy };
+  const backState = useRef({ stepIndex, closeOpen, openCloseSheet, busy, deleting });
+  backState.current = { stepIndex, closeOpen, openCloseSheet, busy, deleting };
   useEffect(() => {
     if (Platform.OS !== "android") return undefined;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       const state = backState.current;
-      if (state.closeOpen) setCloseOpen(false);
+      if (state.deleting) setDeleting(false);
+      else if (state.closeOpen) setCloseOpen(false);
       else if (state.stepIndex > 0) setStepIndex((s) => Math.max(0, s - 1));
       else if (!state.busy) void state.openCloseSheet();
       return true;
@@ -625,8 +628,18 @@ function IntakeScreenBody({ relationshipId }: Props) {
           signOut();
         }}
       />
+      <Button
+        label={accountDeletionCopy.title}
+        variant="dangerText"
+        onPress={() => {
+          setCloseOpen(false);
+          setDeleting(true);
+        }}
+      />
     </BottomSheet>
   );
+
+  if (deleting) return <DeleteAccountScreen onBack={() => setDeleting(false)} />;
 
   if (loading) {
     return (

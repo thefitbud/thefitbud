@@ -83,6 +83,16 @@ describe("TR-04 background check", () => {
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
   });
 
+  it("offers Delete account behind the account button (D-MFX1-30)", async () => {
+    render(<WaitingReviewScreen relationship={submitted as never} />);
+    fireEvent.click(screen.getByRole("button", { name: "Account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    expect(screen.getByTestId("delete-account-confirm")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByTestId("delete-account-confirm")).toBeNull();
+    expect(screen.getByRole("button", { name: "Account" })).toBeTruthy();
+  });
+
   it("reloads the session once the plan is ready", async () => {
     render(<WaitingReviewScreen relationship={submitted as never} />);
     listRelationships.mockResolvedValueOnce({

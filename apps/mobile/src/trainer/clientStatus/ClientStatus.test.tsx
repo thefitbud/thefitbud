@@ -90,6 +90,9 @@ const api = {
     throw new ApiClientError({ status: 404, code: "NOT_FOUND", message: "Not found.", requestId: "r" });
   }),
   createTrainerNote: vi.fn(async () => ({})),
+  endRelationship: vi.fn<
+    (id: string, body: { reason?: string }, key: string) => Promise<unknown>
+  >(async () => ({})),
   requestReactivation: vi.fn(async () => ({
     requestId: "b2c3d4e5-f6a7-4890-b123-456789abcdef",
     status: "pending" as const,
@@ -346,6 +349,73 @@ describe("ClientStatusScreen", () => {
       expect.any(String),
     );
     await screen.findByText("Rejoin invite sent");
+  });
+
+  describe("End coaching (D-MFX1-31)", () => {
+    const openSheet = async () => {
+      renderScreen();
+      await screen.findByLabelText(KCAL);
+      fireEvent.click(screen.getByLabelText("More"));
+      fireEvent.click(await screen.findByTestId("client-end-coaching"));
+      await screen.findByText("End coaching with Kavya Nair?");
+    };
+
+    it("asks first, then the page turns read-only with Reactivate on it", async () => {
+      api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
+      api.endRelationship.mockClear();
+      await openSheet();
+      expect(screen.getByText(/Plans and reminders stop today\. You can reactivate later\./)).toBeTruthy();
+      expect(api.endRelationship).not.toHaveBeenCalled();
+      api.getClientWorkspace.mockResolvedValue(workspace({ ended: true }));
+      fireEvent.click(screen.getByTestId("client-end-confirm"));
+      await screen.findByText("Coaching with Kavya has ended");
+      expect(api.endRelationship).toHaveBeenCalledTimes(1);
+      expect(api.endRelationship).toHaveBeenCalledWith(RID, {}, expect.any(String));
+      await screen.findByText(/History is read only/);
+      expect(screen.getByText("Reactivate")).toBeTruthy();
+      fireEvent.click(screen.getByLabelText("More"));
+      await screen.findByText("Copy FitBud web link");
+      expect(screen.queryByTestId("client-end-coaching")).toBeNull();
+    });
+
+    it("Cancel ends nothing", async () => {
+      api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
+      api.endRelationship.mockClear();
+      await openSheet();
+      fireEvent.click(screen.getByText("Cancel"));
+      await waitFor(() => expect(screen.queryByText("End coaching with Kavya Nair?")).toBeNull());
+      expect(api.endRelationship).not.toHaveBeenCalled();
+    });
+
+    it("a failure stays on the sheet with a plain reason; trying again ends it", async () => {
+      api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
+      api.endRelationship.mockClear();
+      api.endRelationship.mockRejectedValueOnce(new TypeError("Network request failed"));
+      await openSheet();
+      fireEvent.click(screen.getByTestId("client-end-confirm"));
+      await screen.findByText("You’re offline. Try again when you’re back.");
+      expect(screen.getByText("End coaching with Kavya Nair?")).toBeTruthy();
+      fireEvent.click(screen.getByTestId("client-end-confirm"));
+      await screen.findByText("Coaching with Kavya has ended");
+      expect(api.endRelationship).toHaveBeenCalledTimes(2);
+    });
+
+    it("coaching already ended elsewhere counts as done", async () => {
+      api.getClientWorkspace.mockResolvedValue(workspace({ ended: false }));
+      await openSheet();
+      api.getClientWorkspace.mockResolvedValue(workspace({ ended: true }));
+      api.endRelationship.mockRejectedValueOnce(
+        new ApiClientError({
+          status: 409,
+          code: "RELATIONSHIP_ALREADY_ENDED",
+          message: "This coaching relationship has already ended.",
+          requestId: "r",
+        }),
+      );
+      fireEvent.click(screen.getByTestId("client-end-confirm"));
+      await screen.findByText("Coaching with Kavya has ended");
+      await screen.findByText(/History is read only/);
+    });
   });
 
   it("a load started for trainer A that resolves after B signs in writes nothing under B (Z12-33)", async () => {

@@ -240,10 +240,11 @@ export function ClientStatusScreen({
   const [intakeOpen, setIntakeOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(false);
   const setupBack = useRef<(() => void) | null>(null);
-  // One sheet for the menu and "Log in person": iOS cannot swap two modals.
+  // One sheet for the menu and what it leads to: iOS cannot swap two modals.
   /** "Build a plan" on Overview: Plan opens with its picker up. */
   const [startPlan, setStartPlan] = useState(false);
-  const [menu, setMenu] = useState<"menu" | "log" | null>(null);
+  const [menu, setMenu] = useState<"menu" | "log" | "end" | null>(null);
+  const [endError, setEndError] = useState<string | null>(null);
   const [reactivateOpen, setReactivateOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -614,6 +615,33 @@ export function ClientStatusScreen({
       reportError("client-status.note", err);
       setNoteError(
         userFacingMessage(err, { fallback: "Couldn't save the note. Try again." }),
+      );
+    } finally {
+      setActing(false);
+    }
+  }
+
+  async function endCoaching() {
+    if (ended || acting) return;
+    setActing(true);
+    setEndError(null);
+    try {
+      await clientStatusApi(api)
+        .endRelationship(relationshipId, {}, createIdempotencyKey())
+        .catch((err: unknown) => {
+          // Ended on the web meanwhile, or by a tap whose answer got lost.
+          if (err instanceof ApiClientError && err.code === "RELATIONSHIP_ALREADY_ENDED") return;
+          throw err;
+        });
+      setMenu(null);
+      setToast(`Coaching with ${first} has ended`);
+      await reload();
+    } catch (err) {
+      reportError("client-status.end", err);
+      setEndError(
+        isOfflineError(err)
+          ? "You’re offline. Try again when you’re back."
+          : userFacingMessage(err, { fallback: "Couldn’t end coaching. Try again." }),
       );
     } finally {
       setActing(false);
@@ -1265,11 +1293,49 @@ export function ClientStatusScreen({
 
       <BottomSheet
         visible={menu != null}
-        title={menu === "log" ? `Log for ${first}` : name}
-        subtitle={menu === "log" ? `Saved as ${first}'s coach` : undefined}
-        onDismiss={() => setMenu(null)}
+        title={
+          menu === "log"
+            ? `Log for ${first}`
+            : menu === "end"
+              ? `End coaching with ${name}?`
+              : name
+        }
+        subtitle={
+          menu === "log"
+            ? `Saved as ${first}'s coach`
+            : menu === "end"
+              ? `${first} keeps the account and history. You’ll both have read-only access. Plans and reminders stop today. You can reactivate later.`
+              : undefined
+        }
+        onDismiss={() => {
+          if (!acting) setMenu(null);
+        }}
+        footer={
+          menu === "end" ? (
+            <>
+              {endError ? (
+                <Text variant="subhead" tone="crit" accessibilityRole="alert">
+                  {endError}
+                </Text>
+              ) : null}
+              <Button
+                testID="client-end-confirm"
+                label="End coaching"
+                variant="danger"
+                loading={acting}
+                onPress={() => void endCoaching()}
+              />
+              <Button
+                label="Cancel"
+                variant="text"
+                disabled={acting}
+                onPress={() => setMenu(null)}
+              />
+            </>
+          ) : undefined
+        }
       >
-        {menu === "log" ? (
+        {menu === "end" ? null : menu === "log" ? (
           <View>
             <ListRow
               flush
@@ -1333,6 +1399,23 @@ export function ClientStatusScreen({
                 void copyPlanLink();
               }}
             />
+            {ended ? null : (
+              <ListRow
+                flush
+                divider
+                danger
+                chevron={false}
+                testID="client-end-coaching"
+                icon={(color) => <Glyph name="lock" size={18} color={color} />}
+                title="End coaching"
+                subtitle={`Plans and reminders stop. ${first} keeps the history`}
+                onPress={() => {
+                  setEndError(null);
+                  setMenu("end");
+                }}
+                disabled={pending || offline}
+              />
+            )}
           </View>
         )}
       </BottomSheet>

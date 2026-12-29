@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { ApiClientError, type FitBudApiClient, userFacingMessage } from "@fitbud/api-client";
 import { accountArchivedErrorDetailsSchema, type Role } from "@fitbud/contracts";
@@ -28,9 +28,15 @@ import { verifyCodeError } from "../../screens/auth/verifyCodeError";
 import { CURRENT_WRONG_COPY } from "./PasswordScreen";
 import { M2Page } from "./m2";
 import { Glyph } from "../../components/Glyph";
+import { countsFromFacets } from "../../trainer/clientCounts";
 
 type Props = {
   onBack: () => void;
+  /**
+   * The coach's app: opens the Clients tab. Given, the screen says up front when
+   * clients are still being coached; the server refuses the request either way.
+   */
+  onGoToClients?: () => void;
 };
 
 /** The typed word matches (spaces around it ignored; letters must be capitals). */
@@ -53,7 +59,7 @@ export type DeletionOutcome =
  * own token is never used: it may be hours old.
  *
  * - 409 ACTIVE_CLIENTS: nothing is archived; the count comes from the
- *   trainer's own relationships (falls back to the API's own message).
+ *   trainer's own client list (falls back to the API's own message).
  * - 403 ACCOUNT_ARCHIVED (a second tap or another device got there first): the
  *   account is archived, with the server's purge date.
  * - Anything else: the API's curated message or a short code (D-W3-12).
@@ -82,14 +88,21 @@ export async function requestAccountDeletion(input: {
   }
 }
 
+/** Clients being coached now: not the ended ones, nor invites nobody has accepted. */
+async function countActiveClients(trainerClient: FitBudApiClient): Promise<number> {
+  const page = await trainerClient.listClients({ limit: 1 });
+  if (!page.facets) throw new Error("GET /clients answered without facets");
+  const counts = countsFromFacets(page.facets);
+  return counts.all - counts.invites;
+}
+
 async function activeClientsCopy(
   trainerClient: FitBudApiClient | null,
   err: ApiClientError,
 ): Promise<string> {
   if (trainerClient) {
     try {
-      const page = await trainerClient.listRelationships({ limit: 50 });
-      const count = page.items.filter((row) => row.status === "active").length;
+      const count = await countActiveClients(trainerClient);
       if (count > 0) return copy.activeClients(count);
     } catch (countErr) {
       reportError("DeleteAccount.countClients", countErr);
@@ -103,7 +116,8 @@ type Step = "confirm" | "proof";
 type ProofMode = "password" | "code";
 
 /**
- * Z12-29: Privacy → Delete account. BP1-delete-account-ios.png restyled on v3
+ * Z12-29: More → Delete account, for both roles (D-MFX1-30), and Privacy →
+ * Delete account for clients. BP1-delete-account-ios.png restyled on v3
  * tokens, with D-W12-6's copy (TR-20d's sample copy is not used, D-W12-25).
  * Typed confirm, then a fresh sign-in (password or a code), then the request.
  * On success the session ends and the archived notice shows (AuthProvider).
@@ -118,7 +132,7 @@ export function DeleteAccountScreen(props: Props) {
   );
 }
 
-function DeleteAccountBody({ onBack }: Props) {
+function DeleteAccountBody({ onBack, onGoToClients }: Props) {
   const { api, me, selectedRole, selectRole, finishAccountDeletion } = useAuth();
   const s1 = stage1Api(api);
   const theme = useTheme();
@@ -136,6 +150,26 @@ function DeleteAccountBody({ onBack }: Props) {
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeClients, setActiveClients] = useState<string | null>(null);
+  const forCoach = Boolean(onGoToClients);
+  const [checkingClients, setCheckingClients] = useState(forCoach);
+
+  // A coach hears about active clients before typing anything. A failed count
+  // stops nobody here: the server checks again when the account is deleted.
+  useEffect(() => {
+    if (!forCoach) return;
+    let open = true;
+    countActiveClients(api)
+      .then((count) => {
+        if (open && count > 0) setActiveClients(copy.activeClients(count));
+      })
+      .catch((err: unknown) => reportError("DeleteAccount.countClients", err))
+      .finally(() => {
+        if (open) setCheckingClients(false);
+      });
+    return () => {
+      open = false;
+    };
+  }, [api, forCoach]);
 
   const confirmed = isDeleteConfirmed(typed);
   const proofIdentifier = (knownEmail ?? identifier).trim();
@@ -184,6 +218,7 @@ function DeleteAccountBody({ onBack }: Props) {
     }
     if (outcome.kind === "active_clients") {
       setActiveClients(outcome.copy);
+      if (forCoach) setStep("confirm");
       return;
     }
     setError(outcome.copy);
@@ -240,7 +275,9 @@ function DeleteAccountBody({ onBack }: Props) {
   const activeClientsBlock = activeClients ? (
     <View style={styles.blocked} accessibilityRole="alert" testID="delete-account-active-clients">
       <Text style={styles.blockedText}>{activeClients}</Text>
-      {canTrainer ? (
+      {forCoach ? (
+        <Text style={styles.blockedText}>{copy.endCoachingHow}</Text>
+      ) : canTrainer ? (
         <TextLink
           label={copy.goToClients}
           align="flex-start"
@@ -372,6 +409,8 @@ function DeleteAccountBody({ onBack }: Props) {
     );
   }
 
+  // Nothing to type yet: the coach ends coaching first, from Clients.
+  const blocked = forCoach && activeClients !== null;
   return (
     <M2Page
       title={copy.title}
@@ -379,20 +418,29 @@ function DeleteAccountBody({ onBack }: Props) {
       testID="delete-account"
       footer={
         <View style={styles.footer}>
-          <Button
-            label={copy.confirmButton}
-            variant="danger"
-            disabled={!confirmed}
-            onPress={() => {
-              clearErrors();
-              setStep("proof");
-            }}
-            testID="delete-account-continue"
-          />
+          {blocked ? (
+            <Button
+              label={copy.goToClients}
+              onPress={onGoToClients}
+              testID="delete-account-go-to-clients"
+            />
+          ) : (
+            <Button
+              label={copy.confirmButton}
+              variant="danger"
+              disabled={!confirmed}
+              onPress={() => {
+                clearErrors();
+                setStep("proof");
+              }}
+              testID="delete-account-continue"
+            />
+          )}
           <Button label={copy.cancel} variant="text" onPress={onBack} />
         </View>
       }
     >
+      {blocked ? activeClientsBlock : null}
       <View style={styles.card}>
         <View style={styles.heading}>
           <View style={styles.alertTile}>
@@ -422,19 +470,23 @@ function DeleteAccountBody({ onBack }: Props) {
           {copy.emailTail}
         </Text>
       </View>
-      <Field
-        label={copy.confirmLabel}
-        value={typed}
-        onChangeText={setTyped}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        autoComplete="off"
-        accessibilityLabel={copy.confirmLabel}
-        testID="delete-account-confirm"
-      />
-      <Text variant="body" tone="ink2" style={styles.hint}>
-        {copy.proofHintPassword}
-      </Text>
+      {blocked || checkingClients ? null : (
+        <>
+          <Field
+            label={copy.confirmLabel}
+            value={typed}
+            onChangeText={setTyped}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            autoComplete="off"
+            accessibilityLabel={copy.confirmLabel}
+            testID="delete-account-confirm"
+          />
+          <Text variant="body" tone="ink2" style={styles.hint}>
+            {copy.proofHintPassword}
+          </Text>
+        </>
+      )}
     </M2Page>
   );
 }
@@ -468,6 +520,7 @@ const useStyles = createThemedStyles((t) => ({
   blocked: {
     backgroundColor: t.colors.critTint,
     borderRadius: 16,
+    gap: 6,
     marginBottom: 14,
     padding: 16,
   },

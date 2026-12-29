@@ -14,6 +14,7 @@ import { AttentionTab } from "./AttentionTab";
 import { TrainerMoreScreen } from "./MoreScreen";
 import { TrainerNotificationSettingsScreen } from "./TrainerNotificationSettingsScreen";
 import { TrainerProfileScreen } from "./TrainerProfileScreen";
+import { DeleteAccountScreen } from "../trainee/settings/DeleteAccountScreen";
 import { CheckinReviewScreen } from "./CheckinReviewScreen";
 import { CheckinsTab } from "./CheckinsTab";
 import { onboardingStatusLabel,
@@ -98,7 +99,8 @@ type Overlay =
   | { kind: "addClient" }
   | { kind: "invitation"; invitationId: string; displayName: string }
   | { kind: "notifications" }
-  | { kind: "profile" };
+  | { kind: "profile" }
+  | { kind: "deleteAccount" };
 
 const TABS: Array<{ id: TrainerTab; label: string; icon: GlyphName }> = [
   { id: "attention", label: "Home", icon: "home" },
@@ -618,6 +620,17 @@ function TrainerShellBody() {
     );
   } else if (overlay?.kind === "profile") {
     overlayNode = <TrainerProfileScreen onBack={() => goBack()} />;
+  } else if (overlay?.kind === "deleteAccount") {
+    overlayNode = (
+      <DeleteAccountScreen
+        onBack={() => goBack()}
+        onGoToClients={() => {
+          closeAll();
+          setClientsSegment("clients");
+          setTab("clients");
+        }}
+      />
+    );
   }
     return overlayNode;
   }
@@ -746,6 +759,7 @@ function TrainerShellBody() {
               active={atTabs && tab === "more"}
               onOpenNotifications={() => startAt({ kind: "notifications" })}
               onOpenProfile={() => startAt({ kind: "profile" })}
+              onDeleteAccount={() => startAt({ kind: "deleteAccount" })}
               onOpenLibrary={(segment) => {
                 setTemplatesSegment(segment);
                 setTab("templates");

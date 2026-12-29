@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 import Constants from "expo-constants";
 import { ApiClientError } from "@fitbud/api-client";
+import { accountDeletionCopy } from "@fitbud/core";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button } from "../components/Button";
 import { DarkCard } from "../components/DarkCard";
@@ -38,6 +39,7 @@ export { DEFAULT_TRAINER_WEB_URL, trainerWebUrl };
 type Props = {
   onOpenNotifications: () => void;
   onOpenProfile: () => void;
+  onDeleteAccount: () => void;
   /** The coach's exercises or foods, in Templates. */
   onOpenLibrary: (segment: "exercises" | "foods") => void;
   /**
@@ -66,11 +68,12 @@ function isNetworkFailure(err: unknown): boolean {
 
 /**
  * Trainer More (TM-07a): profile card, Settings (Notifications, Open on web,
- * Switch, Help), Sign out, version · Terms · Privacy. Opted into system theme.
+ * Switch, Help), Sign out, Delete account, version · Terms · Privacy. Opted into system theme.
  */
 export function TrainerMoreScreen({
   onOpenNotifications,
   onOpenProfile,
+  onDeleteAccount,
   onOpenLibrary,
   active = true,
 }: Props) {
@@ -221,6 +224,13 @@ export function TrainerMoreScreen({
         onPress={() => setConfirmSignOut(true)}
         style={styles.signOut}
       />
+      <Button
+        label={accountDeletionCopy.title}
+        variant="dangerText"
+        onPress={onDeleteAccount}
+        style={styles.deleteAccount}
+        testID="more-delete-account"
+      />
 
       <View style={styles.footer}>
         <Text variant="caption">{versionLabel()} · </Text>
@@ -327,6 +337,7 @@ const useStyles = createThemedStyles((t) => ({
   editText: { fontWeight: "600" },
   section: { marginTop: 20 },
   signOut: { marginTop: 18 },
+  deleteAccount: { marginTop: 4 },
   footer: {
     alignItems: "center",
     flexDirection: "row",

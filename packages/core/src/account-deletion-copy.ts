@@ -3,7 +3,7 @@ import { zonedDateTimeFormat } from "./zone.js";
 
 /**
  * Account deletion and reactivation copy (Z12-29, D-W12-6), shared by the
- * trainee app and trainer web (Z12-30). The archive rule is D-W6-7: deleting
+ * phone app and trainer web (Z12-30). The archive rule is D-W6-7: deleting
  * archives the account for 6 months; signing in again in that time offers to
  * bring it back; after that it is purged, and the coaching
  * record stays under "Deleted user" (D-W15-8). TR-20d's sample copy ("30 days") is
@@ -49,6 +49,8 @@ export const accountDeletionCopy = {
       count === 1 ? "client" : "clients"
     }.`,
   goToClients: "Go to Clients",
+  /** On the phone, where End coaching sits in the client's ⋯ menu. */
+  endCoachingHow: "Open each client, tap ⋯ and choose End coaching.",
   archived: (purgeDate: string) =>
     `Your account is archived. Sign in before ${purgeDate} to bring it back.`,
   archivedOk: "OK",

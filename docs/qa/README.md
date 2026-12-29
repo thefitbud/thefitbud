@@ -23,4 +23,5 @@ Every QA report lives here, so cloud agents can read it. The old `/workspace/qa/
 | [AGREE-2/](AGREE-2/), [AGREE-3/](AGREE-3/) | AGREE read the terms and agree: web and Expo-web captures ([task](../tasks/AGREE/README.md)) | PASS on web and Expo web; no locked frame exists; no device run | 27 Dec 2026 |
 | [F-MFX1-7/README.md](F-MFX1-7/README.md) | F-MFX1-7 A steps on past days: choices and Expo-web captures | PASS on Expo web; no mobile frame exists; no device run | 27 Dec 2026 |
 | [F-MFX1-7/README.md](F-MFX1-7/README.md#part-c--charts-in-progress) | F-MFX1-7 C workout and steps charts in the client's Progress: choices and Expo-web captures | PASS on Expo web; coach's page identical before and after; no device run | 27 Dec 2026 |
+| [F-MFX1-8/README.md](F-MFX1-8/README.md) | F-MFX1-8 Delete account for both roles and End coaching on mobile: decisions and Expo-web captures | PASS on Expo web; no mobile frame exists for the coach; no device run | 29 Dec 2026 |
 | (add rows as reports land) | | | |

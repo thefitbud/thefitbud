@@ -11,6 +11,7 @@ import { SafeArea } from "../components/SafeArea";
 import Constants from "expo-constants";
 import type { CoachingRelationship } from "@fitbud/contracts";
 import {
+  accountDeletionCopy,
   formatCivilDate,
   formatLocalDate,
   formatPersonName,
@@ -340,6 +341,12 @@ function MoreBody({ relationship, onOpenOverlay }: Props) {
             void beginSignOut();
           }}
           style={styles.signOut}
+        />
+        <Button
+          variant="dangerText"
+          label={accountDeletionCopy.title}
+          onPress={() => onOpenOverlay({ screen: "delete_account" })}
+          testID="more-delete-account"
         />
 
         <View style={styles.footer}>
