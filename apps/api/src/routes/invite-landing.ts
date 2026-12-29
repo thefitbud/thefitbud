@@ -9,7 +9,32 @@ import type { Env, Variables } from "../types.js";
 /**
  * Public invite deep-link landing at APP_HOST/i/:token (TR-02).
  * Serves HTML so WhatsApp / browser opens don't 404; deep-links into the app.
+ *
+ * Continue-on-web uses APP_HOST (http on localhost, https otherwise) and the
+ * trainee web query the mobile web client reads: `?invite=` and `email`.
  */
+
+/** Origin for Continue on web: http only for localhost, https otherwise. */
+export function inviteWebOrigin(appHost: string | undefined): string {
+  const raw = (appHost ?? "localhost:5173").trim().replace(/\/$/, "");
+  if (/^https?:\/\//i.test(raw)) return raw;
+  const host = raw.split("/")[0] ?? raw;
+  const local = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
+  return `${local ? "http" : "https"}://${raw}`;
+}
+
+/** Trainee web invite accept: `/?invite=` plus optional `email`. */
+export function inviteWebContinueUrl(
+  appHost: string | undefined,
+  token: string,
+  email: string | null | undefined,
+): string {
+  const params = new URLSearchParams();
+  params.set("invite", token);
+  if (email?.trim()) params.set("email", email.trim());
+  return `${inviteWebOrigin(appHost)}/?${params.toString()}`;
+}
+
 export const inviteLandingRoutes = new Hono<{
   Bindings: Env;
   Variables: Variables;
@@ -29,7 +54,7 @@ inviteLandingRoutes.get(
     tag: "Invitations",
     summary: "Invite deep-link landing page",
     description:
-      "Public HTML landing for APP_HOST/i/{token} (TR-02). Resolves the invite token, shows coach context, and deep-links into the FitBud app or Expo web. Not an authenticated JSON API.",
+      "Public HTML landing for APP_HOST/i/{token} (TR-02). Resolves the invite token, shows coach context, and deep-links into the FitBud app or the web invite accept URL. Not an authenticated JSON API.",
     security: "public",
     defaultErrors: false,
     html: true,
@@ -90,11 +115,12 @@ inviteLandingRoutes.get(
   );
   const safeName = escapeHtml(trainerName);
   const safeToken = encodeURIComponent(token);
-  const emailParam = invitation?.recipientEmail
-    ? `&email=${encodeURIComponent(invitation.recipientEmail)}`
+  const recipientEmail = invitation?.recipientEmail?.trim() || null;
+  const emailQuery = recipientEmail
+    ? `?email=${encodeURIComponent(recipientEmail)}`
     : "";
-  const appDeepLink = `fitbud://invite/${safeToken}`;
-  const expoWeb = `http://localhost:8081/?invite=${safeToken}${emailParam}`;
+  const appDeepLink = `fitbud://invite/${safeToken}${emailQuery}`;
+  const continueOnWeb = inviteWebContinueUrl(c.env.APP_HOST, token, recipientEmail);
   const expired = status === "expired" || status === "revoked" || status === "missing";
 
   const body = expired
@@ -107,7 +133,7 @@ inviteLandingRoutes.get(
          <li>${first} sees your progress</li>
        </ul>
        <p><a class="btn" href="${appDeepLink}">Open in FitBud</a></p>
-       <p><a href="${expoWeb}">Continue on web</a></p>
+       <p><a href="${escapeHtml(continueOnWeb)}">Continue on web</a></p>
        <p class="muted">Have a code instead? Open the app and tap <strong>Have a code?</strong> on the sign-in screen.</p>`;
 
   return c.html(
@@ -117,7 +143,6 @@ inviteLandingRoutes.get(
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Join ${safeName} on FitBud</title>
-  <meta name="apple-itunes-app" content="app-id=0, app-argument=${appDeepLink}"/>
   <style>
     body{font-family:system-ui,-apple-system,sans-serif;background:#f4f5fb;color:#1a1248;
       margin:0;padding:2rem 1.25rem;line-height:1.45}
@@ -131,7 +156,6 @@ inviteLandingRoutes.get(
     a{color:#4527c6;font-weight:600}
     .muted{color:#5b616b;font-size:0.9rem}
   </style>
-  ${expired ? "" : `<meta http-equiv="refresh" content="0;url=${expoWeb}"/>`}
 </head>
 <body>
   <main>${body}</main>
