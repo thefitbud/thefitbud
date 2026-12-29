@@ -144,6 +144,9 @@ describe("classifyAuthError", () => {
     expect(copy(409, "INVITATION_ALREADY_ACCEPTED")).toContain("already used");
     expect(copy(404, "INVITATION_NOT_FOUND")).toContain("can't find");
     expect(copy(409, "MOBILE_IN_USE")).toContain("already uses this number");
+    expect(copy(409, "ACCOUNT_EXISTS")).toBe(
+      "This email already has a FitBud account. Sign in to join your coach.",
+    );
     expect(copy(401, "OTP_PROOF_INVALID")).toContain("couldn't match this email");
     expect(copy(401, "AUTH_EXCHANGE_FAILED")).toContain("Your account is ready");
     // Every other 409 used to read "You're already coaching with someone".

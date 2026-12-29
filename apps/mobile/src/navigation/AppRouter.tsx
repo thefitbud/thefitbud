@@ -34,6 +34,8 @@ export function AppRouter() {
     pendingRoleSwitch,
     confirmRoleSwitch,
     cancelRoleSwitch,
+    openInvite,
+    keepInvite,
   } = useAuth();
 
   const view = routerView(route, errorMessage);
@@ -70,7 +72,16 @@ export function AppRouter() {
     );
   }
 
-  const screen = routeScreen(view.route);
+  const screen =
+    view.route.name === "accept_invite" ? (
+      <AcceptInviteScreen
+        initialToken={openInvite?.token ?? undefined}
+        initialEmail={openInvite?.email ?? null}
+        onLeave={view.route.canLeave ? () => keepInvite(null) : undefined}
+      />
+    ) : (
+      routeScreen(view.route)
+    );
   // Z12-38: one notice host for both roles; in-app banners and toasts queue here.
   return (
     <NoticeHost>
@@ -97,7 +108,7 @@ export function AppRouter() {
   );
 }
 
-function routeScreen(current: Exclude<AppRoute, { name: "loading" }>) {
+function routeScreen(current: Exclude<AppRoute, { name: "loading" | "accept_invite" }>) {
   switch (current.name) {
     case "auth":
       return <AuthScreen />;
@@ -105,8 +116,6 @@ function routeScreen(current: Exclude<AppRoute, { name: "loading" }>) {
       return <UnsupportedRoleScreen />;
     case "role_select":
       return <RoleSelectScreen />;
-    case "accept_invite":
-      return <AcceptInviteScreen />;
     case "agreement":
       // Keyed by role: ticks for one role never carry over to the other.
       return <AgreementScreen key={current.role} role={current.role} due={current.due} />;

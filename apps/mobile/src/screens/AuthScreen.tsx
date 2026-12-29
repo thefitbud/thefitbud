@@ -251,8 +251,9 @@ export function AuthScreen() {
       <AcceptInviteScreen
         initialToken={inviteToken ?? undefined}
         initialEmail={inviteEmail}
-        onBackToSignIn={() => {
+        onBackToSignIn={(email) => {
           setMode("password");
+          if (email) setIdentifier(email);
           setInviteToken(null);
           setInviteEmail(null);
           clearError();

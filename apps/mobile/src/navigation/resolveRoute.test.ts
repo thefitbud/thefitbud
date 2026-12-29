@@ -446,3 +446,35 @@ describe("agreeing before the app opens (AGREE)", () => {
     expect(route({ offline: true }).name).toBe("trainee_shell");
   });
 });
+
+describe("an invite waiting to be joined (D-MFX1-37)", () => {
+  const route = (over: Partial<Parameters<typeof resolveAppRoute>[0]>) =>
+    resolveAppRoute({
+      accessToken: "token",
+      bootstrapping: false,
+      me: meTrainee,
+      selectedRole: "trainee",
+      needsAccountLink: false,
+      relationships: [relationship("active")],
+      inviteOpen: true,
+      ...over,
+    });
+
+  it("comes before what the account already has, which stays the way back", () => {
+    const open = { name: "accept_invite", canLeave: true };
+    expect(route({})).toEqual(open);
+    expect(route({ relationships: [relationship("onboarding_pending")] })).toEqual(open);
+    expect(route({ me: meTrainerOnly, selectedRole: "trainer", relationships: [] })).toEqual(open);
+    expect(route({ me: meDual, selectedRole: null, relationships: [] })).toEqual(open);
+  });
+
+  it("has nothing to go back to for a client without a coach", () => {
+    expect(route({ relationships: [] })).toEqual({ name: "accept_invite", canLeave: false });
+  });
+
+  it("waits for the session, and for a connection", () => {
+    expect(route({ accessToken: null }).name).toBe("auth");
+    expect(route({ bootstrapping: true }).name).toBe("loading");
+    expect(route({ offline: true }).name).toBe("trainee_shell");
+  });
+});

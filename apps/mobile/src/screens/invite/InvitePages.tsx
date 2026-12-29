@@ -4,7 +4,7 @@ import { Unlink } from "lucide-react-native";
 import { Button } from "../../components/Button";
 import { Glyph } from "../../components/Glyph";
 import { Text } from "../../components/Text";
-import type { InviteGone } from "../../lib/authErrors";
+import { INVITE_ACCOUNT_COPY, type InviteGone } from "../../lib/authErrors";
 import { DoneTile } from "../../motion/DrawnTick";
 import { createThemedStyles } from "../../providers/ThemeProvider";
 import {
@@ -17,15 +17,18 @@ import {
   TextLink,
 } from "../auth/authParts";
 
+/** Signed in, the way out of these pages: back to the app, or out of the account. */
+export type InviteExit = { label: string; onPress: () => void };
+
 /** Signed in, or here without a link: open the invite, or paste it. */
 export function InviteCodePage({
   onSubmit,
   onBack,
-  onSignOut,
+  exit,
 }: {
   onSubmit: (pasted: string) => void;
   onBack?: (() => void) | undefined;
-  onSignOut?: (() => void) | undefined;
+  exit?: InviteExit | undefined;
 }) {
   const [pasted, setPasted] = useState("");
   return (
@@ -35,9 +38,7 @@ export function InviteCodePage({
       title="Join your coach"
       subtitle="Open the invite link your coach sent you, or paste it here."
       testID="invite-paste"
-      footer={
-        onSignOut ? <Button label="Sign out" variant="tertiary" onPress={onSignOut} /> : null
-      }
+      footer={exit ? <Button {...exit} variant="tertiary" /> : null}
     >
       <AuthInput
         label="Invite link or code"
@@ -124,17 +125,34 @@ export function InviteJoiningPage({ coach }: { coach: string | null }) {
   );
 }
 
+/** The code was right, but its email has an account: signing in opens the invite again. */
+export function InviteAccountPage({ onSignIn }: { onSignIn?: (() => void) | undefined }) {
+  return (
+    <CenteredState
+      brand
+      icon={(color) => <Glyph name="user" color={color} size={30} />}
+      title="You already have an account"
+      body={INVITE_ACCOUNT_COPY}
+      {...(onSignIn ? { action: { label: "Sign in", onPress: onSignIn } } : {})}
+      testID="invite-account"
+    />
+  );
+}
+
 /** TR-02b: an invite that can no longer be used, and what to do about it. */
 export function InviteGonePage({
   why,
   coach,
   onPaste,
   onSignIn,
+  onLeave,
 }: {
   why: InviteGone;
   coach: string | null;
   onPaste: () => void;
   onSignIn?: (() => void) | undefined;
+  /** Signed in with something to go back to. */
+  onLeave?: (() => void) | undefined;
 }) {
   const from = coach ?? "your coach";
   const says = {
@@ -160,8 +178,9 @@ export function InviteGonePage({
     label: why === "missing" ? "Paste the link" : "I have a new invite",
     onPress: onPaste,
   };
+  const leave = onLeave ? { label: "Not now", onPress: onLeave } : null;
   // Someone who has joined before most likely wants to sign in.
-  const [first, second] = why === "used" && signIn ? [signIn, paste] : [paste, signIn];
+  const [first, second] = why === "used" && signIn ? [signIn, paste] : [paste, signIn ?? leave];
   return (
     <CenteredState
       brand

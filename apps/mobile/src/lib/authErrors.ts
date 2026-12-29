@@ -93,6 +93,10 @@ export const INVITE_PROOF_COPY =
 export const INVITE_MOBILE_COPY =
   "Another FitBud account already uses this number. Use a different one, or leave it empty.";
 
+/** The invited email has an account (D-MFX1-37). The invite waits while they sign in. */
+export const INVITE_ACCOUNT_COPY =
+  "This email already has a FitBud account. Sign in to join your coach.";
+
 /** Set only when the API's own code says the invite is gone. */
 export function inviteGone(err: unknown): InviteGone | null {
   if (!(err instanceof ApiClientError)) return null;
@@ -165,6 +169,7 @@ function known(err: unknown, context: AuthErrorContext): AuthFailure | null {
         return { code: null, copy: "This invite can't be used right now. Ask your coach about it." };
       }
       if (err.code === "OTP_PROOF_INVALID") return { code: null, copy: INVITE_PROOF_COPY };
+      if (err.code === "ACCOUNT_EXISTS") return { code: null, copy: INVITE_ACCOUNT_COPY };
       if (err.code === "MOBILE_IN_USE") return { code: null, copy: INVITE_MOBILE_COPY };
       // The account was made before the session could be: signing in is all that is left.
       if (err.code === "AUTH_EXCHANGE_FAILED") {

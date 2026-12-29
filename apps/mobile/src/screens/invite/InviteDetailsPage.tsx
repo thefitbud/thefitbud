@@ -7,7 +7,7 @@ import { SectionTitle } from "../../components/Mast";
 import type { LegalPath } from "../../lib/legalLinks";
 import { createThemedStyles } from "../../providers/ThemeProvider";
 import { AuthInput, AuthPage, InlineError, PasswordInput } from "../auth/authParts";
-import { SignInLine } from "./InvitePages";
+import { SignInLine, type InviteExit } from "./InvitePages";
 import {
   coachFirstName,
   mobileDigits,
@@ -20,6 +20,8 @@ type Props = {
   coach: { name: string | null; loading: boolean };
   /** Signed in already: the account exists, so only a name and the documents are asked. */
   signedIn: boolean;
+  /** The account is a client's already: it has a name too. */
+  named: boolean;
   form: InviteForm;
   /** The email came with the invite and cannot be another one. */
   emailLocked: boolean;
@@ -33,13 +35,14 @@ type Props = {
   onOpenDocument: (path: LegalPath) => void;
   onJoin: () => void;
   onSignIn?: (() => void) | undefined;
-  onSignOut?: (() => void) | undefined;
+  exit?: InviteExit | undefined;
 };
 
 /** TR-02a: who invited you, your details, the documents, and one button. */
 export function InviteDetailsPage({
   coach,
   signedIn,
+  named,
   form,
   emailLocked,
   errors,
@@ -51,7 +54,7 @@ export function InviteDetailsPage({
   onOpenDocument,
   onJoin,
   onSignIn,
-  onSignOut,
+  exit,
 }: Props) {
   const styles = useStyles();
   const first = coachFirstName(coach.name);
@@ -70,9 +73,7 @@ export function InviteDetailsPage({
           ) : null}
           <Button label={first ? `Join ${first}` : "Join"} loading={loading} onPress={onJoin} />
           {onSignIn ? <SignInLine onSignIn={onSignIn} /> : null}
-          {onSignOut ? (
-            <Button label="Sign out" variant="tertiary" disabled={loading} onPress={onSignOut} />
-          ) : null}
+          {exit ? <Button {...exit} variant="tertiary" disabled={loading} /> : null}
         </>
       }
     >
@@ -81,17 +82,21 @@ export function InviteDetailsPage({
       </View>
       <InviteHeroCard coachName={coach.name} loading={coach.loading} />
 
-      <SectionTitle title="Your details" style={styles.first} />
-      <AuthInput
-        label="Your name"
-        value={form.name}
-        onChangeText={(name) => onChange({ name })}
-        placeholder={first ? `How ${first} should address you` : "How to address you"}
-        autoCapitalize="words"
-        autoComplete="name"
-        textContentType="name"
-        error={errors.name}
-      />
+      {named ? null : (
+        <>
+          <SectionTitle title="Your details" style={styles.first} />
+          <AuthInput
+            label="Your name"
+            value={form.name}
+            onChangeText={(name) => onChange({ name })}
+            placeholder={first ? `How ${first} should address you` : "How to address you"}
+            autoCapitalize="words"
+            autoComplete="name"
+            textContentType="name"
+            error={errors.name}
+          />
+        </>
+      )}
       {signedIn ? null : (
         <>
           <AuthInput
@@ -138,7 +143,7 @@ export function InviteDetailsPage({
 
       {agreements.items.length > 0 ? (
         <>
-          <SectionTitle title="Read and agree" />
+          <SectionTitle title="Read and agree" {...(named ? { style: styles.first } : {})} />
           <AgreementBoxes
             role="trainee"
             items={agreements.items}
