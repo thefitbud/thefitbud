@@ -18,10 +18,12 @@ import { inviteParamsFromUrl, type InviteLinkParams } from "../lib/inviteLink";
 import { reportError } from "../lib/reportError";
 import { stage1Api } from "../lib/stage1Api";
 import { useHardwareBack } from "../lib/useHardwareBack";
+import { BrandLoader } from "../motion/BrandDots";
 import { StepPane, useStepSide } from "../motion/StepPane";
 import { ThemeScope, createThemedStyles } from "../providers/ThemeProvider";
 import { InviteDetailsPage } from "./invite/InviteDetailsPage";
 import {
+  InviteAccountPage,
   InviteCodePage,
   InviteGonePage,
   InviteJoiningPage,
@@ -50,14 +52,17 @@ function inviteFrom(url: string | null): InviteLinkParams {
 }
 
 /** The steps, in order: a page comes in from the side of the one it follows. */
-const STEPS = ["paste", "details", "verify", "joining"] as const;
+const STEPS = ["paste", "details", "verify", "joining", "account"] as const;
 type Step = (typeof STEPS)[number];
 
 type Coach = { name: string | null; loading: boolean };
 
 type Props = {
-  onBackToSignIn?: () => void;
-  initialToken?: string;
+  /** Signed out: to sign in, with the email that is known to have an account. */
+  onBackToSignIn?: ((email?: string) => void) | undefined;
+  /** Signed in with something to go back to: leave the invite. */
+  onLeave?: (() => void) | undefined;
+  initialToken?: string | undefined;
   initialEmail?: string | null;
 };
 
@@ -65,14 +70,22 @@ type Props = {
  * Joining a coach from an invite (TR-02a, TR-02b): the invite is read first, so
  * one that is over says so at once; then the details, the emailed code, and the
  * account is made. Signed in already, only a name and the documents are asked.
+ * An email that has an account signs in first, and the same invite opens again.
  */
-function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: Props = {}) {
+function AcceptInviteScreenBody({
+  onBackToSignIn,
+  onLeave,
+  initialToken,
+  initialEmail,
+}: Props = {}) {
   const styles = useStyles();
   const {
     api,
     refreshSession,
     signInWithToken,
     signOutKeepingLogs,
+    keepInvite,
+    inviteJoined,
     accessToken,
     me,
     errorMessage,
@@ -168,6 +181,8 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
     };
   }, [open]);
 
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
   // Reads the invite each time one is opened, the same link twice included.
   useEffect(() => {
     const { token } = invite;
@@ -178,6 +193,11 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
       try {
         const result = await s1.getInvitationPreview(token);
         if (left) return;
+        // A client who taps the link they joined with just gets the app.
+        if (result.status === "accepted" && leave.current) {
+          leave.current();
+          return;
+        }
         setCoach({ name: result.trainerDisplayName, loading: false });
         if (result.status !== "pending") {
           setGone(result.status === "accepted" ? "used" : result.status);
@@ -200,16 +220,22 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
   /** What is on screen when an answer arrives: another invite, or a page back. */
   const shown = useRef({ invite, page });
   shown.current = { invite, page };
+  /** An invite that can still be used waits, and opens again once they are in. */
+  function toSignIn(email?: string) {
+    keepInvite(invite.token && !gone ? invite : null);
+    onBackToSignIn?.(email);
+  }
+  const signIn = onBackToSignIn ? () => toSignIn() : undefined;
   /** Android's back does what the page's own Back does; it never leaves mid-join. */
   function goBack(): boolean {
-    if (page === "verify" && !gone) {
+    if ((page === "verify" || page === "account") && !gone) {
       setStep("details");
       return true;
     }
     if (page === "joining" && !gone) return true;
-    if (!onBackToSignIn) return false;
-    onBackToSignIn();
-    return true;
+    const out = signIn ?? onLeave;
+    out?.();
+    return Boolean(out);
   }
   useHardwareBack(goBack);
 
@@ -251,7 +277,7 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
     try {
       if (otpProof === null) {
         await api.acceptInvitation(common);
-        await refreshSession();
+        await inviteJoined();
         return;
       }
       const result = await api.acceptInvitation({
@@ -260,6 +286,8 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
         otpProof,
         mobileE164: form.mobile ? `+91${form.mobile}` : undefined,
       });
+      // Joined: it must not open again after the sign-in below.
+      keepInvite(null);
       if ("token" in result && result.token) {
         await signInWithToken(result.token, pickSessionRefresh(result));
       } else {
@@ -269,6 +297,10 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
       const copy = authErrorCopy(error, "invite-accept", "acceptInvite");
       if (shown.current.invite !== invite) return;
       const apiCode = error instanceof ApiClientError ? error.code : "";
+      if (apiCode === "ACCOUNT_EXISTS") {
+        setStep("account");
+        return;
+      }
       // Asked for a session it did not need before: this invite has been joined
       // with, for example when the first answer never reached the phone.
       const joined = otpProof !== null && apiCode === "UNAUTHENTICATED";
@@ -364,9 +396,15 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
   const at = gone ? STEPS.length : STEPS.indexOf(page);
   const from = useStepSide(at);
   if (!linkRead) return <View style={styles.page} />;
+  // Over an app that is there already, nothing shows until the invite is known.
+  if (onLeave && coach.loading) return <BrandLoader />;
 
   const first = coachFirstName(coach.name);
-  const signOut = signedIn ? signOutKeepingLogs : undefined;
+  const exit = onLeave
+    ? { label: "Not now", onPress: onLeave }
+    : signedIn
+      ? { label: "Sign out", onPress: signOutKeepingLogs }
+      : undefined;
   return (
     <View style={styles.page}>
       <StepPane key={at} from={from}>
@@ -375,7 +413,8 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
             why={gone}
             coach={first}
             onPaste={() => open({ token: null, email: null })}
-            onSignIn={onBackToSignIn}
+            onSignIn={signIn}
+            onLeave={onLeave}
           />
         ) : page === "paste" ? (
           <InviteCodePage
@@ -383,8 +422,8 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
               const fromLink = inviteParamsFromUrl(pasted);
               open(fromLink.token ? fromLink : { token: pasted.trim(), email: null });
             }}
-            onBack={onBackToSignIn}
-            onSignOut={signOut}
+            onBack={signIn}
+            exit={exit}
           />
         ) : page === "verify" ? (
           <InviteVerifyPage
@@ -410,10 +449,15 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
           />
         ) : page === "joining" ? (
           <InviteJoiningPage coach={first} />
+        ) : page === "account" ? (
+          <InviteAccountPage
+            onSignIn={signIn ? () => toSignIn(form.email.trim()) : undefined}
+          />
         ) : (
           <InviteDetailsPage
             coach={coach}
             signedIn={signedIn}
+            named={me?.permittedRoles.includes("trainee") ?? false}
             form={form}
             emailLocked={Boolean(invite.email)}
             errors={errors}
@@ -427,8 +471,8 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
             }}
             onOpenDocument={legal.open}
             onJoin={join}
-            onSignIn={onBackToSignIn}
-            onSignOut={signOut}
+            onSignIn={signIn}
+            exit={exit}
           />
         )}
       </StepPane>

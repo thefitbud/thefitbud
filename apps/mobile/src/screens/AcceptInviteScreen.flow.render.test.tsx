@@ -158,6 +158,8 @@ describe("the emailed code", () => {
     expect(screen.getByText("Setting things up with Rahul…")).toBeTruthy();
     expect(verifyOtp).toHaveBeenCalledWith({ identifier: EMAIL, purpose: "invite", code: "482913" });
     await waitFor(() => expect(auth.signInWithToken).toHaveBeenCalledTimes(1));
+    // Joined: the invite must not open again once this sign-in is through.
+    expect(auth.keepInvite).toHaveBeenLastCalledWith(null);
     expect(acceptInvitation.mock.calls[0]![0]).toMatchObject({
       token: TOKEN,
       displayName: "Meera Iyer",
@@ -265,6 +267,20 @@ describe("the emailed code", () => {
       otpProof: "proof-1",
     });
     expect(startOtp).toHaveBeenCalledTimes(1);
+  });
+
+  it("an email that has an account says so, and Sign in keeps the invite", async () => {
+    acceptInvitation.mockRejectedValueOnce(refused(409, "ACCOUNT_EXISTS"));
+    await toCode();
+    enterCode("482913");
+    expect(await screen.findByRole("heading", { name: "You already have an account" })).toBeTruthy();
+    expect(
+      screen.getByText("This email already has a FitBud account. Sign in to join your coach."),
+    ).toBeTruthy();
+    expect(auth.keepInvite).not.toHaveBeenCalled();
+    press("Sign in");
+    expect(auth.keepInvite).toHaveBeenCalledWith({ token: TOKEN, email: EMAIL });
+    expect(onBackToSignIn).toHaveBeenCalledWith(EMAIL);
   });
 
   it("a proof the API no longer takes asks for a new code", async () => {

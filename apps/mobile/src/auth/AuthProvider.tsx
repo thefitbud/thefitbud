@@ -39,6 +39,7 @@ import {
   persistSession,
   persistTokenState,
 } from "../lib/sessionStorage";
+import type { InviteLinkParams } from "../lib/inviteLink";
 import { reportError } from "../lib/reportError";
 import {
   OFFLINE_MESSAGE,
@@ -142,6 +143,12 @@ type AuthContextValue = {
   signOutKeepingLogs: () => void;
   clearError: () => void;
   refreshSession: () => Promise<void>;
+  /** The invite to show before anything else in the account (D-MFX1-37). */
+  openInvite: InviteLinkParams | null;
+  /** Keep an invite while its client signs in, or null to let it go. */
+  keepInvite: (invite: InviteLinkParams | null) => void;
+  /** Joined while signed in: load the account again, as a client. */
+  inviteJoined: () => Promise<void>;
   /**
    * Reload `/me` without the loading state, so the current screen and tab
    * stay put (profile Save, Z11-14). Never shows an error screen.
@@ -246,6 +253,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     useState<NotificationDeepLink | null>(null);
   const [pendingDeepLink, setPendingDeepLink] =
     useState<ParsedDeepLink | null>(null);
+  // The last invite link opened, or one kept from its page for after sign-in.
+  const [invite, setInvite] = useState<{
+    params: InviteLinkParams;
+    kept: boolean;
+  } | null>(null);
   const [rememberRole, setRememberRole] = useState(() => loadRememberRole());
   const [roleSelectRequested, setRoleSelectRequested] = useState(false);
   // Native reads SecureStore asynchronously (D-W3-11): hold the splash until
@@ -722,7 +734,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, [me, offlineSnapshot, relationships, relationshipsLoaded, selectedRole]);
 
-  const refreshSession = useCallback(async () => {
+  const loadAccount = useCallback(async (role?: Role) => {
     if (restorePhaseRef.current === "offline") {
       // Retry after "Can't reach FitBud": run the whole restore again.
       await runRestore();
@@ -737,7 +749,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setErrorMessage(null);
     try {
       const meResponse = await api.me();
-      await applyMe(meResponse, selectedRoleRef.current, api);
+      await applyMe(meResponse, role ?? selectedRoleRef.current, api);
       persistSession({
         accessToken: tokens.getAccessToken(),
         selectedRole: selectedRoleRef.current,
@@ -764,6 +776,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSessionHydrated(true);
     }
   }, [api, applyMe, dropRefusedSession, enterArchived, runRestore, tokens]);
+
+  const refreshSession = useCallback(() => loadAccount(), [loadAccount]);
+
+  const keepInvite = useCallback((params: InviteLinkParams | null) => {
+    setInvite(params ? { params, kept: true } : null);
+  }, []);
+  const inviteJoined = useCallback(async () => {
+    setInvite(null);
+    await loadAccount("trainee");
+  }, [loadAccount]);
 
   const reloadMe = useCallback(async () => {
     if (!tokens.getAccessToken() || restorePhaseRef.current !== "done") {
@@ -976,6 +998,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRestorePhase("done");
     setPendingNotificationLink(null);
     setPendingDeepLink(null);
+    setInvite(null);
     setRoleSelectRequested(false);
     setArchivedAccount(null);
     setReactivateError(null);
@@ -1088,7 +1111,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const onDeepLink = useCallback((link: ParsedDeepLink) => {
     setPendingDeepLink(link);
   }, []);
-  useAppDeepLinks(onDeepLink);
+  const onInviteLink = useCallback((params: InviteLinkParams) => {
+    // Over one that is kept, the new link takes its place on the same page.
+    setInvite((was) => ({ params, kept: was?.kept ?? false }));
+  }, []);
+  useAppDeepLinks(onDeepLink, onInviteLink);
+  // A link opens over the client view only: coaches open their own invites to
+  // check them, and may have work on screen that is not saved.
+  const openInvite =
+    invite && (invite.kept || selectedRole === "trainee") ? invite.params : null;
 
   // Z12-49: a coach push tapped in trainee mode asks before switching too.
   const [pushRoleSwitch, setPushRoleSwitch] = useState<{
@@ -1167,6 +1198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     relationships: relationshipsLoaded ? relationships : null,
     roleSelectRequested,
     offline: offlineSnapshot !== null,
+    inviteOpen: openInvite !== null,
   });
   // Native restore (AB3). While SecureStore and the refresh answer, show the
   // splash, never sign-in. If the network failed, any route other than "auth"
@@ -1206,6 +1238,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOutKeepingLogs,
       clearError: () => setErrorMessage(null),
       refreshSession,
+      openInvite,
+      keepInvite,
+      inviteJoined,
       reloadMe,
       applyAgreementsDue,
       selectRole,
@@ -1238,6 +1273,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signOut,
       signOutKeepingLogs,
       refreshSession,
+      openInvite,
+      keepInvite,
+      inviteJoined,
       reloadMe,
       applyAgreementsDue,
       selectRole,
