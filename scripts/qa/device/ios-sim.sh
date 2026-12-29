@@ -48,7 +48,7 @@ pick_runtime() {
 
 boot() {
   mkdir -p "$DEVICE_RESULTS"
-  local runtime udid zone host_zone candidate
+  local runtime udid zone motion host_zone candidate
   runtime="$(pick_runtime)"
   [ -n "$runtime" ] || { xcrun simctl list runtimes; device_die "no available iOS $MAJOR runtime on this image (list above)."; }
   if ! xcrun simctl list devicetypes | grep -Fq "$DEVICE_TYPE"; then
@@ -73,12 +73,19 @@ boot() {
   xcrun simctl bootstatus "$udid" -b >/dev/null
   xcrun simctl spawn "$udid" defaults write -g AppleLocale -string "$LOCALE"
   xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array "en-IN"
-  # Restart so SpringBoard picks up the locale and the zone.
+  # Reduce Motion, as `disable-animations` does for the Android emulator in device.yml.
+  # The simulator draws every frame on the runner's CPU, so a loading shape that keeps
+  # moving slows down the local API it is waiting for (PR 746, 29 Dec 2026). A failure
+  # here only warns, after the restart, where the value is read back.
+  xcrun simctl spawn "$udid" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
+  # Restart so SpringBoard picks up the locale, the zone and Reduce Motion.
   xcrun simctl shutdown "$udid"
   xcrun simctl boot "$udid"
   xcrun simctl bootstatus "$udid" -b >/dev/null
   zone="$(xcrun simctl spawn "$udid" /bin/date +%Z | tr -d '[:space:]')"
-  device_log "booted $udid; simulator zone $zone"
+  motion="$(xcrun simctl spawn "$udid" defaults read com.apple.Accessibility ReduceMotionEnabled 2>/dev/null | tr -d '[:space:]' || true)"
+  [ "$motion" = 1 ] || device_warn "Reduce Motion did not stick (read back \"$motion\"); the app's animations will run."
+  device_log "booted $udid; simulator zone $zone; Reduce Motion ${motion:-unset}"
   if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "udid=$udid" >>"$GITHUB_OUTPUT"; fi
   if [ -n "${GITHUB_ENV:-}" ]; then
     echo "DEVICE_UDID=$udid" >>"$GITHUB_ENV"

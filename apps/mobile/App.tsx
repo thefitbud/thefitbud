@@ -3,6 +3,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AuthProvider } from "./src/auth/AuthProvider";
 import { CaptureBridgeActivator } from "./src/dev/CaptureBridgeActivator";
 import { initSentry, wrapWithSentry } from "./src/lib/sentry";
+import { OpeningHost } from "./src/motion/OpeningHost";
 import { AppRouter } from "./src/navigation/AppRouter";
 import { ConfigProvider } from "./src/providers/ConfigProvider";
 import { FontsProvider } from "./src/providers/FontsProvider";
@@ -64,22 +65,24 @@ function App() {
     <ThemeProvider>
       <ThemedRoot>
         <SystemBars />
-        <FontsProvider>
-          {showGallery && PrimitiveGallery ? (
-            <PrimitiveGallery />
-          ) : (
-            <ConfigProvider>
-              <AuthProvider>
-                <CaptureBridgeActivator />
-                <NotificationOpenListener />
-                <PushPermissionRegistrar />
-                <SyncProvider>
-                  <AppRouter />
-                </SyncProvider>
-              </AuthProvider>
-            </ConfigProvider>
-          )}
-        </FontsProvider>
+        <OpeningHost>
+          <FontsProvider>
+            {showGallery && PrimitiveGallery ? (
+              <PrimitiveGallery />
+            ) : (
+              <ConfigProvider>
+                <AuthProvider>
+                  <CaptureBridgeActivator />
+                  <NotificationOpenListener />
+                  <PushPermissionRegistrar />
+                  <SyncProvider>
+                    <AppRouter />
+                  </SyncProvider>
+                </AuthProvider>
+              </ConfigProvider>
+            )}
+          </FontsProvider>
+        </OpeningHost>
       </ThemedRoot>
     </ThemeProvider>
   );

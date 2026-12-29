@@ -56,6 +56,7 @@ import {
   type ClientListFilter,
 } from "./clients";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { Bone } from "../motion/Bone";
 
 type Segment = "clients" | "activity";
 
@@ -795,12 +796,12 @@ function LoadingSkeleton() {
       {[0, 1, 2, 3, 4, 5].map((i) => (
         <View key={i} style={styles.card}>
           <View style={styles.rowMain}>
-            <View style={[styles.skelBlock, styles.skelAvatar]} />
+            <Bone style={[styles.skelBlock, styles.skelAvatar]} />
             <View style={styles.skelLines}>
-              <View style={[styles.skelBlock, { width: "50%", height: 14 }]} />
-              <View style={[styles.skelBlock, { width: "35%", height: 11 }]} />
+              <Bone style={[styles.skelBlock, { width: "50%", height: 14 }]} />
+              <Bone style={[styles.skelBlock, { width: "35%", height: 11 }]} />
             </View>
-            <View style={[styles.skelBlock, { width: 70, height: 24 }]} />
+            <Bone style={[styles.skelBlock, { width: 70, height: 24 }]} />
           </View>
         </View>
       ))}

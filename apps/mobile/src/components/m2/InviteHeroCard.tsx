@@ -10,10 +10,17 @@ import {
   useTheme,
   withAlpha,
 } from "../../providers/ThemeProvider";
+import { Bone, useWaited } from "../../motion/Bone";
+import { Reveal } from "../../motion/Reveal";
+import { Glyph } from "../Glyph";
 import { Text } from "../Text";
+import { initialsFromName } from "./M2Layout";
 
 type Props = {
-  coachName: string;
+  /** Null when the invite's owner could not be read: the card then says "Your coach". */
+  coachName: string | null;
+  /** The name is on its way: the card holds its shape. */
+  loading?: boolean;
 };
 
 const BULLETS = [
@@ -22,40 +29,61 @@ const BULLETS = [
   { icon: ChartLine, text: (coach: string) => `${coach} sees your progress` },
 ] as const;
 
-export function InviteHeroCard({ coachName }: Props) {
+export function InviteHeroCard({ coachName, loading = false }: Props) {
   const styles = useStyles();
-  const theme = useTheme();
-  const coachFirst = coachName.split(/\s+/)[0] ?? coachName;
+  const { colors } = useTheme();
+  const waited = useWaited(loading);
+  if (loading) {
+    return (
+      <View style={styles.card} accessibilityLabel="Your invite, loading">
+        <View style={styles.row}>
+          <Bone style={[styles.bone, styles.avatar]} />
+          <View style={styles.boneTitle}>
+            <Bone style={[styles.bone, styles.boneLine, { width: "92%" }]} />
+            <Bone style={[styles.bone, styles.boneLine, { width: "64%" }]} />
+          </View>
+        </View>
+        <View style={styles.list}>
+          {[148, 206, 172].map((width) => (
+            <View key={width} style={styles.bulletRow}>
+              <Bone style={[styles.bone, styles.boneIcon]} />
+              <View style={styles.boneBullet}>
+                <Bone style={[styles.bone, { height: 11, width }]} />
+              </View>
+            </View>
+          ))}
+        </View>
+      </View>
+    );
+  }
+  const coach = coachName?.trim() || "Your coach";
+  const known = Boolean(coachName?.trim());
   return (
     <View style={styles.card} accessibilityRole="summary">
-      <View style={styles.row}>
+      <Reveal play={waited} style={styles.row}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {coachName
-              .trim()
-              .split(/\s+/)
-              .map((p) => p[0])
-              .join("")
-              .slice(0, 2)
-              .toUpperCase()}
-          </Text>
+          {known ? (
+            <Text style={styles.avatarText}>{initialsFromName(coach)}</Text>
+          ) : (
+            <Glyph name="user" color={colors.heroFg} size={22} />
+          )}
         </View>
         <Text style={styles.title} accessibilityRole="header">
-          {coachName} invited you to coaching on FitBud
+          {coach} invited you to coaching on FitBud
         </Text>
-      </View>
+      </Reveal>
       <View style={styles.list}>
-        {BULLETS.map((bullet) => {
+        {BULLETS.map((bullet, index) => {
           const Icon = bullet.icon;
           const line =
             typeof bullet.text === "function"
-              ? bullet.text(coachFirst)
+              ? bullet.text(known ? coach.split(/\s+/)[0]! : coach)
               : bullet.text;
           return (
-            <View key={line} style={styles.bulletRow}>
-              <Icon size={18} color={withAlpha(theme.colors.heroFg, 0.72)} strokeWidth={1.75} />
+            <Reveal key={line} play={waited} index={index + 1} style={styles.bulletRow}>
+              <Icon size={18} color={withAlpha(colors.heroFg, 0.72)} strokeWidth={1.75} />
               <Text style={styles.bulletText}>{line}</Text>
-            </View>
+            </Reveal>
           );
         })}
       </View>
@@ -70,10 +98,14 @@ const useStyles = createThemedStyles((t) => ({
     borderRadius: t.radii.card,
     borderWidth: t.scheme === "dark" ? 1 : 0,
     borderColor: t.colors.edge,
-    marginTop: spacing.lg,
     overflow: "hidden",
     padding: 18,
   },
+  bone: { backgroundColor: withAlpha(t.colors.heroFg, 0.16), borderRadius: 6 },
+  boneTitle: { flex: 1, gap: 12, height: 52, justifyContent: "center" },
+  boneLine: { height: 14 },
+  boneIcon: { borderRadius: 9, height: 18, width: 18 },
+  boneBullet: { height: 20, justifyContent: "center" },
   row: {
     alignItems: "center",
     flexDirection: "row",

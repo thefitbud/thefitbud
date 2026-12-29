@@ -727,7 +727,7 @@ describe("Today v3 past day, loading and offline", () => {
 
   it("today has no past banner", async () => {
     renderToday();
-    await screen.findByText("Meals");
+    await screen.findByRole("heading", { name: "Meals" });
     expect(screen.queryByText("Back to today")).toBeNull();
   });
 
@@ -1019,7 +1019,7 @@ describe("Today v3 past day, loading and offline", () => {
 describe("Today header, past notice and done card (Z10-20)", () => {
   it("header: date eyebrow, Today title, bell with unread dot opens notifications", async () => {
     renderToday(TODAY, { unreadNotifications: 2 });
-    await screen.findByText("Meals");
+    await screen.findByRole("heading", { name: "Meals" });
     expect(screen.getByRole("heading", { name: "Today" })).toBeTruthy();
     // TR-06a: today's eyebrow is the long date alone.
     expect(screen.getByTestId("day-eyebrow").textContent).toBe(longDayLabel(TODAY));
@@ -1029,7 +1029,7 @@ describe("Today header, past notice and done card (Z10-20)", () => {
 
   it("header: sync button opens the sync overlay", async () => {
     renderToday();
-    await screen.findByText("Meals");
+    await screen.findByRole("heading", { name: "Meals" });
     fireEvent.click(
       await screen.findByRole("button", { name: "Sync status, Synced" }),
     );
@@ -1039,7 +1039,7 @@ describe("Today header, past notice and done card (Z10-20)", () => {
   it("header: offline with nothing waiting reads 'Offline', never 'Synced' (TR-06e)", async () => {
     apiReachable = false;
     renderToday();
-    await screen.findByText("Meals");
+    await screen.findByRole("heading", { name: "Meals" });
     expect(
       await screen.findByRole("button", { name: "Sync status, Offline" }),
     ).toBeTruthy();
@@ -1049,7 +1049,7 @@ describe("Today header, past notice and done card (Z10-20)", () => {
   it("header: a failed outbox row changes the sync button's label", async () => {
     outboxRows = [{ status: "rejected", payloadJson: "{}" }];
     renderToday();
-    await screen.findByText("Meals");
+    await screen.findByRole("heading", { name: "Meals" });
     expect(
       await screen.findByRole("button", {
         name: "Sync status, Couldn't send",

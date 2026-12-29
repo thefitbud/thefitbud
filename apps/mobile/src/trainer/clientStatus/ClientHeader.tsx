@@ -7,6 +7,7 @@ import { TabStrip } from "../../components/TabStrip";
 import { Text } from "../../components/Text";
 import { createThemedStyles } from "../../providers/ThemeProvider";
 import { ClientAvatar } from "../ClientAvatar";
+import { Bone } from "../../motion/Bone";
 
 export type ClientTab = "overview" | "plan" | "activity" | "progress" | "checkins" | "notes";
 
@@ -69,7 +70,7 @@ export function ClientHeader({
           {meta ? (
             <Text variant="caption">{meta}</Text>
           ) : metaPending ? (
-            <View style={styles.skel} testID="skeleton-meta" />
+            <Bone style={styles.skel} testID="skeleton-meta" />
           ) : null}
           {time ? <Text variant="caption">{time}</Text> : null}
         </View>

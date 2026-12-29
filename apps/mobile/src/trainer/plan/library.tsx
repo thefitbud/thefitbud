@@ -17,6 +17,7 @@ import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { usePagedList, type PagedList } from "../usePagedList";
 import { firstPortion } from "./planEdit";
 import { foodPortion } from "./planModel";
+import { Bone } from "../../motion/Bone";
 
 const PAGE = 30;
 const TYPING_MS = 300;
@@ -174,10 +175,10 @@ export function LibraryRows<T>({
       <View accessibilityLabel="Loading" accessibilityLiveRegion="polite">
         {[0, 1, 2, 3].map((index) => (
           <View key={index} style={[styles.row, index > 0 ? styles.rule : null]}>
-            <View style={styles.skelTile} />
+            <Bone style={styles.skelTile} />
             <View style={styles.copy}>
-              <View style={[styles.skel, { width: "62%" }]} />
-              <View style={[styles.skel, { width: "38%" }]} />
+              <Bone style={[styles.skel, { width: "62%" }]} />
+              <Bone style={[styles.skel, { width: "38%" }]} />
             </View>
           </View>
         ))}

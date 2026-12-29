@@ -88,20 +88,16 @@ for (const [name, from] of [
   writeFileSync(join(webPublic, name), readFileSync(from));
 }
 
-// Splash (1284×2778): the app's page colour, the mark and the tagline in Inter,
-// for light and dark. Colours are `bg` and `ink` of packages/ui-mobile/src/palette.ts,
-// so the launch screen and the first page share one background (D-MPX1-11).
-const interSemiBold = join(
-  root,
-  "../../apps/mobile/node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf",
-);
-function renderSplash(file: string, mark: string, background: string, ink: string) {
-  const inner = mark.replace(/<svg[^>]*>/, "").replace(/<\/svg>/, "");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1284" height="2778"><rect width="100%" height="100%" fill="${background}"/><g transform="translate(442,1189) scale(4)">${inner}</g><text x="642" y="1500" text-anchor="middle" font-family="Inter" font-weight="600" font-size="48" fill="${ink}">Progress, guided.</text></svg>`;
-  const font = { fontFiles: [interSemiBold], loadSystemFonts: false, defaultFontFamily: "Inter" };
-  writeFileSync(join(appDir, file), new Resvg(svg, { font }).render().asPng());
+// Splash (1284×2778): the app's page colour and nothing else, for light and
+// dark. The app's own opening draws the mark on the same colour (D-MFX1-34); a
+// mark here would show, vanish and be drawn again. The files stay, because
+// Android's launch theme needs an image. Colours are `bg` of
+// packages/ui-mobile/src/palette.ts (D-MPX1-11).
+function renderSplash(file: string, background: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1284" height="2778"><rect width="100%" height="100%" fill="${background}"/></svg>`;
+  writeFileSync(join(appDir, file), new Resvg(svg).render().asPng());
 }
-renderSplash("splash.png", markOnly, "#F6F6FB", brand.deepNavy);
-renderSplash("splash-dark.png", readFileSync(join(logoDir, "mark-white.svg"), "utf8"), "#111120", "#FFFFFF");
+renderSplash("splash.png", "#F6F6FB");
+renderSplash("splash-dark.png", "#111120");
 
 console.log("Brand assets generated under packages/brand/");

@@ -1,8 +1,8 @@
-import { View } from "react-native";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { Text } from "../../components/Text";
 import { createThemedStyles } from "../../providers/ThemeProvider";
+import { Bone } from "../../motion/Bone";
 
 /** A section whose own read failed: what is missing, and a way to ask again. */
 export function SectionFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
@@ -23,7 +23,7 @@ export function SectionLoading({ label, lines = 3 }: { label: string; lines?: nu
   return (
     <Card style={styles.loading} accessibilityLabel={`${label}, loading`}>
       {Array.from({ length: lines }, (_, index) => (
-        <View
+        <Bone
           key={index}
           style={[styles.line, { width: index % 2 === 0 ? "88%" : "56%" }]}
         />

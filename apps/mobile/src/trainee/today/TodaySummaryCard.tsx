@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Animated, Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import type { StepsDaysResponse } from "@fitbud/contracts";
 import { formatNumber } from "@fitbud/core";
@@ -11,6 +11,8 @@ import { SectionTitle } from "../../components/Mast";
 import { Text } from "../../components/Text";
 import { Ticks, Track } from "../../components/Ticks";
 import { startOfWeekMonday } from "../../lib/dates";
+import { FadeOnChange } from "../../motion/Reveal";
+import { useGlide } from "../../motion/useGlide";
 import type { StepsSyncStatus } from "../../lib/health";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 
@@ -90,6 +92,8 @@ export type TodaySummaryProps = {
   workoutUnknown?: boolean;
 };
 
+const RingFill = Animated.createAnimatedComponent(Circle);
+
 const RING_SIZE = 112;
 const RING_STROKE = 8.5;
 
@@ -144,7 +148,8 @@ function KcalRing({ datum }: { datum: RingDatum | undefined }) {
   const assigned = Math.round(datum?.assigned ?? 0);
   const radius = (RING_SIZE - RING_STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
-  const dash = circumference * fillFraction(logged, assigned);
+  const fraction = fillFraction(logged, assigned);
+  const filled = useGlide(fraction);
   const prefix = datum?.unknown ? "≥ " : "";
   const label =
     assigned > 0
@@ -166,21 +171,25 @@ function KcalRing({ datum }: { datum: RingDatum | undefined }) {
           strokeWidth={RING_STROKE}
           fill="none"
         />
-        {dash > 0 ? (
-          <Circle
+        {fraction > 0 ? (
+          <RingFill
             cx={RING_SIZE / 2}
             cy={RING_SIZE / 2}
             r={radius}
             stroke={theme.colors.track}
             strokeWidth={RING_STROKE}
             fill="none"
-            strokeDasharray={`${dash} ${circumference}`}
+            strokeDasharray={[circumference, circumference]}
+            strokeDashoffset={filled.interpolate({
+              inputRange: [0, 1],
+              outputRange: [circumference, 0],
+            })}
             strokeLinecap="round"
             transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
           />
         ) : null}
       </Svg>
-      <View style={[styles.ringCenter, { pointerEvents: "none" }]}>
+      <FadeOnChange on={label} style={[styles.ringCenter, { pointerEvents: "none" }]}>
         <Text
           variant="numberMd"
           style={{
@@ -198,7 +207,7 @@ function KcalRing({ datum }: { datum: RingDatum | undefined }) {
         <Text variant="caption" tone="ink3" style={styles.ringSub}>
           kcal eaten
         </Text>
-      </View>
+      </FadeOnChange>
     </View>
   );
 }
@@ -231,9 +240,11 @@ function MacroBar({
         <Text variant="caption" tone="ink" style={styles.macroName}>
           {label}
         </Text>
-        <Text variant="caption" tone="ink" style={styles.macroValue} numberOfLines={1}>
-          {value}
-        </Text>
+        <FadeOnChange on={value}>
+          <Text variant="caption" tone="ink" style={styles.macroValue} numberOfLines={1}>
+            {value}
+          </Text>
+        </FadeOnChange>
       </View>
       <Track color={color} fraction={fillFraction(logged, assigned)} />
     </View>
@@ -275,13 +286,15 @@ export function NutritionPanel({
         </View>
       </View>
       {left ? (
-        <Text
-          variant="caption"
-          style={styles.left}
-          accessibilityLabel={`${left.value} ${left.unit}, ${left.goal}`}
-        >
-          {`${left.value} ${left.unit} · ${left.goal} kcal`}
-        </Text>
+        <FadeOnChange on={left.value}>
+          <Text
+            variant="caption"
+            style={styles.left}
+            accessibilityLabel={`${left.value} ${left.unit}, ${left.goal}`}
+          >
+            {`${left.value} ${left.unit} · ${left.goal} kcal`}
+          </Text>
+        </FadeOnChange>
       ) : null}
     </Card>
   );

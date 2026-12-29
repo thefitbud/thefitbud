@@ -4,12 +4,17 @@
  * (D-MPX1-4 keeps the set table). Every colour is a theme token.
  */
 import { useRef, type ReactNode } from "react";
-import { Platform, Pressable, View } from "react-native";
+import { Animated, Platform, Pressable, View } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { formatNumber } from "@fitbud/core";
 import { Glyph } from "../../../components/Glyph";
+import { useReducedMotion } from "../../../components/notice/useReducedMotion";
 import { PAGE_PADDING } from "../../../components/pagePadding";
 import { Text } from "../../../components/Text";
+import { DrawnTick } from "../../../motion/DrawnTick";
+import { Reveal } from "../../../motion/Reveal";
+import { RowGlow, RowWash } from "../../../motion/RowWash";
+import { useGlide } from "../../../motion/useGlide";
 import {
   createThemedStyles,
   shadowColor,
@@ -114,15 +119,20 @@ export function LogStats({
   setsDone,
   setsTotal,
   paused,
+  finished = false,
 }: {
   clock: string;
   volumeKg: number;
   setsDone: number;
   setsTotal: number;
   paused: boolean;
+  /** The workout was just ended: the line turns green. */
+  finished?: boolean;
 }) {
   const styles = useStyles();
-  const share = setsTotal > 0 ? Math.min(1, setsDone / setsTotal) : 0;
+  const share = useGlide(setsTotal > 0 ? Math.min(1, setsDone / setsTotal) : 0, {
+    duration: 350,
+  });
   return (
     <View>
       <View style={styles.stats}>
@@ -152,7 +162,20 @@ export function LogStats({
         </View>
       </View>
       <View style={styles.prog} accessibilityElementsHidden>
-        <View style={[styles.progFill, { width: `${Math.round(share * 1000) / 10}%` }]} />
+        <Animated.View
+          style={[
+            styles.progFill,
+            {
+              width: share.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }),
+            },
+          ]}
+        >
+          {finished ? (
+            <Reveal style={styles.progDone}>
+              <View />
+            </Reveal>
+          ) : null}
+        </Animated.View>
       </View>
     </View>
   );
@@ -216,12 +239,15 @@ export function CollapsedExercise({
   line,
   done,
   skipped,
+  justDone = false,
   onPress,
 }: {
   name: string;
   line: string;
   done: boolean;
   skipped: boolean;
+  /** Its last set was logged a moment ago: the tick draws. */
+  justDone?: boolean;
   onPress: () => void;
 }) {
   const theme = useTheme();
@@ -237,7 +263,7 @@ export function CollapsedExercise({
         {skipped ? (
           <Glyph name="skip" color={theme.colors.ink3} size={18} />
         ) : done ? (
-          <Glyph name="check" color={theme.colors.done} size={18} />
+          <DrawnTick play={justDone} color={theme.colors.done} size={18} />
         ) : (
           <Glyph name="lift" color={theme.colors.brandInk} size={18} />
         )}
@@ -413,15 +439,32 @@ export function LogSetRow({
   const theme = useTheme();
   const styles = useStyles();
   const swipeRef = useRef<Swipeable>(null);
+  // What changed while the row was on screen moves; what was so when it opened
+  // is simply there.
+  const reduced = useReducedMotion();
+  const last = useRef(state);
+  const change = useRef<"logged" | "next" | null>(null);
+  if (last.current !== state) {
+    const wasOpen = last.current === "cur" || last.current === "up";
+    change.current =
+      reduced || !wasOpen ? null : state === "done" ? "logged" : state === "cur" ? "next" : null;
+    last.current = state;
+  }
+  const logged = change.current === "logged";
+  const next = change.current === "next";
   const open = state === "cur" || state === "up";
   const bodyweight = open
     ? draft.bodyweight
     : isBodyweightLabel(set.actualLoadLabel ?? set.prescribedLoadLabel);
   const rowStyle =
     state === "done"
-      ? styles.srDone
-      : state === "cur"
+      ? logged
         ? styles.srCur
+        : styles.srDone
+      : state === "cur"
+        ? next
+          ? null
+          : styles.srCur
         : state === "skip"
           ? styles.srSkip
           : null;
@@ -487,6 +530,8 @@ export function LogSetRow({
 
   const row = (
     <View style={[styles.sr, rowStyle]}>
+      {logged ? <RowWash color={theme.colors.doneRow} /> : null}
+      {next ? <RowGlow color={theme.colors.rowCur} /> : null}
       {open ? (
         <Pressable
           accessibilityRole="button"
@@ -566,7 +611,12 @@ export function LogSetRow({
           <View style={[styles.colCk, styles.ckHit]}>
             <View style={[styles.ck, state === "done" ? styles.ckDone : styles.ckUp]}>
               {state === "done" ? (
-                <Glyph name="check" color={theme.colors.onBrand} size={18} strokeWidth={2.8} />
+                <DrawnTick
+                  play={logged}
+                  color={theme.colors.onBrand}
+                  size={18}
+                  strokeWidth={2.8}
+                />
               ) : (
                 <Glyph name="skip" color={theme.colors.ink4} size={16} strokeWidth={2.4} />
               )}
@@ -806,7 +856,9 @@ const useStyles = createThemedStyles((t) => ({
     borderBottomRightRadius: 2,
     borderTopRightRadius: 2,
     height: 4,
+    overflow: "hidden",
   },
+  progDone: { backgroundColor: t.colors.tickDone, flex: 1 },
 
   pausedBanner: {
     alignItems: "center",

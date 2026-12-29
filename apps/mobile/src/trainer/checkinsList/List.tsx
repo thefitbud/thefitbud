@@ -15,6 +15,7 @@ import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { ClientAvatar, ClientNameLink } from "../ClientAvatar";
 import type { PagedFailure } from "../usePagedList";
 import type { CheckinListModel, CheckinRow, CheckinSection } from "./model";
+import { Bone } from "../../motion/Bone";
 
 /** How a section's list stands: what is loaded, and what is left to load. */
 export type SectionState = {
@@ -506,7 +507,7 @@ function Row({
   );
 }
 
-/** Static blocks: motion is for state change, not for waiting. */
+/** The first page of rows while it loads. */
 function Skeleton() {
   const styles = useStyles();
   return (
@@ -516,10 +517,10 @@ function Skeleton() {
         <View key={i}>
           {i > 0 ? <View style={styles.divider} /> : null}
           <View style={styles.row}>
-            <View style={[styles.skelAvatar, styles.block]} />
+            <Bone style={[styles.skelAvatar, styles.block]} />
             <View style={styles.body}>
-              <View style={[styles.block, { height: 14, width: "52%" }]} />
-              <View style={[styles.block, { height: 12, width: "80%", marginTop: 8 }]} />
+              <Bone style={[styles.block, { height: 14, width: "52%" }]} />
+              <Bone style={[styles.block, { height: 12, width: "80%", marginTop: 8 }]} />
             </View>
           </View>
         </View>

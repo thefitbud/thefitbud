@@ -19,6 +19,7 @@ import {
   parseMealComplianceId,
   type ActivityEventLike,
 } from "./model";
+import { Bone } from "../../motion/Bone";
 
 type Props = {
   visible: boolean;
@@ -127,9 +128,9 @@ export function ActivityMealSheet({
         <MealLogBody meal={meal} displayName={clientName} first={first} zone={zone} />
       ) : reading ? (
         <View accessibilityLabel="Loading the meal" style={styles.loading}>
-          <View style={[styles.block, { height: 58 }]} />
-          <View style={[styles.block, { height: 40 }]} />
-          <View style={[styles.block, { height: 40 }]} />
+          <Bone style={[styles.block, { height: 58 }]} />
+          <Bone style={[styles.block, { height: 40 }]} />
+          <Bone style={[styles.block, { height: 40 }]} />
         </View>
       ) : (
         <Text variant="body">

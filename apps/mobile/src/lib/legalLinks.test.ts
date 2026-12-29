@@ -42,6 +42,7 @@ vi.mock("@fitbud/ui-mobile", async (importOriginal) => ({
   FitText: "Text",
 }));
 vi.mock("../components/Text", () => ({ Text: "Text" }));
+vi.mock("../components/m2/InviteHeroCard", () => ({ InviteHeroCard: "InviteHeroCard" }));
 vi.mock("../components/PrimaryButton", () => ({ PrimaryButton: "PrimaryButton" }));
 vi.mock("../components/Screen", () => ({ Screen: "Screen" }));
 // Real m2 imports authParts → Button → createThemedStyles; stub like MoreScreen.test.
@@ -268,6 +269,7 @@ describe("trainer More legal rows", () => {
     return TrainerMoreScreen({
       onOpenNotifications: () => undefined,
       onOpenProfile: () => undefined,
+      onOpenAiConnections: () => undefined,
       onDeleteAccount: () => undefined,
       onOpenLibrary: () => undefined,
     });

@@ -54,6 +54,7 @@ import {
   type ActivityTagKind,
 } from "./activity/model";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { Bone } from "../motion/Bone";
 
 type ActivityFeedEvent = Awaited<
   ReturnType<ReturnType<typeof stage1Api>["getActivityFeed"]>
@@ -437,10 +438,10 @@ export function ActivityFeedScreen({
           <View key={i}>
             {i > 0 ? <View style={styles.divider} /> : null}
             <View style={styles.row}>
-              <View style={[styles.block, styles.skelAvatar]} />
+              <Bone style={[styles.block, styles.skelAvatar]} />
               <View style={styles.skelLines}>
-                <View style={[styles.block, { height: 14, width: "74%" }]} />
-                <View style={[styles.block, { height: 12, width: "42%" }]} />
+                <Bone style={[styles.block, { height: 14, width: "74%" }]} />
+                <Bone style={[styles.block, { height: 12, width: "42%" }]} />
               </View>
             </View>
           </View>

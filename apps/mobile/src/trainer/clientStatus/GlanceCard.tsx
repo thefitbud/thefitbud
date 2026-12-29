@@ -6,6 +6,8 @@ import { SectionTitle } from "../../components/Mast";
 import { Sparkline } from "../../components/Sparkline";
 import { Text } from "../../components/Text";
 import { Ticks } from "../../components/Ticks";
+import { CountsShape } from "../../components/LoadingShapes";
+import { Bone } from "../../motion/Bone";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import type { DayMark, WeekDayCell } from "./model";
 
@@ -109,6 +111,28 @@ export function GlanceCard({
           {note}
         </Text>
       ) : null}
+    </Card>
+  );
+}
+
+/** The card's shape while the client loads: three figures over seven days. */
+export function GlanceShape() {
+  const styles = useStyles();
+  return (
+    <Card accessibilityLabel="At a glance, loading">
+      <SectionTitle title="At a glance" first />
+      <View style={[styles.trio, styles.shapeTrio]}>
+        <CountsShape card={false} />
+      </View>
+      <View style={styles.week}>
+        {[0, 1, 2, 3, 4, 5, 6].map((day) => (
+          <View key={day} style={styles.day}>
+            <Bone style={styles.shapeLetter} />
+            <Bone style={styles.tile} />
+            <Bone style={styles.shapeMeals} />
+          </View>
+        ))}
+      </View>
     </Card>
   );
 }
@@ -254,4 +278,7 @@ const useStyles = createThemedStyles((t) => ({
   tileToday: { borderColor: t.colors.currentEdge },
   meals: { gap: 2, width: 34 },
   note: { marginTop: 13 },
+  shapeTrio: { height: 82 },
+  shapeLetter: { backgroundColor: t.colors.skel1, borderRadius: 4, height: 9, marginVertical: 4, width: 9 },
+  shapeMeals: { backgroundColor: t.colors.skel1, borderRadius: 3, height: 5, width: 34 },
 }));
