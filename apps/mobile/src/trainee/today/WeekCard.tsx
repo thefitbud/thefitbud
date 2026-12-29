@@ -10,10 +10,13 @@ export function CountRow({
   label,
   done,
   total,
+  play = false,
 }: {
   label: string;
   done: number;
   total: number;
+  /** Fill the bar when it first shows. */
+  play?: boolean;
 }) {
   const styles = useStyles();
   return (
@@ -28,7 +31,7 @@ export function CountRow({
           {done} of {total}
         </Text>
       </View>
-      <Ticks done={done} total={total} />
+      <Ticks done={done} total={total} play={play} />
     </View>
   );
 }
@@ -56,8 +59,8 @@ export function WeekCard({
     <Card>
       <SectionTitle title="This week" right={range} first />
       <View style={styles.rows}>
-        <CountRow label="Workouts" done={workoutCompleted} total={workoutAssigned} />
-        <CountRow label="Meals" done={mealsLogged} total={mealsAssigned} />
+        <CountRow label="Workouts" done={workoutCompleted} total={workoutAssigned} play />
+        <CountRow label="Meals" done={mealsLogged} total={mealsAssigned} play />
       </View>
     </Card>
   );

@@ -77,7 +77,7 @@ import { weekDayCells } from "./clientStatus/model";
 import { CheckinsTab } from "./clientStatus/CheckinsTab";
 import { checkinQuote } from "./clientStatus/checkinQuote";
 import { ClientHeader, type ClientTab } from "./clientStatus/ClientHeader";
-import { GlanceCard } from "./clientStatus/GlanceCard";
+import { GlanceCard, GlanceShape } from "./clientStatus/GlanceCard";
 import {
   CoachingCard,
   FoodToday,
@@ -102,7 +102,15 @@ import {
 } from "./sheets/nudgeContent";
 import { createThemedStyles, ThemeScope, useTheme } from "../providers/ThemeProvider";
 import { HeaderBack } from "../components/HeaderBack";
-import { HIDDEN_FROM_READERS, PushedScreen } from "../components/PushedScreen";
+import { NutritionShape } from "../components/LoadingShapes";
+import { useWaited } from "../motion/Bone";
+import { RevealEach } from "../motion/Reveal";
+import {
+  HIDDEN_FROM_READERS,
+  PushedScreen,
+  PushedUnder,
+  usePushLevels,
+} from "../components/PushedScreen";
 import { useHardwareBack } from "../lib/useHardwareBack";
 import { ActivityFeedScreen } from "./ActivityFeedScreen";
 import { NoteSheet, type NoteSaveInput } from "./sheets/NoteSheet";
@@ -437,6 +445,7 @@ export function ClientStatusScreen({
   const first = name.split(" ")[0] || "there";
   // Until the first answer, what the row or the kept header already says.
   const pending = data == null;
+  const waited = useWaited(pending);
   const ended = header
     ? header.onboardingStatus === "ended" || Boolean(header.endedAt)
     : kept?.status === "ended" ||
@@ -754,6 +763,7 @@ export function ClientStatusScreen({
       />
     );
   }
+  const level = usePushLevels();
   const layers: { key: string; onBack: () => void; swipe?: boolean; screen: ReactNode }[] = [];
   if (subScreen && closeSubScreen) {
     layers.push({ key: subKey, onBack: closeSubScreen, screen: subScreen });
@@ -996,13 +1006,13 @@ export function ClientStatusScreen({
 
         {pending || !data ? (
           <View testID="client-skeleton" style={styles.sections}>
-            <SectionLoading label="At a glance" lines={3} />
-            <SectionLoading label="Today's food" lines={2} />
+            <GlanceShape />
+            <NutritionShape label="Today's food, loading" />
             <SectionLoading label="Coaching" lines={4} />
             <SectionLoading label="Recent activity" lines={3} />
           </View>
         ) : (
-          <>
+          <RevealEach play={waited}>
             {open && !ended ? (
               <LeadCard
                 eyebrow="Needs attention"
@@ -1162,7 +1172,7 @@ export function ClientStatusScreen({
                 onSeeAll={() => setTab("activity")}
               />
             )}
-          </>
+          </RevealEach>
         )}
       </View>
     );
@@ -1463,7 +1473,8 @@ export function ClientStatusScreen({
 
   return (
     <View style={styles.stack}>
-      <View
+      <PushedUnder
+        by={level(0)}
         style={styles.stack}
         {...(layers.length > 0 ? HIDDEN_FROM_READERS : {})}
       >
@@ -1474,17 +1485,18 @@ export function ClientStatusScreen({
             <Snackbar message={toast} onDismiss={() => setToast(null)} />
           </ThemeScope>
         ) : null}
-      </View>
+      </PushedUnder>
       {layers.map(({ key, onBack: close, swipe, screen }, index) => (
-        <View
+        <PushedUnder
           key={key}
+          by={level(index + 1)}
           style={StyleSheet.absoluteFill}
           {...(index === layers.length - 1 ? {} : HIDDEN_FROM_READERS)}
         >
-          <PushedScreen onBack={close} swipe={swipe}>
+          <PushedScreen level={level(index)} onBack={close} swipe={swipe}>
             {screen}
           </PushedScreen>
-        </View>
+        </PushedUnder>
       ))}
     </View>
   );

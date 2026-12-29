@@ -12,6 +12,7 @@ import {
   type RefObject,
 } from "react";
 import {
+  Animated,
   BackHandler,
   Platform,
   SafeAreaView,
@@ -30,10 +31,13 @@ import { Button } from "../components/Button";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Screen } from "../components/Screen";
 import { Snackbar } from "../components/Snackbar";
+import { useReducedMotion } from "../components/notice/useReducedMotion";
 import { Text } from "../components/Text";
 import { useAuth } from "../auth/AuthProvider";
 import { localDateInTimezone } from "../lib/dates";
 import { reportError } from "../lib/reportError";
+import { RiseIn } from "../motion/RiseIn";
+import { FINISH_LINE_MS, PAGE_OUT_MS, move } from "../motion/timing";
 import type { RestWindow } from "../notifications/liveActivity";
 import { useWorkoutLiveActivity } from "../notifications/liveActivitySession";
 import {
@@ -265,6 +269,8 @@ export function ActiveWorkoutScreen({
   const sheetGate = useModalCloseGate();
   const [error, setError] = useState<string | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const reduced = useReducedMotion();
   const [discardOpen, setDiscardOpen] = useState(false);
   const [sessionRpe, setSessionRpe] = useState<number | null>(
     execution.sessionRpe,
@@ -314,6 +320,8 @@ export function ActiveWorkoutScreen({
   pendingSkipRef.current = pendingSkip;
   const scrollRef = useRef<ScrollView>(null);
   const exerciseY = useRef<Record<string, number>>({});
+  /** Its card folds with a tick that draws, when that was its last set. */
+  const lastLoggedExercise = useRef<string | null>(null);
 
   const paused = execution.status === "paused";
   const emptyOrDone =
@@ -599,6 +607,7 @@ export function ActiveWorkoutScreen({
     setError(null);
     setRestDone(null);
     if (firstLog) {
+      lastLoggedExercise.current = exercise.id;
       // The log moves on from the set just logged; a correction leaves the
       // current set where it is and starts no rest.
       setPickedSetId(set.id);
@@ -781,6 +790,11 @@ export function ActiveWorkoutScreen({
     setFinishOpen(false);
     setDiscardOpen(false);
     clearRest();
+    setFinishing(true);
+    const shown = new Promise<void>((done) => {
+      if (reduced) done();
+      else setTimeout(done, FINISH_LINE_MS + PAGE_OUT_MS);
+    });
     const mutationId = finishMutationId(base.id);
     void (async () => {
       try {
@@ -796,6 +810,7 @@ export function ActiveWorkoutScreen({
         // The summary still opens; the sync status says what was not sent.
         reportError("workout.complete", err);
       }
+      await shown;
       onFinished(optimistic);
     })();
   }
@@ -846,7 +861,8 @@ export function ActiveWorkoutScreen({
     if (y != null) scrollRef.current?.scrollTo({ y: Math.max(0, y - 8), animated: true });
   }
 
-  if (emptyOrDone) {
+  // While the end of the workout is on its way the log stays on screen.
+  if (emptyOrDone && !finishing) {
     return (
       <Screen v3 chrome="app" title={title}>
         <DoneGuard onSummary={() => onFinished(execution)} onBack={onExit} />
@@ -1017,9 +1033,11 @@ export function ActiveWorkoutScreen({
               setsDone={counts.done}
               setsTotal={counts.total}
               paused={paused}
+              finished={finishing}
             />
           </>
         }
+        leaving={finishing}
         scrollRef={scrollRef}
         dock={
           <>
@@ -1034,21 +1052,25 @@ export function ActiveWorkoutScreen({
                 />
               </View>
             ) : null}
-            {resting ? (
-              <RestBar
-                clock={formatRestClock(restSecondsShown(restRender))}
-                fraction={restElapsedFraction(restRender)}
-                label={
-                  active
-                    ? `Rest · next set ${sortedSets(active.exercise).indexOf(active.set) + 1}`
-                    : "Rest"
-                }
-                onLess={() => rest && setRest(adjustRest(rest, -15, Date.now()))}
-                onMore={() => rest && setRest(adjustRest(rest, 15, Date.now()))}
-                onSkip={() => setRest(null)}
-              />
-            ) : restDone ? (
-              <RestDoneBar next={restDone} onOk={() => setRestDone(null)} />
+            {resting || restDone ? (
+              <RiseIn from={90}>
+              {resting ? (
+                <RestBar
+                  clock={formatRestClock(restSecondsShown(restRender))}
+                  fraction={restElapsedFraction(restRender)}
+                  label={
+                    active
+                      ? `Rest · next set ${sortedSets(active.exercise).indexOf(active.set) + 1}`
+                      : "Rest"
+                  }
+                  onLess={() => rest && setRest(adjustRest(rest, -15, Date.now()))}
+                  onMore={() => rest && setRest(adjustRest(rest, 15, Date.now()))}
+                  onSkip={() => setRest(null)}
+                />
+              ) : restDone ? (
+                <RestDoneBar next={restDone} onOk={() => setRestDone(null)} />
+              ) : null}
+              </RiseIn>
             ) : null}
             {keypadOpen && active && activeDraft && keypad ? (
               <LogKeypad
@@ -1110,6 +1132,7 @@ export function ActiveWorkoutScreen({
                 onLayout={(event) => rememberY(event.nativeEvent.layout.y)}
               >
                 <CollapsedExercise
+                  justDone={exercise.id === lastLoggedExercise.current}
                   name={exercise.name}
                   line={
                     allRecorded
@@ -1153,9 +1176,10 @@ export function ActiveWorkoutScreen({
                   cue={exerciseInstructionsFor(assignment, exercise.exerciseId)}
                   coachInitials={coachInitials(coachName)}
                   canFold={allRecorded}
-                  onFold={() =>
-                    setFolded((prev) => ({ ...prev, [exercise.id]: true }))
-                  }
+                  onFold={() => {
+                    lastLoggedExercise.current = null;
+                    setFolded((prev) => ({ ...prev, [exercise.id]: true }));
+                  }}
                   onMenu={() => {
                     setKeypad(null);
                     setMenuExerciseId(exercise.id);
@@ -1387,17 +1411,32 @@ function DoneGuard({
 function LogFrame({
   header,
   dock,
+  leaving,
   scrollRef,
   children,
 }: {
   header: ReactNode;
   dock: ReactNode;
+  /** The workout has ended: once its line is green the log fades out. */
+  leaving: boolean;
   scrollRef: RefObject<ScrollView>;
   children: ReactNode;
 }) {
   const styles = useFrameStyles();
+  const reduced = useReducedMotion();
+  const shown = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (!leaving || reduced) return;
+    const run = move(shown, 0, PAGE_OUT_MS, { delay: FINISH_LINE_MS });
+    run.start();
+    return () => run.stop();
+  }, [leaving, reduced, shown]);
   return (
-    <SafeAreaView style={styles.safe} accessibilityRole="summary">
+    <SafeAreaView
+      style={[styles.safe, { pointerEvents: leaving ? "none" : "auto" }]}
+      accessibilityRole="summary"
+    >
+      <Animated.View style={[styles.fade, { opacity: shown }]}>
       <View style={[styles.header, ANDROID_STATUS_BAR_PAD]}>{header}</View>
       <ScrollView
         ref={scrollRef}
@@ -1408,6 +1447,7 @@ function LogFrame({
         <View role="main">{children}</View>
       </ScrollView>
       <View style={styles.dock}>{dock}</View>
+      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -1429,6 +1469,7 @@ const dockStyles = {
 
 const useFrameStyles = createThemedStyles((t) => ({
   safe: { backgroundColor: t.colors.mast, flex: 1 },
+  fade: { flex: 1 },
   header: { backgroundColor: t.colors.mast, paddingTop: 8 },
   scroll: { backgroundColor: t.colors.bg, flex: 1 },
   content: { paddingBottom: 40 },

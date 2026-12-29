@@ -1,4 +1,5 @@
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, View, type StyleProp, type ViewStyle } from "react-native";
+import { useGlide } from "../motion/useGlide";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
 /**
@@ -11,6 +12,7 @@ export function Ticks({
   total,
   tone = "brand",
   thin = false,
+  play = false,
   style,
 }: {
   done: number;
@@ -18,6 +20,8 @@ export function Ticks({
   /** `good` for finished work, `brand` for progress. */
   tone?: "brand" | "good";
   thin?: boolean;
+  /** Fill from empty when it first shows. A change after that always glides. */
+  play?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles();
@@ -27,25 +31,53 @@ export function Ticks({
   if (total > 12) {
     return (
       <View style={[styles.track, thin ? styles.thin : null, style]}>
-        {count > 0 ? (
-          <View style={[styles.fill, on, { width: `${(count / total) * 100}%` }]} />
-        ) : null}
+        <Fill fraction={count / total} play={play} style={on} />
       </View>
     );
   }
   return (
     <View style={[styles.row, style]}>
       {Array.from({ length: total }, (_, index) => (
-        <View
-          key={index}
-          style={[styles.tick, thin ? styles.thin : null, index < count ? on : null]}
-        />
+        <View key={index} style={[styles.tick, thin ? styles.thin : null]}>
+          <Fill fraction={index < count ? 1 : 0} play={play} style={on} />
+        </View>
       ))}
     </View>
   );
 }
 
-/** A continuous progress track; `fraction` is 0 to 1. */
+const TICK_MS = 450;
+
+/** The coloured part of a bar. */
+function Fill({
+  fraction,
+  play,
+  style,
+}: {
+  fraction: number;
+  play: boolean;
+  style: StyleProp<ViewStyle>;
+}) {
+  const styles = useStyles();
+  const width = useGlide(fraction, { play, duration: TICK_MS });
+  return (
+    <Animated.View
+      style={[
+        styles.fill,
+        style,
+        {
+          width: width.interpolate({
+            inputRange: [0, 1],
+            outputRange: ["0%", "100%"],
+            extrapolate: "clamp",
+          }),
+        },
+      ]}
+    />
+  );
+}
+
+/** A continuous progress track; `fraction` is 0 to 1. A new value glides in. */
 export function Track({
   fraction,
   color,
@@ -58,21 +90,36 @@ export function Track({
 }) {
   const theme = useTheme();
   const styles = useStyles();
-  const width = Math.max(0, Math.min(fraction, 1));
+  const width = useGlide(Math.max(0, Math.min(fraction, 1)));
   return (
     <View style={[styles.track, style]}>
-      {width > 0 ? (
-        <View style={[styles.fill, styles.brand,
-            color ? { backgroundColor: theme.colors[color] } : null,
-            { width: `${width * 100}%` }]} />
-      ) : null}
+      <Animated.View
+        style={[
+          styles.fill,
+          styles.brand,
+          color ? { backgroundColor: theme.colors[color] } : null,
+          {
+            width: width.interpolate({
+              inputRange: [0, 1],
+              outputRange: ["0%", "100%"],
+              extrapolate: "clamp",
+            }),
+          },
+        ]}
+      />
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
   row: { flexDirection: "row", gap: 3 },
-  tick: { backgroundColor: t.colors.fill2, borderRadius: 4, flex: 1, height: 6 },
+  tick: {
+    backgroundColor: t.colors.fill2,
+    borderRadius: 4,
+    flex: 1,
+    height: 6,
+    overflow: "hidden",
+  },
   thin: { height: 5 },
   track: {
     backgroundColor: t.colors.fill2,

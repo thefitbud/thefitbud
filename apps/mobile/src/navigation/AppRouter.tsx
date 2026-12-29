@@ -1,14 +1,11 @@
-import { ActivityIndicator, Platform, View } from "react-native";
+import { Platform } from "react-native";
 import { CircleAlert, RefreshCw } from "lucide-react-native";
 import { useAuth } from "../auth/AuthProvider";
 import { ForegroundPushNotices } from "../components/notice/ForegroundPushNotices";
 import { NoticeHost } from "../components/notice/NoticeHost";
 import { SpecimensScreen } from "../dev/SpecimensScreen";
-import {
-  ThemeScope,
-  createThemedStyles,
-  useTheme,
-} from "../providers/ThemeProvider";
+import { BrandLoader } from "../motion/BrandDots";
+import { useOpeningReady } from "../motion/OpeningHost";
 import { AcceptInviteScreen } from "../screens/AcceptInviteScreen";
 import { AgreementScreen } from "../screens/AgreementScreen";
 import { AuthScreen } from "../screens/AuthScreen";
@@ -39,18 +36,15 @@ export function AppRouter() {
     cancelRoleSwitch,
   } = useAuth();
 
+  const view = routerView(route, errorMessage);
+  useOpeningReady(view.view !== "loading");
+
   if (isSpecimensPath()) {
     return <SpecimensScreen />;
   }
 
-  const view = routerView(route, errorMessage);
-
   if (view.view === "loading") {
-    return (
-      <ThemeScope scheme="system">
-        <LoadingView />
-      </ThemeScope>
-    );
+    return <BrandLoader />;
   }
 
   if (view.view === "error") {
@@ -103,16 +97,6 @@ export function AppRouter() {
   );
 }
 
-function LoadingView() {
-  const theme = useTheme();
-  const styles = useStyles();
-  return (
-    <View style={styles.loading} accessibilityLabel="Loading">
-      <ActivityIndicator size="large" color={theme.colors.brand} />
-    </View>
-  );
-}
-
 function routeScreen(current: Exclude<AppRoute, { name: "loading" }>) {
   switch (current.name) {
     case "auth":
@@ -140,12 +124,3 @@ function routeScreen(current: Exclude<AppRoute, { name: "loading" }>) {
     }
   }
 }
-
-const useStyles = createThemedStyles((t) => ({
-  loading: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: t.colors.bg,
-  },
-}));

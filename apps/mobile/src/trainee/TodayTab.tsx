@@ -41,6 +41,9 @@ import { PlannedMealSheet } from "./PlannedMealSheet";
 import { todayFutureBannerText } from "./futureDay";
 import { reportError } from "../lib/reportError";
 import { stage1Api } from "../lib/stage1Api";
+import { useWaited } from "../motion/Bone";
+import { Fold } from "../motion/Fold";
+import { FadeOnChange, Reveal } from "../motion/Reveal";
 import type { TraineeOverlayOpener } from "../navigation/TraineeOverlay";
 import { useSyncEngine } from "../sync/SyncProvider";
 import { useApiReachable } from "../sync/useSyncStatus";
@@ -489,6 +492,7 @@ function TodayTabInner({
   }, [painted, onFirstPaint]);
   /** The whole-body skeleton: before the gate, or a first visit to a day with nothing cached. */
   const loading = !painted || dayCache.firstLoad;
+  const waited = useWaited(loading);
   // The phone's own logs on top of the cached day (D-W14-6): what is still in
   // the outbox, and what was just sent until the server's copy shows it.
   const { overlay, queued } = useOutboxOverlay({
@@ -1065,26 +1069,28 @@ function TodayTabInner({
         {checkinCard.due ? checkinCard.node : null}
 
         {planState.status === "loaded" && !loading ? (
-          <TodaySummaryCard
-            rings={rings}
-            workoutDone={workout && isWorkoutDone(workout) ? 1 : 0}
-            workoutTotal={workout ? 1 : 0}
-            mealsDone={mealsDone}
-            mealsTotal={meals.length}
-            steps={
-              isToday
-                ? stepsTileState(stepsChip, stepsSync.kind, stepsReadFor === stepsSaved)
-                : isFuture
-                  ? { status: "unavailable" }
-                  : pastStepsTileState(stepsWeek, selectedDate)
-            }
-            // A day shown from the phone still knows its workout (TR-06e); only
-            // a day with nothing cached does not.
-            workoutUnknown={bundle === undefined}
-            onOpenSteps={() => onOpenOverlay({ screen: "steps_settings", from: "Today" })}
-            onOpenWorkout={onOpenWorkoutTab}
-            onOpenMeals={onOpenDiet}
-          />
+          <Reveal play={waited}>
+            <TodaySummaryCard
+              rings={rings}
+              workoutDone={workout && isWorkoutDone(workout) ? 1 : 0}
+              workoutTotal={workout ? 1 : 0}
+              mealsDone={mealsDone}
+              mealsTotal={meals.length}
+              steps={
+                isToday
+                  ? stepsTileState(stepsChip, stepsSync.kind, stepsReadFor === stepsSaved)
+                  : isFuture
+                    ? { status: "unavailable" }
+                    : pastStepsTileState(stepsWeek, selectedDate)
+              }
+              // A day shown from the phone still knows its workout (TR-06e); only
+              // a day with nothing cached does not.
+              workoutUnknown={bundle === undefined}
+              onOpenSteps={() => onOpenOverlay({ screen: "steps_settings", from: "Today" })}
+              onOpenWorkout={onOpenWorkoutTab}
+              onOpenMeals={onOpenDiet}
+            />
+          </Reveal>
         ) : null}
 
         {planState.status === "loaded" &&
@@ -1093,72 +1099,78 @@ function TodayTabInner({
         workoutShowsDone ? (
           // The card's copy carries the spoken label, not the card itself: a
           // label on the parent hides "View summary" from iOS (FitBud #485).
-          <HeroCard
-            eyebrow={
-              workout.execution?.completedAt
-                ? `Done · ${formatClockTime(workout.execution.completedAt, timeZone)}`
-                : "Done"
-            }
-            title={workout.workoutDayName}
-            detail={`${
-              doneExecuted != null
-                ? `${doneExecuted} of ${workout.workoutDay.exercises.length} exercises`
-                : exerciseCountLabel(workout.workoutDay.exercises.length)
-            }${doneMinutes != null ? ` · ${doneMinutes} min` : ""}`}
-            accessibilityLabel={`Workout done: ${workout.workoutDayName}`}
-          >
-            {workout.execution && onViewSummary ? (
-              <HeroButton
-                label="View summary"
-                onPress={() => onViewSummary(workout.execution!.id)}
-              />
-            ) : null}
-          </HeroCard>
+          <Reveal play={waited} index={1}>
+            <HeroCard
+              eyebrow={
+                workout.execution?.completedAt
+                  ? `Done · ${formatClockTime(workout.execution.completedAt, timeZone)}`
+                  : "Done"
+              }
+              title={workout.workoutDayName}
+              detail={`${
+                doneExecuted != null
+                  ? `${doneExecuted} of ${workout.workoutDay.exercises.length} exercises`
+                  : exerciseCountLabel(workout.workoutDay.exercises.length)
+              }${doneMinutes != null ? ` · ${doneMinutes} min` : ""}`}
+              accessibilityLabel={`Workout done: ${workout.workoutDayName}`}
+            >
+              {workout.execution && onViewSummary ? (
+                <HeroButton
+                  label="View summary"
+                  onPress={() => onViewSummary(workout.execution!.id)}
+                />
+              ) : null}
+            </HeroCard>
+          </Reveal>
         ) : null}
 
         {restDay ? (
-          <Card
-            testID="today-rest-day"
-            style={styles.restCard}
-            accessibilityLabel="Rest day. Recovery is part of the plan"
-          >
-            <IconTile icon="rest" />
-            <View style={styles.restCopy}>
-              <Text variant="label">Rest day</Text>
-              <Text variant="headline">Recovery is part of the plan</Text>
-              {nextWorkout && isToday ? (
-                <Text variant="caption">
-                  {`Next: ${nextWorkout.workoutDayName} · ${formatCivilDate(nextWorkout.localDate)}${
-                    workoutTimeLabel(nextWorkout.windowStartsAt, timeZone)
-                      ? `, ${workoutTimeLabel(nextWorkout.windowStartsAt, timeZone)}`
-                      : ""
-                  }`}
-                </Text>
-              ) : null}
-            </View>
-          </Card>
+          <Reveal play={waited} index={1}>
+            <Card
+              testID="today-rest-day"
+              style={styles.restCard}
+              accessibilityLabel="Rest day. Recovery is part of the plan"
+            >
+              <IconTile icon="rest" />
+              <View style={styles.restCopy}>
+                <Text variant="label">Rest day</Text>
+                <Text variant="headline">Recovery is part of the plan</Text>
+                {nextWorkout && isToday ? (
+                  <Text variant="caption">
+                    {`Next: ${nextWorkout.workoutDayName} · ${formatCivilDate(nextWorkout.localDate)}${
+                      workoutTimeLabel(nextWorkout.windowStartsAt, timeZone)
+                        ? `, ${workoutTimeLabel(nextWorkout.windowStartsAt, timeZone)}`
+                        : ""
+                    }`}
+                  </Text>
+                ) : null}
+              </View>
+            </Card>
+          </Reveal>
         ) : null}
 
         {planState.status === "loaded" && hero?.kind === "workout" && !loading ? (
-          <HeroCard
-            eyebrow={
-              hero.workout.status !== "in_progress" && hero.workout.status !== "paused"
-                ? ["Today", workoutTimeLabel(hero.workout.windowStartsAt, timeZone)]
-                    .filter(Boolean)
-                    .join(" · ")
-                : nextUpEyebrow(hero, undefined, timeZone)
-            }
-            title={hero.workout.workoutDayName}
-            detail={workoutDetail}
-          >
-            <HeroButton label={workoutHeroLabel} onPress={onStartWorkout} />
-          </HeroCard>
+          <Reveal play={waited} index={1}>
+            <HeroCard
+              eyebrow={
+                hero.workout.status !== "in_progress" && hero.workout.status !== "paused"
+                  ? ["Today", workoutTimeLabel(hero.workout.windowStartsAt, timeZone)]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : nextUpEyebrow(hero, undefined, timeZone)
+              }
+              title={hero.workout.workoutDayName}
+              detail={workoutDetail}
+            >
+              <HeroButton label={workoutHeroLabel} onPress={onStartWorkout} />
+            </HeroCard>
+          </Reveal>
         ) : null}
 
         {isToday ? <RemindersPausedCard /> : null}
 
         {planState.status === "loaded" && !loading ? (
-          <View>
+          <Reveal play={waited} index={2}>
             <SectionTitle
               title="Meals"
               right={
@@ -1177,48 +1189,52 @@ function TodayTabInner({
                 Some foods have no nutrition data. Totals show ≥ when unknown.
               </Text>
             ) : null}
-            {nextMeal ? (
-              <Card style={styles.nextMeal} testID="today-next-meal">
-                <View style={styles.nextMealTop}>
-                  <View style={styles.mealMain}>
-                    <Text variant="label">
-                      {[cleanFoodLabel(nextMeal.mealName), mealTimeLabel(nextMeal)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </Text>
-                    <Text variant="bodyStrong">
-                      {mealItemLine(nextMeal) || cleanFoodLabel(nextMeal.mealName)}
-                    </Text>
-                    <Text variant="caption">
-                      {formatKcal(
-                        nutrientsFromMealPrescription(nextMeal).kcal,
-                        false,
-                      )}
-                    </Text>
+            <Fold open={nextMeal != null}>
+              {nextMeal ? (
+                <FadeOnChange on={nextMeal.id}>
+                <Card style={styles.nextMeal} testID="today-next-meal">
+                  <View style={styles.nextMealTop}>
+                    <View style={styles.mealMain}>
+                      <Text variant="label">
+                        {[cleanFoodLabel(nextMeal.mealName), mealTimeLabel(nextMeal)]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </Text>
+                      <Text variant="bodyStrong">
+                        {mealItemLine(nextMeal) || cleanFoodLabel(nextMeal.mealName)}
+                      </Text>
+                      <Text variant="caption">
+                        {formatKcal(
+                          nutrientsFromMealPrescription(nextMeal).kcal,
+                          false,
+                        )}
+                      </Text>
+                    </View>
+                    <IconTile icon="meal" tone="good" />
                   </View>
-                  <IconTile icon="meal" tone="good" />
-                </View>
-                <Button
-                  label={`Log ${cleanFoodLabel(nextMeal.mealName).toLowerCase()}`}
-                  accessibilityHint="Logs it eaten as planned"
-                  loading={mealActingId === nextMeal.id}
-                  onPress={() => {
-                    void handleConfirmMeal(nextMeal);
-                  }}
-                />
-                <LinkButton
-                  label="Change or skip"
-                  accessibilityLabel={`Change or skip ${cleanFoodLabel(nextMeal.mealName).toLowerCase()}`}
-                  style={styles.nextMealLink}
-                  onPress={() =>
-                    onOpenOverlay({
-                      screen: "something_different",
-                      assignmentId: nextMeal.id,
-                    })
-                  }
-                />
-              </Card>
-            ) : null}
+                  <Button
+                    label={`Log ${cleanFoodLabel(nextMeal.mealName).toLowerCase()}`}
+                    accessibilityHint="Logs it eaten as planned"
+                    loading={mealActingId === nextMeal.id}
+                    onPress={() => {
+                      void handleConfirmMeal(nextMeal);
+                    }}
+                  />
+                  <LinkButton
+                    label="Change or skip"
+                    accessibilityLabel={`Change or skip ${cleanFoodLabel(nextMeal.mealName).toLowerCase()}`}
+                    style={styles.nextMealLink}
+                    onPress={() =>
+                      onOpenOverlay({
+                        screen: "something_different",
+                        assignmentId: nextMeal.id,
+                      })
+                    }
+                  />
+                </Card>
+                </FadeOnChange>
+              ) : null}
+            </Fold>
             {meals.length === 0 ? (
               <Card>
                 <Text variant="body" tone="ink3">
@@ -1314,7 +1330,7 @@ function TodayTabInner({
                 })}
               </Card>
             ) : null}
-          </View>
+          </Reveal>
         ) : null}
 
         {/*

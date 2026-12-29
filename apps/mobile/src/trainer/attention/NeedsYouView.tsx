@@ -26,6 +26,8 @@ import type {
   NeedsYouTile,
   NeedsYouTileId,
 } from "./needsYouModel";
+import { Bone, useWaited } from "../../motion/Bone";
+import { Reveal } from "../../motion/Reveal";
 
 const TILE_ICON: Record<NeedsYouTileId, GlyphName> = {
   missed: "alert",
@@ -121,6 +123,7 @@ export function NeedsYouSummaryGrid({
   onJump?: (id: NeedsYouTileId) => void;
 }) {
   const styles = useStyles();
+  const waited = useWaited(loading === true);
   if (loading) {
     return (
       <View style={styles.grid} accessibilityLabel="Loading summary">
@@ -128,8 +131,8 @@ export function NeedsYouSummaryGrid({
           <View key={row} style={styles.gridRow}>
             {[0, 1].map((i) => (
               <View key={i} style={styles.skelTile}>
-                <View style={[styles.skelBlock, { width: 34, height: 22 }]} />
-                <View style={[styles.skelBlock, { width: "60%", height: 12 }]} />
+                <Bone style={[styles.skelBlock, { width: 34, height: 22 }]} />
+                <Bone style={[styles.skelBlock, { width: "60%", height: 12 }]} />
               </View>
             ))}
           </View>
@@ -138,7 +141,7 @@ export function NeedsYouSummaryGrid({
     );
   }
   return (
-    <View style={styles.grid}>
+    <Reveal play={waited} style={styles.grid}>
       {[tiles.slice(0, 2), tiles.slice(2)].map((pair, i) => (
         <View key={i} style={styles.gridRow}>
           {pair.map((tile) => {
@@ -163,7 +166,7 @@ export function NeedsYouSummaryGrid({
           })}
         </View>
       ))}
-    </View>
+    </Reveal>
   );
 }
 
@@ -418,18 +421,18 @@ export function NeedsYouListSkeleton() {
   const styles = useStyles();
   return (
     <View style={styles.sections} accessibilityLabel="Loading">
-      <View
+      <Bone
         style={[styles.skelBlock, { width: "40%", height: 16, marginBottom: 10 }]}
       />
       {[0, 1, 2, 3].map((i) => (
         <View key={i} style={styles.skelCard}>
-          <View
+          <Bone
             style={[styles.skelBlock, { width: 38, height: 38, borderRadius: 19 }]}
           />
           <View style={styles.tileBody}>
-            <View style={[styles.skelBlock, { width: "55%", height: 14 }]} />
-            <View style={[styles.skelBlock, { width: "85%", height: 12 }]} />
-            <View style={[styles.skelBlock, { width: "30%", height: 18 }]} />
+            <Bone style={[styles.skelBlock, { width: "55%", height: 14 }]} />
+            <Bone style={[styles.skelBlock, { width: "85%", height: 12 }]} />
+            <Bone style={[styles.skelBlock, { width: "30%", height: 18 }]} />
           </View>
         </View>
       ))}

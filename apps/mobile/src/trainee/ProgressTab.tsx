@@ -67,6 +67,8 @@ import {
   latestOfType,
   measurementLabel,
 } from "../components/MeasurementTrend";
+import { Bone, useWaited } from "../motion/Bone";
+import { Reveal } from "../motion/Reveal";
 
 export {
   clampMarkerLeft,
@@ -502,6 +504,8 @@ function ProgressTabInner({
             : "Log measurement";
 
   // Logging works offline, so it stays when the history can't be read.
+  const waited = useWaited(loading && !summary);
+  const weekWaited = useWaited(weekState.status === "loading");
   const logButtons = ended ? null : (
     <View style={styles.pair}>
       <Button
@@ -557,14 +561,24 @@ function ProgressTabInner({
         ) : null}
 
         {loading && !summary ? (
-          <Card style={styles.chartCard}>
-            <Text style={styles.srOnly} accessibilityLabel="Loading progress">
-              Loading progress…
-            </Text>
-            <View style={[styles.bone, styles.boneSeg]} />
-            <View style={[styles.bone, styles.boneValue]} />
-            <View style={[styles.bone, styles.boneChart]} />
-          </Card>
+          <>
+            <Card style={styles.chartCard}>
+              <Text style={styles.srOnly} accessibilityLabel="Loading progress">
+                Loading progress…
+              </Text>
+              <Bone style={[styles.bone, styles.boneSeg]} />
+              <View style={styles.boneTop}>
+                <Bone style={[styles.bone, styles.boneValue]} />
+                <Bone style={[styles.bone, styles.boneRange]} />
+              </View>
+              <Bone style={[styles.bone, styles.boneChart]} />
+              <Bone style={[styles.bone, styles.boneFoot]} />
+            </Card>
+            <View style={styles.pair}>
+              <Bone style={[styles.bone, styles.boneButton]} />
+              <Bone style={[styles.bone, styles.boneButton]} />
+            </View>
+          </>
         ) : failed ? (
           <>
             <Card style={styles.emptyCard}>
@@ -601,7 +615,7 @@ function ProgressTabInner({
             )}
           </Card>
         ) : (
-          <>
+          <Reveal play={waited} style={styles.stack}>
             <MeasurementTrendCard
               measurements={measurements}
               metric={metric}
@@ -619,24 +633,33 @@ function ProgressTabInner({
               )}
             />
             {logButtons}
-          </>
+          </Reveal>
         )}
 
+        {weekState.status === "loading" ? (
+          <Card style={styles.boneWeek}>
+            <Bone style={[styles.bone, styles.boneFoot]} />
+            <Bone style={[styles.bone, styles.boneBar]} />
+            <Bone style={[styles.bone, styles.boneBar]} />
+          </Card>
+        ) : null}
         {weekState.status === "loaded" ? (
-          <WeekCard
-            workoutCompleted={weekState.week.workouts.completed}
-            workoutAssigned={weekState.week.workouts.assigned}
-            mealsLogged={weekState.week.meals.logged}
-            mealsAssigned={weekState.week.meals.assigned}
-            range={
-              weekState.week.days.length > 0
-                ? weekRangeLabel(
-                    weekState.week.days[0]!.date,
-                    weekState.week.days[weekState.week.days.length - 1]!.date,
-                  )
-                : undefined
-            }
-          />
+          <Reveal play={weekWaited} index={1}>
+            <WeekCard
+              workoutCompleted={weekState.week.workouts.completed}
+              workoutAssigned={weekState.week.workouts.assigned}
+              mealsLogged={weekState.week.meals.logged}
+              mealsAssigned={weekState.week.meals.assigned}
+              range={
+                weekState.week.days.length > 0
+                  ? weekRangeLabel(
+                      weekState.week.days[0]!.date,
+                      weekState.week.days[weekState.week.days.length - 1]!.date,
+                    )
+                  : undefined
+              }
+            />
+          </Reveal>
         ) : null}
 
         {hasConsistency(weeks) ? (
@@ -925,10 +948,16 @@ const useStyles = createThemedStyles((t) => ({
   emptyCard: { alignItems: "center", gap: 12, paddingVertical: 32 },
   emptyBtn: { alignSelf: "stretch", marginTop: 4 },
   emptyRow: { padding: 16 },
-  bone: { backgroundColor: t.colors.fill, borderRadius: 8 },
+  bone: { backgroundColor: t.colors.skel1, borderRadius: 8 },
   boneSeg: { borderRadius: t.radii.segment, height: 44 },
-  boneValue: { height: 32, width: 110 },
-  boneChart: { height: 120 },
+  boneTop: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  boneValue: { height: 30, width: 104 },
+  boneRange: { borderRadius: t.radii.segment, height: 44, width: 138 },
+  boneChart: { borderRadius: 12, height: 146 },
+  boneFoot: { height: 13, marginBottom: 12, marginTop: 19, width: 128 },
+  boneButton: { borderRadius: t.radii.button, flex: 1, height: 46 },
+  boneWeek: { gap: 26, minHeight: 154 },
+  boneBar: { height: 6 },
   keypadValue: {
     alignItems: "baseline",
     backgroundColor: t.colors.input,

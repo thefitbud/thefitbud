@@ -20,7 +20,7 @@ import {
   type WorkoutExecution,
 } from "@fitbud/contracts";
 import { themes } from "@fitbud/ui-mobile";
-import { act, mockAuth, render, screen, fireEvent } from "../test/render";
+import { act, mockAuth, render, screen, fireEvent, waitFor } from "../test/render";
 import { ThemeProvider } from "../providers/ThemeProvider";
 import {
   backspace,
@@ -765,7 +765,8 @@ describe("finish, pause, minimise and discard (W-14, W-15, W-16, W-19)", () => {
       assignmentId: uuid(2),
       workoutName: "Lower body B",
     });
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    // The summary follows once the log's line has turned green.
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
     expect(onFinished.mock.calls[0]![0].status).toBe("completed");
   });
 
@@ -838,7 +839,7 @@ describe("no double save (Z14-8)", () => {
     });
     expect(ops("workout.complete")).toHaveLength(1);
     expect(ops("workout.complete")[0]!.mutationId).toBe(finishMutationId(uuid(1)));
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
   });
 
   it("a double tap on the nav Finish with everything logged finishes once", async () => {
@@ -860,7 +861,7 @@ describe("no double save (Z14-8)", () => {
       fireEvent.click(finish);
     });
     expect(ops("workout.complete")).toHaveLength(1);
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
   });
 
   it("Discard is not offered after Finish, and a Discard left open is a no-op", async () => {

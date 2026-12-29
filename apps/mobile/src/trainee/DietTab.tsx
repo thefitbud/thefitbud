@@ -13,6 +13,7 @@ import { Card } from "../components/Card";
 import { Glyph, type GlyphName } from "../components/Glyph";
 import { IconButton, IconTile } from "../components/IconTile";
 import { LinkButton } from "../components/LinkButton";
+import { HeadingShape, NutritionShape } from "../components/LoadingShapes";
 import { Mast, SectionTitle } from "../components/Mast";
 import { SegmentedControl } from "../components/SegmentedControl";
 import { StatusChip } from "../components/StatusChip";
@@ -99,6 +100,9 @@ import {
   useMealSavedNotice,
   type MealSavedNotice,
 } from "./food/mealSavedNotice";
+import { Bone, useWaited } from "../motion/Bone";
+import { Fold } from "../motion/Fold";
+import { Reveal, RevealEach } from "../motion/Reveal";
 
 /** A centred card state: icon tile, title, body and buttons (TR-07c, TR-07i). */
 function StateCard({
@@ -153,24 +157,22 @@ function DietSkeleton() {
   return (
     <View style={styles.stack}>
       <Text style={styles.srOnly}>Loading meals…</Text>
-      <Card style={styles.skeletonTop}>
-        <View style={[styles.bone, styles.boneRing]} />
-        <View style={styles.boneLines}>
-          <View style={[styles.bone, styles.boneLine]} />
-          <View style={[styles.bone, styles.boneLine]} />
-          <View style={[styles.bone, styles.boneLine]} />
-        </View>
-      </Card>
-      <Card flush style={styles.list}>
-        {[0, 1, 2, 3].map((key) => (
-          <View key={key} style={[styles.row, key > 0 ? styles.rule : null]}>
-            <View style={styles.boneLines}>
-              <View style={[styles.bone, styles.boneTitle]} />
-              <View style={[styles.bone, styles.boneLine]} />
+      <NutritionShape />
+      <Bone style={[styles.bone, styles.boneSegment]} />
+      <View>
+        <HeadingShape />
+        <Card flush style={styles.list}>
+          {[0, 1, 2, 3].map((key) => (
+            <View key={key} style={[styles.row, key > 0 ? styles.rule : null]}>
+              <View style={styles.boneLines}>
+                <Bone style={[styles.bone, styles.boneTitle]} />
+                <Bone style={[styles.bone, styles.boneLine]} />
+              </View>
+              <Bone style={[styles.bone, styles.boneChip]} />
             </View>
-          </View>
-        ))}
-      </Card>
+          ))}
+        </Card>
+      </View>
     </View>
   );
 }
@@ -371,6 +373,7 @@ function DietTabBody({
   const bundle = dayCache.data;
   /** The skeleton case only: a first visit to a day with nothing cached. */
   const loading = dayCache.firstLoad;
+  const waited = useWaited(loading);
   const loadError = dayCache.error;
   const loadFailedOffline = loadError != null && isNetworkFailure(loadError);
   const lockStateKnown = bundle !== undefined && loadError == null;
@@ -668,6 +671,21 @@ function DietTabBody({
     setOpenById((prev) => ({ ...prev, [id]: !(prev[id] ?? byDefault) }));
   // Logging a meal closes it and opens the next unlogged one: drop the taps
   // for the card that just left focus and the one that took its place.
+  // Meals logged since they were on screen unlogged: their chip fades in once.
+  const unlogged = useRef(new Set<string>());
+  const justLogged = useRef(new Set<string>());
+  justLogged.current = new Set(
+    assignments
+      .filter((meal) => isMealLoggedForCount(meal.status) && unlogged.current.has(meal.id))
+      .map((meal) => meal.id),
+  );
+  useEffect(() => {
+    unlogged.current = new Set(
+      assignments
+        .filter((meal) => !isMealLoggedForCount(meal.status))
+        .map((meal) => meal.id),
+    );
+  }, [assignments]);
   const lastFocusRef = useRef<string | null>(focusMealId);
   useEffect(() => {
     const previous = lastFocusRef.current;
@@ -1072,14 +1090,12 @@ function DietTabBody({
           : "Eaten as planned · not sent yet"
         : null;
     // What was eaten or planned, with its kcal, on one or two lines.
+    const kcalText = shownKcal != null ? `${formatNumber(shownKcal)} kcal` : null;
+    const what = (meal.status === "modified" ? changedMealSummary(meal) : null) ?? summary;
     const detail = isSkipped
       ? null
-      : [
-          shownKcal != null ? `${formatNumber(shownKcal)} kcal` : null,
-          (meal.status === "modified" ? changedMealSummary(meal) : null) ?? summary,
-        ]
-          .filter(Boolean)
-          .join(" · ");
+      : // An ate-out meal is known by its kcal alone: said once.
+        [kcalText, what === kcalText ? null : what].filter(Boolean).join(" · ");
 
     // An unlogged, unlocked row opens its planned meal (TR-07j).
     const opensDetail = !isLogged && !isLocked;
@@ -1151,7 +1167,9 @@ function DietTabBody({
             ) : isSkipped ? (
               <StatusChip label="Skipped" tone="neutral" />
             ) : isLogged ? (
-              <StatusChip label="✓ Logged" tone="positive" />
+              <Reveal play={justLogged.current.has(meal.id)}>
+                <StatusChip label="✓ Logged" tone="positive" />
+              </Reveal>
             ) : isLocked ? (
               <StatusChip label="Closed" tone="neutral" />
             ) : null}
@@ -1182,12 +1200,12 @@ function DietTabBody({
           waiting,
           name,
         })}
-        {cardOpen && !waiting && editState.ready
-          ? editState.canEdit
-            ? renderEditActions(meal, editState)
-            : renderLockActions(meal)
-          : null}
-        {cardOpen ? (
+        <Fold key="actions" open={cardOpen}>
+          {!waiting && editState.ready
+            ? editState.canEdit
+              ? renderEditActions(meal, editState)
+              : renderLockActions(meal)
+            : null}
           <LinkButton
             arrow
             label="See what you logged"
@@ -1196,7 +1214,7 @@ function DietTabBody({
             style={styles.detailsLink}
             testID="meal-details"
           />
-        ) : null}
+        </Fold>
       </View>
     );
   }
@@ -1245,7 +1263,7 @@ function DietTabBody({
             <Glyph name="down" size={18} color={theme.colors.ink3} />
           </View>
         </Pressable>
-        {cardOpen && canLog ? (
+        <Fold key="actions" open={cardOpen && canLog}>
           <View style={styles.actions}>
             <Button
               label="Eaten as planned"
@@ -1259,7 +1277,7 @@ function DietTabBody({
               onPress={() => openSomethingDifferent(meal)}
             />
           </View>
-        ) : null}
+        </Fold>
       </View>
     );
   }
@@ -1454,7 +1472,7 @@ function DietTabBody({
               />
             )
           ) : (
-            <>
+            <RevealEach play={waited}>
               <NutritionPanel rings={rings} testID="diet-summary" />
               <SegmentedControl
                 options={[
@@ -1503,7 +1521,7 @@ function DietTabBody({
                   </Text>
                 </View>
               )}
-            </>
+            </RevealEach>
           )}
 
           {viewMeal ? (
@@ -1682,10 +1700,10 @@ const useStyles = createThemedStyles((t) => ({
   stateBtn: { alignSelf: "stretch", marginTop: 8 },
   stateLink: { marginTop: 4, minHeight: 44 },
   srOnly: { height: 1, overflow: "hidden", position: "absolute", width: 1 },
-  skeletonTop: { alignItems: "center", flexDirection: "row", gap: 16 },
-  bone: { backgroundColor: t.colors.fill, borderRadius: 6 },
-  boneRing: { borderRadius: 56, height: 112, width: 112 },
+  bone: { backgroundColor: t.colors.skel1, borderRadius: 6 },
+  boneSegment: { borderRadius: t.radii.segment, height: 44 },
+  boneChip: { borderRadius: t.radii.tag, height: 24, width: 58 },
   boneLines: { flex: 1, gap: 12 },
   boneTitle: { height: 14, width: 130 },
-  boneLine: { height: 11 },
+  boneLine: { height: 11, width: "72%" },
 }));

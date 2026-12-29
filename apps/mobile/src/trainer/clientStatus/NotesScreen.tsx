@@ -10,6 +10,7 @@ import { reportError } from "../../lib/reportError";
 import { createThemedStyles } from "../../providers/ThemeProvider";
 import { usePagedList } from "../usePagedList";
 import { NoteRow } from "./NoteRow";
+import { Bone } from "../../motion/Bone";
 
 /** D-W14-26: 30 per page. */
 export const NOTES_PAGE_SIZE = 30;
@@ -62,7 +63,7 @@ export function NotesScreen({ relationshipId, displayName, header, refreshKey }:
   const empty = paged.loading ? (
     <View testID="notes-loading" style={styles.skelWrap}>
       {[0, 1, 2].map((i) => (
-        <View key={i} style={styles.skel} />
+        <Bone key={i} style={styles.skel} />
       ))}
     </View>
   ) : paged.error && paged.items.length === 0 ? (

@@ -67,7 +67,7 @@
  * state (route resolution, session restore) belongs in that module's own
  * `.test.ts`, against the real logic.
  */
-import { createElement, type ReactNode } from "react";
+import { createElement, forwardRef, type ReactNode } from "react";
 import { afterEach, vi } from "vitest";
 import { cleanup } from "@testing-library/react";
 import type { AppRoute } from "../navigation/resolveRoute";
@@ -191,14 +191,16 @@ vi.mock("@react-native-community/netinfo", () => ({
  * Z12-35 console gate (`packages/config/vitest/fail-on-console.js`) would fail. Custom elements take
  * any props without a warning, and children still render.
  */
-const svgStandIns = new Map<string, (props: Record<string, unknown>) => unknown>();
+const svgStandIns = new Map<string, unknown>();
 
 function svgStandIn(name: string) {
   let component = svgStandIns.get(name);
   if (!component) {
     const tag = `svg-${name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()}`;
-    component = ({ children }: Record<string, unknown>) =>
-      createElement(tag, null, children as ReactNode);
+    // Takes a ref as the real class components do: `createAnimatedComponent` sets one.
+    component = forwardRef<HTMLElement, { children?: ReactNode }>(({ children }, ref) =>
+      createElement(tag, { ref }, children),
+    );
     svgStandIns.set(name, component);
   }
   return component;

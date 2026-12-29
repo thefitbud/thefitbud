@@ -1,9 +1,10 @@
 import { View } from "react-native";
 import { createThemedStyles } from "../providers/ThemeProvider";
+import { Bone } from "../motion/Bone";
 
 /**
  * Loading state of a list page: one card of rows (icon tile, title, caption),
- * the shape the content lands in. Static blocks, like Today's skeleton.
+ * the shape the content lands in.
  */
 export function ListSkeleton({
   label,
@@ -23,10 +24,10 @@ export function ListSkeleton({
     >
       {Array.from({ length: rows }, (_, row) => (
         <View key={row} style={[styles.row, row > 0 ? styles.rule : null]}>
-          <View style={styles.tile} />
+          <Bone style={styles.tile} />
           <View style={styles.lines}>
-            <View style={[styles.block, styles.title]} />
-            <View style={[styles.block, styles.caption]} />
+            <Bone style={[styles.block, styles.title]} />
+            <Bone style={[styles.block, styles.caption]} />
           </View>
         </View>
       ))}

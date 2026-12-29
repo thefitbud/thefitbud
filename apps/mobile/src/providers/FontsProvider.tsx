@@ -4,17 +4,11 @@ import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
 import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
 import { NotoSansDevanagari_400Regular } from "@expo-google-fonts/noto-sans-devanagari";
-import {
-  ActivityIndicator,
-  Platform,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Platform, Text, TextInput } from "react-native";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { defaultTextStyle, registeredFonts } from "@fitbud/ui-mobile";
-import { useTheme } from "./ThemeProvider";
+import { BrandLoader } from "../motion/BrandDots";
 
 const NOTO_DEVANAGARI_CSS =
   "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400&display=swap";
@@ -63,7 +57,6 @@ function applyDefaultTextStyle() {
 }
 
 function NativeFontsProvider({ children }: { children: ReactNode }) {
-  const theme = useTheme();
   const [loaded] = useFonts(APP_FONTS);
 
   useEffect(() => {
@@ -71,20 +64,7 @@ function NativeFontsProvider({ children }: { children: ReactNode }) {
     applyDefaultTextStyle();
   }, [loaded]);
 
-  if (!loaded) {
-    return (
-      <View
-        style={{
-          flex: 1,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: theme.colors.bg,
-        }}
-      >
-        <ActivityIndicator color={theme.colors.brand} accessibilityLabel="Loading fonts" />
-      </View>
-    );
-  }
+  if (!loaded) return <BrandLoader />;
 
   return children;
 }

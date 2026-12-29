@@ -24,6 +24,8 @@ import type { PagedFailure } from "../trainer/usePagedList";
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { PAGE_PADDING } from "./pagePadding";
 import { Text } from "./Text";
+import { Bone, useTakesPlace } from "../motion/Bone";
+import { Reveal } from "../motion/Reveal";
 
 /** What a parent can drive from outside (restore a position, jump to a day). */
 export type ListScreenHandle = {
@@ -128,6 +130,18 @@ function ListScreenBody<T, S>({
     initialNumToRender,
   } = props;
 
+  // Rows that arrive on a page that had none fade in, one after the other.
+  const isEmpty = props.sections
+    ? props.sections.every((section) => section.data.length === 0)
+    : props.data.length === 0;
+  const arriving = useTakesPlace(isEmpty);
+  const arrive = (row: ReactElement | null, index: number) =>
+    row === null ? null : (
+      <Reveal play={arriving()} index={Math.min(index, 5)}>
+        {row}
+      </Reveal>
+    );
+
   const refreshControl = onRefresh ? (
     <RefreshControl
       refreshing={refreshing ?? false}
@@ -179,7 +193,7 @@ function ListScreenBody<T, S>({
             ref={sectioned}
             {...shared}
             sections={props.sections}
-            renderItem={props.renderItem}
+            renderItem={(info) => arrive(props.renderItem(info), info.index)}
             renderSectionHeader={props.renderSectionHeader}
             keyExtractor={props.keyExtractor}
             stickySectionHeadersEnabled={props.stickySectionHeaders ?? true}
@@ -189,7 +203,7 @@ function ListScreenBody<T, S>({
             ref={flat}
             {...shared}
             data={props.data as readonly T[]}
-            renderItem={props.renderItem}
+            renderItem={(info) => arrive(props.renderItem(info), info.index)}
             keyExtractor={props.keyExtractor}
           />
         )}
@@ -294,10 +308,10 @@ export function PagedListFooter({ loadingMore, failure, onRetry }: FooterProps) 
         accessibilityLabel="Loading more"
         style={styles.footerRow}
       >
-        <View style={[styles.skelBlock, styles.skelAvatar]} />
+        <Bone style={[styles.skelBlock, styles.skelAvatar]} />
         <View style={styles.skelLines}>
-          <View style={[styles.skelBlock, { width: "50%", height: 14 }]} />
-          <View style={[styles.skelBlock, { width: "35%", height: 11 }]} />
+          <Bone style={[styles.skelBlock, { width: "50%", height: 14 }]} />
+          <Bone style={[styles.skelBlock, { width: "35%", height: 11 }]} />
         </View>
         <Text style={styles.srOnly}>Loading more…</Text>
       </View>

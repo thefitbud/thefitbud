@@ -31,6 +31,7 @@ import { Glyph, type GlyphName } from "../components/Glyph";
 import { CoachNoteCard } from "../components/CoachNoteCard";
 import { IconTile } from "../components/IconTile";
 import { LinkButton } from "../components/LinkButton";
+import { HeadingShape } from "../components/LoadingShapes";
 import { Mast, SectionTitle } from "../components/Mast";
 import { StatRow } from "../components/StatRow";
 import { Ticks } from "../components/Ticks";
@@ -107,6 +108,8 @@ import {
   useActiveSession,
 } from "./workout/activeSession";
 import { OpenSessionPrompts } from "./workout/OpenSessionPrompts";
+import { Bone, useWaited } from "../motion/Bone";
+import { Reveal } from "../motion/Reveal";
 
 /**
  * The week's workout assignments as an explicit load state (CU24, D-W3b-29).
@@ -1261,6 +1264,7 @@ type DayViewProps = {
  */
 function WorkoutDayView(props: DayViewProps) {
   const styles = useStyles();
+  const waited = useWaited(props.weekState.status === "loading");
   const {
     focusAssignment,
     hero,
@@ -1294,18 +1298,20 @@ function WorkoutDayView(props: DayViewProps) {
       ) : weekState.status === "loading" ? (
         <WorkoutSkeleton />
       ) : focusAssignment && hero.kind !== "rest" ? (
-        <SessionCard
-          assignment={focusAssignment}
-          hero={hero}
-          execution={props.heroExecution}
-          coachName={coachName}
-          timeZone={props.timeZone}
-          isToday={props.isToday}
-          acting={props.actingId === focusAssignment.id}
-          onAct={() => props.onAct(focusAssignment)}
-          onOpenDetail={() => props.onOpenDetail(focusAssignment)}
-          onFinishNow={props.onFinishNow}
-        />
+        <Reveal play={waited}>
+          <SessionCard
+            assignment={focusAssignment}
+            hero={hero}
+            execution={props.heroExecution}
+            coachName={coachName}
+            timeZone={props.timeZone}
+            isToday={props.isToday}
+            acting={props.actingId === focusAssignment.id}
+            onAct={() => props.onAct(focusAssignment)}
+            onOpenDetail={() => props.onOpenDetail(focusAssignment)}
+            onFinishNow={props.onFinishNow}
+          />
+        </Reveal>
       ) : weekState.status === "unavailable" ? (
         /*
           The week could not be loaded and nothing was cached (CU24,
@@ -1323,7 +1329,9 @@ function WorkoutDayView(props: DayViewProps) {
           <Button label="Try again" variant="tint" onPress={props.onRetry} />
         </Card>
       ) : (
-        <RestCard coachName={coachName} isToday={props.isToday} />
+        <Reveal play={waited}>
+          <RestCard coachName={coachName} isToday={props.isToday} />
+        </Reveal>
       )}
 
       {(hero.kind === "done" || hero.kind === "rest") &&
@@ -1505,21 +1513,22 @@ function WorkoutSkeleton() {
     <View style={styles.stack}>
       <Text style={styles.srOnly}>Loading workouts…</Text>
       <Card style={styles.skeletonCard}>
-        <View style={[styles.bone, styles.boneLabel]} />
-        <View style={[styles.bone, styles.boneTitle]} />
-        <View style={styles.stats}>
-          <View style={[styles.bone, styles.boneStat]} />
-          <View style={[styles.bone, styles.boneStat]} />
-          <View style={[styles.bone, styles.boneStat]} />
+        <Bone style={[styles.bone, styles.boneLabel]} />
+        <Bone style={[styles.bone, styles.boneTitle]} />
+        <View style={styles.boneStats}>
+          <Bone style={[styles.bone, styles.boneStat]} />
+          <Bone style={[styles.bone, styles.boneStat]} />
+          <Bone style={[styles.bone, styles.boneStat]} />
         </View>
-        <View style={[styles.bone, styles.boneButton]} />
+        <Bone style={[styles.bone, styles.boneButton]} />
       </Card>
+      <HeadingShape width={84} />
       {[0, 1, 2].map((key) => (
         <View key={key} style={styles.exCard}>
-          <View style={[styles.bone, styles.boneTile]} />
+          <Bone style={[styles.bone, styles.boneTile]} />
           <View style={[styles.flex, styles.boneLines]}>
-            <View style={[styles.bone, styles.boneLine]} />
-            <View style={[styles.bone, styles.boneLabel]} />
+            <Bone style={[styles.bone, styles.boneLine]} />
+            <Bone style={[styles.bone, styles.boneLabel]} />
           </View>
         </View>
       ))}
@@ -2055,10 +2064,11 @@ const useStyles = createThemedStyles((t) => ({
   },
   srOnly: { height: 1, overflow: "hidden", position: "absolute", width: 1 },
   skeletonCard: { gap: 12 },
-  bone: { backgroundColor: t.colors.fill, borderRadius: 6 },
+  bone: { backgroundColor: t.colors.skel1, borderRadius: 6 },
   boneLabel: { height: 11, width: 90 },
   boneTitle: { height: 26, width: 190 },
-  boneStat: { flex: 1, height: 34, marginRight: 10 },
+  boneStats: { flexDirection: "row", gap: 14, marginVertical: 14 },
+  boneStat: { flex: 1, height: 38 },
   boneButton: { borderRadius: t.radii.button, height: 46 },
   boneTile: { borderRadius: t.radii.tile, height: 38, width: 38 },
   boneLines: { gap: 8 },
