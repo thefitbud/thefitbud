@@ -148,6 +148,7 @@ describe("Reveal", () => {
 describe("Bone", () => {
   it("a page of blocks breathes as one, and not at all with reduced motion", async () => {
     const loop = vi.spyOn(Animated, "loop");
+    const timing = vi.spyOn(Animated, "timing");
     const { unmount } = render(
       <>
         <Bone />
@@ -155,6 +156,7 @@ describe("Bone", () => {
       </>,
     );
     expect(loop).toHaveBeenCalledTimes(1);
+    expect(timing.mock.calls.map(([, config]) => config.easing)).toEqual([breath, breath]);
     unmount();
     await setReduced(true);
     loop.mockClear();

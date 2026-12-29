@@ -75,8 +75,9 @@ boot() {
   xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array "en-IN"
   # Reduce Motion, as `disable-animations` does for the Android emulator in device.yml.
   # The simulator draws every frame on the runner's CPU, so a loading shape that keeps
-  # moving slows down the local API it is waiting for (PR 746, 29 Dec 2026).
-  xcrun simctl spawn "$udid" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+  # moving slows down the local API it is waiting for (PR 746, 29 Dec 2026). A failure
+  # here only warns, after the restart, where the value is read back.
+  xcrun simctl spawn "$udid" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true
   # Restart so SpringBoard picks up the locale, the zone and Reduce Motion.
   xcrun simctl shutdown "$udid"
   xcrun simctl boot "$udid"

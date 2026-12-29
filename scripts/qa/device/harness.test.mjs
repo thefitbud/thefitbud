@@ -273,9 +273,9 @@ test("run-gate uninstalls the staging Android package before adb install", () =>
 
 test("both platforms run the flows without animations", () => {
   const sim = fs.readFileSync(path.join(here, "ios-sim.sh"), "utf8");
-  const write = sim.indexOf("defaults write com.apple.Accessibility ReduceMotionEnabled -bool true");
+  const write = sim.indexOf("defaults write com.apple.Accessibility ReduceMotionEnabled -bool true || true");
   const restart = sim.indexOf('xcrun simctl shutdown "$udid"');
-  assert.ok(write >= 0, "turns Reduce Motion on in the simulator");
+  assert.ok(write >= 0, "turns Reduce Motion on in the simulator, and a failure does not stop the gate");
   assert.ok(write < restart, "before the restart that makes it count");
   const yml = fs.readFileSync(path.join(repo, ".github/workflows/device.yml"), "utf8");
   assert.match(yml, /disable-animations: true\n\s+script: scripts\/qa\/device\/run-gate\.sh android/);
