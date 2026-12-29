@@ -764,6 +764,23 @@ invitationRoutes.post("/accept",
     ) {
       return invitationUnavailable(c);
     }
+    // One number, one account: without this the insert below fails as a 500
+    // the client can never get past. Asked only once the email is proven.
+    if (parsed.data.mobileE164) {
+      const [holder] = await db
+        .select({ emailNorm: userIdentities.emailNorm })
+        .from(userIdentities)
+        .where(eq(userIdentities.mobileE164, parsed.data.mobileE164))
+        .limit(1);
+      if (holder && holder.emailNorm !== invitation.recipientEmail.toLowerCase()) {
+        return fail(
+          c,
+          409,
+          "MOBILE_IN_USE",
+          "Another FitBud account already uses this mobile number.",
+        );
+      }
+    }
     const firebaseUid = `invite-${invitation.id}`;
     const identity = { uid: firebaseUid, email: invitation.recipientEmail };
     const { userId } = await findOrCreateUserFromFirebase(
