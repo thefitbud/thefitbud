@@ -6,6 +6,13 @@ import { NATIVE_DRIVER } from "./timing";
 /** Half a breath: 1 to 0.44 and back takes 1.5 s. */
 export const PULSE_HALF_MS = 750;
 const PULSE_LOW = 0.44;
+/**
+ * The blocks change by a dozen shades at most. In 8 steps that looks the same
+ * as in one smooth move, and the page is painted again far less often.
+ */
+const PULSE_STEPS = 8;
+const ease = Easing.inOut(Easing.sin);
+export const breath = (at: number) => Math.round(ease(at) * PULSE_STEPS) / PULSE_STEPS;
 
 /** One value for every block on screen, so a page breathes as one. */
 const pulse = new Animated.Value(1);
@@ -21,7 +28,7 @@ function usePulse(on: boolean) {
         Animated.timing(pulse, {
           toValue,
           duration: PULSE_HALF_MS,
-          easing: Easing.inOut(Easing.sin),
+          easing: breath,
           useNativeDriver: NATIVE_DRIVER,
         });
       loop = Animated.loop(Animated.sequence([half(PULSE_LOW), half(1)]));

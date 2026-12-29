@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccessibilityInfo, Animated, Text } from "react-native";
 import { act, render, screen } from "../test/render";
-import { Bone, useTakesPlace } from "./Bone";
+import { Bone, breath, useTakesPlace } from "./Bone";
 import { FOLD_MS, Fold } from "./Fold";
 import { OpeningHost, useOpeningReady } from "./OpeningHost";
 import { REVEAL_STEP_MS, Reveal } from "./Reveal";
@@ -161,6 +161,14 @@ describe("Bone", () => {
     render(<Bone testID="bone" />);
     expect(loop).not.toHaveBeenCalled();
     expect(screen.getByTestId("bone").style.opacity).toBe("");
+  });
+
+  it("breathes in a few steps, from one end to the other", () => {
+    const frames = Array.from({ length: 46 }, (_, i) => breath(i / 45));
+    expect(frames[0]).toBe(0);
+    expect(frames.at(-1)).toBe(1);
+    expect(frames).toEqual([...frames].sort((a, b) => a - b));
+    expect(new Set(frames).size).toBe(9);
   });
 
   it("content takes a shape's place only right after it", async () => {

@@ -174,7 +174,9 @@ Per platform (jobs `device (android)` and `device (ios)`, ids `device-android` a
    native changes in W12 belong to Z12-57 only.
 3. **Device**: iOS simulator `iPhone-16` on the newest iOS 18 runtime of Xcode 16.4,
    at `Asia/Kolkata` (`ios-sim.sh`). Xcode 16.4 is the newest toolchain Expo SDK 52 /
-   RN 0.76 builds with (Xcode 26 is not supported, see `qa.yml`). Android: the
+   RN 0.76 builds with (Xcode 26 is not supported, see `qa.yml`). Reduce Motion is on,
+   as animations are off on the Android emulator, so the gate does not see the app's
+   motion on either platform. Android: the
    `google_apis` x86_64 image at `android_api` (default 36, the latest stable), Pixel 6.
 4. **Flows** (`run-gate.sh`): for each theme, `theme.sh` switches the system appearance,
    then Maestro runs the selected flows (`select-flows.mjs`) signed in as the local demo
