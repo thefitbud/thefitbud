@@ -31,7 +31,8 @@ const PUBLISHED: Record<LegalAgreementDocument, Record<string, string>> = {
   terms: {
     "2026-12-27": "601dfefcc9bf31c8134f55ae4463b48267dbfe20e1c05f99d0131e482ad83f81",
     // The address Firoz supplied replaced "To be confirmed" (27 Dec 2026).
-    "2026-12-27.1": "0914525c47f64498976552305175fc7d2ed91e5d8fca2fba1e485e5b0efb9553",
+    // Same version: §14.1 also names where trainers delete in the app (D-MFX1-32).
+    "2026-12-27.1": "28937f95f13f7b3b9e3dc2a14438cff1751e09e1036c1fb265b47af4baba9bd3",
   },
   "trainer-terms": {
     "2026-12-27": "6cc8ea3a3ed4297f6d99a257c6f114f535e6b1f1f73a87566dab90b4354fd9e7",
@@ -53,7 +54,8 @@ const PUBLISHED: Record<LegalAgreementDocument, Record<string, string>> = {
     // Steps are read up to 30 days back on the first sync or after a gap (D-MFX1-27).
     "2026-12-27.2": "2b6558e3806380a1f06c6ca535641544c9d4723ee895c660df2afa6b05163793",
     // AI-MCP-V2-12: grant-based §7.3 and trainer_mcp_writes in §5 (27 Dec 2026).
-    "2026-12-27.3": "d369636de1a9458280f434a4b9e4db9af7aee49bdfa432b20a700566e3771109",
+    // Same version: §12 also names where trainers delete in the app (D-MFX1-32).
+    "2026-12-27.3": "7b039732e7de2fd740a9de1d541053bc0f2d288f55615fd5a7653e5116786142",
   },
 };
 

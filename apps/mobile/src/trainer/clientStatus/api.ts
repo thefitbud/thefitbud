@@ -1,5 +1,9 @@
 import type { FitBudApiClient } from "@fitbud/api-client";
-import type { ResponsivenessResponse, WeekReadModel } from "@fitbud/contracts";
+import type {
+  CoachingRelationship,
+  ResponsivenessResponse,
+  WeekReadModel,
+} from "@fitbud/contracts";
 
 /**
  * Stage 1 methods this screen uses. They are installed on the client by
@@ -9,6 +13,11 @@ import type { ResponsivenessResponse, WeekReadModel } from "@fitbud/contracts";
 export type ClientStatusApi = FitBudApiClient & {
   getWorkspaceWeek(relationshipId: string, start?: string): Promise<WeekReadModel>;
   getResponsiveness(relationshipId: string, days?: number): Promise<ResponsivenessResponse>;
+  endRelationship(
+    relationshipId: string,
+    body: { reason?: string },
+    idempotencyKey: string,
+  ): Promise<CoachingRelationship>;
   requestReactivation(
     relationshipId: string,
     body: { intakeUpdateRequested?: boolean },

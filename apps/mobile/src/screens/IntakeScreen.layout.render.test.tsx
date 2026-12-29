@@ -264,6 +264,19 @@ describe("Intake layout (Z14-46)", () => {
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
+  it("Delete account from the sheet opens it over the intake, which keeps its step (D-MFX1-30)", async () => {
+    start();
+    await waitFor(() => expect(screen.getByText("Step 1 of 2")).toBeTruthy());
+    await pressClose();
+    await waitFor(() => expect(screen.getByText("Finish later?")).toBeTruthy());
+    press(/^Delete account$/);
+    await waitFor(() => expect(screen.getByTestId("delete-account-confirm")).toBeTruthy());
+    expect(signOut).not.toHaveBeenCalled();
+    press(/^Cancel$/);
+    await waitFor(() => expect(screen.getByText("Step 1 of 2")).toBeTruthy());
+    expect(screen.queryByTestId("delete-account-confirm")).toBeNull();
+  });
+
   it("when the save fails the sheet says so and still offers both actions", async () => {
     start();
     await waitFor(() => expect(screen.getByText("Step 1 of 2")).toBeTruthy());

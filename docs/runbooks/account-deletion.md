@@ -11,7 +11,7 @@ Run commands from `apps/api`, signed in to the FitBud Cloudflare account (`pnpm 
 
 ## How deletion works
 
-- **In the app** (More → Privacy → Delete account, the Z6-14 flow) an account is **archived** for 6 months. The person can bring it back by signing in again. Archiving signs out every device, ends their coaching and stops pushes. A trainer must end coaching with every client first.
+- **In the app** (More → Delete account for both roles, or Settings → Privacy and data on trainer web; the Z6-14 flow) an account is **archived** for 6 months. The person can bring it back by signing in again. Archiving signs out every device, ends their coaching and stops pushes. A trainer must end coaching with every client first.
 - **After 6 months** the purge job (`apps/api/src/jobs/account-purge.ts`) deletes it for good. The job runs with the existing cron, every 5 minutes, and takes a few accounts per run.
 - **"Delete it now"** is this runbook: support sets the account's purge time to now, and the next purge run deletes it. There is no admin endpoint and no extra secret (D-W6-8).
 
@@ -72,7 +72,7 @@ The history keeps `$FITBUD_LOOKUP`, not the address.
 Look at `account_state` from step 2:
 
 - **`archived`**: go to step 4.
-- **`active`**: the account must be archived through the Z6-14 flow first, because archiving is what ends coaching and signs out every device. Reply to the person and ask them to delete the account in the app (More → Privacy → Delete account), then tell you when it is done. Support cannot archive for them: there is no admin endpoint (D-W6-8), and archiving by hand in SQL would skip ending coaching and revoking sign-ins. A trainer must end coaching with each client first; the app tells them. When they confirm, run step 2 again and check that `account_state` is now `archived`.
+- **`active`**: the account must be archived through the Z6-14 flow first, because archiving is what ends coaching and signs out every device. Reply to the person and ask them to delete the account in the app (More → Delete account), then tell you when it is done. Support cannot archive for them: there is no admin endpoint (D-W6-8), and archiving by hand in SQL would skip ending coaching and revoking sign-ins. A trainer must end coaching with each client first; the app tells them. When they confirm, run step 2 again and check that `account_state` is now `archived`.
   - If the person cannot delete in the app (the delete screens are not in their app version yet, or they cannot sign in), do not improvise. Pass the request to Firoz with the user id only.
 - **`disabled`**: the account was switched off for another reason (a purged account no longer has an email, so step 2 cannot find it). Pass it to Firoz with the user id only.
 

@@ -10,7 +10,13 @@ import { StatusChip } from "../components/StatusChip";
 import { SafeArea } from "../components/SafeArea";
 import { ApiClientError, type FitBudApiClient } from "@fitbud/api-client";
 import type { CoachingRelationship } from "@fitbud/contracts";
-import { formatCivilDate, formatLocalDate, whatsappHref, zonedDateTimeFormat } from "@fitbud/core";
+import {
+  accountDeletionCopy,
+  formatCivilDate,
+  formatLocalDate,
+  whatsappHref,
+  zonedDateTimeFormat,
+} from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
 import { BottomSheet } from "../components/BottomSheet";
 import { Button } from "../components/Button";
@@ -19,8 +25,10 @@ import { Text } from "../components/Text";
 import { isStepsEnabled } from "../lib/config";
 import { localDateInTimezone } from "../lib/dates";
 import { reportError } from "../lib/reportError";
+import { useHardwareBack } from "../lib/useHardwareBack";
 import { useConfig } from "../providers/ConfigProvider";
 import { ThemeScope, createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { DeleteAccountScreen } from "../trainee/settings/DeleteAccountScreen";
 import { ReminderSettingsScreen } from "../trainee/settings/ReminderSettingsScreen";
 import { QuietHoursScreen } from "../trainee/settings/QuietHoursScreen";
 import { StepsSetupScreen } from "../trainee/steps/StepsSetupScreen";
@@ -53,7 +61,7 @@ export function sentAtLabel(iso: string | null, zone: string): string | null {
   }
 }
 
-type Detail = "reminders" | "quiet_hours" | "steps" | null;
+type Detail = "reminders" | "quiet_hours" | "steps" | "delete_account" | null;
 
 export const WAITING_POLL_MS = 20_000;
 
@@ -79,7 +87,7 @@ export async function waitingPollStep(
 
 /**
  * TR-04: intake sent, the coach builds the plan. Reminders and Steps can be
- * set up while waiting; sign-out sits behind the account button (the old
+ * set up while waiting; sign-out and Delete account sit behind the account button (the old
  * visible Sign out, pull-to-refresh hint and WhatsApp-green button are gone,
  * Z12-19). The app checks for the plan every 20 seconds and on pull.
  */
@@ -146,6 +154,14 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
     return () => clearInterval(timer);
   }, [api, refreshSession, relationship.id]);
 
+  useHardwareBack(
+    () => setDetail(detail === "quiet_hours" ? "reminders" : null),
+    detail !== null,
+  );
+
+  if (detail === "delete_account") {
+    return <DeleteAccountScreen onBack={() => setDetail(null)} />;
+  }
   if (detail === "reminders") {
     return (
       <ReminderSettingsScreen
@@ -269,6 +285,14 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
           onPress={() => {
             setAccountOpen(false);
             signOut();
+          }}
+        />
+        <Button
+          label={accountDeletionCopy.title}
+          variant="dangerText"
+          onPress={() => {
+            setAccountOpen(false);
+            setDetail("delete_account");
           }}
         />
       </BottomSheet>

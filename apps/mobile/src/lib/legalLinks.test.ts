@@ -268,6 +268,7 @@ describe("trainer More legal rows", () => {
     return TrainerMoreScreen({
       onOpenNotifications: () => undefined,
       onOpenProfile: () => undefined,
+      onDeleteAccount: () => undefined,
       onOpenLibrary: () => undefined,
     });
   }

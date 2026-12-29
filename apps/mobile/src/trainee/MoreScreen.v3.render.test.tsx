@@ -135,6 +135,13 @@ describe("trainee More (TR-20a)", () => {
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledTimes(1));
   });
 
+  it("offers Delete account under Sign out (D-MFX1-30)", () => {
+    const onOpenOverlay = vi.fn();
+    render(<MoreScreen relationship={relationship} onOpenOverlay={onOpenOverlay} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete account" }));
+    expect(onOpenOverlay).toHaveBeenCalledWith({ screen: "delete_account" });
+  });
+
   it("TR-20f: asks first when logs are unsent; Cancel keeps the session", async () => {
     outbox.push({ status: "pending" }, { status: "rejected" });
     render(<MoreScreen relationship={relationship} onOpenOverlay={vi.fn()} />);

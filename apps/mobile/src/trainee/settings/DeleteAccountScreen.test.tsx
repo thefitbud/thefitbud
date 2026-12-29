@@ -95,20 +95,19 @@ function me(overrides: Partial<MeResponse> = {}): MeResponse {
   };
 }
 
-function relationship(id: string, status: "active" | "ended") {
-  return {
-    id,
-    trainerUserId: USER,
-    traineeUserId: OTHER_USER,
-    status,
-    onboardingStatus: status === "active" ? "active" : "ended",
-    invitationId: null,
-    startedAt: "2026-09-01T04:30:00.000Z",
-    endedAt: status === "ended" ? "2026-10-20T04:30:00.000Z" : null,
-    createdAt: "2026-09-01T04:30:00.000Z",
-    updatedAt: "2026-10-20T04:30:00.000Z",
-  };
-}
+/** What `GET /clients` counts for a coach; ended clients and open invites are not active. */
+const roster = (status: Record<string, number>) => () => ({
+  status: 200,
+  body: {
+    data: { items: [], nextCursor: null, facets: { status, adherence: {}, renewal: {} } },
+  },
+});
+const activeClientsRefusal = () => ({
+  status: 409,
+  body: {
+    error: { code: "ACTIVE_CLIENTS", message: "End coaching with your clients first.", requestId: "r" },
+  },
+});
 
 const loginOk = (userId = USER) => () => ({
   status: 200,
@@ -128,7 +127,11 @@ const deletionOk = () => ({
 let finishAccountDeletion: ReturnType<typeof vi.fn>;
 let selectRole: ReturnType<typeof vi.fn>;
 
-function setup(meResponse: MeResponse = me(), selectedRole = "trainee") {
+function setup(
+  meResponse: MeResponse = me(),
+  selectedRole = "trainee",
+  onGoToClients?: () => void,
+) {
   finishAccountDeletion = vi.fn();
   selectRole = vi.fn(async () => undefined);
   h.auth = {
@@ -138,7 +141,7 @@ function setup(meResponse: MeResponse = me(), selectedRole = "trainee") {
     selectRole,
     finishAccountDeletion,
   };
-  return render(createElement(DeleteAccountScreen, { onBack: vi.fn() }));
+  return render(createElement(DeleteAccountScreen, { onBack: vi.fn(), onGoToClients }));
 }
 
 function typeConfirm(value = "DELETE") {
@@ -249,26 +252,11 @@ describe("DeleteAccountScreen (Z12-29)", () => {
 
   it("a trainer with active clients sees the end-coaching-first copy and nothing is archived", async () => {
     h.routes["POST /auth/login"] = loginOk();
-    h.routes["POST /account/deletion"] = () => ({
-      status: 409,
-      body: {
-        error: { code: "ACTIVE_CLIENTS", message: "End coaching with your clients first.", requestId: "r" },
-      },
-    });
-    h.routes["GET /relationships"] = (call) => ({
-      status: 200,
-      body: {
-        data: {
-          items:
-            call.role === "trainer"
-              ? [relationship("11111111-1111-4111-8111-111111111111", "active"),
-                 relationship("22222222-2222-4222-8222-222222222222", "active"),
-                 relationship("33333333-3333-4333-8333-333333333333", "ended")]
-              : [],
-          nextCursor: null,
-        },
-      },
-    });
+    h.routes["POST /account/deletion"] = activeClientsRefusal;
+    h.routes["GET /clients"] = (call) =>
+      call.role === "trainer"
+        ? roster({ active: 1, onboarding_pending: 1, invited: 4, ended: 3 })()
+        : { status: 403, body: { error: { code: "FORBIDDEN", message: "No.", requestId: "r" } } };
     setup(me({ permittedRoles: ["trainer", "trainee"], trainerProfileId: USER }));
     typeConfirm();
     fireEvent.click(continueButton());
@@ -325,5 +313,63 @@ describe("DeleteAccountScreen (Z12-29)", () => {
     fireEvent.change(input, { target: { value: "123456" } });
     await waitFor(() => expect(finishAccountDeletion).toHaveBeenCalledWith(PURGE_AFTER));
     expect(h.calls.find((c) => c.path === "/account/deletion")!.auth).toBe(`Bearer ${FRESH_TOKEN}`);
+  });
+});
+
+describe("DeleteAccountScreen for a coach (D-MFX1-30)", () => {
+  const coach = me({
+    email: "rahul.coach@demo.fitbud.test",
+    permittedRoles: ["trainer"],
+    selectedRole: "trainer",
+    trainerProfileId: USER,
+    traineeProfileId: null,
+  });
+
+  it("says up front that clients are still coached, with the way there and nothing to type", async () => {
+    h.routes["GET /clients"] = roster({ active: 1, invited: 4, ended: 3 });
+    const onGoToClients = vi.fn();
+    setup(coach, "trainer", onGoToClients);
+    await screen.findByText("End coaching with your active clients first. You have 1 active client.");
+    expect(screen.getByText("Open each client, tap ⋯ and choose End coaching.")).toBeTruthy();
+    expect(screen.queryByTestId("delete-account-confirm")).toBeNull();
+    expect(screen.queryByTestId("delete-account-continue")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Go to Clients" }));
+    expect(onGoToClients).toHaveBeenCalledTimes(1);
+    expect(selectRole).not.toHaveBeenCalled();
+    expect(h.calls.map((c) => c.path)).toEqual(["/clients"]);
+  });
+
+  it("deletes the account once only invites and ended clients are left", async () => {
+    h.routes["GET /clients"] = roster({ invited: 2, ended: 3 });
+    h.routes["POST /auth/login"] = loginOk();
+    h.routes["POST /account/deletion"] = deletionOk;
+    setup(coach, "trainer", vi.fn());
+    await screen.findByTestId("delete-account-confirm");
+    typeConfirm();
+    fireEvent.click(continueButton());
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "FitBud-demo-2026" } });
+    fireEvent.click(screen.getByTestId("delete-account-submit"));
+    await waitFor(() => expect(finishAccountDeletion).toHaveBeenCalledWith(PURGE_AFTER));
+    expect(h.calls.find((c) => c.path === "/account/deletion")?.auth).toBe(`Bearer ${FRESH_TOKEN}`);
+  });
+
+  it("a count that fails to load leaves it to the server, whose refusal shows the same way out", async () => {
+    let counts = 0;
+    h.routes["GET /clients"] = () =>
+      ++counts === 1
+        ? { status: 500, body: { error: { code: "INTERNAL", message: "x", requestId: "r" } } }
+        : roster({ active: 2 })();
+    h.routes["POST /auth/login"] = loginOk();
+    h.routes["POST /account/deletion"] = activeClientsRefusal;
+    setup(coach, "trainer", vi.fn());
+    await screen.findByTestId("delete-account-confirm");
+    typeConfirm();
+    fireEvent.click(continueButton());
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "FitBud-demo-2026" } });
+    fireEvent.click(screen.getByTestId("delete-account-submit"));
+    await screen.findByText("End coaching with your active clients first. You have 2 active clients.");
+    expect(screen.getByRole("button", { name: "Go to Clients" })).toBeTruthy();
+    expect(screen.queryByTestId("delete-account-submit")).toBeNull();
+    expect(finishAccountDeletion).not.toHaveBeenCalled();
   });
 });

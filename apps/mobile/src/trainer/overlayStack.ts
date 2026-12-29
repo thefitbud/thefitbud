@@ -21,7 +21,8 @@ export type OverlayKind =
   | "addClient"
   | "invitation"
   | "notifications"
-  | "profile";
+  | "profile"
+  | "deleteAccount";
 
 export type OverlayBase = { kind: OverlayKind };
 
