@@ -85,14 +85,35 @@ describe("OpeningHost", () => {
           <Page ready={ready} />
         </OpeningHost>,
       );
-      expect(screen.getByText("Today")).toBeTruthy();
+      const page = screen.getByText("Today");
       expect(screen.getByTestId("opening")).toBeTruthy();
+      // Covered: there for the app, not yet for a screen reader or a tap.
+      expect(page.closest("[aria-hidden='true']")).toBeTruthy();
       await after(600);
       expect(screen.getByTestId("opening")).toBeTruthy();
       await after(2000);
       expect(screen.queryByTestId("opening")).toBeNull();
+      expect(screen.getByText("Today")).toBe(page);
+      expect(page.closest("[aria-hidden='true']")).toBeNull();
     },
   );
+});
+
+describe("OpeningHost with reduced motion", () => {
+  it("does not hold a ready app behind a still logo", async () => {
+    await setReduced(true);
+    function Page() {
+      useOpeningReady(true);
+      return <Text>Today</Text>;
+    }
+    render(
+      <OpeningHost>
+        <Page />
+      </OpeningHost>,
+    );
+    await after(800);
+    expect(screen.queryByTestId("opening")).toBeNull();
+  });
 });
 
 describe("Reveal", () => {

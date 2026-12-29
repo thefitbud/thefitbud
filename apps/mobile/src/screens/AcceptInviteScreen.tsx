@@ -197,6 +197,9 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
   }, [invite, s1]);
 
   const page: Step = invite.token ? step : "paste";
+  /** What is on screen when an answer arrives: another invite, or a page back. */
+  const shown = useRef({ invite, page });
+  shown.current = { invite, page };
   /** Android's back does what the page's own Back does; it never leaves mid-join. */
   function goBack(): boolean {
     if (page === "verify" && !gone) {
@@ -227,13 +230,14 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
       await s1.startOtp({ identifier: email, purpose: "invite" });
     } catch (error) {
       const copy = authErrorCopy(error, "invite-send", "sendInviteCode");
+      if (shown.current.invite !== invite) return false;
       if (page === "verify") setCodeError({ copy, rejected: false });
       else setFailure(copy);
       return false;
     }
     setCodeSentTo(email);
     setResendSeconds(RESEND_SECONDS);
-    return true;
+    return shown.current.invite === invite;
   }
 
   /** Makes the account and the coaching. `otpProof` is null for someone signed in. */
@@ -263,6 +267,7 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
       }
     } catch (error) {
       const copy = authErrorCopy(error, "invite-accept", "acceptInvite");
+      if (shown.current.invite !== invite) return;
       const apiCode = error instanceof ApiClientError ? error.code : "";
       // Asked for a session it did not need before: this invite has been joined
       // with, for example when the first answer never reached the phone.
@@ -270,7 +275,9 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
       setGone(joined ? "used" : inviteGone(error));
       setStep("details");
       if (apiCode === "OTP_PROOF_INVALID") {
+        // Its code is spent too: Join sends a new one.
         setProof(null);
+        setCodeSentTo(null);
         setErrors({ email: INVITE_PROOF_COPY });
       } else if (apiCode === "MOBILE_IN_USE") {
         setErrors({ mobile: copy });
@@ -305,8 +312,8 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
       // Back and forth inside the minute keeps the code that was just sent.
       if (codeSentTo !== email || resendSeconds === 0) {
         if (!(await sendCode(email))) return;
-        setCode("");
       }
+      setCode("");
       setCodeError(null);
       setStep("verify");
     });
@@ -320,6 +327,7 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
       let value: string;
       try {
         const result = await s1.verifyOtp({ identifier: email, purpose: "invite", code: full });
+        if (shown.current.invite !== invite) return;
         if (result.purpose !== "invite" || !("otpProof" in result) || !result.otpProof) {
           setCodeError({
             copy: mismatchedResponseCopy("verifyInviteCode.purpose"),
@@ -329,13 +337,14 @@ function AcceptInviteScreenBody({ onBackToSignIn, initialToken, initialEmail }: 
         }
         value = result.otpProof;
       } catch (error) {
-        setCodeError({
-          copy: authErrorCopy(error, "invite-verify", "verifyInviteCode"),
-          rejected: isOtpRejected(error),
-        });
+        const copy = authErrorCopy(error, "invite-verify", "verifyInviteCode");
+        if (shown.current.invite !== invite) return;
+        setCodeError({ copy, rejected: isOtpRejected(error) });
         return;
       }
       setProof({ email, value });
+      // Gone back to change something: Join goes on from there, without a code.
+      if (shown.current.page !== "verify") return;
       setStep("joining");
       await accept(value);
     });

@@ -15,6 +15,8 @@ Decisions: D-MFX1-35 and D-MFX1-36 in [DECISIONS.md](../../tasks/MFX-1/DECISIONS
 | 7 | In the intake, "Submit intake" did nothing visible when the missed question was off screen. | The bar says that some answers are still needed. |
 | 8 | The invite page told people without a link to tap "Have a code?", which the app doesn't have. | It says to come back to the page after installing and tap **Open in FitBud**. |
 
+A wrong code is gone after going back and on again, an answer that arrives after going back doesn't join behind the client's back, and an answer for one invite never lands on another one opened meanwhile (both from the review).
+
 Invites last 14 days, so the frame's "7 days" is left out.
 
 ## Checked

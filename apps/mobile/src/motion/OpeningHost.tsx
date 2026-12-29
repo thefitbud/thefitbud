@@ -14,13 +14,28 @@ const OpeningReady = createContext<() => void>(() => undefined);
 /** Lays the opening over the app once per launch. The app mounts and loads under it. */
 export function OpeningHost({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [over, setOver] = useState(false);
   const markReady = useMemo(() => () => setReady(true), []);
   return (
     <OpeningReady.Provider value={markReady}>
       <View style={{ flex: 1 }}>
-        {children}
-        {over ? null : <Opening ready={ready} onDone={() => setOver(true)} />}
+        {/* Covered, the app can't be touched: a screen reader must not offer it yet. */}
+        <View
+          style={{ flex: 1 }}
+          aria-hidden={!leaving}
+          accessibilityElementsHidden={!leaving}
+          importantForAccessibility={leaving ? "auto" : "no-hide-descendants"}
+        >
+          {children}
+        </View>
+        {over ? null : (
+          <Opening
+            ready={ready}
+            onLeave={() => setLeaving(true)}
+            onDone={() => setOver(true)}
+          />
+        )}
       </View>
     </OpeningReady.Provider>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
@@ -161,29 +161,38 @@ function LoaderBody({ label }: { label: string }) {
 export const OPENING_MS = 1850;
 /** The drawing has finished: a ready app takes over from here. */
 export const OPENING_DRAWN_MS = 1400;
+const OPENING_STILL_MS = 400;
 const OPENING_FADE_MS = 300;
+
+type OpeningProps = {
+  ready: boolean;
+  /** It starts to fade: the page under it can be used from here on. */
+  onLeave: () => void;
+  onDone: () => void;
+};
 
 /**
  * Opening the app: the dots appear, the ring draws, the tagline fades in, then
  * the page under it takes over. It lies over the app, which loads meanwhile.
  */
-export function Opening({ ready, onDone }: { ready: boolean; onDone: () => void }) {
+export function Opening(props: OpeningProps) {
   return (
     <ThemeScope scheme="system">
-      <OpeningBody ready={ready} onDone={onDone} />
+      <OpeningBody {...props} />
     </ThemeScope>
   );
 }
 
-function OpeningBody({ ready, onDone }: { ready: boolean; onDone: () => void }) {
+function OpeningBody({ ready, onLeave, onDone }: OpeningProps) {
   const styled = useStyles();
   const reduced = useReducedMotion();
   const parts = useParts(0);
   const tagline = useRef(new Animated.Value(0)).current;
   const page = useRef(new Animated.Value(1)).current;
   const startedAt = useRef(Date.now()).current;
-  const done = useRef(onDone);
-  done.current = onDone;
+  const [leaving, setLeaving] = useState(false);
+  const calls = useRef({ onLeave, onDone });
+  calls.current = { onLeave, onDone };
 
   useEffect(() => {
     const run = Animated.parallel([
@@ -206,19 +215,32 @@ function OpeningBody({ ready, onDone }: { ready: boolean; onDone: () => void }) 
   }, [parts, reduced, tagline]);
 
   useEffect(() => {
-    const until = ready ? OPENING_DRAWN_MS : OPENING_MS;
+    // With reduced motion the logo stands still: a ready app has nothing to wait for.
+    const until = !ready ? OPENING_MS : reduced ? OPENING_STILL_MS : OPENING_DRAWN_MS;
     const timer = setTimeout(
-      () => move(page, 0, OPENING_FADE_MS).start(() => done.current()),
+      () => {
+        setLeaving(true);
+        calls.current.onLeave();
+        // `ready` can arrive during the fade and start it again; only the last one ends it.
+        move(page, 0, OPENING_FADE_MS).start(({ finished }) => {
+          if (finished) calls.current.onDone();
+        });
+      },
       Math.max(0, until - (Date.now() - startedAt)),
     );
     return () => clearTimeout(timer);
-  }, [page, ready, startedAt]);
+  }, [page, ready, reduced, startedAt]);
 
   return (
     <Animated.View
-      accessible
+      accessible={!leaving}
       accessibilityLabel="FitBud"
-      style={[StyleSheet.absoluteFill, styles.page, styled.opening, { opacity: page }]}
+      style={[
+        StyleSheet.absoluteFill,
+        styles.page,
+        styled.opening,
+        { opacity: page, pointerEvents: leaving ? "none" : "auto" },
+      ]}
       testID="opening"
     >
       <Mark parts={parts} grow />

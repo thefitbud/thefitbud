@@ -202,6 +202,52 @@ describe("the emailed code", () => {
     expect(startOtp).toHaveBeenCalledTimes(1);
   });
 
+  it("a wrong code is gone after going back and on again", async () => {
+    verifyOtp.mockRejectedValueOnce(refused(401, "OTP_INVALID"));
+    await toCode();
+    enterCode("000000");
+    await screen.findByTestId("invite-verify-error");
+    press("Back");
+    press("Join Rahul");
+    await screen.findByRole("heading", { name: "Enter your code" });
+    expect((screen.getByLabelText("6-digit code") as HTMLInputElement).value).toBe("");
+    expect(startOtp).toHaveBeenCalledTimes(1);
+  });
+
+  it("back while the code is checked stops there; Join then uses what was changed", async () => {
+    let answer: ((result: { purpose: string; otpProof: string }) => void) | undefined;
+    verifyOtp.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    await toCode();
+    enterCode("482913");
+    press("Back");
+    await act(async () => answer?.({ purpose: "invite", otpProof: "proof-1" }));
+    expect(acceptInvitation).not.toHaveBeenCalled();
+    type("Your name", "Meera I");
+    press("Join Rahul");
+    await waitFor(() => expect(acceptInvitation).toHaveBeenCalledTimes(1));
+    expect(acceptInvitation.mock.calls[0]![0]).toMatchObject({ displayName: "Meera I", otpProof: "proof-1" });
+    expect(startOtp).toHaveBeenCalledTimes(1);
+  });
+
+  it("an answer for one invite never lands on another opened meanwhile", async () => {
+    let onUrl: ((event: { url: string }) => void) | undefined;
+    vi.mocked(Linking.addEventListener).mockImplementation((_event, handler) => {
+      onUrl = handler as (event: { url: string }) => void;
+      return { remove: vi.fn() } as never;
+    });
+    let refuse: ((error: unknown) => void) | undefined;
+    acceptInvitation.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)));
+    await toCode();
+    enterCode("482913");
+    await screen.findByTestId("invite-joining");
+    getInvitationPreview.mockResolvedValue({ trainerDisplayName: "Priya Shah", status: "pending" });
+    act(() => onUrl?.({ url: "fitbud://invite/priya-token?email=meera%40example.com" }));
+    await screen.findByRole("button", { name: "Join Priya" });
+    await act(async () => refuse?.(refused(409, "INVITATION_EXPIRED")));
+    expect(screen.queryByText("This invite has expired")).toBeNull();
+    expect(screen.getByRole("button", { name: "Join Priya" })).toBeTruthy();
+  });
+
   it("a number another account uses is said at the field, and needs no second code", async () => {
     acceptInvitation.mockRejectedValueOnce(refused(409, "MOBILE_IN_USE"));
     await toCode();
@@ -228,6 +274,7 @@ describe("the emailed code", () => {
     await screen.findByText(/We couldn't match this email to the invite/);
     press("Join Rahul");
     expect(await screen.findByRole("heading", { name: "Enter your code" })).toBeTruthy();
+    expect(startOtp).toHaveBeenCalledTimes(2);
     expect(acceptInvitation).toHaveBeenCalledTimes(1);
   });
 

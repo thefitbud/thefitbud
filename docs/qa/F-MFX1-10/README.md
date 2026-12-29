@@ -20,7 +20,8 @@ Decision: D-MFX1-34 in [DECISIONS.md](../../tasks/MFX-1/DECISIONS.md). Smaller c
 | 1 | Nothing waits for an animation, except about half a second when a workout is finished. | That is the beat in which the line fills. The log is saved before it. |
 | 2 | Values that arrive from the server while a page is open don't animate in again. | Only what takes the place of a loading shape fades in. |
 | 3 | The launch image is the plain page colour. | The app draws the logo itself; with both, it showed, vanished and was drawn again. |
-| 4 | Home's title sits where the other tabs' titles do (18 px lower than before). | With the tabs fading into each other, the jump showed. |
+| 4 | Under the logo the app is hidden from screen readers; from the moment the logo fades, taps reach the page. With Reduce Motion on, a ready app shows after 0.4 s. | Otherwise something could be picked that can't be touched yet. |
+| 5 | Home's title sits where the other tabs' titles do (18 px lower than before). | With the tabs fading into each other, the jump showed. |
 
 ## Checked
 
