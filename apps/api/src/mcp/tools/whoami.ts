@@ -5,10 +5,11 @@ import { shortClientName } from "../pii.js";
 import { formatDayTime } from "../time.js";
 import { defineTool } from "../tool.js";
 
+/** The area names Settings, AI connections shows (`mcpAccess.ts` in trainer-web). */
 const AREA_LABEL: Record<McpCapabilityId, string> = {
   clients_activity: "Clients and activity",
-  exceptions_reviews: "Exceptions and reviews",
-  libraries: "Exercises and libraries",
+  exceptions_reviews: "Needs attention and check-ins",
+  libraries: "Exercise and food library",
   templates: "Templates",
   plans: "Client plans",
   onboarding: "Client onboarding",

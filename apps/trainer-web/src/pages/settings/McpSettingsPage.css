@@ -1,4 +1,4 @@
-/* AI-MCP-3: AI connections. Settings cards and kit tokens only. */
+/* AI connections (D-WEB-37). Settings cards and kit tokens only. */
 
 .mcp-stack {
   display: flex;
@@ -7,152 +7,474 @@
   min-width: 0;
 }
 
-.mcp-pad {
-  padding: 4px 20px 16px;
+/* Icon tile, shared by the card heads, the access levels, the areas and the list. */
+.mcp-tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--brand-tint);
+  color: var(--brand);
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
 
-.mcp-text,
-.mcp-text p,
-.mcp-text li {
+.mcp-tile .ui-i {
+  width: 18px;
+  height: 18px;
+}
+
+.mcp-tile.is-lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.mcp-tile.is-lg .ui-i {
+  width: 22px;
+  height: 22px;
+}
+
+/* Card head */
+.mcp-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 20px 20px;
+}
+
+.mcp-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.mcp-head h2 {
   margin: 0;
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
+  color: var(--ink);
+}
+
+.mcp-head p {
+  margin: 2px 0 0;
+  max-width: 60ch;
   font: var(--t-body);
   color: var(--ink2);
 }
 
-.mcp-text.mcp-pad {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.mcp-step {
+  flex: none;
+  font: var(--t-meta);
+  line-height: 24px;
+  color: var(--ink3);
 }
 
-.mcp-text h3 {
-  margin: 4px 0 -4px;
+.mcp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.settings-card .mcp-form {
+  padding: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.mcp-form .ui-field {
+  max-width: 420px;
+}
+
+/* A line that must be read before going on. */
+.mcp-note {
+  display: flex;
+  gap: 10px;
+  margin: 0 20px 20px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--info-tint);
+  color: var(--info-ink);
+  font: var(--t-body);
+}
+
+.mcp-note.is-warn {
+  background: var(--warn-tint);
+  color: var(--warn-ink);
+}
+
+.mcp-note:focus {
+  outline: none;
+}
+
+.mcp-note .ui-i,
+.mcp-error .ui-i,
+.mcp-ack-error .ui-i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+.mcp-error,
+.mcp-ack-error {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  font: var(--t-body);
+  color: var(--crit-ink);
+}
+
+.mcp-error.is-pad {
+  padding: 0 20px 16px;
+}
+
+/* The agreement: a caption beside its points, not one long list. */
+.mcp-consent section {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 8px 24px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.mcp-consent h3 {
+  display: flex;
+  gap: 8px;
+  margin: 0;
   font: var(--t-h3);
   color: var(--ink);
 }
 
-.mcp-points {
-  margin: 0;
-  padding-left: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.mcp-consent h3 .ui-i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  color: var(--brand);
 }
 
-.mcp-changed,
-.mcp-once {
-  color: var(--ink) !important;
-  font-weight: 600 !important;
-}
-
-.mcp-once:focus {
-  outline: none;
-}
-
-.mcp-agree {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-
-.mcp-agree .ui-cbx,
-.mcp-callout .ui-cbx {
-  align-items: flex-start;
-  min-height: 44px;
-  text-align: left;
-}
-
-.mcp-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.mcp-presets .ui-chip {
-  min-height: 44px;
-}
-
-.mcp-areas {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.mcp-area {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.mcp-area-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-
-.mcp-area-label {
-  font: var(--t-body);
-  font-weight: 600;
-  color: var(--ink);
-  min-width: 140px;
-}
-
-.mcp-risk {
-  margin: 0;
-  padding-left: 4px;
-  font: var(--t-meta);
-  color: var(--ink2);
-}
-
-.mcp-callout {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  background: var(--fill);
+.mcp-consent ul {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.mcp-callout p {
+.mcp-consent li {
+  max-width: 64ch;
+  font: var(--t-body);
+  color: var(--ink2);
+}
+
+.mcp-agree {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--row-hover);
+}
+
+.mcp-agree p {
   margin: 0;
   font: var(--t-meta);
   color: var(--ink2);
 }
 
-.mcp-edit-body {
-  padding: 4px 20px 8px;
+.mcp-agree .mcp-error {
+  font: var(--t-body);
+  color: var(--crit-ink);
 }
 
-.mcp-list-actions {
+.mcp-agree .ui-cbx,
+.mcp-ack .ui-cbx {
+  align-items: flex-start;
+  min-height: 44px;
+  padding-block: 4px;
+  text-align: left;
+}
+
+/* Access levels */
+.mcp-access h3 {
+  margin: 0 0 10px;
+  font: var(--t-h3);
+  color: var(--ink);
+}
+
+.mcp-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 24px;
+}
+
+.mcp-preset {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  border: 1px solid var(--line2);
+  border-radius: 14px;
+  background: var(--card);
+  cursor: pointer;
+  transition: border-color var(--fast) var(--ease), background-color var(--fast) var(--ease);
+}
+
+.mcp-preset:last-child {
+  grid-column: 1 / -1;
+}
+
+.mcp-preset:hover {
+  border-color: var(--brand-line);
+}
+
+.mcp-preset:has(input:focus-visible) {
+  box-shadow: var(--focus);
+}
+
+.mcp-preset input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.mcp-preset .mcp-tile {
+  background: var(--fill);
+  color: var(--ink2);
+}
+
+.mcp-preset-t {
+  flex: 1;
+  min-width: 0;
+}
+
+.mcp-preset-t b {
+  display: block;
+  font: var(--t-h3);
+  color: var(--ink);
+}
+
+.mcp-preset-t span {
+  display: block;
+  margin-top: 2px;
+  font: var(--t-meta);
+  color: var(--ink2);
+}
+
+.mcp-preset > i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.mcp-preset.is-on {
+  border-color: var(--brand);
+  background: var(--row-sel);
+}
+
+.mcp-preset.is-on .mcp-tile {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.mcp-preset.is-on > i {
+  border: 5px solid var(--brand);
+}
+
+/* Areas: one line each, every switch the same width so they read as a column. */
+.mcp-areas {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  list-style: none;
+}
+
+.mcp-area {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 264px;
+  gap: 4px 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.mcp-area:first-child {
+  border-top: 0;
+}
+
+.mcp-area-t {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  gap: 2px 8px;
 }
 
-.mcp-list-actions .ui-btn {
-  min-height: 44px;
-}
-
-/* Holds its place in the page for screen readers, and no space while empty. */
-.mcp-status {
-  margin: 0;
-  font: var(--t-body);
+.mcp-area-t b {
+  font: var(--t-h3);
   color: var(--ink);
+}
+
+.mcp-area-t p {
+  flex-basis: 100%;
+  margin: 0;
+  font: var(--t-meta);
+  color: var(--ink2);
+  animation: mcp-say 180ms var(--ease);
+}
+
+@keyframes mcp-say {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.mcp-area.is-off .mcp-tile {
+  background: var(--fill);
+  color: var(--ink3);
+}
+
+.mcp-area.is-off b {
+  color: var(--ink2);
+}
+
+.mcp-area.is-off p {
+  color: var(--ink3);
+}
+
+.mcp-ack {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--warn-line);
+  border-radius: 12px;
+  background: var(--warn-tint);
+}
+
+.mcp-ack.is-invalid {
+  border-color: var(--crit);
+}
+
+.mcp-ack > p {
+  margin: 0;
+  font: var(--t-meta);
+  color: var(--warn-ink);
+}
+
+.mcp-ack > .mcp-ack-error {
+  color: var(--crit-ink);
+}
+
+/* What just happened. Holds its place for screen readers, and no space while empty. */
+.mcp-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--done-tint);
+  color: var(--done-ink);
+  font: 600 14px/20px var(--font-family);
+}
+
+.mcp-status .ui-i {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 
 .mcp-status:empty {
   position: absolute;
+  padding: 0;
 }
 
-.mcp-code {
-  display: block;
-  padding: 10px 12px;
+/* The setup: each thing to copy sits at the step that needs it. */
+.mcp-setup {
+  padding: 0 20px 20px;
+}
+
+.mcp-steps {
+  display: flex;
+  flex-direction: column;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.mcp-steps > li {
+  position: relative;
+  padding: 0 0 20px 40px;
+  counter-increment: step;
+}
+
+.mcp-steps > li:last-child {
+  padding-bottom: 0;
+}
+
+.mcp-steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--brand-tint);
+  color: var(--brand);
+  font: 700 13px/1 var(--font-family);
+}
+
+.mcp-steps > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 30px;
+  bottom: 6px;
+  width: 2px;
+  background: var(--line);
+}
+
+.mcp-steps p {
+  margin: 0;
+  font: var(--t-body);
+  color: var(--ink);
+}
+
+.mcp-steps p code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--fill);
+  font-size: 13px;
+}
+
+.mcp-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.mcp-copy > code {
+  padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: var(--r-ctl);
   background: var(--fill);
@@ -163,60 +485,167 @@
   user-select: all;
 }
 
-.mcp-copy {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 4px 8px;
-  align-items: center;
+.mcp-copy .ui-btn {
+  min-width: 104px;
 }
 
-.mcp-copy-label,
 .mcp-copy-note {
   grid-column: 1 / -1;
   font: var(--t-meta);
-  color: var(--ink3);
+  color: var(--crit-ink);
 }
 
 .mcp-copy-note:empty {
   display: none;
 }
 
+/* Connections */
 .mcp-list {
-  list-style: none;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
-.mcp-list li {
+.mcp-list > li {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  align-items: flex-start;
+  gap: 14px;
   padding: 16px 20px;
   border-top: 1px solid var(--line);
 }
 
-.mcp-list li:first-child {
-  border-top: 0;
+.mcp-list > .is-off .mcp-tile {
+  background: var(--fill);
+  color: var(--ink3);
 }
 
-.mcp-list li > div {
+.mcp-conn {
+  flex: 1;
   min-width: 0;
 }
 
-.mcp-list b,
-.mcp-list span {
-  display: block;
+.mcp-conn-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-bottom: 2px;
+}
+
+.mcp-conn-h b {
+  font: var(--t-h3);
+  color: var(--ink);
   overflow-wrap: anywhere;
 }
 
-.mcp-list b {
-  font: var(--t-h3);
-  color: var(--ink);
+.mcp-conn p {
+  margin: 0;
+  font: var(--t-meta);
+  line-height: 20px;
+  color: var(--ink2);
 }
 
-.mcp-list span {
-  margin-top: 2px;
-  font: var(--t-meta);
+.mcp-conn .mcp-conn-id {
   color: var(--ink3);
+}
+
+.mcp-soon {
+  color: var(--warn-ink);
+  font-weight: 600;
+}
+
+.mcp-conn-a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+/* The button needs little room, so the sentence gets it. */
+.mcp-stack [data-testid="mcp-turn-off"] .srow {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-block: 8px 16px;
+}
+
+@media (max-width: 480px) {
+  .mcp-stack [data-testid="mcp-turn-off"] .srow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 860px) {
+  .mcp-consent section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .mcp-head {
+    flex-wrap: wrap;
+    padding: 8px 16px 16px;
+  }
+
+  .mcp-head > .ui-btn {
+    width: 100%;
+  }
+
+  .mcp-step {
+    order: -1;
+    width: 100%;
+  }
+
+  .mcp-presets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The switch gets its own line, full width. */
+  .mcp-area {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .mcp-area > .ui-seg {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+
+  .mcp-ack {
+    grid-column: 1 / -1;
+  }
+
+  .settings-card .mcp-form,
+  .mcp-consent section,
+  .mcp-agree,
+  .mcp-list > li {
+    padding-inline: 16px;
+  }
+
+  .mcp-note {
+    margin-inline: 16px;
+  }
+
+  .mcp-setup {
+    padding-inline: 16px;
+  }
+
+  .mcp-list > li {
+    flex-wrap: wrap;
+  }
+
+  .mcp-conn {
+    flex-basis: calc(100% - 50px);
+  }
+
+  .mcp-conn-a {
+    margin-left: 50px;
+  }
+
+  [data-testid="mcp-create"] .settings-card-f,
+  [data-testid="mcp-secret"] .settings-card-f {
+    flex-wrap: wrap;
+  }
+
+  [data-testid="mcp-create"] .settings-note,
+  [data-testid="mcp-secret"] .settings-note {
+    flex-basis: 100%;
+  }
 }
