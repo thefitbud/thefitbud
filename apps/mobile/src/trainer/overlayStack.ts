@@ -22,6 +22,9 @@ export type OverlayKind =
   | "invitation"
   | "notifications"
   | "profile"
+  | "aiConnections"
+  | "aiConnect"
+  | "aiConnection"
   | "deleteAccount";
 
 export type OverlayBase = { kind: OverlayKind };

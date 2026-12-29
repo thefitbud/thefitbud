@@ -39,6 +39,7 @@ export { DEFAULT_TRAINER_WEB_URL, trainerWebUrl };
 type Props = {
   onOpenNotifications: () => void;
   onOpenProfile: () => void;
+  onOpenAiConnections: () => void;
   onDeleteAccount: () => void;
   /** The coach's exercises or foods, in Templates. */
   onOpenLibrary: (segment: "exercises" | "foods") => void;
@@ -67,12 +68,13 @@ function isNetworkFailure(err: unknown): boolean {
 }
 
 /**
- * Trainer More (TM-07a): profile card, Settings (Notifications, Open on web,
+ * Trainer More (TM-07a): profile card, Settings (Notifications, AI connections, Open on web,
  * Switch, Help), Sign out, Delete account, version · Terms · Privacy. Opted into system theme.
  */
 export function TrainerMoreScreen({
   onOpenNotifications,
   onOpenProfile,
+  onOpenAiConnections,
   onDeleteAccount,
   onOpenLibrary,
   active = true,
@@ -189,6 +191,14 @@ export function TrainerMoreScreen({
           title="Notifications"
           subtitle="Needs you, check-ins, asks"
           onPress={onOpenNotifications}
+        />
+        <ListRow
+          divider
+          icon={(color) => <Glyph name="link" size={18} color={color} />}
+          title="AI connections"
+          subtitle="Use FitBud from Claude or another AI app"
+          onPress={onOpenAiConnections}
+          testID="more-ai-connections"
         />
         <ListRow
           divider

@@ -4,6 +4,8 @@ import { Glyph, type GlyphName } from "../components/Glyph";
 import { TabBar } from "../components/TabBar";
 import type {
   CoachAsk,
+  McpConsentResponse,
+  McpToken,
   OnboardingStatus,
   TrainerCheckinInboxItem,
 } from "@fitbud/contracts";
@@ -28,6 +30,7 @@ import {
 } from "./cache";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { reportError } from "../lib/reportError";
+import { TabPane } from "../motion/TabPane";
 import { ClientsTab } from "./ClientsTab";
 import { ClientStatusScreen } from "./ClientStatusScreen";
 import { ExceptionReviewScreen } from "./ExceptionReviewScreen";
@@ -36,6 +39,9 @@ import { DietDayReviewScreen } from "./diet/DietDayReviewScreen";
 import { SessionDetailScreen } from "./session/SessionDetailScreen";
 import type { ClientTab } from "./clientStatus/ClientHeader";
 import type { PlanEditorTarget } from "./plan/openPlan";
+import { AiConnectionsScreen } from "./ai/AiConnectionsScreen";
+import { ConnectAppScreen } from "./ai/ConnectAppScreen";
+import { ConnectionScreen } from "./ai/ConnectionScreen";
 import { AddClientScreen } from "./invite/AddClientScreen";
 import { InvitationScreen } from "./invite/InvitationScreen";
 import { PlanEditorScreen } from "./plan/PlanEditorScreen";
@@ -47,7 +53,12 @@ import { stage1Api } from "../lib/stage1Api";
 import type { TrainerNotificationRoute } from "../notifications/routing";
 import { roleForLinkKind } from "../navigation/resolveRoute";
 import { backOverlays, pushOverlay, startOverlays } from "./overlayStack";
-import { HIDDEN_FROM_READERS, PushedScreen } from "../components/PushedScreen";
+import {
+  HIDDEN_FROM_READERS,
+  PushedScreen,
+  PushedUnder,
+  usePushLevels,
+} from "../components/PushedScreen";
 import { useHardwareBack } from "../lib/useHardwareBack";
 import { ThemeScope, createThemedStyles } from "../providers/ThemeProvider";
 
@@ -100,7 +111,18 @@ type Overlay =
   | { kind: "invitation"; invitationId: string; displayName: string }
   | { kind: "notifications" }
   | { kind: "profile" }
+  | { kind: "aiConnections" }
+  | { kind: "aiConnect"; consent: McpConsentResponse; liveCount: number }
+  | { kind: "aiConnection"; token: McpToken; canEdit: boolean }
   | { kind: "deleteAccount" };
+
+/** These save or ask before they close, so the screen decides, not the edge swipe. */
+const OWN_BACK: ReadonlySet<Overlay["kind"]> = new Set([
+  "planEditor",
+  "addClient",
+  "aiConnect",
+  "aiConnection",
+]);
 
 const TABS: Array<{ id: TrainerTab; label: string; icon: GlyphName }> = [
   { id: "attention", label: "Home", icon: "home" },
@@ -201,6 +223,8 @@ function TrainerShellBody() {
   // Counts the taps, and only until the next refresh remounts the tab.
   const [changesNonce, setChangesNonce] = useState(0);
   const changesUntil = useRef<number | null>(null);
+  // What the last AI connection screen did, shown on the list under it.
+  const [aiMessage, setAiMessage] = useState<string | null>(null);
   const [templatesSegment, setTemplatesSegment] = useState<TemplatesSegment>("plans");
 
   // Bumped per opened push so screens remount and refetch; the payload is
@@ -467,6 +491,8 @@ function TrainerShellBody() {
         return below.displayName.split(" ")[0] || "Back";
       case "notifications":
         return "Notifications";
+      case "aiConnections":
+        return "AI connections";
       default:
         return "Back";
     }
@@ -620,6 +646,38 @@ function TrainerShellBody() {
     );
   } else if (overlay?.kind === "profile") {
     overlayNode = <TrainerProfileScreen onBack={() => goBack()} />;
+  } else if (overlay?.kind === "aiConnections") {
+    overlayNode = (
+      <AiConnectionsScreen
+        backLabel={parentLabel(index)}
+        active={index === overlays.length - 1}
+        message={aiMessage}
+        onMessage={setAiMessage}
+        onBack={() => goBack()}
+        onConnect={(consent, liveCount) => open({ kind: "aiConnect", consent, liveCount })}
+        onOpenConnection={(token, canEdit) => open({ kind: "aiConnection", token, canEdit })}
+      />
+    );
+  } else if (overlay?.kind === "aiConnect" || overlay?.kind === "aiConnection") {
+    const shared = {
+      backLabel: parentLabel(index),
+      backRef: editorBack,
+      onBack: () => goBack(),
+      onDone: (message: string) => {
+        setAiMessage(message);
+        goBack();
+      },
+    };
+    overlayNode =
+      overlay.kind === "aiConnect" ? (
+        <ConnectAppScreen
+          mcpUrl={overlay.consent.mcpUrl}
+          liveCount={overlay.liveCount}
+          {...shared}
+        />
+      ) : (
+        <ConnectionScreen token={overlay.token} canEdit={overlay.canEdit} {...shared} />
+      );
   } else if (overlay?.kind === "deleteAccount") {
     overlayNode = (
       <DeleteAccountScreen
@@ -636,6 +694,16 @@ function TrainerShellBody() {
   }
 
   const atTabs = overlays.length === 0;
+  const level = usePushLevels();
+  const opened = useRef(false);
+  useEffect(() => {
+    opened.current = true;
+  }, []);
+  const pane = (id: TrainerTab) => ({
+    shown: tab === id,
+    appear: opened.current,
+    style: tab === id ? styles.content : styles.hidden,
+  });
   // Z14-18: Android back and the back gesture. One handler for the shell; it
   // goes through the same `backFromTop` as the iOS edge swipe. Sheets are
   // Modals that close themselves first (onRequestClose); a client page's
@@ -653,152 +721,163 @@ function TrainerShellBody() {
   });
   return (
     <View style={styles.root}>
-      <View
+      <PushedUnder
+        by={level(0)}
         style={styles.root}
         {...(atTabs ? {} : HIDDEN_FROM_READERS)}
       >
-      <View style={styles.content}>
-        {visited.has("attention") ? (
-          <View style={tab === "attention" ? styles.content : styles.hidden}>
-          <AttentionTab
-            key={refreshNonce}
-            active={atTabs && tab === "attention"}
-            returnNonce={returnNonce}
-            onReviewException={(exceptionId) =>
-              startAt({ kind: "exception", exceptionId })
-            }
-            onReviewCheckin={openCheckin}
-            onOpenClients={() => setTab("clients")}
-            onOpenChange={(relationshipId) => {
-              void openClientById(relationshipId, undefined, "start", "activity");
-            }}
-            onOpenChanges={() => {
-              changesUntil.current = refreshNonce;
-              setChangesNonce((n) => n + 1);
-              setClientsSegment("activity");
-              setTab("clients");
-            }}
-            onFullScreenChange={setAttentionFullScreen}
-            onOpenClient={(relationshipId) => {
-              void openClientById(relationshipId, undefined, "start");
-            }}
-            onOpenAsk={(ask, displayName) =>
-              startAt({
-                kind: "ask",
-                askId: ask.id,
-                relationshipId: ask.relationshipId,
-                displayName,
-                initialAsk: ask,
-              })
-            }
-          />
-          </View>
-        ) : null}
+        <View style={styles.content}>
+          {visited.has("attention") ? (
+            <TabPane {...pane("attention")}>
+              <AttentionTab
+                key={refreshNonce}
+                active={atTabs && tab === "attention"}
+                returnNonce={returnNonce}
+                onReviewException={(exceptionId) =>
+                  startAt({ kind: "exception", exceptionId })
+                }
+                onReviewCheckin={openCheckin}
+                onOpenClients={() => setTab("clients")}
+                onOpenChange={(relationshipId) => {
+                  void openClientById(relationshipId, undefined, "start", "activity");
+                }}
+                onOpenChanges={() => {
+                  changesUntil.current = refreshNonce;
+                  setChangesNonce((n) => n + 1);
+                  setClientsSegment("activity");
+                  setTab("clients");
+                }}
+                onFullScreenChange={setAttentionFullScreen}
+                onOpenClient={(relationshipId) => {
+                  void openClientById(relationshipId, undefined, "start");
+                }}
+                onOpenAsk={(ask, displayName) =>
+                  startAt({
+                    kind: "ask",
+                    askId: ask.id,
+                    relationshipId: ask.relationshipId,
+                    displayName,
+                    initialAsk: ask,
+                  })
+                }
+              />
+            </TabPane>
+          ) : null}
 
-        {visited.has("clients") ? (
-          <View style={tab === "clients" ? styles.content : styles.hidden}>
-          <ClientsTab
-            key={`${refreshNonce}:${clientsSegment}:${changesNonce}`}
-            active={atTabs && tab === "clients"}
-            returnNonce={returnNonce}
-            onOpenClient={openClientFromRow}
-            onAddClient={() => startAt({ kind: "addClient" })}
-            onOpenClientProfile={(relationshipId) =>
-              openClientById(relationshipId)
-            }
-            initialSegment={clientsSegment}
-            initialActivityFilter={changesUntil.current === refreshNonce ? "changes" : "all"}
-            onOpenAsk={(askId, relationshipId, displayName) =>
-              startAt({
-                kind: "ask",
-                askId,
-                relationshipId,
-                displayName,
-              })
-            }
-            onOpenSession={(executionId, relationshipId, displayName) =>
-              startAt({
-                kind: "session",
-                executionId,
-                relationshipId,
-                displayName,
-              })
-            }
-            onEditPlan={openEditor}
-          />
-          </View>
-        ) : null}
+          {visited.has("clients") ? (
+            <TabPane {...pane("clients")}>
+              <ClientsTab
+                key={`${refreshNonce}:${clientsSegment}:${changesNonce}`}
+                active={atTabs && tab === "clients"}
+                returnNonce={returnNonce}
+                onOpenClient={openClientFromRow}
+                onAddClient={() => startAt({ kind: "addClient" })}
+                onOpenClientProfile={(relationshipId) =>
+                  openClientById(relationshipId)
+                }
+                initialSegment={clientsSegment}
+                initialActivityFilter={changesUntil.current === refreshNonce ? "changes" : "all"}
+                onOpenAsk={(askId, relationshipId, displayName) =>
+                  startAt({
+                    kind: "ask",
+                    askId,
+                    relationshipId,
+                    displayName,
+                  })
+                }
+                onOpenSession={(executionId, relationshipId, displayName) =>
+                  startAt({
+                    kind: "session",
+                    executionId,
+                    relationshipId,
+                    displayName,
+                  })
+                }
+                onEditPlan={openEditor}
+              />
+            </TabPane>
+          ) : null}
 
-        {visited.has("checkins") ? (
-          <View style={tab === "checkins" ? styles.content : styles.hidden}>
-            <CheckinsTab
-              key={refreshNonce}
-              active={atTabs && tab === "checkins"}
-              returnNonce={returnNonce}
-              onReviewCheckin={openCheckin}
-              onOpenClient={(relationshipId) => openClientById(relationshipId)}
-            />
-          </View>
-        ) : null}
+          {visited.has("checkins") ? (
+            <TabPane {...pane("checkins")}>
+              <CheckinsTab
+                key={refreshNonce}
+                active={atTabs && tab === "checkins"}
+                returnNonce={returnNonce}
+                onReviewCheckin={openCheckin}
+                onOpenClient={(relationshipId) => openClientById(relationshipId)}
+              />
+            </TabPane>
+          ) : null}
 
-        {visited.has("templates") ? (
-          <View style={tab === "templates" ? styles.content : styles.hidden}>
-            <TemplatesTab
-              active={atTabs && tab === "templates"}
-              returnNonce={returnNonce}
-              segment={templatesSegment}
-              onSegment={setTemplatesSegment}
-              onOpenEditor={openEditor}
-            />
-          </View>
-        ) : null}
+          {visited.has("templates") ? (
+            <TabPane {...pane("templates")}>
+              <TemplatesTab
+                active={atTabs && tab === "templates"}
+                returnNonce={returnNonce}
+                segment={templatesSegment}
+                onSegment={setTemplatesSegment}
+                onOpenEditor={openEditor}
+              />
+            </TabPane>
+          ) : null}
 
-        {visited.has("more") ? (
-          <View style={tab === "more" ? styles.content : styles.hidden}>
-            <TrainerMoreScreen
-              active={atTabs && tab === "more"}
-              onOpenNotifications={() => startAt({ kind: "notifications" })}
-              onOpenProfile={() => startAt({ kind: "profile" })}
-              onDeleteAccount={() => startAt({ kind: "deleteAccount" })}
-              onOpenLibrary={(segment) => {
-                setTemplatesSegment(segment);
-                setTab("templates");
-              }}
-            />
-          </View>
-        ) : null}
-      </View>
+          {visited.has("more") ? (
+            <TabPane {...pane("more")}>
+              <TrainerMoreScreen
+                active={atTabs && tab === "more"}
+                onOpenNotifications={() => startAt({ kind: "notifications" })}
+                onOpenProfile={() => startAt({ kind: "profile" })}
+                onOpenAiConnections={() => {
+                  setAiMessage(null);
+                  startAt({ kind: "aiConnections" });
+                }}
+                onDeleteAccount={() => startAt({ kind: "deleteAccount" })}
+                onOpenLibrary={(segment) => {
+                  setTemplatesSegment(segment);
+                  setTab("templates");
+                }}
+              />
+            </TabPane>
+          ) : null}
+        </View>
 
-      {attentionFullScreen && tab === "attention" ? null : (
-      <TabBar
-        items={TABS.map(({ id, label, icon }) => ({
-          key: id,
-          label,
-          icon: (color) => <Glyph name={icon} color={color} />,
-          testID: `tab-${id}`,
-        }))}
-        activeKey={tab}
-        onSelect={setTab}
-      />
-      )}
-      </View>
+        {attentionFullScreen && tab === "attention" ? null : (
+        <TabBar
+          items={TABS.map(({ id, label, icon }) => ({
+            key: id,
+            label,
+            icon: (color) => <Glyph name={icon} color={color} />,
+            testID: `tab-${id}`,
+          }))}
+          activeKey={tab}
+          onSelect={setTab}
+        />
+        )}
+      </PushedUnder>
       {overlays.map((item, index) => {
         const isTop = index === overlays.length - 1;
         return (
-          <View
+          <PushedUnder
+            by={level(index + 1)}
             key={`${index}:${overlayKey(item)}`}
             style={[StyleSheet.absoluteFill, { pointerEvents: isTop ? "auto" : "none" }]}
             {...(isTop ? {} : HIDDEN_FROM_READERS)}
           >
-            {item.kind === "planEditor" || item.kind === "addClient" ? (
-              // Leaving saves the draft or asks first, so the screen decides when.
-              <PushedScreen swipe={false} onBack={() => editorBack.current?.()}>
+            {OWN_BACK.has(item.kind) ? (
+              <PushedScreen
+                level={level(index)}
+                swipe={false}
+                onBack={() => editorBack.current?.()}
+              >
                 {renderOverlay(item, index)}
               </PushedScreen>
             ) : (
-              <PushedScreen onBack={backFromTop}>{renderOverlay(item, index)}</PushedScreen>
+              <PushedScreen level={level(index)} onBack={backFromTop}>
+                {renderOverlay(item, index)}
+              </PushedScreen>
             )}
-          </View>
+          </PushedUnder>
         );
       })}
     </View>
