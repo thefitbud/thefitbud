@@ -740,6 +740,56 @@ describe("account deletion, archived access and reactivation (Z6-14)", () => {
     expect(confirmed.status).toBe(200);
   });
 
+  it("an earlier coach's request waits while someone else coaches the client (D-MFX1-51)", async () => {
+    const earlier = await trainerSession("kiran.coach@example.com");
+    const current = await trainerSession("nisha.coach@example.com");
+    const trainee = await coachedTrainee(db, earlier, "two");
+    const requestId = await endAndRequestReactivation(earlier, trainee.relationshipId);
+    const joined = await call("/invitations/accept", {
+      method: "POST",
+      headers: await signIn(trainee.email),
+      body: { token: await invite(current, trainee.email) },
+    });
+    expect(joined.status).toBe(200);
+    const nowWith = (joined.body.data!.relationship as { id: string }).id;
+    expect(nowWith).not.toBe(trainee.relationshipId);
+
+    const confirm = async () =>
+      call(`/relationships/${trainee.relationshipId}/reactivate/confirm`, {
+        method: "POST",
+        headers: await signIn(trainee.email),
+      });
+    const refused = await confirm();
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toMatchObject({
+      code: "ALREADY_COACHED",
+      message:
+        "You already have a coach. That coaching has to end before you can start with another coach.",
+    });
+    const statusOf = async (id: string) =>
+      (
+        await db
+          .select()
+          .from(schema.coachingRelationships)
+          .where(eq(schema.coachingRelationships.id, id))
+      )[0]!.status;
+    expect(await statusOf(trainee.relationshipId)).toBe("ended");
+    const [request] = await db
+      .select()
+      .from(schema.reactivationRequests)
+      .where(eq(schema.reactivationRequests.id, requestId));
+    expect(request).toMatchObject({ status: "pending", resolvedAt: null });
+
+    const ended = await call(`/relationships/${nowWith}/end`, {
+      method: "POST",
+      headers: current.headers,
+      body: {},
+    });
+    expect(ended.status).toBe(200);
+    expect((await confirm()).status).toBe(200);
+    expect(await statusOf(trainee.relationshipId)).toBe("active");
+  });
+
   it("does not ask a client who deleted their account to come back (D-MFX1-41)", async () => {
     const trainer = await trainerSession("jaya.coach@example.com");
     const trainee = await coachedTrainee(db, trainer, "gone");

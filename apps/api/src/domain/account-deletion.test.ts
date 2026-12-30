@@ -184,8 +184,16 @@ describe("archiveAccount and reactivateAccount on persisted data", () => {
     const t1 = await trainerCookie("first.coach@example.com");
     const t2 = await trainerCookie("second.coach@example.com");
     const r1 = await coach(t1.cookie, "trainee-retry", "retry.client@example.com");
-    const r2 = await coach(t2.cookie, "trainee-retry", "retry.client@example.com");
     const userId = await userIdFor(db, "trainee-retry");
+    // A second active coach, from before joining one was refused (D-MFX1-51).
+    const [first] = await db
+      .select()
+      .from(schema.coachingRelationships)
+      .where(eq(schema.coachingRelationships.id, r1));
+    const r2 = createId();
+    await db
+      .insert(schema.coachingRelationships)
+      .values({ ...first!, id: r2, trainerUserId: t2.userId, invitationId: null });
     await addDeviceToken(db, userId, "retry");
     await createWebSession(db, userId);
 

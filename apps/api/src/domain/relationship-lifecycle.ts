@@ -301,6 +301,34 @@ export async function cancelRelationshipReactivation(
 }
 
 /**
+ * One active coach at a time (D-MFX1-51): whether someone other than
+ * `trainerUserId` coaches this person now. A paused client is still theirs.
+ */
+export async function hasAnotherActiveCoach(
+  db: Db,
+  input: { traineeUserId: string; trainerUserId: string },
+): Promise<boolean> {
+  const [other] = await db
+    .select({ id: coachingRelationships.id })
+    .from(coachingRelationships)
+    .where(
+      and(
+        eq(coachingRelationships.traineeUserId, input.traineeUserId),
+        eq(coachingRelationships.status, "active"),
+        ne(coachingRelationships.trainerUserId, input.trainerUserId),
+      ),
+    )
+    .limit(1);
+  return Boolean(other);
+}
+
+export const ALREADY_COACHED = {
+  code: "ALREADY_COACHED",
+  message:
+    "You already have a coach. That coaching has to end before you can start with another coach.",
+} as const;
+
+/**
  * Trainee confirms reactivation. Schedules stay empty until the trainer assigns
  * a plan (effective plan horizon remains closed; assignments stay superseded).
  */

@@ -38,6 +38,7 @@ import {
   relationshipIdByInvitation,
 } from "../domain/client-status";
 import { versionIdForNewInvitation } from "../domain/onboarding-forms";
+import { ALREADY_COACHED, hasAnotherActiveCoach } from "../domain/relationship-lifecycle";
 import {
   mapInvitation,
   mapRelationship,
@@ -769,7 +770,7 @@ invitationRoutes.post("/accept",
     // password is never replaced here. An earlier try of this same invite that
     // stopped halfway is not another account, and may finish.
     const [account] = await db
-      .select({ firebaseUid: users.firebaseUid })
+      .select({ userId: users.id, firebaseUid: users.firebaseUid })
       .from(userIdentities)
       .innerJoin(users, eq(users.id, userIdentities.userId))
       .where(eq(userIdentities.emailNorm, invitation.recipientEmail.toLowerCase()))
@@ -781,6 +782,16 @@ invitationRoutes.post("/accept",
         "ACCOUNT_EXISTS",
         "This email already has a FitBud account. Sign in to join your coach.",
       );
+    }
+    // They may have signed in after that try and joined someone else.
+    if (
+      account &&
+      (await hasAnotherActiveCoach(db, {
+        traineeUserId: account.userId,
+        trainerUserId: invitation.trainerUserId,
+      }))
+    ) {
+      return fail(c, 409, ALREADY_COACHED.code, ALREADY_COACHED.message);
     }
     // One number, one account: without this the insert below fails as a 500
     // the client can never get past. Asked only once the email is proven.
@@ -970,6 +981,16 @@ invitationRoutes.post("/accept",
       "INVALID_ACCEPTANCE",
       "A trainer cannot accept their own invitation.",
     );
+  }
+
+  // Before anything of theirs is written, so the invite still works afterwards.
+  if (
+    await hasAnotherActiveCoach(db, {
+      traineeUserId: userId,
+      trainerUserId: invitation.trainerUserId,
+    })
+  ) {
+    return fail(c, 409, ALREADY_COACHED.code, ALREADY_COACHED.message);
   }
 
   const displayName =
