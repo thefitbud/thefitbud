@@ -607,8 +607,9 @@ describe("invitations accept (password + otp)", () => {
       }
     });
 
-    it("a join that stopped halfway can still be finished with the same invite", async () => {
+    it("a join that stopped halfway can still be finished with the same invite, unless someone else coaches them by then", async () => {
       const coach = await createTrainerSession("invite-again-coach-a@example.com");
+      const coachB = await createTrainerSession("invite-again-coach-b@example.com");
       const invite = await createInvitation(coach.cookie, EMAIL);
       // What an earlier try leaves when it stops after the account was written.
       const at = "2026-12-29T10:00:00.000Z";
@@ -628,6 +629,26 @@ describe("invitations accept (password + otp)", () => {
         createdAt: at,
         updatedAt: at,
       });
+      // Signed in after that, with someone else's invite.
+      const other = await createInvitation(coachB.cookie, EMAIL);
+      const joined = await post(
+        "/invitations/accept",
+        { token: other.data.token },
+        createTestIdToken(`invite-${invite.data.id}`, EMAIL),
+      );
+      expect(joined.status).toBe(200);
+      const before = await written();
+      const refused = await joinSignedOut(invite.data.token);
+      expect(refused.status).toBe(409);
+      expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
+        "ALREADY_COACHED",
+      );
+      expect(await written()).toEqual(before);
+      const { relationship } = (
+        (await joined.json()) as { data: { relationship: { id: string } } }
+      ).data;
+      expect((await endCoaching(coachB.cookie, relationship.id)).status).toBe(200);
+
       const response = await joinSignedOut(invite.data.token);
       expect(response.status).toBe(200);
       expect(((await response.json()) as { data: { userId: string } }).data.userId).toBe(
