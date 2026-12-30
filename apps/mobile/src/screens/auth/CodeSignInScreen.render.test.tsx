@@ -42,7 +42,7 @@ describe("CodeSignInScreen code entry (TR-01c)", () => {
     // maxLength 6, which this web harness does not enforce, so it is not tested here.)
   });
 
-  it("shows each digit whole and once: iOS cuts off what is taller than its line", () => {
+  it("gives each digit a line as high as it is, and hides the input over the boxes", () => {
     renderCodeEntry();
     const field = screen.getByLabelText("6-digit code");
     fireEvent.change(field, { target: { value: "947399" } });
@@ -60,6 +60,26 @@ describe("CodeSignInScreen code entry (TR-01c)", () => {
     expect(screen.queryByText("Checking your code…")).toBeNull();
     fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value: "947399" } });
     expect(screen.getByText("Checking your code…")).toBeTruthy();
+  });
+
+  it("starts with empty boxes when a new code is sent after going back", () => {
+    const props = {
+      identifier: "qa+ontrack@thefitbud.com",
+      loading: false,
+      error: null,
+      onChangeIdentifier: vi.fn(),
+      onSendCode: vi.fn(async () => undefined),
+      onVerify: vi.fn(async () => undefined),
+      onUsePassword: vi.fn(),
+      onChangeAddress: vi.fn(),
+      resendSeconds: 30,
+    };
+    const { rerender } = render(<CodeSignInScreen {...props} codeSent />);
+    fireEvent.change(screen.getByLabelText("6-digit code"), { target: { value: "947399" } });
+    rerender(<CodeSignInScreen {...props} codeSent={false} />);
+    fireEvent.click(screen.getByRole("button", { name: "Send code" }));
+    rerender(<CodeSignInScreen {...props} codeSent />);
+    expect((screen.getByLabelText("6-digit code") as HTMLInputElement).value).toBe("");
   });
 
   it("shows no Verify button before a code is refused", () => {

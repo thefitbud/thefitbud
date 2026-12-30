@@ -68,6 +68,7 @@ function CodeSignInScreenBody({
           label="Send code"
           loading={loading}
           onPress={() => {
+            setCode("");
             void onSendCode();
           }}
         />
