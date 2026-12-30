@@ -68,6 +68,7 @@ function CodeSignInScreenBody({
           label="Send code"
           loading={loading}
           onPress={() => {
+            setCode("");
             void onSendCode();
           }}
         />
@@ -115,6 +116,7 @@ function CodeSignInScreenBody({
           <ResendRow
             seconds={resendSeconds}
             busy={loading}
+            note={loading && code.length === 6 ? "Checking your code…" : undefined}
             onResend={() => {
               setCode("");
               void onSendCode();

@@ -428,17 +428,19 @@ export function CodeBoxes({ value, onChange, onComplete, invalid = false, autoFo
       {Array.from({ length: 6 }, (_, index) => {
         const active = focused && !refused && index === Math.min(value.length, 5);
         return (
-          <View
-            key={index}
-            style={[
-              styles.box,
-              active ? styles.boxActive : null,
-              refused ? styles.boxInvalid : null,
-            ]}
-          >
-            <Text variant="numberMd" style={styles.digit}>
-              {digits[index] ?? ""}
-            </Text>
+          <View key={index} style={styles.slot}>
+            <View
+              testID={`code-box-${index + 1}`}
+              style={[
+                styles.box,
+                active ? styles.boxActive : null,
+                refused ? styles.boxInvalid : null,
+              ]}
+            >
+              <Text variant="numberMd" maxFontSizeMultiplier={1.3} style={styles.digit}>
+                {digits[index] ?? ""}
+              </Text>
+            </View>
           </View>
         );
       })}
@@ -469,9 +471,10 @@ export function CodeBoxes({ value, onChange, onComplete, invalid = false, autoFo
 
 const useCodeStyles = createThemedStyles((t) => ({
   row: { flexDirection: "row", gap: 8, marginBottom: t.spacing.md },
+  // Holds the size: a box with a thicker edge would otherwise take more of the row.
+  slot: { aspectRatio: 0.95, flex: 1 },
   box: {
     alignItems: "center",
-    aspectRatio: 0.95,
     backgroundColor: t.colors.card,
     borderColor: t.colors.inputEdge,
     borderRadius: t.radii.input,
@@ -481,8 +484,11 @@ const useCodeStyles = createThemedStyles((t) => ({
   },
   boxActive: { borderColor: t.colors.currentEdge, borderWidth: 2 },
   boxInvalid: { borderColor: t.colors.crit, borderWidth: 2 },
-  digit: { color: t.colors.ink, fontSize: 24 },
+  // iOS cuts off what is taller than its line, and the variant's own line is 21.
+  digit: { color: t.colors.ink, fontSize: 24, lineHeight: 30 },
+  // iOS takes no touches below 0.01, and at 0.011 the typed code still showed faintly.
   hidden: {
+    color: "transparent",
     height: "100%",
     left: 0,
     opacity: 0.011,
