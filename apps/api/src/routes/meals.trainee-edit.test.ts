@@ -771,6 +771,21 @@ describe("trainee edits, removes and adds a photo to a logged meal (Z14-11)", ()
     expect(closed.body.error?.code).toBe("MEAL_EDIT_WINDOW_CLOSED");
   });
 
+  it("the photo of a meal logged offline has 24 hours from when the log arrived (D-MFX1-39)", async () => {
+    const entry = await confirm();
+    // Eaten two days before its log reached the server.
+    const eaten = new Date(Date.parse(entry.loggedAt) - 2 * DAY).toISOString();
+    await db
+      .update(schema.mealCompliance)
+      .set({ loggedAt: eaten })
+      .where(eq(schema.mealCompliance.id, entry.id));
+    expect((await attachPhoto(entry.id, await mediaAsset())).status).toBe(200);
+
+    at(Date.parse(entry.loggedAt) + DAY + 60_000);
+    const closed = await attachPhoto(entry.id, await mediaAsset());
+    expect(closed.body.error?.code).toBe("MEAL_EDIT_WINDOW_CLOSED");
+  });
+
   it("a requirement for a photo is satisfied by attaching one to the logged meal", async () => {
     const entry = await confirm();
     await db

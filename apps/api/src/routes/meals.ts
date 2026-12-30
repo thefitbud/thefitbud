@@ -1265,7 +1265,7 @@ mealRoutes.post(
       {
         status: 422,
         description:
-          "A required meal photo was missing or invalid, the log time was out of bounds, or the meal is on a future day (FUTURE_DAY).",
+          "The meal photo sent with it was invalid, the log time was out of bounds, or the meal is on a future day (FUTURE_DAY).",
       },
     ],
   }),
@@ -2310,7 +2310,7 @@ mealRoutes.post(
     tag: "Meals",
     summary: "Trainee attaches a photo to a logged meal",
     description:
-      "Links a ready meal_photo asset the trainee uploaded to their own entry, replacing an earlier photo (the change log keeps what it replaced). Refused after the entry's 24 hour window (422 MEAL_EDIT_WINDOW_CLOSED), on a coach-logged or coach-edited entry and on an ended relationship. A photo-only change does not mark the entry Edited and does not notify the coach.",
+      "Links a ready meal_photo asset the trainee uploaded to their own entry, replacing an earlier photo (the change log keeps what it replaced). Refused 24 hours after the entry was logged, or after it arrived when it was logged offline (422 MEAL_EDIT_WINDOW_CLOSED), on a coach-logged or coach-edited entry and on an ended relationship. A photo-only change does not mark the entry Edited and does not notify the coach.",
     roles: ["trainee"],
     idempotency: true,
     body: attachMealPhotoRequestSchema,
@@ -2363,12 +2363,12 @@ mealRoutes.post(
     if (refusal) return refusal;
 
     const now = nowIso();
+    // The photo of a log made offline can only follow once that log has arrived,
+    // so its 24 hours also count from then (D-MFX1-39).
     if (
-      !mealEditWindowAllows({
-        loggedAt: entry.loggedAt,
-        now,
-        deviceTime: syncDeviceTime(c),
-      })
+      ![entry.loggedAt, entry.createdAt].some((loggedAt) =>
+        mealEditWindowAllows({ loggedAt, now, deviceTime: syncDeviceTime(c) }),
+      )
     ) {
       return windowClosed(c);
     }

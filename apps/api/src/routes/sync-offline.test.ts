@@ -877,6 +877,37 @@ describe("sync push: when a log was made (D-MFX1-38, D-MFX1-39)", () => {
     expect(["active", "detected"]).toContain(items[0]!.status);
   });
 
+  it.each([
+    ["meal.skip", {}, "skipped_meal"],
+    ["meal.deviate", { deviationKind: "restaurant", notes: "Thali" }, "meal_deviation"],
+  ] as const)(
+    "an item raised before an offline %s arrived says what the client did",
+    async (operation, body, type) => {
+      const { trainee, relationshipId } = await reachCoaching(`raised-${type}`, true);
+      const lunch = await mealToday(relationshipId, "Lunch");
+      const itemsFor = () =>
+        db
+          .select()
+          .from(schema.exceptions)
+          .where(eq(schema.exceptions.sourceEntityId, lunch.id));
+      serverAt(at(20));
+      await evaluateRelationshipExceptions(db, relationshipId);
+      const [raised] = await itemsFor();
+      expect(raised?.type).toBe("overdue_meal");
+
+      serverAt(at(21));
+      await push(trainee, [log(1, operation, lunch.id, at(13, 5), body)]);
+      serverAt(at(22));
+      await evaluateRelationshipExceptions(db, relationshipId);
+
+      // Still the one item, still open, and settled: the next pass leaves it be.
+      const items = await itemsFor();
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({ id: raised!.id, type, updatedAt: at(21) });
+      expect(["active", "detected"]).toContain(items[0]!.status);
+    },
+  );
+
   it("raises nothing for a meal logged in time that only arrived later", async () => {
     const { trainee, relationshipId } = await reachCoaching("quiet", true);
     const lunch = await mealToday(relationshipId, "Lunch");

@@ -189,21 +189,13 @@ function collectCandidatesFromRows(input: {
     if (candidate) candidates.push(candidate);
   }
 
-  // Eaten as planned and logged in time with no connection, but heard of only
-  // after the window closed: "not logged" is no longer true of an item that was
-  // raised meanwhile. It never raises one by itself.
+  // Logged in time with no connection, but heard of only after the window
+  // closed: "not logged" is no longer true of an item that was raised meanwhile.
+  // It becomes what the log itself would have raised (skipped, changed), or
+  // "logged later" for a meal eaten as planned. It never raises one by itself.
   const arrivedLater: ExceptionCandidate[] = [];
   for (const row of input.meals) {
     if (row.localDate < windowStart) continue;
-    if (
-      row.complianceOutcome === "confirmed" &&
-      row.loggedAt &&
-      row.receivedAt &&
-      row.loggedAt <= row.windowEndsAt &&
-      row.receivedAt > row.windowEndsAt
-    ) {
-      arrivedLater.push(mealLoggedLaterCandidate(row));
-    }
     const candidate = mealAdherenceCandidate({
       assignmentId: row.assignmentId,
       localDate: row.localDate,
@@ -219,6 +211,15 @@ function collectCandidatesFromRows(input: {
       >[0]["deviationKind"],
     });
     if (candidate) candidates.push(candidate);
+    if (
+      row.complianceOutcome &&
+      row.loggedAt &&
+      row.receivedAt &&
+      row.loggedAt <= row.windowEndsAt &&
+      row.receivedAt > row.windowEndsAt
+    ) {
+      arrivedLater.push(candidate ?? mealLoggedLaterCandidate(row));
+    }
   }
 
   for (const row of input.checkins) {
