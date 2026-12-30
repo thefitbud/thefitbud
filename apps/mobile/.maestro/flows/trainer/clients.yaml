@@ -34,14 +34,15 @@ tags:
 # The name is matched inside a longer label: iOS exposes the row as a single element
 # labelled with its children's text joined ("QR QA Rohan ..."), Android also exposes
 # the name's own text node (Z5-5b, cause 10).
-- extendedWaitUntil:
-    visible: ".*${output.slippingName}.*"
-    timeout: 30000
-# The second client may sit below the fold on a longer list (the demo seed's on the
-# Android emulator, device run 46264612220), so scroll to it, then back to the first.
+# Both may sit below the fold on a longer list (the demo seed's 19 clients on the
+# Android emulator, device runs 46264612220 and 52759649334), so scroll to each, then
+# back to the first.
+- scrollUntilVisible:
+    element: ".*${output.slippingName}.*"
+    timeout: 60000
 - scrollUntilVisible:
     element: ".*${output.ontrackName}.*"
-    timeout: 30000
+    timeout: 60000
 - takeScreenshot: trainer-clients__list
 - runFlow: ../../common/assert-no-crash.yaml
 

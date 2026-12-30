@@ -26,8 +26,8 @@ Five of the thirteen nightly flows had failed since the restyle of 25 Dec. The s
 | Flow | Why it failed | Now |
 |---|---|---|
 | Trainer: clients, attention, note | The name also matches the new button under a client's row, which opens another tab of their page | They open the row by its id |
-| Trainer: clients | "This week" is now part of "At a glance" | Looks for the card and its workouts line |
+| Trainer: clients | "This week" is now part of "At a glance" | Looks for the card and its workouts line. It also scrolls to the first client, who starts below the fold on a long list |
 | Trainee: progress | No "Measurements" heading any more | Looks for **Log weight**, **Log waist** and the week's workouts |
 | Trainee: workout | After the summary it waited for "Done" to go away; the Workout tab's legend now says "Done" too | Waits for the summary to go and the tab bar to come back |
 
-On 30 Dec the workout flow stopped earlier, at "Workout done". The pull request's Android run covers that step.
+On 30 Dec the nightly workout flow stopped earlier, at "Workout done". On both of the pull request's Android runs (52759649334 and 52760183561, demo seed) the same flow finished the workout, shared it and came back to the tab, so that step works; the one nightly failure is not explained.

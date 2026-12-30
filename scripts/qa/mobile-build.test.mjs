@@ -467,7 +467,7 @@ test("the client-list steps match the name inside the row's iOS label and open t
   // The list runs from the Clients tab to the client page (testID client-status).
   const list = clients.slice(clients.indexOf('id: "tab-clients"'), clients.indexOf('id: "client-status"'));
   assert.ok(clients.indexOf('id: "tab-clients"') > 0 && list.length > 0, "clients.yaml opens the Clients tab, then a client");
-  assert.match(list, /visible: "\.\*\$\{output\.slippingName\}\.\*"/);
+  assert.match(list, /- scrollUntilVisible:\n\s+element: "\.\*\$\{output\.slippingName\}\.\*"/);
   assert.match(list, /- scrollUntilVisible:\n\s+element: "\.\*\$\{output\.ontrackName\}\.\*"/);
   assert.match(list, byId);
   assert.doesNotMatch(list, byName);
