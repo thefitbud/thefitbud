@@ -241,6 +241,17 @@ export function CheckinsPage() {
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   // Only the newest load may fill the list (tabs can be changed quickly).
   const latestLoad = useRef(0);
+  // The tab just clicked, until the page shows it. The router draws a new address a
+  // moment after it is set, so a list or a save arriving in between still belongs to
+  // the tab being left: it must not put that tab back in the address.
+  const clickedTab = useRef<InboxTab | null>(null);
+  useEffect(() => {
+    if (clickedTab.current === tab) clickedTab.current = null;
+  }, [searchParams, tab]);
+  const leavingTab = useCallback(
+    () => clickedTab.current !== null && clickedTab.current !== tab,
+    [tab],
+  );
 
   const load = useCallback(async () => {
     const loadId = ++latestLoad.current;
@@ -355,6 +366,7 @@ export function CheckinsPage() {
   }, [load]);
 
   function setTab(next: InboxTab) {
+    clickedTab.current = next;
     const params = new URLSearchParams(searchParams);
     params.set("tab", next);
     params.delete("view");
@@ -444,6 +456,7 @@ export function CheckinsPage() {
 
   const select = useCallback(
     (checkinId: string) => {
+      if (leavingTab()) return;
       setSearchParams(
         (prev) => {
           const params = new URLSearchParams(prev);
@@ -455,7 +468,7 @@ export function CheckinsPage() {
         { replace: true },
       );
     },
-    [setSearchParams, tab],
+    [leavingTab, setSearchParams, tab],
   );
 
   // The address names the chosen check-in, so a reload or a new arrival keeps it.
@@ -497,6 +510,7 @@ export function CheckinsPage() {
     if (checkinId === chosenCheckinId) return;
     setHold(columns.current?.offsetHeight ?? 0);
     setSavedNotice(null);
+    clickedTab.current = null; // Their own pick, so it wins over a tab clicked before it.
     select(checkinId);
   }
 
@@ -517,7 +531,7 @@ export function CheckinsPage() {
     if (tab !== "to-review") return moved ? "moved" : "stay";
     const at = filtered.findIndex((r) => r.checkin.id === row.checkin.id);
     const next = filtered[at + 1] ?? filtered[at - 1];
-    if (!moved && next) {
+    if (!moved && next && !leavingTab()) {
       focusRow.current = next.checkin.id;
       setHold(columns.current?.offsetHeight ?? 0);
       select(next.checkin.id);
