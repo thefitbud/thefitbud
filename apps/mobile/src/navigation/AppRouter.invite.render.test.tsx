@@ -122,6 +122,13 @@ function coaching(
 const withAsha = coaching("Asha Rao", "9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a", "coaching_ready");
 const withRahul = coaching("Rahul Verma", "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f", "onboarding_pending");
 
+const ashaEnded: CoachingRelationship = {
+  ...withAsha,
+  status: "ended",
+  onboardingStatus: "ended",
+  endedAt: "2026-12-20T04:30:00.000Z",
+};
+
 const refused = (status: number, code: string) =>
   new ApiClientError({ status, code, message: "Refused.", requestId: "r1" });
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
@@ -178,6 +185,9 @@ beforeEach(() => {
   // The API's own answers: signed out it refuses, signed in it joins.
   h.client.acceptInvitation.mockImplementation(async (body: { otpProof?: string }) => {
     if (body.otpProof) throw refused(409, "ACCOUNT_EXISTS");
+    if (account.relationships.some((one) => one.status === "active" && one.id !== withRahul.id)) {
+      throw refused(409, "ALREADY_COACHED");
+    }
     account = {
       me: { ...account.me, permittedRoles: [...new Set<Role>([...account.me.permittedRoles, "trainee"])] },
       relationships: [withRahul, ...account.relationships],
@@ -187,6 +197,11 @@ beforeEach(() => {
 });
 
 async function untilAccountPage() {
+  await signUpFromTheInvite();
+  await screen.findByRole("heading", { name: "You already have an account" });
+}
+
+async function signUpFromTheInvite() {
   await screen.findByRole("button", { name: "Join Rahul" });
   type("Your name", "Meera Iyer");
   type("Create a password", "An0ther-password");
@@ -195,7 +210,6 @@ async function untilAccountPage() {
   press("Join Rahul");
   await screen.findByRole("heading", { name: "Enter your code" });
   type("6-digit code", "482913");
-  await screen.findByRole("heading", { name: "You already have an account" });
 }
 
 describe("signed out, with an email that has an account", () => {
@@ -205,13 +219,14 @@ describe("signed out, with an email that has an account", () => {
   });
 
   it("says so, signs in with that email, and the same invite opens and joins", async () => {
+    account.relationships = [ashaEnded];
     launch();
     await untilAccountPage();
     press("Sign in");
     expect((screen.getByLabelText("Mobile number or email") as HTMLInputElement).value).toBe(EMAIL);
     await signIn();
 
-    // Asha coaches this client already: the invite still comes first.
+    // Asha coached this client before: the invite still comes first.
     await screen.findByRole("button", { name: "Join Rahul" });
     expect(screen.queryByText("Client app: Asha Rao")).toBeNull();
     // The account has a name, a password and an email.
@@ -227,6 +242,7 @@ describe("signed out, with an email that has an account", () => {
   });
 
   it("'Already have an account? Sign in' keeps the invite too, and Not now lets it go", async () => {
+    account.relationships = [ashaEnded];
     launch();
     await screen.findByRole("button", { name: "Join Rahul" });
     press("Sign in");
@@ -272,6 +288,7 @@ describe("signed out, with an email that has an account", () => {
 
 describe("a link tapped while signed in", () => {
   it("opens over the client app and joins", async () => {
+    account.relationships = [ashaEnded];
     launchSignedIn("trainee");
     await screen.findByText("Client app: Asha Rao");
     await tapLink();
@@ -326,6 +343,87 @@ describe("a link tapped while signed in", () => {
     await tapLink();
     expect(screen.getByText("Coach app")).toBeTruthy();
     expect(h.client.getInvitationPreview).not.toHaveBeenCalled();
+  });
+});
+
+describe("an invite while another coach coaches them (D-MFX1-51)", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+  const TITLE = "You already have a coach";
+
+  it("says so at once, with what to do, and goes back to the app", async () => {
+    launchSignedIn("trainee");
+    await screen.findByText("Client app: Asha Rao");
+    await tapLink();
+    await screen.findByRole("heading", { name: TITLE });
+    expect(
+      screen.getByText(
+        "Asha coaches you now. To join Rahul, ask Asha to end your coaching first. Then open this invite again.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Join Rahul" })).toBeNull();
+    press("Got it");
+    expect(await screen.findByText("Client app: Asha Rao")).toBeTruthy();
+    expect(h.client.acceptInvitation).not.toHaveBeenCalled();
+  });
+
+  it("signed out: said once they are signed in", async () => {
+    vi.mocked(Linking.getInitialURL).mockResolvedValue(LINK);
+    launch();
+    await untilAccountPage();
+    press("Sign in");
+    await signIn();
+    expect(await screen.findByRole("heading", { name: TITLE })).toBeTruthy();
+  });
+
+  it("signed out, a sign-up that stopped halfway once: says so and leads to sign-in", async () => {
+    h.client.acceptInvitation.mockRejectedValue(refused(409, "ALREADY_COACHED"));
+    vi.mocked(Linking.getInitialURL).mockResolvedValue(LINK);
+    launch();
+    await signUpFromTheInvite();
+    await screen.findByRole("heading", { name: TITLE });
+    press("Sign in");
+    await signIn();
+    expect(await screen.findByText(/^Asha coaches you now\. To join Rahul/)).toBeTruthy();
+    press("Got it");
+    expect(await screen.findByText("Client app: Asha Rao")).toBeTruthy();
+  });
+
+  it("once Asha has ended it, the same invite joins, before the app has heard", async () => {
+    launchSignedIn("trainee");
+    await screen.findByText("Client app: Asha Rao");
+    account.relationships = [ashaEnded];
+    await tapLink();
+    fireEvent.click(await screen.findByRole("button", { name: "Join Rahul" }));
+    expect(await screen.findByText(`Intake: ${withRahul.id}`)).toBeTruthy();
+  });
+
+  it("an invite from Asha herself is not refused here", async () => {
+    h.client.getInvitationPreview.mockResolvedValue({
+      trainerDisplayName: "Asha Rao",
+      status: "pending",
+    });
+    launchSignedIn("trainee");
+    await screen.findByText("Client app: Asha Rao");
+    await tapLink();
+    expect(await screen.findByRole("button", { name: "Join Asha" })).toBeTruthy();
+  });
+
+  it("when only the API knows, its answer to Join says the same", async () => {
+    launchSignedIn("trainee");
+    await screen.findByText("Client app: Asha Rao");
+    h.client.listRelationships.mockRejectedValue(new TypeError("Network request failed"));
+    await tapLink();
+    fireEvent.click(await screen.findByRole("button", { name: "Join Rahul" }));
+    await screen.findByRole("heading", { name: TITLE });
+    expect(
+      screen.getByText(
+        "To join Rahul, ask your coach to end your coaching first. Then open this invite again.",
+      ),
+    ).toBeTruthy();
+    press("Got it");
+    expect(await screen.findByText("Client app: Asha Rao")).toBeTruthy();
   });
 });
 
@@ -389,6 +487,7 @@ describe("the link that launched the app opens its invite once", () => {
   });
 
   it("a client who left the invite, and a coach who checked their own, sign out to Sign in", async () => {
+    account.relationships = [ashaEnded];
     const app = launchSignedIn("trainee");
     await screen.findByRole("button", { name: "Join Rahul" });
     press("Not now");

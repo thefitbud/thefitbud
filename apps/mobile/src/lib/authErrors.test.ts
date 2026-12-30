@@ -138,7 +138,7 @@ describe("classifyAuthError", () => {
   it("invite-accept blames only what the API's code proves", () => {
     const copy = (status: number, code: string, message?: string) =>
       classifyAuthError(apiError(status, code, message), "invite-accept").copy;
-    expect(copy(409, "ALREADY_COACHED")).toContain("already coaching");
+    expect(copy(409, "ALREADY_COACHED")).toContain("already have a coach");
     expect(copy(409, "INVITATION_EXPIRED")).toContain("expired");
     expect(copy(410, "INVITATION_REVOKED")).toContain("no longer active");
     expect(copy(409, "INVITATION_ALREADY_ACCEPTED")).toContain("already used");
