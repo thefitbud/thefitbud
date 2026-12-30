@@ -24,11 +24,13 @@ import {
   deriveOnboardingStatusForRelationships,
   statusesFromRows,
 } from "../domain/client-status";
+import { isArchivedAccount } from "../domain/account-deletion";
 import { mapRelationship } from "../domain/mappers";
 import {
   cancelRelationshipReactivation,
   confirmRelationshipReactivation,
   endCoachingRelationship,
+  expireRelationshipReactivations,
   requestRelationshipReactivation,
 } from "../domain/relationship-lifecycle";
 import { storeInboxNotification } from "../domain/inbox-notify.js";
@@ -479,6 +481,18 @@ relationshipRoutes.post(
     if (!row || row.trainerUserId !== actor.userId || row.status !== "ended") {
       return fail(c, 404, "RELATIONSHIP_NOT_FOUND", "Coaching relationship not found.");
     }
+    // Same answer as inviting them again (D-W6-31): they cannot see a request
+    // while their account is deleted.
+    if (await isArchivedAccount(db, { userId: row.traineeUserId })) {
+      return fail(
+        c,
+        409,
+        "RECIPIENT_UNAVAILABLE",
+        "This person can't be invited right now.",
+      );
+    }
+    // A request nobody answered in time makes room for a new one.
+    await expireRelationshipReactivations(db, relationshipId);
     const pending = await db
       .select()
       .from(reactivationRequests)

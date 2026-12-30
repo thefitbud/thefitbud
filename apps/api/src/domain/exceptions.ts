@@ -12,6 +12,7 @@ import {
   formatLocalDate,
   isOpenExceptionStatus,
   mealAdherenceCandidate,
+  mealLoggedLaterCandidate,
   overdueCheckinCandidate,
   workoutAdherenceCandidate,
   type ExceptionCandidate,
@@ -135,6 +136,8 @@ type MealInputRow = {
   windowEndsAt: string;
   complianceOutcome: string | null;
   loggedAt: string | null;
+  /** When the log reached the server: later than `loggedAt` for one made offline. */
+  receivedAt: string | null;
   deviationKind: string | null;
   complianceLoggedByRole: string | null;
 };
@@ -155,7 +158,11 @@ function collectCandidatesFromRows(input: {
   workouts: WorkoutInputRow[];
   meals: MealInputRow[];
   checkins: CheckinInputRow[];
-}): { candidates: ExceptionCandidate[]; clientLoggedInWindow: boolean } {
+}): {
+  candidates: ExceptionCandidate[];
+  arrivedLater: ExceptionCandidate[];
+  clientLoggedInWindow: boolean;
+} {
   const { now, timeZone, reactivatedAt } = input;
   const candidates: ExceptionCandidate[] = [];
   // EC1 rule 1: after a reactivation, facts dated before the reactivation day
@@ -182,8 +189,21 @@ function collectCandidatesFromRows(input: {
     if (candidate) candidates.push(candidate);
   }
 
+  // Eaten as planned and logged in time with no connection, but heard of only
+  // after the window closed: "not logged" is no longer true of an item that was
+  // raised meanwhile. It never raises one by itself.
+  const arrivedLater: ExceptionCandidate[] = [];
   for (const row of input.meals) {
     if (row.localDate < windowStart) continue;
+    if (
+      row.complianceOutcome === "confirmed" &&
+      row.loggedAt &&
+      row.receivedAt &&
+      row.loggedAt <= row.windowEndsAt &&
+      row.receivedAt > row.windowEndsAt
+    ) {
+      arrivedLater.push(mealLoggedLaterCandidate(row));
+    }
     const candidate = mealAdherenceCandidate({
       assignmentId: row.assignmentId,
       localDate: row.localDate,
@@ -242,7 +262,7 @@ function collectCandidatesFromRows(input: {
     ) ||
     input.checkins.some((row) => row.recordStatus === "submitted" && inWindow(row.localDate));
 
-  return { candidates, clientLoggedInWindow };
+  return { candidates, arrivedLater, clientLoggedInWindow };
 }
 
 export type RelationshipEvaluationResult = {
@@ -273,6 +293,7 @@ function planRelationshipEvaluation(input: {
   now: string;
   existingRows: ExceptionRow[];
   candidates: ExceptionCandidate[];
+  arrivedLater: ExceptionCandidate[];
   clientLoggedInWindow: boolean;
 }): {
   morphs: ExceptionRow[];
@@ -299,9 +320,13 @@ function planRelationshipEvaluation(input: {
   const morphs: ExceptionRow[] = [];
   for (const row of [...openRows]) {
     if (row.type === "meal_logged_later") continue;
-    const lateCandidate = (candidatesBySource.get(sourceKey(row)) ?? []).find(
-      (candidate) => candidate.type === "meal_logged_later",
-    );
+    const lateCandidate =
+      (candidatesBySource.get(sourceKey(row)) ?? []).find(
+        (candidate) => candidate.type === "meal_logged_later",
+      ) ??
+      (row.type === "overdue_meal"
+        ? input.arrivedLater.find((candidate) => sourceKey(candidate) === sourceKey(row))
+        : undefined);
     if (!lateCandidate) continue;
     const morphed: ExceptionRow = {
       ...row,
@@ -532,6 +557,7 @@ export async function evaluateExceptionsForRelationships(
         windowEndsAt: mealAssignments.windowEndsAt,
         complianceOutcome: mealCompliance.outcome,
         loggedAt: mealCompliance.loggedAt,
+        receivedAt: sql<string | null>`${mealCompliance.createdAt}`.as("compliance_received_at"),
         deviationKind: mealCompliance.deviationKind,
         complianceLoggedByRole: sql<string | null>`${mealCompliance.loggedByRole}`.as(
           "compliance_logged_by_role",
@@ -624,7 +650,7 @@ export async function evaluateExceptionsForRelationships(
     const timeZone = relationship
       ? (relationship.timezone ?? "UTC")
       : "Asia/Kolkata";
-    const { candidates, clientLoggedInWindow } = collectCandidatesFromRows({
+    const { candidates, arrivedLater, clientLoggedInWindow } = collectCandidatesFromRows({
       now,
       timeZone,
       reactivatedAt: relationship?.reactivatedAt ?? null,
@@ -637,6 +663,7 @@ export async function evaluateExceptionsForRelationships(
       now,
       existingRows: existingByRelationship.get(relationshipId) ?? [],
       candidates,
+      arrivedLater,
       clientLoggedInWindow,
     });
     for (const row of plan.morphs) {

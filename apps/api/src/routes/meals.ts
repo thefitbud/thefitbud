@@ -28,7 +28,6 @@ import {
   canLog,
   canRecordMealCompliance,
   formatLocalDate,
-  mealPhotoIntentSatisfied,
 } from "@fitbud/core";
 import { createDb } from "../db/client";
 import { evaluateExceptionsAfterWrite } from "../domain/exceptions";
@@ -75,6 +74,8 @@ import {
   LOG_TIME_ERROR_MESSAGES,
   isInEndedPeriod,
   isWithinCoachLogWindow,
+  logOpensAt,
+  queuedLogInstant,
   resolveLogInstant,
 } from "../domain/log-time-bounds.js";
 import {
@@ -989,7 +990,6 @@ async function recordCompliance(
       | null;
     notes?: string | null;
     photoIntent?: MealPhotoIntent | null;
-    requirePhotoWhenConfigured: boolean;
     clientLoggedAt?: string;
     loggedFoodItems?: import("@fitbud/contracts").LoggedFoodItem[];
   },
@@ -1065,14 +1065,23 @@ async function recordCompliance(
   }
 
   const now = nowIso();
-  // Client time, when sent, is the instant bounds, late, and status use,
-  // normalised to UTC. createdAt stays the server receive time.
-  const logInstant = resolveLogInstant({
-    clientLoggedAt: input.clientLoggedAt,
-    now,
-  });
-  const clientInstant = input.clientLoggedAt ? logInstant : undefined;
   const timeZone = await loadTraineeTimezone(db, actor.userId);
+  // Client time, when sent, is the instant bounds, late, and status use,
+  // normalised to UTC; a log that waited in the app's queue has the time it was
+  // made there. createdAt stays the server receive time.
+  const clientLoggedAt =
+    input.clientLoggedAt ??
+    queuedLogInstant({
+      deviceTime: syncDeviceTime(c),
+      from: logOpensAt({
+        windowStartsAt: loaded.assignment.windowStartsAt,
+        localDate: loaded.assignment.localDate,
+        timeZone,
+      }),
+      now,
+    });
+  const logInstant = resolveLogInstant({ clientLoggedAt, now });
+  const clientInstant = clientLoggedAt ? logInstant : undefined;
   const logGuard = await assertMealLogAllowed(db, {
     assignmentId,
     relationshipId: relationship.id,
@@ -1110,22 +1119,9 @@ async function recordCompliance(
     );
   }
 
-  // Ready mediaAssetId association satisfies photo requirement (D1 / R2).
-  if (
-    input.requirePhotoWhenConfigured &&
-    !mealPhotoIntentSatisfied({
-      photoRequired: loaded.assignment.photoRequired,
-      mediaAssetId: input.photoIntent?.mediaAssetId ?? null,
-    })
-  ) {
-    return fail(
-      c,
-      422,
-      "PHOTO_INTENT_REQUIRED",
-      "This meal requires a ready photo upload before confirmation.",
-    );
-  }
-
+  // A photo the plan asks for never holds the log back: the app asks for it
+  // once the meal is logged, "Not now" included, and attaches it to the entry
+  // (D-W14-19, D-MFX1-48).
   const linkedMediaAssetId = input.photoIntent?.mediaAssetId ?? null;
   if (linkedMediaAssetId) {
     const media = await loadReadyMealPhotoAsset(
@@ -1178,9 +1174,7 @@ async function recordCompliance(
     traineeUserId: actor.userId,
     outcome: input.outcome,
     recordVersion: 0,
-    // Z7-20 covers confirm and skip; a deviation keeps the receive time it
-    // stored before (its client time still drives bounds and late).
-    loggedAt: input.operation === DEVIATE_OPERATION ? now : logInstant,
+    loggedAt: logInstant,
     localDate: loaded.assignment.localDate,
     deviationKind: input.deviationKind ?? null,
     notes: input.notes ?? null,
@@ -1194,7 +1188,7 @@ async function recordCompliance(
     fatScaled: macroFields.fatScaled,
     loggedLate: logGuard.loggedLate,
     loggedAfterResolve: logGuard.loggedAfterResolve,
-    clientLoggedAt: input.clientLoggedAt ? logInstant : null,
+    clientLoggedAt: clientInstant ?? null,
     loggedByRole: "trainee" as const,
     loggedByUserId: null,
     lastEditedByRole: null,
@@ -1292,7 +1286,6 @@ mealRoutes.post(
       operation: CONFIRM_OPERATION,
       outcome: "confirmed",
       photoIntent: parsed.data.photoIntent ?? null,
-      requirePhotoWhenConfigured: true,
       clientLoggedAt: parsed.data.clientLoggedAt,
     });
   },
@@ -1329,7 +1322,6 @@ mealRoutes.post(
       deviationKind: parsed.data.deviationKind,
       notes: parsed.data.notes ?? null,
       photoIntent: parsed.data.photoIntent ?? null,
-      requirePhotoWhenConfigured: true,
       clientLoggedAt: parsed.data.clientLoggedAt,
       loggedFoodItems: parsed.data.items,
     });
@@ -1366,7 +1358,6 @@ mealRoutes.post(
       outcome: "skipped",
       notes: parsed.data.notes ?? null,
       photoIntent: null,
-      requirePhotoWhenConfigured: false,
       clientLoggedAt: parsed.data.clientLoggedAt,
     });
   },

@@ -4,6 +4,8 @@ import {
   LOG_TIME_FUTURE_DRIFT_MS,
   assertLogTimeWithinBounds,
   isInEndedPeriod,
+  logOpensAt,
+  queuedLogInstant,
   resolveLogInstant,
 } from "./log-time-bounds.js";
 
@@ -231,5 +233,48 @@ describe("isInEndedPeriod (EC1 rule 1)", () => {
     // In New York the same instant is still Wed 11 Nov.
     expect(at("2026-11-10", "America/New_York")).toBe(true);
     expect(at("2026-11-11", "America/New_York")).toBe(false);
+  });
+});
+
+describe("logOpensAt (D-MFX1-38)", () => {
+  const localDate = "2026-11-10";
+  it("is the start of the day when the stored window opens later", () => {
+    // 13:00 in Kolkata, and midnight in Los Angeles for a client who moved.
+    for (const windowStartsAt of ["2026-11-10T07:30:00.000Z", "2026-11-10T08:00:00.000Z"]) {
+      expect(logOpensAt({ windowStartsAt, localDate, timeZone: "Asia/Kolkata" })).toBe(
+        "2026-11-09T18:30:00.000Z",
+      );
+    }
+  });
+  it("keeps a stored window that opened earlier", () => {
+    expect(
+      logOpensAt({
+        windowStartsAt: "2026-11-09T18:30:00.000Z",
+        localDate,
+        timeZone: "America/Los_Angeles",
+      }),
+    ).toBe("2026-11-09T18:30:00.000Z");
+  });
+});
+
+describe("queuedLogInstant (D-MFX1-39)", () => {
+  const from = "2026-11-09T18:30:00.000Z";
+  const now = "2026-11-10T12:00:00.000Z";
+  it("is the time on the phone, in UTC, between opening and now", () => {
+    expect(queuedLogInstant({ deviceTime: "2026-11-10T13:05:00+05:30", from, now })).toBe(
+      "2026-11-10T07:35:00.000Z",
+    );
+    expect(queuedLogInstant({ deviceTime: from, from, now })).toBe(from);
+    expect(queuedLogInstant({ deviceTime: now, from, now })).toBe(now);
+  });
+  it("is nothing for a direct log and for a clock that can't be right", () => {
+    for (const deviceTime of [
+      null,
+      "2026-11-10T12:00:01.000Z",
+      "2026-11-09T18:29:59.000Z",
+      "not a time",
+    ]) {
+      expect(queuedLogInstant({ deviceTime, from, now })).toBeUndefined();
+    }
   });
 });

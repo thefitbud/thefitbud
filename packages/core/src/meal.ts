@@ -35,19 +35,6 @@ export function resolveMealPhotoRequired(input: {
 }
 
 /**
- * When a photo is required, a ready media asset id must be associated.
- * Callers still verify ownership, type, and ready status server-side.
- */
-export function mealPhotoIntentSatisfied(input: {
-  photoRequired: boolean;
-  hasPhotoIntent?: boolean;
-  mediaAssetId?: string | null;
-}): boolean {
-  if (!input.photoRequired) return true;
-  return Boolean(input.mediaAssetId);
-}
-
-/**
  * Derive assignment status from window + compliance.
  * Pending / Logged Later / Overdue are never written by the client.
  */

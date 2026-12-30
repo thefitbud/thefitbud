@@ -275,9 +275,19 @@ authLoginRoutes.post(
     const db = createDb(c.env.DB);
     const identifier = normalizeIdentifier(parsed.data.identifier);
     const channels: Array<"email" | "whatsapp"> = [];
-    if (identifier?.kind === "email") {
+    if (identifier) {
       const identity = await findIdentityByIdentifier(db, identifier);
-      if (identity || parsed.data.purpose === "invite") {
+      // Codes go by email only (D-W1-4). Someone who types the mobile number on
+      // their account gets the code at that account's own address (D-MFX1-40).
+      const sendTo =
+        identifier.kind === "email"
+          ? identity || parsed.data.purpose === "invite"
+            ? identifier.value
+            : null
+          : parsed.data.purpose === "invite"
+            ? null
+            : (identity?.emailNorm ?? null);
+      if (sendTo) {
         // QT1: on staging only, an allowlisted qa+… address gets the fixed QA code
         // and no email, so the nightly suites can sign in unattended. Impossible
         // in production (see apps/api/src/auth/test-otp.ts). Everything below —
@@ -327,7 +337,7 @@ authLoginRoutes.post(
         } else {
           try {
             await sendSystemEmail(c.env, db, {
-              to: identifier.value,
+              to: sendTo,
               template: "otp",
               subject: otpEmailSubject(code),
               text: otpEmailBody(code),
@@ -379,9 +389,7 @@ authLoginRoutes.post(
       return fail(c, 401, "OTP_INVALID", "Invalid code.");
     }
     const db = createDb(c.env.DB);
-    const idHash = await identifierHash(
-      identifier.kind === "email" ? identifier.value : identifier.value,
-    );
+    const idHash = await identifierHash(identifier.value);
     const rows = await db
       .select()
       .from(authOtps)
@@ -416,7 +424,7 @@ authLoginRoutes.post(
       .update(authOtps)
       .set({ consumedAt: nowIso() })
       .where(eq(authOtps.id, otp.id));
-    if (parsed.data.purpose === "login" && identifier.kind === "email") {
+    if (parsed.data.purpose === "login") {
       const identity = await findIdentityByIdentifier(db, identifier);
       const user = identity
         ? (
@@ -428,7 +436,7 @@ authLoginRoutes.post(
       }
       const token = await mintAuthToken(c.env, {
         firebaseUid: user.firebaseUid,
-        email: identifier.value,
+        email: identifier.kind === "email" ? identifier.value : (identity?.email ?? undefined),
       });
       if ("error" in token) {
         return tokenFailure(c, token.error);
