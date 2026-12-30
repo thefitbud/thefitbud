@@ -139,6 +139,30 @@ export function InviteAccountPage({ onSignIn }: { onSignIn?: (() => void) | unde
   );
 }
 
+/** One active coach at a time (D-MFX1-51), and only that coach can end it. The invite waits. */
+export function InviteCoachedPage({
+  current,
+  coach,
+  exit,
+}: {
+  current: string | null;
+  coach: string | null;
+  exit?: InviteExit | undefined;
+}) {
+  return (
+    <CenteredState
+      brand
+      icon={(color) => <Glyph name="user" color={color} size={30} />}
+      title="You already have a coach"
+      body={`${current ? `${current} coaches you now. ` : ""}To join ${coach ?? "your new coach"}, ask ${
+        current ?? "your coach"
+      } to end your coaching first. Then open this invite again.`}
+      {...(exit ? { action: exit } : {})}
+      testID="invite-coached"
+    />
+  );
+}
+
 /** TR-02b: an invite that can no longer be used, and what to do about it. */
 export function InviteGonePage({
   why,

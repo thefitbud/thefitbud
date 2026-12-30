@@ -108,6 +108,8 @@ function EndedBody({
   );
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Why the restart wasn't taken, said in the sheet that asked. */
+  const [restartError, setRestartError] = useState<string | null>(null);
   const [codeOpen, setCodeOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
@@ -141,12 +143,12 @@ function EndedBody({
 
   async function confirmRestart() {
     setConfirming(true);
-    setError(null);
+    setRestartError(null);
     try {
       const updated = await api.confirmReactivation(relationship.id);
       onCoachingResumed(updated);
     } catch (err) {
-      setError(messageFromError(err));
+      setRestartError(messageFromError(err));
     } finally {
       setConfirming(false);
     }
@@ -261,6 +263,7 @@ function EndedBody({
           coach={coach}
           intakeUpdateRequested={Boolean(pending?.intakeUpdateRequested)}
           confirming={confirming}
+          error={restartError}
           onRestart={() => {
             void confirmRestart();
           }}
@@ -296,6 +299,7 @@ function RestartSheet({
   coach,
   intakeUpdateRequested,
   confirming,
+  error,
   onRestart,
   onNotNow,
 }: {
@@ -303,6 +307,7 @@ function RestartSheet({
   coach: string;
   intakeUpdateRequested: boolean;
   confirming: boolean;
+  error: string | null;
   onRestart: () => void;
   onNotNow: () => void;
 }) {
@@ -318,6 +323,7 @@ function RestartSheet({
       }`}
       onDismiss={onNotNow}
     >
+      {error ? <ErrorBanner message={error} /> : null}
       <View testID="restart-coaching-sheet">
         <Button
           label={`Restart with ${first}`}

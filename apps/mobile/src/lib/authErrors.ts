@@ -162,7 +162,7 @@ function known(err: unknown, context: AuthErrorContext): AuthFailure | null {
       if (err.code === "ALREADY_COACHED") {
         return {
           code: null,
-          copy: "You're already coaching with someone on FitBud. Sign in to continue.",
+          copy: "You already have a coach. That coaching has to end before you can join another.",
         };
       }
       if (err.code === "INVITATION_UNAVAILABLE") {

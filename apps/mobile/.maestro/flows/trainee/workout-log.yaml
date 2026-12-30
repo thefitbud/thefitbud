@@ -119,6 +119,8 @@ tags:
     commands:
       - tapOn: "RPE 7.*"
       - tapOn: "Finish workout"
+# Said on its own, so a set that wasn't logged reads as that and not as a missing summary.
+- assertNotVisible: "Finish early\\?"
 
 - extendedWaitUntil:
     visible: "Workout done"
@@ -133,8 +135,14 @@ tags:
     visible: "Done"
     timeout: 30000
 - assertNotVisible: "Save and share with .*"
+- assertVisible: ".*will see your sets\\.|It goes to .* when you.re back online\\."
 - tapOn: "Done"
+# Back on the Workout tab. It has a "Done" of its own (the legend under the week) and,
+# for a workout of today, a "Shared with ..." line, so the summary's own sentence
+# leaving and the tab bar coming back are the proof.
 - extendedWaitUntil:
-    notVisible: "Done"
+    notVisible: ".*will see your sets\\.|It goes to .* when you.re back online\\."
     timeout: 30000
+- assertVisible:
+    id: "tab-workout"
 - runFlow: ../../common/assert-no-crash.yaml

@@ -29,6 +29,7 @@ import { ThemeScope, createThemedStyles } from "../providers/ThemeProvider";
 import { InviteDetailsPage } from "./invite/InviteDetailsPage";
 import {
   InviteAccountPage,
+  InviteCoachedPage,
   InviteCodePage,
   InviteGonePage,
   InviteJoiningPage,
@@ -104,6 +105,9 @@ function AcceptInviteScreenBody({
   const [step, setStep] = useState<Step>("details");
   const [coach, setCoach] = useState<Coach>({ name: null, loading: Boolean(invite.token) });
   const [gone, setGone] = useState<InviteGone | null>(null);
+  /** Another coach coaches them now, so this one has to wait (D-MFX1-51). */
+  const [coachedBy, setCoachedBy] = useState<{ name: string | null } | null>(null);
+  const over = Boolean(gone ?? coachedBy);
 
   const [form, setForm] = useState<InviteForm>({
     name: "",
@@ -147,6 +151,7 @@ function AcceptInviteScreenBody({
     setForm((was) => ({ ...was, email: next.email ?? "" }));
     setStep("details");
     setGone(null);
+    setCoachedBy(null);
     setErrors({});
     setFailure(null);
     setCode("");
@@ -182,6 +187,23 @@ function AcceptInviteScreenBody({
     };
   }, [open, claimLaunchInvite]);
 
+  const userId = me?.userId;
+  /** Read each time, not taken from the app: the coach may have just ended it. */
+  const coachesNow = useCallback(async (): Promise<string[]> => {
+    if (!signedIn) return [];
+    try {
+      const page = await api.listRelationships({ limit: 50 });
+      return page.items
+        .filter((item) => item.status === "active" && item.traineeUserId === userId)
+        .map((item) => item.trainerDisplayName?.trim() ?? "")
+        .filter(Boolean);
+    } catch (error) {
+      // Join asks the API, which decides.
+      reportError("inviteCurrentCoach", error);
+      return [];
+    }
+  }, [api, signedIn, userId]);
+
   const leave = useRef(onLeave);
   leave.current = onLeave;
   // Reads the invite each time one is opened, the same link twice included.
@@ -192,7 +214,10 @@ function AcceptInviteScreenBody({
     setCoach({ name: null, loading: true });
     void (async () => {
       try {
-        const result = await s1.getInvitationPreview(token);
+        const [result, coaches] = await Promise.all([
+          s1.getInvitationPreview(token),
+          coachesNow(),
+        ]);
         if (left) return;
         // A client who taps the link they joined with just gets the app.
         if (result.status === "accepted" && leave.current && !invite.typed) {
@@ -202,6 +227,8 @@ function AcceptInviteScreenBody({
         setCoach({ name: result.trainerDisplayName, loading: false });
         if (result.status !== "pending") {
           setGone(result.status === "accepted" ? "used" : result.status);
+        } else if (coaches[0] && !coaches.includes(result.trainerDisplayName.trim())) {
+          setCoachedBy({ name: coaches[0] });
         }
       } catch (error) {
         // Only the API can say the invite is gone. Anything else hides the
@@ -215,7 +242,7 @@ function AcceptInviteScreenBody({
     return () => {
       left = true;
     };
-  }, [invite, s1]);
+  }, [invite, s1, coachesNow]);
 
   const page: Step = invite.token ? step : "paste";
   /** What is on screen when an answer arrives: another invite, or a page back. */
@@ -229,11 +256,11 @@ function AcceptInviteScreenBody({
   const signIn = onBackToSignIn ? () => toSignIn() : undefined;
   /** Android's back does what the page's own Back does; it never leaves mid-join. */
   function goBack(): boolean {
-    if ((page === "verify" || page === "account") && !gone) {
+    if ((page === "verify" || page === "account") && !over) {
       setStep("details");
       return true;
     }
-    if (page === "joining" && !gone) return true;
+    if (page === "joining" && !over) return true;
     const out = signIn ?? onLeave;
     out?.();
     return Boolean(out);
@@ -305,6 +332,7 @@ function AcceptInviteScreenBody({
       // Asked for a session it did not need before: this invite has been joined
       // with, for example when the first answer never reached the phone.
       const joined = otpProof !== null && apiCode === "UNAUTHENTICATED";
+      if (apiCode === "ALREADY_COACHED") setCoachedBy({ name: null });
       setGone(joined ? "used" : inviteGone(error));
       setStep("details");
       if (apiCode === "OTP_PROOF_INVALID") {
@@ -394,7 +422,7 @@ function AcceptInviteScreenBody({
   }
 
   // An invite that is over ends the flow, wherever it was found out.
-  const at = gone ? STEPS.length : STEPS.indexOf(page);
+  const at = over ? STEPS.length : STEPS.indexOf(page);
   const from = useStepSide(at);
   if (!linkRead) return <View style={styles.page} />;
   // Over an app that is there already, nothing shows until the invite is known.
@@ -416,6 +444,19 @@ function AcceptInviteScreenBody({
             onPaste={() => open({ token: null, email: null })}
             onSignIn={signIn}
             onLeave={onLeave}
+          />
+        ) : coachedBy ? (
+          <InviteCoachedPage
+            current={coachFirstName(coachedBy.name)}
+            coach={first}
+            exit={
+              onLeave
+                ? { label: "Got it", onPress: onLeave }
+                : (exit ??
+                  (signIn
+                    ? { label: "Sign in", onPress: () => toSignIn(form.email.trim()) }
+                    : undefined))
+            }
           />
         ) : page === "paste" ? (
           <InviteCodePage

@@ -1,5 +1,6 @@
 /** Z12-49: ended coaching (TR-22a) and the coach's restart request (TR-22b). */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiClientError } from "@fitbud/api-client";
 import { fireEvent, mockAuth, render, screen, waitFor } from "../test/render";
 
 let auth: Record<string, unknown>;
@@ -127,6 +128,28 @@ describe("EndedCoachingScreen", () => {
     expect(screen.getByText("Rahul wants to coach you again")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Restart with Rahul" }));
     await waitFor(() => expect(props.onCoachingResumed).toHaveBeenCalledTimes(1));
+  });
+
+  it("TR-22b: a restart the API refuses says why in the sheet (D-MFX1-51)", async () => {
+    const message =
+      "You already have a coach. That coaching has to end before you can start with another coach.";
+    (auth.api as { confirmReactivation: ReturnType<typeof vi.fn> }).confirmReactivation =
+      vi.fn().mockRejectedValue(
+        new ApiClientError({ status: 409, code: "ALREADY_COACHED", message, requestId: "r1" }),
+      );
+    const props = renderEnded({
+      ...ended,
+      pendingReactivation: {
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        intakeUpdateRequested: false,
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Restart with Rahul" }));
+    const said = await screen.findByText(message);
+    // In the sheet, next to its button; behind it, nobody would read it.
+    const sheet = screen.getByTestId("restart-coaching-sheet").parentElement!;
+    expect(sheet.contains(said)).toBe(true);
+    expect(props.onCoachingResumed).not.toHaveBeenCalled();
   });
 
   it("TR-22b: Not now closes the sheet and leaves coaching ended", async () => {
