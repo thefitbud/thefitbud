@@ -137,11 +137,15 @@ describe("logging a planned meal", () => {
     const seenByTrainer = await getData(http, trainer, `/meals/assignments/${target.id}`, mealAssignmentSchema);
     expect(seenByTrainer.compliance?.id).toBe(first.id);
 
-    // A new key cannot log the same meal again.
+    // A new key cannot log the same meal again. On its own day the answer names the
+    // log that is there; the days before are closed (`canLog`: edit_window_closed).
     const again = await send(http, trainee, "POST", confirmPath, {
       body: {},
       idempotencyKey: newIdempotencyKey(),
     });
-    expect(errorOf(again)).toEqual({ status: 409, code: "COMPLIANCE_ALREADY_RECORDED" });
+    expect(errorOf(again)).toEqual({
+      status: 409,
+      code: target.localDate === today ? "COMPLIANCE_ALREADY_RECORDED" : "LOCKED",
+    });
   });
 });

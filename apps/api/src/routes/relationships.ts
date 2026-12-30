@@ -27,10 +27,12 @@ import {
 import { isArchivedAccount } from "../domain/account-deletion";
 import { mapRelationship } from "../domain/mappers";
 import {
+  ALREADY_COACHED,
   cancelRelationshipReactivation,
   confirmRelationshipReactivation,
   endCoachingRelationship,
   expireRelationshipReactivations,
+  hasAnotherActiveCoach,
   requestRelationshipReactivation,
 } from "../domain/relationship-lifecycle";
 import { storeInboxNotification } from "../domain/inbox-notify.js";
@@ -563,6 +565,15 @@ relationshipRoutes.post(
     }
     if (pending.expiresAt < new Date().toISOString()) {
       return fail(c, 410, "REACTIVATION_EXPIRED", "Reactivation request expired.");
+    }
+    // The request keeps waiting: it works once the other coaching has ended.
+    if (
+      await hasAnotherActiveCoach(db, {
+        traineeUserId: actor.userId,
+        trainerUserId: row.trainerUserId,
+      })
+    ) {
+      return fail(c, 409, ALREADY_COACHED.code, ALREADY_COACHED.message);
     }
     await confirmRelationshipReactivation(db, {
       relationshipId,

@@ -38,6 +38,7 @@ import {
   relationshipIdByInvitation,
 } from "../domain/client-status";
 import { versionIdForNewInvitation } from "../domain/onboarding-forms";
+import { ALREADY_COACHED, hasAnotherActiveCoach } from "../domain/relationship-lifecycle";
 import {
   mapInvitation,
   mapRelationship,
@@ -970,6 +971,16 @@ invitationRoutes.post("/accept",
       "INVALID_ACCEPTANCE",
       "A trainer cannot accept their own invitation.",
     );
+  }
+
+  // Before anything of theirs is written, so the invite still works afterwards.
+  if (
+    await hasAnotherActiveCoach(db, {
+      traineeUserId: userId,
+      trainerUserId: invitation.trainerUserId,
+    })
+  ) {
+    return fail(c, 409, ALREADY_COACHED.code, ALREADY_COACHED.message);
   }
 
   const displayName =

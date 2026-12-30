@@ -81,7 +81,11 @@ async function createTrainerSession(email: string) {
   return { cookie: setCookie!.split(";")[0]! };
 }
 
-async function createInvitation(trainerCookie: string, recipientEmail: string) {
+async function createInvitation(
+  trainerCookie: string,
+  recipientEmail: string,
+  idempotencyKey = `inv-${recipientEmail}`,
+) {
   const created = await app.request(
     "/invitations",
     {
@@ -89,7 +93,7 @@ async function createInvitation(trainerCookie: string, recipientEmail: string) {
       headers: {
         Cookie: trainerCookie,
         "Content-Type": "application/json",
-        "Idempotency-Key": `inv-${recipientEmail}`,
+        "Idempotency-Key": idempotencyKey,
       },
       body: JSON.stringify({ recipientEmail }),
     },
@@ -451,13 +455,32 @@ describe("invitations accept (password + otp)", () => {
       agreements: await db.select().from(schema.legalAgreements),
     });
 
-    it("signed out: 409 ACCOUNT_EXISTS, nothing written, invite still pending; signed in: joined", async () => {
+    /** The first coach's coaching, ended from their side: only a coach can. */
+    const endCoaching = async (cookie: string, relationshipId: string) =>
+      app.request(
+        `/relationships/${relationshipId}/end`,
+        {
+          method: "POST",
+          headers: {
+            Cookie: cookie,
+            "Content-Type": "application/json",
+            "Idempotency-Key": crypto.randomUUID(),
+          },
+          body: JSON.stringify({}),
+        },
+        testEnv(),
+      );
+
+    it("signed out: 409 ACCOUNT_EXISTS, nothing written, invite still pending; signed in, once the first coaching has ended: joined", async () => {
       const coachA = await createTrainerSession("invite-again-coach-a@example.com");
       const coachB = await createTrainerSession("invite-again-coach-b@example.com");
       const first = await createInvitation(coachA.cookie, EMAIL);
       const joined = await joinSignedOut(first.data.token, { mobileE164: "+919812300011" });
       expect(joined.status).toBe(200);
-      const { userId } = ((await joined.json()) as { data: { userId: string } }).data;
+      const { userId, relationshipId } = (
+        (await joined.json()) as { data: { userId: string; relationshipId: string } }
+      ).data;
+      expect((await endCoaching(coachA.cookie, relationshipId)).status).toBe(200);
 
       const second = await createInvitation(coachB.cookie, EMAIL);
       const before = await written();
@@ -497,9 +520,75 @@ describe("invitations accept (password + otp)", () => {
       expect(
         after.relationships
           .filter((row) => row.traineeUserId === userId && row.status === "active")
-          .map((row) => row.invitationId)
-          .sort(),
-      ).toEqual([first.data.id, second.data.id].sort());
+          .map((row) => row.invitationId),
+      ).toEqual([second.data.id]);
+    });
+
+    it("with an active coach: 409 ALREADY_COACHED, nothing written; the same invite joins once that coaching ends", async () => {
+      const coachA = await createTrainerSession("invite-again-coach-a@example.com");
+      const coachB = await createTrainerSession("invite-again-coach-b@example.com");
+      const first = await createInvitation(coachA.cookie, EMAIL);
+      const joined = await joinSignedOut(first.data.token);
+      const { token, relationshipId } = (
+        (await joined.json()) as { data: { token: string; relationshipId: string } }
+      ).data;
+      const second = await createInvitation(coachB.cookie, EMAIL);
+      const accept = () =>
+        post(
+          "/invitations/accept",
+          { token: second.data.token, displayName: "Someone Else", timezone: "Asia/Tokyo" },
+          token,
+        );
+
+      const before = await written();
+      const refused = async () => {
+        const response = await accept();
+        expect(response.status).toBe(409);
+        expect(((await response.json()) as { error: unknown }).error).toMatchObject({
+          code: "ALREADY_COACHED",
+          message:
+            "You already have a coach. That coaching has to end before you can start with another coach.",
+        });
+        expect(await invitationRow(second.data.id)).toMatchObject({
+          status: "pending",
+          acceptedUserId: null,
+        });
+      };
+      await refused();
+      expect(await written()).toEqual(before);
+
+      // Paused is still their client.
+      const paused = await app.request(
+        `/relationships/${relationshipId}/pause`,
+        {
+          method: "POST",
+          headers: { Cookie: coachA.cookie, "Content-Type": "application/json" },
+          body: JSON.stringify({}),
+        },
+        testEnv(),
+      );
+      expect(paused.status).toBe(200);
+      await refused();
+
+      expect((await endCoaching(coachA.cookie, relationshipId)).status).toBe(200);
+      expect((await accept()).status).toBe(200);
+      expect(await invitationRow(second.data.id)).toMatchObject({ status: "accepted" });
+    });
+
+    it("a second invite from the coach they already have still works", async () => {
+      const coach = await createTrainerSession("invite-again-coach-a@example.com");
+      const first = await createInvitation(coach.cookie, EMAIL);
+      const joined = await joinSignedOut(first.data.token);
+      const { token, relationshipId } = (
+        (await joined.json()) as { data: { token: string; relationshipId: string } }
+      ).data;
+      const again = await createInvitation(coach.cookie, EMAIL, "inv-again");
+      expect(again.data.id).not.toBe(first.data.id);
+      const accepted = await post("/invitations/accept", { token: again.data.token }, token);
+      expect(accepted.status).toBe(200);
+      expect(
+        ((await accepted.json()) as { data: { relationship: { id: string } } }).data.relationship.id,
+      ).toBe(relationshipId);
     });
 
     it("is said only after the email is proven", async () => {
