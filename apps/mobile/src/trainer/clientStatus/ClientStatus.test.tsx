@@ -351,6 +351,29 @@ describe("ClientStatusScreen", () => {
     await screen.findByText("Rejoin invite sent");
   });
 
+  it("a rejoin invite that can't go says why in the sheet itself (D-MFX1-49)", async () => {
+    api.getClientWorkspace.mockResolvedValue(workspace({ ended: true }));
+    api.requestReactivation.mockRejectedValueOnce(
+      new ApiClientError({
+        code: "RECIPIENT_UNAVAILABLE",
+        message: "This client no longer has a FitBud account.",
+        requestId: "req-1",
+        status: 409,
+      }),
+    );
+    renderScreen();
+    fireEvent.click(await screen.findByText("Reactivate"));
+    fireEvent.click(await screen.findByText("Send invite to rejoin"));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "This client no longer has a FitBud account.",
+    );
+    expect(screen.getByText("Reactivate Kavya?")).toBeTruthy();
+    // Trying again starts clean.
+    fireEvent.click(screen.getByText("Send invite to rejoin"));
+    await screen.findByText("Rejoin invite sent");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   describe("End coaching (D-MFX1-31)", () => {
     const openSheet = async () => {
       renderScreen();

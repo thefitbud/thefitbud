@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import * as Linking from "expo-linking";
 import { ApiClientError } from "@fitbud/api-client";
 import { LEGAL_AGREEMENT_COPY, legalAgreementsDue } from "@fitbud/core";
@@ -14,7 +14,12 @@ import {
   type InviteGone,
 } from "../lib/authErrors";
 import { pickSessionRefresh } from "../lib/api";
-import { inviteParamsFromUrl, type InviteLinkParams } from "../lib/inviteLink";
+import {
+  NO_INVITE,
+  inviteFromPaste,
+  inviteParamsFromUrl,
+  type InviteLinkParams,
+} from "../lib/inviteLink";
 import { reportError } from "../lib/reportError";
 import { stage1Api } from "../lib/stage1Api";
 import { useHardwareBack } from "../lib/useHardwareBack";
@@ -40,17 +45,6 @@ import { useLegalDocument } from "./LegalDocumentScreen";
 /** A second code can be asked for after this long. */
 const RESEND_SECONDS = 60;
 
-function inviteFrom(url: string | null): InviteLinkParams {
-  const fromUrl = inviteParamsFromUrl(url);
-  if (fromUrl.token) return fromUrl;
-  if (Platform.OS === "web" && typeof window !== "undefined") {
-    const params = new URLSearchParams(window.location.search);
-    const token = params.get("invite")?.trim();
-    if (token) return { token, email: params.get("email")?.trim() || fromUrl.email };
-  }
-  return fromUrl;
-}
-
 /** The steps, in order: a page comes in from the side of the one it follows. */
 const STEPS = ["paste", "details", "verify", "joining", "account"] as const;
 type Step = (typeof STEPS)[number];
@@ -64,6 +58,8 @@ type Props = {
   onLeave?: (() => void) | undefined;
   initialToken?: string | undefined;
   initialEmail?: string | null;
+  /** They typed or pasted it, so it is always answered, a used one included. */
+  initialTyped?: boolean | undefined;
 };
 
 /**
@@ -77,6 +73,7 @@ function AcceptInviteScreenBody({
   onLeave,
   initialToken,
   initialEmail,
+  initialTyped = false,
 }: Props = {}) {
   const styles = useStyles();
   const {
@@ -85,6 +82,7 @@ function AcceptInviteScreenBody({
     signInWithToken,
     signOutKeepingLogs,
     keepInvite,
+    claimLaunchInvite,
     inviteJoined,
     accessToken,
     me,
@@ -97,7 +95,9 @@ function AcceptInviteScreenBody({
 
   const [invite, setInvite] = useState<InviteLinkParams>(() => {
     const token = initialToken?.trim();
-    return token ? { token, email: initialEmail?.trim() || null } : inviteFrom(null);
+    if (!token) return NO_INVITE;
+    const email = initialEmail?.trim() || null;
+    return initialTyped ? { token, email, typed: true } : { token, email };
   });
   /** Whether the link that opened the app has been read; until then nothing is asked. */
   const [linkRead, setLinkRead] = useState(Boolean(invite.token));
@@ -158,10 +158,11 @@ function AcceptInviteScreenBody({
   useEffect(() => {
     let left = false;
     void (async () => {
-      const url = opened.current ? null : await Linking.getInitialURL();
+      const launch = opened.current
+        ? NO_INVITE
+        : inviteParamsFromUrl(await Linking.getInitialURL());
       if (left) return;
-      const fromLink = inviteFrom(url);
-      if (!opened.current && fromLink.token) open(fromLink);
+      if (!opened.current && launch.token && claimLaunchInvite()) open(launch);
       // Demo / capture: a seeded invite, so the card shows a coach.
       else if (!opened.current && process.env.EXPO_PUBLIC_SCREEN_CAPTURE === "1") {
         open({
@@ -172,14 +173,14 @@ function AcceptInviteScreenBody({
       setLinkRead(true);
     })();
     const sub = Linking.addEventListener("url", (event) => {
-      const fromLink = inviteFrom(event.url);
+      const fromLink = inviteParamsFromUrl(event.url);
       if (fromLink.token) open(fromLink);
     });
     return () => {
       left = true;
       sub.remove();
     };
-  }, [open]);
+  }, [open, claimLaunchInvite]);
 
   const leave = useRef(onLeave);
   leave.current = onLeave;
@@ -194,7 +195,7 @@ function AcceptInviteScreenBody({
         const result = await s1.getInvitationPreview(token);
         if (left) return;
         // A client who taps the link they joined with just gets the app.
-        if (result.status === "accepted" && leave.current) {
+        if (result.status === "accepted" && leave.current && !invite.typed) {
           leave.current();
           return;
         }
@@ -418,10 +419,7 @@ function AcceptInviteScreenBody({
           />
         ) : page === "paste" ? (
           <InviteCodePage
-            onSubmit={(pasted) => {
-              const fromLink = inviteParamsFromUrl(pasted);
-              open(fromLink.token ? fromLink : { token: pasted.trim(), email: null });
-            }}
+            onSubmit={(pasted) => open(inviteFromPaste(pasted))}
             onBack={signIn}
             exit={exit}
           />

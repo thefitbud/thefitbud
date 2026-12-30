@@ -6,7 +6,7 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 import { Field } from "../../components/Field";
 import { Text } from "../../components/Text";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
-import { AuthPage, CodeBoxes, InlineError, PasswordInput } from "./authParts";
+import { AuthPage, CodeBoxes, InlineError, PasswordInput, codeSentLine } from "./authParts";
 
 type Step = "request" | "verify" | "set";
 
@@ -93,7 +93,7 @@ export function ForgotPasswordScreen({
       <AuthPage
         onBack={onBack}
         title="Enter your code"
-        subtitle={`Sent to ${identifier.trim()}. Check spam if it isn't there.`}
+        subtitle={`${codeSentLine(identifier)} Check spam if it isn't there.`}
         testID="reset-code-entry"
       >
         <CodeBoxes

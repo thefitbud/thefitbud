@@ -21,6 +21,8 @@ vi.mock("expo-modules-core", () => ({
 }));
 
 const enqueued: Array<{ operation: string; payloadJson: string }> = [];
+/** What is kept on the phone, so an ended workout is not opened again offline. */
+const kept: unknown[] = [];
 vi.mock("../../sync/SyncProvider", async () => {
   const actual = await vi.importActual<Record<string, unknown>>("../../sync/SyncProvider");
   return {
@@ -29,7 +31,9 @@ vi.mock("../../sync/SyncProvider", async () => {
       pullAndApply: async () => undefined,
       pushPending: async () => [],
       store: {
-        upsertLocal: async () => undefined,
+        upsertLocal: async (record: { payloadJson: string }) => {
+          kept.push(JSON.parse(record.payloadJson));
+        },
         listLocal: async () => [],
         listOutbox: async () => [],
         getMeta: async () => ({ cursor: null, lastSyncedAt: null }),
@@ -154,6 +158,7 @@ const tap = (name: string | RegExp) =>
 
 beforeEach(() => {
   enqueued.length = 0;
+  kept.length = 0;
   resetResumePrompt();
   resetWorkoutActionsForTests();
   closeActiveSession();
@@ -224,6 +229,7 @@ describe("resume after the app was closed (W-18)", () => {
     const [finished] = onFinished.mock.calls[0]!;
     expect(finished!.status).toBe("completed");
     expect(finished!.exercises[0]!.sets[2]!.status).toBe("pending");
+    expect(kept).toEqual([{ id: uuid(1), assignmentId: uuid(2), status: "completed" }]);
   });
 
   it("Discard asks first, then records the workout as skipped", async () => {
@@ -241,6 +247,7 @@ describe("resume after the app was closed (W-18)", () => {
     expect(JSON.parse(enqueued[0]!.payloadJson)).toMatchObject({ assignmentId: uuid(2) });
     expect(onDiscarded).toHaveBeenCalledTimes(1);
     expect(onDiscarded.mock.calls[0]![0].status).toBe("skipped");
+    expect(kept).toEqual([{ id: uuid(1), assignmentId: uuid(2), status: "skipped" }]);
   });
 });
 

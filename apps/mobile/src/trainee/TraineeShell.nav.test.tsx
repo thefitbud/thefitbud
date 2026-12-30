@@ -402,7 +402,10 @@ const liveExecution: WorkoutExecution = workoutExecutionSchema.parse({
 });
 
 /** Mount the shell with a link already pending, as the auth provider hands it over. */
-async function openShellWithLink(kind: "meal" | "workout" | "checkin", id: string) {
+async function openShellWithLink(
+  kind: "meal" | "workout" | "checkin" | "reactivate",
+  id: string,
+) {
   (h.auth as Record<string, unknown>).pendingDeepLink = { kind, id };
   await openShell();
 }
@@ -416,6 +419,18 @@ function ownOneMeal(id: string) {
 }
 
 describe("TraineeShell Android back: sheets, check-in, links, live workout (Z14-25 fix round 1)", () => {
+  it("a restart request does not tell a client who is coached now that it is over (D-MFX1-45)", async () => {
+    await openShellWithLink("reactivate", uuid(77));
+    await screen.findByText("This item isn't available anymore");
+    screen.getByText("You're being coached by Rahul Verma now, so there's nothing to restart.");
+    expect(screen.queryByText(/Coaching with Rahul/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Go to Today" }));
+    await waitFor(() =>
+      expect(screen.queryByText("This item isn't available anymore")).toBeNull(),
+    );
+    expect(paneShown("today")).toBe(true);
+  });
+
   it("a sheet over a tab: back closes only the sheet, the tab stays, the day views refresh", async () => {
     await openShell();
     fireEvent.click(screen.getByTestId("tab-diet"));

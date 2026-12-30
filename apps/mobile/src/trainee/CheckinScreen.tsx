@@ -149,6 +149,8 @@ function groupFields(
 
 /** How long Send waits for the push before showing Saved (it stays queued). */
 const SEND_TIMEOUT_MS = 20_000;
+/** How long Send waits for a draft that is on its way. */
+const DRAFT_WAIT_MS = 5_000;
 
 function canEditCheckin(status: Checkin["status"]): boolean {
   // Scheduled (not yet due) is read-only — show "Next check-in …" instead.
@@ -770,6 +772,8 @@ function CheckinScreenInner({
       enqueueAndPush(sync, {
         recordId: checkin.id,
         operation: "checkin.save_draft",
+        // The next save needs the version this one leaves behind.
+        wait: true,
         expectedServerVersion: etag,
         payload: {
           checkinId: checkin.id,
@@ -872,7 +876,11 @@ function CheckinScreenInner({
         draftTimer.current = null;
       }
       if (draftInFlight.current) {
-        await draftInFlight.current;
+        // A hung draft must not hold the send: see SEND_TIMEOUT_MS below.
+        await Promise.race([
+          draftInFlight.current,
+          new Promise<void>((resolve) => setTimeout(resolve, DRAFT_WAIT_MS)),
+        ]);
       }
       try {
         const fresh = await api.getCheckin(checkin.id);

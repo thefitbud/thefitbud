@@ -1,14 +1,20 @@
-import { type FitBudApiClient, userFacingMessage } from "@fitbud/api-client";
-import type {
-  WorkoutAssignment,
-  WorkoutExecution,
-  WorkoutExecutionSummary,
+import { ApiClientError, type FitBudApiClient, userFacingMessage } from "@fitbud/api-client";
+import {
+  workoutExecutionSchema,
+  type WorkoutAssignment,
+  type WorkoutExecution,
+  type WorkoutExecutionSummary,
 } from "@fitbud/contracts";
 import { formatClockTime } from "@fitbud/core";
 import { createIdempotencyKey } from "../lib/idempotency";
+import { reportError } from "../lib/reportError";
 import { enqueueAndPush } from "../sync/actions";
 import type { SyncEngine } from "../sync/engine";
-import { recordFinishedWorkoutNotes } from "../sync/outboxCopy";
+import {
+  FINISHED_WORKOUT_CODE,
+  recordFinishedWorkoutNotes,
+  refusalCopy,
+} from "../sync/outboxCopy";
 
 function newId(): string {
   return createIdempotencyKey();
@@ -220,7 +226,7 @@ export function synthesizeExecutionFromAssignment(
     pausedAt: existing?.pausedAt ?? null,
     completedAt: existing?.completedAt ?? null,
     sessionRpe: existing?.sessionRpe ?? null,
-    requireSessionRpe: existing?.requireSessionRpe ?? false,
+    requireSessionRpe: existing?.requireSessionRpe ?? assignment.requireSessionRpe ?? false,
     exercises: [...assignment.workoutDay.exercises]
       .sort((a, b) => a.order - b.order)
       .map((exercise) => {
@@ -257,15 +263,139 @@ export function synthesizeExecutionFromAssignment(
   };
 }
 
+/**
+ * Keeps the open workout on the phone as it stands, so reopening the app with
+ * no connection shows what was logged (D-MFX1-46). Once it has ended only that
+ * is kept, which is also what `isWorkoutEndedOnPhone` reads. The outbox is what
+ * gets sent; this is never a source of truth, so a failed write is only noted.
+ */
+export function keepWorkoutOnPhone(
+  store: Pick<SyncEngine["store"], "upsertLocal">,
+  execution: WorkoutExecution,
+): void {
+  const { id, assignmentId, status, recordVersion } = execution;
+  void store
+    .upsertLocal({
+      entityType: "workout_execution",
+      recordId: id,
+      serverVersion: recordVersion,
+      payloadJson: JSON.stringify(
+        isExecutionDone(execution) ? { id, assignmentId, status } : execution,
+      ),
+      tombstone: false,
+      updatedAt: execution.updatedAt,
+    })
+    .catch((err: unknown) => reportError("workout.keepOnPhone", err));
+}
+
+/** One started with no connection has no trainee id yet (synthesized). */
+const keptWorkoutSchema = workoutExecutionSchema.omit({ traineeUserId: true });
+
+/** The open workout this phone last showed for the assignment, if any. */
+async function workoutKeptOnPhone(
+  store: Pick<SyncEngine["store"], "listLocal">,
+  assignmentId: string,
+): Promise<WorkoutExecution | null> {
+  try {
+    const open = (await store.listLocal("workout_execution")).flatMap((record) => {
+      if (record.tombstone || !record.payloadJson) return [];
+      const stored = JSON.parse(record.payloadJson) as WorkoutExecution;
+      return stored.assignmentId === assignmentId &&
+        !isExecutionDone(stored) &&
+        keptWorkoutSchema.safeParse(stored).success
+        ? [stored]
+        : [];
+    });
+    return open.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null;
+  } catch (err) {
+    reportError("workout.readFromPhone", err);
+    return null;
+  }
+}
+
+/**
+ * The execution with the set logs that still wait in the outbox, newest last:
+ * what the server will hold once they are sent (D-MFX1-46).
+ */
+async function withUnsentLogs(
+  store: Pick<SyncEngine["store"], "listOutbox">,
+  execution: WorkoutExecution,
+): Promise<WorkoutExecution> {
+  type SetLogPayload = {
+    assignmentId?: string;
+    setExecutionId?: string;
+    setTargetId?: string;
+    body?: { actualReps?: number | null; actualLoadLabel?: string | null; actualLoadKg?: number };
+  };
+  try {
+    let next = execution;
+    const sets = execution.exercises.flatMap((exercise) => exercise.sets);
+    for (const row of await store.listOutbox()) {
+      if (row.operation !== "workout.complete_set") continue;
+      if (row.status !== "pending" && row.status !== "in_flight") continue;
+      const log = JSON.parse(row.payloadJson) as SetLogPayload;
+      if (log.assignmentId !== execution.assignmentId) continue;
+      const set =
+        sets.find((item) => item.id === log.setExecutionId) ??
+        sets.find((item) => item.setTargetId === log.setTargetId);
+      if (!set) continue;
+      next = logSetLocally(
+        next,
+        set.id,
+        {
+          actualReps: log.body?.actualReps ?? null,
+          actualLoadLabel:
+            log.body?.actualLoadKg != null
+              ? `${log.body.actualLoadKg} kg`
+              : (log.body?.actualLoadLabel ?? null),
+        },
+        row.clientOccurredAt ?? undefined,
+      );
+    }
+    return next;
+  } catch (err) {
+    reportError("workout.readOutbox", err);
+    return execution;
+  }
+}
+
+/**
+ * The workout as this phone knows it, when the server can't be asked. One that
+ * was finished or discarded here stays ended: the list it is opened from may
+ * not know yet, and an ended workout can't be started again.
+ */
+async function workoutFromPhone(
+  store: Pick<SyncEngine["store"], "listLocal" | "listOutbox">,
+  assignment: WorkoutAssignment,
+  summary: WorkoutExecutionSummary | null,
+): Promise<WorkoutExecution> {
+  if (await isWorkoutEndedOnPhone(store, { assignmentId: assignment.id })) {
+    throw new ApiClientError({
+      code: FINISHED_WORKOUT_CODE,
+      message: "",
+      requestId: "",
+      status: 409,
+    });
+  }
+  return withUnsentLogs(
+    store,
+    (await workoutKeptOnPhone(store, assignment.id)) ??
+      synthesizeExecutionFromAssignment(assignment, summary),
+  );
+}
+
 async function fetchExecutionOrSynthesize(
   api: FitBudApiClient,
+  store: Pick<SyncEngine["store"], "listLocal" | "listOutbox" | "upsertLocal">,
   assignment: WorkoutAssignment,
   summary: WorkoutExecutionSummary,
 ): Promise<WorkoutExecution> {
   try {
-    return await api.getWorkoutExecution(summary.id);
+    const execution = await withUnsentLogs(store, await api.getWorkoutExecution(summary.id));
+    keepWorkoutOnPhone(store, execution);
+    return execution;
   } catch {
-    return synthesizeExecutionFromAssignment(assignment, summary);
+    return workoutFromPhone(store, assignment, summary);
   }
 }
 
@@ -286,7 +416,7 @@ export async function openActiveWorkout(
       assignment.execution.status === "started" ||
       assignment.execution.status === "paused")
   ) {
-    return fetchExecutionOrSynthesize(api, assignment, assignment.execution);
+    return fetchExecutionOrSynthesize(api, sync.store, assignment, assignment.execution);
   }
 
   // Prefer an already-attached execution on the assignment (local cache / prior start).
@@ -296,7 +426,7 @@ export async function openActiveWorkout(
     assignment.execution.status !== "skipped" &&
     assignment.execution.status !== "modified"
   ) {
-    return fetchExecutionOrSynthesize(api, assignment, assignment.execution);
+    return fetchExecutionOrSynthesize(api, sync.store, assignment, assignment.execution);
   }
 
   // A second tap never gets here: the Workout tab holds an in-flight lock
@@ -314,13 +444,31 @@ export async function openActiveWorkout(
     workoutName: assignment.workoutDayName ?? null,
   });
 
+  // Turned away: nothing was started, so there is no workout to open unless
+  // the server has one (started on another phone). `retryable` is no verdict.
+  const refused = started.results.find(
+    (result) =>
+      (result.status === "rejected" || result.status === "conflicted") && !result.retryable,
+  );
+
   try {
     const refreshed = await api.getWorkoutAssignment(assignment.id);
     if (refreshed.execution) {
-      return fetchExecutionOrSynthesize(api, refreshed, refreshed.execution);
+      return fetchExecutionOrSynthesize(api, sync.store, refreshed, refreshed.execution);
     }
   } catch {
     // Offline or network failure after enqueue — synthesize below.
+  }
+
+  if (refused) {
+    // They are told here; a start holds nothing to send again later.
+    await sync.discardEntry(started.mutationId);
+    throw new ApiClientError({
+      code: refused.error?.code ?? "WORKOUT_START_REFUSED",
+      message: refused.error?.message ?? "",
+      requestId: "",
+      status: 409,
+    });
   }
 
   if (assignment.workoutDay.exercises.length === 0) {
@@ -329,11 +477,14 @@ export async function openActiveWorkout(
     );
   }
 
-  return synthesizeExecutionFromAssignment(assignment, assignment.execution);
+  return workoutFromPhone(sync.store, assignment, assignment.execution);
 }
 
 export function workoutStartError(err: unknown): string {
-  return userFacingMessage(err, { fallback: "Could not start workout." });
+  return (
+    refusalCopy(err instanceof ApiClientError ? err.code : null) ??
+    userFacingMessage(err, { fallback: "Could not start workout." })
+  );
 }
 
 /**

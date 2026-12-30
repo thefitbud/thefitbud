@@ -9,9 +9,11 @@
 export type InviteLinkParams = {
   token: string | null;
   email: string | null;
+  /** Pasted or typed by the client, not opened from a link. */
+  typed?: boolean;
 };
 
-const EMPTY: InviteLinkParams = { token: null, email: null };
+export const NO_INVITE: InviteLinkParams = { token: null, email: null };
 
 function firstQueryValue(value: string | string[] | undefined): string | null {
   if (typeof value === "string" && value.trim()) return value.trim();
@@ -50,7 +52,7 @@ function tokenFromHostAndPath(hostname: string, pathname: string): string | null
 
 /** Parse invite token and email from a deep link or https invite URL. */
 export function inviteParamsFromUrl(url: string | null): InviteLinkParams {
-  if (!url?.trim()) return EMPTY;
+  if (!url?.trim()) return NO_INVITE;
   try {
     const parsed = new URL(url.trim());
     const email = firstQueryValue(parsed.searchParams.get("email") ?? undefined);
@@ -74,5 +76,13 @@ export function inviteParamsFromUrl(url: string | null): InviteLinkParams {
     const token = decodeToken(inviteMatch[1]);
     if (token) return { token, email };
   }
-  return EMPTY;
+  return NO_INVITE;
+}
+
+/** What someone pasted or typed as their invite: the whole link, or only its code. */
+export function inviteFromPaste(text: string): InviteLinkParams {
+  const fromLink = inviteParamsFromUrl(text);
+  return fromLink.token
+    ? { ...fromLink, typed: true }
+    : { token: text.trim() || null, email: null, typed: true };
 }

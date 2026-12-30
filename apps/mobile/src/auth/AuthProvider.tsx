@@ -147,6 +147,8 @@ type AuthContextValue = {
   openInvite: InviteLinkParams | null;
   /** Keep an invite while its client signs in, or null to let it go. */
   keepInvite: (invite: InviteLinkParams | null) => void;
+  /** True once: the link that launched the app may open its invite now. */
+  claimLaunchInvite: () => boolean;
   /** Joined while signed in: load the account again, as a client. */
   inviteJoined: () => Promise<void>;
   /**
@@ -258,6 +260,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     params: InviteLinkParams;
     kept: boolean;
   } | null>(null);
+  // The system gives back the link that launched the app for as long as it
+  // runs. Its invite opens once: not again after they joined, left it, signed
+  // out or deleted the account.
+  const launchInviteTaken = useRef(false);
   const [rememberRole, setRememberRole] = useState(() => loadRememberRole());
   const [roleSelectRequested, setRoleSelectRequested] = useState(false);
   // Native reads SecureStore asynchronously (D-W3-11): hold the splash until
@@ -780,9 +786,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshSession = useCallback(() => loadAccount(), [loadAccount]);
 
   const keepInvite = useCallback((params: InviteLinkParams | null) => {
+    launchInviteTaken.current = true;
     setInvite(params ? { params, kept: true } : null);
   }, []);
+  const claimLaunchInvite = useCallback(() => {
+    if (launchInviteTaken.current) return false;
+    launchInviteTaken.current = true;
+    return true;
+  }, []);
   const inviteJoined = useCallback(async () => {
+    launchInviteTaken.current = true;
     setInvite(null);
     await loadAccount("trainee");
   }, [loadAccount]);
@@ -942,6 +955,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    * instead of agreeing to the terms (D-AGREE-13).
    */
   const endSession = useCallback((unsentLogs: "drop" | "keep") => {
+    if (unsentLogs === "drop") launchInviteTaken.current = true;
     // Meal photos still waiting to upload: the runner stops before anything
     // else, so no upload or attach happens as someone else or signed out.
     // A server-ended session keeps the stored jobs for the same user.
@@ -1023,7 +1037,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (purgeAfter: string) => {
       // Read before the session ends: the date reads in the account's zone.
       const timeZone = meRef.current?.timezone ?? null;
+      const role = lastRoleRef.current;
       endSession("drop");
+      // Whoever signs in to undo it reads what undoing means for their role.
+      lastRoleRef.current = role;
       setArchivedNotice({ purgeAfter, timeZone });
     },
     [endSession],
@@ -1240,6 +1257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshSession,
       openInvite,
       keepInvite,
+      claimLaunchInvite,
       inviteJoined,
       reloadMe,
       applyAgreementsDue,
@@ -1275,6 +1293,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshSession,
       openInvite,
       keepInvite,
+      claimLaunchInvite,
       inviteJoined,
       reloadMe,
       applyAgreementsDue,

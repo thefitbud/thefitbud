@@ -86,4 +86,18 @@ Format: **D-MFX1-n** · what · decided · why. Decided by the planning agent on
 
 - **D-MFX1-42** · The effort rating on a workout started offline (30 Dec 2026) · The app only learnt that the coach asks for one from the workout the server starts. Offline it didn't ask, and the finish was refused later. The list of workouts, which the phone keeps, now says it (`requireSessionRpe`, optional, so older apps are not affected).
 
+- **D-MFX1-43** · Deleting says so (30 Dec 2026) · While a trainer's account was being deleted the red button lost its words, which left a spinner standing over Cancel. The button keeps its place and says "Deleting…". Until the answer comes there is no way out of the page, by Cancel, the arrow, the client count or Android's Back, because the request can't be called back.
+
+- **D-MFX1-44** · Check-in answers saved offline (30 Dec 2026) · Several saved drafts, or a draft and then the submission, all carried the version the check-in had when it was opened, so the first to arrive made the server refuse the rest. A submission now replaces the drafts still waiting, since it holds every answer, and each draft waits for the one before it.
+
+- **D-MFX1-45** · Coaching that ended (30 Dec 2026) · **Enter code** opens the page the invite's link opens (whose it is, what to agree to, **Join**), and takes the whole link as well as its code. A used code is answered there, and with no connection the sheet says so. A request to restart coaching, opened while someone coaches them, says who does and that there is nothing to restart.
+
+- **D-MFX1-46** · A workout reopened without a connection (30 Dec 2026) · The open workout is kept on the phone after every set. Reopening shows the server's copy, or the phone's when the server can't be reached, with the sets that wait to be sent on top; before, it started empty. One finished or discarded on the phone stays ended, also before the server has heard of it. A start the server refuses says why, opens nothing and leaves nothing to send.
+
+- **D-MFX1-47** · Why a log wasn't accepted (30 Dec 2026) · Said in the client's words by error code, on More → Sync, on the meal and when starting a workout. The server's sentence shows only for a code the app doesn't know.
+
 - **D-MFX1-48** · A photo never holds a meal log back (30 Dec 2026) · With "Every meal" or "Selected meals" chosen for photos, the API refused each of those meals without one, so the client could log none of them: the app logs first and asks for the photo after, with "Not now" (D-W14-19). The API now follows D-W14-19. The coach still sees which meals have a photo.
+
+- **D-MFX1-49** · Three on the coach's side (30 Dec 2026) · A second **Mark reviewed** swipe within the undo time took back the first; it now sends it. A check-in of a client whose coaching has ended is read only, as the rest of their page is. When asking a client to rejoin fails, the sheet that asked says so.
+
+- **D-MFX1-50** · Around sign-in (30 Dec 2026) · Android's Back on the code, reset and invite pages does what the arrow does; it left the app before. An invite link opens the app at its invite once, so signing out or deleting the account no longer lands on "This invite was already used". On an iPhone the field being typed in stays above the keyboard. A coach who deleted their account and signs in again reads what bringing it back means for a coach.

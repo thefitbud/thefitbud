@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Linking, View } from "react-native";
+import { Keyboard, Linking, View } from "react-native";
 import { ApiClientError, type FitBudApiClient, userFacingMessage } from "@fitbud/api-client";
 import { accountArchivedErrorDetailsSchema, type Role } from "@fitbud/contracts";
 import {
@@ -16,6 +16,7 @@ import { Text } from "../../components/Text";
 import { createMobileApiClient } from "../../lib/api";
 import { authFailure, mismatchedResponseCopy } from "../../lib/authErrors";
 import { reportError } from "../../lib/reportError";
+import { useHardwareBack } from "../../lib/useHardwareBack";
 import { stage1Api } from "../../lib/stage1Api";
 import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import {
@@ -43,6 +44,9 @@ type Props = {
 export function isDeleteConfirmed(typed: string): boolean {
   return typed.trim() === ACCOUNT_DELETION_CONFIRM_WORD;
 }
+
+/** The red button while the request is under way: what happens, not a bare spinner. */
+export const DELETING_LABEL = "Deleting…";
 
 /** Shown when a fresh sign-in returns another account than the one signed in. */
 export const OTHER_ACCOUNT_COPY =
@@ -186,6 +190,8 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
     busyRef.current = true;
     setBusy(true);
     clearErrors();
+    // The footer says what is happening, so it must not be under the keyboard.
+    Keyboard.dismiss();
     try {
       await task();
     } finally {
@@ -193,6 +199,14 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
       setBusy(false);
     }
   }
+
+  /** No way out while the request runs: it can't be called back. */
+  function backToConfirm() {
+    if (busyRef.current) return;
+    clearErrors();
+    setStep("confirm");
+  }
+  useHardwareBack(backToConfirm, step === "proof");
 
   /** The sign-in made just now: delete with its token. */
   async function deleteWith(fresh: { token: string; userId: string }) {
@@ -294,10 +308,7 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
     return (
       <M2Page
         title={copy.proofTitle}
-        onBack={() => {
-          clearErrors();
-          setStep("confirm");
-        }}
+        onBack={backToConfirm}
         testID="delete-account-proof"
         footer={
           <View style={styles.footer}>
@@ -306,6 +317,7 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
                 label={copy.confirmButton}
                 variant="danger"
                 loading={busy}
+                loadingLabel={DELETING_LABEL}
                 disabled={!passwordReady || busy}
                 onPress={submitPassword}
                 testID="delete-account-submit"
@@ -315,6 +327,7 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
                 label={copy.confirmButton}
                 variant="danger"
                 loading={busy}
+                loadingLabel={DELETING_LABEL}
                 disabled={code.length !== 6 || busy}
                 onPress={() => submitCode(code)}
                 testID="delete-account-submit"
@@ -329,7 +342,7 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
                 testID="delete-account-send-code"
               />
             )}
-            <Button label={copy.cancel} variant="text" onPress={onBack} />
+            <Button label={copy.cancel} variant="text" disabled={busy} onPress={onBack} />
           </View>
         }
       >
@@ -370,6 +383,7 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
             {fieldError ? <InlineError message={fieldError} /> : null}
             <TextLink
               label={copy.proofUseCode}
+              disabled={busy}
               onPress={() => {
                 clearErrors();
                 setMode("code");
@@ -398,6 +412,7 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
             ) : null}
             <TextLink
               label={copy.proofUsePassword}
+              disabled={busy}
               onPress={() => {
                 clearErrors();
                 setMode("password");
@@ -407,6 +422,11 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
         )}
       </M2Page>
     );
+  }
+
+  function toProof() {
+    clearErrors();
+    setStep("proof");
   }
 
   // Nothing to type yet: the coach ends coaching first, from Clients.
@@ -429,10 +449,7 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
               label={copy.confirmButton}
               variant="danger"
               disabled={!confirmed}
-              onPress={() => {
-                clearErrors();
-                setStep("proof");
-              }}
+              onPress={toProof}
               testID="delete-account-continue"
             />
           )}
@@ -480,6 +497,10 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
             autoCorrect={false}
             autoComplete="off"
             accessibilityLabel={copy.confirmLabel}
+            returnKeyType="next"
+            onSubmitEditing={() => {
+              if (confirmed) toProof();
+            }}
             testID="delete-account-confirm"
           />
           <Text variant="body" tone="ink2" style={styles.hint}>

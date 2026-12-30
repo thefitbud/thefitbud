@@ -253,6 +253,7 @@ export function ClientStatusScreen({
   const [startPlan, setStartPlan] = useState(false);
   const [menu, setMenu] = useState<"menu" | "log" | "end" | null>(null);
   const [endError, setEndError] = useState<string | null>(null);
+  const [reactivateError, setReactivateError] = useState<string | null>(null);
   const [reactivateOpen, setReactivateOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -660,6 +661,7 @@ export function ClientStatusScreen({
   async function sendReactivate() {
     if (!ended || offline || pendingReactivation) return;
     setActing(true);
+    setReactivateError(null);
     try {
       await clientStatusApi(api).requestReactivation(
         relationshipId,
@@ -676,7 +678,8 @@ export function ClientStatusScreen({
         });
       }
     } catch (err) {
-      setToast(
+      // In the sheet that is still open, where a toast would sit behind it.
+      setReactivateError(
         userFacingMessage(err, {
           fallback: "Couldn't send the invite. Try again.",
         }),
@@ -966,7 +969,10 @@ export function ClientStatusScreen({
                 label="Reactivate"
                 variant="tint"
                 disabled={offline}
-                onPress={() => setReactivateOpen(true)}
+                onPress={() => {
+                  setReactivateError(null);
+                  setReactivateOpen(true);
+                }}
               />
             )}
           </Card>
@@ -1448,6 +1454,11 @@ export function ClientStatusScreen({
             { title: "Plan", caption: "None until you publish one" },
           ]}
         />
+        {reactivateError ? (
+          <Text variant="subhead" tone="crit" accessibilityRole="alert">
+            {reactivateError}
+          </Text>
+        ) : null}
         <Button
           label="Send invite to rejoin"
           loading={acting}

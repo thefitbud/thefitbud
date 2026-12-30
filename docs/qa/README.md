@@ -27,4 +27,5 @@ Every QA report lives here, so cloud agents can read it. The old `/workspace/qa/
 | [F-MFX1-9/README.md](F-MFX1-9/README.md) | F-MFX1-9 AI connections on trainer mobile: decisions and Expo-web captures | PASS on Expo web; no mobile frame exists; no device run | 29 Dec 2026 |
 | [F-MFX1-10/README.md](F-MFX1-10/README.md) | F-MFX1-10 Motion: the eight animations, frame by frame | PASS on Expo web; no device run | 29 Dec 2026 |
 | [F-MFX1-11/README.md](F-MFX1-11/README.md) | F-MFX1-11 Joining from an invite: decisions and Expo-web captures | PASS on Expo web; no device run | 29 Dec 2026 |
+| [F-MFX1-12/README.md](F-MFX1-12/README.md) | F-MFX1-12 Fixes from the device test: decisions and Expo-web captures | PASS on Expo web; no device run | 30 Dec 2026 |
 | (add rows as reports land) | | | |

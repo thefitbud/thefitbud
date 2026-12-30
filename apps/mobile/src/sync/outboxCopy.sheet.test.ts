@@ -140,6 +140,19 @@ describe("sync status sheet (TR-19a)", () => {
     expect(sheetTitle(items)).toBe("1 item couldn't be sent");
   });
 
+  it.each([
+    ["LOG_TIME_BEFORE_WINDOW", "The log time is before this item's window opened.", "This was logged before its day. Log it again on the day."],
+    ["LOG_TIME_IN_FUTURE", "The log time is in the future.", "This phone's clock is ahead of the real time. Set it right, then log this again."],
+    ["COMPLIANCE_ALREADY_RECORDED", "This meal already has a compliance record.", "This meal was already logged."],
+    ["ASSIGNMENT_NOT_FOUND", "Assignment not found.", "This isn't in your plan any more."],
+    ["SYNC_ENTITY_MISMATCH", "Mutation entityType does not match operation.", "That didn't go through. Log it again."],
+  ])("%s is said for the client, not as the server words it (D-MFX1-47)", (code, message, shown) => {
+    const [item] = sheetItems([
+      meal({ status: "rejected", lastError: message, lastErrorCode: code }),
+    ]);
+    expect(item?.reason).toBe(shown);
+  });
+
   it("Last sent shows the time, and nothing before the first send", () => {
     expect(lastSentLabel("2026-11-15T11:11:00.000Z", TZ)).toBe("Last sent 4:41 pm");
     expect(lastSentLabel(null, TZ)).toBeNull();

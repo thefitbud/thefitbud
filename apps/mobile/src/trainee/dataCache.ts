@@ -1,4 +1,5 @@
 import { userFacingMessage } from "@fitbud/api-client";
+import { refusalCopy } from "../sync/outboxCopy";
 /**
  * Shared trainee day/meal/workout query cache with invalidation.
  * Today and Diet (and overlays) read the same entries so logging updates both.
@@ -385,7 +386,10 @@ export function messageFromSyncResults(
   if (reason === "edit_window_closed") {
     return "This meal can't be changed anymore.";
   }
-  return userFacingMessage(bad.error?.message, {
-    fallback: "Couldn't save. Try again when you're online.",
-  });
+  return (
+    refusalCopy(code) ??
+    userFacingMessage(bad.error?.message, {
+      fallback: "Couldn't save. Try again when you're online.",
+    })
+  );
 }

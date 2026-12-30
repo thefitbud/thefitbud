@@ -9,6 +9,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { SafeArea } from "../../components/SafeArea";
+import { useHardwareBack } from "../../lib/useHardwareBack";
 import { HeaderBack } from "../../components/HeaderBack";
 import { Mast } from "../../components/Mast";
 import { PAGE_PADDING } from "../../components/pagePadding";
@@ -48,6 +49,16 @@ type PageProps = {
   testID?: string;
 };
 
+/**
+ * Where a code went. A code asked for with a mobile number is emailed to the
+ * address on that account (D-MFX1-40), which this page does not know.
+ */
+export function codeSentLine(identifier: string): string {
+  return identifier.includes("@")
+    ? `Sent to ${identifier.trim()}.`
+    : "Sent to the email address on your account.";
+}
+
 /** A v3 page that follows the system theme: optional back, large title, lead. */
 export function AuthPage({
   onBack,
@@ -60,6 +71,8 @@ export function AuthPage({
   bar,
   testID,
 }: PageProps) {
+  // Android's Back does what the page's own Back does (D-MFX1-50).
+  useHardwareBack(() => onBack?.(), Boolean(onBack));
   return (
     <ThemeScope scheme="system">
       <AuthPageBody

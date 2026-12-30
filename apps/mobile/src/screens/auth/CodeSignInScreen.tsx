@@ -5,7 +5,7 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 import { Field } from "../../components/Field";
 import { Text } from "../../components/Text";
 import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
-import { AuthPage, CodeBoxes, InlineError, ResendRow, TextLink } from "./authParts";
+import { AuthPage, CodeBoxes, InlineError, ResendRow, TextLink, codeSentLine } from "./authParts";
 import { Glyph } from "../../components/Glyph";
 
 type Props = {
@@ -82,8 +82,14 @@ function CodeSignInScreenBody({
       title="Enter your code"
       subtitle={
         <Text variant="caption">
-          Sent to <Text style={styles.strong}>{identifier.trim()}</Text>
-          {expired ? "." : ". Check spam if it isn't there."}
+          {identifier.includes("@") ? (
+            <>
+              Sent to <Text style={styles.strong}>{identifier.trim()}</Text>.
+            </>
+          ) : (
+            codeSentLine(identifier)
+          )}
+          {expired ? null : " Check spam if it isn't there."}
         </Text>
       }
       testID="sign-in-code-entry"

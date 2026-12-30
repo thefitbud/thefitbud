@@ -77,6 +77,7 @@ export function AppRouter() {
       <AcceptInviteScreen
         initialToken={openInvite?.token ?? undefined}
         initialEmail={openInvite?.email ?? null}
+        initialTyped={openInvite?.typed}
         onLeave={view.route.canLeave ? () => keepInvite(null) : undefined}
       />
     ) : (
