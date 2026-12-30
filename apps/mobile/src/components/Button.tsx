@@ -54,6 +54,8 @@ const ALIASES: Partial<Record<ButtonVariant, Resolved>> = {
 type Props = PressableProps & {
   label: string;
   loading?: boolean;
+  /** What is happening, beside the spinner ("Deleting…"). Without it, only the spinner. */
+  loadingLabel?: string;
   variant?: ButtonVariant;
   /** `sm` is the kit's 38 pt button; it keeps a 44 pt tap target. */
   size?: "md" | "sm";
@@ -88,6 +90,7 @@ function labelColor(theme: Theme, variant: Resolved): string {
 export function Button({
   label,
   loading = false,
+  loadingLabel,
   variant = "primary",
   size = "md",
   disabled,
@@ -120,7 +123,14 @@ export function Button({
       ]}
       {...rest}
     >
-      {loading ? (
+      {loading && loadingLabel ? (
+        <View style={styles.row}>
+          <ActivityIndicator color={color} />
+          <Text style={[styles.label, size === "sm" && styles.labelSmall, { color }]}>
+            {loadingLabel}
+          </Text>
+        </View>
+      ) : loading ? (
         <ActivityIndicator color={color} />
       ) : (
         <View style={[styles.row, arrow ? styles.rowArrow : null]}>

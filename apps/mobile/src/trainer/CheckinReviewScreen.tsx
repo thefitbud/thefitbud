@@ -36,6 +36,7 @@ import {
   readClientMeta,
   trainerCacheEpoch,
   writeClientMeta,
+  type ClientMeta,
 } from "./cache";
 import { coachingWeekAt } from "./checkinsList/model";
 import { clientStatusApi } from "./clientStatus/api";
@@ -83,6 +84,8 @@ export function CheckinReviewScreen({
     nameRef.current = next;
     setNameState(next);
   }, []);
+  // An ended client's check-in is read, never answered (D-MFX1-49).
+  const [ended, setEnded] = useState(() => hasEnded(meta));
   const [note, setNote] = useState("");
   const [alsoMarkReviewed, setAlsoMarkReviewed] = useState(true);
   const [replyOpen, setReplyOpen] = useState(false);
@@ -132,6 +135,7 @@ export function CheckinReviewScreen({
         setName(knownPersonName(cachedMeta.name));
         setWhatsapp(cachedMeta.whatsappE164 ?? null);
         setWeekNumber(coachingWeekAt(cachedMeta.startedAt, at));
+        setEnded(hasEnded(cachedMeta));
       } else if (rid) {
         const read =
           (await earlyWorkspace) ??
@@ -141,11 +145,9 @@ export function CheckinReviewScreen({
           ));
         if ("workspace" in read) {
           const header = read.workspace.header;
-          writeClientMeta(
-            rid,
-            clientMetaFromWorkspaceHeader(header),
-            cacheEpoch,
-          );
+          const fresh = clientMetaFromWorkspaceHeader(header);
+          writeClientMeta(rid, fresh, cacheEpoch);
+          setEnded(hasEnded(fresh));
           setName(knownPersonName(header.traineeDisplayName));
           setWhatsapp(header.clientWhatsappE164 ?? null);
           setWeekNumber(coachingWeekAt(header.startedAt, at));
@@ -195,7 +197,7 @@ export function CheckinReviewScreen({
     ? noteForCheckin(context.previousNotes, checkinId)
     : null;
   const savedReview = context?.checkin.review ?? null;
-  const canReview = context
+  const canReview = context && !ended
     ? canRecordCheckinReview({
         recordStatus: context.checkin.recordStatus,
         hasReview: Boolean(context.checkin.review),
@@ -220,7 +222,7 @@ export function CheckinReviewScreen({
   }
 
   function saveError(err: unknown, fallback: string): string {
-    if (err instanceof ApiClientError && err.status === 409) {
+    if (err instanceof ApiClientError && err.status === 409 && err.code !== "RELATIONSHIP_ENDED") {
       return `${first}'s check-in changed. Pull to reload.`;
     }
     if (!(err instanceof ApiClientError)) reportError("checkinReview.save", err);
@@ -342,7 +344,7 @@ export function CheckinReviewScreen({
   // A short chip: the date would push into the name on a small phone.
   const chip = reviewed ? (
     <StatusChip tone="positive" label="Reviewed" />
-  ) : context?.checkin.status === "overdue" ? (
+  ) : ended ? null : context?.checkin.status === "overdue" ? (
     <StatusChip tone="attention" label="Overdue" />
   ) : canReview ? (
     <StatusChip tone="info" label="To review" />
@@ -407,6 +409,7 @@ export function CheckinReviewScreen({
             text="You’re offline. You can read this check-in, but replying and reviewing need a connection."
           />
         ) : null}
+        {ended ? <Notice icon="lock" text="Coaching has ended. This check-in is read only." /> : null}
         {error ? <ErrorBanner message={error} /> : null}
         {replyError && !replyOpen ? <ErrorBanner message={replyError} /> : null}
         {loading && !context ? (
@@ -442,25 +445,29 @@ export function CheckinReviewScreen({
           <Card style={styles.pending}>
             <Text variant="headline">{`${first} has started but not sent it`}</Text>
             <Text variant="caption">{notSubmittedLine}</Text>
-            <Button
-              label="Remind"
-              icon={<Glyph name="bell" size={17} color={colors.onSolid} />}
-              disabled={offline}
-              onPress={() => {
-                if (nudgeTarget) {
-                  setNudgeOpen(true);
-                  return;
-                }
-                void openContextualWhatsApp({
-                  phoneE164: whatsapp,
-                  draftText: `Hi ${first}, just a reminder to send your FitBud check-in when you can.`,
-                });
-              }}
-              style={styles.remind}
-            />
-            <Text variant="caption" style={styles.center}>
-              {`Sends ${first} a push notification.`}
-            </Text>
+            {ended ? null : (
+              <>
+                <Button
+                  label="Remind"
+                  icon={<Glyph name="bell" size={17} color={colors.onSolid} />}
+                  disabled={offline}
+                  onPress={() => {
+                    if (nudgeTarget) {
+                      setNudgeOpen(true);
+                      return;
+                    }
+                    void openContextualWhatsApp({
+                      phoneE164: whatsapp,
+                      draftText: `Hi ${first}, just a reminder to send your FitBud check-in when you can.`,
+                    });
+                  }}
+                  style={styles.remind}
+                />
+                <Text variant="caption" style={styles.center}>
+                  {`Sends ${first} a push notification.`}
+                </Text>
+              </>
+            )}
           </Card>
         ) : null}
 
@@ -536,6 +543,10 @@ export function CheckinReviewScreen({
       />
     </Screen>
   );
+}
+
+function hasEnded(client: Partial<ClientMeta> | null): boolean {
+  return client?.status === "ended" || Boolean(client?.endedAt);
 }
 
 /** A typed answer, as opposed to a picked one. */

@@ -277,6 +277,45 @@ describe("a send the server refuses (TR-14e)", () => {
   });
 });
 
+describe("drafts saved while filling in (D-MFX1-44)", () => {
+  afterEach(() => {
+    vi.mocked(enqueueAndPush).mockImplementation(
+      async () => ({}) as Awaited<ReturnType<typeof enqueueAndPush>>,
+    );
+  });
+
+  it("each save carries the version the one before left behind", async () => {
+    let serverVersion = checkin.recordVersion;
+    const sent: number[] = [];
+    vi.mocked(enqueueAndPush).mockImplementation(async (_sync, op) => {
+      const input = op as { operation: string; expectedServerVersion: number; wait?: boolean };
+      sent.push(input.expectedServerVersion);
+      serverVersion += 1;
+      const results = [
+        {
+          mutationId: "m",
+          status: "applied",
+          recordId: checkin.id,
+          entityType: "checkin",
+          serverVersion,
+        },
+      ];
+      // As the real helper: only a caller that waits is told the verdict.
+      return {
+        results: input.wait ? results : [],
+        pushed: Promise.resolve(results),
+      } as unknown as Awaited<ReturnType<typeof enqueueAndPush>>;
+    });
+    render(<CheckinScreen relationship={relationship} checkin={checkin} onDone={() => {}} />);
+    const waist = await screen.findByLabelText("Waist, cm");
+    for (const [value, saves] of [["93.5", 1], ["93.4", 2], ["93.3", 3]] as const) {
+      fireEvent.change(waist, { target: { value } });
+      await waitFor(() => expect(sent).toHaveLength(saves), { timeout: 2_000 });
+    }
+    expect(sent).toEqual([0, 1, 2]);
+  });
+});
+
 describe("reopening a sent or queued check-in (D-MFX1-11)", () => {
   afterEach(() => {
     outboxRows.length = 0;

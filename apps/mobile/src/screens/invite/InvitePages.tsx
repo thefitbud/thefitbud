@@ -166,7 +166,9 @@ export function InviteGonePage({
     },
     used: {
       title: "This invite was already used",
-      body: `If you joined with it, sign in to continue. If not, ask ${from} to send you a new one.`,
+      body: onSignIn
+        ? `If you joined with it, sign in to continue. If not, ask ${from} to send you a new one.`
+        : `Ask ${from} to send you a new one.`,
     },
     missing: {
       title: "We can't find this invite",

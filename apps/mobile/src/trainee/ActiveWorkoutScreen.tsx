@@ -130,6 +130,7 @@ import {
   finishMutationId,
   isExecutionDone,
   isWorkoutEndedLocally,
+  keepWorkoutOnPhone,
   logSetLocally,
   markWorkoutEndedLocally,
   setLogMutationId,
@@ -513,6 +514,7 @@ export function ActiveWorkoutScreen({
   /** A local change: the ref first, so the next tap reads it, then the owner. */
   function apply(next: WorkoutExecution) {
     executionRef.current = next;
+    keepWorkoutOnPhone(sync.store, next);
     onChange(next);
   }
 

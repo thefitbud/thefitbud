@@ -23,6 +23,8 @@ import { ErrorBanner } from "../components/ErrorBanner";
 import { Field } from "../components/Field";
 import { Text } from "../components/Text";
 import { localDateInTimezone } from "../lib/dates";
+import { OFFLINE_MESSAGE } from "../auth/sessionRestore";
+import { inviteFromPaste } from "../lib/inviteLink";
 import {
   ThemeScope,
   createThemedStyles,
@@ -90,7 +92,7 @@ function EndedBody({
   onOpenSync,
   onOpenNotifications,
 }: Props) {
-  const { api, me } = useAuth();
+  const { api, me, keepInvite, offlineSnapshot } = useAuth();
   const theme = useTheme();
   const styles = useStyles();
   const zone = me?.timezone || "Asia/Kolkata";
@@ -109,8 +111,6 @@ function EndedBody({
   const [codeOpen, setCodeOpen] = useState(false);
   const [inviteCode, setInviteCode] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [joining, setJoining] = useState(false);
-  const [joined, setJoined] = useState(false);
 
   const refreshPending = useCallback(async () => {
     setLoading(true);
@@ -152,27 +152,20 @@ function EndedBody({
     }
   }
 
-  async function useCode() {
-    const token = inviteCode.trim();
-    if (!token) {
+  /** The same page the invite's link opens: whose it is, what to agree to, Join. */
+  function useCode() {
+    const invite = inviteFromPaste(inviteCode);
+    if (!invite.token) {
       setCodeError("Enter the code from your new coach.");
       return;
     }
-    setJoining(true);
-    setCodeError(null);
-    try {
-      await api.acceptInvitation({
-        token,
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
-      });
-      setInviteCode("");
-      setCodeOpen(false);
-      setJoined(true);
-    } catch (err) {
-      setCodeError(messageFromError(err));
-    } finally {
-      setJoining(false);
+    // Nobody can join offline, and the page would only open once back online.
+    if (offlineSnapshot) {
+      setCodeError(OFFLINE_MESSAGE);
+      return;
     }
+    setCodeOpen(false);
+    keepInvite(invite);
   }
 
   const body = (
@@ -214,11 +207,6 @@ function EndedBody({
           to send a new one.
         </Text>
       ) : null}
-      {joined ? (
-        <Text tone="done" style={styles.note} accessibilityLiveRegion="polite">
-          Code accepted. Your new coach will see you shortly.
-        </Text>
-      ) : null}
 
       <Card style={styles.history}>
         <StateHero
@@ -257,20 +245,14 @@ function EndedBody({
       >
         {codeError ? <ErrorBanner message={codeError} /> : null}
         <Field
-          label="Invite code"
+          label="Invite link or code"
           value={inviteCode}
           onChangeText={setInviteCode}
           autoCapitalize="none"
           autoCorrect={false}
           placeholder="Code from your coach"
         />
-        <Button
-          label="Use this code"
-          loading={joining}
-          onPress={() => {
-            void useCode();
-          }}
-        />
+        <Button label="Use this code" onPress={useCode} />
       </BottomSheet>
 
       {open && !sheetDismissed && !loading ? (

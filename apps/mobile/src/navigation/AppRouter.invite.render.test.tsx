@@ -6,7 +6,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as Linking from "expo-linking";
 import { ApiClientError } from "@fitbud/api-client";
+import { accountReactivationCopy as copy } from "@fitbud/core";
 import type { CoachingRelationship, MeResponse, Role } from "@fitbud/contracts";
+import { inviteFromPaste } from "../lib/inviteLink";
 import { act, fireEvent, render, screen, waitFor } from "../test/render";
 
 const h = vi.hoisted(() => ({
@@ -34,12 +36,35 @@ vi.mock("../notifications/register", () => ({
 vi.mock("../components/notice/ForegroundPushNotices", () => ({
   ForegroundPushNotices: () => null,
 }));
+/** The two ways out that every app has, from its More page, and Enter code. */
+function WaysOut() {
+  const { signOut, finishAccountDeletion, keepInvite } = useAuth();
+  return (
+    <>
+      <button onClick={() => keepInvite(inviteFromPaste("K7Q2PM"))}>Enter code</button>
+      <button onClick={signOut}>Sign out</button>
+      <button onClick={() => finishAccountDeletion("2027-01-28T04:30:00.000Z")}>
+        Delete my account
+      </button>
+    </>
+  );
+}
 vi.mock("../trainee/TraineeShell", () => ({
   TraineeShell: ({ relationship }: { relationship: CoachingRelationship }) => (
-    <p>Client app: {relationship.trainerDisplayName}</p>
+    <>
+      <p>Client app: {relationship.trainerDisplayName}</p>
+      <WaysOut />
+    </>
   ),
 }));
-vi.mock("../trainer/TrainerShell", () => ({ TrainerShell: () => <p>Coach app</p> }));
+vi.mock("../trainer/TrainerShell", () => ({
+  TrainerShell: () => (
+    <>
+      <p>Coach app</p>
+      <WaysOut />
+    </>
+  ),
+}));
 vi.mock("../screens/IntakeScreen", () => ({
   IntakeScreen: ({ relationshipId }: { relationshipId: string }) => <p>Intake: {relationshipId}</p>,
 }));
@@ -51,7 +76,7 @@ vi.mock("../providers/ConfigProvider", async () => {
   };
 });
 
-const { AuthProvider } = await import("../auth/AuthProvider");
+const { AuthProvider, useAuth } = await import("../auth/AuthProvider");
 const { AppRouter } = await import("./AppRouter");
 
 const EMAIL = "meera@example.com";
@@ -266,6 +291,21 @@ describe("a link tapped while signed in", () => {
     expect(screen.queryByText("This invite was already used")).toBeNull();
   });
 
+  it("a used code they typed is answered, not closed without a word (D-MFX1-45)", async () => {
+    h.client.getInvitationPreview.mockResolvedValue({
+      trainerDisplayName: "Rahul Verma",
+      status: "accepted",
+    });
+    launchSignedIn("trainee");
+    await screen.findByText("Client app: Asha Rao");
+    press("Enter code");
+    await screen.findByRole("heading", { name: "This invite was already used" });
+    // Signed in already, so it does not ask them to sign in.
+    expect(screen.getByText("Ask Rahul to send you a new one.")).toBeTruthy();
+    press("Not now");
+    expect(await screen.findByText("Client app: Asha Rao")).toBeTruthy();
+  });
+
   it("an expired one says so and has a way back", async () => {
     h.client.getInvitationPreview.mockResolvedValue({
       trainerDisplayName: "Rahul Verma",
@@ -286,5 +326,119 @@ describe("a link tapped while signed in", () => {
     await tapLink();
     expect(screen.getByText("Coach app")).toBeTruthy();
     expect(h.client.getInvitationPreview).not.toHaveBeenCalled();
+  });
+});
+
+describe("the link that launched the app opens its invite once", () => {
+  const EMPTY_SIGN_IN = "Sign in with a code instead";
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // The system gives the same link back for as long as the app runs.
+    vi.mocked(Linking.getInitialURL).mockResolvedValue(LINK);
+    withRahulReady = false;
+    h.client.listRelationships.mockImplementation(async () => ({
+      items: account.relationships.map((one) =>
+        withRahulReady ? { ...one, onboardingStatus: "coaching_ready" as const } : one,
+      ),
+      nextCursor: null,
+    }));
+  });
+  let withRahulReady = false;
+
+  /** Someone new joins from the link, and their coach has made them ready. */
+  async function joinFromTheLink() {
+    account = { me: me(), relationships: [] };
+    withRahulReady = true;
+    h.client.acceptInvitation.mockImplementation(async () => {
+      account = { me: me("trainee"), relationships: [withRahul] };
+      h.client.getInvitationPreview.mockResolvedValue({
+        trainerDisplayName: "Rahul Verma",
+        status: "accepted",
+      });
+      return { token: "test-token-meera", tokenKind: "test_id_token" };
+    });
+    launch();
+    await screen.findByRole("button", { name: "Join Rahul" });
+    type("Your name", "Meera Iyer");
+    type("Create a password", "An0ther-password");
+    fireEvent.click(screen.getByTestId("agreement-tick-terms"));
+    fireEvent.click(screen.getByTestId("agreement-tick-privacy"));
+    press("Join Rahul");
+    await screen.findByRole("heading", { name: "Enter your code" });
+    type("6-digit code", "482913");
+    await screen.findByText("Client app: Rahul Verma");
+  }
+
+  it("after joining and deleting the account, the app is at Sign in", async () => {
+    await joinFromTheLink();
+    press("Delete my account");
+    expect(await screen.findByText(EMPTY_SIGN_IN)).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.queryByText("This invite was already used")).toBeNull();
+    expect(h.client.getInvitationPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it("after joining and signing out too, and a tap on the link still opens it", async () => {
+    await joinFromTheLink();
+    press("Sign out");
+    expect(await screen.findByText(EMPTY_SIGN_IN)).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.queryByText("This invite was already used")).toBeNull();
+    await tapLink();
+    expect(await screen.findByText("This invite was already used")).toBeTruthy();
+  });
+
+  it("a client who left the invite, and a coach who checked their own, sign out to Sign in", async () => {
+    const app = launchSignedIn("trainee");
+    await screen.findByRole("button", { name: "Join Rahul" });
+    press("Not now");
+    await screen.findByText("Client app: Asha Rao");
+    press("Sign out");
+    expect(await screen.findByText(EMPTY_SIGN_IN)).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.queryByRole("button", { name: "Join Rahul" })).toBeNull();
+    app.unmount();
+
+    account = { me: me("trainer"), relationships: [] };
+    launchSignedIn("trainer");
+    await screen.findByText("Coach app");
+    press("Sign out");
+    expect(await screen.findByText(EMPTY_SIGN_IN)).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.queryByRole("button", { name: "Join Rahul" })).toBeNull();
+  });
+
+  it("a session that has ended by itself does not take the invite with it", async () => {
+    h.client.me.mockRejectedValue(refused(401, "UNAUTHENTICATED"));
+    h.client.refreshAuth.mockRejectedValue(refused(401, "UNAUTHENTICATED"));
+    launchSignedIn("trainee");
+    expect(await screen.findByRole("button", { name: "Join Rahul" })).toBeTruthy();
+  });
+});
+
+describe("signing in again after deleting the account", () => {
+  it.each([
+    ["trainer", "Coach app"],
+    ["trainee", "Client app: Asha Rao"],
+  ] as const)("a %s reads what bringing it back means for them", async (role, home) => {
+    account = { me: me(role), relationships: role === "trainee" ? [withAsha] : [] };
+    launchSignedIn(role);
+    await screen.findByText(home);
+    press("Delete my account");
+    h.client.me.mockRejectedValue(
+      new ApiClientError({
+        status: 403,
+        code: "ACCOUNT_ARCHIVED",
+        message: "Refused.",
+        requestId: "r1",
+        details: { accountState: "archived", purgeAfter: "2027-01-28T04:30:00.000Z" },
+      }),
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "OK" }));
+    type("Mobile number or email", EMAIL);
+    await signIn();
+    await screen.findByTestId("reactivate-account");
+    expect(screen.queryByText(copy.trainerNote) !== null).toBe(role === "trainer");
+    expect(screen.queryByText(copy.traineeNote) !== null).toBe(role === "trainee");
   });
 });

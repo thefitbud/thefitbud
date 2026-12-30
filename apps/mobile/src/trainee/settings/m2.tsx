@@ -486,6 +486,10 @@ function M2PageBody({
         style={styles.scroll}
         contentContainerStyle={styles.pageContent}
         keyboardShouldPersistTaps="handled"
+        // iPhone: the field being typed in stays above the keyboard, and a drag
+        // puts the keyboard away. Android resizes the window by itself.
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         refreshControl={
           onRefresh ? (
             <RefreshControl

@@ -20,6 +20,7 @@ import type {
   WorkoutAssignment,
   WorkoutExecution,
 } from "@fitbud/contracts";
+import { formatPersonName } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
 import {
   addDays,
@@ -654,7 +655,20 @@ export function TraineeShell({
       }
       if (route.type === "reactivate") {
         setTab("today");
-        setOverlays(resetOverlays({ screen: "ended" }));
+        // Restarting is for coaching that has ended. A client who is coached now
+        // (restarted already, or by someone else) is not told that this one is over.
+        setOverlays(
+          resetOverlays(
+            relationship.status === "ended"
+              ? { screen: "ended" }
+              : {
+                  screen: "deep_link",
+                  reason: `You're being coached by ${formatPersonName(
+                    relationship.trainerDisplayName?.trim() || "your coach",
+                  )} now, so there's nothing to restart.`,
+                },
+          ),
+        );
         return;
       }
       if (route.type === "reminders") {
@@ -678,7 +692,7 @@ export function TraineeShell({
                 : "today",
       );
     },
-    [api, relationship.id, today],
+    [api, relationship.id, relationship.status, relationship.trainerDisplayName, today],
   );
 
   const applyParsedDeepLink = useCallback(

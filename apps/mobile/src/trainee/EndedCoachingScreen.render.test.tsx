@@ -53,7 +53,6 @@ describe("EndedCoachingScreen", () => {
       api: {
         getRelationship: vi.fn(async () => ({ ...ended, pendingReactivation: null })),
         confirmReactivation: vi.fn(async () => ({ ...ended, status: "active" })),
-        acceptInvitation: vi.fn(async () => ({})),
       },
     });
   });
@@ -89,15 +88,32 @@ describe("EndedCoachingScreen", () => {
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
-  it("a new coach's code is sent from the Enter code sheet", async () => {
+  it.each([
+    [" K7Q2PM ", { token: "K7Q2PM", email: null, typed: true }],
+    [
+      "https://app.example.com/invite/K7Q2PM?email=meera%40example.com",
+      { token: "K7Q2PM", email: "meera@example.com", typed: true },
+    ],
+  ])("%s from a new coach opens their invite, as its link does (D-MFX1-45)", (pasted, invite) => {
     renderEnded({ ...ended, pendingReactivation: null });
     fireEvent.click(screen.getByRole("button", { name: "Enter code" }));
-    fireEvent.change(screen.getByLabelText("Invite code"), { target: { value: "K7Q2PM" } });
     fireEvent.click(screen.getByRole("button", { name: "Use this code" }));
-    const api = auth.api as { acceptInvitation: ReturnType<typeof vi.fn> };
-    await waitFor(() =>
-      expect(api.acceptInvitation).toHaveBeenCalledWith(expect.objectContaining({ token: "K7Q2PM" })),
-    );
+    expect(screen.getByText("Enter the code from your new coach.")).toBeTruthy();
+    expect(auth.keepInvite).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Invite link or code"), { target: { value: pasted } });
+    fireEvent.click(screen.getByRole("button", { name: "Use this code" }));
+    expect(auth.keepInvite).toHaveBeenCalledExactlyOnceWith(invite);
+  });
+
+  it("with no connection it says so, and keeps the code (D-MFX1-45)", () => {
+    auth.offlineSnapshot = { savedAt: "2026-12-30T04:30:00.000Z" };
+    renderEnded({ ...ended, pendingReactivation: null });
+    fireEvent.click(screen.getByRole("button", { name: "Enter code" }));
+    fireEvent.change(screen.getByLabelText("Invite link or code"), { target: { value: "K7Q2PM" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use this code" }));
+    expect(screen.getByText("Can't reach FitBud. Check your connection.")).toBeTruthy();
+    expect((screen.getByLabelText("Invite link or code") as HTMLInputElement).value).toBe("K7Q2PM");
+    expect(auth.keepInvite).not.toHaveBeenCalled();
   });
 
   it("TR-22b: a live restart request asks; Restart confirms it", async () => {

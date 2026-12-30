@@ -320,6 +320,7 @@ export function mockAuth(overrides: Record<string, unknown> = {}): Record<string
     refreshSession: vi.fn(async () => undefined),
     openInvite: null,
     keepInvite: vi.fn(),
+    claimLaunchInvite: vi.fn(() => true),
     inviteJoined: vi.fn(async () => undefined),
     selectRole: vi.fn(async () => undefined),
     setActiveRelationship: vi.fn(),
