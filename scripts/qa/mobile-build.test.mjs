@@ -449,7 +449,12 @@ test("no flow dismisses the keyboard with hideKeyboard; the full-tag flows tap i
 // accessibilityLabel, so iOS exposes it as one element labelled with all of its
 // text. On the client list the name is matched inside that label; on the client
 // status screen, where the name is a plain Text header, it stays exact.
-test("the client-list steps match the client name inside the row's iOS label", () => {
+// A row is opened by its id, never by the name: since the restyle of 25 Dec 2026 the
+// button under it ("QA Rohan: Off plan. Activity") starts with the name as well and
+// opens another tab, which failed three nightly flows.
+test("the client-list steps match the name inside the row's iOS label and open the row by id", () => {
+  const byId = /- scrollUntilVisible:\n\s+element:\n\s+id: "client-row-\$\{output\.slippingSlug\}"\n[\s\S]*?- tapOn:\n\s+id: "client-row-\$\{output\.slippingSlug\}"/;
+  const byName = /- tapOn: "[^"\n]*slippingName/;
   const tab = fs.readFileSync(path.join(repo, "apps/mobile/src/trainer/ClientsTab.tsx"), "utf8");
   // Z14-3 and later: each client is one Pressable card whose testID is the row id.
   const row = tab.match(/<Pressable\s+testID=\{rowId\}[^>]*>/);
@@ -464,7 +469,8 @@ test("the client-list steps match the client name inside the row's iOS label", (
   assert.ok(clients.indexOf('id: "tab-clients"') > 0 && list.length > 0, "clients.yaml opens the Clients tab, then a client");
   assert.match(list, /visible: "\.\*\$\{output\.slippingName\}\.\*"/);
   assert.match(list, /- scrollUntilVisible:\n\s+element: "\.\*\$\{output\.ontrackName\}\.\*"/);
-  assert.match(list, /- tapOn: "\.\*\$\{output\.slippingName\}\.\*"/);
+  assert.match(list, byId);
+  assert.doesNotMatch(list, byName);
   assert.doesNotMatch(list, /(visible|assertVisible|tapOn): \$\{QA_/, "no exact name selector on the list");
   // Every check on the list still runs: wait, the second client, screenshot.
   assert.match(list, /- takeScreenshot: trainer-clients__list/);
@@ -478,8 +484,14 @@ test("the client-list steps match the client name inside the row's iOS label", (
   const notes = fs.readFileSync(path.join(maestroDir, "flows/trainer/notes-more.yaml"), "utf8");
   const notesList = notes.slice(notes.indexOf('id: "tab-clients"'), notes.indexOf('id: "client-status"'));
   assert.ok(notes.indexOf('id: "tab-clients"') > 0 && notesList.length > 0, "notes-more.yaml opens the Clients tab, then a client");
-  assert.match(notesList, /visible: "\.\*\$\{output\.slippingName\}\.\*"/);
-  assert.match(notesList, /- tapOn: "\.\*\$\{output\.slippingName\}\.\*"/);
+  assert.match(notesList, byId);
+  assert.doesNotMatch(notesList, byName);
+
+  const attention = fs.readFileSync(path.join(maestroDir, "flows/trainer/attention.yaml"), "utf8");
+  const attentionList = attention.slice(attention.indexOf('id: "tab-clients"'), attention.indexOf('id: "client-review-exception"'));
+  assert.ok(attention.indexOf('id: "tab-clients"') > 0 && attentionList.length > 0, "attention.yaml opens the Clients tab, then a client");
+  assert.match(attentionList, byId);
+  assert.doesNotMatch(attentionList, byName);
 });
 
 // Cause 11 (job 127261380352): each step on trainee Today takes about ten times

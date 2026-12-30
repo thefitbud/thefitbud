@@ -22,7 +22,7 @@ tags:
 # here instead.
 - evalScript: "${output.slippingName = (typeof QA_SLIPPING_NAME !== 'undefined' && QA_SLIPPING_NAME !== '') ? QA_SLIPPING_NAME : 'QA Rohan'}"
 # The row's testID ends in the client's name in lower case with dashes (ClientsTab.tsx).
-- evalScript: "${output.slippingRow = 'client-row-' + output.slippingName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}"
+- evalScript: "${output.slippingSlug = output.slippingName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}"
 - runFlow:
     file: ../../common/sign-in-password.yaml
     env:
@@ -35,10 +35,10 @@ tags:
 # (see flows/trainer/clients.yaml).
 - scrollUntilVisible:
     element:
-      id: "${output.slippingRow}"
+      id: "client-row-${output.slippingSlug}"
     timeout: 30000
 - tapOn:
-    id: "${output.slippingRow}"
+    id: "client-row-${output.slippingSlug}"
 - extendedWaitUntil:
     visible:
       id: "client-status"
