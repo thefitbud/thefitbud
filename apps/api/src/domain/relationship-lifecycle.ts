@@ -1,4 +1,4 @@
-import { and, eq, exists, gte, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, exists, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import {
   addDaysToLocalDate,
   formatLocalDate,
@@ -255,6 +255,24 @@ export async function requestRelationshipReactivation(
     resolvedAt: null,
   });
   return id;
+}
+
+/** Closes the requests whose time to answer has passed. */
+export async function expireRelationshipReactivations(
+  db: Db,
+  relationshipId: string,
+): Promise<void> {
+  const timestamp = nowIso();
+  await db
+    .update(reactivationRequests)
+    .set({ status: "expired", resolvedAt: timestamp })
+    .where(
+      and(
+        eq(reactivationRequests.relationshipId, relationshipId),
+        eq(reactivationRequests.status, "pending"),
+        lte(reactivationRequests.expiresAt, timestamp),
+      ),
+    );
 }
 
 export async function cancelRelationshipReactivation(

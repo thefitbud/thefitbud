@@ -67,6 +67,8 @@ import {
   assertLogTimeWithinBounds,
   isInEndedPeriod,
   isWithinCoachLogWindow,
+  logOpensAt,
+  queuedLogInstant,
   resolveLogInstant,
 } from "../domain/log-time-bounds.js";
 import {
@@ -209,6 +211,20 @@ async function workoutOnFutureDay(
 
 function futureDayError(c: AppContext) {
   return fail(c, 422, FUTURE_DAY_ERROR.code, FUTURE_DAY_ERROR.message);
+}
+
+/**
+ * When a change to an open workout was made: on the phone when it waited in the
+ * app's queue, so a workout done without a connection keeps its length.
+ */
+function madeAt(c: AppContext, execution: { startedAt: string }, now: string): string {
+  return (
+    queuedLogInstant({
+      deviceTime: syncDeviceTime(c),
+      from: execution.startedAt,
+      now,
+    }) ?? now
+  );
 }
 
 async function loadEffectivePlanVersion(db: Db, relationshipId: string) {
@@ -656,7 +672,7 @@ workoutRoutes.get(
     // per assignment, unique on assignment_id): a joined select would repeat
     // column names, which a batch result cannot map. Nothing is returned
     // before the ownership check below.
-    const [relationshipRows, assignmentRows, executionRows] = await db.batch([
+    const [relationshipRows, assignmentRows, executionRows, setupRows] = await db.batch([
       db
         .select()
         .from(coachingRelationships)
@@ -676,6 +692,26 @@ workoutRoutes.get(
             db.select({ id: workoutAssignments.id }).from(workoutAssignments).where(scope),
           ),
         ),
+      // Whether finishing a workout needs an effort rating: the phone keeps this
+      // list and may start one from it with no connection (D-MFX1-42).
+      db
+        .select({ requireSessionRpe: trackingRequirements.requireSessionRpe })
+        .from(trackingRequirements)
+        .where(
+          inArray(
+            trackingRequirements.coachingConfigurationId,
+            db
+              .select({ id: coachingConfigurations.id })
+              .from(coachingConfigurations)
+              .where(
+                and(
+                  eq(coachingConfigurations.coachingRelationshipId, relationshipId),
+                  eq(coachingConfigurations.status, "active"),
+                ),
+              ),
+          ),
+        )
+        .limit(1),
     ]);
     const relationship = relationshipRows[0];
     if (!relationship || !canAccessRelationship(actor, relationship)) {
@@ -686,16 +722,18 @@ workoutRoutes.get(
     );
 
     const now = nowIso();
+    const requireSessionRpe = setupRows[0]?.requireSessionRpe ?? false;
     return ok(
       c,
       workoutAssignmentListResponseSchema.parse({
-        items: assignmentRows.map((assignment) =>
-          mapWorkoutAssignment(
+        items: assignmentRows.map((assignment) => ({
+          ...mapWorkoutAssignment(
             assignment,
             executionByAssignment.get(assignment.id) ?? null,
             now,
           ),
-        ),
+          requireSessionRpe,
+        })),
         nextCursor: null,
       }),
     );
@@ -886,13 +924,13 @@ workoutRoutes.post(
         issues: parsed.error.issues,
       });
     }
-    const clientLoggedAt = parsed.data.clientLoggedAt;
+    const sentLoggedAt = parsed.data.clientLoggedAt;
 
     const db = createDb(c.env.DB);
     const fingerprint = await sha256Hex(
       JSON.stringify({
         assignmentId: c.req.param("assignmentId"),
-        clientLoggedAt: clientLoggedAt ?? null,
+        clientLoggedAt: sentLoggedAt ?? null,
       }),
     );
     const existing = await findIdempotencyRecord(db, {
@@ -936,6 +974,18 @@ workoutRoutes.post(
     if (!writableStart.ok) return writableStart.response;
 
     const now = nowIso();
+    const opensAt = logOpensAt({
+      windowStartsAt: loaded.assignment.windowStartsAt,
+      localDate: loaded.assignment.localDate,
+      timeZone: await loadTraineeTimezone(db, relationship.traineeUserId),
+    });
+    const clientLoggedAt =
+      sentLoggedAt ??
+      queuedLogInstant({
+        deviceTime: syncDeviceTime(c),
+        from: loaded.execution?.startedAt ?? opensAt,
+        now,
+      });
     const logInstant = resolveLogInstant({ clientLoggedAt, now });
     if (
       await workoutInEndedPeriod(db, {
@@ -994,7 +1044,7 @@ workoutRoutes.post(
 
     const startBounds = assertLogTimeWithinBounds({
       clientLoggedAt: logInstant,
-      windowStart: loaded.assignment.windowStartsAt,
+      windowStart: opensAt,
       now,
     });
     if (!startBounds.ok) {
@@ -1268,7 +1318,7 @@ workoutRoutes.post(
       .update(workoutExecutions)
       .set({
         status: "paused",
-        pausedAt: now,
+        pausedAt: madeAt(c, bundle.execution, now),
         recordVersion: bundle.execution.recordVersion + 1,
         updatedAt: now,
       })
@@ -1404,6 +1454,7 @@ workoutRoutes.post(
     // The set and, when it was the exercise's last open set, the exercise
     // are written in one batch (Z14-7).
     const now = nowIso();
+    const loggedAt = madeAt(c, bundle.execution, now);
     const setWrites: BatchStatement[] = [
       db
         .update(setExecutions)
@@ -1414,8 +1465,8 @@ workoutRoutes.post(
           ...loadColumns,
           // A correction keeps the time the set was first logged.
           completedAt: wasLoggedSet(setRow.status)
-            ? (setRow.completedAt ?? now)
-            : now,
+            ? (setRow.completedAt ?? loggedAt)
+            : loggedAt,
           updatedAt: now,
         })
         .where(eq(setExecutions.id, setRow.id)),
@@ -1682,7 +1733,7 @@ workoutRoutes.post(
       .set({
         status: terminalStatus,
         sessionRpe: sessionRpe ?? null,
-        completedAt: now,
+        completedAt: madeAt(c, bundle.execution, now),
         pausedAt: null,
         recordVersion: bundle.execution.recordVersion + 1,
         updatedAt: now,
@@ -1753,13 +1804,13 @@ workoutRoutes.post(
         issues: parsed.error.issues,
       });
     }
-    const clientLoggedAt = parsed.data.clientLoggedAt;
+    const sentLoggedAt = parsed.data.clientLoggedAt;
 
     const db = createDb(c.env.DB);
     const fingerprint = await sha256Hex(
       JSON.stringify({
         assignmentId: c.req.param("assignmentId"),
-        clientLoggedAt: clientLoggedAt ?? null,
+        clientLoggedAt: sentLoggedAt ?? null,
       }),
     );
     const existing = await findIdempotencyRecord(db, {
@@ -1803,6 +1854,18 @@ workoutRoutes.post(
     if (!writableSkip.ok) return writableSkip.response;
 
     const now = nowIso();
+    const opensAt = logOpensAt({
+      windowStartsAt: loaded.assignment.windowStartsAt,
+      localDate: loaded.assignment.localDate,
+      timeZone: await loadTraineeTimezone(db, relationship.traineeUserId),
+    });
+    const clientLoggedAt =
+      sentLoggedAt ??
+      queuedLogInstant({
+        deviceTime: syncDeviceTime(c),
+        from: loaded.execution?.startedAt ?? opensAt,
+        now,
+      });
     const logInstant = resolveLogInstant({ clientLoggedAt, now });
     if (
       await workoutInEndedPeriod(db, {
@@ -1863,7 +1926,7 @@ workoutRoutes.post(
     if (clientLoggedAt) {
       const skipBounds = assertLogTimeWithinBounds({
         clientLoggedAt: logInstant,
-        windowStart: loaded.assignment.windowStartsAt,
+        windowStart: opensAt,
         now,
       });
       if (!skipBounds.ok) {

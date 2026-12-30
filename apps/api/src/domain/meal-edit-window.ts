@@ -181,9 +181,9 @@ export function mealEditWindowAllows(input: {
 /**
  * The 48 h rating window. Same offline rule as meals (device time inside the
  * window, arrival within 72 h of it closing, D-W14-22 f applied to D-W14-20),
- * except the lower bound: `completedAt` is stamped with server arrival time, so
- * a rating picked right after finishing can carry a device time slightly before
- * it (device clock behind, or the finish was queued offline). The device time
+ * except the lower bound: `completedAt` can be the server's arrival time, so a
+ * rating picked right after finishing can carry a device time slightly before
+ * it (device clock behind). The device time
  * may be up to 5 minutes before `completedAt`, mirroring the 5-minute device
  * clock allowance on the upper side.
  */

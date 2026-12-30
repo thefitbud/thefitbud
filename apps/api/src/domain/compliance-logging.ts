@@ -17,6 +17,7 @@ import {
   LOG_TIME_ERROR_CODES,
   assertLogTimeWithinBounds,
   isInEndedPeriod,
+  logOpensAt,
   type LogTimeRejection,
 } from "./log-time-bounds.js";
 
@@ -94,7 +95,11 @@ export async function assertMealLogAllowed(
   }
   const bounds = assertLogTimeWithinBounds({
     clientLoggedAt: input.clientLoggedAt ?? input.nowIso,
-    windowStart: assignment.windowStartsAt,
+    windowStart: logOpensAt({
+      windowStartsAt: assignment.windowStartsAt,
+      localDate: assignment.localDate,
+      timeZone: input.traineeTimezone,
+    }),
     now: input.nowIso,
   });
   if (!bounds.ok) {

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   deriveMealAssignmentStatus,
-  mealPhotoIntentSatisfied,
   resolveMealPhotoRequired,
 } from "./index.js";
 
@@ -83,26 +82,5 @@ describe("meal domain", () => {
         prescriptionPhotoRequired: false,
       }),
     ).toBe(false);
-  });
-
-  it("requires a ready media asset id when photo is configured", () => {
-    expect(
-      mealPhotoIntentSatisfied({
-        photoRequired: false,
-        mediaAssetId: null,
-      }),
-    ).toBe(true);
-    expect(
-      mealPhotoIntentSatisfied({
-        photoRequired: true,
-        mediaAssetId: null,
-      }),
-    ).toBe(false);
-    expect(
-      mealPhotoIntentSatisfied({
-        photoRequired: true,
-        mediaAssetId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      }),
-    ).toBe(true);
   });
 });

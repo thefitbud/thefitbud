@@ -435,6 +435,84 @@ describe("auth login routes", () => {
     }
   });
 
+  describe("a code asked for with the mobile number on the account (D-MFX1-40)", () => {
+    const post = (path: string, body: unknown) =>
+      app.request(
+        path,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+        testEnv(),
+      );
+    async function withMobile() {
+      const { userId } = await seedPasswordUser(db, "asha@example.com", "Str0ng-enough");
+      await db
+        .update(schema.userIdentities)
+        .set({ mobileE164: "+919812345678" })
+        .where(eq(schema.userIdentities.userId, userId));
+      return userId;
+    }
+    const sentCode = async () => {
+      const mails = await db.select().from(schema.devMailOutbox);
+      expect(mails.map((mail) => mail.toAddress)).toEqual(["asha@example.com"]);
+      return /\b(\d{6})\b/.exec(mails[0]!.textBody)![1]!;
+    };
+
+    it("goes to the account's email and signs in with the number", async () => {
+      const userId = await withMobile();
+      // As people type it, not only +91….
+      const started = await post("/auth/otp/start", {
+        identifier: "98123 45678",
+        purpose: "login",
+      });
+      expect(started.status).toBe(202);
+      expect(await started.json()).toEqual({ data: { sent: true, channels: ["email"] } });
+
+      const verified = await post("/auth/otp/verify", {
+        identifier: "+91 98123 45678",
+        purpose: "login",
+        code: await sentCode(),
+      });
+      expect(verified.status).toBe(200);
+      expect(await verified.json()).toMatchObject({ data: { purpose: "login", userId } });
+    });
+
+    it("resets the password too", async () => {
+      await withMobile();
+      const identifier = "9812345678";
+      await post("/auth/otp/start", { identifier, purpose: "reset" });
+      const verified = await post("/auth/otp/verify", {
+        identifier,
+        purpose: "reset",
+        code: await sentCode(),
+      });
+      const { data } = (await verified.json()) as { data: { resetProof: string } };
+      const newPassword = "Reset-Str0ng-Passw0rd!";
+      const reset = await post("/auth/password/reset", {
+        resetProof: data.resetProof,
+        newPassword,
+      });
+      expect(reset.status).toBe(200);
+      expect((await post("/auth/login", { identifier, password: newPassword })).status).toBe(200);
+    });
+
+    it("answers the same and sends nothing for a number nobody has, or for an invite", async () => {
+      await withMobile();
+      for (const body of [
+        { identifier: "9700000000", purpose: "login" },
+        { identifier: "9812345678", purpose: "invite" },
+      ]) {
+        const started = await post("/auth/otp/start", body);
+        expect(started.status).toBe(202);
+        expect(await started.json()).toEqual({ data: { sent: true, channels: ["email"] } });
+      }
+      expect(await db.select().from(schema.devMailOutbox)).toEqual([]);
+      expect(await db.select().from(schema.authOtps)).toEqual([]);
+    });
+  });
+
   it("returns generic OTP invalid for a bad verify attempt", async () => {
     await seedPasswordUser(db, "otp-verify@example.com", "Str0ng-enough");
     const response = await app.request(

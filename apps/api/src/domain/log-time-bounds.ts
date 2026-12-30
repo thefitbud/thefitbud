@@ -1,4 +1,4 @@
-import { addDaysToLocalDate, formatLocalDate } from "@fitbud/core";
+import { addDaysToLocalDate, formatLocalDate, localDateTimeToUtcIso } from "@fitbud/core";
 import { FUTURE_DAY_ERROR } from "./future-day.js";
 
 /** EC1 rule 2: how far ahead of the server clock a client-stated log time may be. */
@@ -9,7 +9,42 @@ export type LogTimeBoundsResult =
   | { ok: false; reason: "future" | "before_window" };
 
 /**
- * Checks the instant a log was made against the item's window start.
+ * When a trainee can first log an item: the start of its civil day where they
+ * are now (D-MFX2-3), which is when the app offers it. A stored window can open
+ * later than that, when it was made for another time zone or opens at the
+ * meal's own time; it never closes the item for the part of the day before it.
+ */
+export function logOpensAt(input: {
+  windowStartsAt: string;
+  localDate: string;
+  timeZone: string;
+}): string {
+  const dayStart = localDateTimeToUtcIso(input.localDate, input.timeZone, 0, 0, 0);
+  return Date.parse(dayStart) < Date.parse(input.windowStartsAt)
+    ? dayStart
+    : input.windowStartsAt;
+}
+
+/**
+ * When a queued log was made, by the phone's own clock (Z6-11: a queued log
+ * keeps its time). Undefined when nothing was queued, and when that clock can
+ * not be right: ahead of the server's, or before `from`, the first moment the
+ * log was possible. The receive time is used then, so a wrong clock on the
+ * phone never gets a log refused.
+ */
+export function queuedLogInstant(input: {
+  deviceTime: string | null;
+  from: string;
+  now: string;
+}): string | undefined {
+  if (!input.deviceTime) return undefined;
+  const made = Date.parse(input.deviceTime);
+  if (!(made >= Date.parse(input.from) && made <= Date.parse(input.now))) return undefined;
+  return new Date(made).toISOString();
+}
+
+/**
+ * Checks the instant a log was made against the time the item opened.
  *
  * - `clientLoggedAt` after `now` + 5 min is `future` (clock drift allowance).
  * - `clientLoggedAt` before `windowStart` is `before_window`; exactly at the
