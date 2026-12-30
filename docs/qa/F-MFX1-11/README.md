@@ -16,6 +16,7 @@ Decisions: D-MFX1-35 to D-MFX1-37 in [DECISIONS.md](../../tasks/MFX-1/DECISIONS.
 | 8 | The invite page told people without a link to tap "Have a code?", which the app doesn't have. | It says to come back to the page after installing and tap **Open in FitBud**. |
 | 9 | An email that already has an account ended in a server error after the code, and signing in lost the invite. | "You already have an account" with **Sign in**; the same invite opens again after it, with nothing to fill in (API: 409 `ACCOUNT_EXISTS`, D-MFX1-37). |
 | 10 | An invite link tapped while signed in with a coach did nothing. | It opens over the client view, with **Not now** to go back. |
+| 11 | On an iPhone the top of each code digit was cut off, and the whole code showed faintly behind the first box (Firoz, device test, 30 Dec 2026). The box in use was a little bigger than the others. | Whole digits, nothing behind them, six equal boxes. One component, so also for signing in, a forgotten password and Delete account. Signing in now says "Checking your code…", as the invite does. |
 
 A wrong code is gone after going back and on again, an answer that arrives after going back doesn't join behind the client's back, and an answer for one invite never lands on another one opened meanwhile (both from the review).
 
@@ -33,6 +34,9 @@ For D-MFX1-37, two of Rahul's clients (`aarav.ontrack`, `harpreet.ready`) joined
 | Code, wrong code, confirmed | `4-*`, `5-*`, `6-*` |
 | Intake, answers missing | `7-*`, `8-*` |
 | Used invite, unknown link, paste a link | `9-*`, `10-*`, `11-*` |
+| Checking the code, typing the code (sign-in) | `15-*`, `16-*` |
 | The email has an account; the same invite after signing in | `13-*`, `14-*` |
+
+A browser does not cut text the way iOS does, so row 11 is worked out from React Native's iOS code and Inter's measurements: at size 24 a line of 21 loses 2.2 pt of each digit, as in the photo, and a line of 30 loses nothing. A sweep of every screen the mobile tests draw, and of the styles in the source, found no other text with a line lower than its letters.
 
 No device run. On a phone, check that a link from WhatsApp opens the app, both when it is closed and when it is open, and that the code from the email is offered above the keyboard. "Continue on web" on the invite page still leads to trainer web, which has no page for clients (noted in #744).
