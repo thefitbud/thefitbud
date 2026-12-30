@@ -456,6 +456,14 @@ describe("CheckinsPage desk", () => {
     await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c2"));
   });
 
+  it("still names a check-in in the address after a click on the tab already open", async () => {
+    renderAt("/checkins?tab=due");
+    await waitFor(() => expect(tabNamed(/^To review/).textContent).toBe("To review2"));
+    fireEvent.click(tabNamed(/^Due/)); // The address stays as it was, so nothing is on its way.
+    fireEvent.click(screen.getByRole("link", { name: "Check-ins menu" }));
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));
+  });
+
   it("still names a check-in in the address after a tab click, a link and a pick", async () => {
     renderAt("/checkins");
     await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));

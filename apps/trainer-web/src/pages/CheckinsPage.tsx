@@ -366,7 +366,7 @@ export function CheckinsPage() {
   }, [load]);
 
   function setTab(next: InboxTab) {
-    clickedTab.current = next;
+    clickedTab.current = next === tab ? null : next;
     const params = new URLSearchParams(searchParams);
     params.set("tab", next);
     params.delete("view");
