@@ -28,7 +28,8 @@ test("add a private trainer note on QA Rohan", async ({ trainerPage: page, qa })
       res.request().method() === "POST" &&
       new URL(res.url()).pathname.endsWith(`/checkins/relationships/${qa.slipping.relationshipId}/notes`),
   );
-  await composer.getByRole("button", { name: /save note/i }).click();
+  // Save sits in the dialog's footer, beside the composer.
+  await page.getByRole("dialog").getByRole("button", { name: "Save note", exact: true }).click();
   const response = await created;
   expect(response.ok(), "saving the note succeeds").toBe(true);
   const json = (await response.json()) as { data?: { body?: string; visibility?: string }; body?: string; visibility?: string };
