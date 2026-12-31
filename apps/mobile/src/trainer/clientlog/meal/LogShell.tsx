@@ -175,7 +175,11 @@ export function DateStrip({
               onPress={() => onPick(d)}
               style={[styles.day, on ? styles.dayOn : null]}
             >
-              <Text variant="caption" tone={on ? "onSolid" : d === today ? "ink" : "ink3"} style={styles.center}>
+              <Text
+                variant="caption"
+                tone={on ? "onSolid" : d === today ? "ink" : "ink3"}
+                style={[styles.center, d === today ? styles.today : null]}
+              >
                 {weekdayShort(zone, d)}
               </Text>
               <Text variant="bodyStrong" tone={tone} style={styles.center}>
@@ -301,6 +305,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   dayOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
   center: { textAlign: "center" },
+  today: { fontWeight: "700" },
   note: {
     backgroundColor: t.colors.fill2,
     borderRadius: t.radii.button,

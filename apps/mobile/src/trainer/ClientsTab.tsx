@@ -108,7 +108,7 @@ type Props = {
 
 type RosterStatus = {
   label: string;
-  tone: "critical" | "attention" | "positive" | "info" | "neutral";
+  tone: "critical" | "lesser" | "positive" | "info" | "neutral";
 };
 type RosterSignal = {
   key: string;
@@ -169,7 +169,7 @@ export function rowState(item: ClientDirectoryItem): {
     summary?.hasOpenMissed ||
     item.adherenceState === "needs_attention"
   ) {
-    status = { label: "Needs attention", tone: "attention" };
+    status = { label: "Needs attention", tone: "lesser" };
   } else if (item.adherenceState === "on_track") {
     status = { label: "On track", tone: "positive" };
   }

@@ -42,8 +42,8 @@ type Props = {
  * The dot under a day (TR-06a/c/d): green only when the day is done, red when
  * something was missed, neutral otherwise. The colour is never the only
  * signal: the shape differs and every state is in the day's spoken label.
- * Rest and unknown days have no dot, as in the mocks. Today, while it is still
- * open, is coral instead (`dayMarkColor`).
+ * Rest and unknown days have no dot, as in the mocks. Today, while something is
+ * still open, is coral instead (`dayMarkColor`).
  */
 export function dotColor(
   state: DateNavigatorDay["state"],
@@ -67,9 +67,9 @@ export function dotColor(
   }
 }
 
-/** Still open today: nothing more to say yet than "this is now". */
+/** Today, with something planned that is still open. */
 function isLive(state: DateNavigatorDay["state"], today: boolean): boolean {
-  return today && state !== "done" && state !== "open";
+  return today && (state === "due" || state === "partial" || state === "future");
 }
 
 /** A mark's colour with today and the selected day taken into account. */
@@ -133,12 +133,12 @@ function DayMark({
   const live = isLive(state, today);
   const closed = useRef(new Animated.Value(1)).current;
   const [closing, setClosing] = useState(false);
-  const before = useRef({ live, state });
+  const wasLive = useRef(live);
   // Before the paint, so the finished dot never shows for a frame first.
   useLayoutEffect(() => {
-    const was = before.current;
-    before.current = { live, state };
-    if (calm || state !== "done" || !was.live || was.state === "unknown") return;
+    const was = wasLive.current;
+    wasLive.current = live;
+    if (calm || state !== "done" || !was) return;
     closed.setValue(0);
     setClosing(true);
     const run = Animated.timing(closed, {

@@ -33,7 +33,7 @@ export type StatusChipKind =
 type Tone = "critical" | "attention" | "lesser" | "positive" | "info" | "neutral";
 
 /** @deprecated Prefer kind+value API. */
-type LegacyTone = Exclude<Tone, "lesser"> | "warning";
+type LegacyTone = Tone | "warning";
 
 const KIND_NAMESPACE: Record<StatusChipKind, LabelNamespace | null> = {
   lifecycle: "onboarding_status",

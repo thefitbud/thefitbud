@@ -281,7 +281,7 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
       >
         <Button
           label="Sign out"
-          variant="dangerQuiet"
+          variant="secondary"
           onPress={() => {
             setAccountOpen(false);
             signOut();

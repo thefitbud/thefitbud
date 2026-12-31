@@ -894,7 +894,7 @@ export function ClientStatusScreen({
       return (
         <StatusChip
           label="Needs attention"
-          tone={open?.severity === "critical" ? "critical" : "attention"}
+          tone={open?.severity === "critical" ? "critical" : "lesser"}
         />
       );
     }

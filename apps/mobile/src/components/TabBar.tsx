@@ -57,16 +57,10 @@ export function TabBar<K extends string>({
   // Until the bar is measured the active tab colours itself.
   const [tabWidth, setTabWidth] = useState(0);
   const pill = useRef(new Animated.Value(at)).current;
-  // The tab whose label is drawn on the mark: the new one once the mark is halfway.
-  const [lit, setLit] = useState(at);
   useEffect(() => {
     const run = move(pill, at, reduced ? 1 : PILL_MS, { easing: EASE_IN_OUT });
     run.start();
-    const half = setTimeout(() => setLit(at), reduced ? 0 : PILL_MS / 2);
-    return () => {
-      run.stop();
-      clearTimeout(half);
-    };
+    return () => run.stop();
   }, [at, pill, reduced]);
   return (
     <View
@@ -97,7 +91,6 @@ export function TabBar<K extends string>({
       ) : null}
       {items.map((item, index) => {
         const active = item.key === activeKey;
-        const onMark = tabWidth > 0 ? index === lit : active;
         const over = pill.interpolate({
           inputRange: [index - 1, index, index + 1],
           outputRange: [0, 1, 0],
@@ -141,9 +134,26 @@ export function TabBar<K extends string>({
                 <Badge count={item.badge} style={styles.badge} />
               ) : null}
             </View>
-            <Text variant="tab" tone={onMark ? "onSolid" : "ink3"} numberOfLines={1}>
-              {item.label}
-            </Text>
+            {/* Two of each, cross-faded by where the mark is, so both stay readable while it passes. */}
+            <View>
+              <Animated.View style={tabWidth > 0 ? { opacity: Animated.subtract(1, over) } : null}>
+                <Text variant="tab" tone={active && tabWidth <= 0 ? "onSolid" : "ink3"} numberOfLines={1}>
+                  {item.label}
+                </Text>
+              </Animated.View>
+              {tabWidth > 0 ? (
+                <Animated.View
+                  aria-hidden
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={[styles.labelOver, { opacity: over }]}
+                >
+                  <Text variant="tab" tone="onSolid" numberOfLines={1} style={styles.labelText}>
+                    {item.label}
+                  </Text>
+                </Animated.View>
+              ) : null}
+            </View>
           </Pressable>
         );
       })}
@@ -190,6 +200,8 @@ const useStyles = createThemedStyles((t) => ({
     position: "absolute",
     top: 0,
   },
+  labelOver: { left: 0, position: "absolute", right: 0, top: 0 },
+  labelText: { textAlign: "center" },
   badge: {
     left: 14,
     position: "absolute",

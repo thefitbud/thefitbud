@@ -1070,6 +1070,8 @@ function TodayTabInner({
         {planState.status === "loaded" && !loading ? (
           <Reveal play={waited}>
             <TodaySummaryCard
+              // Another day is another card: its bars are simply there, only logging moves them.
+              key={selectedDate}
               rings={rings}
               live={selectedDate === today}
               workoutDone={workout && isWorkoutDone(workout) ? 1 : 0}

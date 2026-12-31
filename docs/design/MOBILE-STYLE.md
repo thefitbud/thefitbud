@@ -41,7 +41,7 @@ Navy would vanish on a dark screen, so whatever is navy in light turns white wit
 | Colour | Means | Where | Never |
 |---|---|---|---|
 | **Navy** (white in dark) | Do this, or this is chosen | Main button, chosen tab, day, filter or option, macro and progress bars, chart lines | On two buttons side by side |
-| **Coral** | Live today, or new | Calorie ring for today, today's open ring in the week strip, this week's bar, the latest point on a chart, unread dots, a record just set, the rest timer | On a button, on words, on a large area, on a past day |
+| **Coral** | Live today, or new | Calorie ring for today, today's open ring in the week strip (not on a rest day), this week's bar, the latest point on a chart, unread dots, a record just set, the rest timer | On a button, on words, on a large area, on a past day |
 | **Red** | Something is wrong | Missed, overdue, critical, pain, a limitation, failed, a wrong field, deleting or ending for good | "Due", "waiting to send", notifications off, signing out |
 | **Green** | Done | Logged, finished, reviewed, on track, sent, a full row of bars | Anything not finished, decoration, a switch |
 | **Grey** | Everything else | Initials, icon tiles, neutral tags, "Attention" and "Off plan" tags | |

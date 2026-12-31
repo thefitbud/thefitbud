@@ -2,6 +2,7 @@ import { isValidElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatCivilDate, labelFor } from "@fitbud/core";
 import type { DateNavigatorDay } from "./DateNavigator.js";
+import { mobileLightColors } from "./palette.js";
 
 vi.mock("react-native", () => ({
   StyleSheet: {
@@ -17,7 +18,7 @@ vi.mock("react-native", () => ({
   Text: () => null,
 }));
 
-const { DateNavigator } = await import("./DateNavigator.js");
+const { DateNavigator, dayMarkColor } = await import("./DateNavigator.js");
 
 const STATES = [
   "done",
@@ -147,6 +148,28 @@ describe("DateNavigator selected day", () => {
       const filled = cells.filter((cell) => cell.style.backgroundColor);
       expect(filled.map((cell) => cell.label)).toEqual([`${formatCivilDate(selectedDate)}, Done`]);
       expect(filled[0]!.style.backgroundColor).toBe(themes.light.colors.day);
+    }
+  });
+});
+
+describe("the mark under a day", () => {
+  const colors = mobileLightColors;
+  const mark = (state: DateNavigatorDay["state"], today: boolean) =>
+    dayMarkColor(state, { today, selected: false, colors });
+
+  it("is coral only today, and only while something is open", () => {
+    expect(STATES.filter((state) => mark(state, true) === colors.coral)).toEqual([
+      "partial",
+      "due",
+      "future",
+    ]);
+    expect(STATES.filter((state) => mark(state, false) === colors.coral)).toEqual([]);
+  });
+
+  it("is green only when done and red only when missed", () => {
+    for (const today of [true, false]) {
+      expect(STATES.filter((state) => mark(state, today) === colors.tickDone)).toEqual(["done"]);
+      expect(STATES.filter((state) => mark(state, today) === colors.crit)).toEqual(["open"]);
     }
   });
 });

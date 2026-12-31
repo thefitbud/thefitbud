@@ -586,14 +586,14 @@ const useStyles = createThemedStyles((t) => ({
     minHeight: 44,
     paddingHorizontal: 13,
   },
-  pillActive: { backgroundColor: t.colors.brandTint },
+  pillActive: { backgroundColor: t.colors.solid },
   pillZero: { opacity: 0.45 },
   pillText: {
     color: t.colors.ink2,
     fontFamily: fontFamilySemiBold,
     fontSize: 13,
   },
-  pillTextActive: { color: t.colors.brandInk },
+  pillTextActive: { color: t.colors.onSolid },
   skelTile: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
