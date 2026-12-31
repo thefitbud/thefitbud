@@ -2,6 +2,7 @@ import { useEffect, type ComponentType, type ReactNode } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { AuthProvider } from "./src/auth/AuthProvider";
 import { CaptureBridgeActivator } from "./src/dev/CaptureBridgeActivator";
+import { reportError } from "./src/lib/reportError";
 import { initSentry, wrapWithSentry } from "./src/lib/sentry";
 import { OpeningHost } from "./src/motion/OpeningHost";
 import { AppRouter } from "./src/navigation/AppRouter";
@@ -56,7 +57,9 @@ function ThemedRoot({ children }: { children: ReactNode }) {
 function App() {
   useEffect(() => {
     void ensureAndroidNotificationChannels();
-    void ensureMealNotificationActions();
+    void ensureMealNotificationActions().catch((err: unknown) => {
+      reportError("notification-categories", err);
+    });
   }, []);
   const showGallery = useQaGalleryLink(PrimitiveGallery !== null, galleryAtStart);
 

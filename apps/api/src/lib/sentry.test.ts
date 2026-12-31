@@ -5,6 +5,7 @@ import { createMemoryDb } from "../test-support/memory-db.js";
 import type { ErrorEvent } from "@sentry/cloudflare";
 import type { Env } from "../types.js";
 import {
+  isRealtimeWsDisconnect,
   isSentryReportingEnabled,
   scrubSentryEvent,
   sentryOptions,
@@ -333,6 +334,43 @@ describe("scrubSentryEvent exception values", () => {
     } as unknown as ErrorEvent;
     const out = options.beforeSend?.(event, {}) as ErrorEvent;
     expect(JSON.stringify(out)).not.toContain(secrets[0]);
+  });
+});
+
+describe("beforeSend realtime websocket disconnects (FITBUD-API-1B)", () => {
+  const wsUrl =
+    "https://app-staging.thefitbud.com/realtime/relationships/11111111-1111-4111-8111-111111111111/ws";
+
+  function disconnectEvent(overrides: Partial<ErrorEvent> = {}): ErrorEvent {
+    return {
+      exception: { values: [{ type: "Error", value: "Network connection lost." }] },
+      request: { url: wsUrl },
+      transaction: "GET /realtime/relationships/:id/ws",
+      ...overrides,
+    } as ErrorEvent;
+  }
+
+  it("drops Network connection lost on the realtime websocket route", () => {
+    const options = sentryOptions(env({ SENTRY_DSN: FAKE_DSN, SENTRY_ENVIRONMENT: "staging" }));
+    expect(options.beforeSend?.(disconnectEvent(), {})).toBeNull();
+    expect(isRealtimeWsDisconnect(disconnectEvent())).toBe(true);
+  });
+
+  it("keeps the same disconnect message on other routes", () => {
+    const options = sentryOptions(env({ SENTRY_DSN: FAKE_DSN, SENTRY_ENVIRONMENT: "staging" }));
+    const event = disconnectEvent({
+      request: { url: "https://app-staging.thefitbud.com/notifications/device-tokens" },
+      transaction: "POST /notifications/device-tokens",
+    });
+    expect(options.beforeSend?.(event, {})).toBe(event);
+  });
+
+  it("keeps other errors on the realtime websocket route", () => {
+    const options = sentryOptions(env({ SENTRY_DSN: FAKE_DSN, SENTRY_ENVIRONMENT: "staging" }));
+    const event = disconnectEvent({
+      exception: { values: [{ type: "Error", value: "Durable Object reset" }] },
+    });
+    expect(options.beforeSend?.(event, {})).toBe(event);
   });
 });
 

@@ -617,7 +617,9 @@ describe("Today v3 done and rest states", () => {
     });
     expect(screen.getByLabelText("Workout: rest day")).toBeTruthy();
     await waitFor(() => {
-      expect(screen.getByText(/^Next: Lower body B · \w{3} \d{1,2} \w{3}, 6:30 pm$/)).toBeTruthy();
+      expect(
+        screen.getByText(/^Next: Lower body B · \w{3} \d{1,2} \w{3}(?: \d{4})?, 6:30 pm$/),
+      ).toBeTruthy();
     });
     // The plan-loaded marker stays; on a rest day it announces the rest day.
     const header = screen.getByText("Today's workout");

@@ -17,6 +17,7 @@ import {
   responsivenessResponseSchema,
   registerDeviceTokenRequestSchema,
   registerDeviceTokenResponseSchema,
+  type RegisterDeviceTokenRequest,
   reminderRulesResponseSchema,
   reminderStatusSchema,
   removeDeviceTokenRequestSchema,
@@ -55,7 +56,7 @@ import {
 } from "../domain/reminders";
 import { deriveReminderStatus } from "../domain/reminder-status.js";
 import { createId, nowIso } from "../lib/crypto";
-import { fail, ok } from "../lib/envelope";
+import { fail, ok, type AppContext } from "../lib/envelope";
 import { resolvePushProviderMode } from "../lib/push-provider.js";
 import { requireWritableRelationship } from "../lib/relationship-write-guard.js";
 import {
@@ -202,6 +203,22 @@ function revokedSentinel(rowId: string) {
   return `revoked:${rowId}:${createId()}`;
 }
 
+/**
+ * Drizzle wraps the driver error: the top-level message is `Failed query: …`
+ * and the UNIQUE text lives on `cause` (see sentry.test.ts, Z12-55).
+ */
+function isDeviceTokenUniqueConflict(err: unknown): boolean {
+  let current: unknown = err;
+  for (let depth = 0; depth < 6 && current != null; depth += 1) {
+    const message = current instanceof Error ? current.message : String(current);
+    if (/UNIQUE constraint failed|SQLITE_CONSTRAINT_UNIQUE/i.test(message)) {
+      return true;
+    }
+    current = (current as { cause?: unknown }).cause;
+  }
+  return false;
+}
+
 notificationRoutes.post(
   "/device-tokens",
   operation({
@@ -231,142 +248,166 @@ notificationRoutes.post(
 
     const db = createDb(c.env.DB);
     const now = nowIso();
-    const tokenRows = await db
-      .select()
-      .from(deviceTokens)
-      .where(eq(deviceTokens.token, parsed.data.token))
-      .limit(1);
+    // Check-then-insert is not atomic: two overlapping registrations of the
+    // same token or installation can both miss the row, and the second insert
+    // hits device_tokens_token_uidx or device_tokens_user_installation_uidx.
+    // Retry once so the loser re-reads the winner and follows the update path.
+    let lastUnique: unknown;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        return await registerDeviceToken(c, db, actor.userId, parsed.data, now);
+      } catch (err) {
+        if (attempt === 0 && isDeviceTokenUniqueConflict(err)) {
+          lastUnique = err;
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw lastUnique;
+  },
+);
 
-    // D-W3-9: an Expo push token identifies the installation, not the person,
-    // so every FitBud user of one phone reports the same token (in
-    // AUTH_MODE=test the token and the installation id are constants). A
-    // signed-in user registering a token that currently belongs to someone
-    // else means that other user has signed out on this device: always
-    // reassign the token, whether their row is active or revoked. This route
-    // never answers 403 DEVICE_TOKEN_OWNED.
-    const foreignRow =
-      tokenRows[0] && tokenRows[0].userId !== actor.userId
-        ? tokenRows[0]
-        : null;
-    if (foreignRow) {
-      // Release the token's unique index without deleting the row:
-      // `notification_deliveries.device_token_id` references device_tokens
-      // with no ON DELETE clause, so a hard delete would raise a foreign-key
-      // error and destroy the delivery history the receipts job reads. Park
-      // the token on a sentinel and revoke the row. A revoked row is inert:
-      // the sender selects `status = "active"` (domain/reminders.ts), the
-      // receipts job updates by id and `status = "active"`, and responsiveness
-      // reads only the status. The previous user stops getting pushes here.
+async function registerDeviceToken(
+  c: AppContext,
+  db: ReturnType<typeof createDb>,
+  userId: string,
+  data: RegisterDeviceTokenRequest,
+  now: string,
+) {
+  const tokenRows = await db
+    .select()
+    .from(deviceTokens)
+    .where(eq(deviceTokens.token, data.token))
+    .limit(1);
+
+  // D-W3-9: an Expo push token identifies the installation, not the person,
+  // so every FitBud user of one phone reports the same token (in
+  // AUTH_MODE=test the token and the installation id are constants). A
+  // signed-in user registering a token that currently belongs to someone
+  // else means that other user has signed out on this device: always
+  // reassign the token, whether their row is active or revoked. This route
+  // never answers 403 DEVICE_TOKEN_OWNED.
+  const foreignRow =
+    tokenRows[0] && tokenRows[0].userId !== userId ? tokenRows[0] : null;
+  if (foreignRow) {
+    // Release the token's unique index without deleting the row:
+    // `notification_deliveries.device_token_id` references device_tokens
+    // with no ON DELETE clause, so a hard delete would raise a foreign-key
+    // error and destroy the delivery history the receipts job reads. Park
+    // the token on a sentinel and revoke the row. A revoked row is inert:
+    // the sender selects `status = "active"` (domain/reminders.ts), the
+    // receipts job updates by id and `status = "active"`, and responsiveness
+    // reads only the status. The previous user stops getting pushes here.
+    await db
+      .update(deviceTokens)
+      .set({
+        status: "revoked",
+        token: revokedSentinel(foreignRow.id),
+        updatedAt: now,
+      })
+      .where(eq(deviceTokens.id, foreignRow.id));
+  }
+
+  // Once a foreign row has released the token, no row holds it any more, so
+  // the rest of the flow is the plain "token new to this user" path.
+  const existingByToken = foreignRow ? [] : tokenRows;
+
+  const existingByInstallation = await db
+    .select()
+    .from(deviceTokens)
+    .where(
+      and(
+        eq(deviceTokens.userId, userId),
+        eq(deviceTokens.installationId, data.installationId),
+      ),
+    )
+    .limit(1);
+
+  const ownedByToken = existingByToken[0];
+  const ownedByInstallation = existingByInstallation[0];
+  // The same token reported from another installation of this user (app
+  // reinstalled, stable Expo token): two different rows hold the two unique
+  // keys we need.
+  const movedInstallation =
+    ownedByToken &&
+    ownedByInstallation &&
+    ownedByToken.id !== ownedByInstallation.id
+      ? ownedByInstallation
+      : null;
+  // One row per (user, installation): re-registering replaces the stored
+  // token. On a move we keep the row that already holds this token, because
+  // `notification_deliveries.device_token_id` references it.
+  const target = movedInstallation
+    ? ownedByToken
+    : (ownedByInstallation ?? ownedByToken);
+
+  if (target) {
+    if (movedInstallation) {
+      // Free the (user, installation) unique key without deleting a row:
+      // deliveries reference device tokens with no ON DELETE clause, so a
+      // hard delete would fail and lose the delivery history. The superseded
+      // row is revoked and parked on a sentinel installation id; revoked rows
+      // are never sent to (domain/reminders.ts selects status "active").
       await db
         .update(deviceTokens)
         .set({
           status: "revoked",
-          token: revokedSentinel(foreignRow.id),
+          installationId: `revoked:${movedInstallation.id}`,
           updatedAt: now,
         })
-        .where(eq(deviceTokens.id, foreignRow.id));
+        .where(eq(deviceTokens.id, movedInstallation.id));
     }
-
-    // Once a foreign row has released the token, no row holds it any more, so
-    // the rest of the flow is the plain "token new to this user" path.
-    const existingByToken = foreignRow ? [] : tokenRows;
-
-    const existingByInstallation = await db
+    await db
+      .update(deviceTokens)
+      .set({
+        token: data.token,
+        platform: data.platform,
+        provider: data.provider,
+        installationId: data.installationId,
+        status: "active",
+        lastSeenAt: now,
+        updatedAt: now,
+      })
+      .where(eq(deviceTokens.id, target.id));
+    const updated = await db
       .select()
       .from(deviceTokens)
-      .where(
-        and(
-          eq(deviceTokens.userId, actor.userId),
-          eq(deviceTokens.installationId, parsed.data.installationId),
-        ),
-      )
-      .limit(1);
-
-    const ownedByToken = existingByToken[0];
-    const ownedByInstallation = existingByInstallation[0];
-    // The same token reported from another installation of this user (app
-    // reinstalled, stable Expo token): two different rows hold the two unique
-    // keys we need.
-    const movedInstallation =
-      ownedByToken &&
-      ownedByInstallation &&
-      ownedByToken.id !== ownedByInstallation.id
-        ? ownedByInstallation
-        : null;
-    // One row per (user, installation): re-registering replaces the stored
-    // token. On a move we keep the row that already holds this token, because
-    // `notification_deliveries.device_token_id` references it.
-    const target = movedInstallation
-      ? ownedByToken
-      : (ownedByInstallation ?? ownedByToken);
-
-    if (target) {
-      if (movedInstallation) {
-        // Free the (user, installation) unique key without deleting a row:
-        // deliveries reference device tokens with no ON DELETE clause, so a
-        // hard delete would fail and lose the delivery history. The superseded
-        // row is revoked and parked on a sentinel installation id; revoked rows
-        // are never sent to (domain/reminders.ts selects status "active").
-        await db
-          .update(deviceTokens)
-          .set({
-            status: "revoked",
-            installationId: `revoked:${movedInstallation.id}`,
-            updatedAt: now,
-          })
-          .where(eq(deviceTokens.id, movedInstallation.id));
-      }
-      await db
-        .update(deviceTokens)
-        .set({
-          token: parsed.data.token,
-          platform: parsed.data.platform,
-          provider: parsed.data.provider,
-          installationId: parsed.data.installationId,
-          status: "active",
-          lastSeenAt: now,
-          updatedAt: now,
-        })
-        .where(eq(deviceTokens.id, target.id));
-      const updated = await db
-        .select()
-        .from(deviceTokens)
-        .where(eq(deviceTokens.id, target.id))
-        .limit(1);
-      return ok(
-        c,
-        registerDeviceTokenResponseSchema.parse({
-          deviceToken: mapDeviceTokenRow(updated[0]!),
-        }),
-      );
-    }
-
-    const id = createId();
-    await db.insert(deviceTokens).values({
-      id,
-      userId: actor.userId,
-      platform: parsed.data.platform,
-      provider: parsed.data.provider,
-      token: parsed.data.token,
-      installationId: parsed.data.installationId,
-      status: "active",
-      lastSeenAt: now,
-      createdAt: now,
-      updatedAt: now,
-    });
-    const created = await db
-      .select()
-      .from(deviceTokens)
-      .where(eq(deviceTokens.id, id))
+      .where(eq(deviceTokens.id, target.id))
       .limit(1);
     return ok(
       c,
       registerDeviceTokenResponseSchema.parse({
-        deviceToken: mapDeviceTokenRow(created[0]!),
+        deviceToken: mapDeviceTokenRow(updated[0]!),
       }),
     );
-  },
-);
+  }
+
+  const id = createId();
+  await db.insert(deviceTokens).values({
+    id,
+    userId,
+    platform: data.platform,
+    provider: data.provider,
+    token: data.token,
+    installationId: data.installationId,
+    status: "active",
+    lastSeenAt: now,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const created = await db
+    .select()
+    .from(deviceTokens)
+    .where(eq(deviceTokens.id, id))
+    .limit(1);
+  return ok(
+    c,
+    registerDeviceTokenResponseSchema.parse({
+      deviceToken: mapDeviceTokenRow(created[0]!),
+    }),
+  );
+}
 
 notificationRoutes.delete(
   "/device-tokens",

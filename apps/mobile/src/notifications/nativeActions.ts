@@ -1,4 +1,5 @@
 import { Platform } from "react-native";
+import { reportError } from "../lib/reportError";
 import {
   MEAL_ACTION_CATEGORY,
   MEAL_NOTIFICATION_ACTIONS,
@@ -31,7 +32,10 @@ function emit(event: MealNotificationResponse): void {
 /**
  * Registers one notification category per push group (copy.ts `PUSH_GROUPS`),
  * each with its iOS stack summary, and Open and Snooze 30 min on the meal
- * category. No-ops on web: the system notification UI needs a dev build.
+ * category. Android rejects a category with no actions, and grouping there
+ * uses channels (`androidChannels.ts`), so empty categories are iOS-only.
+ * A category that fails to register is reported; the meal-button listener
+ * still attaches. No-ops on web: the system notification UI needs a dev build.
  */
 export async function ensureMealNotificationActions(): Promise<void> {
   if (Platform.OS === "web" || nativeReady) return;
@@ -45,9 +49,15 @@ export async function ensureMealNotificationActions(): Promise<void> {
             options: { opensAppToForeground: action.opensAppToForeground },
           }))
         : [];
-    await Notifications.setNotificationCategoryAsync(group.categoryId, actions, {
-      categorySummaryFormat: group.summary,
-    });
+    // expo-notifications 0.29.14 Android: "Must provide at least one action."
+    if (Platform.OS === "android" && actions.length === 0) continue;
+    try {
+      await Notifications.setNotificationCategoryAsync(group.categoryId, actions, {
+        categorySummaryFormat: group.summary,
+      });
+    } catch (err) {
+      reportError("notification-categories", err);
+    }
   }
   Notifications.addNotificationResponseReceivedListener((response) => {
     const actionId = response.actionIdentifier;
