@@ -27,6 +27,7 @@ import {
   compareReviewOrder,
   itemTitle,
 } from "../components/side-panel/panelModel";
+import { Settle } from "../components/Settle";
 import { ErrorState, LoadingCards } from "../components/StatePanels";
 import { Button as UiButton } from "../components/ui/Button";
 import { WeightCard } from "../components/MeasurementTrend";
@@ -82,6 +83,7 @@ export function ClientOverviewPage() {
     useOutletContext<WorkspaceOutletContext>();
   /** Every open item for this client (the review modal walks the same list). */
   const [openItems, setOpenItems] = useState<ClientException[] | null>(null);
+  const [itemsLoading, setItemsLoading] = useState(true);
   useEffect(() => {
     if (!relationshipId) return;
     let cancelled = false;
@@ -93,6 +95,9 @@ export function ClientOverviewPage() {
       .catch(() => {
         // The card falls back to the most severe item from the workspace read model.
         if (!cancelled) setOpenItems(null);
+      })
+      .finally(() => {
+        if (!cancelled) setItemsLoading(false);
       });
     return () => {
       cancelled = true;
@@ -171,139 +176,148 @@ export function ClientOverviewPage() {
   const toReview = overview.pendingReviewCheckin ?? null;
 
   return (
-    <div className="overview-page" data-testid="screen-TW-09">
-      {gettingStarted ? (
-        <StartChecklist workspace={workspace} relationshipId={relationshipId} />
-      ) : null}
+    <div data-testid="screen-TW-09">
+      <Settle label="Loading overview…">
+        <div className="overview-page">
+          {gettingStarted ? (
+            <StartChecklist workspace={workspace} relationshipId={relationshipId} />
+          ) : null}
 
-      {topItem ? (
-        <section className="fc ov-attention" data-testid="ov-attention" aria-label="Needs attention">
-          <Flag size={18} strokeWidth={2} fill="currentColor" aria-hidden />
-          <div className="ov-attention-tx">
-            <h2>Needs attention</h2>
-            <span title={topTitle}>
-              {labelFor("exception_severity", topItem.severity)} · {openForLine(topItem.detectedAt)}
-              {notedCount > 0 ? ` · ${notedCount} noted by you` : ""}
-            </span>
-          </div>
-          <ReasonChips reasons={itemReasons(attentionRows)} max={6} />
-          <UiButton
-            variant="primary"
-            disabled={!online}
-            onClick={(e) => {
-              reviewBtnRef.current = e.currentTarget;
-              setParams({ exception: topItem.id });
-            }}
-          >
-            Review
-          </UiButton>
-        </section>
-      ) : null}
-
-      <CardColumns
-        main={
-          <>
-            {showWeek ? (
-              <ConsistencyCard
-                relationshipId={relationshipId}
-                timeZone={traineeTz}
-                startedOn={startedOn}
-                refreshKey={refreshEpoch}
-              />
-            ) : null}
-            <RecentChangesCard
-              relationshipId={relationshipId}
-              firstName={firstName}
-              refreshKey={refreshEpoch}
-            />
-            <WeightCard
-              progressHref={`/clients/${relationshipId}/progress`}
-              points={overview.progress.measurements
-                .filter((m) => m.type === "body_weight_kg")
-                .map((m) => ({
-                  id: m.id,
-                  value: m.value,
-                  unit: m.unit,
-                  observedAt: m.observedAt,
-                }))}
-            />
-          </>
-        }
-        side={
-          <>
-            {toReview ? (
-              <CheckinToReviewCard
-                checkin={toReview}
-                relationshipId={relationshipId}
-                timeZone={traineeTz}
-              />
-            ) : overview.nextCheckin ? (
-              <NextCheckinCard
-                checkin={overview.nextCheckin}
-                relationshipId={relationshipId}
-                today={todayDate}
-              />
-            ) : null}
-
-            {plan.plan && version ? (
-              <PlanCard
-                title={plan.plan.title}
-                version={version}
-                relationshipId={relationshipId}
-                timeZone={traineeTz}
-                customMealTimes={header.hasCustomMealTimes}
-              />
-            ) : (
-              <NoPlanCard relationshipId={relationshipId} />
-            )}
-
-            {header.renewalState && header.renewalState !== "current" ? (
-              <RenewalCard
-                state={header.renewalState}
-                renewsOn={header.renewsOn}
-                relationshipId={relationshipId}
-              />
-            ) : null}
-
-            <CoachNotesCard
-              relationshipId={relationshipId}
-              refreshEpoch={refreshEpoch}
-              online={online}
-              first={3}
-              screenId="TW-09"
-              onAdd={() => openWorkspaceModal({ type: "note" })}
-              onEdit={(note) => openWorkspaceModal({ type: "note", note })}
-            />
-
-            <Card
-              title="Reminders"
-              testId="ov-reminders"
-              action={
-                <button
-                  type="button"
-                  className="fc-link"
-                  aria-haspopup="dialog"
-                  aria-expanded={remindersOpen}
-                  onClick={() => setRemindersOpen(true)}
-                >
-                  Details
-                </button>
-              }
+          {topItem ? (
+            <section
+              className="fc ov-attention"
+              data-testid="ov-attention"
+              data-loading={itemsLoading || undefined}
+              aria-label="Needs attention"
             >
-              <div className="fc-body">
-                <ResponsivenessPanel
+              <Flag size={18} strokeWidth={2} fill="currentColor" aria-hidden />
+              <div className="ov-attention-tx">
+                <h2>Needs attention</h2>
+                <span title={topTitle}>
+                  {labelFor("exception_severity", topItem.severity)} · {openForLine(topItem.detectedAt)}
+                  {notedCount > 0 ? ` · ${notedCount} noted by you` : ""}
+                </span>
+              </div>
+              <ReasonChips reasons={itemReasons(attentionRows)} max={6} />
+              <UiButton
+                variant="primary"
+                disabled={!online}
+                onClick={(e) => {
+                  reviewBtnRef.current = e.currentTarget;
+                  setParams({ exception: topItem.id });
+                }}
+              >
+                Review
+              </UiButton>
+            </section>
+          ) : null}
+
+          <CardColumns
+            main={
+              <>
+                {showWeek ? (
+                  <ConsistencyCard
+                    relationshipId={relationshipId}
+                    timeZone={traineeTz}
+                    startedOn={startedOn}
+                    refreshKey={refreshEpoch}
+                  />
+                ) : null}
+                <RecentChangesCard
+                  relationshipId={relationshipId}
+                  firstName={firstName}
+                  refreshKey={refreshEpoch}
+                />
+                <WeightCard
+                  progressHref={`/clients/${relationshipId}/progress`}
+                  points={overview.progress.measurements
+                    .filter((m) => m.type === "body_weight_kg")
+                    .map((m) => ({
+                      id: m.id,
+                      value: m.value,
+                      unit: m.unit,
+                      observedAt: m.observedAt,
+                    }))}
+                />
+              </>
+            }
+            side={
+              <>
+                {toReview ? (
+                  <CheckinToReviewCard
+                    checkin={toReview}
+                    relationshipId={relationshipId}
+                    timeZone={traineeTz}
+                  />
+                ) : overview.nextCheckin ? (
+                  <NextCheckinCard
+                    checkin={overview.nextCheckin}
+                    relationshipId={relationshipId}
+                    today={todayDate}
+                  />
+                ) : null}
+
+                {plan.plan && version ? (
+                  <PlanCard
+                    title={plan.plan.title}
+                    version={version}
+                    relationshipId={relationshipId}
+                    timeZone={traineeTz}
+                    customMealTimes={header.hasCustomMealTimes}
+                  />
+                ) : (
+                  <NoPlanCard relationshipId={relationshipId} />
+                )}
+
+                {header.renewalState && header.renewalState !== "current" ? (
+                  <RenewalCard
+                    state={header.renewalState}
+                    renewsOn={header.renewsOn}
+                    relationshipId={relationshipId}
+                  />
+                ) : null}
+
+                <CoachNotesCard
                   relationshipId={relationshipId}
                   refreshEpoch={refreshEpoch}
-                  compact
-                  gender={header.traineeProfile.gender}
-                  traineeFirstName={firstName}
-                  clientWhatsappE164={header.clientWhatsappE164}
+                  online={online}
+                  first={3}
+                  screenId="TW-09"
+                  onAdd={() => openWorkspaceModal({ type: "note" })}
+                  onEdit={(note) => openWorkspaceModal({ type: "note", note })}
                 />
-              </div>
-            </Card>
-          </>
-        }
-      />
+
+                <Card
+                  title="Reminders"
+                  testId="ov-reminders"
+                  action={
+                    <button
+                      type="button"
+                      className="fc-link"
+                      aria-haspopup="dialog"
+                      aria-expanded={remindersOpen}
+                      onClick={() => setRemindersOpen(true)}
+                    >
+                      Details
+                    </button>
+                  }
+                >
+                  <div className="fc-body">
+                    <ResponsivenessPanel
+                      relationshipId={relationshipId}
+                      refreshEpoch={refreshEpoch}
+                      compact
+                      gender={header.traineeProfile.gender}
+                      traineeFirstName={firstName}
+                      clientWhatsappE164={header.clientWhatsappE164}
+                    />
+                  </div>
+                </Card>
+              </>
+            }
+          />
+        </div>
+      </Settle>
 
       {remindersOpen ? (
         <RemindersDrawer
@@ -568,65 +582,71 @@ function EndedOverviewBody({
   ) : null;
 
   return (
-    <div className="overview-page" data-testid="screen-TW-09" data-state="ended">
-      <CardColumns
-        main={
-          <>
-            <Card
-              title="Summary"
-              sub={startDate && endDate ? range(startDate, endDate) : undefined}
-            >
-              {errorLine}
-              {loading ? <CardLoading label="Loading summary…" lines={3} /> : null}
-              {summaryRows.length > 0 ? (
-                <EndedRows label="Summary" rows={summaryRows} />
-              ) : null}
-              {!loading && !loadError && summaryRows.length === 0 ? (
-                <p className="fc-none">Nothing was logged while coaching ran.</p>
-              ) : null}
-            </Card>
+    <div data-testid="screen-TW-09" data-state="ended">
+      <Settle label="Loading overview…">
+        <div className="overview-page">
+          <CardColumns
+            main={
+              <>
+                <Card
+                  title="Summary"
+                  sub={startDate && endDate ? range(startDate, endDate) : undefined}
+                >
+                  {errorLine}
+                  {loading ? <CardLoading label="Loading summary…" lines={3} /> : null}
+                  {summaryRows.length > 0 ? (
+                    <EndedRows label="Summary" rows={summaryRows} />
+                  ) : null}
+                  {!loading && !loadError && summaryRows.length === 0 ? (
+                    <p className="fc-none">Nothing was logged while coaching ran.</p>
+                  ) : null}
+                </Card>
 
-            {endDate && lastWeekStart ? (
-              <Card
-                title="Last week"
-                sub={range(lastWeekStart, endDate)}
-                action={<span className="ov-readonly">Read only</span>}
-              >
-                {loadError ? null : loading ? (
-                  <CardLoading label="Loading last week…" lines={3} />
+                {endDate && lastWeekStart ? (
+                  <Card
+                    title="Last week"
+                    sub={range(lastWeekStart, endDate)}
+                    action={<span className="ov-readonly">Read only</span>}
+                  >
+                    {loadError ? null : loading ? (
+                      <CardLoading label="Loading last week…" lines={3} />
+                    ) : (
+                      <EndedRows label="Last week" rows={lastWeekRows} />
+                    )}
+                  </Card>
+                ) : null}
+              </>
+            }
+            side={
+              <Card title="Your notes">
+                {notesLoadError ? (
+                  <ErrorState
+                    kind="server"
+                    title="We couldn't load notes"
+                    message={notesLoadError.message}
+                    requestId={notesLoadError.requestId}
+                    onRetry={onRetryNotes}
+                    screenId="TW-09"
+                  />
+                ) : notes === null ? (
+                  <CardLoading label="Loading notes…" />
+                ) : latestNote ? (
+                  <div className="fc-body">
+                    <p className="ov-ended-note-text">{latestNote.body}</p>
+                    <time className="cn-meta" dateTime={latestNote.createdAt}>
+                      {`${formatCivilDate(
+                        formatLocalDate(new Date(latestNote.createdAt), viewerTz),
+                      )}, ${formatClockTime(latestNote.createdAt, viewerTz)}`}
+                    </time>
+                  </div>
                 ) : (
-                  <EndedRows label="Last week" rows={lastWeekRows} />
+                  <p className="fc-none">No notes yet</p>
                 )}
               </Card>
-            ) : null}
-          </>
-        }
-        side={
-          <Card title="Your notes">
-            {notesLoadError ? (
-              <ErrorState
-                kind="server"
-                title="We couldn't load notes"
-                message={notesLoadError.message}
-                requestId={notesLoadError.requestId}
-                onRetry={onRetryNotes}
-                screenId="TW-09"
-              />
-            ) : latestNote ? (
-              <div className="fc-body">
-                <p className="ov-ended-note-text">{latestNote.body}</p>
-                <time className="cn-meta" dateTime={latestNote.createdAt}>
-                  {`${formatCivilDate(
-                    formatLocalDate(new Date(latestNote.createdAt), viewerTz),
-                  )}, ${formatClockTime(latestNote.createdAt, viewerTz)}`}
-                </time>
-              </div>
-            ) : (
-              <p className="fc-none">No notes yet</p>
-            )}
-          </Card>
-        }
-      />
+            }
+          />
+        </div>
+      </Settle>
     </div>
   );
 }
