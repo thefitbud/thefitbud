@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ExceptionDetail } from "@fitbud/contracts";
 
 const api = vi.hoisted(() => ({
@@ -168,6 +168,7 @@ const answer = (ids: string[]) => ({
 describe("BulkPanel with more items than one call takes (D-WEB-48)", () => {
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.resetAllMocks();
   });
 
@@ -250,6 +251,44 @@ describe("BulkPanel with more items than one call takes (D-WEB-48)", () => {
     // Only the part that failed goes out again, with its own key.
     expect(api.undoBulkResolveExceptions).toHaveBeenCalledTimes(3);
     expect(api.undoBulkResolveExceptions.mock.calls[2]).toEqual(failedCall);
+  });
+
+  it("a failed Undo stops saying to press it again once its 5 seconds are over", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderMany();
+    api.bulkResolveExceptions.mockImplementation(async (body: { exceptionIds: string[] }) =>
+      answer(body.exceptionIds),
+    );
+    await resolveAll();
+    await screen.findByTestId("bulk-undo-toast");
+    api.undoBulkResolveExceptions
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new TypeError("network"));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await screen.findByText(/Press Undo to try again/);
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(screen.queryByText(/Press Undo/)).toBeNull();
+    expect(screen.getByText("Too late to undo. These items stay resolved.")).toBeTruthy();
+  });
+
+  it("an Undo whose failure comes after the 5 seconds does not offer another try", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderMany();
+    api.bulkResolveExceptions.mockImplementation(async (body: { exceptionIds: string[] }) =>
+      answer(body.exceptionIds),
+    );
+    await resolveAll();
+    await screen.findByTestId("bulk-undo-toast");
+    const fail: Array<(reason: Error) => void> = [];
+    api.undoBulkResolveExceptions.mockImplementation(
+      () => new Promise((_, reject) => fail.push(reject)),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await act(() => vi.advanceTimersByTimeAsync(6000));
+    await act(async () => fail.forEach((reject) => reject(new TypeError("network"))));
+    expect(await screen.findByText("Too late to undo. These items stay resolved.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
   });
 
   it("shows the way on at once, beside Undo", async () => {

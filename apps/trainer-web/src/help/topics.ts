@@ -423,7 +423,7 @@ export const HELP_GROUPS: HelpGroup[] = [
             id: "re-engage",
             q: "Who shows up in Re-engage on WhatsApp?",
             a: [
-              "Clients with no meal logged in the last two days, though FitBud sent them three or more notifications in that time. The button opens WhatsApp with a message you can change before sending.",
+              "Clients with no meal logged in the last two days, while FitBud kept sending notifications. The button opens WhatsApp with a message you can change before sending.",
             ],
           },
         ],

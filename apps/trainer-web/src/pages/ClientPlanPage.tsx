@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 
 import { userFacingMessage } from "@fitbud/api-client";
@@ -223,36 +223,47 @@ function versionDates(version: PlanVersionSummary, timezone: string): string {
 
 /**
  * Every other version, newest first: the ones to come, then the earlier ones. The
- * running one is the page itself and the draft has its own card.
+ * running one is the page itself and the draft has its own card. The earlier ones load
+ * as their end comes near, so whatever else the page has goes before them (D-WEB-46).
  */
 function VersionsCard({
   relationshipId,
   currentVersionId,
   refreshKey,
   timezone,
+  children,
 }: {
   relationshipId: string;
   currentVersionId: string;
   refreshKey: unknown;
   timezone: string;
+  /** The cards between what comes next and what came before. */
+  children: ReactNode;
 }) {
   const [rows, setRows] = useState<PlanWithVersions[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  /** What failed, so that trying again asks for the same thing. */
+  const [failed, setFailed] = useState<{ words: string; next?: string } | null>(null);
+  const turnRef = useRef(0);
 
   const load = useCallback(
     async (next?: string) => {
+      const turn = ++turnRef.current;
       setLoading(true);
-      setError(null);
+      setFailed(null);
       try {
         const result = await apiClient.listPlans(relationshipId, { cursor: next, limit: 20 });
+        // The list started again meanwhile: this page belongs to the old one.
+        if (turn !== turnRef.current) return;
         setRows((current) => (next ? [...(current ?? []), ...result.items] : result.items));
         setCursor(result.nextCursor);
       } catch (err) {
-        setError(userFacingMessage(err, { fallback: "Couldn't load the other versions." }));
+        if (turn !== turnRef.current) return;
+        const words = userFacingMessage(err, { fallback: "Couldn't load the other versions." });
+        setFailed({ words, next });
       } finally {
-        setLoading(false);
+        if (turn === turnRef.current) setLoading(false);
       }
     },
     [relationshipId],
@@ -292,10 +303,11 @@ function VersionsCard({
           {list(coming)}
         </Card>
       ) : null}
+      {children}
       <Card title="Earlier versions" testId="plan-versions">
-        {error && rows === null ? (
+        {failed && rows === null ? (
           <p className="fc-none" role="alert">
-            {error}{" "}
+            {failed.words}{" "}
             <button type="button" className="fc-link" onClick={() => void load()}>
               Retry
             </button>
@@ -307,12 +319,12 @@ function VersionsCard({
         ) : (
           list(earlier)
         )}
-        {cursor ? (
+        {rows !== null && (cursor || failed) ? (
           <EndlessRows
-            more
+            more={cursor !== null}
             loading={loading}
-            error={rows === null ? null : error}
-            onMore={() => void load(cursor)}
+            error={failed?.words}
+            onMore={() => void load(failed ? failed.next : (cursor ?? undefined))}
             noun="versions"
           />
         ) : null}
@@ -840,22 +852,23 @@ export function ClientPlanPage() {
               currentVersionId={effectiveVersion.id}
               refreshKey={`${refreshEpoch}|${draftEpoch}`}
               timezone={timezone}
-            />
-            <MovedMealsCard
-              content={effectiveVersion.content}
-              overrides={header?.mealTimeOverrides ?? []}
-              firstName={firstName}
-              timezone={timezone}
-            />
-            {ended ? null : (
-              <Card title="Coaching setup">
-                <CardRow
-                  title={setup}
-                  sub="What reminders and Needs attention go by"
-                  to={`/clients/${relationshipId}/settings#coaching`}
-                />
-              </Card>
-            )}
+            >
+              <MovedMealsCard
+                content={effectiveVersion.content}
+                overrides={header?.mealTimeOverrides ?? []}
+                firstName={firstName}
+                timezone={timezone}
+              />
+              {ended ? null : (
+                <Card title="Coaching setup">
+                  <CardRow
+                    title={setup}
+                    sub="What reminders and Needs attention go by"
+                    to={`/clients/${relationshipId}/settings#coaching`}
+                  />
+                </Card>
+              )}
+            </VersionsCard>
           </>
         }
       />

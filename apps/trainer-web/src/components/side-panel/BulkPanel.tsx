@@ -67,6 +67,8 @@ type Phase =
       selectedIds: string[];
     };
 
+const TOO_LATE = "Too late to undo. These items stay resolved.";
+
 type Focus = "select-all" | "bar-resolve" | "undo" | "after";
 
 /**
@@ -143,6 +145,10 @@ export function BulkPanel<T extends BulkResolveOutcome>({
   /** One key per call, by what it asks for, reused on retry (AGENTS.md). */
   const keysRef = useRef(new Map<string, string>());
   const undoingRef = useRef(false);
+  /** The server takes Undo until this moment, and not a second longer. */
+  const undoUntilRef = useRef(0);
+  /** Undo failed and the words on screen say to press it again. */
+  const undoFailedRef = useRef(false);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -220,6 +226,8 @@ export function BulkPanel<T extends BulkResolveOutcome>({
         pendingFocusRef.current = "after";
       }
       setUndoOpen(false);
+      // Without the button, "try again" would send the trainer nowhere.
+      if (undoFailedRef.current) setError(TOO_LATE);
     }, BULK_UNDO_MS);
     return () => window.clearTimeout(id);
   }, [undoOpen]);
@@ -330,6 +338,8 @@ export function BulkPanel<T extends BulkResolveOutcome>({
       outcome,
       selectedIds: ids,
     });
+    undoUntilRef.current = Date.now() + BULK_UNDO_MS;
+    undoFailedRef.current = false;
     setUndoOpen(bulkIds.length > 0);
     pendingFocusRef.current = bulkIds.length > 0 ? "undo" : "after";
     setNote("");
@@ -357,16 +367,21 @@ export function BulkPanel<T extends BulkResolveOutcome>({
     });
     const first = failed[0];
     if (first) {
-      const late = failed.every(
+      const expired = failed.every(
         ({ err }) => err instanceof ApiClientError && err.code === "undo_expired",
       );
-      const words = late
-        ? failed.length === bulkIds.length
-          ? "Too late to undo. These items stay resolved."
-          : "Too late to undo some of these. They stay resolved."
-        : failure(first.err, first.bulkId, "Could not undo.");
+      const words = expired ? TOO_LATE : failure(first.err, first.bulkId, "Could not undo.");
       if (words === null) return;
-      setError(words);
+      // An answer that took longer than the 5 s leaves no time to try again.
+      const late = expired || Date.now() >= undoUntilRef.current;
+      undoFailedRef.current = !late;
+      setError(
+        !late
+          ? words
+          : failed.length === bulkIds.length
+            ? TOO_LATE
+            : "Too late to undo some of these. They stay resolved.",
+      );
       if (failed.length === bulkIds.length) {
         if (late) {
           setUndoOpen(false);

@@ -175,7 +175,17 @@ function BuilderProbe() {
   );
 }
 
-function renderPage(opts: { plan: boolean; ended?: boolean; gender?: string; search?: string; from?: string }) {
+type PageOptions = {
+  plan: boolean;
+  ended?: boolean;
+  gender?: string;
+  search?: string;
+  from?: string;
+  /** Goes up when something about the client changed, so the page loads again. */
+  epoch?: number;
+};
+
+function pageFor(opts: PageOptions) {
   const workspace = {
     header: {
       relationshipId: REL,
@@ -197,12 +207,12 @@ function renderPage(opts: { plan: boolean; ended?: boolean; gender?: string; sea
     workspace,
     workspaceLoading: false,
     workspaceError: null,
-    refreshEpoch: 0,
+    refreshEpoch: opts.epoch ?? 0,
     reloadWorkspace: () => {},
     online: true,
     ended: opts.ended ?? false,
   };
-  return render(
+  return (
     <MemoryRouter
       initialEntries={[...(opts.from ? [opts.from] : []), `/clients/${REL}/plan${opts.search ?? ""}`]}
     >
@@ -213,8 +223,12 @@ function renderPage(opts: { plan: boolean; ended?: boolean; gender?: string; sea
         </Route>
         <Route path="/activity" element={<p>Activity page</p>} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderPage(opts: PageOptions) {
+  return render(pageFor(opts));
 }
 
 beforeEach(() => {
@@ -349,6 +363,29 @@ describe("ClientPlanPage: the plan to read, and what to do with it (D-WEB-23, D-
     expect(alert.textContent).not.toContain("boom");
     expect(within(alert).getByRole("button", { name: "Retry" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Fat loss · phase 2" })).toBeTruthy();
+  });
+
+  it("a failed reload keeps the versions, says so, and tries the same thing again", async () => {
+    const { rerender } = renderPage({ plan: true });
+    const card = await screen.findByTestId("plan-versions");
+    expect(await within(card).findAllByRole("link")).toHaveLength(1);
+
+    const works = api.listPlans.getMockImplementation()!;
+    api.listPlans.mockImplementation(async (rel: string, query: { versionStatus?: string }) => {
+      if (query.versionStatus) return works(rel, query);
+      throw new Error("boom");
+    });
+    rerender(pageFor({ plan: true, epoch: 1 }));
+    const alert = await within(card).findByRole("alert");
+    expect(alert.textContent).not.toContain("boom");
+    expect(within(card).getAllByRole("link")).toHaveLength(1);
+
+    api.listPlans.mockClear();
+    api.listPlans.mockImplementation(works);
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(within(card).queryByRole("alert")).toBeNull());
+    expect(api.listPlans).toHaveBeenCalledWith(REL, { cursor: undefined, limit: 20 });
+    expect(within(card).getAllByRole("link")).toHaveLength(1);
   });
 
   it("is read-only for an ended client: the plan can be read, nothing can be changed", () => {
