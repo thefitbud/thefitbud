@@ -134,6 +134,8 @@ Remove these from Figma and never implement them. Reviewers should reject any PR
 
 These are the canonical brand tokens from UX §15, already present in `packages/ui-mobile/src/theme.ts` and `apps/trainer-web/src/styles.css`. Add the **semantic layer** below to both. On web, put it in `styles.css` `:root` as CSS custom properties. On mobile, add a `semantic` export in `theme.ts`.
 
+**Superseded for colour:** trainer web follows `docs/design/WEB-STYLE.md`, the phone app `docs/design/MOBILE-STYLE.md` (D-MFX1-52). Indigo and lavender are no longer used in either; the tables below are kept for history.
+
 | Token | Value | Use |
 |---|---|---|
 | `brand.deepNavy` | `#1A1248` | Headings, primary text on light, dark surfaces |

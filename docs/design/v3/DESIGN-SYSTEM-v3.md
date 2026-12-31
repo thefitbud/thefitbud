@@ -2,6 +2,8 @@
 
 Status: approved direction, 14 Nov 2026. Supersedes `docs/design/v2/DESIGN-SYSTEM.md` for colour and theming. Everything not mentioned here is unchanged from v2.
 
+> **Colours moved on (31 Dec 2026).** Trainer web follows [`../WEB-STYLE.md`](../WEB-STYLE.md), the phone app [`../MOBILE-STYLE.md`](../MOBILE-STYLE.md) (D-MFX1-52). §1, §2 and the purple in the mocks are history; §7 on movement still applies.
+
 ## 0. What v3 is
 
 v3 is a **colour and theme release**. Firoz reviewed three new visual directions and two rebuilt screens, and decided to keep the v2 layouts.
@@ -256,6 +258,8 @@ Names and intent only. Figma specifies the detail later.
 | `tab-fade` | The selected mark glides to the new tab and the page fades in. |
 | `log-fold` | A meal's log form opens and folds away in place. |
 | `workout-done` | The line fills green, the log fades, the tick draws, then the numbers follow. |
+| `day-close` | Today's open ring in the week strip closes into a green dot when the last thing planned for today is logged. |
+| `bars-done` | A row of bars washes to green when its last one fills. |
 | `step-slide` | In a form with steps, the next comes from the right and the last one from the left. |
 | `keypad-tick` | Selection tick on keypad and stepper presses. |
 | `destructive-confirm` | Warning haptic before a destructive confirm. |

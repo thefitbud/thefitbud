@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { themes, type ColorToken } from "@fitbud/ui-mobile";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -53,4 +54,23 @@ describe("no purple written into a screen", () => {
   it("finds none in the launch screen and system bars", () => {
     expect(purples(readFileSync(join(SRC, "../app.json"), "utf8"))).toEqual([]);
   });
+});
+
+describe("docs/design/MOBILE-STYLE.md says what the palette does", () => {
+  const guide = readFileSync(join(SRC, "../../../docs/design/MOBILE-STYLE.md"), "utf8");
+  const rows = [...guide.matchAll(/^\| `(\w+)` \| `(#\w{6})` \| `(#\w{6})` \|/gm)];
+
+  it("has the colour table", () => {
+    expect(rows.length).toBeGreaterThan(10);
+  });
+
+  it.each(rows.map(([, token, light, dark]) => ({ token, light, dark })))(
+    "$token",
+    ({ token, light, dark }) => {
+      expect({
+        light: themes.light.colors[token as ColorToken],
+        dark: themes.dark.colors[token as ColorToken],
+      }).toEqual({ light, dark });
+    },
+  );
 });

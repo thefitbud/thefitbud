@@ -6,7 +6,7 @@ Everything design lives here. **One file per screen state; if it is not in `mock
 
 **Trainer web (31 Dec 2026):** the web app follows [`WEB-STYLE.md`](WEB-STYLE.md) (colours, type, parts, movement, words, help), which wins over every web and iPad frame below (D-WEB-38 to D-WEB-52). Read it before any web change; use the frames only for what a screen is for.
 
-**Mobile (24 Dec 2026):** the phone app follows [`mobile-prototype/`](mobile-prototype/README.md), which wins over every mobile frame below (D-MPX1-1).
+**Mobile (24 Dec 2026):** the phone app follows [`mobile-prototype/`](mobile-prototype/README.md), which wins over every mobile frame below (D-MPX1-1), for layout. Its colours were replaced on 31 Dec 2026: colour and movement follow [`MOBILE-STYLE.md`](MOBILE-STYLE.md) (D-MFX1-52).
 
 ## Precedence
 0. **Locked (22 Oct round, locked 28 Oct)** frames: the 22 Oct design round (see below). Firoz locked them on 28 Oct 2026. They replace the earlier frame with the same ID.
