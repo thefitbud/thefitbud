@@ -14,6 +14,7 @@ import { HeaderBack } from "../../components/HeaderBack";
 import { LinkButton } from "../../components/LinkButton";
 import { Mast } from "../../components/Mast";
 import { Text } from "../../components/Text";
+import { switchColors } from "../../components/switchColors";
 import {
   ThemeScope,
   createThemedStyles,
@@ -203,9 +204,7 @@ export function M2SwitchRow({
         value={value}
         disabled={disabled}
         onValueChange={onValueChange}
-        trackColor={{ false: theme.colors.fill2, true: theme.colors.done }}
-        thumbColor={theme.colors.white}
-        ios_backgroundColor={theme.colors.fill2}
+        {...switchColors(theme.colors, value)}
       />
     </View>
   );

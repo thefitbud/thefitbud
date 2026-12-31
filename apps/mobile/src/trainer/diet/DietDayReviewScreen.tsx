@@ -206,7 +206,7 @@ export function DietDayReviewScreen({
       ) : (
         <>
           <View testID="diet-day-summary">
-            <NutritionPanel title="Nutrition" rings={rings} />
+            <NutritionPanel title="Nutrition" rings={rings} live={date === today} />
           </View>
           <SectionTitle
             title={`Meals · ${counts.logged} of ${counts.total} logged`}

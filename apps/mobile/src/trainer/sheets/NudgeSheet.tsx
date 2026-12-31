@@ -241,18 +241,14 @@ export function NudgeSheet({
     }
   }
 
-  const notice: {
-    icon: GlyphName;
-    text: string;
-    tone: "attention" | "neutral";
-  } | null = limit
-    ? { icon: "clock", text: limit, tone: "neutral" }
+  const notice: { icon: GlyphName; text: string } | null = limit
+    ? { icon: "clock", text: limit }
     : pre.kind === "quiet_hours"
-      ? { icon: "moon", text: quietHoursLine(first, pre), tone: "attention" }
+      ? { icon: "moon", text: quietHoursLine(first, pre) }
       : pre.kind === "push_off"
-        ? { icon: "bell", text: pushOffLine(first), tone: "attention" }
+        ? { icon: "bell", text: pushOffLine(first) }
         : pre.kind === "reminders_paused"
-          ? { icon: "pause", text: remindersPausedLine(first), tone: "attention" }
+          ? { icon: "pause", text: remindersPausedLine(first) }
           : null;
 
   return (
@@ -336,7 +332,6 @@ export function NudgeSheet({
         <Notice
           icon={notice.icon}
           text={notice.text}
-          tone={notice.tone}
           testID="nudge-notice"
         />
       ) : null}

@@ -11,6 +11,7 @@ import {
   type DateNavigatorDay,
 } from "@fitbud/ui-mobile";
 import { useAuth } from "../auth/AuthProvider";
+import { useReducedMotion } from "../components/notice/useReducedMotion";
 import { useTheme } from "../providers/ThemeProvider";
 import {
   dayOfMonth,
@@ -184,6 +185,7 @@ export function TraineeDateNavigator({
 }: Props) {
   const { me } = useAuth();
   const theme = useTheme();
+  const calm = useReducedMotion();
   const timeZone = me?.timezone ?? "UTC";
   // Kept current across local midnight, like the hosts (Z12-39).
   const today = useLocalToday(timeZone);
@@ -222,6 +224,7 @@ export function TraineeDateNavigator({
         onSelect={onSelectDate}
         onToday={() => onSelectDate(today)}
         theme={theme}
+        calm={calm}
       />
     </>
   );

@@ -73,7 +73,7 @@ describe("DateNavigator dot colours", () => {
       <DateNavigator
         days={[day("due", 0), day("partial", 1)]}
         selectedDate="2026-10-14"
-        todayDate="2026-10-12"
+        todayDate="2026-10-15"
         onSelect={() => {}}
         onToday={() => {}}
       />,
@@ -89,8 +89,47 @@ describe("DateNavigator dot colours", () => {
       }),
     );
     expect(due).toBe(rgba(themes.light.colors.ink3));
-    expect(partial).toBe(rgba(themes.light.colors.tickDone));
+    // Green is for a finished day only (owner, 31 Dec 2026).
+    expect(partial).toBe(rgba(themes.light.colors.brand));
     expect(due).not.toBe(partial);
+  });
+
+  it.each(["due", "partial", "rest", "unknown"] as const)(
+    "marks today in coral while it is still open (%s)",
+    (state) => {
+      const strip = (selectedDate: string) => (
+        <DateNavigator
+          days={[day(state, 0), day("done", 1)]}
+          selectedDate={selectedDate}
+          todayDate="2026-10-12"
+          onSelect={() => {}}
+          onToday={() => {}}
+        />
+      );
+      const view = render(strip("2026-10-13"));
+      const today = () => screen.getByRole("button", { name: /^Mon 12 Oct/ });
+      expect(dotColourOf(today())).toBe(rgba(themes.light.colors.coral));
+      view.rerender(strip("2026-10-12"));
+      expect(dotColourOf(today())).toBe(rgba(themes.light.colors.dayLive));
+    },
+  );
+
+  it("turns today green once it is done, with no coral left", () => {
+    const strip = (state: DateNavigatorDay["state"]) => (
+      <DateNavigator
+        days={[day(state, 0), day("done", 1)]}
+        selectedDate="2026-10-13"
+        todayDate="2026-10-12"
+        onSelect={() => {}}
+        onToday={() => {}}
+        calm
+      />
+    );
+    const view = render(strip("partial"));
+    view.rerender(strip("done"));
+    expect(dotColourOf(screen.getByRole("button", { name: /^Mon 12 Oct/ }))).toBe(
+      rgba(themes.light.colors.tickDone),
+    );
   });
 });
 

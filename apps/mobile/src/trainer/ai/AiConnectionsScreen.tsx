@@ -246,7 +246,6 @@ function OptIn({
       {changed ? (
         <Notice
           icon="alert"
-          tone="attention"
           text="This text has changed since you agreed. Read it again before you add another AI app."
           style={styles.gap}
         />

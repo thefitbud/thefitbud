@@ -1,5 +1,13 @@
-import type { ReactNode } from "react";
-import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Animated,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { addDaysToLocalDate, formatCivilDate, labelFor } from "@fitbud/core";
 import { FitText as Text } from "./FitText.js";
 import { themes, type Theme } from "./theme.js";
@@ -26,12 +34,16 @@ type Props = {
    * in to dark (D-W12-12). Light when omitted.
    */
   theme?: Theme;
+  /** The phone asks for reduced motion: today's ring closes at once. */
+  calm?: boolean;
 };
 
 /**
- * The dot under a day (TR-06a/c/d): green when the day is done, grey when it
- * is planned. The colour is never the only signal: every state is also in the
- * day's spoken label. Rest and unknown days have no dot, as in the mocks.
+ * The dot under a day (TR-06a/c/d): green only when the day is done, red when
+ * something was missed, neutral otherwise. The colour is never the only
+ * signal: the shape differs and every state is in the day's spoken label.
+ * Rest and unknown days have no dot, as in the mocks. Today, while it is still
+ * open, is coral instead (`dayMarkColor`).
  */
 export function dotColor(
   state: DateNavigatorDay["state"],
@@ -41,7 +53,7 @@ export function dotColor(
     case "done":
       return colors.tickDone;
     case "partial":
-      return colors.tickDone;
+      return colors.brand;
     case "due":
       // Planned today, nothing logged yet: neutral, never the partial colour
       // (D-W6-10).
@@ -53,6 +65,23 @@ export function dotColor(
     case "unknown":
       return "transparent";
   }
+}
+
+/** Still open today: nothing more to say yet than "this is now". */
+function isLive(state: DateNavigatorDay["state"], today: boolean): boolean {
+  return today && state !== "done" && state !== "open";
+}
+
+/** A mark's colour with today and the selected day taken into account. */
+export function dayMarkColor(
+  state: DateNavigatorDay["state"],
+  { today, selected, colors }: { today: boolean; selected: boolean; colors: Theme["colors"] },
+): string {
+  if (isLive(state, today)) return selected ? colors.dayLive : colors.coral;
+  const own = dotColor(state, colors);
+  if (!selected || own === "transparent") return own;
+  if (state === "done") return colors.dayMark;
+  return state === "open" ? colors.dayMissed : colors.onDay;
 }
 
 /**
@@ -80,25 +109,85 @@ export function weekRangeLabel(first: string, last: string): string {
   return `${from} – ${toDay} ${toMonth} ${last.slice(0, 4)}`;
 }
 
+const CLOSE_MS = 420;
+
 /**
  * The mark under a day. Shape carries the state as well as colour: a filled
- * dot is done, a ring is partial or still to do, a bar is missed. A day the
- * server has not described draws nothing.
+ * dot is done, a ring is not finished, a bar is missed. Today is an open coral
+ * ring, like the one in the logo, until its last thing is logged: then the
+ * ring closes into the green dot in front of the person who logged it.
  */
 function DayMark({
   state,
   colors,
   selected,
+  today,
+  calm,
 }: {
   state: DateNavigatorDay["state"];
   colors: Theme["colors"];
   selected: boolean;
+  today: boolean;
+  calm: boolean;
 }) {
-  const own = dotColor(state, colors);
-  const color = selected && own !== "transparent" ? colors.dayMark : own;
+  const live = isLive(state, today);
+  const closed = useRef(new Animated.Value(1)).current;
+  const [closing, setClosing] = useState(false);
+  const before = useRef({ live, state });
+  // Before the paint, so the finished dot never shows for a frame first.
+  useLayoutEffect(() => {
+    const was = before.current;
+    before.current = { live, state };
+    if (calm || state !== "done" || !was.live || was.state === "unknown") return;
+    closed.setValue(0);
+    setClosing(true);
+    const run = Animated.timing(closed, {
+      toValue: 1,
+      duration: CLOSE_MS,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== "web",
+    });
+    run.start(({ finished }) => {
+      if (finished) setClosing(false);
+    });
+    return () => {
+      run.stop();
+      setClosing(false);
+    };
+  }, [calm, closed, live, state]);
+
+  const color = dayMarkColor(state, { today, selected, colors });
+  const ring = (ringColor: string): ViewStyle => ({
+    borderColor: ringColor,
+    borderRadius: 5,
+    borderWidth: today ? 2 : 1.5,
+    height: today ? 9 : 7,
+    width: today ? 9 : 7,
+  });
+  if (closing) {
+    return (
+      <View style={markSlot}>
+        <Animated.View
+          style={[
+            ring(selected ? colors.dayLive : colors.coral),
+            { opacity: closed.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), position: "absolute" },
+          ]}
+        />
+        <Animated.View
+          style={{
+            backgroundColor: color,
+            borderRadius: 4,
+            height: 7,
+            transform: [{ scale: closed }],
+            width: 7,
+          }}
+        />
+      </View>
+    );
+  }
   const shape: ViewStyle =
-    state === "partial" || state === "due"
-      ? { borderColor: color, borderRadius: 4, borderWidth: 1.5, height: 7, width: 7 }
+    live || state === "partial" || state === "due"
+      ? ring(color)
       : state === "open"
         ? { backgroundColor: color, borderRadius: 2, height: 3, width: 9 }
         : { backgroundColor: color, borderRadius: 3, height: 6, width: 6 };
@@ -125,6 +214,7 @@ export function DateNavigator({
   showTodayPill: allowTodayPill = true,
   renderMark,
   theme = themes.light,
+  calm = false,
 }: Props) {
   const showTodayPill = allowTodayPill && selectedDate !== todayDate;
   const styles = stylesFor(theme);
@@ -184,18 +274,18 @@ export function DateNavigator({
               style={[styles.day, selected ? styles.daySelected : null]}
             >
               <Text
-                style={[styles.weekday, selected ? styles.onSelected : null]}
+                style={[
+                  styles.weekday,
+                  isToday ? styles.weekdayToday : null,
+                  selected ? styles.onSelected : null,
+                ]}
                 numberOfLines={1}
                 maxFontSizeMultiplier={1.2}
               >
                 {day.weekdayLabel}
               </Text>
               <Text
-                style={[
-                  styles.dayNum,
-                  isToday ? styles.dayNumToday : null,
-                  selected ? styles.onSelected : null,
-                ]}
+                style={[styles.dayNum, selected ? styles.onSelected : null]}
                 maxFontSizeMultiplier={1.3}
               >
                 {day.dayLabel}
@@ -203,7 +293,13 @@ export function DateNavigator({
               {renderMark ? (
                 <View style={markSlot}>{renderMark(day, selected)}</View>
               ) : (
-                <DayMark state={day.state} colors={theme.colors} selected={selected} />
+                <DayMark
+                  state={day.state}
+                  colors={theme.colors}
+                  selected={selected}
+                  today={isToday}
+                  calm={calm}
+                />
               )}
             </Pressable>
           );
@@ -291,14 +387,16 @@ function buildStyles({ colors, radii }: Theme) {
       fontWeight: "500",
       lineHeight: 16,
     },
+    // Says which day is today once its ring has closed.
+    weekdayToday: {
+      color: colors.ink,
+      fontWeight: "700",
+    },
     dayNum: {
       color: colors.ink,
       fontSize: 16,
       fontWeight: "700",
       lineHeight: 22,
-    },
-    dayNumToday: {
-      color: colors.brandInk,
     },
     onSelected: {
       color: colors.onDay,

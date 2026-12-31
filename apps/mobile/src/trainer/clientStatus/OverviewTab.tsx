@@ -73,6 +73,7 @@ export function FoodToday({
     <NutritionPanel
       title="Today's food"
       rings={rings}
+      live
       right={<LinkButton arrow label="Review day" accessibilityLabel="Review day" disabled={disabled} onPress={onReview} />}
     />
   );

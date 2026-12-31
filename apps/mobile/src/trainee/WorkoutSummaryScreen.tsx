@@ -617,7 +617,7 @@ function PlanChanges({
               {row.skipped ? (
                 <Glyph name="skip" size={18} color={theme.colors.ink2} />
               ) : (
-                <Glyph name="arrow" color={theme.colors.done} size={18} />
+                <Glyph name="arrow" color={theme.colors.brandInk} size={18} />
               )}
             </View>
             <View style={styles.flex}>
@@ -922,7 +922,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 38,
   },
-  changeTileUp: { backgroundColor: t.colors.doneTint },
+  changeTileUp: { backgroundColor: t.colors.brandTint },
   ratingCard: { marginTop: -4, paddingVertical: 2 },
   rpeBlock: { gap: 4, paddingTop: 4 },
   footerHint: { paddingTop: t.spacing.sm, textAlign: "center" },

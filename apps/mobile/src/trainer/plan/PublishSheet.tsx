@@ -215,7 +215,6 @@ export function PublishSheet({
       {client.expected ? null : (
         <Notice
           icon="calendar"
-          tone="attention"
           text={`Coaching isn’t set up for ${first} yet, so nothing goes on the schedule until it is. You can publish now and set it up next.`}
           style={styles.notice}
         />

@@ -15,6 +15,7 @@ import { Notice } from "../components/Notice";
 import { Screen } from "../components/Screen";
 import { Snackbar } from "../components/Snackbar";
 import { Text } from "../components/Text";
+import { switchColors } from "../components/switchColors";
 import { reportError } from "../lib/reportError";
 import { requestPushPermission } from "../notifications/register";
 import { usePushPermission } from "../notifications/usePushPermission";
@@ -225,7 +226,6 @@ export function NotificationSettings({ onBack }: Props) {
       {offline ? (
         <Notice
           icon="cloudAlert"
-          tone="attention"
           text="You're offline. Changes can't be saved right now."
           style={styles.gap}
         />
@@ -238,7 +238,6 @@ export function NotificationSettings({ onBack }: Props) {
           {osPermission === "denied" || osPermission === "undetermined" ? (
             <Notice
               icon="bell"
-              tone="attention"
               text="Notifications: Off in phone settings"
               actionLabel="Open phone settings"
               onAction={() => {
@@ -258,9 +257,7 @@ export function NotificationSettings({ onBack }: Props) {
                 </View>
                 <Switch
                   accessibilityLabel={row.label}
-                  trackColor={{ true: theme.colors.done, false: theme.colors.fill2 }}
-                  thumbColor={theme.colors.white}
-                  ios_backgroundColor={theme.colors.fill2}
+                  {...switchColors(theme.colors, prefs.trainerCategories[row.key] ?? true)}
                   value={prefs.trainerCategories[row.key] ?? true}
                   disabled={saving}
                   onValueChange={(value) => {

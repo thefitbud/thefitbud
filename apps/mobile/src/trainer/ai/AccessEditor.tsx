@@ -132,5 +132,5 @@ export function AccessEditor({
 const useStyles = createThemedStyles((t) => ({
   section: { marginTop: 18 },
   card: { paddingVertical: 4 },
-  callout: { backgroundColor: t.colors.warnTint, borderColor: "transparent", gap: 12, marginTop: 12 },
+  callout: { backgroundColor: t.colors.fill2, borderColor: "transparent", gap: 12, marginTop: 12 },
 }));

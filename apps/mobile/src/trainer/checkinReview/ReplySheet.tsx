@@ -5,6 +5,7 @@ import { Button } from "../../components/Button";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { Field } from "../../components/Field";
 import { Text } from "../../components/Text";
+import { switchColors } from "../../components/switchColors";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
 import { NOTE_MAX_LENGTH } from "../sheets/exceptionSheetContent";
 import type { ReviewTextRow } from "../checkinReviewRows";
@@ -94,8 +95,7 @@ export function ReplySheet({
             accessibilityLabel="Also mark reviewed"
             value={alsoMarkReviewed}
             onValueChange={onToggleMark}
-            trackColor={{ false: colors.fill2, true: colors.done }}
-            thumbColor={colors.white}
+            {...switchColors(colors, alsoMarkReviewed)}
           />
         </View>
       ) : null}

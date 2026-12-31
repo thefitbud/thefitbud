@@ -5,7 +5,7 @@ import { PAGE_PADDING } from "./pagePadding";
 
 /**
  * A row of filters that scrolls sideways past the page edge. The chosen one
- * is a violet pill; the rest are plain words.
+ * is filled, like the chosen tab; the rest are plain words.
  */
 export function FilterRow<T extends string>({
   options,
@@ -41,7 +41,7 @@ export function FilterRow<T extends string>({
               pressed ? styles.pressed : null,
             ]}
           >
-            <Text style={styles.label} tone={selected ? "brandInk" : "ink3"}>
+            <Text style={styles.label} tone={selected ? "onSolid" : "ink3"}>
               {label}
             </Text>
           </Pressable>
@@ -60,7 +60,7 @@ const useStyles = createThemedStyles((t) => ({
     minHeight: 44,
     paddingHorizontal: 12,
   },
-  itemOn: { backgroundColor: t.colors.brandTint },
+  itemOn: { backgroundColor: t.colors.solid },
   label: { fontSize: 13, fontWeight: "600", lineHeight: 18 },
   pressed: { opacity: 0.6 },
 }));

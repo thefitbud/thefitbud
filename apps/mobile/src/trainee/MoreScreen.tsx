@@ -335,7 +335,7 @@ function MoreBody({ relationship, onOpenOverlay }: Props) {
           />
         </M2Group>
         <Button
-          variant="dangerQuiet"
+          variant="secondary"
           label="Sign out"
           onPress={() => {
             void beginSignOut();

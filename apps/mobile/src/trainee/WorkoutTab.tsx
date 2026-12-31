@@ -1448,7 +1448,9 @@ function WorkoutMast({
           <DateNavigator
             {...strip}
             theme={theme}
-            renderMark={(day, selected) => <WorkoutMark day={day} selected={selected} />}
+            renderMark={(day, selected) => (
+              <WorkoutMark day={day} selected={selected} today={day.localDate === strip.todayDate} />
+            )}
           />
           <View
             style={styles.legend}
@@ -1483,27 +1485,35 @@ function LegendItem({
   );
 }
 
-/** What a day holds: a tick when done, a cross when missed, else its kind. */
+/**
+ * What a day holds: a tick when done, a cross when missed, else its kind.
+ * Today's workout is coral until it is done.
+ */
 function WorkoutMark({
   day,
   selected,
+  today,
 }: {
   day: DateNavigatorDay;
   selected: boolean;
+  today: boolean;
 }) {
   const { colors } = useTheme();
-  const mark: [GlyphName, string] | null =
+  // Icon, its colour, and its colour on the selected day.
+  const mark: [GlyphName, string, string] | null =
     day.state === "done"
-      ? ["check", colors.done]
+      ? ["check", colors.done, colors.dayMark]
       : day.state === "open"
-        ? ["close", colors.crit]
+        ? ["close", colors.crit, colors.dayMissed]
         : day.state === "rest"
-          ? ["rest", colors.ink3]
+          ? ["rest", colors.ink3, colors.onDay]
           : day.state === "unknown"
             ? null
-            : ["lift", colors.brandInk];
+            : today
+              ? ["lift", colors.coral, colors.dayLive]
+              : ["lift", colors.brandInk, colors.onDay];
   if (!mark) return null;
-  return <Glyph name={mark[0]} size={15} color={selected ? colors.dayMark : mark[1]} />;
+  return <Glyph name={mark[0]} size={15} color={mark[selected ? 2 : 1]} />;
 }
 
 /** The session card's shape while the week loads; the words are for screen readers. */
@@ -1733,7 +1743,6 @@ function ExerciseCards({
                     thin
                     done={counts.done}
                     total={counts.total}
-                    tone={done ? "good" : "brand"}
                     style={styles.exTicks}
                   />
                 ) : null}
@@ -1827,7 +1836,7 @@ function SessionCard({
               accessibilityValue={{ min: 0, max: counts.total, now: counts.done }}
               style={styles.progress}
             >
-              <Ticks done={counts.done} total={counts.total} tone="good" />
+              <Ticks done={counts.done} total={counts.total} />
               <Text variant="caption">{`${counts.done} of ${counts.total} sets`}</Text>
             </View>
           ) : null}

@@ -138,12 +138,11 @@ function RoleCard({
     <>
       <View style={[
           styles.tile,
-          role === "trainee" ? styles.tileClient : styles.tileCoach,
           selected ? styles.tileSelected : null,
         ]}>
         <Glyph
           name={role === "trainer" ? "people" : "lift"}
-          color={role === "trainee" ? theme.colors.done : theme.colors.brandInk}
+          color={theme.colors.brandInk}
         />
       </View>
       <View style={styles.optionText}>
@@ -278,14 +277,13 @@ const useStyles = createThemedStyles((t) => ({
   },
   tile: {
     alignItems: "center",
+    backgroundColor: t.colors.brandTint,
     borderRadius: 14,
     height: 48,
     justifyContent: "center",
     width: 48,
   },
-  tileCoach: { backgroundColor: t.colors.brandTint },
-  tileClient: { backgroundColor: t.colors.doneTint },
-  /** The selected card is violet too, so its tile turns to the card colour. */
+  /** The selected card has the tile's own grey, so its tile turns to the card colour. */
   tileSelected: { backgroundColor: t.colors.card },
   optionText: { flex: 1, gap: 2 },
   optionTitle: { fontSize: 16 },

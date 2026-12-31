@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Pressable, View, type StyleProp, type TextStyle } from "react-native";
 import { Text } from "../components/Text";
-import { fontFamilyBold, type ColorTokens } from "@fitbud/ui-mobile";
+import { fontFamilyBold } from "@fitbud/ui-mobile";
 import { initialsFromName } from "../components/m2";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
@@ -10,25 +10,13 @@ export const CLIENT_LINK_MIN_TARGET = 44;
 
 export type ClientAvatarTone = { backgroundColor: string; color: string };
 
-/** One of the prototype's four avatar tones, the same for a name everywhere. */
-export function avatarTone(name: string, c: ColorTokens): ClientAvatarTone {
-  const tones = [
-    { backgroundColor: c.brandTint, color: c.brandInk },
-    { backgroundColor: c.doneTint, color: c.done },
-    { backgroundColor: c.critTint, color: c.crit },
-    { backgroundColor: c.fill2, color: c.ink2 },
-  ];
-  const code = [...name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  return tones[code % tones.length]!;
-}
-
 type AvatarProps = {
   name: string;
   /** Circle diameter: 40 (feed), 48 (lists, details), 56/64 (headers). */
   size?: number;
   fontSize?: number;
   fontWeight?: TextStyle["fontWeight"];
-  /** Colours; the screen's own tone (hashed or severity) so nothing shifts. */
+  /** Colours for a screen that puts the circle on its own ground. */
   tone?: ClientAvatarTone;
   /** Opens the client's profile. Without it the avatar is plain, not a button. */
   onPress?: (() => void) | undefined;
@@ -57,8 +45,11 @@ export function ClientAvatar({
 }: AvatarProps) {
   const theme = useTheme();
   const styles = useStyles();
-  const c = theme.colors;
-  const resolved = tone ?? avatarTone(name, c);
+  // One grey for everyone: green or red initials would read as a status.
+  const resolved = tone ?? {
+    backgroundColor: theme.colors.brandTint,
+    color: theme.colors.brandInk,
+  };
   const circle = (
     <View
       style={[

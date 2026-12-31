@@ -1283,7 +1283,7 @@ function CheckinScreenInner({
           }
         >
           <View style={styles.steps}>
-            <Ticks done={wizardStep + 1} total={activeSteps.length} />
+            <Ticks done={wizardStep + 1} total={activeSteps.length} tone="brand" />
             <Text variant="caption">
               <Text variant="caption" tone="ink" style={styles.stepName}>
                 {currentStep.label}

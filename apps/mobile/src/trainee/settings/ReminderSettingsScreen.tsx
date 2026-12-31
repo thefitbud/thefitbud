@@ -212,9 +212,9 @@ function ReminderSettingsScreenBody({
       ) : null}
 
       {permissionOff ? (
-        <View style={styles.warn} accessibilityRole="alert" testID="reminders-permission-off">
-          <Glyph name="bell" color={theme.colors.warnInk} size={20} />
-          <Text style={styles.warnText}>
+        <View style={styles.off} accessibilityRole="alert" testID="reminders-permission-off">
+          <Glyph name="bell" color={theme.colors.ink2} size={20} />
+          <Text style={styles.offText}>
             Notifications are off for FitBud, so reminders can&apos;t reach you.
           </Text>
           <Pressable
@@ -225,32 +225,32 @@ function ReminderSettingsScreenBody({
                 reportError("ReminderSettings.openSettings", err),
               );
             }}
-            style={styles.warnAction}
+            style={styles.offAction}
           >
-            <Text style={styles.warnActionText}>Open Settings</Text>
+            <Text style={styles.offActionText}>Open Settings</Text>
           </Pressable>
         </View>
       ) : appOff ? (
-        <View style={styles.warn} accessibilityRole="alert">
-          <Glyph name="bell" color={theme.colors.warnInk} size={20} />
-          <Text style={styles.warnText}>Reminders are off in FitBud.</Text>
+        <View style={styles.off} accessibilityRole="alert">
+          <Glyph name="bell" color={theme.colors.ink2} size={20} />
+          <Text style={styles.offText}>Reminders are off in FitBud.</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Turn on"
             onPress={() => {
               void save({ pushEnabled: true }, (current) => ({ ...current, pushEnabled: true }));
             }}
-            style={styles.warnAction}
+            style={styles.offAction}
           >
-            <Text style={styles.warnActionText}>Turn on</Text>
+            <Text style={styles.offActionText}>Turn on</Text>
           </Pressable>
         </View>
       ) : null}
 
       {paused ? (
-        <View style={styles.warn}>
-          <Glyph name="pause" color={theme.colors.warnInk} size={20} />
-          <Text style={styles.warnText}>{paused}</Text>
+        <View style={styles.off}>
+          <Glyph name="pause" color={theme.colors.ink2} size={20} />
+          <Text style={styles.offText}>{paused}</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Turn back on"
@@ -268,9 +268,9 @@ function ReminderSettingsScreenBody({
                   );
                 });
             }}
-            style={styles.warnAction}
+            style={styles.offAction}
           >
-            <Text style={styles.warnActionText}>Turn back on</Text>
+            <Text style={styles.offActionText}>Turn back on</Text>
           </Pressable>
         </View>
       ) : null}
@@ -428,18 +428,19 @@ function ReminderSettingsScreenBody({
 
 const useStyles = createThemedStyles((t) => ({
   toast: { fontSize: 13, fontWeight: "600" },
-  warn: {
+  /** Reminders are off or paused: the person's own choice, so it is not red. */
+  off: {
     alignItems: "center",
-    backgroundColor: t.colors.warnTint,
+    backgroundColor: t.colors.fill2,
     borderRadius: t.radii.card,
     flexDirection: "row",
     gap: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  warnText: { color: t.colors.warnInk, flex: 1, fontSize: 14, lineHeight: 20 },
-  warnAction: { justifyContent: "center", minHeight: 44 },
-  warnActionText: { color: t.colors.brandInk, fontSize: 13, fontWeight: "600" },
+  offText: { color: t.colors.ink, flex: 1, fontSize: 14, lineHeight: 20 },
+  offAction: { justifyContent: "center", minHeight: 44 },
+  offActionText: { color: t.colors.brandInk, fontSize: 13, fontWeight: "600" },
   quiet: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

@@ -17,7 +17,7 @@ describe("brandMarkColors", () => {
   it("light: navy dots, coral ring, navy word", () => {
     const colors = brandMarkColors(themes.light);
     expect(colors.dot).toBe(themes.light.colors.fixedNavy);
-    expect(colors.dot).toBe("#1A1248");
+    expect(colors.dot).toBe("#17122E");
     expect(colors.ring).toBe(themes.light.colors.coral);
     expect(colors.ring).toBe("#FF587D");
     expect(colors.word).toBe(themes.light.colors.fixedNavy);

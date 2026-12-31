@@ -380,7 +380,7 @@ function WorkoutLog({
                     {filled} of {allSets.length}
                   </Text>
                 </View>
-                <Ticks done={filled} total={allSets.length} tone={filled === allSets.length ? "good" : "brand"} />
+                <Ticks done={filled} total={allSets.length} />
               </View>
               <SectionTitle title="Exercises" right={editing ? undefined : "Prefilled from the plan"} />
             </>
@@ -491,7 +491,7 @@ function ExerciseCard({
         <View style={styles.flex}>
           <Text variant="bodyStrong">{exercise.name}</Text>
           <Text variant="caption">{plannedLine(exercise.sets)}</Text>
-          <Ticks done={filled} total={total} thin tone={filled === total ? "good" : "brand"} style={styles.ticks} />
+          <Ticks done={filled} total={total} thin style={styles.ticks} />
         </View>
         <Text variant="bodyStrong">
           {filled} / {total}

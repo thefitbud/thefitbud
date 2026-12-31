@@ -132,7 +132,7 @@ function tileForType(type: NotificationType): Tile {
     case "reactivation_requested":
       return { icon: "swap", ...coach };
     case "meal_reminder":
-      return { icon: "meal", fg: "warn", bg: "warnTint" };
+      return { icon: "meal", ...brand };
     case "workout_reminder":
       return { icon: "lift", ...brand };
     case "checkin_reminder":

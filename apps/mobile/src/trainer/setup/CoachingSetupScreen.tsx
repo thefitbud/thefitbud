@@ -28,6 +28,7 @@ import { Screen } from "../../components/Screen";
 import { StateHero } from "../../components/StateHero";
 import { NumberRow, StepperRow } from "../../components/StepperRow";
 import { Text } from "../../components/Text";
+import { switchColors } from "../../components/switchColors";
 import { localDateInTimezone } from "../../lib/dates";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import { reportError } from "../../lib/reportError";
@@ -438,9 +439,7 @@ export function CoachingSetupScreen({
                 </Text>
                 <Switch
                   accessibilityLabel={label}
-                  trackColor={{ true: theme.colors.done, false: theme.colors.fill2 }}
-                  thumbColor={theme.colors.white}
-                  ios_backgroundColor={theme.colors.fill2}
+                  {...switchColors(theme.colors, form[key])}
                   value={form[key]}
                   onValueChange={(value) => change({ [key]: value })}
                 />

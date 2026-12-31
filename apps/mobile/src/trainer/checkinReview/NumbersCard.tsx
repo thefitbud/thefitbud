@@ -54,7 +54,7 @@ export function NumbersCard({
             </Text>
             <Text variant="bodyStrong">{`${item.value} of 5`}</Text>
           </View>
-          <Ticks done={item.value} total={5} />
+          <Ticks done={item.value} total={5} tone="brand" />
         </View>
       ),
     })),
@@ -83,7 +83,7 @@ export function NumbersCard({
               {workouts.total > 0 ? `${workouts.done} of ${workouts.total}` : "None planned"}
             </Text>
           </View>
-          <Ticks done={workouts.done} total={workouts.total} tone="good" />
+          <Ticks done={workouts.done} total={workouts.total} />
         </View>
       ),
     },

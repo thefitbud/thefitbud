@@ -979,7 +979,7 @@ function WeekCard({ week }: { week: ExceptionWeekModel }) {
                 ]}
               >
                 {day.mark === "done" ? (
-                  <Glyph name="check" size={16} color={colors.onSolid} />
+                  <Glyph name="check" size={16} color={colors.done} />
                 ) : day.mark === "missed" ? (
                   <Glyph name="close" size={16} color={colors.crit} />
                 ) : day.mark === "rest" ? (
@@ -1046,11 +1046,10 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 34,
   },
-  markDone: { backgroundColor: t.colors.solid },
+  markDone: { backgroundColor: t.colors.doneTint },
   markMissed: { backgroundColor: t.colors.critTint },
   markToday: {
-    backgroundColor: t.colors.brandTint,
-    borderColor: t.colors.currentEdge,
+    borderColor: t.colors.coral,
     borderWidth: 1.5,
   },
   markUpcoming: {

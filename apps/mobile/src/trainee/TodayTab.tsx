@@ -234,17 +234,16 @@ function mealStatusChip(
     return { label: "Overdue", tone: "attention" };
   }
   if (meal.id === nextId) {
-    // Lavender, not amber: "Up next" is not a warning (frames 04 empty/partial).
     return { label: "Up next", tone: "info" };
   }
   if (now.getTime() >= new Date(meal.windowStartsAt).getTime()) {
-    return { label: "Due", tone: "attention" };
+    return { label: "Due", tone: "neutral" };
   }
   return { label: "Later", tone: "neutral" };
 }
 
 /**
- * "Up next" in the lavender brandSelected tone with a clock (frames 04 empty/partial).
+ * "Up next" on the quiet brand tint with a clock (frames 04 empty/partial).
  * StatusChip's tone-only API has no info tone and lives outside this lane,
  * so the same chip shape is drawn here from the shared tokens.
  */
@@ -1072,6 +1071,7 @@ function TodayTabInner({
           <Reveal play={waited}>
             <TodaySummaryCard
               rings={rings}
+              live={selectedDate === today}
               workoutDone={workout && isWorkoutDone(workout) ? 1 : 0}
               workoutTotal={workout ? 1 : 0}
               mealsDone={mealsDone}
@@ -1210,7 +1210,7 @@ function TodayTabInner({
                         )}
                       </Text>
                     </View>
-                    <IconTile icon="meal" tone="good" />
+                    <IconTile icon="meal" />
                   </View>
                   <Button
                     label={`Log ${cleanFoodLabel(nextMeal.mealName).toLowerCase()}`}

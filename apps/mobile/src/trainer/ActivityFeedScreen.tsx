@@ -724,7 +724,7 @@ function tagTone(
     case "new_best":
       return { bg: c.prTint, fg: c.pr, icon: "trophy" };
     case "ate_out":
-      return { bg: c.warnTint, fg: c.warn, icon: "meal" };
+      return { ...quiet, icon: "meal" };
     case "as_planned":
       return { bg: c.doneTint, fg: c.done, icon: "meal" };
     case "checkin":

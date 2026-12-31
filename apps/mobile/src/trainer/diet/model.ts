@@ -80,10 +80,8 @@ export function dietMealBadge(
 }
 
 /** Chip tone for a meal's state; the words always say it too. */
-export function dietMealTone(badge: DietMealBadge): "positive" | "attention" | "neutral" {
-  if (badge.kind === "as_planned") return "positive";
-  if (badge.kind === "ate_out" || badge.kind === "changed_portion") return "attention";
-  return "neutral";
+export function dietMealTone(badge: DietMealBadge): "positive" | "neutral" {
+  return badge.kind === "as_planned" ? "positive" : "neutral";
 }
 
 export function mealKcalPair(meal: MealAssignment): {

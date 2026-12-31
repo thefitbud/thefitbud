@@ -7,7 +7,7 @@ import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 /**
  * Kit `.chip` (DESIGN-SYSTEM-v3 §5 Chips and pills):
  * - `default`: card with a line2 edge, ink label.
- * - selected (`selected`): ink fill, on-brand label.
+ * - selected (`selected`): filled navy (white in dark), like every chosen control.
  * - `tint`: brand tint, brand-ink label.
  * - `coach`: coach tint, coach-ink label (a target that came from the coach).
  * - disabled: ink4 label.
@@ -34,7 +34,7 @@ function colorsFor(
   disabled: boolean,
 ) {
   const c = theme.colors;
-  if (selected) return { bg: c.brandTint, fg: c.brandInk, edge: c.brand };
+  if (selected) return { bg: c.solid, fg: c.onSolid, edge: c.solid };
   const fgDisabled = disabled ? c.ink4 : undefined;
   if (tone === "tint")
     return { bg: c.brandTint, fg: fgDisabled ?? c.brandInk, edge: c.brandTint };

@@ -788,7 +788,7 @@ function IntakeHeader({
       }
     >
       {showStep ? (
-        <Ticks done={step} total={total} style={styles.steps} />
+        <Ticks done={step} total={total} tone="brand" style={styles.steps} />
       ) : null}
     </Mast>
   );

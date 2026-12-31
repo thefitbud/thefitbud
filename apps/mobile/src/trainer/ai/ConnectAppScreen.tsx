@@ -192,7 +192,6 @@ function TokenPage({
       />
       <Notice
         icon="lock"
-        tone="attention"
         text="Copy the token now. FitBud shows it only this once. Anyone who has it can read your clients’ information, so treat it like a password."
         style={styles.gap}
       />

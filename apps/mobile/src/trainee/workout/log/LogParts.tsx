@@ -101,7 +101,7 @@ export function LogNav({
       {/* Own row so the full offline line wraps at phone widths (W-20). */}
       {offline ? (
         <Text variant="caption" style={styles.offlineLine} numberOfLines={2}>
-          <Text variant="caption" tone="warn" style={styles.strong}>
+          <Text variant="caption" tone="ink" style={styles.strong}>
             Offline
           </Text>
           {" · sets save on your phone"}
@@ -140,7 +140,7 @@ export function LogStats({
           <Text variant="caption">Duration</Text>
           <Text
             variant="numberMd"
-            tone={paused ? "warn" : "brand"}
+            tone={paused ? "ink3" : "brand"}
             accessibilityLabel={`Duration ${clock}`}
           >
             {clock}
@@ -195,7 +195,7 @@ export function PausedBanner({
   const styles = useStyles();
   return (
     <View style={styles.pausedBanner} accessibilityRole="alert">
-      <Glyph name="pause" color={theme.colors.warn} size={18} />
+      <Glyph name="pause" color={theme.colors.ink2} size={18} />
       <Text style={styles.pausedText}>Paused. The timer stopped at {clock}.</Text>
       <Pressable
         accessibilityRole="button"
@@ -217,7 +217,7 @@ export function RecordBanner({ detail }: { detail: string }) {
   return (
     <View style={styles.record} accessibilityRole="alert">
       <View style={styles.recordIcon}>
-        <Glyph name="trophy" color={theme.colors.pr} size={20} />
+        <Glyph name="trophy" color={theme.colors.coral} size={20} />
       </View>
       <View style={styles.flex1}>
         <Text variant="bodyStrong" tone="prInk">
@@ -862,7 +862,7 @@ const useStyles = createThemedStyles((t) => ({
 
   pausedBanner: {
     alignItems: "center",
-    backgroundColor: t.colors.warnTint,
+    backgroundColor: t.colors.fill2,
     borderRadius: 14,
     flexDirection: "row",
     gap: 10,
@@ -874,22 +874,20 @@ const useStyles = createThemedStyles((t) => ({
   },
   pausedText: {
     ...t.text.subhead.style,
-    color: t.colors.warnInk,
+    color: t.colors.ink,
     flex: 1,
   },
   pausedAction: { justifyContent: "center", minHeight: 28 },
   pausedActionText: {
     ...t.text.bodyStrong.style,
-    color: t.colors.warnInk,
+    color: t.colors.brandInk,
     fontSize: 13,
   },
 
   record: {
     alignItems: "center",
-    backgroundColor: t.colors.prTint,
-    borderColor: t.colors.prTint2,
+    backgroundColor: t.colors.prTint2,
     borderRadius: t.radii.card,
-    borderWidth: 1,
     flexDirection: "row",
     gap: 12,
     marginHorizontal: PAGE_PADDING,
@@ -903,7 +901,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   recordIcon: {
     alignItems: "center",
-    backgroundColor: t.colors.card,
+    backgroundColor: t.colors.heroA,
     borderRadius: t.radii.tile,
     height: 38,
     justifyContent: "center",

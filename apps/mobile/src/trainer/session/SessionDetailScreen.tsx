@@ -324,7 +324,7 @@ export function SessionDetailScreen({
             <View style={styles.chips}>
               <StatusChip
                 label={sessionStatusLabel(status)}
-                tone={status === "finished_early" ? "attention" : "positive"}
+                tone={status === "finished_early" ? "neutral" : "positive"}
               />
             </View>
 
@@ -352,7 +352,7 @@ export function SessionDetailScreen({
             </View>
 
             {earlyBanner ? (
-              <Notice icon="alert" tone="attention" text={earlyBanner} />
+              <Notice icon="alert" text={earlyBanner} />
             ) : null}
 
             {cards.map((card) => (

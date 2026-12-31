@@ -19,7 +19,7 @@ import {
 export type TabBarItem<K extends string> = {
   key: K;
   label: string;
-  /** Icon; receives the tab's colour (violet when active, grey otherwise). */
+  /** Icon; receives the tab's colour (on the filled mark when active, grey otherwise). */
   icon: (color: string) => ReactNode;
   /** Unread count, or "dot" for a plain notification dot. */
   badge?: number | "dot";
@@ -39,7 +39,9 @@ export const PILL_MS = 260;
 
 /**
  * The bottom tab bar both shells use: a white bar with a hairline on top. The
- * active tab is a violet-tint pill that glides to the tab you tap. Badges are coral with a navy numeral.
+ * active tab sits on a filled mark (navy, white in dark) that glides to the tab
+ * you tap; each icon turns as the mark passes under it, so it never stands
+ * light on light. Badges are coral with a navy numeral.
  */
 export function TabBar<K extends string>({
   items,
@@ -55,10 +57,16 @@ export function TabBar<K extends string>({
   // Until the bar is measured the active tab colours itself.
   const [tabWidth, setTabWidth] = useState(0);
   const pill = useRef(new Animated.Value(at)).current;
+  // The tab whose label is drawn on the mark: the new one once the mark is halfway.
+  const [lit, setLit] = useState(at);
   useEffect(() => {
     const run = move(pill, at, reduced ? 1 : PILL_MS, { easing: EASE_IN_OUT });
     run.start();
-    return () => run.stop();
+    const half = setTimeout(() => setLit(at), reduced ? 0 : PILL_MS / 2);
+    return () => {
+      run.stop();
+      clearTimeout(half);
+    };
   }, [at, pill, reduced]);
   return (
     <View
@@ -87,9 +95,14 @@ export function TabBar<K extends string>({
           ]}
         />
       ) : null}
-      {items.map((item) => {
+      {items.map((item, index) => {
         const active = item.key === activeKey;
-        const color = active ? theme.colors.brandInk : theme.colors.ink3;
+        const onMark = tabWidth > 0 ? index === lit : active;
+        const over = pill.interpolate({
+          inputRange: [index - 1, index, index + 1],
+          outputRange: [0, 1, 0],
+          extrapolate: "clamp",
+        });
         const unread =
           typeof item.badge === "number" && item.badge > 0
             ? `, ${item.badge} unread`
@@ -108,14 +121,27 @@ export function TabBar<K extends string>({
             style={[styles.tab, active && tabWidth <= 0 ? styles.tabActive : null]}
           >
             <View style={styles.iconWrap}>
-              {item.icon(color)}
+              {tabWidth > 0 ? (
+                <>
+                  <Animated.View
+                    style={{ opacity: Animated.subtract(1, over) }}
+                  >
+                    {item.icon(theme.colors.ink3)}
+                  </Animated.View>
+                  <Animated.View style={[styles.iconOver, { opacity: over }]}>
+                    {item.icon(theme.colors.onSolid)}
+                  </Animated.View>
+                </>
+              ) : (
+                item.icon(active ? theme.colors.onSolid : theme.colors.ink3)
+              )}
               {item.badge === "dot" ? (
                 <Badge dot style={styles.dot} />
               ) : typeof item.badge === "number" ? (
                 <Badge count={item.badge} style={styles.badge} />
               ) : null}
             </View>
-            <Text variant="tab" style={{ color }} numberOfLines={1}>
+            <Text variant="tab" tone={onMark ? "onSolid" : "ink3"} numberOfLines={1}>
               {item.label}
             </Text>
           </Pressable>
@@ -145,7 +171,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 7,
   },
   pill: {
-    backgroundColor: t.colors.brandTint,
+    backgroundColor: t.colors.solid,
     borderRadius: t.radii.tab,
     bottom: 10,
     left: BAR_PADDING,
@@ -154,10 +180,15 @@ const useStyles = createThemedStyles((t) => ({
     top: 8,
   },
   tabActive: {
-    backgroundColor: t.colors.brandTint,
+    backgroundColor: t.colors.solid,
   },
   iconWrap: {
     position: "relative",
+  },
+  iconOver: {
+    left: 0,
+    position: "absolute",
+    top: 0,
   },
   badge: {
     left: 14,

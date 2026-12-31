@@ -4,6 +4,7 @@ import { formatNumber } from "@fitbud/core";
 import { defaultTextStyle } from "@fitbud/ui-mobile";
 import { Button } from "../components/Button";
 import { Text } from "../components/Text";
+import { switchColors } from "../components/switchColors";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { FoodNavHeader } from "./food/FoodNavHeader";
 import { lineFromCustomFood, type LogLine } from "./food/logLines";
@@ -217,8 +218,7 @@ export function CustomFoodScreen({
             value={saveToMyFoods}
             onValueChange={setSaveToMyFoods}
             accessibilityLabel="Save to my foods"
-            trackColor={{ false: theme.colors.fill2, true: theme.colors.done }}
-            thumbColor={theme.colors.white}
+            {...switchColors(theme.colors, saveToMyFoods)}
             testID="custom-save-to-my-foods"
           />
         </View>

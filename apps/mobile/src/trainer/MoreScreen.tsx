@@ -230,7 +230,7 @@ export function TrainerMoreScreen({
 
       <Button
         label="Sign out"
-        variant="dangerQuiet"
+        variant="secondary"
         onPress={() => setConfirmSignOut(true)}
         style={styles.signOut}
       />
@@ -324,7 +324,7 @@ export function SignOutConfirm({
       subtitle="You'll need your password or an email code to sign back in."
     >
       <View style={styles.confirm}>
-        <Button label="Sign out" variant="danger" onPress={onConfirm} />
+        <Button label="Sign out" onPress={onConfirm} />
         <Button label="Cancel" variant="text" onPress={onCancel} />
       </View>
     </BottomSheet>

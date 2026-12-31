@@ -10,14 +10,17 @@ import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 export function Ticks({
   done,
   total,
-  tone = "brand",
+  tone = done >= total ? "good" : "brand",
   thin = false,
   play = false,
   style,
 }: {
   done: number;
   total: number;
-  /** `good` for finished work, `brand` for progress. */
+  /**
+   * Left out, the bars turn green when the last one fills. Pass `brand` for a
+   * step or a rating, which is never "finished".
+   */
   tone?: "brand" | "good";
   thin?: boolean;
   /** Fill from empty when it first shows. A change after that always glides. */
@@ -26,12 +29,12 @@ export function Ticks({
 }) {
   const styles = useStyles();
   if (total <= 0) return null;
-  const on = tone === "good" ? styles.good : styles.brand;
+  const good = tone === "good";
   const count = Math.max(0, Math.min(done, total));
   if (total > 12) {
     return (
       <View style={[styles.track, thin ? styles.thin : null, style]}>
-        <Fill fraction={count / total} play={play} style={on} />
+        <Fill fraction={count / total} play={play} good={good} />
       </View>
     );
   }
@@ -39,7 +42,7 @@ export function Ticks({
     <View style={[styles.row, style]}>
       {Array.from({ length: total }, (_, index) => (
         <View key={index} style={[styles.tick, thin ? styles.thin : null]}>
-          <Fill fraction={index < count ? 1 : 0} play={play} style={on} />
+          <Fill fraction={index < count ? 1 : 0} play={play} good={good} />
         </View>
       ))}
     </View>
@@ -48,23 +51,24 @@ export function Ticks({
 
 const TICK_MS = 450;
 
-/** The coloured part of a bar. */
+/** The coloured part of a bar. Green washes over the navy as the last one fills. */
 function Fill({
   fraction,
   play,
-  style,
+  good,
 }: {
   fraction: number;
   play: boolean;
-  style: StyleProp<ViewStyle>;
+  good: boolean;
 }) {
   const styles = useStyles();
   const width = useGlide(fraction, { play, duration: TICK_MS });
+  const green = useGlide(good ? 1 : 0, { duration: TICK_MS });
   return (
     <Animated.View
       style={[
         styles.fill,
-        style,
+        styles.brand,
         {
           width: width.interpolate({
             inputRange: [0, 1],
@@ -73,7 +77,9 @@ function Fill({
           }),
         },
       ]}
-    />
+    >
+      <Animated.View style={[styles.fill, styles.good, { opacity: green }]} />
+    </Animated.View>
   );
 }
 

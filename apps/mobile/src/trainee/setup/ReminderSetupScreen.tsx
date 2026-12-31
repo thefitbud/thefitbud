@@ -122,7 +122,7 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
         }
         style={styles.mast}
       >
-        <Ticks done={step + 1} total={4} style={styles.ticks} />
+        <Ticks done={step + 1} total={4} tone="brand" style={styles.ticks} />
       </Mast>
 
       {step === 0 ? (

@@ -30,7 +30,7 @@ export function ExerciseCard({ card }: { card: SessionExerciseCard }) {
       ) : (
         <>
           <View style={styles.progress}>
-            <Ticks done={card.done} total={card.total} tone="good" style={styles.ticks} />
+            <Ticks done={card.done} total={card.total} style={styles.ticks} />
             <Text variant="caption">{`${card.done} of ${card.total} sets`}</Text>
           </View>
           {card.sets.map((set) => (

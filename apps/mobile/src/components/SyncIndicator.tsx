@@ -10,12 +10,12 @@ type Props = {
   onPress?: () => void;
 };
 
-/** Kit sync chips: the v2 status hues at v3 values (DESIGN-SYSTEM-v3 §5). */
+/** Waiting and sending are normal, so they stay grey. Only a refused log is red. */
 const TONES: Record<
   Exclude<IndicatorKind, "synced">,
   { fill: ColorToken; ink: ColorToken }
 > = {
-  waiting: { fill: "warnTint", ink: "warn" },
+  waiting: { fill: "fill2", ink: "ink2" },
   syncing: { fill: "infoTint", ink: "info" },
   problem: { fill: "critTint", ink: "crit" },
 };

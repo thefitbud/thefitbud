@@ -1,8 +1,7 @@
 import { Platform, StyleSheet, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
-import { rings } from "@fitbud/tokens";
 import { FitText as Text } from "./FitText.js";
-import { colors, spacing } from "./theme.js";
+import { colors, ringColors, spacing } from "./theme.js";
 import { typeScale } from "./typography.js";
 
 export type RingDatum = {
@@ -12,13 +11,6 @@ export type RingDatum = {
   assigned: number;
   unit: string;
   unknown?: boolean;
-};
-
-const RING_COLORS: Record<RingDatum["key"], string> = {
-  kcal: rings.kcal,
-  protein: rings.protein,
-  carbs: rings.carbs,
-  fat: rings.fat,
 };
 
 function Ring({
@@ -34,7 +26,7 @@ function Ring({
   const progress = Math.min(datum.logged / assigned, 1);
   const circumference = 2 * Math.PI * radius;
   const dash = circumference * progress;
-  const color = RING_COLORS[datum.key];
+  const color = ringColors[datum.key];
 
   return (
     <View style={styles.ringWrap} accessibilityLabel={`${datum.label} ${datum.logged} of ${datum.assigned} ${datum.unit}`}>
@@ -43,7 +35,7 @@ function Ring({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          stroke={rings.track}
+          stroke={ringColors.track}
           strokeWidth={stroke}
           fill="none"
         />
@@ -81,7 +73,7 @@ function Ring({
 function WebRingBar({ datum }: { datum: RingDatum }) {
   const assigned = Math.max(datum.assigned, 1);
   const progress = Math.min(datum.logged / assigned, 1);
-  const color = RING_COLORS[datum.key];
+  const color = ringColors[datum.key];
   return (
     <View style={styles.webBarWrap}>
       <View style={styles.webBarTrack}>
@@ -173,7 +165,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   webBarTrack: {
-    backgroundColor: rings.track,
+    backgroundColor: ringColors.track,
     borderRadius: 4,
     height: 6,
     overflow: "hidden",

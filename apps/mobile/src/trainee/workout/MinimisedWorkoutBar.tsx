@@ -48,7 +48,7 @@ export function MinimisedWorkoutBarView({
           <Text variant="bodyStrong" style={styles.title} numberOfLines={1}>
             {title}
           </Text>
-          <Text variant="numberSm" tone={paused ? "warn" : "brand"}>
+          <Text variant="numberSm" tone={paused ? "ink3" : "brand"}>
             {clock}
           </Text>
         </View>

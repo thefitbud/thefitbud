@@ -328,8 +328,8 @@ const useStyles = createThemedStyles((t) => ({
   em: { fontStyle: "italic" },
   code: { fontSize: 12 },
   tbc: {
-    backgroundColor: t.colors.warnTint,
-    color: t.colors.warn,
+    backgroundColor: t.colors.fill2,
+    color: t.colors.ink,
     fontWeight: "700",
   },
   link: { color: t.colors.coachInk, fontWeight: "600", textDecorationLine: "underline" },

@@ -205,7 +205,7 @@ function DayColumn({ cell, today }: { cell: WeekDayCell; today: boolean }) {
   const meals = cell.meals;
   const [glyph, ink] = (
     {
-      done: ["check", colors.onSolid],
+      done: ["check", colors.done],
       missed: ["close", colors.crit],
       skipped: ["skip", colors.ink2],
       planned: ["lift", colors.ink3],
@@ -273,9 +273,9 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 36,
   },
-  tileDone: { backgroundColor: t.colors.solid },
+  tileDone: { backgroundColor: t.colors.doneTint },
   tileMissed: { backgroundColor: t.colors.critTint },
-  tileToday: { borderColor: t.colors.currentEdge },
+  tileToday: { borderColor: t.colors.coral },
   meals: { gap: 2, width: 34 },
   note: { marginTop: 13 },
   shapeTrio: { height: 82 },

@@ -77,6 +77,8 @@ export function stepsTileState(
 
 export type TodaySummaryProps = {
   rings: readonly RingDatum[];
+  /** The day shown is today. */
+  live?: boolean;
   workoutDone: number;
   workoutTotal: number;
   mealsDone: number;
@@ -141,7 +143,8 @@ export const RING_NUMBER_FIT = {
   maxFontSizeMultiplier: 1.2,
 } as const;
 
-function KcalRing({ datum }: { datum: RingDatum | undefined }) {
+/** Coral while the day is still being eaten; navy once it is a day to look back on. */
+function KcalRing({ datum, live }: { datum: RingDatum | undefined; live: boolean }) {
   const theme = useTheme();
   const styles = useStyles();
   const logged = Math.round(datum?.logged ?? 0);
@@ -176,7 +179,7 @@ function KcalRing({ datum }: { datum: RingDatum | undefined }) {
             cx={RING_SIZE / 2}
             cy={RING_SIZE / 2}
             r={radius}
-            stroke={theme.colors.track}
+            stroke={live ? theme.colors.coral : theme.colors.track}
             strokeWidth={RING_STROKE}
             fill="none"
             strokeDasharray={[circumference, circumference]}
@@ -257,11 +260,14 @@ function MacroBar({
  */
 export function NutritionPanel({
   rings,
+  live = false,
   title = "Nutrition",
   right,
   testID,
 }: {
   rings: readonly RingDatum[];
+  /** The day shown is today, so the ring still fills: it is coral. */
+  live?: boolean;
   title?: string;
   /** Link beside the heading. */
   right?: ReactNode;
@@ -278,7 +284,7 @@ export function NutritionPanel({
     <Card testID={testID} style={styles.nutrition}>
       <SectionTitle title={title} right={right} first style={styles.nutritionHead} />
       <View style={styles.top}>
-        <KcalRing datum={kcal} />
+        <KcalRing datum={kcal} live={live} />
         <View style={styles.macros}>
           <MacroBar datum={find(rings, "protein")} label="Protein" color="protein" />
           <MacroBar datum={find(rings, "carbs")} label="Carbs" color="carbs" />
@@ -395,6 +401,7 @@ export function TodaySummaryCard(props: TodaySummaryProps) {
     <View style={styles.stack} testID="today-summary">
       <NutritionPanel
         rings={props.rings}
+        live={props.live}
         right={
           props.onOpenMeals ? (
             <LinkButton
@@ -432,7 +439,6 @@ export function TodaySummaryCard(props: TodaySummaryProps) {
               thin
               done={props.workoutDone}
               total={props.workoutTotal}
-              tone={workoutDone ? "good" : "brand"}
               style={styles.tileTicks}
             />
           )}
@@ -450,7 +456,6 @@ export function TodaySummaryCard(props: TodaySummaryProps) {
             thin
             done={props.mealsDone}
             total={props.mealsTotal}
-            tone={mealsDone ? "good" : "brand"}
             style={styles.tileTicks}
           />
         </Tile>

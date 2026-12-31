@@ -388,8 +388,8 @@ function SomethingDifferentSheetBody({
                 {formatNumber(portionTotal.kcal)} kcal
               </Text>
               {diff != null && diff !== 0 ? (
-                <View style={[styles.diffTag, diff > 0 ? styles.diffOver : styles.diffUnder]}>
-                  <Text variant="caption" tone={diff > 0 ? "warnInk" : "done"} style={styles.strong}>
+                <View style={styles.diffTag}>
+                  <Text variant="caption" tone="ink2" style={styles.strong}>
                     {diff > 0 ? "+" : "\u2212"}
                     {formatNumber(Math.abs(diff))} vs plan
                   </Text>
@@ -597,7 +597,11 @@ const useStyles = createThemedStyles((t) => ({
   },
   totalRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   totalRight: { alignItems: "center", flexDirection: "row", gap: 8 },
-  diffTag: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  diffUnder: { backgroundColor: t.colors.doneTint },
-  diffOver: { backgroundColor: t.colors.warnTint },
+  // Over or under the plan is a fact, not a fault: the sign says which.
+  diffTag: {
+    backgroundColor: t.colors.fill2,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
 }));

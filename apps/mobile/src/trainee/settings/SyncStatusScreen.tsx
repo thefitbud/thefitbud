@@ -169,7 +169,7 @@ const CHIPS: Record<
   SheetItem["state"],
   { fill: ColorToken; ink: ColorToken; label: string }
 > = {
-  waiting: { fill: "warnTint", ink: "warn", label: "Saved on phone" },
+  waiting: { fill: "fill2", ink: "ink2", label: "Saved on phone" },
   sending: { fill: "infoTint", ink: "info", label: "Sending…" },
   failed: { fill: "critTint", ink: "crit", label: "Couldn't send" },
 };
@@ -271,7 +271,7 @@ export function SyncStatusContent({
   const resultLine = outcome ? sendOutcomeLine(outcome) : null;
   const lastSent = lastSentLabel(view.status.lastSentAt, timeZone);
   const headerIcon = quiet ? "cloudCheck" : open > 0 ? "cloud" : "cloudAlert";
-  const headerTone: ColorToken = quiet ? "done" : open > 0 ? "warn" : "crit";
+  const headerTone: ColorToken = quiet ? "done" : open > 0 ? "ink2" : "crit";
 
   return (
     <View style={styles.content}>

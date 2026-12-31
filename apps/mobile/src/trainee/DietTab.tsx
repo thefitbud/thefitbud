@@ -1132,7 +1132,7 @@ function DietTabBody({
               {!isLocked && detail ? (
                 <Text variant="caption" numberOfLines={2}>
                   {meal.status === "modified" && !waiting ? (
-                    <Text variant="caption" tone="warn" style={styles.strong}>
+                    <Text variant="caption" tone="ink2" style={styles.strong}>
                       {`${deviationLabel(meal.compliance?.deviationKind)} · `}
                     </Text>
                   ) : missed ? (
@@ -1473,7 +1473,7 @@ function DietTabBody({
             )
           ) : (
             <RevealEach play={waited}>
-              <NutritionPanel rings={rings} testID="diet-summary" />
+              <NutritionPanel rings={rings} live={isToday} testID="diet-summary" />
               <SegmentedControl
                 options={[
                   { id: "day", label: isToday ? "Today" : "This day" },
