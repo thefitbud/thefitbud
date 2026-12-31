@@ -135,7 +135,7 @@ export function TabBar<K extends string>({
               ) : null}
             </View>
             {/* Two of each, cross-faded by where the mark is, so both stay readable while it passes. */}
-            <View>
+            <View style={styles.labelBox}>
               <Animated.View style={tabWidth > 0 ? { opacity: Animated.subtract(1, over) } : null}>
                 <Text variant="tab" tone={active && tabWidth <= 0 ? "onSolid" : "ink3"} numberOfLines={1}>
                   {item.label}
@@ -201,6 +201,7 @@ const useStyles = createThemedStyles((t) => ({
     top: 0,
   },
   labelOver: { left: 0, position: "absolute", right: 0, top: 0 },
+  labelBox: { maxWidth: "100%" },
   labelText: { textAlign: "center" },
   badge: {
     left: 14,

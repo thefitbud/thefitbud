@@ -117,3 +117,5 @@ Format: **D-MFX1-n** · what · decided · why. Decided by the planning agent on
 - **D-MFX1-57** · Nothing light behind a dark screen (31 Dec 2026) · The app root and the client shell were always light, from when only some screens supported dark, so dark mode flashed white each time a client changed tabs. Every screen supports dark now, so both take the page colour of the phone's setting.
 
 - **D-MFX1-58** · A skipped meal is grey on Today (1 Jan 2027) · Today showed a green "Logged" on a skipped meal while Diet showed a grey "Skipped". Green is for done, so Today now says what Diet says.
+
+- **D-MFX1-59** · Switches in dark on Android (1 Jan 2027) · Android draws the knob hanging over its track, so a navy knob vanished into the dark card. There an "on" switch has a white knob on a grey track, and "off" has a dimmer knob. The iPhone keeps the navy knob on white, because its knob sits inside the track.

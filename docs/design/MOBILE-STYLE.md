@@ -47,7 +47,7 @@ Navy would vanish on a dark screen, so whatever is navy in light turns white wit
 | **Grey** | Everything else | Initials, icon tiles, neutral tags, "Attention" and "Off plan" tags | |
 
 - Colour is never the only sign. Done is also a tick or a filled dot, missed a bar or a cross, today an open ring.
-- In a coach's list only **Critical** and pain are red. "Attention" is a grey tag with a warning icon, so the urgent rows are found first.
+- In a coach's list red stays for **Critical**, overdue, pain and limitations. "Attention" is a grey tag with a warning icon, so the urgent rows are found first.
 - One dark card (`HeroCard`, `DarkCard`) on a page, for its main thing. Flat, no gradient. The shaded area under a chart line is the only fade.
 - A quiet block that sits on the page uses `fill2` or `brandTint`. `fill` is the page's own colour and vanishes there; it is for blocks inside a card.
 - `brandInk` and `ink` are the same to the eye. To set a value apart, use weight, or `ink` beside `ink3`.
