@@ -584,66 +584,68 @@ function EndedOverviewBody({
   return (
     <div data-testid="screen-TW-09" data-state="ended">
       <Settle label="Loading overview…">
-        <CardColumns
-          main={
-            <>
-              <Card
-                title="Summary"
-                sub={startDate && endDate ? range(startDate, endDate) : undefined}
-              >
-                {errorLine}
-                {loading ? <CardLoading label="Loading summary…" lines={3} /> : null}
-                {summaryRows.length > 0 ? (
-                  <EndedRows label="Summary" rows={summaryRows} />
-                ) : null}
-                {!loading && !loadError && summaryRows.length === 0 ? (
-                  <p className="fc-none">Nothing was logged while coaching ran.</p>
-                ) : null}
-              </Card>
-
-              {endDate && lastWeekStart ? (
+        <div className="overview-page">
+          <CardColumns
+            main={
+              <>
                 <Card
-                  title="Last week"
-                  sub={range(lastWeekStart, endDate)}
-                  action={<span className="ov-readonly">Read only</span>}
+                  title="Summary"
+                  sub={startDate && endDate ? range(startDate, endDate) : undefined}
                 >
-                  {loadError ? null : loading ? (
-                    <CardLoading label="Loading last week…" lines={3} />
-                  ) : (
-                    <EndedRows label="Last week" rows={lastWeekRows} />
-                  )}
+                  {errorLine}
+                  {loading ? <CardLoading label="Loading summary…" lines={3} /> : null}
+                  {summaryRows.length > 0 ? (
+                    <EndedRows label="Summary" rows={summaryRows} />
+                  ) : null}
+                  {!loading && !loadError && summaryRows.length === 0 ? (
+                    <p className="fc-none">Nothing was logged while coaching ran.</p>
+                  ) : null}
                 </Card>
-              ) : null}
-            </>
-          }
-          side={
-            <Card title="Your notes">
-              {notesLoadError ? (
-                <ErrorState
-                  kind="server"
-                  title="We couldn't load notes"
-                  message={notesLoadError.message}
-                  requestId={notesLoadError.requestId}
-                  onRetry={onRetryNotes}
-                  screenId="TW-09"
-                />
-              ) : notes === null ? (
-                <CardLoading label="Loading notes…" />
-              ) : latestNote ? (
-                <div className="fc-body">
-                  <p className="ov-ended-note-text">{latestNote.body}</p>
-                  <time className="cn-meta" dateTime={latestNote.createdAt}>
-                    {`${formatCivilDate(
-                      formatLocalDate(new Date(latestNote.createdAt), viewerTz),
-                    )}, ${formatClockTime(latestNote.createdAt, viewerTz)}`}
-                  </time>
-                </div>
-              ) : (
-                <p className="fc-none">No notes yet</p>
-              )}
-            </Card>
-          }
-        />
+
+                {endDate && lastWeekStart ? (
+                  <Card
+                    title="Last week"
+                    sub={range(lastWeekStart, endDate)}
+                    action={<span className="ov-readonly">Read only</span>}
+                  >
+                    {loadError ? null : loading ? (
+                      <CardLoading label="Loading last week…" lines={3} />
+                    ) : (
+                      <EndedRows label="Last week" rows={lastWeekRows} />
+                    )}
+                  </Card>
+                ) : null}
+              </>
+            }
+            side={
+              <Card title="Your notes">
+                {notesLoadError ? (
+                  <ErrorState
+                    kind="server"
+                    title="We couldn't load notes"
+                    message={notesLoadError.message}
+                    requestId={notesLoadError.requestId}
+                    onRetry={onRetryNotes}
+                    screenId="TW-09"
+                  />
+                ) : notes === null ? (
+                  <CardLoading label="Loading notes…" />
+                ) : latestNote ? (
+                  <div className="fc-body">
+                    <p className="ov-ended-note-text">{latestNote.body}</p>
+                    <time className="cn-meta" dateTime={latestNote.createdAt}>
+                      {`${formatCivilDate(
+                        formatLocalDate(new Date(latestNote.createdAt), viewerTz),
+                      )}, ${formatClockTime(latestNote.createdAt, viewerTz)}`}
+                    </time>
+                  </div>
+                ) : (
+                  <p className="fc-none">No notes yet</p>
+                )}
+              </Card>
+            }
+          />
+        </div>
       </Settle>
     </div>
   );
