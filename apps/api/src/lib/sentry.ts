@@ -115,7 +115,37 @@ export type SentryScrubTarget = {
   user?: Record<string, unknown> | null;
   breadcrumbs?: SentryBreadcrumb[] | { values?: SentryBreadcrumb[] | null } | null;
   exception?: { values?: Array<{ type?: string; value?: string }> | null } | null;
+  transaction?: string;
 };
+
+const NETWORK_CONNECTION_LOST = "Network connection lost.";
+const REALTIME_WS_PATH = /\/realtime\/relationships\/[^/]+\/ws\/?$/;
+
+function requestPathname(url: unknown): string | null {
+  if (typeof url !== "string" || url.length === 0) return null;
+  try {
+    return new URL(url, "https://fitbud.local").pathname;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Workers raises `Network connection lost.` when the client goes away. On the
+ * realtime websocket that is a tab close or a dropped hint channel, not a
+ * server fault. REST/sync remain authoritative.
+ */
+export function isRealtimeWsDisconnect(event: {
+  exception?: SentryScrubTarget["exception"];
+  request?: { url?: string };
+  transaction?: string;
+}): boolean {
+  const values = event.exception?.values ?? [];
+  if (!values.some((item) => item?.value === NETWORK_CONNECTION_LOST)) return false;
+  const path = requestPathname(event.request?.url);
+  if (path && REALTIME_WS_PATH.test(path)) return true;
+  return typeof event.transaction === "string" && REALTIME_WS_PATH.test(event.transaction);
+}
 
 /** True when this Worker env should send events to Sentry. */
 export function isSentryReportingEnabled(env: {
@@ -305,6 +335,7 @@ export function sentryOptions(env: Env): CloudflareOptions {
     tracesSampleRate: 0,
     sendDefaultPii: false,
     beforeSend(event: ErrorEvent) {
+      if (isRealtimeWsDisconnect(event)) return null;
       return markD1ImportBusy(scrubSentryEvent(event as SentryScrubTarget) as ErrorEvent);
     },
     beforeBreadcrumb(breadcrumb) {
