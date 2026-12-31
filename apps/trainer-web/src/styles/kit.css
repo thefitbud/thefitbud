@@ -339,6 +339,16 @@ h3 { letter-spacing: -0.01em; }
 .ui-select:focus-within { border-color: var(--brand); box-shadow: var(--focus); }
 /* A search is an oval, like the filters beside it; a field in a form is not. */
 .ui-input.is-search { padding: 0 14px; border-radius: var(--r-btn); }
+/* The browser's own clear mark, in our ink instead of its blue. */
+input[type="search"]::-webkit-search-cancel-button {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  background: var(--ink3);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' stroke='%23000' stroke-width='1.75' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  cursor: pointer;
+  appearance: none;
+}
 .is-invalid > .ui-seg { box-shadow: 0 0 0 1px var(--crit); }
 .is-invalid > :is(.ui-input, .ui-select, .ui-textarea),
 :is(.ui-input, .ui-select):has([aria-invalid="true"]),

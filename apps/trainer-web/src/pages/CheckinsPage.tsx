@@ -19,7 +19,7 @@ import {
   type ReviewDraft,
 } from "../components/checkin-review/useCheckinReview";
 import { ErrorState, LoadingBlock, LoadingCard, LoadingCards } from "../components/StatePanels";
-import { EndlessRows, Tabs } from "../components/ui";
+import { EndlessRows, InfoTip, Tabs } from "../components/ui";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { apiClient } from "../lib/api";
 import { daysUntil } from "../lib/checkinDue";
@@ -668,7 +668,7 @@ export function CheckinsPage() {
     if (chosen) {
       return (
         <div className="ci-desk" ref={columns} style={hold ? { minHeight: hold } : undefined}>
-          <div className={stuck ? "ci-queue is-stuck" : "ci-queue"}>
+          <div className={stuck ? "ci-queue is-stuck" : "ci-queue"} data-tour="checkin-list">
             <ul
               aria-label={tab === "reviewed" ? "Reviewed check-ins" : "Check-ins to review"}
               onKeyDown={onQueueKey}
@@ -765,7 +765,15 @@ export function CheckinsPage() {
         <div>
           <h1>Check-ins</h1>
           {/* Keeps its line while loading, so the list below does not move. */}
-          <p className="lede muted">{(!error && ledeText) || "\u00a0"}</p>
+          <p className="lede muted">
+            {(!error && ledeText) || "\u00a0"}
+            {openCounts && !error && (openCounts.due > 0 || openCounts.overdue > 0) ? (
+              <InfoTip label="When it is late" more="check-ins#overdue">
+                Due: the client can still send it in time. Overdue: the time you gave them has
+                passed, so it is in Needs attention too.
+              </InfoTip>
+            ) : null}
+          </p>
         </div>
       </header>
 

@@ -48,6 +48,7 @@ import { SAVE_BAR_HOST_ID } from "../components/save-bar/SaveBar";
 import { FlashToast } from "../components/flash";
 import { usePageScroll } from "./pageScroll";
 import { BottomNav, Sidebar } from "./Sidebar";
+import { Tour } from "../tour/Tour";
 import {
   getShellClientTitle,
   subscribeShellClientTitle,
@@ -360,6 +361,20 @@ export function AppShell({ children }: { children: ReactNode }) {
         matchesQuery(page.name, q) || matchesQuery(page.meta, q),
     ).map((page) => ({ ...page, kind: "page" as const }));
     setPalettePages(pages);
+    // Answers from the handbook come after the pages; the book is only fetched for a search.
+    if (q.length > 2) {
+      void import("../help/topics").then(({ helpHref, searchHelp }) => {
+        if (cancelled) return;
+        const answers = searchHelp(q, 3).map(({ topic, answer }) => ({
+          kind: "page" as const,
+          id: `help-${topic.id}-${answer?.id ?? ""}`,
+          name: answer?.q ?? topic.title,
+          meta: "Help",
+          href: helpHref(topic, answer),
+        }));
+        setPalettePages([...pages, ...answers]);
+      });
+    }
 
     void Promise.all([
       apiClient.listClients({ q, limit: 12 }).catch(() => ({ items: [] })),
@@ -634,6 +649,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             className="shell-search"
+            data-tour="search"
             onClick={() => openPalette()}
             aria-label="Search"
           >
@@ -922,7 +938,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                             onClick={() => openPaletteHit(hit)}
                           >
                             <span className="shell-palette-icon" aria-hidden>
-                              <User size={18} strokeWidth={1.75} />
+                              {hit.meta === "Help" || hit.href === "/settings/help" ? (
+                                <HelpCircle size={18} strokeWidth={1.75} />
+                              ) : (
+                                <LayoutGrid size={18} strokeWidth={1.75} />
+                              )}
                             </span>
                             <span className="shell-palette-row-text">
                               <b>{hit.name}</b>
@@ -946,6 +966,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       ) : null}
 
       <GetAppDialog open={getApp} onClose={() => setGetApp(false)} />
+
+      <Tour firstName={me?.trainerProfile?.displayName ? displayName.split(" ")[0]! : null} />
 
       <Modal
         open={helpOpen}

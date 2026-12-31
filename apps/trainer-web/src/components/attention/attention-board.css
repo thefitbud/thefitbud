@@ -21,7 +21,7 @@
 
 .ab-ttl {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   min-width: 0;
 }
@@ -33,7 +33,7 @@
   letter-spacing: var(--track-h2);
 }
 
-.ab-ttl span {
+.ab-ttl > span:not(.ui-tip) {
   color: var(--ink3);
   font: 500 13px/18px var(--font-family);
   font-variant-numeric: tabular-nums;

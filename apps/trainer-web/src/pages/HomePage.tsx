@@ -17,6 +17,7 @@ import { useAttentionActions } from "../components/attention/useAttentionActions
 import { useClientPanel } from "../components/attention/useClientPanel";
 import { useUndoToast } from "../components/attention/useUndoToast";
 import { Card, CardLink, CardRow } from "../components/card/Card";
+import { InfoTip } from "../components/ui";
 import { CoachAskDrawer } from "../components/CoachAskDrawer";
 import { useOnlineStatus } from "../components/OfflineBanner";
 import { apiClient } from "../lib/api";
@@ -290,7 +291,7 @@ export function HomePage() {
         <p className="home-date">{formatCivilDate(today)}</p>
       </header>
 
-      <div className="home-tiles" role="group" aria-label="Open a full list">
+      <div className="home-tiles" role="group" aria-label="Open a full list" data-tour="counts">
         <HomeTile
           label="Needs attention"
           count={count}
@@ -341,7 +342,7 @@ export function HomePage() {
       </p>
 
       {noClientsYet ? (
-        <section className="fc home-first" aria-labelledby="first">
+        <section className="fc home-first" aria-labelledby="first" data-tour="first-client">
           <UserPlus size={28} strokeWidth={1.75} aria-hidden />
           <h2 id="first">Add your first client</h2>
           <p>
@@ -375,6 +376,10 @@ export function HomePage() {
               <div className="ab-ttl">
                 <h2>Needs attention</h2>
                 {loading || (sectionErrors.attention && count === 0) ? null : <span>{count}</span>}
+                <InfoTip label="What goes on this list" more="needs-attention#critical">
+                  Critical is a required workout missed, or a required meal skipped or never logged.
+                  Attention is a skip on purpose, a change, a late log or an overdue check-in.
+                </InfoTip>
               </div>
             }
             notice={
@@ -459,6 +464,11 @@ export function HomePage() {
 
             <SideList
               title="Noted, still open"
+              tip={
+                <InfoTip label="Why these are here" more="needs-attention#noted">
+                  You have seen these and kept them open. They wait here until you resolve them.
+                </InfoTip>
+              }
               count={notedRows.length}
               to="/home/noted"
               loading={sectionLoading.attention}

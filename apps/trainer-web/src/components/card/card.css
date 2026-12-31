@@ -58,7 +58,7 @@
   gap: 8px;
 }
 
-.fc-h-n > span {
+.fc-h-n > span:not(.ui-tip) {
   color: var(--ink3);
   font: 500 13px/18px var(--font-family);
   font-variant-numeric: tabular-nums;

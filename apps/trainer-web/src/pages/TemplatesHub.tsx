@@ -424,6 +424,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
           <Button
             variant="primary"
             className="templates-hub-new-btn"
+            data-tour="new-template"
             onClick={onNewPrimary}
             aria-haspopup={typeFilter === "all" ? "menu" : undefined}
             aria-expanded={typeFilter === "all" ? newOpen : undefined}

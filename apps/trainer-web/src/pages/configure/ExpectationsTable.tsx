@@ -11,7 +11,7 @@ import {
   stepsTargetOptions,
   type StepsTargetState,
 } from "./useStepsTarget";
-import { SelectInput, TextInput } from "../../components/ui";
+import { InfoTip, SelectInput, TextInput } from "../../components/ui";
 
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i);
@@ -48,7 +48,13 @@ export function ExpectationsTable({
           <tr>
             <th scope="col">Expectation</th>
             <th scope="col">Target</th>
-            <th scope="col">Details</th>
+            <th scope="col">
+              Details
+              <InfoTip label="About the time to log" more="set-up#expectations">
+                How long the client has after the planned time. When it has passed and nothing is
+                logged, it counts as missed and goes to Needs attention.
+              </InfoTip>
+            </th>
           </tr>
         </thead>
         <tbody>

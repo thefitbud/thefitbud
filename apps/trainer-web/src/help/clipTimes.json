@@ -1,0 +1,7 @@
+{
+  "invite": { "seconds": 20.1, "marks": [0, 2.7, 9.3, 14.3, 17.5] },
+  "resolve": { "seconds": 21.8, "marks": [0, 3, 6.2, 9.4, 18.8] },
+  "checkin": { "seconds": 17.1, "marks": [0, 2.9, 6.3, 8.4, 13.7] },
+  "publish": { "seconds": 21, "marks": [0, 2.7, 8.3, 11.2, 18.2] },
+  "template": { "seconds": 21.6, "marks": [0, 3.3, 5.8, 14.3, 18] }
+}

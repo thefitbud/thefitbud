@@ -89,6 +89,16 @@ export default defineConfig({
   ],
   use: {
     baseURL,
+    // The QA trainer has already seen the first-time tour (D-WEB-52): nothing covers the page.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: new URL(baseURL).origin,
+          localStorage: [{ name: "fitbud.tour", value: "seen" }],
+        },
+      ],
+    },
     actionTimeout: 15_000,
     navigationTimeout: 45_000,
     screenshot: "only-on-failure",

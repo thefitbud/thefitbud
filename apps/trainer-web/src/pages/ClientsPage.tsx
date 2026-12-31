@@ -41,7 +41,7 @@ import { useRecentDays } from "../components/day-marks/useRecentDays";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { localToday } from "../lib/checkinDue";
 import "./ClientsPage.css";
-import { Seg, SelectInput, EndlessRows } from "../components/ui";
+import { EndlessRows, InfoTip, Seg, SelectInput } from "../components/ui";
 
 const DIRECTORY_PAGE_LIMIT = 30;
 const SEARCH_DEBOUNCE_MS = 250;
@@ -379,6 +379,7 @@ export function ClientsPage() {
           <Link
             to="/clients/add"
             className={`ui-btn ${isTrueEmpty ? "ui-btn-secondary" : "ui-btn-primary"} clients-add`}
+            data-tour="add-client"
           >
             <Plus size={16} strokeWidth={2} aria-hidden="true" />
             Add client
@@ -621,7 +622,13 @@ export function ClientsPage() {
                 ) : (
                   <tr>
                     <th className="col-client">Client</th>
-                    <th className="col-status">Status</th>
+                    <th className="col-status">
+                      Status
+                      <InfoTip label="What the words mean" more="progress#status">
+                        Needs attention has something open for you. No recent data means nothing was
+                        logged for 14 days. Everyone else who is active is on track.
+                      </InfoTip>
+                    </th>
                     <th className="col-week">
                       <span className="sr-only">Last 7 days</span>
                       <DayTrackHead dates={dates} today={today} label="none">

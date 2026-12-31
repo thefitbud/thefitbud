@@ -186,6 +186,12 @@
   border: 0;
 }
 
+.configure-switch small {
+  display: block;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
 .configure-switch {
   display: flex;
   align-items: center;

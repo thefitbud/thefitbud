@@ -5,6 +5,7 @@ export { EmptyState } from "./EmptyState";
 export { EndlessRows } from "./EndlessRows";
 export { ErrorState, OfflineBanner } from "./ErrorState";
 export { Checkbox, DateInput, Field, Radio, SelectInput, TextArea, TextInput } from "./Field";
+export { InfoTip } from "./InfoTip";
 export { LibraryThumb } from "./LibraryThumb";
 export { LoadingState } from "./LoadingState";
 export { LogoLoader } from "./LogoLoader";

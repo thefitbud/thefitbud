@@ -1,0 +1,167 @@
+/* The first look around (D-WEB-52): one light that moves over the page, one card. */
+.tour {
+  position: fixed;
+  z-index: 150;
+  inset: 0;
+}
+
+.tour.is-welcome {
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(23, 18, 46, 0.62);
+}
+
+/* The dark around the light is its own shadow, so both move as one piece. */
+.tour-light {
+  position: fixed;
+  box-shadow: 0 0 0 2px var(--coral), 0 0 0 200vmax rgba(23, 18, 46, 0.62);
+}
+
+.tour-light.is-off {
+  box-shadow: 0 0 0 200vmax rgba(23, 18, 46, 0.62);
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.tour-card {
+  position: fixed;
+  display: grid;
+  gap: 18px;
+  width: min(372px, calc(100vw - 24px));
+  padding: 20px 20px 16px 22px;
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 24px 60px -12px rgba(var(--sh), 0.5);
+}
+
+.tour-card:focus {
+  outline: none;
+}
+
+.tour-card.is-coming {
+  visibility: hidden;
+}
+
+.tour-card h2 {
+  margin: 0 0 6px;
+  font: 700 18px/24px var(--font-family);
+  letter-spacing: -0.01em;
+}
+
+.tour-card p {
+  margin: 0;
+  color: var(--ink2);
+  font: var(--t-body);
+  text-wrap: pretty;
+}
+
+.tour-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tour-foot .ui-btn {
+  min-height: 36px;
+}
+
+/* The days of the mark: done, today, still to come. */
+.tour-dots {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tour-dots li {
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line2);
+}
+
+.tour-dots li.is-done {
+  background: var(--brand);
+}
+
+.tour-dots li.is-now {
+  width: 10px;
+  height: 10px;
+  border: 2.5px solid var(--coral);
+  background: transparent;
+}
+
+.is-welcome > .tour-card {
+  position: static;
+  justify-items: center;
+  gap: 10px;
+  width: min(420px, 100%);
+  padding: 36px 32px 28px;
+  text-align: center;
+}
+
+.is-welcome h2 {
+  margin: 14px 0 0;
+  font: 700 22px/28px var(--font-family);
+  letter-spacing: -0.02em;
+}
+
+.tour-acts {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.tour-acts .ui-btn {
+  min-height: 44px;
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .tour-foot .ui-btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (max-width: 479px) {
+  .tour-dots {
+    gap: 4px;
+  }
+
+  .tour-dots li {
+    width: 6px;
+    height: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour.is-welcome,
+  .tour-light {
+    animation: ui-enter-fade 0.24s var(--ease);
+  }
+
+  .tour-light {
+    transition: top 0.42s var(--glide), left 0.42s var(--glide), width 0.42s var(--glide),
+      height 0.42s var(--glide), border-radius 0.42s var(--glide);
+  }
+
+  .tour-card:not(.is-coming) {
+    transition: top 0.42s var(--glide), left 0.42s var(--glide);
+  }
+
+  .is-welcome > .tour-card {
+    animation: ui-enter-up 0.32s var(--glide) backwards;
+  }
+
+  .tour-words {
+    animation: ui-enter-fade 0.28s var(--ease);
+  }
+}

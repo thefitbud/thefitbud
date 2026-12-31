@@ -1365,7 +1365,10 @@ export function ConfigureCoachingPage() {
               />
             </label>
             <label className="configure-switch">
-              <span>Session RPE</span>
+              <span>
+                Session RPE
+                <small>How hard the workout felt, 1 to 10</small>
+              </span>
               <input
                 disabled={fieldsDisabled}
                 type="checkbox"

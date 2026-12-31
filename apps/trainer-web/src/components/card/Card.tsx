@@ -7,6 +7,7 @@ import "./card.css";
 export function Card({
   title,
   count,
+  tip,
   sub,
   action,
   children,
@@ -17,6 +18,8 @@ export function Card({
   title: string;
   /** How many there are, beside the title. */
   count?: number;
+  /** An `InfoTip` beside the title, for a title that can be read two ways. */
+  tip?: ReactNode;
   sub?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
@@ -29,12 +32,13 @@ export function Card({
     <section className={`fc${className ? ` ${className}` : ""}`} data-testid={testId}>
       <header className="fc-h">
         <div className="fc-h-tx">
-          {count === undefined ? (
+          {count === undefined && !tip ? (
             <Heading>{title}</Heading>
           ) : (
             <div className="fc-h-n">
               <Heading>{title}</Heading>
-              <span>{count}</span>
+              {count === undefined ? null : <span>{count}</span>}
+              {tip}
             </div>
           )}
           {sub ? <p>{sub}</p> : null}

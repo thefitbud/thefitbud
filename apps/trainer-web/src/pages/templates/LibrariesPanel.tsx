@@ -152,7 +152,7 @@ function LibrariesChrome({
           <h1>Library</h1>
           <p className="lede">Foods and exercises you can add to any plan</p>
         </div>
-        <Button onClick={onAdd}>
+        <Button onClick={onAdd} data-tour="new-library-item">
           <Plus className="ui-i" strokeWidth={2} aria-hidden="true" />
           {addLabel}
         </Button>

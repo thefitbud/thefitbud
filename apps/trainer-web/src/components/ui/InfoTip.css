@@ -1,0 +1,83 @@
+/* A small question mark beside a word, and its bubble (D-WEB-52). */
+.ui-tip {
+  position: relative;
+  display: inline-flex;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+:is(.fc-h-n, .ab-ttl) > .ui-tip {
+  margin-left: 0;
+}
+
+.ui-tip-b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill2);
+  color: var(--ink3);
+  font: 600 12px/1 var(--font-family);
+  cursor: help;
+}
+
+/* Drawn, not written: the title or header it stands in keeps its own words. */
+.ui-tip-b::after {
+  content: "?";
+}
+
+/* Small to look at, a full target to press. */
+.ui-tip-b::before {
+  position: absolute;
+  inset: -13px;
+  content: "";
+}
+
+.ui-tip-b:hover,
+.ui-tip-b[aria-expanded="true"] {
+  background: var(--brand);
+  color: #fff;
+}
+
+.ui-tip-t {
+  position: fixed;
+  z-index: 200;
+  box-sizing: border-box;
+  inset: auto;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--brand);
+  color: #fff;
+  font: 400 13px/19px var(--font-family);
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  text-wrap: pretty;
+  box-shadow: var(--e2);
+}
+
+.ui-tip-t a {
+  display: block;
+  width: max-content;
+  margin-top: 6px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ui-tip-t {
+    animation: ui-enter-fade 0.14s var(--ease);
+  }
+}
