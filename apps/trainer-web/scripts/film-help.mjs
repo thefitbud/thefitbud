@@ -350,7 +350,8 @@ async function film(browser, id, session) {
   const poster = path.join(OUT, `${id}.webp`);
   const ffmpeg = (...args) => execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args]);
   ffmpeg("-f", "concat", "-safe", "0", "-i", path.join(work, "list.txt"), "-vf", `fps=${FPS},scale=${SIZE.width}:${SIZE.height}:flags=lanczos,format=yuv420p`, "-c:v", "libx264", "-preset", "slow", "-crf", "25", "-tune", "animation", "-movflags", "+faststart", "-t", seconds.toFixed(2), mp4);
-  ffmpeg("-ss", String(run.marks[1] - 0.2), "-i", mp4, "-frames:v", "1", "-c:v", "libwebp", "-quality", "82", poster);
+  // The still: just into the second step, once its page has loaded.
+  ffmpeg("-ss", String(run.marks[1] + 0.8), "-i", mp4, "-frames:v", "1", "-c:v", "libwebp", "-quality", "82", poster);
   rmSync(work, { recursive: true });
 
   const times = JSON.parse(readFileSync(TIMES, "utf8"));
