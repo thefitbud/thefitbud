@@ -19,5 +19,6 @@ export { Steps, type StepItem } from "./Steps";
 export { Table } from "./Table";
 export { Tabs } from "./Tabs";
 export { TagsInput } from "./TagsInput";
+export { TimeInput } from "./TimeInput";
 export { Toast } from "./Toast";
 export { Toggle } from "./Toggle";

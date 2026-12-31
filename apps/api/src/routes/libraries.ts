@@ -839,6 +839,9 @@ libraryRoutes.delete(
   },
 );
 
+/** Marks a cursor that goes on through the best matches of a food search. */
+const FOOD_MATCH_CURSOR = "match";
+
 libraryRoutes.get(
   "/foods",
   operation({
@@ -887,23 +890,22 @@ libraryRoutes.get(
       ),
     );
     const ftsQuery = q && q.length >= 2 ? buildFtsPrefixQuery(q) : null;
+    // Best matches come first, so a search has no name to carry on from: its cursor says how
+    // many rows were read. One made by the name order below carries on in that order.
+    const matchCursor = cursorParam ? decodeKeysetCursor(cursorParam, 2) : null;
+    const matchesRead =
+      matchCursor?.values[0] === FOOD_MATCH_CURSOR
+        ? Math.max(Number.parseInt(matchCursor.values[1]!, 10) || 0, 0)
+        : 0;
+    const byMatch = Boolean(ftsQuery) && (!cursor || matchesRead > 0);
     const filters = [
       ownershipFilter,
       eq(foodLibraryItems.status, "active"),
-      ftsQuery ? foodFtsMatchClause(ftsQuery) : q ? nameContains(foodLibraryItems.name, q) : undefined,
-      !ftsQuery && cursor
-        ? or(
-            gt(foodLibraryItems.name, cursor.k),
-            and(
-              eq(foodLibraryItems.name, cursor.k),
-              gt(foodLibraryItems.id, cursor.id),
-            ),
-          )
-        : undefined,
+      ftsQuery ? foodFtsMatchClause(ftsQuery) : undefined,
     ].filter((filter): filter is SQL => Boolean(filter));
 
     let rows: (typeof foodLibraryItems.$inferSelect)[] = [];
-    if (ftsQuery) {
+    if (byMatch) {
       rows = await db
         .select({ item: foodLibraryItems })
         .from(foodLibraryItems)
@@ -912,11 +914,17 @@ libraryRoutes.get(
           sql`food_search_fts.food_id = ${foodLibraryItems.id}`,
         )
         .where(and(...filters))
-        .orderBy(sql`bm25(food_search_fts, 0, 10, 4, 1)`)
+        .orderBy(
+          sql`bm25(food_search_fts, 0, 10, 4, 1)`,
+          foodLibraryItems.name,
+          foodLibraryItems.id,
+        )
         .limit(limit + 1)
+        .offset(matchesRead)
         .then((joined) => joined.map((row) => row.item));
     }
-    if (!ftsQuery || rows.length === 0) {
+    const matched = byMatch && (rows.length > 0 || matchesRead > 0);
+    if (!matched) {
       const likeFilters = [
         ownershipFilter,
         eq(foodLibraryItems.status, "active"),
@@ -948,6 +956,13 @@ libraryRoutes.get(
       limit,
       (item) => item.name,
     );
+    const last = page.items.at(-1);
+    if (matched && page.nextCursor && last) {
+      page.nextCursor = encodeKeysetCursor(
+        [FOOD_MATCH_CURSOR, String(matchesRead + page.items.length)],
+        last.id,
+      );
+    }
     return ok(c, foodLibraryListResponseSchema.parse(page));
   },
 );

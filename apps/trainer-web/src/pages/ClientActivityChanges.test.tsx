@@ -5,7 +5,8 @@
  * newest first under date headings; reading or replying never removes an entry.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { watchListEnds } from "../test/listEnd";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 
 const REL_ID = "c422296e-ed7b-4196-a2b4-647096af3002";
@@ -336,11 +337,23 @@ describe("Activity · Changes", () => {
     });
   });
 
-  it("loads the next page with the cursor and appends it", async () => {
+  it("loads the next page as the end comes into view, once, and retries", async () => {
+    const ends = watchListEnds();
+    let fail!: (err: Error) => void;
     api.getActivityFeed.mockResolvedValueOnce({ events: [setEvent], nextCursor: "cur-1" });
-    api.getActivityFeed.mockResolvedValueOnce({ events: [missedEvent], nextCursor: null });
+    api.getActivityFeed.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    api.getActivityFeed.mockResolvedValueOnce({ events: [setEvent, missedEvent], nextCursor: null });
     render(pageTree());
-    fireEvent.click(await screen.findByRole("button", { name: "Show more" }));
+    await screen.findByTestId("activity-change-row");
+    api.getActivityFeed.mockClear();
+    await waitFor(() => expect(ends.watching).toBe(1));
+    ends.reach(3);
+    expect(api.getActivityFeed).toHaveBeenCalledTimes(1);
+    await act(async () => fail(new Error("boom")));
+    ends.reach();
+    expect(api.getActivityFeed).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByTestId("activity-change-row")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByText("Upper body B");
     expect(api.getActivityFeed).toHaveBeenLastCalledWith({
       rid: REL_ID,
@@ -349,15 +362,15 @@ describe("Activity · Changes", () => {
       cursor: "cur-1",
     });
     expect(screen.getAllByTestId("activity-change-row")).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it("says so when there are no changes, and offers the full log", async () => {
     api.getActivityFeed.mockResolvedValue({ events: [], nextCursor: null });
     render(pageTree());
     expect(await screen.findByText(/^No changes yet/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Full log" }));
-    expect(await screen.findByRole("button", { name: /^Workouts$/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Full log" }));
+    expect(await screen.findByRole("radio", { name: /^Workouts$/ })).toBeTruthy();
     await waitFor(() => expect(api.listWorkspaceActivity).toHaveBeenCalled());
   });
 

@@ -14,6 +14,7 @@ import {
   queryCountTestEnv,
 } from "../test-support/query-count.js";
 import { exerciseLibraryDetailResponseSchema } from "@fitbud/contracts";
+import { encodeKeysetCursor } from "../lib/cursor.js";
 import { createMemoryR2Bucket } from "../lib/memory-r2.js";
 import { createDemoSeededDb, prepareDemoSeededDb } from "../test-support/seeded-db.js";
 import { DEMO_PASSWORD_PLAINTEXT } from "../seed/demo/spec.js";
@@ -112,6 +113,49 @@ describe("library search API (T08)", () => {
     expect(
       proteinBody.data.items.some((i) => /chapati|roti/i.test(i.name)),
     ).toBe(false);
+  });
+
+  it("a food search goes on page by page, best matches first, with no row twice", async () => {
+    const headers = await trainerHeaders("rahul.coach@demo.fitbud.test");
+    type Page = { data: { items: Array<{ id: string; name: string }>; nextCursor: string | null } };
+    const read = async (query: string) => {
+      const response = await app.request(`/libraries/foods?q=rice${query}`, { headers }, testEnv());
+      expect(response.status).toBe(200);
+      return ((await response.json()) as Page).data;
+    };
+    const whole = await read("&limit=100");
+    expect(whole.items.length).toBeGreaterThan(20);
+
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    let pages = 0;
+    do {
+      const page: Page["data"] = await read(
+        `&limit=8${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      );
+      expect(page.items.length).toBeGreaterThan(0);
+      seen.push(...page.items.map((item) => item.id));
+      cursor = page.nextCursor;
+      pages += 1;
+    } while (cursor && seen.length < whole.items.length);
+    expect(pages).toBeGreaterThan(2);
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(seen.slice(0, whole.items.length)).toEqual(
+      whole.items.slice(0, seen.length).map((item) => item.id),
+    );
+  });
+
+  it("a food search ends: past the last match there is nothing more", async () => {
+    const headers = await trainerHeaders("rahul.coach@demo.fitbud.test");
+    const query = `/libraries/foods?q=roti&limit=100`;
+    const first = await app.request(query, { headers }, testEnv());
+    const { data } = (await first.json()) as { data: { items: unknown[]; nextCursor: null } };
+    expect(data.items.length).toBeLessThan(100);
+    expect(data.nextCursor).toBeNull();
+    const past = encodeKeysetCursor(["match", String(data.items.length)], crypto.randomUUID());
+    const after = await app.request(`${query}&cursor=${past}`, { headers }, testEnv());
+    expect(after.status).toBe(200);
+    expect(await after.json()).toMatchObject({ data: { items: [], nextCursor: null } });
   });
 
   it("binds the used exercises as one parameter (D1 allows 100 per statement)", () => {
@@ -336,6 +380,58 @@ describe("exercise detail API (Z14-51)", () => {
       }
     }
     expect(JSON.stringify(body)).not.toContain("storage");
+  });
+
+  it("lists an exercise with 14 muscles and a food with 14 servings, cut to the contract's 12", async () => {
+    // As in the full starter library: "Tire Flip" names 14 muscles, a honeydew has 14 servings.
+    const exerciseId = globalId("Back squat (barbell)");
+    const muscles = Array.from({ length: 14 }, (_, n) => `muscle ${n + 1}`);
+    handle.sqlite.exec(
+      `UPDATE exercise_library_items SET secondary_muscles_json = '${JSON.stringify(muscles)}' WHERE id = '${exerciseId}'`,
+    );
+    const [food] = handle.sqlite.exec(
+      "SELECT id, name FROM food_library_items WHERE ownership = 'global' AND status = 'active' ORDER BY name LIMIT 1",
+    );
+    const [foodId, foodName] = food!.values[0]!.map(String) as [string, string];
+    const usual = crypto.randomUUID();
+    handle.sqlite.exec(`DELETE FROM food_library_servings WHERE food_library_item_id = '${foodId}'`);
+    for (let n = 1; n <= 14; n += 1) {
+      handle.sqlite.exec(
+        `INSERT INTO food_library_servings (id, food_library_item_id, label, unit, conversion_scaled, sort_order, created_at, updated_at)
+         VALUES ('${n === 14 ? usual : crypto.randomUUID()}', '${foodId}', 'Size ${n}', 'piece', ${n * 1000}, ${n}, '${referenceInstant}', '${referenceInstant}')`,
+      );
+    }
+    handle.sqlite.exec(
+      `UPDATE food_library_items SET default_serving_id = '${usual}' WHERE id = '${foodId}'`,
+    );
+
+    const headers = await loginHeaders(DEMO_TRAINER, "trainer", env);
+    const exercises = await app.request(
+      `/libraries/exercises?q=${encodeURIComponent("Back squat (barbell)")}`,
+      { headers },
+      env,
+    );
+    expect(exercises.status).toBe(200);
+    const listed = (await exercises.json()) as {
+      data: { items: Array<{ id: string; secondaryMuscles: string[] }> };
+    };
+    expect(listed.data.items.find((item) => item.id === exerciseId)?.secondaryMuscles).toEqual(
+      muscles.slice(0, 12),
+    );
+
+    const foods = await app.request(
+      `/libraries/foods?limit=100&q=${encodeURIComponent(foodName)}`,
+      { headers },
+      env,
+    );
+    expect(foods.status).toBe(200);
+    const { data } = (await foods.json()) as {
+      data: { items: Array<{ id: string; servings: Array<{ id: string; label: string }> }> };
+    };
+    const servings = data.items.find((item) => item.id === foodId)!.servings;
+    expect(servings).toHaveLength(12);
+    // The usual serving stays, though it came last.
+    expect(servings.at(-1)?.id).toBe(usual);
   });
 
   async function alternatives(email: string, id: string) {

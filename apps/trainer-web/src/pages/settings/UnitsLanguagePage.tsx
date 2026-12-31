@@ -86,9 +86,7 @@ export function UnitsLanguagePage() {
           </Radio>
         </SettingsRow>
         <SettingsRow label="Interface language" help="More languages coming later.">
-          <div className="ui-select settings-native-select" aria-disabled="true">
-            English
-          </div>
+          <p className="settings-plain">English</p>
         </SettingsRow>
       </SettingsCard>
     </form>

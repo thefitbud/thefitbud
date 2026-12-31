@@ -8,6 +8,7 @@ import type { PlanContent } from "@fitbud/contracts";
 import { CELL_PAUSE_MS } from "./CellInput";
 // The phone is a lazy chunk; loaded here, it is ready when a test opens it.
 import "../phone/PhoneStage";
+import { pickOption } from "../../test/fields";
 import { PlanBuilder } from "./PlanBuilder";
 
 const media = vi.hoisted(() => ({
@@ -655,7 +656,11 @@ describe("PlanBuilder nutrition", () => {
   it("meal settings hold the time, the days and the swaps", async () => {
     const { save } = renderBuilder({}, "nutrition");
     fireEvent.click(screen.getByRole("button", { name: "Meal settings" }));
-    fireEvent.change(screen.getByLabelText("Time"), { target: { value: "14:15" } });
+    const time = screen.getByRole("combobox", { name: "Time" });
+    fireEvent.click(time);
+    const typed = screen.getByRole("combobox", { name: "Type a time, like 8:10" });
+    fireEvent.change(typed, { target: { value: "2:15 pm" } });
+    fireEvent.keyDown(typed, { key: "Enter" });
     fireEvent.click(screen.getByRole("checkbox", { name: "Sun" }));
     const swaps = screen.getByRole("textbox", { name: "Swaps allowed" });
     expect((swaps as HTMLTextAreaElement).value).toBe("Bajra roti, Moong dal");
@@ -691,13 +696,13 @@ describe("PlanBuilder nutrition", () => {
       ["Dinner", "false"],
     ]);
     fireEvent.click(screen.getByRole("button", { name: "Meal settings" }));
-    fireEvent.change(screen.getByLabelText("Time"), { target: { value: "21:00" } });
+    pickOption(screen.getByRole("combobox", { name: "Time" }), "21:00");
     expect(list()).toEqual([
       ["Dinner", "false"],
       ["Lunch", "true"],
     ]);
     // Its settings are still open, on the same meal.
-    expect((screen.getByLabelText("Time") as HTMLInputElement).value).toBe("21:00");
+    expect(screen.getByRole("combobox", { name: "Time" }).dataset.value).toBe("21:00");
   });
 
   it("Training and Rest days split the meals, and are offered only when they differ", () => {

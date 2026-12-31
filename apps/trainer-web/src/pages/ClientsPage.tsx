@@ -41,7 +41,7 @@ import { useRecentDays } from "../components/day-marks/useRecentDays";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { localToday } from "../lib/checkinDue";
 import "./ClientsPage.css";
-import { SelectInput } from "../components/ui";
+import { Seg, SelectInput, EndlessRows } from "../components/ui";
 
 const DIRECTORY_PAGE_LIMIT = 30;
 const SEARCH_DEBOUNCE_MS = 250;
@@ -85,6 +85,10 @@ export function ClientsPage() {
   // -1 until the arrow keys are used, so no row looks picked on arrival.
   const [selectedIndex, setSelectedIndex] = useState(-1);
   const generation = useRef(0);
+  /** A next page is on its way, so the same cursor is not read twice. */
+  const moreBusy = useRef(false);
+  /** The filters the cursor belongs to; new filters never continue the old list. */
+  const cursorKey = useRef<string | null>(null);
 
   useEffect(() => {
     if (filters.q === queryForRequest) return;
@@ -109,6 +113,8 @@ export function ClientsPage() {
     const active = clientDirectoryFiltersFromKey(requestKey);
     setLoading(true);
     setLoadingMore(false);
+    moreBusy.current = false;
+    cursorKey.current = null;
     setError(null);
     setLoadMoreError(null);
     setItems([]);
@@ -119,6 +125,7 @@ export function ClientsPage() {
       )
       .then((page) => {
         if (generation.current !== id) return;
+        cursorKey.current = requestKey;
         setItems(page.items);
         setNextCursor(page.nextCursor);
         setFacets(page.facets ?? null);
@@ -180,7 +187,8 @@ export function ClientsPage() {
   function loadMore() {
     const cursor = nextCursor;
     const id = generation.current;
-    if (!cursor || loading || loadingMore) return;
+    if (!cursor || moreBusy.current || cursorKey.current !== requestKey) return;
+    moreBusy.current = true;
     setLoadingMore(true);
     setLoadMoreError(null);
     void apiClient
@@ -192,7 +200,11 @@ export function ClientsPage() {
       )
       .then((page) => {
         if (generation.current !== id) return;
-        setItems((current) => [...current, ...page.items]);
+        setItems((current) => {
+          const idOf = (item: ClientDirectoryItem) => item.relationshipId ?? item.invitationId;
+          const seen = new Set(current.map(idOf));
+          return [...current, ...page.items.filter((item) => !seen.has(idOf(item)))];
+        });
         setNextCursor(page.nextCursor);
       })
       .catch((err: unknown) => {
@@ -202,7 +214,9 @@ export function ClientsPage() {
         );
       })
       .finally(() => {
-        if (generation.current === id) setLoadingMore(false);
+        if (generation.current !== id) return;
+        moreBusy.current = false;
+        setLoadingMore(false);
       });
   }
 
@@ -306,36 +320,15 @@ export function ClientsPage() {
   }
 
   const segmentSwitch = (
-    <div
-      className="ui-seg clients-segment"
-      role="tablist"
-      aria-label="Client list segment"
-    >
-      {(["current", "ended"] as const).map((segment) => {
-        const selected = filters.segment === segment;
-        const count = segment === "ended" ? endedCount : currentCount;
-        return (
-          <button
-            key={segment}
-            type="button"
-            role="tab"
-            aria-selected={selected}
-            className={
-              selected ? "clients-segment-tab is-selected is-on" : "clients-segment-tab"
-            }
-            onClick={() => selectSegment(segment)}
-          >
-            {segment === "ended" ? "Ended" : "Current"}
-            {count !== null ? (
-              <>
-                {" "}
-                <span className="clients-segment-count">{count}</span>
-              </>
-            ) : null}
-          </button>
-        );
-      })}
-    </div>
+    <Seg
+      aria-label="Which clients to show"
+      value={filters.segment}
+      onChange={selectSegment}
+      options={[
+        { value: "current", label: "Current", count: currentCount },
+        { value: "ended", label: "Ended", count: endedCount },
+      ]}
+    />
   );
 
   /** How the list is ordered and what its days show; the filters above choose who is on it. */
@@ -669,22 +662,15 @@ export function ClientsPage() {
         )
       ) : null}
 
-      {nextCursor ? (
-        <div className="load-more-row">
-          <Button
-            variant="secondary"
-            disabled={loadingMore}
-            onClick={() => loadMore()}
-          >
-            {loadingMore ? "Loading…" : "Load more"}
-          </Button>
-        </div>
-      ) : null}
-
-      {loadMoreError ? (
-        <p className="form-error" role="alert">
-          {loadMoreError}
-        </p>
+      {items.length > 0 ? (
+        <EndlessRows
+          more={Boolean(nextCursor)}
+          loading={loadingMore}
+          onMore={loadMore}
+          error={loadMoreError}
+          end={items.length > DIRECTORY_PAGE_LIMIT ? `All ${items.length} clients` : undefined}
+          noun="clients"
+        />
       ) : null}
     </section>
   );

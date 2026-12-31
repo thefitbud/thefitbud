@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   NUTRIENT_SCALE,
   type ExerciseLibraryItem,
@@ -9,12 +9,14 @@ import {
 import { calculateServingNutrients, formatNumber, labelFor } from "@fitbud/core";
 import { Info, Plus, Search } from "lucide-react";
 import { apiClient } from "../../lib/api";
-import { Button, Chip, LibraryThumb } from "../ui";
+import { Chip, EndlessRows, LibraryThumb } from "../ui";
 import { rememberExerciseThumbnails } from "../ui/LibraryThumb";
 import { ExerciseDetailPanel } from "./ExerciseDetailPanel";
 import { PLAN_COMPOSITION_LIMITS } from "../plan-composition";
 import { useCursorPage, useDebounced } from "../../pages/templates/useCursorPage";
 import { exerciseMetaLine } from "./formatters";
+
+const PAGE_SIZE = 50;
 
 /** Default serving meta for a food library row: `portion · kcal`. */
 export function foodLibraryMetaLine(item: FoodLibraryItem): string {
@@ -75,16 +77,21 @@ export function BuilderExerciseLibrary({
   const [q, setQ] = useState("");
   const [muscle, setMuscle] = useState("");
   const nameQuery = useDebounced(q);
-  const page = useCursorPage(JSON.stringify({ q: nameQuery.trim(), muscle }), (cursor) =>
-    apiClient.listExerciseLibrary({
+  /** The used ids the first page was sorted by: later pages continue that same order. */
+  const usedAtStart = useRef(usedIds);
+  const page = useCursorPage(JSON.stringify({ q: nameQuery.trim(), muscle }), (cursor) => {
+    if (!cursor) usedAtStart.current = usedIds;
+    return apiClient.listExerciseLibrary({
       cursor,
-      limit: 50,
+      limit: PAGE_SIZE,
       q: nameQuery.trim() || undefined,
       muscleGroup: muscle || undefined,
       // Browsing: own and already used exercises first. A search keeps its order.
-      ...(nameQuery.trim() ? {} : { sort: "suggested" as const, used: usedIds }),
-    }),
-  );
+      ...(nameQuery.trim()
+        ? {}
+        : { sort: "suggested" as const, used: usedAtStart.current }),
+    });
+  });
   const [detailItem, setDetailItem] = useState<{ id: string; name: string } | null>(null);
   // Plan rows reuse the drawings this list already holds instead of asking again.
   useEffect(() => {
@@ -143,7 +150,7 @@ export function BuilderExerciseLibrary({
           This workout is full. It holds up to {PLAN_COMPOSITION_LIMITS.exercisesPerDay} exercises.
         </p>
       ) : null}
-      {page.error ? (
+      {page.error && !page.moreError ? (
         <p className="form-error" role="alert">
           {page.error}{" "}
           <button type="button" className="button-link" onClick={page.reload}>
@@ -160,7 +167,8 @@ export function BuilderExerciseLibrary({
           {muscle ? "No exercises match that search and muscle." : "No exercises match that search."}
         </p>
       ) : (
-        <ul className="builder-library-list">
+        <div className="builder-library-list">
+        <ul className="builder-library-rows">
           {page.items.map((item) => {
             const meta = exerciseMetaLine(item);
             return (
@@ -201,17 +209,16 @@ export function BuilderExerciseLibrary({
             );
           })}
         </ul>
+        <EndlessRows
+          more={Boolean(page.nextCursor)}
+          loading={page.loadingMore}
+          onMore={page.loadMore}
+          error={page.moreError}
+          end={page.items.length > PAGE_SIZE ? `All ${page.items.length} exercises` : undefined}
+          noun="exercises"
+        />
+        </div>
       )}
-      {page.nextCursor ? (
-        <Button
-          variant="ghost"
-          className="builder-library-more"
-          disabled={page.loadingMore}
-          onClick={page.loadMore}
-        >
-          {page.loadingMore ? "Loading…" : "Load more exercises"}
-        </Button>
-      ) : null}
       <ExerciseDetailPanel
         exerciseId={detailItem?.id ?? null}
         exerciseName={detailItem?.name ?? "Exercise details"}
@@ -235,7 +242,7 @@ export function BuilderFoodLibrary({
   const page = useCursorPage(nameQuery.trim(), (cursor) =>
     apiClient.listFoodLibrary({
       cursor,
-      limit: 50,
+      limit: PAGE_SIZE,
       q: nameQuery.trim() || undefined,
     }),
   );
@@ -272,7 +279,7 @@ export function BuilderFoodLibrary({
           This meal is full. It holds up to {PLAN_COMPOSITION_LIMITS.itemsPerMeal} foods.
         </p>
       ) : null}
-      {page.error ? (
+      {page.error && !page.moreError ? (
         <p className="form-error" role="alert">
           {page.error}{" "}
           <button type="button" className="button-link" onClick={page.reload}>
@@ -289,7 +296,8 @@ export function BuilderFoodLibrary({
           No foods match that search.
         </p>
       ) : (
-        <ul className="builder-library-list">
+        <div className="builder-library-list">
+        <ul className="builder-library-rows">
           {page.items.map((item) => {
             const servingId = defaultFoodServingId(item);
             const meta = foodLibraryMetaLine(item);
@@ -319,17 +327,16 @@ export function BuilderFoodLibrary({
             );
           })}
         </ul>
+        <EndlessRows
+          more={Boolean(page.nextCursor)}
+          loading={page.loadingMore}
+          onMore={page.loadMore}
+          error={page.moreError}
+          end={page.items.length > PAGE_SIZE ? `All ${page.items.length} foods` : undefined}
+          noun="foods"
+        />
+        </div>
       )}
-      {page.nextCursor ? (
-        <Button
-          variant="ghost"
-          className="builder-library-more"
-          disabled={page.loadingMore}
-          onClick={page.loadMore}
-        >
-          {page.loadingMore ? "Loading…" : "Load more foods"}
-        </Button>
-      ) : null}
     </div>
   );
 }

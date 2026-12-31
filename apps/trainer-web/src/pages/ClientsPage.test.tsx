@@ -3,6 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -10,6 +11,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { watchListEnds } from "../test/listEnd";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { ApiClientError, USER_FACING_SERVER } from "@fitbud/api-client";
 
@@ -21,6 +23,7 @@ vi.mock("../hooks/useMediaQuery", () => ({ useMediaQuery: () => false }));
 
 import { ClientsPage } from "./ClientsPage";
 import { localToday } from "../lib/checkinDue";
+import { pickOption } from "../test/fields";
 
 const NOW = "2026-10-21T04:30:00.000Z";
 const FACETS = {
@@ -107,12 +110,12 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
 
     // The switch picks the whole list, so it sits above the filters (D-WEB-7).
     const header = screen.getByRole("banner");
-    const tablist = within(header).getByRole("tablist", {
-      name: "Client list segment",
+    const group = within(header).getByRole("radiogroup", {
+      name: "Which clients to show",
     });
-    const tabs = within(tablist).getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Current 18", "Ended 2"]);
-    expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
+    const choices = within(group).getAllByRole("radio");
+    expect(choices.map((c) => c.textContent)).toEqual(["Current 18", "Ended 2"]);
+    expect(choices[0]!.getAttribute("aria-checked")).toBe("true");
   });
 
   it("lists filter options through labelFor with facet counts", async () => {
@@ -145,11 +148,11 @@ describe("ClientsPage toolbar (Z8-19, D-W8-13)", () => {
   it("switches to Ended with the frame-140 columns and the read-only footer", async () => {
     renderAt("/clients");
     await screen.findByText("Rohan Mehta");
-    fireEvent.click(screen.getByRole("tab", { name: "Ended 2" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Ended 2" }));
     await screen.findByText("Kavya Nair");
     expect(lastSearch).toContain("segment=ended");
     expect(
-      screen.getByRole("tab", { name: "Ended 2" }).getAttribute("aria-selected"),
+      screen.getByRole("radio", { name: "Ended 2" }).getAttribute("aria-checked"),
     ).toBe("true");
     const headers = screen
       .getAllByRole("columnheader")
@@ -309,9 +312,7 @@ describe("ClientsPage updates, sort and row targets", () => {
       ),
     );
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Sort" }), {
-      target: { value: "name" },
-    });
+    pickOption(screen.getByRole("combobox", { name: "Sort" }), "name");
     await waitFor(() => expect(lastSearch).toContain("sort=name"));
     await waitFor(() =>
       expect(api.listClients).toHaveBeenLastCalledWith(
@@ -332,9 +333,7 @@ describe("ClientsPage updates, sort and row targets", () => {
     expect(
       screen.getByRole("button", { name: "Updates" }).getAttribute("aria-pressed"),
     ).toBe("true");
-    expect((screen.getByRole("combobox", { name: "Sort" }) as HTMLSelectElement).value).toBe(
-      "checkin",
-    );
+    expect(screen.getByRole("combobox", { name: "Sort" }).dataset.value).toBe("checkin");
   });
 
   it("says a sent check-in is ready to review", async () => {
@@ -425,7 +424,7 @@ describe("ClientsPage states (Z12-3)", () => {
     }));
     renderAt("/clients?renewal=expired");
     await screen.findByText("Rohan Mehta");
-    fireEvent.click(await screen.findByRole("tab", { name: /^Ended/ }));
+    fireEvent.click(await screen.findByRole("radio", { name: /^Ended/ }));
     expect(await screen.findByText("No ended clients")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull();
     const filters = within(screen.getByRole("group", { name: "Filters" }));
@@ -481,5 +480,39 @@ describe("ClientsPage states (Z12-3)", () => {
     expect(panel.closest(".clients-state-mount")).toBeTruthy();
     // Frame 139 keeps the toolbar above the error card.
     expect(screen.getByTestId("filter-bar")).toBeTruthy();
+  });
+});
+
+describe("ClientsPage pages", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("loads more clients as the end comes into view, once, and retries", async () => {
+    const ends = watchListEnds();
+    let fail!: (err: Error) => void;
+    const next = row("dddddddd-dddd-4ddd-8ddd-dddddddddddd", "Isha Rao", "active");
+    let pages = 0;
+    api.listClients.mockImplementation(async (query: { cursor?: string; limit?: number }) => {
+      // The goal options page through the directory on their own, with another page size.
+      if (query.limit !== 30) return { items: CURRENT, facets: FACETS, nextCursor: null };
+      if (query.cursor) {
+        pages += 1;
+        if (pages === 1) return new Promise((_, reject) => (fail = reject));
+        return { items: [...CURRENT, next], facets: FACETS, nextCursor: null };
+      }
+      return { items: CURRENT, facets: FACETS, nextCursor: "c1" };
+    });
+    renderAt("/clients");
+    await screen.findByText("Rohan Mehta");
+    await waitFor(() => expect(ends.watching).toBe(1));
+    ends.reach(3);
+    expect(pages).toBe(1);
+    await act(async () => fail(new Error("boom")));
+    ends.reach();
+    expect(pages).toBe(1);
+    expect(screen.getByRole("alert").textContent).not.toContain("boom");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Isha Rao");
+    expect(pages).toBe(2);
+    expect(screen.getAllByText("Rohan Mehta")).toHaveLength(1);
   });
 });

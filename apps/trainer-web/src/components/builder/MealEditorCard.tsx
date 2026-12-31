@@ -22,7 +22,7 @@ import {
   updateMeal,
 } from "../plan-composition";
 import { foodKcal, kcalText, weekdaysText } from "../plan-view/planView";
-import { Button, Field, SelectInput } from "../ui";
+import { Button, Field, SelectInput, TimeInput } from "../ui";
 import { CellInput, NameInput, NoteInput, moveBetweenRows } from "./CellInput";
 import { parseQuantity } from "./cells";
 import type { Change } from "./change";
@@ -179,18 +179,16 @@ export function MealEditorCard({
       {settings ? (
         <div className="pb-panel pb-settings" id={settingsId} data-testid="meal-settings">
           <Field label="Time">
-            <span className="ui-input">
-              <input
-                type="time"
-                aria-label="Time"
-                value={meal.localTime ?? ""}
-                onChange={(event) =>
-                  change((current) =>
-                    updateMeal(current, meal.id, { localTime: event.target.value || null }),
-                  )
-                }
-              />
-            </span>
+            <TimeInput
+              fit
+              aria-label="Time"
+              value={meal.localTime ?? ""}
+              emptyLabel="No time yet"
+              placeholder="No time yet"
+              onChange={(value) =>
+                change((current) => updateMeal(current, meal.id, { localTime: value || null }))
+              }
+            />
           </Field>
           <MealDaysPicker meal={meal} onChange={change} />
           <div className="pb-settings-note">

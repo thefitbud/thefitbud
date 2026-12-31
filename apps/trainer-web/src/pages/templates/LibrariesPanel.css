@@ -89,26 +89,7 @@
   .libraries-table :is(th, td) + :is(th, td) { padding-left: 12px; padding-right: 12px; }
 }
 
-.libraries-logged-card {
-  padding: 20px 24px;
-  border-radius: var(--r-card);
-  background: var(--card);
-}
-.libraries-logged-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-  margin-bottom: 8px;
-}
-.libraries-logged-head h2 { margin: 0; font: var(--t-h2); color: var(--head); }
-.libraries-logged-head p { margin: 0; font: var(--t-meta); color: var(--ink3); }
-.libraries-logged-empty { margin: 0; font: var(--t-body); color: var(--ink3); }
-
 @media (max-width: 720px) {
-  .libraries-logged-card { padding: 16px; }
-
   .libraries-table,
   .libraries-table thead,
   .libraries-table tbody,
@@ -170,8 +151,4 @@
     right: 14px;
     transform: translateY(-50%);
   }
-}
-
-@media (max-width: 1279px) {
-  .libraries-more { height: 44px; }
 }

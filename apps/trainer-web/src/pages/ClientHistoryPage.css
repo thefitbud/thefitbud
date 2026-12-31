@@ -76,17 +76,6 @@
   white-space: nowrap;
 }
 
-.history-page .fc-more {
-  flex-direction: column;
-  align-items: center;
-}
-
-.history-page .fc-more p {
-  margin: 4px 0;
-  color: var(--ink3);
-  font: var(--t-meta);
-}
-
 @media (max-width: 1194px), (pointer: coarse) {
   .history-page .history-search input,
   .history-page .chip-menu-btn,

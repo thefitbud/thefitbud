@@ -433,6 +433,17 @@ export function parseLabelList(value: string | null | undefined): string[] {
   }
 }
 
+/**
+ * The most muscles or pieces of equipment an exercise answers with, as the contract says.
+ * Two of the starter exercises name 13 and 14 muscles. Whole, they failed every list and
+ * search they were part of, and an app already installed refuses a longer list too.
+ */
+const MAX_EXERCISE_LABELS = 12;
+
+function exerciseLabels(value: string | null | undefined): string[] {
+  return parseLabelList(value).slice(0, MAX_EXERCISE_LABELS);
+}
+
 const EXERCISE_DIFFICULTIES = new Set([
   "beginner",
   "intermediate",
@@ -461,9 +472,9 @@ export function mapExerciseLibraryItem(
     trainerUserId: row.trainerUserId,
     name: row.name,
     instructions: capInstructions(row.instructions),
-    primaryMuscles: parseLabelList(row.primaryMusclesJson),
-    secondaryMuscles: parseLabelList(row.secondaryMusclesJson),
-    equipment: parseLabelList(row.equipmentJson),
+    primaryMuscles: exerciseLabels(row.primaryMusclesJson),
+    secondaryMuscles: exerciseLabels(row.secondaryMusclesJson),
+    equipment: exerciseLabels(row.equipmentJson),
     difficulty,
     status: row.status,
     createdAt: row.createdAt,
@@ -492,6 +503,23 @@ function mapFoodCuisineRegion(
   return "indian";
 }
 
+/** The most servings a food answers with, as the contract says; a melon has 19. */
+const MAX_FOOD_SERVINGS = 12;
+
+/** In their own order, the usual one always among them. */
+function offeredServings(
+  row: FoodLibraryItemRow,
+  servings: FoodLibraryServingRow[],
+): FoodLibraryServingRow[] {
+  const ordered = servings.slice().sort((a, b) => a.sortOrder - b.sortOrder);
+  if (ordered.length <= MAX_FOOD_SERVINGS) return ordered;
+  const kept = ordered.slice(0, MAX_FOOD_SERVINGS);
+  const usual =
+    ordered.find((serving) => serving.id === row.defaultServingId) ??
+    ordered.find((serving) => serving.isDefault);
+  return !usual || kept.includes(usual) ? kept : [...kept.slice(0, -1), usual];
+}
+
 export function mapFoodLibraryItem(
   row: FoodLibraryItemRow,
   servings: FoodLibraryServingRow[],
@@ -516,15 +544,12 @@ export function mapFoodLibraryItem(
     proteinScaled: row.proteinScaled,
     carbsScaled: row.carbsScaled,
     fatScaled: row.fatScaled,
-    servings: servings
-      .slice()
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((serving) => ({
-        id: serving.id,
-        label: serving.label,
-        unit: serving.unit,
-        conversionScaled: serving.conversionScaled,
-      })),
+    servings: offeredServings(row, servings).map((serving) => ({
+      id: serving.id,
+      label: serving.label,
+      unit: serving.unit,
+      conversionScaled: serving.conversionScaled,
+    })),
     notes: row.notes,
     description: row.description,
     status: row.status,

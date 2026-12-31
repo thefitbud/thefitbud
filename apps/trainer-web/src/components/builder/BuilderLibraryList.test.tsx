@@ -2,7 +2,8 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { watchListEnds } from "../../test/listEnd";
 import { createRef } from "react";
 import type { ExerciseLibraryItem, FoodLibraryItem, WorkoutDay } from "@fitbud/contracts";
 import { apiClient } from "../../lib/api";
@@ -175,5 +176,42 @@ describe("BuilderExerciseLibrary order", () => {
       expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ q: "squat" })),
     );
     expect(list.mock.calls.at(-1)![0]).not.toHaveProperty("sort");
+  });
+});
+
+describe("BuilderLibraryList pages", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["exercises", "listExerciseLibrary", exercise] as const,
+    ["foods", "listFoodLibrary", food] as const,
+  ])("loads more %s as the end comes into view, once, and retries", async (noun, method, first) => {
+    const ends = watchListEnds();
+    const list = vi.mocked(apiClient[method]) as unknown as ReturnType<typeof vi.fn>;
+    const second = { ...first, id: "44444444-4444-4444-8444-444444444444", name: "Second row" };
+    list.mockClear();
+    list.mockResolvedValueOnce({ items: [first], nextCursor: "c1" });
+    let fail!: (err: Error) => void;
+    list.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    list.mockResolvedValueOnce({ items: [first, second], nextCursor: null });
+    render(
+      noun === "exercises" ? (
+        <BuilderExerciseLibrary day={day} onAdd={vi.fn()} searchRef={createRef()} />
+      ) : (
+        <BuilderFoodLibrary meal={null} onAdd={vi.fn()} searchRef={createRef()} />
+      ),
+    );
+    await screen.findByText(first.name);
+    await waitFor(() => expect(ends.watching).toBe(1));
+    ends.reach(3);
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: "c1" }));
+    await act(async () => fail(new Error("boom")));
+    ends.reach();
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(first.name)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Second row");
+    expect(screen.getAllByText(first.name)).toHaveLength(1);
   });
 });

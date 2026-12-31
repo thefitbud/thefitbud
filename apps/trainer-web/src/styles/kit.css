@@ -355,6 +355,10 @@ h3 { letter-spacing: -0.01em; }
   height: 100%;
   min-height: 0 !important;
 }
+/* A number is typed; the browser's own small arrows are not ours to show. */
+.ui-input input[type="number"] { appearance: textfield; }
+.ui-input input[type="number"]::-webkit-inner-spin-button,
+.ui-input input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
 .ui-input:has(input:disabled) { background: var(--bg); }
 .ui-input input:disabled { color: var(--ink3); cursor: not-allowed; }
 .ui-input input::placeholder,
@@ -622,7 +626,7 @@ h3 { letter-spacing: -0.01em; }
 .ui-steps .is-now .ui-steps-text > p { font: var(--t-h3); }
 .ui-steps-detail { margin-top: 2px; color: var(--ink3); font: var(--t-meta); overflow-wrap: anywhere; }
 .ui-steps li > .ui-btn { min-height: 44px; margin: -8px 0; }
-@container ui-steps (max-width: 480px) {
+@container ui-steps (max-width: 479px) {
   .ui-steps li > .ui-btn { grid-column: 2; justify-self: start; margin: 8px 0 0; }
 }
 @container ui-steps (min-width: 760px) {

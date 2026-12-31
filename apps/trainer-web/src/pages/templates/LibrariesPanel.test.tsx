@@ -3,6 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -10,6 +11,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { watchListEnds } from "../../test/listEnd";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { NUTRIENT_SCALE, type FoodLibraryItem } from "@fitbud/contracts";
 import type { ExerciseLibraryItem } from "@fitbud/contracts";
@@ -174,7 +176,7 @@ describe("LibrariesPanel", () => {
     ).toBeTruthy();
   });
 
-  it("shows exercises with Equipment / Source columns and logged card", async () => {
+  it("shows exercises with Equipment / Source columns", async () => {
     renderLibraries("exercises");
     expect(await screen.findByRole("columnheader", { name: "Exercise" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Equipment" })).toBeTruthy();
@@ -183,11 +185,6 @@ describe("LibrariesPanel", () => {
     expect(screen.getByText("Quads")).toBeTruthy();
     const table = screen.getByRole("table");
     expect(within(table).getByText("Barbell")).toBeTruthy();
-    expect(
-      screen.getByRole("heading", {
-        name: "Logged by clients, not in library",
-      }),
-    ).toBeTruthy();
     expect(screen.getByRole("button", { name: /Muscle/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Equipment/ })).toBeTruthy();
     expect(screen.queryByRole("columnheader", { name: "Primary muscles" })).toBeNull();
@@ -272,5 +269,79 @@ describe("LibrariesPanel", () => {
       expect(screen.getByText("Rahul's protein oats")).toBeTruthy();
       expect(screen.queryByText("Paneer bhurji")).toBeNull();
     });
+  });
+});
+
+describe("LibrariesPanel pages", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const SECOND = "99999999-9999-4999-8999-999999999999";
+
+  it.each([
+    ["exercises", "listExerciseLibrary", "Back squat", () => exercise()] as const,
+    ["foods", "listFoodLibrary", "Paneer bhurji", () => food()] as const,
+  ])("loads more %s as the end comes into view, once, and retries", async (segment, method, name, make) => {
+    const ends = watchListEnds();
+    const list = api[method];
+    let fail!: (err: Error) => void;
+    list.mockReset();
+    list.mockResolvedValueOnce({ items: [make()], nextCursor: "c1" });
+    list.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    list.mockResolvedValueOnce({
+      items: [make(), { ...make(), id: SECOND, name: "Second row" }],
+      nextCursor: null,
+    });
+    renderLibraries(segment);
+    await screen.findByText(name);
+    await waitFor(() => expect(ends.watching).toBe(1));
+    ends.reach(3);
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: "c1" }));
+    await act(async () => fail(new Error("boom")));
+    ends.reach();
+    expect(list).toHaveBeenCalledTimes(2);
+    // The rows already read stay, and only the next page is asked for again.
+    expect(screen.getByText(name)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Second row");
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: "c1" }));
+    expect(screen.getAllByText(name)).toHaveLength(1);
+  });
+
+  it("starts from the top when the search changes, dropping a page still on its way", async () => {
+    const ends = watchListEnds();
+    let arrive!: (page: unknown) => void;
+    api.listExerciseLibrary.mockReset();
+    api.listExerciseLibrary.mockResolvedValueOnce({ items: [exercise()], nextCursor: "c1" });
+    api.listExerciseLibrary.mockImplementationOnce(() => new Promise((resolve) => (arrive = resolve)));
+    api.listExerciseLibrary.mockResolvedValue({
+      items: [exercise({ id: SECOND, name: "Zercher carry" })],
+      nextCursor: "c2",
+    });
+    renderLibraries("exercises");
+    await screen.findByText("Back squat");
+    ends.reach();
+    fireEvent.change(screen.getByLabelText("Search exercises"), { target: { value: "carry" } });
+    await screen.findByText("Zercher carry");
+    await act(async () => arrive({ items: [exercise({ name: "Old filter row" })], nextCursor: null }));
+    expect(screen.queryByText("Old filter row")).toBeNull();
+    expect(screen.queryByText("Back squat")).toBeNull();
+    ends.reach();
+    expect(api.listExerciseLibrary).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cursor: "c2", q: "carry" }),
+    );
+  });
+
+  it("stops when the server hands the same cursor back, instead of asking for ever", async () => {
+    const ends = watchListEnds();
+    api.listFoodLibrary.mockReset();
+    api.listFoodLibrary.mockResolvedValue({ items: [food()], nextCursor: "c1" });
+    renderLibraries("foods");
+    await screen.findByText("Paneer bhurji");
+    await waitFor(() => expect(ends.watching).toBe(1));
+    ends.reach();
+    await waitFor(() => expect(ends.watching).toBe(0));
+    expect(api.listFoodLibrary).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByText("Paneer bhurji")).toHaveLength(1);
   });
 });
