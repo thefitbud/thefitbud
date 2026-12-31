@@ -5,6 +5,8 @@ import {
   evaluateDueExceptions,
   exceptionEvaluationDedupeKey,
 } from "../domain/exceptions.js";
+import { errorLogFields } from "../domain/reminders.js";
+import { isD1ImportBusyError } from "../lib/d1-busy.js";
 import { writeStructuredLog, type SafeLogFields } from "../lib/log.js";
 import type { Env } from "../types.js";
 
@@ -34,8 +36,11 @@ export type ExceptionSweepCounts = {
 };
 
 export class ExceptionSweepFailed extends Error {
-  constructor() {
-    super("Exception evaluation failed for at least one page.");
+  constructor(cause?: unknown) {
+    super(
+      "Exception evaluation failed for at least one page.",
+      cause === undefined ? undefined : { cause },
+    );
     this.name = "ExceptionSweepFailed";
   }
 }
@@ -69,8 +74,8 @@ async function loadPage(db: Db, afterId: string | null) {
 export async function runExceptionEvaluationSweep(
   db: Db,
   now: string,
-): Promise<ExceptionSweepCounts> {
-  const counts: ExceptionSweepCounts = {
+): Promise<ExceptionSweepCounts & { lastPageError?: unknown }> {
+  const counts: ExceptionSweepCounts & { lastPageError?: unknown } = {
     relationshipsChecked: 0,
     relationshipsEvaluated: 0,
     pagesFailed: 0,
@@ -84,9 +89,13 @@ export async function runExceptionEvaluationSweep(
     try {
       const evaluated = await evaluateDueExceptions(db, rows, now);
       counts.relationshipsEvaluated += evaluated.length;
-    } catch {
+    } catch (error) {
+      // A D1 import holds the whole database: skip the tick the way other
+      // cron jobs do, instead of counting a page failure and hiding the cause.
+      if (isD1ImportBusyError(error)) throw error;
       // Counts only: no ids, no error text (it can carry SQL values).
       counts.pagesFailed += 1;
+      counts.lastPageError = error;
     }
     if (rows.length < EXCEPTION_SWEEP_PAGE_SIZE) break;
   }
@@ -97,13 +106,17 @@ export async function handleScheduledExceptionEvaluation(
   env: Env,
   at: Date,
 ): Promise<ExceptionSweepCounts> {
-  const counts = await runExceptionEvaluationSweep(createDb(env.DB), at.toISOString());
+  const { lastPageError, ...counts } = await runExceptionEvaluationSweep(
+    createDb(env.DB),
+    at.toISOString(),
+  );
   writeStructuredLog({
     level: counts.pagesFailed > 0 ? "warn" : "info",
     message: "exception_evaluation.completed",
     operation: "cron.exception_evaluation",
     ...counts,
+    ...(lastPageError !== undefined ? errorLogFields(lastPageError) : {}),
   } as SafeLogFields & ExceptionSweepCounts);
-  if (counts.pagesFailed > 0) throw new ExceptionSweepFailed();
+  if (counts.pagesFailed > 0) throw new ExceptionSweepFailed(lastPageError);
   return counts;
 }
