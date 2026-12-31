@@ -49,6 +49,7 @@ const PENDING = {
   coachingRelationshipId: null,
   onboardingFormTemplateVersionId: VERSION_ID,
   onboardingStatus: "invited" as const,
+  emailSentAt: "2026-10-15T12:40:00.000Z" as string | null,
   createdAt: "2026-10-15T12:40:00.000Z",
   updatedAt: "2026-10-15T12:40:00.000Z",
 };
@@ -68,6 +69,7 @@ function renderPage(id = INVITE_ID) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-18T06:00:00.000Z") });
   api.getInvitation.mockResolvedValue(PENDING);
   api.listOnboardingFormTemplates.mockResolvedValue({
     items: [
@@ -122,43 +124,59 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.clearAllMocks();
 });
 
 describe("PendingInvitationPage (Z12-5 / frames 144–145)", () => {
-  it("shows invite header, Invite tab, stepper, formatted WhatsApp, and side cards", async () => {
+  it("shows where the client stands, the invite and what they are asked", async () => {
     renderPage();
-    const screenRoot = await screen.findByTestId("screen-TW-08");
+    const root = within(await screen.findByTestId("screen-TW-08"));
+    expect(root.getByRole("heading", { level: 1, name: "Anita Desai" })).toBeTruthy();
+    expect(root.getByText(/^Not joined yet · Link works until Thu 29 Oct/)).toBeTruthy();
+    expect(root.getByRole("heading", { name: "Waiting for Anita to join" })).toBeTruthy();
+
+    const steps = within(root.getByRole("list", { name: "Onboarding progress" }));
+    expect(steps.getAllByRole("listitem")).toHaveLength(6);
+    expect(steps.getByText(/^Invite emailed/)).toBeTruthy();
+    expect(steps.getByText("Thu 15 Oct, 6:10 pm")).toBeTruthy();
+    expect(steps.getByText("Anita joins").closest("li")?.getAttribute("aria-current")).toBe("step");
+
+    expect(root.getByText("FitBud emailed the link")).toBeTruthy();
+    expect(root.getByText("+91 98765 01111")).toBeTruthy();
+    expect(root.getByText(/Sent Thu 15 Oct · expires Thu 29 Oct/)).toBeTruthy();
     expect(
-      within(screenRoot).getByRole("heading", { name: "Anita Desai" }),
+      root.getByText("Copy new link replaces the old one. The old link will stop working."),
     ).toBeTruthy();
+    expect(root.getByRole("link", { name: /Remind on WhatsApp/i })).toBeTruthy();
+    expect(await root.findByRole("button", { name: "Try it" })).toBeTruthy();
+    expect(root.getByRole("heading", { name: "What Anita is asked" })).toBeTruthy();
+    expect(root.getByText("Goals")).toBeTruthy();
+  });
+
+  it("asks the trainer to send the link when FitBud did not email it", async () => {
+    api.getInvitation.mockResolvedValue({ ...PENDING, emailSentAt: null });
+    renderPage();
     expect(
-      within(screenRoot).getByText(/Invited .+ · Not joined yet · Link expires/i),
+      await screen.findByText("FitBud did not email this link. Send it yourself."),
     ).toBeTruthy();
-    expect(
-      within(screenRoot).getByLabelText("Onboarding progress"),
-    ).toBeTruthy();
-    expect(within(screenRoot).getByText("Joined")).toBeTruthy();
-    expect(within(screenRoot).getByText("Intake")).toBeTruthy();
-    expect(within(screenRoot).getByText("Ready to coach")).toBeTruthy();
-    expect(within(screenRoot).getByText("+91 98765 01111")).toBeTruthy();
-    expect(
-      within(screenRoot).getByText(/FitBud standard intake · v3/i),
-    ).toBeTruthy();
-    expect(within(screenRoot).getByText(/Sent .+ · expires /i)).toBeTruthy();
-    expect(
-      within(screenRoot).getByText(
-        /Copy new link replaces the old one\. The old link will stop working\./i,
-      ),
-    ).toBeTruthy();
-    expect(within(screenRoot).getByText("What happens next")).toBeTruthy();
-    expect(within(screenRoot).getByText("Timeline")).toBeTruthy();
-    expect(
-      within(screenRoot).getByRole("link", { name: /Remind on WhatsApp/i }),
-    ).toBeTruthy();
-    expect(
-      within(screenRoot).getByText(/^Invite$/),
-    ).toBeTruthy();
+  });
+
+  it("offers a new link once the old one has run out, though nobody tried it", async () => {
+    vi.setSystemTime(new Date("2026-11-02T06:00:00.000Z"));
+    renderPage();
+    expect(await screen.findByText(/^The link expired on Thu 29 Oct/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Anita hasn't joined" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Remind on WhatsApp/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /More actions/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Copy new link" })).toBeTruthy();
+  });
+
+  it("keeps the invite on screen when its questions don't load", async () => {
+    api.listOnboardingFormTemplates.mockRejectedValue(new Error("offline"));
+    renderPage();
+    expect(await screen.findByText("The questions didn't load.")).toBeTruthy();
+    expect(screen.getByText("anita.invite@demo.fitbud.test")).toBeTruthy();
   });
 
   it("opens a revoke modal with Anita possessive title", async () => {
@@ -200,6 +218,9 @@ describe("PendingInvitationPage (Z12-5 / frames 144–145)", () => {
     expect(
       screen.queryByRole("link", { name: /Remind on WhatsApp/i }),
     ).toBeNull();
+    expect(screen.getByRole("link", { name: "Invite again" }).getAttribute("href")).toBe(
+      "/clients/add",
+    );
   });
 
   it("confirms reissue before creating a new link", async () => {

@@ -42,6 +42,13 @@ export type Env = {
   ADMIN_ALERT_EMAILS?: string;
   SUPPORT_EMAIL?: string;
   APP_HOST?: string;
+  /**
+   * Where an invite sends a client who does not have the app yet. Unset, it is the
+   * store page of this environment's app; during a closed beta it can be the
+   * TestFlight or testing link instead.
+   */
+  APP_STORE_URL?: string;
+  PLAY_STORE_URL?: string;
   /** Public host of this API, shown to trainers as the MCP address (AI-MCP). */
   API_HOST?: string;
   FLAG_WA_OTP?: string;

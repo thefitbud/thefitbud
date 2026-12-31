@@ -9,7 +9,6 @@ import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
-  ArrowRight,
   Bell,
   CheckCircle2,
   ClipboardCheck,
@@ -73,6 +72,7 @@ import {
   buildPanelList,
   headerMeta,
   itemAgeLine,
+  itemShortLabel,
   itemTitle,
   moreOpenText,
   sourceFromDetails,
@@ -80,6 +80,7 @@ import {
   type ItemSource,
   type PanelList,
 } from "./side-panel/panelModel";
+import { NextSteps, type NextClient } from "./side-panel/NextSteps";
 import "./side-panel/side-panel.css";
 
 type OutcomeId = "talked" | "plan_adjusted" | "no_action";
@@ -279,23 +280,28 @@ async function loadItemSources(
   known: Readonly<Record<string, ItemSource>>,
 ): Promise<Record<string, ItemSource>> {
   const out: Record<string, ItemSource> = {};
-  await Promise.all(
-    items.map(async (item) => {
-      const own = sourceFromDetails(item);
-      if ((own.name && own.localDate) || known[item.id]) return;
-      try {
-        if (item.sourceEntityType === "meal_assignment") {
-          const meal = await apiClient.getMealAssignment(item.sourceEntityId);
-          out[item.id] = { name: meal.mealName, localDate: meal.localDate };
-        } else if (item.sourceEntityType === "workout_assignment") {
-          const w = await apiClient.getWorkoutAssignment(item.sourceEntityId);
-          out[item.id] = { name: w.workoutDayName, localDate: w.localDate };
-        }
-      } catch {
-        /* optional: the row keeps the title its own details give */
+  const unknown = items.filter((item) => {
+    const own = sourceFromDetails(item);
+    return !(own.name && own.localDate) && !known[item.id];
+  });
+  async function loadNext(): Promise<void> {
+    const item = unknown.shift();
+    if (!item) return;
+    try {
+      if (item.sourceEntityType === "meal_assignment") {
+        const meal = await apiClient.getMealAssignment(item.sourceEntityId);
+        out[item.id] = { name: meal.mealName, localDate: meal.localDate };
+      } else if (item.sourceEntityType === "workout_assignment") {
+        const w = await apiClient.getWorkoutAssignment(item.sourceEntityId);
+        out[item.id] = { name: w.workoutDayName, localDate: w.localDate };
       }
-    }),
-  );
+    } catch {
+      /* optional: the row keeps the title its own details give */
+    }
+    return loadNext();
+  }
+  // A few at a time: a client can have dozens of open items.
+  await Promise.all(Array.from({ length: 6 }, loadNext));
   return out;
 }
 
@@ -371,7 +377,7 @@ const unsentNotes = new Map<string, string>();
  *
  * List mode (D-W7-2): with `?client=<relationshipId>` in the URL (or a
  * `relationshipId` prop) the panel lists only that client's open exceptions,
- * newest first, at most 10 plus "n more"; arrows and ←/→ step through them
+ * most urgent first; arrows and ←/→ step through them
  * and `exceptionId` (`&exception=<id>`) preselects one. Without a client the
  * panel shows the one item it was opened for.
  */
@@ -396,10 +402,10 @@ export function ExceptionDrawer({
   /** The name the opener already shows, so the panel never waits for it. */
   knownClientName?: string | null;
   /**
-   * RP-05: the next client waiting on Home. "Next client: {name}" shows on
-   * the all-done summary only, and only when one is queued.
+   * RP-05: the next client waiting on Home. "Next client: {name}" shows as soon
+   * as nothing is left for this one, and only when one is queued.
    */
-  nextClient?: { name: string; onOpen: () => void } | null;
+  nextClient?: NextClient | null;
   onClose: () => void;
   onChanged?: () => void;
 }) {
@@ -711,7 +717,7 @@ export function ExceptionDrawer({
         if (next.items.length === 0) setLoading(false);
       } catch (err) {
         if (cancelled) return;
-        setList({ items: [], moreCount: 0 });
+        setList({ items: [] });
         setLoading(false);
         setError(
           userFacingMessage(err, { fallback: "Could not load this client's items." }),
@@ -766,12 +772,12 @@ export function ExceptionDrawer({
   }, [workspaceRid]);
 
   /**
-   * Every listed item is resolved in this panel session or noted, and none
-   * sits beyond the list cap (RP-05). Reads refs: callers run after renders.
+   * Every listed item is resolved in this panel session or noted (RP-05).
+   * Reads refs: callers run after renders.
    */
   function everyItemHandled(): boolean {
     const current = listRef.current;
-    if (!current || current.moreCount > 0 || current.items.length === 0) {
+    if (!current || current.items.length === 0) {
       return false;
     }
     const done = resolvedIdsRef.current;
@@ -1260,7 +1266,7 @@ export function ExceptionDrawer({
   }, [active, acting, acknowledged, detail]);
 
   // Resolve → Undo, Undo → Resolve, noted Undo → Noted, commit → the
-  // summary's first button, the pager's next item, or Close.
+  // way on (the next item, the next client or Close).
   useLayoutEffect(() => {
     const want = pendingFocusRef.current;
     if (!want) return;
@@ -1276,10 +1282,7 @@ export function ExceptionDrawer({
           : want === "noted"
             ? panel.querySelector<HTMLButtonElement>(".sp-noted-btn")
             : (panel.querySelector<HTMLButtonElement>(
-                ".sp-summary-foot .button-primary",
-              ) ??
-              panel.querySelector<HTMLButtonElement>(
-                '.sp-nav button[aria-label="Next item"]:not(:disabled)',
+                ".sp-next .button-primary",
               ) ??
               closeRef.current);
     if (target && !target.disabled) {
@@ -1446,7 +1449,6 @@ export function ExceptionDrawer({
   const inList = listIndex >= 0;
   const resolvedNote =
     detail?.actions.find((a) => a.action === "resolve")?.note?.trim() || null;
-  const resolvedCount = items.filter((item) => resolvedIds.has(item.id)).length;
   const nav: PanelNav | null = inList && !bulkMode
     ? {
         index: listIndex,
@@ -1459,11 +1461,7 @@ export function ExceptionDrawer({
         onNext: () => stepRef.current(1),
       }
     : null;
-  const openCount = list
-    ? items.length - resolvedCount + list.moreCount
-    : null;
-  // The pager says how many there are; only what it leaves out is said in words.
-  const meta = headerMeta(clientHeader, list?.moreCount ? openCount : null);
+  const meta = headerMeta(clientHeader);
   // Derived every render so it cannot stay true if the drawer unmounts
   // another way (the panel's key handler reads it).
   remindersOpenRef.current = Boolean(remindersOpen && workspaceRid);
@@ -1519,14 +1517,14 @@ export function ExceptionDrawer({
           now: new Date(clockNow),
         })
       : null;
-  const otherOpen = list
-    ? Math.max(
-        0,
-        items.filter(
-          (item) => item.id !== currentId && !resolvedIds.has(item.id),
-        ).length + list.moreCount,
-      )
-    : 0;
+  const otherOpen = items.filter(
+    (item) => item.id !== currentId && !resolvedIds.has(item.id),
+  ).length;
+  /** The item to go to after this one: further down first, then from the top. */
+  const waiting = (item: Exception) =>
+    item.id !== currentId && !resolvedIds.has(item.id) && item.status !== "acknowledged";
+  const nextWaiting =
+    items.slice(listIndex + 1).find(waiting) ?? items.find(waiting) ?? null;
   const localDate = detail
     ? (detailString(detail.details, "localDate") ?? sourceLocalDate)
     : null;
@@ -1743,6 +1741,7 @@ export function ExceptionDrawer({
               if (currentId) void load(currentId, { quiet: true });
             }}
             onClose={requestClose}
+            nextClient={nextClient}
             listRefreshFailed={listRefreshFailed}
             titleFor={(item) => itemTitle(item, itemSources[item.id])}
           />
@@ -1763,29 +1762,7 @@ export function ExceptionDrawer({
                 {allDoneSummary(summaryResolved, summaryNoted)}
               </p>
             </div>
-            <div className="drawer-foot sp-foot sp-summary-foot">
-              <div className="sp-actions sp-actions-stack">
-                {nextClient ? (
-                  <Button
-                    variant="primary"
-                    data-testid="panel-next-client"
-                    onClick={() => {
-                      flushPendingResolve();
-                      nextClient.onOpen();
-                    }}
-                  >
-                    <ArrowRight size={16} strokeWidth={2} aria-hidden />
-                    Next client: {nextClient.name}
-                  </Button>
-                ) : null}
-                <Button
-                  variant={nextClient ? "secondary" : "primary"}
-                  onClick={requestClose}
-                >
-                  Back
-                </Button>
-              </div>
-            </div>
+            <NextSteps text={null} nextClient={nextClient} onClose={requestClose} />
           </>
         ) : null}
         {!bulkMode && !showSummary && loading ? (
@@ -2081,13 +2058,31 @@ export function ExceptionDrawer({
             </div>
 
             {resolved && inList ? (
-              moreOpenLine ? (
-                <div className="drawer-foot sp-foot sp-foot-resolved">
-                  <p className="sp-foot-summary" data-testid="panel-more-open">
-                    {moreOpenLine}
-                  </p>
-                </div>
-              ) : null
+              <NextSteps
+                text={moreOpenLine}
+                textTestId="panel-more-open"
+                nextItem={
+                  nextWaiting
+                    ? {
+                        label: itemShortLabel(nextWaiting),
+                        onOpen: () => showItem(nextWaiting.id),
+                      }
+                    : null
+                }
+                // Moving on keeps a resolve that could still be undone.
+                nextClient={
+                  nextClient
+                    ? {
+                        name: nextClient.name,
+                        onOpen: () => {
+                          flushPendingResolve();
+                          nextClient.onOpen();
+                        },
+                      }
+                    : null
+                }
+                onClose={requestClose}
+              />
             ) : null}
 
             {!readOnly && formOpen ? (

@@ -32,7 +32,7 @@ import type { WorkspaceOutletContext } from "./workspaceContext";
 import { Card, CardColumns, CardRow } from "../components/card/Card";
 import { DayMarkCell } from "../components/day-marks/DayMarks";
 import type { DayMark } from "../components/day-marks/marks";
-import { DateInput, EmptyState, Field, SelectInput } from "../components/ui";
+import { DateInput, EmptyState, Field, Seg, SelectInput } from "../components/ui";
 import { checkinDueText } from "../lib/checkinDue";
 import { checkinExcerpt } from "../lib/checkinExcerpt";
 import "./client-checkins.css";
@@ -502,7 +502,7 @@ export function ClientCheckinsPage() {
   }, [scheduleDate, dueWindowHours, firstName, clientTz, trainerTz, nowMs]);
 
   // On a phone the form opens below the fold: bring its first field into view.
-  const scheduleDateRef = useRef<HTMLInputElement>(null);
+  const scheduleDateRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (showSchedule) scheduleDateRef.current?.focus();
   }, [showSchedule]);
@@ -604,28 +604,19 @@ export function ClientCheckinsPage() {
       testId="checkins-list"
       action={
         visibleFilters.length > 2 ? (
-          <div className="ui-seg ck-filter" role="group" aria-label="Filter check-ins">
-            {visibleFilters.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                className={activeFilter === entry.id ? "is-on" : undefined}
-                aria-pressed={activeFilter === entry.id}
-                onClick={() => {
-                  setFilter(entry.id);
-                  setShowAll(false);
-                }}
-              >
-                {entry.label}
-                {!partial ? (
-                  <>
-                    {" "}
-                    <span className="ck-count">{counts[entry.id]}</span>
-                  </>
-                ) : null}
-              </button>
-            ))}
-          </div>
+          <Seg
+            aria-label="Filter check-ins"
+            value={activeFilter}
+            onChange={(next) => {
+              setFilter(next);
+              setShowAll(false);
+            }}
+            options={visibleFilters.map((entry) => ({
+              value: entry.id,
+              label: entry.label,
+              count: partial ? null : counts[entry.id],
+            }))}
+          />
         ) : undefined
       }
     >

@@ -5,7 +5,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ExceptionDetail } from "@fitbud/contracts";
 
-vi.mock("../../lib/api", () => ({ apiClient: {} }));
+const api = vi.hoisted(() => ({
+  bulkResolveExceptions: vi.fn(),
+  undoBulkResolveExceptions: vi.fn(),
+}));
+vi.mock("../../lib/api", () => ({ apiClient: api }));
 
 import { BulkPanel } from "./BulkPanel";
 
@@ -149,10 +153,25 @@ describe("BulkPanel select all button (TWF2-1, D-TWF2-1)", () => {
   });
 });
 
-describe("BulkPanel with more items than one call takes (D-WEB-8)", () => {
-  afterEach(cleanup);
+/** What the server says when every item could be resolved. */
+let calls = 0;
+const answer = (ids: string[]) => ({
+  bulkId: `bulk-${++calls}`,
+  relationshipId: REL_ID,
+  resolvedCount: ids.length,
+  skippedCount: 0,
+  items: ids.map((id) => ({ id, status: "resolved" as const })),
+  resolvedAt: "2026-10-22T12:00:00.000Z",
+  undoExpiresAt: "2026-10-22T12:00:05.000Z",
+});
 
-  it("selects at most 50, says so, and blocks the rest", () => {
+describe("BulkPanel with more items than one call takes (D-WEB-48)", () => {
+  afterEach(() => {
+    cleanup();
+    vi.resetAllMocks();
+  });
+
+  function renderMany() {
     const many = Array.from({ length: 60 }, (_, i) => ({
       ...ROWS[0]!,
       id: `${String(i).padStart(8, "0")}-3333-4000-8000-000000000000`,
@@ -173,12 +192,73 @@ describe("BulkPanel with more items than one call takes (D-WEB-8)", () => {
         onRestored={vi.fn()}
         onEnded={vi.fn()}
         onClose={vi.fn()}
+        nextClient={{ name: "Neha Reddy", onOpen: vi.fn() }}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Select all" }));
-    expect(count()).toBe("50 of 60 selected · up to 50 at a time");
-    expect(boxes().filter((b) => b.checked)).toHaveLength(50);
-    expect(boxes().filter((b) => b.disabled)).toHaveLength(10);
+  }
+
+  async function resolveAll() {
+    fireEvent.click(screen.getByRole("button", { name: "Resolve 60 items…" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Resolve 60 items" }));
+  }
+
+  it("resolves all of them at once, and one Undo takes them all back", async () => {
+    renderMany();
+    expect(count()).toBe("60 of 60 selected");
+    expect(boxes().filter((b) => b.checked)).toHaveLength(60);
+    expect(boxes().filter((b) => b.disabled)).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Clear selection" })).toBeTruthy();
+
+    // One call takes 50, so 60 go out as two, each with its own key.
+    api.bulkResolveExceptions.mockImplementation(async (body: { exceptionIds: string[] }) =>
+      answer(body.exceptionIds),
+    );
+    await resolveAll();
+    expect((await screen.findByTestId("bulk-undo-toast")).textContent).toMatch(/60 items resolved/);
+    expect(api.bulkResolveExceptions.mock.calls.map(([body]) => body.exceptionIds.length)).toEqual([50, 10]);
+    expect(new Set(api.bulkResolveExceptions.mock.calls.map(([, key]) => key)).size).toBe(2);
+
+    // One Undo takes both back.
+    api.undoBulkResolveExceptions.mockResolvedValue({});
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await screen.findByTestId("bulk-select-list");
+    expect(api.undoBulkResolveExceptions).toHaveBeenCalledTimes(2);
+    expect(count()).toBe("60 of 60 selected");
+  });
+
+  it("shows the way on at once, beside Undo", async () => {
+    renderMany();
+    api.bulkResolveExceptions.mockImplementation(async (body: { exceptionIds: string[] }) =>
+      answer(body.exceptionIds),
+    );
+    await resolveAll();
+    expect(await screen.findByRole("button", { name: "Undo" })).toBeTruthy();
+    expect(screen.getByText("Every item is resolved")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Next client: Neha Reddy" })).toBeTruthy();
+  });
+
+  it("when one part fails, says how many are still open and keeps the rest", async () => {
+    renderMany();
+    api.bulkResolveExceptions.mockImplementation(async (body: { exceptionIds: string[] }) => {
+      if (body.exceptionIds.length === 10) throw new TypeError("network");
+      return answer(body.exceptionIds);
+    });
+    await resolveAll();
+    expect((await screen.findByTestId("bulk-undo-toast")).textContent).toMatch(/50 items resolved/);
+    expect(screen.getByText(/10 items could not be resolved and are still open/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Next: / })).toBeTruthy();
+  });
+
+  it("when nothing went through, a second try sends the same keys", async () => {
+    renderMany();
+    api.bulkResolveExceptions.mockRejectedValue(new TypeError("network"));
+    await resolveAll();
+    expect(await screen.findByText("Could not resolve these items.")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: "Resolve 60 items" }));
+    await vi.waitFor(() => expect(api.bulkResolveExceptions).toHaveBeenCalledTimes(4));
+    const keys = api.bulkResolveExceptions.mock.calls.map(([, key]) => key as string);
+    expect(keys.slice(2)).toEqual(keys.slice(0, 2));
   });
 });

@@ -1,4 +1,4 @@
-/* A pending invite: what was sent, how to chase it, what comes next. */
+/* An invited client until they join (D-WEB-49). */
 
 .pending-invite-page {
   display: flex;
@@ -16,122 +16,28 @@
   font: var(--t-meta);
 }
 
-.pending-invite-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
-  gap: var(--gap);
-  align-items: start;
-}
-
-@media (max-width: 960px) {
-  .pending-invite-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.pending-invite-page .invite-detail-card,
-.pending-invite-side-card {
-  padding: var(--s6);
-  border-radius: var(--r-card);
-  background: var(--card);
-}
-
-.pending-invite-side {
-  display: grid;
-  gap: var(--gap);
-}
-
-.pending-invite-side-card h2 {
-  margin: 0 0 var(--s2);
-  color: var(--head);
-  font: var(--t-h2);
-  letter-spacing: var(--track-h2);
-}
-
-.pending-invite-side-card p {
-  margin: 0;
-  color: var(--ink2);
-  font: var(--t-body);
-}
-
-.pending-invite-stepper {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(max-content, 1fr);
-  gap: var(--s2);
-  margin: 0 0 var(--s6);
-  padding: 0;
-  list-style: none;
-}
-
-.pending-invite-step {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s2);
-  min-width: 0;
-}
-
-.pending-invite-step-top {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
-  min-width: 0;
-}
-
-.pending-invite-step-num {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--fill);
-  color: var(--ink3);
-  font: var(--t-cap);
-}
-
-.pending-invite-step.is-done .pending-invite-step-num,
-.pending-invite-step.is-active .pending-invite-step-num {
-  background: var(--brand);
-  color: var(--on-brand);
-}
-
-.pending-invite-step-label {
-  color: var(--ink3);
-  font: var(--t-h3);
-}
-
-.pending-invite-step.is-done .pending-invite-step-label,
-.pending-invite-step.is-active .pending-invite-step-label {
-  color: var(--ink);
-}
-
-.pending-invite-step-rail {
-  height: 3px;
-  border-radius: var(--r-full);
-  background: var(--line);
-}
-
-.pending-invite-step.is-done .pending-invite-step-rail,
-.pending-invite-step.is-active .pending-invite-step-rail {
-  background: var(--brand);
+.pending-invite-way .ui-steps {
+  padding: 14px 24px 26px;
 }
 
 .pending-invite-fields {
-  display: grid;
-  gap: 0;
-  margin: 0 0 var(--s5);
+  margin: 0;
+  padding: 0 24px;
 }
 
-.pending-invite-fields div {
+.pending-invite-fields > div {
   display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr);
-  justify-content: start;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
   gap: var(--s3);
   align-items: center;
-  min-height: 48px;
+  min-height: 52px;
+  padding: 8px 0;
   border-bottom: 1px solid var(--line);
   font: var(--t-body);
+}
+
+.pending-invite-fields > div:last-child {
+  border-bottom: 0;
 }
 
 .pending-invite-fields dt {
@@ -141,28 +47,16 @@
 .pending-invite-fields dd {
   margin: 0;
   color: var(--ink);
-  text-align: left;
   overflow-wrap: anywhere;
 }
 
-.pending-invite-preview-link {
-  display: inline-flex;
+.pending-invite-fields small {
+  display: flex;
   align-items: center;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: var(--t-h3);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.pending-invite-preview-link:focus-visible {
-  outline: none;
-  border-radius: var(--r-sm);
-  box-shadow: var(--focus);
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--ink3);
+  font: var(--t-meta);
 }
 
 .pending-invite-actions {
@@ -170,24 +64,26 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s2);
+  padding: 8px 24px 24px;
 }
 
-.pending-invite-actions > :is(.ui-btn, a) {
+.pending-invite-actions > :is(.ui-btn, a, button) {
   flex: 0 0 auto;
-  min-height: var(--h-lg);
+  min-height: 44px;
   text-decoration: none;
 }
 
 .pending-invite-helper {
-  margin: var(--s3) 0 0;
+  flex: 1 1 100%;
+  margin: 4px 0 0;
   color: var(--ink3);
   font: var(--t-meta);
 }
 
 .pending-invite-reissue {
   flex: 1 1 100%;
-  padding: var(--s3) var(--s4);
-  border-radius: var(--r-ctl);
+  padding: var(--s4);
+  border-radius: var(--r-in);
   background: var(--fill);
 }
 
@@ -197,47 +93,52 @@
   font: var(--t-body);
 }
 
-.pending-invite-timeline {
-  display: grid;
-  gap: var(--s3);
+.pending-invite-questions {
   margin: 0;
-  padding: 0;
+  padding: 4px 24px 20px;
   list-style: none;
 }
 
-.pending-invite-timeline li {
-  display: grid;
-  grid-template-columns: 6px minmax(0, 1fr);
-  gap: var(--s3);
-  align-items: start;
-  color: var(--ink2);
+.pending-invite-questions li {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
   font: var(--t-body);
 }
 
-.pending-invite-timeline-dot {
-  width: 6px;
-  height: 6px;
-  margin-top: 7px;
-  border-radius: 50%;
-  background: var(--brand);
+.pending-invite-questions li:last-child {
+  border-bottom: 0;
 }
 
-@media (max-width: 720px) {
-  .pending-invite-stepper {
-    grid-template-columns: 1fr 1fr;
-  }
+.pending-invite-questions .is-more,
+.pending-invite-none {
+  color: var(--ink3);
+}
 
-  .pending-invite-page .invite-detail-card,
-  .pending-invite-side-card {
-    padding: var(--s5) var(--s4);
-  }
+.pending-invite-none {
+  margin: 0;
+  padding: 4px 24px 24px;
+  font: var(--t-body);
+}
 
-  .pending-invite-fields div {
+@media (max-width: 767px) {
+  .pending-invite-fields > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 2px;
-    padding: var(--s2) 0;
+  }
+
+  .pending-invite-way .ui-steps {
+    padding-inline: 16px;
+  }
+
+  .pending-invite-fields,
+  .pending-invite-actions,
+  .pending-invite-questions,
+  .pending-invite-none {
+    padding-inline: 16px;
   }
 }
+
 @media (max-width: 960px) {
   .pending-invite-page .wsh-r1 {
     flex-wrap: nowrap;

@@ -1,6 +1,13 @@
-import type { KeyboardEvent, ReactNode, Ref } from "react";
+import { useRef, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useGlide } from "./useGlide";
 
-export type SegOption<T extends string> = { value: T; label: string; icon?: ReactNode };
+export type SegOption<T extends string> = {
+  value: T;
+  label: string;
+  icon?: ReactNode;
+  /** How many there are, after the label. */
+  count?: number | null;
+};
 
 type Props<T extends string> = {
   options: SegOption<T>[];
@@ -15,7 +22,10 @@ type Props<T extends string> = {
 
 const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 
-/** One value among 2–4. Labels never wrap. One Tab stop; the arrow keys choose. */
+/**
+ * One value among 2–5, in one closed pill; the dark part slides to the choice
+ * (D-WEB-45). Labels never wrap. One Tab stop; the arrow keys choose.
+ */
 export function Seg<T extends string>({
   options,
   value,
@@ -24,6 +34,8 @@ export function Seg<T extends string>({
   focusRef,
   "aria-label": ariaLabel,
 }: Props<T>) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useGlide(boxRef);
   const chosen = options.findIndex((option) => option.value === value);
   const stop = Math.max(chosen, 0);
 
@@ -40,6 +52,7 @@ export function Seg<T extends string>({
 
   return (
     <div
+      ref={boxRef}
       className={full ? "ui-seg is-full" : "ui-seg"}
       role="radiogroup"
       aria-label={ariaLabel}
@@ -54,10 +67,18 @@ export function Seg<T extends string>({
           aria-checked={option.value === value}
           tabIndex={index === stop ? 0 : -1}
           className={option.value === value ? "is-on" : undefined}
-          onClick={() => onChange?.(option.value)}
+          onClick={() => {
+            if (option.value !== value) onChange?.(option.value);
+          }}
         >
           {option.icon}
           {option.label}
+          {option.count != null ? (
+            <>
+              {" "}
+              <span className="ui-seg-n">{option.count}</span>
+            </>
+          ) : null}
         </button>
       ))}
     </div>

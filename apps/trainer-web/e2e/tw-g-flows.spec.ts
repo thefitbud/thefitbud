@@ -20,14 +20,11 @@ test.describe("TW-G history, settings, ended, reminders", () => {
     await page.goto(`/clients/${ROHAN}/history`);
     await expect(page.getByTestId("screen-TW-21")).toBeVisible({ timeout: 30_000 });
     // It opens on the coach's own decisions, by month (D-WEB-25).
-    const show = page.getByRole("group", { name: "What to show" });
-    await expect(show.getByRole("button", { name: "Decisions" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    const show = page.getByRole("radiogroup", { name: "What to show" });
+    await expect(show.getByRole("radio", { name: "Decisions" })).toBeChecked();
     await expect(page.getByTestId("history-row").first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("button", { name: /^Type/ })).toHaveCount(0);
-    await show.getByRole("button", { name: "Everything" }).click();
+    await show.getByRole("radio", { name: "Everything" }).click();
     await expect(page.getByRole("button", { name: /^Type/ })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("history-row").first()).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("history-day").first().getByRole("heading")).toContainText(

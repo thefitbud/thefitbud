@@ -32,9 +32,15 @@ type NavItem = {
   sub?: SubLink[];
 };
 
-/** How long the pointer rests before the menu opens, and how long it may stray before it closes. */
-const OPEN_MS = 60;
-const CLOSE_MS = 160;
+/**
+ * How long the pointer rests before the menu opens, and how long it may stray before it
+ * closes. The page makes room for the menu, so a pointer that only passes must not open it.
+ */
+const OPEN_MS = 120;
+const CLOSE_MS = 220;
+/** The same for the pages under an item: longer while the menu itself is still opening. */
+const SUB_MS = 180;
+const SUB_FIRST_MS = 420;
 
 const ICON = { size: 20, strokeWidth: 1.75, "aria-hidden": true } as const;
 
@@ -125,10 +131,13 @@ const withCount = (label: string, count: number | null | undefined) =>
   count && count > 0 ? `${label}, ${count}` : label;
 
 /**
- * The menu (D-WEB-40). It rests as icons and lies over the page when it opens, so
- * the page never moves: on hover with a mouse, on focus from the keyboard, from the
- * top bar's button on a touch screen. It closes when the pointer leaves, after a
- * click on a page, and on Escape.
+ * The menu (D-WEB-40, D-WEB-47). It rests as icons and opens on hover with a mouse, on
+ * focus from the keyboard, or from the top bar's button on a touch screen. The page
+ * beside it makes room; only on a touch screen or a narrow window does it lie over the
+ * page. It closes when the pointer leaves, after a click on a page, and on Escape.
+ *
+ * The pages under an item open when the pointer rests on it, or with its arrow. They
+ * stay open until the menu closes: closing one would move what is under the pointer.
  */
 export function Sidebar({
   attention,
@@ -144,12 +153,15 @@ export function Sidebar({
 }) {
   const { pathname, search } = useLocation();
   const [hoverOpen, setHoverOpen] = useState(false);
-  const [openSub, setOpenSub] = useState<string | null>(null);
+  const [openSubs, setOpenSubs] = useState<ReadonlySet<string>>(new Set());
   const rootRef = useRef<HTMLElement>(null);
   const timer = useRef<number | undefined>(undefined);
   /** After a click the menu stays shut until the pointer has left it once. */
   const locked = useRef(false);
   const hovered = useRef(false);
+  const subTimer = useRef<number | undefined>(undefined);
+  /** Opened by the pointer alone: the first press on the arrow keeps it, the next one closes it. */
+  const byHover = useRef(new Set<string>());
   const open = hoverOpen || touchOpen;
 
   const show = useCallback((next: boolean, wait = 0) => {
@@ -158,10 +170,46 @@ export function Sidebar({
     else timer.current = window.setTimeout(() => setHoverOpen(next), wait);
   }, []);
 
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(timer.current);
+      window.clearTimeout(subTimer.current);
+    },
+    [],
+  );
   useEffect(() => {
-    if (!open) setOpenSub(null);
+    if (open) return;
+    setOpenSubs(new Set());
+    byHover.current.clear();
   }, [open]);
+
+  function setSub(id: string, shown: boolean) {
+    setOpenSubs((prev) => {
+      const next = new Set(prev);
+      if (shown) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function onItemEnter(event: PointerEvent, id: string) {
+    window.clearTimeout(subTimer.current);
+    if (event.pointerType === "touch" || openSubs.has(id)) return;
+    subTimer.current = window.setTimeout(
+      () => {
+        if (locked.current || !hovered.current) return;
+        byHover.current.add(id);
+        setSub(id, true);
+      },
+      open ? SUB_MS : SUB_FIRST_MS,
+    );
+  }
+
+  function onArrow(id: string) {
+    window.clearTimeout(subTimer.current);
+    const keep = byHover.current.delete(id);
+    setSub(id, keep || !openSubs.has(id));
+  }
 
   function close() {
     show(false);
@@ -177,6 +225,7 @@ export function Sidebar({
   function onPointerLeave() {
     hovered.current = false;
     locked.current = false;
+    window.clearTimeout(subTimer.current);
     show(false, CLOSE_MS);
   }
 
@@ -212,12 +261,14 @@ export function Sidebar({
 
   const renderItem = (item: NavItem) => {
     const active = item.isActive(pathname);
-    const subOpen = openSub === item.id;
+    const subOpen = openSubs.has(item.id);
     const badge = item.badge && item.badge > 0 ? item.badge : null;
     return (
       <div
         key={item.id}
         className={`shell-nav-item${item.sub ? " has-sub" : ""}${subOpen ? " is-open" : ""}`}
+        onPointerEnter={item.sub ? (event) => onItemEnter(event, item.id) : undefined}
+        onPointerLeave={item.sub ? () => window.clearTimeout(subTimer.current) : undefined}
       >
         <Link
           to={item.to}
@@ -239,7 +290,7 @@ export function Sidebar({
               aria-expanded={subOpen}
               aria-controls={`shell-sub-${item.id}`}
               aria-label={`${item.label} pages`}
-              onClick={() => setOpenSub(subOpen ? null : item.id)}
+              onClick={() => onArrow(item.id)}
             >
               <ChevronRight size={16} strokeWidth={2} aria-hidden />
             </button>

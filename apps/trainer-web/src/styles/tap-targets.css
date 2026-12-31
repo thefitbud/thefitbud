@@ -164,6 +164,11 @@
     min-height: 44px !important;
   }
 
+  .ui-option,
+  .ui-options-find {
+    min-height: 44px;
+  }
+
   .ui-tag,
   .ui-tag button {
     min-height: 44px;
@@ -197,8 +202,7 @@
     min-height: 44px;
   }
 
-  input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"]),
-  select {
+  input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"]) {
     box-sizing: border-box;
     min-height: 44px !important;
   }

@@ -19,6 +19,7 @@ vi.mock("../../lib/stage1-api", () => ({
 }));
 
 import { AssignPlanModal } from "./AssignPlanModal";
+import { pickDate } from "../../test/fields";
 
 const content: PlanContent = {
   workoutDays: [
@@ -92,31 +93,31 @@ describe("AssignPlanModal (Z12-10 / frame 155)", () => {
   it("shows a civil date field when Pick a date is selected", () => {
     render(modal(() => undefined));
     fireEvent.click(screen.getByRole("radio", { name: /Pick a date/ }));
-    const input = document.querySelector("#assign-pick-date") as HTMLInputElement;
-    expect(input).toBeTruthy();
-    expect(input.getAttribute("type")).toBe("date");
+    const field = document.querySelector("#assign-pick-date") as HTMLButtonElement;
+    expect(field).toBeTruthy();
+    expect(field.getAttribute("aria-haspopup")).toBe("dialog");
     // Visible label is civil, never the raw ISO value alone.
     expect(screen.getByText("Choose a date")).toBeTruthy();
-    fireEvent.change(input, { target: { value: "2026-10-20" } });
+    pickDate(field, "2026-10-20");
     expect(screen.getByText("Tue 20 Oct")).toBeTruthy();
   });
 
   it("keeps focus in the pick-date field when the parent re-renders with a new onClose", async () => {
     const { rerender } = render(modal(() => undefined));
     fireEvent.click(screen.getByRole("radio", { name: /Pick a date/ }));
-    const input = document.querySelector("#assign-pick-date") as HTMLInputElement;
-    act(() => input.focus());
-    fireEvent.change(input, { target: { value: "2026-10-20" } });
-    expect(document.activeElement).toBe(input);
+    const field = document.querySelector("#assign-pick-date") as HTMLButtonElement;
+    act(() => field.focus());
+    pickDate(field, "2026-10-20");
+    expect(document.activeElement).toBe(field);
 
     for (let i = 0; i < 3; i += 1) {
       rerender(modal(() => undefined));
       await act(async () => {
         await Promise.resolve();
       });
-      expect(document.activeElement).toBe(input);
+      expect(document.activeElement).toBe(field);
     }
-    expect(input.value).toBe("2026-10-20");
+    expect(field.dataset.value).toBe("2026-10-20");
   });
 
   it("calls the latest onClose on Escape", () => {

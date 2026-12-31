@@ -43,6 +43,13 @@ function section(page: Page, title: string) {
   });
 }
 
+const sessionsField = (page: Page) => page.getByRole("combobox", { name: "Sessions per week" });
+
+async function chooseSessions(page: Page, count: number) {
+  await sessionsField(page).click();
+  await page.getByRole("option", { name: `${count} a week`, exact: true }).click();
+}
+
 test.describe("Z8-6 Coaching setup: activate and save as a new version", () => {
   test.describe.configure({ mode: "serial" });
 
@@ -160,7 +167,7 @@ test.describe("Z8-6 Coaching setup: activate and save as a new version", () => {
     const save = footer.getByRole("button", { name: `Save as v${next}` });
 
     // First edit: Expectations reads Editing, the bar names v(N+1).
-    await page.locator('select[name="sessionsPerWeek"]').selectOption(String(nextSessions));
+    await chooseSessions(page, nextSessions);
     await expect(
       section(page, "Expectations").getByTestId("configure-section-badge"),
     ).toHaveText("Editing");
@@ -175,12 +182,13 @@ test.describe("Z8-6 Coaching setup: activate and save as a new version", () => {
 
     // Discard puts the active values back.
     await footer.getByRole("button", { name: "Discard" }).click();
-    await expect(page.locator('select[name="sessionsPerWeek"]')).toHaveValue(
+    await expect(sessionsField(page)).toHaveAttribute(
+      "data-value",
       String(before!.workout.sessionsPerWeek),
     );
     await expect(footer).toHaveCount(0);
 
-    await page.locator('select[name="sessionsPerWeek"]').selectOption(String(nextSessions));
+    await chooseSessions(page, nextSessions);
     await save.click();
     const dialog = page.getByRole("dialog", { name: `Save as version ${next}?` });
     await expect(dialog).toBeVisible();
@@ -215,7 +223,8 @@ test.describe("Z8-6 Coaching setup: activate and save as a new version", () => {
     await expect(page.getByTestId("configure-status-note")).toHaveText(
       new RegExp(`^Since ${DAY.source}$`),
     );
-    await expect(page.locator('select[name="sessionsPerWeek"]')).toHaveValue(
+    await expect(sessionsField(page)).toHaveAttribute(
+      "data-value",
       String(nextSessions),
     );
   });

@@ -17,18 +17,13 @@
 
 .add-client-page .add-client-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--rail-w);
   gap: var(--gap);
   align-items: start;
 }
 
-.add-client-page .add-client-layout.is-success {
-  grid-template-columns: minmax(0, 40rem);
-}
-
-@media (max-width: 960px) {
-  .add-client-page .add-client-layout {
-    grid-template-columns: minmax(0, 1fr);
+@media (min-width: 1100px) {
+  .add-client-page .add-client-layout.is-success {
+    grid-template-columns: minmax(0, 1fr) var(--rail-w);
   }
 }
 
@@ -65,35 +60,8 @@
   letter-spacing: var(--track-h2);
 }
 
-.add-client-page .whats-next-stepper {
-  display: grid;
-  gap: var(--s3);
-  margin: var(--s4) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.add-client-page .whats-next-stepper li {
-  display: grid;
-  grid-template-columns: 6px minmax(0, 1fr);
-  gap: var(--s3);
-  align-items: start;
-  color: var(--ink2);
-  font: var(--t-body);
-}
-
-.add-client-page .whats-next-stepper li::before {
-  content: "";
-  display: block;
-  width: 6px;
-  height: 6px;
-  margin-top: 7px;
-  border-radius: 50%;
-  background: var(--line-strong);
-}
-
-.add-client-page .whats-next-stepper li:first-child::before {
-  background: var(--brand);
+.add-client-side-card .ui-steps {
+  margin-top: var(--s5);
 }
 
 .add-client-page .whats-next-reactivate {
@@ -149,15 +117,58 @@
   font: var(--t-body);
 }
 
-/* The invite, ready to send */
-.invite-share-card .invite-share-lede {
-  margin: var(--s1) 0 0;
-  color: var(--ink3);
+/* The invite, ready: what FitBud sent first, then what the trainer can send on top. */
+.add-client-form-card:has(> .invite-share-card) {
+  padding: 0;
+}
+
+.add-client-form-card > .invite-share-card {
+  padding: var(--s6);
+}
+
+.invite-sent {
+  display: flex;
+  gap: var(--s2);
+  align-items: flex-start;
+  margin: var(--s2) 0 0;
+  color: var(--ink2);
   font: var(--t-body);
+  overflow-wrap: anywhere;
+}
+
+.invite-sent svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ink);
+}
+
+.invite-sent b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.invite-sent.is-failed :is(svg, span) {
+  color: var(--crit);
+}
+
+.invite-sent.is-failed b {
+  color: inherit;
+}
+
+.invite-share-body {
+  display: grid;
+  gap: var(--s5);
+  margin-top: var(--s5);
+}
+
+.invite-share-msg h3 {
+  margin: 0;
+  color: var(--ink);
+  font: var(--t-h3);
 }
 
 .invite-share-preview {
-  margin: var(--s4) 0;
+  margin-top: var(--s2);
   padding: var(--s4);
   border-radius: var(--r-in);
   background: var(--fill);
@@ -170,18 +181,17 @@
   overflow-wrap: anywhere;
 }
 
-.invite-share-preview .invite-share-signed {
-  margin-top: var(--s3);
+.invite-share-signed {
+  margin: var(--s2) 0 0;
   color: var(--ink3);
   font: var(--t-meta);
 }
 
-.invite-share-card .invite-share-actions {
+.invite-share-actions {
   display: flex;
-  flex-direction: row;
   flex-wrap: wrap;
-  align-items: center;
   gap: var(--s2);
+  margin-top: var(--s4);
 }
 
 .invite-share-actions > * {
@@ -191,30 +201,65 @@
   text-decoration: none;
 }
 
+.invite-qr {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--s3);
+  margin: 0;
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-in);
+}
+
+.invite-qr :is(img, .ui-skel) {
+  display: block;
+  width: 148px;
+  height: 148px;
+}
+
+.invite-qr figcaption {
+  color: var(--ink3);
+  font: var(--t-meta);
+  text-align: center;
+}
+
+.invite-share-card {
+  container: invite-share / inline-size;
+}
+
+@container invite-share (min-width: 560px) {
+  .invite-share-body {
+    grid-template-columns: minmax(0, 1fr) 196px;
+  }
+}
+
 .invite-share-note {
-  margin: var(--s4) 0 0;
+  margin: var(--s5) 0 0;
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
   color: var(--ink3);
   font: var(--t-meta);
 }
 
-.invite-share-card .auth-alt-links {
+.invite-share-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
   margin-top: var(--s3);
 }
 
-.invite-qr {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s2);
-  margin-top: var(--s4);
-  padding: var(--s4);
-  border: 1px solid var(--line);
-  border-radius: var(--r-in);
+.invite-share-more > * {
+  min-height: 44px;
 }
 
 @media (max-width: 767px) {
   .add-client-page .add-client-form-card,
   .add-client-page .add-client-side-card {
     padding: var(--s5) var(--s4);
+  }
+
+  .add-client-page .add-client-form-card > .invite-share-card {
+    padding: 0;
   }
 }

@@ -89,6 +89,7 @@ describe("invitation create when the invite email fails", () => {
     expect(body.data.inviteUrl).toContain(body.data.token);
     const [row] = await db.select().from(clientInvitations).where(eq(clientInvitations.id, body.data.id));
     expect(row?.emailSentAt).toBeNull();
+    expect((body.data as { emailSentAt?: string | null }).emailSentAt).toBeNull();
 
     const retry = await create();
     expect(retry.status).toBe(200);
@@ -98,5 +99,29 @@ describe("invitation create when the invite email fails", () => {
     expect(logged).toContain("Email send failed");
     expect(logged).not.toContain(recipient);
     expect(logged).not.toContain(ZEPTO_TOKEN);
+  });
+
+  it("says when FitBud emailed the link, on create and when the invite is read again", async () => {
+    const cookie = await trainerCookie("coach.mailok@example.com");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 200 })));
+    const create = (recipientEmail: string, sendEmail: boolean) =>
+      app.request(
+        "/invitations",
+        {
+          method: "POST",
+          headers: { Cookie: cookie, "Content-Type": "application/json", "Idempotency-Key": `invite-${recipientEmail}` },
+          body: JSON.stringify({ recipientEmail, sendEmail }),
+        },
+        testEnv(),
+      );
+    type Body = { data: { id: string; createdAt: string; emailSentAt: string | null } };
+
+    const sent = (await (await create("trainee.mailok@example.com", true)).json()) as Body;
+    expect(sent.data.emailSentAt).toBe(sent.data.createdAt);
+    const read = await app.request(`/invitations/${sent.data.id}`, { headers: { Cookie: cookie } }, testEnv());
+    expect(((await read.json()) as Body).data.emailSentAt).toBe(sent.data.createdAt);
+
+    const quiet = (await (await create("trainee.noemail@example.com", false)).json()) as Body;
+    expect(quiet.data.emailSentAt).toBeNull();
   });
 });

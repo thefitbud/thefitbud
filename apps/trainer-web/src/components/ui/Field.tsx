@@ -1,24 +1,16 @@
-import { CalendarDays, ChevronDown, CircleAlert } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import {
-  createContext,
   useContext,
   useId,
   type InputHTMLAttributes,
   type ReactNode,
   type Ref,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
-import { formatCivilDate } from "@fitbud/core";
+import { ControlContext } from "./controlContext";
 
-type Control = {
-  id?: string;
-  "aria-describedby"?: string;
-  "aria-invalid"?: true;
-};
-
-/** What a control inside a `Field` takes from it. */
-export const ControlContext = createContext<Control>({});
+export { DateInput } from "./DateInput";
+export { SelectInput, type SelectOption } from "./Select";
 
 type FieldProps = {
   label: string;
@@ -164,83 +156,6 @@ export function TextArea({ value, onChange, inputRef, className = "", ...rest }:
       value={value}
       onChange={(event) => onChange(event.target.value)}
     />
-  );
-}
-
-type SelectInputProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "onChange" | "value"> & {
-  value: string;
-  onChange: (value: string) => void;
-  options: ReadonlyArray<{ value: string; label: string }>;
-  /** As wide as its longest choice: beside a word, or in a toolbar. */
-  fit?: boolean;
-  /** Inside a table cell: the box shows on hover and focus only. */
-  quiet?: boolean;
-  inputRef?: Ref<HTMLSelectElement>;
-};
-
-/** A short list of plain choices. The system draws the open list, the kit draws the rest. */
-export function SelectInput({
-  value,
-  onChange,
-  options,
-  fit = false,
-  quiet = false,
-  inputRef,
-  ...rest
-}: SelectInputProps) {
-  const control = useContext(ControlContext);
-  return (
-    <span className={`ui-select${fit ? " is-fit" : ""}${quiet ? " is-quiet" : ""}`}>
-      <select
-        ref={inputRef}
-        {...control}
-        {...rest}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown className="ui-i" strokeWidth={1.75} aria-hidden />
-    </span>
-  );
-}
-
-type DateInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value" | "type"> & {
-  /** Civil date, `2026-10-21`, or empty. */
-  value: string;
-  onChange: (value: string) => void;
-  inputRef?: Ref<HTMLInputElement>;
-};
-
-/** Reads "Wed 21 Oct", never a machine date. The system picker opens from anywhere on it. */
-export function DateInput({ value, onChange, inputRef, ...rest }: DateInputProps) {
-  const control = useContext(ControlContext);
-  return (
-    <span className="ui-input ui-date">
-      <CalendarDays className="ui-i" strokeWidth={1.75} aria-hidden />
-      <span className={value ? undefined : "ui-ph"} aria-hidden>
-        {value ? formatCivilDate(value) : "Choose a date"}
-      </span>
-      <input
-        ref={inputRef}
-        {...control}
-        {...rest}
-        type="date"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        onClick={(event) => {
-          try {
-            event.currentTarget.showPicker?.();
-          } catch {
-            // showPicker is refused outside a user gesture; typing still works.
-          }
-        }}
-      />
-    </span>
   );
 }
 

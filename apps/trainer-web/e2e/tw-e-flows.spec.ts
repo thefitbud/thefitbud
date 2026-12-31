@@ -18,8 +18,8 @@ test.describe("TW-E activity, progress, check-ins", () => {
     await page.goto(`/clients/${ROHAN}/activity?type=meal`);
     await expect(page.getByTestId("screen-TW-17")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Activity", level: 1 })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Workouts$/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Meals$/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /^Workouts$/ })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /^Meals$/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Generate assignments/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /This week/i })).toBeVisible();
   });

@@ -3,16 +3,11 @@ import { formatCivilDate, labelFor } from "@fitbud/core";
 import { openForLine } from "../../lib/attentionRow";
 import { clientToneClass } from "../../lib/avatar";
 
-/** SP1: the panel walks at most this many items; the rest read "n more". */
-export const PANEL_MAX_ITEMS = 10;
-
 const WEEK_MS = 7 * 86_400_000;
 
 export type PanelList = {
-  /** Items the panel steps through, newest first, at most PANEL_MAX_ITEMS. */
+  /** Every item the panel steps through, in review order (D-WEB-48: no limit). */
   items: Exception[];
-  /** Open items beyond the cap (shown as "n more"). */
-  moreCount: number;
 };
 
 type OrderRow = Pick<Exception, "severity" | "detectedAt">;
@@ -40,11 +35,7 @@ export function isOpenItem(row: Pick<Exception, "status">): boolean {
  * sections), noted ones included, in review order (D-W13-21).
  */
 export function buildPanelList(rows: readonly Exception[]): PanelList {
-  const open = rows.filter(isOpenItem).slice().sort(compareReviewOrder);
-  return {
-    items: open.slice(0, PANEL_MAX_ITEMS),
-    moreCount: Math.max(0, open.length - PANEL_MAX_ITEMS),
-  };
+  return { items: rows.filter(isOpenItem).sort(compareReviewOrder) };
 }
 
 /** Meal or workout name and civil day the item is about, when known. */
@@ -122,21 +113,15 @@ function relationshipWeek(
   return Math.max(1, Math.floor((now - started) / WEEK_MS) + 1);
 }
 
-export function openItemsLabel(count: number): string {
-  return count === 1 ? "1 open item" : `${count} open items`;
-}
-
-/** Header meta (frame 02): "{goal} · week {n} · {k} open items". */
+/** Header meta (frame 02): "{goal} · week {n}". */
 export function headerMeta(
   header: Pick<WorkspaceHeader, "goalShort" | "startedAt" | "endedAt"> | null,
-  openCount: number | null,
   now: number = Date.now(),
 ): string {
   const parts: string[] = [];
   if (header?.goalShort) parts.push(header.goalShort);
   const week = header?.endedAt ? null : relationshipWeek(header?.startedAt, now);
   if (week != null) parts.push(`week ${week}`);
-  if (openCount != null) parts.push(openItemsLabel(openCount));
   return parts.join(" · ");
 }
 

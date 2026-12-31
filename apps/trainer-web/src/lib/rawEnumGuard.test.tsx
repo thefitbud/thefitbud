@@ -96,6 +96,7 @@ import { CheckinReviewPage } from "../pages/CheckinReviewPage";
 import { OnboardingReviewPage } from "../pages/OnboardingReviewPage";
 import { ClientOverviewPage } from "../pages/ClientOverviewPage";
 import { LibrariesPanel } from "../pages/templates/LibrariesPanel";
+import { optionsOf } from "../test/fields";
 
 const ENTRIES = allLabelEntries();
 /** Every enum key that contains an underscore, and every single-word key. */
@@ -133,6 +134,13 @@ function rawEnumHits(root: Element): string[] {
     for (const child of Array.from(el.children)) visit(child);
   };
   visit(root);
+  // A list's choices are only on the page while it is open.
+  for (const field of root.querySelectorAll<HTMLButtonElement>('button[role="combobox"]')) {
+    if (field.disabled || field.closest("fieldset[disabled]")) continue;
+    fireEvent.click(field);
+    visit(document.getElementById(field.getAttribute("aria-controls")!)!);
+    fireEvent.click(field);
+  }
   return [...hits].sort();
 }
 
@@ -908,7 +916,8 @@ describe("rawEnumGuard: web", () => {
         );
         await new Promise((r) => setTimeout(r, 0));
         expect(rawEnumHits(view.container), status).toEqual([]);
-        expect(view.container.textContent).toContain("Selected meals");
+        const photos = screen.getByRole("combobox", { name: "Meal photo requirement" });
+        expect(optionsOf(photos).map((option) => option.label)).toContain("Selected meals");
         cleanup();
       }
     }

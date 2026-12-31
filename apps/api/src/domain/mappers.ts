@@ -166,6 +166,7 @@ export function mapInvitation(
     coachingRelationshipId: linked?.coachingRelationshipId ?? null,
     onboardingFormTemplateVersionId: row.onboardingFormTemplateVersionId,
     onboardingStatus,
+    emailSentAt: row.emailSentAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
   };

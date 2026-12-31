@@ -67,10 +67,6 @@
   gap: 6px;
 }
 
-.clients-segment-count {
-  font-variant-numeric: tabular-nums;
-}
-
 /* Toolbar: search, the four filter menus, the two quick filters. */
 .filter-bar {
   min-width: 0;
@@ -236,8 +232,7 @@
 }
 
 /* A round menu like the filters beside it, on every list that sorts. */
-.filter-sort .ui-select,
-.filter-sort select {
+.filter-sort .ui-select {
   border-radius: var(--r-btn);
 }
 
@@ -262,11 +257,6 @@
     height: 44px;
     min-height: 44px;
   }
-
-  .clients-segment-tab {
-    min-height: 44px;
-    min-width: 44px;
-  }
 }
 
 /* One white card: how the list is ordered, then the table. */
@@ -274,7 +264,9 @@
   border: 0;
   border-radius: var(--r-card);
   background: var(--card);
-  /* Columns are sized to fit (fixed layout below), so nothing scrolls away. */
+  /* Columns are sized to fit (fixed layout below), so nothing scrolls away. They follow
+     the card's own width: the open menu makes it narrower too. */
+  container: clients / inline-size;
   overflow: hidden;
 }
 
@@ -324,9 +316,9 @@
 .clients-table .col-renewal { width: 100px; }
 .clients-table .col-go { width: 40px; }
 
-/* Below 1280 the client's name matters more than the plan's, which is on the
+/* When it gets tight the client's name matters more than the plan's, which is on the
    next page. */
-@media (max-width: 1279px) {
+@container clients (max-width: 1130px) {
   .clients-table .col-status { width: 136px; }
   .clients-table .col-week { width: 308px; }
   .clients-table .col-checkin { width: 136px; }
@@ -522,7 +514,7 @@
 }
 
 /* Room between "Wed" and "Today" in the header. */
-@media (max-width: 1279px) {
+@container clients (max-width: 1130px) {
   .clients-table .dm-track {
     --dm-total-w: 58px;
   }
@@ -571,11 +563,6 @@
   .clients-week-head > * {
     grid-column: 2;
   }
-}
-
-.load-more-row {
-  display: flex;
-  justify-content: center;
 }
 
 /* Loading: the card and its rows, in their place. */

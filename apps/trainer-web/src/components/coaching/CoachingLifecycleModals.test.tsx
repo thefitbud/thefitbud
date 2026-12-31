@@ -8,6 +8,7 @@ const stage1Api = vi.hoisted(() => ({ endRelationship: vi.fn() }));
 vi.mock("../../lib/stage1-api", () => ({ stage1Api }));
 
 import { CoachingLifecycleModals } from "./CoachingLifecycleModals";
+import { pickOption } from "../../test/fields";
 
 const PRONOUN = /\b(he|she|his|her|hers|him)\b/i;
 
@@ -72,7 +73,7 @@ describe("End coaching", () => {
     expect(end.disabled).toBe(true);
     fireEvent.submit(name.closest("form")!);
     expect(stage1Api.endRelationship).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "paused" } });
+    pickOption(screen.getByLabelText(/Reason/), "paused");
     fireEvent.change(name, { target: { value: "Rohan Mehta" } });
     fireEvent.click(end);
     await waitFor(() => expect(onClose).toHaveBeenCalled());

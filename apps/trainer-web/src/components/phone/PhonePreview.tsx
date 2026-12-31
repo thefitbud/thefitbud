@@ -42,21 +42,28 @@ export function PhonePreview(props: PhoneContent & { switcher?: boolean }) {
           today={todayInTimezone(me?.timezone ?? "UTC")}
         />
       ) : (
-        <div className="phone-try-in" aria-busy={!failed}>
-          <div className="phone-try-box">
-            <div className="phone-try-wait" />
-          </div>
-          <div className="phone-try-f">
-            <p>{failed ? "The phone didn’t load." : "Loading the phone…"}</p>
-            {failed ? (
-              <Button variant="quiet" size="sm" onClick={() => setFailed(false)}>
-                Try again
-              </Button>
-            ) : null}
-          </div>
-        </div>
+        <PhoneWaiting onRetry={failed ? () => setFailed(false) : undefined} />
       )}
     </section>
+  );
+}
+
+/** The shape of the phone until there is something to show on it, or when it did not load. */
+export function PhoneWaiting({ onRetry }: { onRetry?: () => void }) {
+  return (
+    <div className="phone-try-in" aria-busy={!onRetry}>
+      <div className="phone-try-box">
+        <div className="phone-try-wait" />
+      </div>
+      <div className="phone-try-f">
+        <p>{onRetry ? "The phone didn’t load." : "Loading the phone…"}</p>
+        {onRetry ? (
+          <Button variant="quiet" size="sm" onClick={onRetry}>
+            Try again
+          </Button>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

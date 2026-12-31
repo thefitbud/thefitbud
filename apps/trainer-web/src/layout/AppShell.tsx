@@ -38,6 +38,7 @@ import { sortAsks } from "../lib/coachAskOrder";
 import { onNavBadgesRefresh } from "../lib/navBadges";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
+import { GetAppDialog } from "../components/app-store/GetAppDialog";
 import { NotificationPopover, type BellItem } from "../components/NotificationPopover";
 import "../components/NotificationPopover.css";
 import { Modal } from "../components/ui/Modal";
@@ -269,6 +270,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [acctOpen, setAcctOpen] = useState(false);
+  const [getApp, setGetApp] = useState(false);
   const acctRef = useRef<HTMLDivElement>(null);
   const paletteInputRef = useRef<HTMLInputElement>(null);
   const goChordRef = useRef(false);
@@ -371,20 +373,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       .then(([clients, plans, exercises]) => {
         if (cancelled) return;
         const clientHits: PaletteClientHit[] = clients.items
-          .filter(
-            (row) =>
-              Boolean(row.relationshipId) &&
-              (matchesQuery(row.traineeDisplayName, q) ||
-                matchesQuery(row.goalShort ?? "", q) ||
-                matchesQuery(row.effectivePlan?.title ?? "", q)),
-          )
+          // The server matched the name, email, goal or plan. Someone invited but not
+          // joined has no coaching yet, only an invite, and is found too.
+          .filter((row) => Boolean(row.relationshipId ?? row.invitationId))
           .slice(0, 6)
           .map((row) => ({
             kind: "client",
-            id: row.relationshipId as string,
+            id: (row.relationshipId ?? row.invitationId)!,
             name: formatPersonName(row.traineeDisplayName),
             meta: clientPaletteMeta(row),
-            href: `/clients/${row.relationshipId}`,
+            href: row.relationshipId
+              ? `/clients/${row.relationshipId}`
+              : `/invitations/${row.invitationId}`,
           }));
         const planHits: PaletteTemplateHit[] = plans.items
           .filter((row) => matchesQuery(row.title, q))
@@ -701,15 +701,19 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <HelpCircle size={16} aria-hidden />
                   Help
                 </Link>
-                <a
+                <button
+                  type="button"
                   role="menuitem"
                   className="ui-menu-item"
-                  href="https://apps.apple.com/app/fitbud"
                   data-testid="account-coach-app"
+                  onClick={() => {
+                    setAcctOpen(false);
+                    setGetApp(true);
+                  }}
                 >
                   <Smartphone size={16} aria-hidden />
                   Get the coach app
-                </a>
+                </button>
                 <div role="separator" className="ui-menu-sep" />
                 <button
                   type="button"
@@ -940,6 +944,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       ) : null}
+
+      <GetAppDialog open={getApp} onClose={() => setGetApp(false)} />
 
       <Modal
         open={helpOpen}

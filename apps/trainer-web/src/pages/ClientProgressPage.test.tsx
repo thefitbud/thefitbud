@@ -47,6 +47,7 @@ const api = vi.hoisted(() => ({
 vi.mock("../lib/api", () => ({ apiClient: api }));
 
 import { ClientProgressPage } from "./ClientProgressPage";
+import { pickDate, pickOption } from "../test/fields";
 
 type Lifecycle = "ended" | "active" | "coaching_ready" | "onboarding_submitted";
 type Fixture = Partial<Record<ProgressMetricKey, ProgressMetricPoint[]>>;
@@ -491,8 +492,8 @@ describe("ClientProgressPage metric picker (frames 160, 160b, 160c)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Custom range" }));
     const from = screen.getByLabelText("From");
     const to = screen.getByLabelText("To");
-    fireEvent.change(from, { target: { value: "2026-10-10" } });
-    fireEvent.change(to, { target: { value: "2026-10-01" } });
+    pickDate(from, "2026-10-10");
+    pickDate(to, "2026-10-01");
     const before = calls().length;
     fireEvent.click(screen.getByRole("button", { name: "Show range" }));
     expect((await screen.findByRole("alert")).textContent).toBe(
@@ -500,7 +501,7 @@ describe("ClientProgressPage metric picker (frames 160, 160b, 160c)", () => {
     );
     expect(calls().length).toBe(before);
 
-    fireEvent.change(from, { target: { value: "2026-09-01" } });
+    pickDate(from, "2026-09-01");
     fireEvent.click(screen.getByRole("button", { name: "Show range" }));
     await waitFor(() =>
       expect(
@@ -801,7 +802,7 @@ describe("ClientProgressPage workouts from logs (frame 160e, D-W8-7)", () => {
 
     // Back squat opens first: it has the most charted sessions.
     const exercise = within(panel).getByRole("combobox", { name: "Exercise" });
-    expect((exercise as HTMLSelectElement).value).toBe("ex-squat");
+    expect(exercise.dataset.value).toBe("ex-squat");
     expect(panel.textContent).toContain(
       "Heaviest set of each session",
     );
@@ -827,7 +828,7 @@ describe("ClientProgressPage workouts from logs (frame 160e, D-W8-7)", () => {
     expect(chart.querySelector("circle title")?.textContent).toContain("1,440 kg");
 
     // Pull-ups carry no kg: charted by reps (D-W8-7).
-    fireEvent.change(exercise, { target: { value: "ex-pull" } });
+    pickOption(exercise, "ex-pull");
     fireEvent.click(within(panel).getByRole("radio", { name: "Top set" }));
     expect(panel.textContent).toContain(
       "Bodyweight lift: most reps in one set, each session",

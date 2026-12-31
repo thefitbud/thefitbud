@@ -8,6 +8,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { ApiClientError } from "@fitbud/api-client";
@@ -111,6 +112,14 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+/** The forms have loaded: the plain intake form name is the chosen one. */
+const intakeChosen = () =>
+  waitFor(() =>
+    expect(screen.getByRole("combobox", { name: "Intake form" }).textContent).toBe(
+      "FitBud standard intake",
+    ),
+  );
+
 describe("AddClientPage form (frame 141)", () => {
   it("left-aligns the title, shows helpers, Cancel, and the plain intake form name", async () => {
     renderPage();
@@ -119,13 +128,7 @@ describe("AddClientPage form (frame 141)", () => {
     expect(screen.queryByText(/Clients \/ Add/i)).toBeNull();
     expect(screen.queryByText(/Invite someone to coaching/i)).toBeNull();
 
-    await waitFor(() =>
-      expect(
-        screen.getByRole("option", {
-          name: /^FitBud standard intake$/,
-        }),
-      ).toBeTruthy(),
-    );
+    await intakeChosen();
     expect(
       screen.getByText("Used to sign in and for sign-in codes."),
     ).toBeTruthy();
@@ -141,23 +144,22 @@ describe("AddClientPage form (frame 141)", () => {
     expect(
       screen.getByRole("button", { name: /^Create invite$/i }),
     ).toBeTruthy();
-    expect(screen.getByText("You create the invite and share the link.")).toBeTruthy();
+    const steps = within(screen.getByRole("list", { name: "From the invite to the first plan" }));
+    expect(steps.getAllByRole("listitem")).toHaveLength(6);
+    expect(steps.getByText("You create the invite")).toBeTruthy();
+    expect(steps.getByText("Your client joins")).toBeTruthy();
   });
 
   it("personalises the preview link from the client name", async () => {
     renderPage();
-    await screen.findByRole("option", {
-      name: /^FitBud standard intake$/,
-    });
+    await intakeChosen();
     fireEvent.change(screen.getByLabelText(/^Client name$/i), {
       target: { value: "Kriti Malhotra" },
     });
     expect(
       screen.getByRole("button", { name: /Preview what Kriti will see/i }),
     ).toBeTruthy();
-    expect(
-      screen.getByText(/Kriti joins, sets a password and fills the intake/),
-    ).toBeTruthy();
+    expect(screen.getByText("Kriti fills the intake")).toBeTruthy();
   });
 });
 
@@ -175,9 +177,7 @@ describe("AddClientPage reactivate (frame 143)", () => {
       }),
     );
     renderPage();
-    await screen.findByRole("option", {
-      name: /^FitBud standard intake$/,
-    });
+    await intakeChosen();
     fireEvent.change(screen.getByLabelText(/^Client name$/i), {
       target: { value: "Kavya Nair" },
     });
@@ -207,13 +207,14 @@ describe("AddClientPage reactivate (frame 143)", () => {
 });
 
 describe("AddClientPage success (frame 142)", () => {
-  it("shows the preview bubble and inline share actions", async () => {
+  async function createInvite(emailSentAt: string | null, whatsapp: string | null = "919930012458") {
     api.createInvitation.mockResolvedValue({
+      emailSentAt,
       id: "44444444-4444-4444-8444-444444444444",
       trainerUserId: "55555555-5555-4555-8555-555555555555",
       recipientEmail: "kriti.malhotra@gmail.com",
       recipientDisplayName: "Kriti Malhotra",
-      recipientWhatsappE164: "919930012458",
+      recipientWhatsappE164: whatsapp,
       inviteUrl: "https://fitbud.app/go/invite/Qm4tZ",
       token: "tok-once",
       expiresAt: "2026-11-01T00:00:00.000Z",
@@ -226,9 +227,7 @@ describe("AddClientPage success (frame 142)", () => {
       updatedAt: "2026-10-18T00:00:00.000Z",
     });
     renderPage();
-    await screen.findByRole("option", {
-      name: /^FitBud standard intake$/,
-    });
+    await intakeChosen();
     fireEvent.change(screen.getByLabelText(/^Client name$/i), {
       target: { value: "Kriti Malhotra" },
     });
@@ -243,21 +242,49 @@ describe("AddClientPage success (frame 142)", () => {
     await waitFor(() =>
       expect(screen.getByTestId("invite-share-card")).toBeTruthy(),
     );
-    expect(screen.getByText(/Invite ready for Kriti/i)).toBeTruthy();
+  }
+
+  it("says FitBud emailed the client, then offers the trainer's own ways to send it", async () => {
+    await createInvite("2026-10-18T00:00:00.000Z");
+    expect(screen.getByRole("heading", { name: "Invite ready for Kriti" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe(
+      "FitBud emailed the link to kriti.malhotra@gmail.com.",
+    );
     expect(
-      screen.getByText(
-        /Hi Kriti, I've set up your coaching on FitBud\. Join here:/,
-      ),
+      screen.getByText(/Hi Kriti, I've set up your coaching on FitBud\. Join here:/),
     ).toBeTruthy();
     expect(screen.getByText(/Signed as you, Rahul Verma/i)).toBeTruthy();
     expect(
       screen.getByRole("link", { name: /Send on WhatsApp/i }).getAttribute("href"),
     ).toMatch(/wa\.me/);
+    expect(screen.getByRole("button", { name: /Copy invite link/i })).toBeTruthy();
+    // FitBud's email went, so a second one from the trainer is not suggested.
+    expect(screen.queryByRole("link", { name: /Email it yourself/i })).toBeNull();
+    expect(await screen.findByRole("img", { name: "Invite QR code" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Open Kriti's page" }).getAttribute("href")).toBe(
+      "/invitations/44444444-4444-4444-8444-444444444444",
+    );
+  });
+
+  it("carries on with the steps: the invite is done, the client joins next", async () => {
+    await createInvite("2026-10-18T00:00:00.000Z");
+    const steps = within(screen.getByRole("list", { name: "From the invite to the first plan" }));
+    expect(steps.getByText(/^Invite emailed/)).toBeTruthy();
     expect(
-      screen.getByRole("button", { name: /Copy invite link/i }),
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Email invite/i })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^QR code$/i })).toBeTruthy();
-    expect(screen.queryByText("What happens next")).toBeNull();
+      steps.getAllByRole("listitem").find((li) => li.getAttribute("aria-current") === "step")
+        ?.textContent,
+    ).toContain("Kriti joins");
+  });
+
+  it("says so when FitBud's email did not go, and offers the trainer's own", async () => {
+    await createInvite(null, null);
+    expect(screen.getByRole("status").textContent).toBe(
+      "FitBud couldn't email kriti.malhotra@gmail.com. Send the link yourself.",
+    );
+    expect(
+      screen.getByRole("link", { name: /Email it yourself/i }).getAttribute("href"),
+    ).toMatch(/^mailto:kriti\.malhotra@gmail\.com/);
+    expect(screen.queryByRole("link", { name: /Send on WhatsApp/i })).toBeNull();
+    expect(screen.getByText(/^Invite created/)).toBeTruthy();
   });
 });

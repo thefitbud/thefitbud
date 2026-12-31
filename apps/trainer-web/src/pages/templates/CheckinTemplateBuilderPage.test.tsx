@@ -20,6 +20,7 @@ vi.mock("../../lib/api", () => ({ apiClient: api }));
 vi.mock("../../hooks/useOnline", () => ({ useOnline: () => true }));
 
 import { CheckinTemplateBuilderPage } from "./CheckinTemplateBuilderPage";
+import { optionsOf, pickOption } from "../../test/fields";
 
 const TEMPLATE_ID = "7b0c9d52-3f9e-4a51-9a64-3e1f7d2c8a10";
 const VERSION_ID = "7b0c9d52-3f9e-4a51-9a64-3e1f7d2c8a11";
@@ -221,21 +222,21 @@ describe("CheckinTemplateBuilderPage", () => {
     fireEvent.click(within(own).getByRole("button", { name: /What went well/ }));
     expect(screen.queryByRole("radiogroup", { name: "Answer type" })).toBeNull();
     expect(screen.getAllByLabelText("Answer type")).toHaveLength(1);
-    const select = screen.getByLabelText("Answer type") as HTMLSelectElement;
-    expect(select.value).toBe("long_text");
-    expect([...select.options].map((option) => option.textContent)).toContain("Yes or no");
-    fireEvent.change(select, { target: { value: "scale_1_5" } });
+    const select = screen.getByLabelText("Answer type");
+    expect(select.dataset.value).toBe("long_text");
+    expect(optionsOf(select).map((option) => option.label)).toContain("Yes or no");
+    pickOption(select, "scale_1_5");
     expect(screen.getByLabelText("Label for 1")).toBeTruthy();
-    fireEvent.change(select, { target: { value: "photo_intent" } });
-    expect(select.value).toBe("photo_intent");
-    fireEvent.change(select, { target: { value: "short_text" } });
-    expect(select.value).toBe("short_text");
+    pickOption(select, "photo_intent");
+    expect(select.dataset.value).toBe("photo_intent");
+    pickOption(select, "short_text");
+    expect(select.dataset.value).toBe("short_text");
   });
 
   it("a choice question takes more than two answers", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /What went well/ }));
-    fireEvent.change(screen.getByLabelText("Answer type"), { target: { value: "single_choice" } });
+    pickOption(screen.getByLabelText("Answer type"), "single_choice");
     const remove = screen.getByRole("button", { name: "Remove choice 1" }) as HTMLButtonElement;
     expect(remove.disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Add choice" }));
@@ -283,9 +284,9 @@ describe("CheckinTemplateBuilderPage", () => {
   it("own measurement question offers only the Other metric", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: /What went well this week/ }));
-    fireEvent.change(screen.getByLabelText("Answer type"), { target: { value: "measurement" } });
-    const metric = screen.getByLabelText("Metric") as HTMLSelectElement;
-    expect([...metric.options].map((option) => option.value)).toEqual(["other"]);
+    pickOption(screen.getByLabelText("Answer type"), "measurement");
+    const metric = screen.getByLabelText("Metric");
+    expect(optionsOf(metric).map((option) => option.value)).toEqual(["other"]);
   });
 
   it("sends a FitBud form to its read-only page: there is no editor for it", async () => {

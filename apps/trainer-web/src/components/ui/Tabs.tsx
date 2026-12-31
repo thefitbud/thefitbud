@@ -1,3 +1,6 @@
+import { useRef } from "react";
+import { useGlide } from "./useGlide";
+
 export type TabItem = {
   id: string;
   label: string;
@@ -11,10 +14,12 @@ type Props = {
   "aria-label": string;
 };
 
-/** Page sections. Active tab is an ink underline. Counts stay neutral until active. */
+/** Page sections. An ink underline slides to the active one. Counts stay neutral. */
 export function Tabs({ items, value, onChange, "aria-label": ariaLabel }: Props) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useGlide(boxRef);
   return (
-    <div className="ui-tabs" role="tablist" aria-label={ariaLabel}>
+    <div ref={boxRef} className="ui-tabs" role="tablist" aria-label={ariaLabel}>
       {items.map((item) => {
         const selected = item.id === value;
         return (

@@ -17,7 +17,7 @@ import { PhonePreviewDialog } from "../phone/PhonePreview";
 import { InviteShareCard } from "./InviteShareCard";
 import { apiClient } from "../../lib/api";
 import { createIdempotencyKey } from "../../lib/idempotency";
-import { intakeFormName } from "../../lib/intakeFormName";
+import { intakeFormHint, intakeFormName } from "../../lib/intakeFormName";
 import { useOnline } from "../../hooks/useOnline";
 import { Field, SelectInput, TextInput } from "../ui";
 
@@ -30,7 +30,13 @@ type Props = {
   onSuccess?: (invite: CreateInvitationResponse) => void;
   onPhaseChange?: (phase: AddClientPhase) => void;
   onClientNameChange?: (name: string) => void;
+  /** Told which form is chosen, for a page that shows it on a phone. Null: it didn't load. */
+  onIntakeChange?: (form: ChosenIntake | null) => void;
+  /** That phone is on the page, so the preview link is not needed. */
+  previewBeside?: boolean;
 };
+
+export type ChosenIntake = { name: string; version: OnboardingFormVersion };
 
 type ReactivateInfo = {
   relationshipId: string;
@@ -43,6 +49,8 @@ export function AddClientForm({
   onSuccess,
   onPhaseChange,
   onClientNameChange,
+  onIntakeChange,
+  previewBeside = false,
 }: Props) {
   const { me } = useAuth();
   const online = useOnline();
@@ -67,6 +75,12 @@ export function AddClientForm({
   useEffect(() => {
     onClientNameChange?.(displayName);
   }, [displayName, onClientNameChange]);
+
+  const chosen = templates.find((t) => t.id === definition?.templateId);
+  const chosenName = chosen ? intakeFormName(chosen) : null;
+  useEffect(() => {
+    if (definition && chosenName) onIntakeChange?.({ name: chosenName, version: definition });
+  }, [definition, chosenName, onIntakeChange]);
 
   function setPhase(next: AddClientPhase) {
     onPhaseChange?.(next);
@@ -94,13 +108,15 @@ export function AddClientForm({
           if (globalDefault) setTemplateId(globalDefault.id);
         }
       } catch {
-        if (!cancelled) setTemplates([]);
+        if (cancelled) return;
+        setTemplates([]);
+        onIntakeChange?.(null);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [onIntakeChange]);
 
   useEffect(() => {
     if (!templateId) {
@@ -119,12 +135,14 @@ export function AddClientForm({
         setDefinition(latest);
       })
       .catch(() => {
-        if (!cancelled) setDefinition(null);
+        if (cancelled) return;
+        setDefinition(null);
+        onIntakeChange?.(null);
       });
     return () => {
       cancelled = true;
     };
-  }, [templateId]);
+  }, [templateId, onIntakeChange]);
 
   async function resolveEndedOn(relationshipId: string): Promise<string | null> {
     try {
@@ -244,10 +262,10 @@ export function AddClientForm({
       formatPersonName(me?.trainerProfile?.displayName) || "you";
     return (
       <InviteShareCard
+        invite={created}
         name={name}
-        inviteUrl={created.inviteUrl}
-        whatsappE164={created.recipientWhatsappE164}
         trainerDisplayName={trainerFull}
+        embedded={embedded}
         onInviteAnother={() => {
           setCreated(null);
           setEmail("");
@@ -255,15 +273,6 @@ export function AddClientForm({
           setWhatsapp("");
           setReactivate(null);
           setPhase("form");
-        }}
-        onEmailInvite={() => {
-          const subject = encodeURIComponent(
-            "You're invited to FitBud coaching",
-          );
-          const body = encodeURIComponent(
-            `Join me on FitBud:\n${created.inviteUrl}`,
-          );
-          window.location.href = `mailto:${created.recipientEmail}?subject=${subject}&body=${body}`;
         }}
       />
     );
@@ -347,10 +356,14 @@ export function AddClientForm({
             value={templateId}
             onChange={setTemplateId}
             disabled={submitting || !online}
-            options={templates.map((t) => ({ value: t.id, label: intakeFormName(t) }))}
+            options={templates.map((t) => ({
+              value: t.id,
+              label: intakeFormName(t),
+              hint: intakeFormHint(t),
+            }))}
           />
         </Field>
-        {templateId ? (
+        {templateId && !previewBeside ? (
           <button
             type="button"
             className="field-preview-link"

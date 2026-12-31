@@ -1,0 +1,44 @@
+.get-app-lead {
+  margin: 0 0 var(--s4);
+  color: var(--ink2);
+  font: var(--t-body);
+}
+
+.get-app {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s3);
+}
+
+.get-app figure {
+  display: grid;
+  justify-items: center;
+  gap: var(--s4);
+  margin: 0;
+  padding: var(--s5) var(--s3) var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-in);
+}
+
+.get-app :is(img, .ui-skel) {
+  display: block;
+  width: min(148px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.get-app figcaption {
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  color: var(--ink);
+  font: var(--t-body);
+}
+
+.get-app figcaption b {
+  font: var(--t-h3);
+}
+
+.get-app .ui-btn {
+  min-height: 44px;
+}

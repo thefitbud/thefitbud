@@ -305,11 +305,11 @@ invitationRoutes.post(
       .where(eq(trainerProfiles.userId, actor.userId))
       .limit(1);
     const trainerName = trainerProfile?.displayName || "Your coach";
+    let emailSentAt: string | null = null;
     if (parsed.data.sendEmail) {
       // The invitation already exists: if the email fails, still return it with
       // its link (emailSentAt stays null) so the trainer can share it, instead of
       // an error that strands it behind INVITE_PENDING.
-      let emailSent = true;
       try {
         await sendSystemEmail(c.env, db, {
           to: recipientEmail,
@@ -317,9 +317,9 @@ invitationRoutes.post(
           subject: inviteEmailSubject(trainerName),
           text: inviteEmailBody(inviteUrl, trainerName),
         });
+        emailSentAt = timestamp;
       } catch (err) {
         if (!isEmailDeliveryFailure(err)) throw err;
-        emailSent = false;
         writeStructuredLog({
           level: "warn",
           message: "Email send failed",
@@ -329,15 +329,15 @@ invitationRoutes.post(
           errorCode: err.code,
         });
       }
-      if (emailSent) {
+      if (emailSentAt) {
         await db
           .update(clientInvitations)
-          .set({ emailSentAt: timestamp, updatedAt: timestamp })
+          .set({ emailSentAt, updatedAt: timestamp })
           .where(eq(clientInvitations.id, invitationId));
       }
     }
     const data = createInvitationResponseSchema.parse({
-      ...mapInvitation(row),
+      ...mapInvitation({ ...row, emailSentAt }),
       token,
       inviteUrl,
     });

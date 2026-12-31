@@ -13,6 +13,7 @@ import { Modal } from "./Modal";
 import { RadioCards } from "./RadioCards";
 import { Seg } from "./Seg";
 import { Toggle } from "./Toggle";
+import { pickOption } from "../../test/fields";
 
 afterEach(() => {
   cleanup();
@@ -171,7 +172,7 @@ describe("ui kit", () => {
     );
     const select = screen.getByRole("combobox", { name: "Sort" });
     expect(select.closest(".ui-select")?.className).toMatch(/is-fit.*is-quiet/);
-    fireEvent.change(select, { target: { value: "recent" } });
+    pickOption(select, "recent");
     expect(onChange).toHaveBeenCalledWith("recent");
   });
 

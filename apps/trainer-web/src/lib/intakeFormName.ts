@@ -1,4 +1,5 @@
 import type { OnboardingFormTemplateSummary } from "@fitbud/contracts";
+import { formatCivilDate } from "@fitbud/core";
 
 /** FitBud's own intake form is stored as "Default onboarding"; trainers see this name. */
 export const FITBUD_INTAKE_NAME = "FitBud standard intake";
@@ -12,4 +13,12 @@ export function intakeFormName(
     return FITBUD_INTAKE_NAME;
   }
   return name;
+}
+
+/** Whose form it is and how recent, so two forms with the same name can be told apart. */
+export function intakeFormHint(
+  form: Pick<OnboardingFormTemplateSummary, "ownership" | "updatedAt">,
+): string {
+  if (form.ownership === "global") return "By FitBud";
+  return `Yours, changed ${formatCivilDate(form.updatedAt.slice(0, 10))}`;
 }

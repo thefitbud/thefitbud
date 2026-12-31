@@ -143,10 +143,9 @@ describe("WelcomePage first-run", () => {
       screen.getByText("Used for your clients' Ask coach links."),
     ).toBeTruthy();
     expect(screen.getByText("+91")).toBeTruthy();
-    expect(screen.getByLabelText("Time zone")).toBeTruthy();
-    expect(
-      screen.getByRole("option", { name: "India Standard Time (IST) · detected" }),
-    ).toBeTruthy();
+    expect(screen.getByLabelText("Time zone").textContent).toBe(
+      "India Standard Time (IST) · detected",
+    );
     // Nothing is stored yet, so nothing claims to be.
     expect(document.querySelector(".welcome-draft-note")).toBeNull();
     expect(screen.queryByText("Asia/Kolkata")).toBeNull();
@@ -196,11 +195,9 @@ describe("WelcomePage first-run", () => {
       screen.getByText("Used to sign in and for sign-in codes."),
     ).toBeTruthy();
     await waitFor(() => {
-      expect(
-        screen.getByRole("option", {
-          name: "FitBud standard intake",
-        }),
-      ).toBeTruthy();
+      expect(screen.getByRole("combobox", { name: "Intake form" }).textContent).toBe(
+        "FitBud standard intake",
+      );
     });
 
     fireEvent.click(screen.getByRole("button", { name: /^back$/i }));

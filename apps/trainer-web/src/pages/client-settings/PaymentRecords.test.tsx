@@ -41,6 +41,7 @@ import {
   validatePaymentDraft,
   type PaymentDraft,
 } from "./PaymentModal";
+import { pickDate } from "../../test/fields";
 
 function record(overrides: Partial<PaymentRecord> = {}): PaymentRecord {
   return {
@@ -219,12 +220,8 @@ describe("Payment records (frames 209 / IP-08, tracking only)", () => {
     fireEvent.change(within(dialog).getByLabelText("Amount"), {
       target: { value: "6,500.50" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Due date"), {
-      target: { value: "2026-09-24" },
-    });
-    fireEvent.change(within(dialog).getByLabelText("Paid date"), {
-      target: { value: "2026-09-26" },
-    });
+    pickDate(within(dialog).getByLabelText("Due date"), "2026-09-24");
+    pickDate(within(dialog).getByLabelText("Paid date"), "2026-09-26");
     expect(within(dialog).getByText("Thu 24 Sep")).toBeTruthy();
     expect(within(dialog).getByText("Sat 26 Sep")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("radio", { name: "Cash" }));
@@ -282,9 +279,7 @@ describe("Payment records (frames 209 / IP-08, tracking only)", () => {
     fireEvent.change(within(dialog).getByLabelText("Amount"), {
       target: { value: "6000" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Due date"), {
-      target: { value: "2026-11-24" },
-    });
+    pickDate(within(dialog).getByLabelText("Due date"), "2026-11-24");
     fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
     await waitFor(() =>
       expect(api.createPaymentRecord).toHaveBeenCalledTimes(1),
@@ -349,9 +344,7 @@ describe("Payment records (frames 209 / IP-08, tracking only)", () => {
     ).toBeTruthy();
 
     fireEvent.click(within(dialog).getByRole("radio", { name: "Paid" }));
-    fireEvent.change(within(dialog).getByLabelText("Paid date"), {
-      target: { value: "2026-10-26" },
-    });
+    pickDate(within(dialog).getByLabelText("Paid date"), "2026-10-26");
     fireEvent.click(within(dialog).getByRole("radio", { name: "Bank" }));
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Save changes" }),
@@ -432,12 +425,8 @@ describe("Payment records (frames 209 / IP-08, tracking only)", () => {
     fireEvent.change(within(dialog).getByLabelText("Amount"), {
       target: { value: "6000" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Due date"), {
-      target: { value: "2026-09-24" },
-    });
-    fireEvent.change(within(dialog).getByLabelText("Paid date"), {
-      target: { value: "2026-09-24" },
-    });
+    pickDate(within(dialog).getByLabelText("Due date"), "2026-09-24");
+    pickDate(within(dialog).getByLabelText("Paid date"), "2026-09-24");
     fireEvent.click(within(dialog).getByRole("radio", { name: "UPI" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
     expect(
@@ -538,12 +527,8 @@ describe("Payment records (frames 209 / IP-08, tracking only)", () => {
     fireEvent.change(within(dialog).getByLabelText("Amount"), {
       target: { value: "6000" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Due date"), {
-      target: { value: "2026-09-24" },
-    });
-    fireEvent.change(within(dialog).getByLabelText("Paid date"), {
-      target: { value: "2026-09-24" },
-    });
+    pickDate(within(dialog).getByLabelText("Due date"), "2026-09-24");
+    pickDate(within(dialog).getByLabelText("Paid date"), "2026-09-24");
     fireEvent.click(within(dialog).getByRole("radio", { name: "UPI" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Add record" }));
     await within(dialog).findByText(

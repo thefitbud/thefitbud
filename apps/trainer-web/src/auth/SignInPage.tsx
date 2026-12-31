@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Link, Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { AuthFlowError, useAuth } from "./AuthProvider";
 import { AuthLayout } from "./AuthLayout";
+import { StoreButtons } from "../components/app-store/StoreButtons";
 import { Button } from "../components/Button";
 import { useConfig, isWhatsAppOtpEnabled } from "../lib/config";
 import { useOnline } from "../hooks/useOnline";
@@ -63,20 +64,7 @@ export function SignInPage() {
             <p role="alert">
               This account is set up as a client. Open the FitBud app on your phone.
             </p>
-            <div className="auth-store-links">
-              <a
-                className="button-secondary"
-                href="https://apps.apple.com/app/fitbud"
-              >
-                App Store
-              </a>
-              <a
-                className="button-secondary"
-                href="https://play.google.com/store/apps/details?id=com.thefitbud.app"
-              >
-                Google Play
-              </a>
-            </div>
+            <StoreButtons />
             <p className="auth-alt-links">
               <Link to="/sign-in">Try another account</Link>
             </p>
@@ -122,20 +110,7 @@ export function SignInPage() {
           <p role="alert">
             This account is set up as a client. Open the FitBud app on your phone.
           </p>
-          <div className="auth-store-links">
-            <a
-              className="button-secondary"
-              href="https://apps.apple.com/app/fitbud"
-            >
-              App Store
-            </a>
-            <a
-              className="button-secondary"
-              href="https://play.google.com/store/apps/details?id=com.thefitbud.app"
-            >
-              Google Play
-            </a>
-          </div>
+          <StoreButtons />
           <p className="auth-alt-links">
             <Link to="/sign-in">Try another account</Link>
           </p>
