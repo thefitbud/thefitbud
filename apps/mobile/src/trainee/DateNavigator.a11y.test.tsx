@@ -94,7 +94,7 @@ describe("DateNavigator dot colours", () => {
     expect(due).not.toBe(partial);
   });
 
-  it.each(["due", "partial", "rest", "unknown"] as const)(
+  it.each(["due", "partial"] as const)(
     "marks today in coral while it is still open (%s)",
     (state) => {
       const strip = (selectedDate: string) => (

@@ -10,7 +10,7 @@ import { ConfigProvider } from "./src/providers/ConfigProvider";
 import { FontsProvider } from "./src/providers/FontsProvider";
 import { useQaGalleryLink } from "./src/providers/qaGallery";
 import { SystemBars } from "./src/providers/SystemBars";
-import { ThemeProvider, useTheme } from "./src/providers/ThemeProvider";
+import { ThemeProvider, useBackdropColor } from "./src/providers/ThemeProvider";
 import { SyncProvider } from "./src/sync/SyncProvider";
 import { ensureAndroidNotificationChannels } from "./src/notifications/androidChannels";
 import { ensureMealNotificationActions } from "./src/notifications/nativeActions";
@@ -44,11 +44,11 @@ if (__DEV__ && process.env.EXPO_PUBLIC_PRIMITIVE_GALLERY === "1") {
   PrimitiveGallery = require("./src/components/PrimitiveGallery").PrimitiveGallery;
 }
 
-/** Root view on the effective (root: light) background; opted-in screens paint their own. */
+/** Root view in the system's page colour, so nothing light shows between two dark screens. */
 function ThemedRoot({ children }: { children: ReactNode }) {
-  const theme = useTheme();
+  const backgroundColor = useBackdropColor();
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.colors.bg }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor }}>
       {children}
     </GestureHandlerRootView>
   );

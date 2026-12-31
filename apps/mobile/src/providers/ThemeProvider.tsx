@@ -76,6 +76,15 @@ export function useSystemColorScheme(): ColorScheme {
   return useContext(SystemSchemeContext);
 }
 
+/**
+ * The page colour of the system scheme, for the layers behind every screen
+ * (the app root and the client shell). They sit outside any opted-in scope,
+ * so `useTheme()` is light there and dark mode flashed white between tabs.
+ */
+export function useBackdropColor(): string {
+  return themes[useSystemColorScheme()].colors.bg;
+}
+
 /* Status bar: a stack of the effective schemes of mounted opted-in scopes. */
 type BarEntry = { id: number; scheme: ColorScheme };
 let barStack: BarEntry[] = [];

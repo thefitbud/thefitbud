@@ -113,3 +113,5 @@ Format: **D-MFX1-n** · what · decided · why. Decided by the planning agent on
 - **D-MFX1-55** · Chosen looks the same everywhere (31 Dec 2026) · A chosen filter, chip, tab, day or switch is solid navy (white in dark). A larger choice, such as a role or an answer, is a grey card with a navy edge and a tick. Initials are one grey for every client, because six colours looked like states. The dark cards are flat; the gradient is gone.
 
 - **D-MFX1-56** · The logo and app icon stay (31 Dec 2026) · The word mark in the app follows the new navy. The app icon keeps its own navy (`#1A1248` on cream) because Firoz asked for no new logos. The launch screen is the new page colour, so it needs a new build. The phone previews in trainer web still show the purple app until the web side updates them.
+
+- **D-MFX1-57** · Nothing light behind a dark screen (31 Dec 2026) · The app root and the client shell were always light, from when only some screens supported dark, so dark mode flashed white each time a client changed tabs. Every screen supports dark now, so both take the page colour of the phone's setting.

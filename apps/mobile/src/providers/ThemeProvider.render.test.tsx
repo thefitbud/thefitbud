@@ -12,6 +12,7 @@ import { Text } from "../components/Text";
 import {
   ThemeProvider,
   ThemeScope,
+  useBackdropColor,
   useBarScheme,
   useSystemColorScheme,
   useTheme,
@@ -55,6 +56,10 @@ function BarProbe() {
   return <Text testID="bar">{useBarScheme()}</Text>;
 }
 
+function BackdropProbe() {
+  return <Text testID="backdrop">{useBackdropColor()}</Text>;
+}
+
 const text = (id: string) => screen.getByTestId(id).textContent;
 
 afterEach(() => {
@@ -72,6 +77,18 @@ describe("ThemeProvider and ThemeScope", () => {
     expect(text("system")).toBe("dark");
     expect(text("scheme")).toBe("light");
     expect(text("bg")).toBe(themes.light.colors.bg);
+  });
+
+  it("the layer behind every screen follows the system, opted in or not", () => {
+    const os = fakeAppearance("dark");
+    render(
+      <ThemeProvider>
+        <BackdropProbe />
+      </ThemeProvider>,
+    );
+    expect(text("backdrop")).toBe(themes.dark.colors.bg);
+    act(() => os.flip("light"));
+    expect(text("backdrop")).toBe(themes.light.colors.bg);
   });
 
   it("under system dark, an opted-in subtree renders dark tokens", () => {

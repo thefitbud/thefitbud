@@ -12,7 +12,7 @@ import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { Glyph, type GlyphName } from "../components/Glyph";
 import { TabBar } from "../components/TabBar";
 import { PAGE_PADDING } from "../components/pagePadding";
-import { colors, spacing } from "@fitbud/ui-mobile";
+import { spacing } from "@fitbud/ui-mobile";
 import type {
   Checkin,
   CoachingRelationship,
@@ -95,7 +95,8 @@ import { useNoticeScreen } from "../components/notice/NoticeContext";
 import { reportError } from "../lib/reportError";
 import {
   ThemeScope,
-    useTheme,
+  useBackdropColor,
+  useTheme,
 } from "../providers/ThemeProvider";
 
 
@@ -413,6 +414,7 @@ export function TraineeShell({
     clearPendingDeepLink,
   } = useAuth();
   const sync = useSyncEngine();
+  const root = [styles.root, { backgroundColor: useBackdropColor() }];
   const timeZone = me?.timezone ?? "UTC";
   // Z14-41: a rating and note held before a force-quit are sent when the
   // app opens and each time it returns to the foreground, not only when the
@@ -1258,7 +1260,7 @@ export function TraineeShell({
   // (Z14-2); reading them takes milliseconds, capped at
   // SNAPSHOT_HYDRATE_CAP_MS.
   if (!snapshotsReady) {
-    return <View style={styles.root} testID="trainee-shell-hydrating" />;
+    return <View style={root} testID="trainee-shell-hydrating" />;
   }
 
   // The Workout tab stays mounted when left (Z14-2); its immersive screens
@@ -1347,10 +1349,10 @@ export function TraineeShell({
   };
 
   return (
-    <View style={styles.root}>
+    <View style={root}>
       <PushedUnder
         by={coveredBy(-1)}
-        style={styles.root}
+        style={root}
         {...(hasFullscreenOverlay && !activeCheckin ? HIDDEN_FROM_READERS : {})}
       >
         <View style={styles.content}>
@@ -1654,7 +1656,6 @@ function TabBarRow({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.background,
   },
   content: {
     flex: 1,
