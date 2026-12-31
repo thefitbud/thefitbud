@@ -74,7 +74,7 @@ export function page<M extends Record<K, AnyComponent>, K extends string>(
           Lazy = make();
         }}
       >
-        <Suspense fallback={<LoadingCards label="Loading" />}>
+        <Suspense fallback={<LoadingCards label="Loading…" />}>
           <Inner {...props} />
         </Suspense>
       </RouteBoundary>

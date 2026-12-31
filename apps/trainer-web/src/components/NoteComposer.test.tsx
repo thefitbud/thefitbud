@@ -78,6 +78,45 @@ describe("NoteComposer wording (D-W14-37)", () => {
   });
 });
 
+describe("NoteComposer in the side panel", () => {
+  const OTHER = "519b5b84-c1bf-4bf3-ab4f-3cbb71e12f84";
+  const field = async () => (await screen.findByLabelText(/^Note/)) as HTMLTextAreaElement;
+
+  it("keeps an unsaved note for its own client only, until it is saved", async () => {
+    const first = render(<NoteComposer relationshipId={REL_ID} onClose={() => undefined} />);
+    fireEvent.change(await field(), { target: { value: "Ask about the knee" } });
+    first.unmount();
+
+    const other = render(<NoteComposer relationshipId={OTHER} onClose={() => undefined} />);
+    expect((await field()).value).toBe("");
+    other.unmount();
+
+    const again = render(<NoteComposer relationshipId={REL_ID} onClose={() => undefined} />);
+    expect((await field()).value).toBe("Ask about the knee");
+    again.unmount();
+
+    // Saving another note from the client's page leaves the draft alone.
+    const page = render(
+      <NoteComposer relationshipId={REL_ID} dialogTitle="Add note" onClose={() => undefined} />,
+    );
+    expect((await field()).value).toBe("");
+    fireEvent.change(await field(), { target: { value: "Paid in cash" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    await waitFor(() => expect(api.createTrainerNote).toHaveBeenCalledTimes(1));
+    page.unmount();
+
+    const back = render(<NoteComposer relationshipId={REL_ID} onClose={() => undefined} />);
+    expect((await field()).value).toBe("Ask about the knee");
+    fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
+    await waitFor(() => expect(api.createTrainerNote).toHaveBeenCalledTimes(2));
+    await waitFor(async () => expect((await field()).value).toBe(""));
+    back.unmount();
+
+    render(<NoteComposer relationshipId={REL_ID} onClose={() => undefined} />);
+    expect((await field()).value).toBe("");
+  });
+});
+
 describe("NoteComposer (frames 188 / 189)", () => {
   it("shows About select, Visible switch, Earlier notes, and of-counter", async () => {
     render(

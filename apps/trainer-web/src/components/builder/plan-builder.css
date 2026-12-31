@@ -517,7 +517,7 @@
 }
 
 .pb-in::placeholder {
-  color: var(--ink4);
+  color: var(--ink3);
   font-weight: 400;
 }
 

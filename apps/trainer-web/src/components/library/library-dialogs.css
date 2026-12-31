@@ -74,7 +74,7 @@
 .lib-look-t { flex: 1; min-width: 0; }
 .lib-look-t b { display: block; font: var(--t-h3); overflow-wrap: anywhere; }
 .lib-look-t span { display: block; font: var(--t-meta); color: var(--ink3); }
-.lib-look .is-blank { color: var(--ink4); }
+.lib-look .is-blank { color: var(--ink3); }
 .lib-look-phone { display: grid; gap: 12px; padding: 16px 14px; }
 .lib-look-name { font: 700 17px/24px var(--font-family); letter-spacing: var(--track-h2); overflow-wrap: anywhere; }
 .lib-look-note { display: flex; gap: 10px; }

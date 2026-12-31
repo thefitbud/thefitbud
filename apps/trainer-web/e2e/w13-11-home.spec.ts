@@ -152,7 +152,7 @@ test.describe("W13-11 Home, side panel, Check-ins inbox", () => {
     const fresh = await createClientWithTwoOpenItems("Karan");
     await openClient(page, fresh.displayName);
     const panel = page.getByTestId("screen-TW-05");
-    await expect(panel.getByText(/^1 of 2$/)).toBeVisible();
+    await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(/^1 of 2$/)).toBeVisible();
     await panel.getByRole("button", { name: /^noted, keep open$/i }).click();
     await expect(panel.getByTestId("panel-noted-state")).toBeVisible({ timeout: 15_000 });
     await panel.getByRole("button", { name: /^resolve…?$/i }).click();

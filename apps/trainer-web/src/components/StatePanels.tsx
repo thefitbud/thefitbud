@@ -239,7 +239,7 @@ export function LoadingCards({ label, rail = false }: { label?: string; rail?: b
   );
 }
 
-function LoadingCard({ rows }: { rows: number }) {
+export function LoadingCard({ rows }: { rows: number }) {
   return (
     <div className="loading-card" aria-hidden>
       <span className="ui-skel" />

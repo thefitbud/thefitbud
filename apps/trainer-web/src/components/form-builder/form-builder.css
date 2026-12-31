@@ -300,7 +300,7 @@
 }
 
 .fb-input::placeholder {
-  color: var(--ink4);
+  color: var(--ink3);
 }
 
 .fb-input:focus-visible {

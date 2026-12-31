@@ -23,7 +23,7 @@
 
 .settings-wrap {
   display: grid;
-  grid-template-columns: 220px minmax(0, 760px);
+  grid-template-columns: 220px minmax(0, 1fr);
   gap: 32px;
   align-items: start;
 }

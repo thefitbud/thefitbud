@@ -24,6 +24,9 @@ type AboutOption = {
 
 const MAX_CHARS = 1000;
 
+/** Typed in the side panel but not saved, by client: opening another client must not lose it. */
+const unsent = new Map<string, string>();
+
 function noteCivilDay(iso: string, timeZone?: string | null): string {
   try {
     const civil = timeZone
@@ -69,7 +72,10 @@ export function NoteComposer({
 }) {
   const { me } = useAuth();
   const isEdit = Boolean(note);
-  const [body, setBody] = useState(note?.body ?? "");
+  // A dialog is closed on purpose; the panel can close with a click on the next client.
+  const keep = !note && dialogTitle == null && checkinId == null;
+  const firstBody = () => note?.body ?? (keep ? unsent.get(relationshipId) : undefined) ?? "";
+  const [body, setBody] = useState(firstBody);
   const [visibility, setVisibility] = useState<TrainerNoteVisibility>(
     note?.visibility === "client" ? "client" : "private",
   );
@@ -99,7 +105,7 @@ export function NoteComposer({
 
   useEffect(() => {
     setEditingNote(note);
-    setBody(note?.body ?? "");
+    setBody(firstBody());
     setVisibility(note?.visibility === "client" ? "client" : "private");
   }, [note]);
 
@@ -237,6 +243,7 @@ export function NoteComposer({
         setBody("");
         setVisibility("private");
       }
+      if (keep && !editingNote) unsent.delete(relationshipId);
       onSaved?.(message);
     } catch (err) {
       setError(
@@ -245,6 +252,11 @@ export function NoteComposer({
     } finally {
       setSubmitting(false);
     }
+  }
+
+  function type(text: string) {
+    setBody(text);
+    if (keep && !editingNote) unsent.set(relationshipId, text);
   }
 
   function startEdit(target: TrainerNote) {
@@ -295,7 +307,7 @@ export function NoteComposer({
         label="Note"
         aside={`${body.length.toLocaleString("en-IN")} of ${MAX_CHARS.toLocaleString("en-IN")}`}
       >
-        <TextArea autoFocus={dialogTitle != null} rows={5} maxLength={MAX_CHARS} value={body} onChange={setBody} />
+        <TextArea autoFocus={dialogTitle != null} rows={5} maxLength={MAX_CHARS} value={body} onChange={type} />
       </Field>
 
       <Field label="About" optional>

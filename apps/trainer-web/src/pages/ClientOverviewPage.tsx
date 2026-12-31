@@ -13,6 +13,7 @@ import {
   formatClockTime,
   formatLocalDate,
   formatWeight,
+  labelFor,
 } from "@fitbud/core";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
 import { openForLine } from "../lib/attentionRow";
@@ -181,7 +182,7 @@ export function ClientOverviewPage() {
           <div className="ov-attention-tx">
             <h2>Needs attention</h2>
             <span title={topTitle}>
-              {openForLine(topItem.detectedAt)}
+              {labelFor("exception_severity", topItem.severity)} · {openForLine(topItem.detectedAt)}
               {notedCount > 0 ? ` · ${notedCount} noted by you` : ""}
             </span>
           </div>

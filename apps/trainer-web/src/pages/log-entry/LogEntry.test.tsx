@@ -368,6 +368,9 @@ describe("trainer log measurement", () => {
     async (text) => {
       renderPage(`/clients/${REL}/log-entry/measurement`);
       await screen.findByRole("heading", { name: "Log measurement" });
+      // No save bar before the first change.
+      expect(screen.queryByRole("button", { name: "Save measurement" })).toBeNull();
+      fireEvent.change(screen.getByLabelText("Value"), { target: { value: "7" } });
       fireEvent.change(screen.getByLabelText("Value"), { target: { value: text } });
       fireEvent.click(screen.getByRole("button", { name: "Save measurement" }));
       expect(await screen.findByTestId("log-measurement-problem")).toBeTruthy();
@@ -432,7 +435,7 @@ describe("trainer log measurement", () => {
     renderPage(`/clients/${REL}/log-entry/measurement/${MEASURE_ID}`);
     expect(await screen.findByRole("heading", { name: "Edit measurement" })).toBeTruthy();
     expect((screen.getByLabelText("Value") as HTMLInputElement).value).toBe("72.4");
-    expect((screen.getByRole("button", { name: "Save measurement" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.queryByRole("button", { name: "Save measurement" })).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Value"), { target: { value: "71.9" } });
     fireEvent.click(screen.getByRole("button", { name: "Save measurement" }));

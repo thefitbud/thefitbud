@@ -278,7 +278,7 @@
   display: grid;
   grid-template-columns: minmax(110px, 180px) minmax(0, 1fr);
   gap: 16px;
-  padding: 12px 20px;
+  padding: 12px var(--card-x);
   border-top: 1px solid var(--line);
 }
 

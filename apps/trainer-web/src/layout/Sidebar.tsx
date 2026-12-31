@@ -4,7 +4,6 @@ import {
   useRef,
   useState,
   type FocusEvent,
-  type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
 } from "react";
@@ -190,12 +189,21 @@ export function Sidebar({
     show(false);
   }
 
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !open) return;
-    event.preventDefault();
-    event.stopPropagation();
-    close();
-  }
+  // Escape closes it wherever the focus is, also when only the pointer opened it.
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      locked.current = hovered.current;
+      closeRef.current();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open]);
 
   function onPick() {
     locked.current = hovered.current;
@@ -285,7 +293,6 @@ export function Sidebar({
         onPointerLeave={onPointerLeave}
         onFocus={onFocus}
         onBlur={onBlur}
-        onKeyDown={onKeyDown}
       >
         <div className="shell-brand">
           <LogoLockup onNavy />

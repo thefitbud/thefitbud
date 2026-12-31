@@ -76,6 +76,8 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
   const [type, setType] = useState<MeasurementType>("body_weight_kg");
   const [valueText, setValueText] = useState("");
   const [selectedDate, setSelectedDate] = useState<string>(today);
+  /** The save bar comes with the first change (D-WEB-29). */
+  const [touched, setTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failure, setFailure] = useState<SaveFailure | null>(null);
   const [formProblem, setFormProblem] = useState<string | null>(null);
@@ -101,6 +103,7 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
       setType(found.type);
       setValueText(String(found.value));
       setSelectedDate(formatLocalDate(new Date(found.observedAt), timezone));
+      setTouched(false);
     } catch (err) {
       if (seq !== loadSeq.current) return;
       setLoadError(
@@ -287,6 +290,7 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
           disabled={saving || !editable}
           onPick={(date) => {
             setSelectedDate(date);
+            setTouched(true);
             setFailure(null);
             setNotice(null);
           }}
@@ -324,6 +328,7 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
                 disabled={saving}
                 onClick={() => {
                   setType(row.type);
+                  setTouched(true);
                   setFormProblem(null);
                   setFailure(null);
                 }}
@@ -349,6 +354,7 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
               aria-describedby={editValueHint ? "le-value-hint" : undefined}
               onChange={(event) => {
                 setValueText(event.target.value.trim());
+                setTouched(true);
                 setFormProblem(null);
               }}
             />
@@ -370,7 +376,7 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
         </p>
       ) : null}
 
-      {editable ? (
+      {editable && touched ? (
         <SaveBar testId="log-save-bar" hint={online ? null : OFFLINE_HINT}>
           <Button
             variant="primary"
@@ -387,7 +393,7 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
                   : "Save measurement"}
           </Button>
         </SaveBar>
-      ) : (
+      ) : editable ? null : (
         <div>
           <Link className="ui-btn ui-btn-secondary" to={progressHref}>
             Back to progress

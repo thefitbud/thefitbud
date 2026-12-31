@@ -586,7 +586,7 @@
 
 .clients-skel-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 0.6fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1.6fr) minmax(0, 0.8fr);
   align-items: center;
   gap: var(--s8);
   height: 61px;
@@ -599,7 +599,23 @@
 }
 
 .clients-skel-row .ui-skel {
-  height: 14px;
+  width: 72%;
+  height: 12px;
+}
+
+/* Where Sort and the Workouts / Nutrition switch will be. */
+.clients-skel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+  padding: 0 var(--card-x);
+}
+
+.clients-skel-bar .ui-skel {
+  width: 168px;
+  height: 36px;
+  border-radius: var(--r-btn);
 }
 
 @media (max-width: 900px) {
@@ -611,7 +627,13 @@
 
 @media (max-width: 767px) {
   .clients-skel-row {
-    padding-inline: 16px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: 96px;
+    padding: 16px;
+  }
+
+  .clients-skel-bar .ui-skel:last-child {
+    display: none;
   }
 
   /* A menu starts at the row's edge, so it never leaves the screen. */

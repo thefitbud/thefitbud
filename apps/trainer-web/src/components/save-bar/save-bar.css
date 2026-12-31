@@ -2,12 +2,10 @@
   display: flex;
   align-items: center;
   gap: var(--s4);
-  /* It floats under the page, on the page's own left and right edges. */
-  margin: 0 var(--gutter) var(--gap);
-  padding: 12px 12px 12px var(--s6);
-  border-radius: var(--r-card);
+  padding: 12px var(--gutter);
+  border-top: 1px solid var(--line);
   background: var(--card);
-  box-shadow: var(--e2);
+  box-shadow: 0 -6px 20px rgb(26 18 72 / 6%);
 }
 
 .save-bar-tx {
@@ -46,12 +44,7 @@
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
-    margin-bottom: 10px;
-    padding: 12px;
-  }
-
-  .save-bar-tx {
-    padding: 0 4px;
+    padding: 10px 16px 12px;
   }
 
   .save-bar-actions > * {
@@ -66,12 +59,12 @@
 
   @keyframes save-bar-in {
     from {
-      transform: translateY(calc(100% + var(--gap)));
+      transform: translateY(100%);
     }
   }
 }
 
 /* A message about the save shows above the bar, never on it. */
 .shell-main:has(.save-bar) .ui-toast:not(.is-inline) {
-  bottom: 102px;
+  bottom: 88px;
 }

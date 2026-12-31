@@ -70,14 +70,15 @@ a.sp-who:hover .sp-name {
   white-space: nowrap;
 }
 
+/* The goal in the client's own words can be long: two lines, never cut on a touch screen. */
 .sp-meta {
-  display: block;
+  display: -webkit-box;
   margin: 0;
   overflow: hidden;
   color: var(--ink3);
   font: var(--t-meta);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .sp-head-acts {
@@ -991,9 +992,20 @@ label.sp-bulk-row-inner:hover {
     margin-inline: 16px;
   }
 
+  /* The title has the whole width; the pager stands on the line under it. */
   .sp-item {
-    gap: 8px;
-    padding: 14px 8px 0 16px;
+    position: relative;
+    padding: 14px 16px 0;
+  }
+
+  .sp-item:has(> .sp-nav) .sp-age {
+    padding-right: 136px;
+  }
+
+  .sp-item > .sp-nav {
+    position: absolute;
+    right: 4px;
+    bottom: -13px;
   }
 
   .drawer-body {

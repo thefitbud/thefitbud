@@ -97,6 +97,21 @@ describe("Side menu (D-WEB-40)", () => {
     expect(isOpen(menu)).toBe(false);
   });
 
+  it("Escape closes it under the pointer too, until the pointer comes back", () => {
+    const menu = renderMenu();
+    fireEvent.pointerEnter(menu, { pointerType: "mouse" });
+    wait(100);
+    expect(isOpen(menu)).toBe(true);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(isOpen(menu)).toBe(false);
+    wait(500);
+    expect(isOpen(menu)).toBe(false);
+    fireEvent.pointerLeave(menu, { pointerType: "mouse" });
+    fireEvent.pointerEnter(menu, { pointerType: "mouse" });
+    wait(100);
+    expect(isOpen(menu)).toBe(true);
+  });
+
   it("does not open for a focus that a click gave", () => {
     const menu = renderMenu();
     focus(screen.getByTestId("nav-home"), false);

@@ -48,7 +48,7 @@ test("Overview: several exceptions collapse to one row; Review opens 1 of n and 
       timeout: 30_000,
     });
     await expect(card.getByRole("button", { name: "Review" })).toHaveCount(1);
-    await expect(card.getByText(/^Open (for|since) /)).toBeVisible();
+    await expect(card.getByText(/^(Critical|Attention) · Open (for|since) /)).toBeVisible();
     // One reason per kind of item, never one per item (at most six are drawn).
     await expect(card.locator(".dm-reason")).toHaveCount(Math.min(kinds, 6));
     await page.screenshot({ path: path.join(QA, `overview-several-${size.width}x${size.height}.png`) });
@@ -58,7 +58,7 @@ test("Overview: several exceptions collapse to one row; Review opens 1 of n and 
   const review = page.getByTestId("ov-attention").getByRole("button", { name: "Review" });
   await review.click();
   const panel = page.getByTestId("screen-TW-05");
-  await expect(panel.getByText(`1 of ${count}`)).toBeVisible({ timeout: 20_000 });
+  await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(`1 of ${count}`)).toBeVisible({ timeout: 20_000 });
   await page.keyboard.press("ArrowRight");
   await expect(panel.getByText(`2 of ${count}`)).toBeVisible();
   await page.keyboard.press("Escape");

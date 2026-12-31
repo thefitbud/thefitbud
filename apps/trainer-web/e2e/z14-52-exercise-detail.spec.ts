@@ -282,7 +282,7 @@ test.describe("Z14-52 exercise detail", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 
-  test("an exercise without a drawing shows the dashed dumbbell tile", async ({ page }) => {
+  test("an exercise without a drawing shows the dumbbell tile, not an empty space", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/library/exercises/${noDrawing.id}`);
     await expect(page.getByRole("heading", { level: 1, name: noDrawing.name })).toBeVisible({
@@ -291,7 +291,7 @@ test.describe("Z14-52 exercise detail", () => {
     const tile = page.getByTestId("exercise-detail-no-drawing");
     await expect(tile).toContainText("No drawing for this exercise yet");
     await expect(tile.locator("svg")).toHaveCount(1);
-    expect(await tile.evaluate((el) => getComputedStyle(el).borderTopStyle)).toBe("dashed");
+    expect(await tile.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
     await expect(page.getByTestId("exercise-detail-drawings").locator("img")).toHaveCount(0);
   });
 

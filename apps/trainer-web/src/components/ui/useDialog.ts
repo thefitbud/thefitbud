@@ -27,8 +27,13 @@ export function useDialog(
   // Read while rendering: by the time effects run, an autoFocus field inside the
   // dialog already has the focus and the opener is lost.
   const opener = useRef<HTMLElement | null>(null);
+  /** What was used last on the page beside an open panel. It can be gone by the time the panel closes. */
+  const lastUsed = useRef<HTMLElement | null>(null);
   const wasOpen = useRef(false);
-  if (open && !wasOpen.current) opener.current = document.activeElement as HTMLElement | null;
+  if (open && !wasOpen.current) {
+    opener.current = document.activeElement as HTMLElement | null;
+    lastUsed.current = null;
+  }
   wasOpen.current = open;
 
   useEffect(() => {
@@ -62,15 +67,26 @@ export function useDialog(
       }
     }
 
+    // Beside a page that stays usable, the way back is the row used last.
+    function onFocusIn(event: FocusEvent) {
+      if (trapRef.current || stack[stack.length - 1] !== token) return;
+      const target = event.target as HTMLElement;
+      if (!node?.contains(target) && target.closest("main")) lastUsed.current = target;
+    }
+
     window.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocusIn);
     return () => {
       window.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocusIn);
       stack.splice(stack.indexOf(token), 1);
       // Focus is only lost when the dialog went away and nothing else took it over,
       // such as a second dialog opening in its place.
       const active = document.activeElement;
       const lost = !active || active === document.body || !active.isConnected;
-      if (!node?.isConnected && lost) opener.current?.focus?.();
+      if (!node?.isConnected && lost) {
+        (lastUsed.current?.isConnected ? lastUsed.current : opener.current)?.focus?.();
+      }
     };
   }, [open, ref]);
 }

@@ -215,6 +215,9 @@
 }
 
 /* Phone and iPad upright: the name on top, its facts on one line, then the action. The ⋯ sits at the top right. */
+@media (max-width: 899px) {
+  .templates-hub-search { flex: 1 1 160px; min-width: 160px; }
+}
 @media (max-width: 720px) {
   .templates-hub-search { flex: 1 0 100%; }
 }

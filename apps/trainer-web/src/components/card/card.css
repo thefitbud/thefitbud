@@ -28,6 +28,11 @@
   padding: 12px 16px 6px 24px;
 }
 
+/* A title stands at the same height with or without a line under it. */
+.fc-h:has(> .fc-h-tx > p) {
+  padding-top: 21px;
+}
+
 .fc-h-tx {
   min-width: 0;
 }
@@ -64,6 +69,11 @@
   flex: none;
   align-items: center;
   gap: 6px;
+}
+
+/* A word ends where the card's text ends; only a button's own padding reaches further. */
+.fc-h-act > .status-chip:last-child {
+  margin-right: calc(var(--card-x) - 16px);
 }
 
 .fc-body {

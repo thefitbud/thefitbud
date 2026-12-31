@@ -56,12 +56,16 @@ vi.mock("../realtime/useRealtimeHints", () => ({
   useRealtimeHints: () => undefined,
 }));
 vi.mock("../components/ExceptionDrawer", () => ({
-  ExceptionDrawer: (props: { nextClient?: { name: string } | null }) => (
+  ExceptionDrawer: (props: { nextClient?: { name: string } | null; onClose: () => void }) => (
     <div
       role="dialog"
       aria-label="Exception"
       data-next-client={props.nextClient?.name ?? ""}
-    />
+    >
+      <button type="button" onClick={props.onClose}>
+        Close panel
+      </button>
+    </div>
   ),
 }));
 vi.mock("../components/CoachAskDrawer", () => ({
@@ -281,6 +285,28 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     expect(loc()).toContain(`client=${ROHAN}`);
     // Z7-3 (D-W7-2): ?client= mounts the side panel.
     expect(screen.getByRole("dialog", { name: "Exception" })).toBeTruthy();
+  });
+
+  it("closing the panel gives the focus back to what opened it: the row, or Resolve in Noted", async () => {
+    const group = attentionGroup();
+    const noted = {
+      ...group,
+      relationshipId: MEERA,
+      traineeDisplayName: "Meera Iyer",
+      items: [{ ...group.items[0]!, id: ASK, status: "acknowledged" as const }],
+    };
+    api.getAttentionGroups.mockResolvedValue({ groups: [group, noted] });
+    await renderHome();
+    const resolve = await screen.findByRole("button", { name: "Resolve, Meera Iyer" });
+    fireEvent.click(resolve);
+    expect(loc()).toContain(`client=${MEERA}`);
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
+    expect(document.activeElement).toBe(resolve);
+
+    const grid = screen.getByRole("grid", { name: "Needs attention" });
+    fireEvent.click(within(grid).getByText("Rohan Mehta"));
+    fireEvent.click(screen.getByRole("button", { name: "Close panel" }));
+    expect(document.activeElement).toBe(within(grid).getAllByRole("row")[0]);
   });
 
   it("passes the next waiting client to the panel for its all-done summary (W13-13)", async () => {

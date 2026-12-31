@@ -168,6 +168,32 @@ h3 { letter-spacing: -0.01em; }
   gap: 4px;
   border-bottom: 1px solid var(--line);
 }
+/* A strip that runs on sideways fades where there is more of it. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes strip-fade {
+  0% { --fade-start: 0px; --fade-end: 32px; }
+  10%, 90% { --fade-start: 32px; --fade-end: 32px; }
+  100% { --fade-start: 32px; --fade-end: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 899px) {
+    :is(.ui-tabs, .wsh-v3 .wsh-tabs, .settings-subnav, .cs-subnav, .pg-rail) {
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+      animation: strip-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
 .ui-tabs button {
   white-space: nowrap;
   position: relative;
@@ -315,7 +341,7 @@ h3 { letter-spacing: -0.01em; }
 .ui-input:has(input:disabled) { background: var(--bg); }
 .ui-input input:disabled { color: var(--ink3); cursor: not-allowed; }
 .ui-input input::placeholder,
-.ui-textarea::placeholder { color: var(--ink4); opacity: 1; }
+.ui-textarea::placeholder { color: var(--ink3); opacity: 1; }
 .ui-input .ui-ph { color: var(--ink3); }
 .ui-affix { flex: none; color: var(--ink3); white-space: nowrap; }
 .ui-input .ui-i,

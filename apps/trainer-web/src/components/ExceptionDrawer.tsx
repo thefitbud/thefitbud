@@ -363,6 +363,9 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** Notes typed for an item but not saved: opening another item must not lose them. */
+const unsentNotes = new Map<string, string>();
+
 /**
  * Home side panel v3 (Z7-5, frames 02 / 193).
  *
@@ -536,10 +539,14 @@ export function ExceptionDrawer({
     closingRef.current = false;
   }, [exceptionId, openSeq]);
 
-  // The parent preselects another item (same instance): show it.
+  // The page opened another item (same instance): show it as the pager would, so a
+  // form that was open for the item before never acts on this one.
+  const showItemRef = useRef<(id: string) => void>(() => undefined);
   useEffect(() => {
-    if (exceptionId) setCurrentId(exceptionId);
-  }, [exceptionId]);
+    if (!exceptionId || exceptionId === currentIdRef.current) return;
+    setBulkMode(false);
+    showItemRef.current(exceptionId);
+  }, [exceptionId, openSeq]);
 
   // DR2 (DR1 QA F-C): Esc, then browser Back before the close commits. The
   // history traversal brings this same item back, but the router's rendered
@@ -802,6 +809,7 @@ export function ExceptionDrawer({
         { note: p.note, outcome: p.outcome ?? undefined },
         createIdempotencyKey(),
       );
+      unsentNotes.delete(p.id);
       if (isCurrent()) {
         // Undo leaves the screen: if it (or nothing) held focus, move it to
         // the footer's Next item / Close.
@@ -1110,6 +1118,10 @@ export function ExceptionDrawer({
       }
       return;
     }
+    showItem(target.id);
+  }
+
+  function showItem(id: string) {
     flushPendingResolve();
     setSummaryOpen(false);
     setNoteOpen(false);
@@ -1127,8 +1139,9 @@ export function ExceptionDrawer({
     setDueByIso(null);
     setLoading(true);
     focusAfterNavRef.current = true;
-    setCurrentId(target.id);
+    setCurrentId(id);
   }
+  showItemRef.current = showItem;
 
   stepRef.current = (delta: number) => {
     if (listIndex < 0 || noteOpenRef.current) return;
@@ -1321,14 +1334,17 @@ export function ExceptionDrawer({
       if (ev.key === "Escape") {
         if (ev.defaultPrevented) return;
         if (document.querySelector(".overflow-menu-list")) return;
+        if (bulkEscapeRef.current?.()) {
+          ev.preventDefault();
+          return;
+        }
+        // A dialog over the page, such as the list of shortcuts, closes first.
+        const dialogs = document.querySelectorAll('[aria-modal="true"]');
+        if ([...dialogs].some((el) => el !== panelRef.current)) return;
         if (noteOpenRef.current) {
           // Esc leaves the note composer first; the panel stays open.
           ev.preventDefault();
           closeNoteRef.current();
-          return;
-        }
-        if (bulkEscapeRef.current?.()) {
-          ev.preventDefault();
           return;
         }
         ev.preventDefault();
@@ -1524,7 +1540,13 @@ export function ExceptionDrawer({
     : "";
 
   function openResolveForm() {
+    setNote(unsentNotes.get(detail?.id ?? "") ?? "");
     setShowResolveForm(true);
+  }
+
+  function typeNote(text: string) {
+    setNote(text);
+    if (detail) unsentNotes.set(detail.id, text);
   }
 
   /** Z7-8: bulk needs the client's list, two compatible items, not ended. */
@@ -1565,6 +1587,7 @@ export function ExceptionDrawer({
   }
 
   function cancelResolveForm() {
+    unsentNotes.delete(detail?.id ?? "");
     setShowResolveForm(false);
     setNote("");
     setOutcome(null);
@@ -1922,7 +1945,7 @@ export function ExceptionDrawer({
                     onClear={() => setOutcome(null)}
                     outcomeLabel="What was the outcome? · optional"
                     note={note}
-                    onNote={setNote}
+                    onNote={typeNote}
                     autoFocus
                   />
                   <p

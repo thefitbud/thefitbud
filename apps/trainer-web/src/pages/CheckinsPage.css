@@ -42,6 +42,13 @@
   align-items: start;
 }
 
+/* Loading: the queue, the answers and what goes with them, each in its place. */
+.ci-wait {
+  display: grid;
+  grid-template-columns: minmax(248px, 24%) minmax(0, 1fr) minmax(280px, 28%);
+  gap: var(--gap);
+}
+
 .ci-desk > .ckr-read,
 .ci-pending {
   grid-column: 2;
@@ -60,7 +67,7 @@
 
 .ci-pending {
   min-height: 420px;
-  padding: 20px;
+  padding: var(--card-x);
 }
 
 .ci-queue ul,

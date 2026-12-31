@@ -509,8 +509,13 @@ export function ClientsPage() {
       {loading && items.length === 0 ? (
         <div className="clients-skel" role="status" aria-busy="true">
           <span className="sr-only">Loading…</span>
+          <div className="clients-skel-bar" aria-hidden="true">
+            <span className="ui-skel" />
+            <span className="ui-skel" />
+          </div>
           {Array.from({ length: 7 }, (_, i) => (
             <div key={i} className="clients-skel-row" aria-hidden="true">
+              <span className="ui-skel" />
               <span className="ui-skel" />
               <span className="ui-skel" />
               <span className="ui-skel" />

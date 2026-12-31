@@ -522,8 +522,10 @@ describe("One panel beside the page (D-WEB-41)", () => {
   }
 
   it("shows one list-mode review with the W14 words", async () => {
-    await open();
+    const { dialog } = await open();
     expect(screen.getByText(/^1 of 2$/)).toBeTruthy();
+    // How serious it is stands in words, never in colour alone.
+    expect(dialog.querySelector(".sp-age")?.textContent).toMatch(/^(Critical|Attention) · Open (for|since) /);
     expect(screen.getByRole("button", { name: /^Remind/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Resolve…?$/ })).toBeTruthy();
   });
@@ -542,6 +544,18 @@ describe("One panel beside the page (D-WEB-41)", () => {
     expect(fireEvent.keyDown(pageButton, { key: "Tab" })).toBe(true);
     // Escape is the panel's wherever the focus is.
     fireEvent.keyDown(pageButton, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Escape closes a dialog over the page first, then the panel", async () => {
+    const { onClose } = await open();
+    const over = document.createElement("div");
+    over.setAttribute("aria-modal", "true");
+    document.body.appendChild(over);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    over.remove();
+    fireEvent.keyDown(document.body, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -640,6 +654,37 @@ describe("Side panel v3 list (Z7-5)", () => {
     // Focus never leaves the dialog while stepping.
     const dialog = screen.getByRole("dialog", { name: "Needs attention detail" });
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+  });
+
+  it("opening another item from the page never carries the form or its note over", async () => {
+    const items = [openItem(1), openItem(2)];
+    api.listExceptions.mockResolvedValue({ items, nextCursor: null });
+    api.getException.mockImplementation(async (id: string) => items.find((it) => it.id === id));
+    const panel = (id: string) => (
+      <MemoryRouter initialEntries={[`/?client=${REL_ID}`]}>
+        <ExceptionDrawer exceptionId={id} relationshipId={REL_ID} onClose={() => undefined} />
+      </MemoryRouter>
+    );
+    const { rerender } = render(panel(itemId(1)));
+    await findTitle(/Missed workout 1/);
+    fireEvent.click(screen.getByRole("button", { name: "Resolve…" }));
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "About the first" } });
+
+    rerender(panel(itemId(2)));
+    await findTitle(/Missed workout 2/);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Resolve…" }));
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
+
+    // What was typed for the first one is still there when it is opened again.
+    rerender(panel(itemId(1)));
+    await findTitle(/Missed workout 1/);
+    fireEvent.click(screen.getByRole("button", { name: "Resolve…" }));
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("About the first");
+    // Cancel is a decision: nothing is kept.
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Resolve…" }));
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe("");
   });
 
   it("ignores ←/→ while typing in the note", async () => {

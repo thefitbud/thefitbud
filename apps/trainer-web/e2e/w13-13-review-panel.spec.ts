@@ -221,7 +221,7 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
     const panel = await openFromHome(page, flow.name);
 
     // One card, three named actions, no ⋯ menu, no captions.
-    await expect(panel.getByText(/^1 of 2$/)).toBeVisible();
+    await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(/^1 of 2$/)).toBeVisible();
     await expect(panel.getByRole("button", { name: /more actions/i })).toHaveCount(0);
     await expect(panel.getByText(/push notification|Noted keeps it open|leaves Home when/)).toHaveCount(0);
     await expect(panel.getByTestId("panel-client-link")).toHaveAttribute(
@@ -246,12 +246,12 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
         break;
       }
       await panel.getByRole("button", { name: "Next item" }).click();
-      await expect(panel.getByText(/^2 of 2$/)).toBeVisible();
+      await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(/^2 of 2$/)).toBeVisible();
     }
     // Back to item 1 with the pager (‹ or ←).
-    if (await panel.getByText(/^2 of 2$/).count()) {
+    if (await panel.getByRole("group", { name: "Items for this client" }).getByText(/^2 of 2$/).count()) {
       await page.keyboard.press("ArrowLeft");
-      await expect(panel.getByText(/^1 of 2$/)).toBeVisible();
+      await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(/^1 of 2$/)).toBeVisible();
     }
 
     // Noted, keep open → state line → Undo → Noted again.
@@ -268,7 +268,7 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
 
     // › to item 2, Resolve… with an outcome.
     await panel.getByRole("button", { name: "Next item" }).click();
-    await expect(panel.getByText(/^2 of 2$/)).toBeVisible();
+    await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(/^2 of 2$/)).toBeVisible();
     await panel.getByRole("button", { name: /^resolve…$/i }).click();
     await expect(panel.getByTestId("panel-lock-line")).toBeVisible();
     await panel.getByRole("button", { name: `Talked to ${first}` }).click();
@@ -307,7 +307,7 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
     const panel = await panelLoaded(page);
     // D-WEB-41: the same side panel as on Home, beside the page (not modal).
     await expect(panel).toHaveAttribute("aria-modal", "false");
-    await expect(panel.getByText(`1 of ${nOpen}`, { exact: true })).toBeVisible();
+    await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(`1 of ${nOpen}`, { exact: true })).toBeVisible();
     await expect(panel.getByRole("button", { name: /more actions/i })).toHaveCount(0);
     await expect(panel.getByTestId("panel-client-link")).toContainText("Rohan");
     await expect(panel.getByRole("button", { name: /^resolve…$/i })).toBeVisible();
@@ -325,7 +325,7 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
       new RegExp(`^${escape(rowType)}.*${escape(rowDate)}$`),
     );
     await page.keyboard.press("ArrowRight");
-    await expect(panel.getByText(/^2 of \d+$/)).toBeVisible();
+    await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(/^2 of \d+$/)).toBeVisible();
     expect((await windowLocked(page)).windowScrolls).toBe(false);
   });
 

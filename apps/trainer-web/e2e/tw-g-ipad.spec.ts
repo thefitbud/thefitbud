@@ -178,8 +178,9 @@ test.describe("TW-G iPad shell smoke", () => {
 test.describe("IP1a iPad hit targets", () => {
   test("overflow items are ≥44px tall", async ({
     page,
+    baseURL,
   }) => {
-    const origin = process.env.TRAINER_WEB_URL ?? "http://127.0.0.1:5173";
+    const origin = baseURL ?? "http://127.0.0.1:5173";
     await page.setContent(
       `<!doctype html>
       <html>
@@ -231,8 +232,9 @@ test.describe("IP1a iPad hit targets", () => {
 test.describe("IP1b iPad hit targets", () => {
   test("check-in links and Forgot it? are at least 44px", async ({
     page,
+    baseURL,
   }) => {
-    const origin = process.env.TRAINER_WEB_URL ?? "http://127.0.0.1:5173";
+    const origin = baseURL ?? "http://127.0.0.1:5173";
     await page.setContent(
       `<!doctype html>
       <html>

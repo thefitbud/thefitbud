@@ -164,14 +164,14 @@ export function ResolveNoted({
 }: {
   name: string;
   online: boolean;
-  onOpen: () => void;
+  onOpen: (button: HTMLElement) => void;
 }) {
   return (
     <Button
       variant="tinted"
       disabled={!online}
       aria-label={`Resolve, ${name}`}
-      onClick={onOpen}
+      onClick={(event) => onOpen(event.currentTarget)}
     >
       Resolve
     </Button>

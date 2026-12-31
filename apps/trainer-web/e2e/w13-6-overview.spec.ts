@@ -142,7 +142,7 @@ test.describe("W13-6 Client Overview and review panel", () => {
     await expect(panel).toHaveAttribute("aria-modal", "false");
     const box = await panel.boundingBox();
     expect(Math.round(box!.width)).toBe(580);
-    await expect(panel.getByText(/^1 of \d+$/)).toBeVisible();
+    await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(/^1 of \d+$/)).toBeVisible();
     // W13-13 (D-W13-21): the app layout; the name links to the client page.
     await expect(panel.getByTestId("panel-client-link")).toContainText(first);
     await expect(panel.getByRole("button", { name: /more actions/i })).toHaveCount(0);
@@ -164,7 +164,7 @@ test.describe("W13-6 Client Overview and review panel", () => {
     await page.goto(`/clients/${rid}?exception=${open.id}`);
     const panel = await modalLoaded(page);
     await expect(panel).toHaveAttribute("aria-modal", "false");
-    await expect(panel.getByText(/^\d+ of \d+$/)).toBeVisible();
+    await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(/^\d+ of \d+$/)).toBeVisible();
     // D-WEB-41: no backdrop, so a click on the page behind leaves the panel open.
     await page.locator("main.main h1").first().click();
     await expect(panel).toBeVisible();

@@ -132,11 +132,23 @@ export function HomePage() {
   const panel = useClientPanel(openRows);
   const { close: closePanel, openClient } = panel;
 
+  /** The button in Noted that opened a client's panel; the board keeps its own rows. */
+  const notedFrom = useRef<{ clientId: string; button: HTMLElement } | null>(null);
+  const openRow = useCallback(
+    (id: string) => {
+      notedFrom.current = null;
+      openClient(id);
+    },
+    [openClient],
+  );
+  const openClientId = panel.clientId;
   const closePanelWithFocus = useCallback(() => {
     closePanel();
-    if (board.current) board.current.panelClosed();
+    const from = notedFrom.current;
+    if (from?.clientId === openClientId && from?.button.isConnected) from.button.focus();
+    else if (board.current) board.current.panelClosed();
     else titleRef.current?.focus();
-  }, [closePanel]);
+  }, [closePanel, openClientId]);
 
   const closeAsk = useCallback(() => {
     board.current?.disarm();
@@ -355,7 +367,7 @@ export function HomePage() {
             openId={panel.clientId}
             online={online}
             fallbackFocus={titleRef}
-            onOpen={openClient}
+            onOpen={openRow}
             onNoted={noted}
             onRemind={(rid, id) => void remind(rid, id)}
             onSay={say}
@@ -463,7 +475,10 @@ export function HomePage() {
                     <ResolveNoted
                       name={group.traineeDisplayName}
                       online={online}
-                      onOpen={() => openClient(group.relationshipId, items[0]!.id)}
+                      onOpen={(button) => {
+                        notedFrom.current = { clientId: group.relationshipId, button };
+                        openClient(group.relationshipId, items[0]!.id);
+                      }}
                     />
                   }
                 />

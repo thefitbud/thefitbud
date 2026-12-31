@@ -18,7 +18,7 @@ import {
   useCheckinReview,
   type ReviewDraft,
 } from "../components/checkin-review/useCheckinReview";
-import { ErrorState, LoadingBlock, LoadingCards } from "../components/StatePanels";
+import { ErrorState, LoadingBlock, LoadingCard, LoadingCards } from "../components/StatePanels";
 import { Tabs } from "../components/ui";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { apiClient } from "../lib/api";
@@ -615,7 +615,15 @@ export function CheckinsPage() {
 
   function renderContent() {
     if (loading) {
-      return <LoadingCards rail={tab === "to-review"} label="Loading check-ins…" />;
+      if (tab !== "to-review" || !desk) return <LoadingCards label="Loading check-ins…" />;
+      return (
+        <div className="ci-wait" role="status" aria-busy="true">
+          <span className="sr-only">Loading check-ins…</span>
+          <LoadingCard rows={5} />
+          <LoadingCard rows={5} />
+          <LoadingCard rows={3} />
+        </div>
+      );
     }
     if (error && items.length === 0) {
       return (

@@ -442,14 +442,14 @@ li + li > :is(.hv-row-act, .hv-row-steps)::before {
 
   .hv-sec,
   .hv-note {
-    padding-inline: 20px;
+    padding-inline: var(--card-x);
   }
 
   .hv-row,
   .hv-row-ask {
     grid-template-columns: minmax(0, 1fr) auto 18px;
     gap: 1px 10px;
-    padding: 12px 14px 12px 20px;
+    padding: 12px 14px 12px var(--card-x);
   }
 
   .hv-row > [data-part="what"] {
