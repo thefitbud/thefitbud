@@ -1642,7 +1642,7 @@ function CheckinCardBody({
   lines: ReadonlyArray<string | null>;
   action?: { label: string; accessibilityLabel?: string; onPress: () => void };
   tone?: "brand" | "good";
-  /** Due now: the violet-tint notice at the top of Today. */
+  /** Due now: the grey notice at the top of Today. */
   prominent?: boolean;
   accessibilityLabel?: string;
 }) {

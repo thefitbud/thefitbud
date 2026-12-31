@@ -12,6 +12,8 @@ import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 const TONE_TOKENS: Record<Tone, { fill: ColorToken; text: ColorToken }> = {
   critical: { fill: "critTint", text: "crit" },
   attention: { fill: "warnTint", text: "warn" },
+  // Red is kept for critical, so the urgent items stand out in a list.
+  lesser: { fill: "brandTint", text: "brandInk" },
   positive: { fill: "doneTint", text: "done" },
   info: { fill: "infoTint", text: "info" },
   neutral: { fill: "fill", text: "ink2" },
@@ -28,10 +30,10 @@ export type StatusChipKind =
   | "sync"
   | "ask";
 
-type Tone = "critical" | "attention" | "positive" | "info" | "neutral";
+type Tone = "critical" | "attention" | "lesser" | "positive" | "info" | "neutral";
 
 /** @deprecated Prefer kind+value API. */
-type LegacyTone = Tone | "warning";
+type LegacyTone = Exclude<Tone, "lesser"> | "warning";
 
 const KIND_NAMESPACE: Record<StatusChipKind, LabelNamespace | null> = {
   lifecycle: "onboarding_status",
@@ -47,7 +49,7 @@ const KIND_NAMESPACE: Record<StatusChipKind, LabelNamespace | null> = {
 
 function toneFor(kind: StatusChipKind, value: string): Tone {
   if (kind === "severity") {
-    return value === "critical" ? "critical" : "attention";
+    return value === "critical" ? "critical" : "lesser";
   }
   if (kind === "adherence") {
     if (value === "on_track") return "positive";
@@ -99,7 +101,7 @@ function ChipVisual({ label, tone }: { label: string; tone: Tone }) {
   const Icon =
     tone === "critical"
       ? AlertOctagon
-      : tone === "attention"
+      : tone === "attention" || tone === "lesser"
         ? AlertTriangle
         : null;
   const theme = useTheme();

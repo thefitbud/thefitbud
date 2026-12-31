@@ -5,7 +5,7 @@ import { Text } from "../../components/Text";
 import { createThemedStyles } from "../../providers/ThemeProvider";
 import type { ReviewTextRow } from "../checkinReviewRows";
 
-/** What the client wrote, in their words: the page's one violet card. */
+/** What the client wrote, in their words: the page's one dark card. */
 export function WrittenCard({
   eyebrow,
   texts,

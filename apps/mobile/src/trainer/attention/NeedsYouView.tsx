@@ -45,10 +45,11 @@ function chipSpec(
       bg: c.critTint,
       fg: c.crit,
     },
+    // Red is kept for critical, so the urgent rows stand out in the list.
     attention: {
       icon: "alert",
-      bg: c.warnTint,
-      fg: c.warn,
+      bg: c.brandTint,
+      fg: c.brandInk,
     },
     pain: {
       icon: "alert",
@@ -67,8 +68,8 @@ function chipSpec(
     },
     off: {
       icon: "meal",
-      bg: c.warnTint,
-      fg: c.warn,
+      bg: c.brandTint,
+      fg: c.brandInk,
     },
     reviewed: {
       icon: "check",

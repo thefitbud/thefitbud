@@ -350,7 +350,7 @@ const useStyles = createThemedStyles((t) => ({
   flex: { flex: 1, gap: 2 },
   banner: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
+    backgroundColor: t.colors.fill2,
     borderRadius: t.radii.tile,
     flexDirection: "row",
     gap: 10,

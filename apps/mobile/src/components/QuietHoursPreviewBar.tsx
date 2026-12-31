@@ -71,7 +71,7 @@ const useStyles = createThemedStyles((t) => ({
     flex: 1,
   },
   quiet: {
-    backgroundColor: t.colors.ink3,
+    backgroundColor: t.colors.track,
   },
   active: {
     backgroundColor: t.colors.fill2,

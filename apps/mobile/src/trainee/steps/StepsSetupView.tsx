@@ -161,7 +161,7 @@ const useStyles = createThemedStyles((t) => ({
   cardText: { flex: 1, gap: 2 },
   pill: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
+    backgroundColor: t.colors.fill2,
     borderRadius: t.radii.tag,
     flexDirection: "row",
     gap: 6,

@@ -2,7 +2,7 @@ import { Pressable, type StyleProp, type ViewStyle } from "react-native";
 import { Text } from "./Text";
 import { createThemedStyles } from "../providers/ThemeProvider";
 
-/** A 13 pt violet text link with a 44 pt tap target. `arrow` adds the prototype's "›". */
+/** A 13 pt text link with a 44 pt tap target. `arrow` adds the prototype's "›". */
 export function LinkButton({
   label,
   onPress,

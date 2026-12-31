@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../components/Text";
-import { fontFamilySemiBold } from "@fitbud/ui-mobile";
+import { fontFamilySemiBold, themes } from "@fitbud/ui-mobile";
 import {
   currentValueLine,
   DEMO_LIVE_ACTIVITY,
@@ -20,10 +20,9 @@ type FrameProps = {
 export function LockFrame({ dateLabel, clock, banner, children }: FrameProps) {
   return (
     <View
-      style={[styles.frame, webGradient]}
+      style={styles.frame}
       accessibilityLabel="Lock screen"
     >
-      <View style={styles.glow} />
       <View style={styles.top}>
         {banner ? (
           <View style={styles.banner}>
@@ -112,30 +111,18 @@ export function CoachLockCard({
   );
 }
 
-const webGradient = {
-  backgroundImage:
-    "linear-gradient(165deg, #1A1248 0%, #3A1D9A 42%, #24145F 100%)",
-} as unknown as ViewStyle;
+/** A picture of the phone's own lock screen, so it looks the same in both themes. */
+const { navy, brandTint } = themes.light.colors;
 
 const styles = StyleSheet.create({
   frame: {
     aspectRatio: 393 / 852,
-    backgroundColor: "#24145F",
+    backgroundColor: navy,
     borderRadius: 28,
     justifyContent: "space-between",
     overflow: "hidden",
     paddingBottom: 28,
     width: "100%",
-  },
-  glow: {
-    backgroundColor: "#F2A3A3",
-    borderRadius: 80,
-    height: 120,
-    opacity: 0.45,
-    position: "absolute",
-    right: -30,
-    top: -20,
-    width: 120,
   },
   top: { alignItems: "center", gap: 4, paddingTop: 54 },
   banner: {
@@ -147,7 +134,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  bannerText: { color: "#1A1248", fontFamily: fontFamilySemiBold, fontSize: 15 },
+  bannerText: { color: navy, fontFamily: fontFamilySemiBold, fontSize: 15 },
   date: {
     color: "#fff",
     fontFamily: fontFamilySemiBold,
@@ -172,19 +159,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
-  app: { color: "#1A1248", fontFamily: fontFamilySemiBold, fontSize: 15 },
+  app: { color: navy, fontFamily: fontFamilySemiBold, fontSize: 15 },
   when: { color: "#6B7280", fontSize: 13 },
   exercise: {
-    color: "#1A1248",
+    color: navy,
     fontFamily: fontFamilySemiBold,
     fontSize: 20,
     marginTop: 8,
   },
   progress: { color: "#4B5563", fontSize: 14, marginTop: 2 },
-  logged: { color: "#4527C6", fontSize: 14, marginTop: 4 },
+  logged: { color: navy, fontSize: 14, marginTop: 4 },
   row: { alignItems: "center", flexDirection: "row", marginTop: 8 },
   big: {
-    color: "#1A1248",
+    color: navy,
     flex: 1,
     fontFamily: fontFamilySemiBold,
     fontSize: 28,
@@ -192,16 +179,16 @@ const styles = StyleSheet.create({
   actions: { alignItems: "center", flexDirection: "row", gap: 8 },
   open: {
     alignItems: "center",
-    backgroundColor: "#E7E5F2",
+    backgroundColor: brandTint,
     borderRadius: 22,
     height: 44,
     justifyContent: "center",
     paddingHorizontal: 16,
   },
-  openText: { color: "#1A1248", fontFamily: fontFamilySemiBold, fontSize: 16 },
+  openText: { color: navy, fontFamily: fontFamilySemiBold, fontSize: 16 },
   check: {
     alignItems: "center",
-    backgroundColor: "#4527C6",
+    backgroundColor: navy,
     borderRadius: 28,
     height: 56,
     justifyContent: "center",
@@ -210,11 +197,11 @@ const styles = StyleSheet.create({
   mealActions: { flexDirection: "row", gap: 8, marginTop: 12 },
   mealBtn: {
     alignItems: "center",
-    backgroundColor: "#E7E5F2",
+    backgroundColor: brandTint,
     borderRadius: 14,
     flex: 1,
     height: 44,
     justifyContent: "center",
   },
-  mealBtnText: { color: "#1A1248", fontFamily: fontFamilySemiBold, fontSize: 16 },
+  mealBtnText: { color: navy, fontFamily: fontFamilySemiBold, fontSize: 16 },
 });

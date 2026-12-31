@@ -73,7 +73,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 12,
   },
   brand: { backgroundColor: t.colors.brandTint },
-  neutral: { backgroundColor: t.colors.fill },
+  neutral: { backgroundColor: t.colors.fill2 },
   text: { flex: 1 },
   note: {
     flexDirection: "row",

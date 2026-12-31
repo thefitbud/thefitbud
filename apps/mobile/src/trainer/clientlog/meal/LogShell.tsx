@@ -141,7 +141,7 @@ export function EndedView({
   );
 }
 
-/** The seven days a log can be dated: the chosen one filled, today in violet. */
+/** The seven days a log can be dated: the chosen one filled, today in full ink. */
 export function DateStrip({
   strip,
   date,
@@ -165,7 +165,7 @@ export function DateStrip({
       <View style={styles.strip}>
         {strip.map((d) => {
           const on = d === date;
-          const tone = on ? "onSolid" : d === today ? "brandInk" : "ink";
+          const tone = on ? "onSolid" : "ink";
           return (
             <Pressable
               key={d}
@@ -175,7 +175,7 @@ export function DateStrip({
               onPress={() => onPick(d)}
               style={[styles.day, on ? styles.dayOn : null]}
             >
-              <Text variant="caption" tone={on ? "onSolid" : d === today ? "brandInk" : "ink3"} style={styles.center}>
+              <Text variant="caption" tone={on ? "onSolid" : d === today ? "ink" : "ink3"} style={styles.center}>
                 {weekdayShort(zone, d)}
               </Text>
               <Text variant="bodyStrong" tone={tone} style={styles.center}>

@@ -2,7 +2,7 @@ import { View, type StyleProp, type ViewStyle } from "react-native";
 import { Text } from "./Text";
 import { createThemedStyles } from "../providers/ThemeProvider";
 
-/** What was planned beside what was logged. A logged value that differs is violet. */
+/** What was planned beside what was logged. A logged value that differs is the one in full ink. */
 export function CompareBand({
   planned,
   logged,
@@ -25,7 +25,9 @@ export function CompareBand({
         accessibilityLabel={`${plannedLabel}: ${planned}`}
       >
         <Text variant="caption">{plannedLabel}</Text>
-        <Text variant="bodyStrong">{planned}</Text>
+        <Text variant="bodyStrong" tone="ink3">
+          {planned}
+        </Text>
       </View>
       <View
         style={[styles.side, styles.rule]}
@@ -33,7 +35,7 @@ export function CompareBand({
         accessibilityLabel={`${loggedLabel}: ${logged}`}
       >
         <Text variant="caption">{loggedLabel}</Text>
-        <Text variant="bodyStrong" tone={planned === logged ? "ink" : "brandInk"}>
+        <Text variant="bodyStrong" tone={planned === logged ? "ink3" : "ink"}>
           {logged}
         </Text>
       </View>

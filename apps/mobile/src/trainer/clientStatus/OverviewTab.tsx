@@ -14,7 +14,7 @@ import { createThemedStyles } from "../../providers/ThemeProvider";
 import { DetailRow, LoggedRow } from "./DetailRow";
 import { RemindersRow } from "./RemindersCard";
 
-/** What this client needs from the coach now: the page's one violet card. */
+/** What this client needs from the coach now: the page's one dark card. */
 export function LeadCard({
   eyebrow,
   age,

@@ -7,7 +7,7 @@ import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 type Props = {
   title: string;
   subtitle?: string;
-  /** Leading icon in a 38 pt violet tile; receives the icon colour. */
+  /** Leading icon in a 38 pt grey tile; receives the icon colour. */
   icon?: (color: string) => ReactNode;
   /** Trailing value text (ink3), e.g. "On" or "Wed 21 Oct". */
   value?: string;

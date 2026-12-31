@@ -44,7 +44,7 @@ export function reviewSheetItemLabel(index: number, total: number): string {
  * Progress dashes under the sheet header.
  * Acknowledged items are ok (green) even when they are current — frame 31
  * resolved. Otherwise passed but still open → seen (never green: stepping past
- * an item doesn't handle it); current → on (indigo); upcoming → idle.
+ * an item doesn't handle it); current → on (solid); upcoming → idle.
  */
 export function reviewSheetDashStates(
   index: number,

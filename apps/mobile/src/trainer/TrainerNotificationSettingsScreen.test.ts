@@ -25,6 +25,7 @@ vi.mock("react", async (importOriginal) => ({
 }));
 vi.mock("react-native", () => ({
   Linking: { openSettings: vi.fn() },
+  Platform: { OS: "ios" },
   StyleSheet: { create: (styles: unknown) => styles },
   View: "View",
   Pressable: "Pressable",

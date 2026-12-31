@@ -1,4 +1,4 @@
-import type { SwitchProps } from "react-native";
+import { Platform, type SwitchProps } from "react-native";
 import type { ColorTokens } from "@fitbud/ui-mobile";
 
 /**
@@ -13,5 +13,7 @@ export function switchColors(
     trackColor: { true: colors.solid, false: colors.line2 },
     thumbColor: on ? colors.onSolid : colors.white,
     ios_backgroundColor: colors.line2,
+    // react-native-web colours the thumb of an "on" switch through its own prop.
+    ...(Platform.OS === "web" ? { activeThumbColor: colors.onSolid } : {}),
   };
 }

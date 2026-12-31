@@ -326,7 +326,7 @@ export function attentionSubtitle(dateLabel: string): string {
   return `${dateLabel} · most urgent first`;
 }
 
-/** Lavender count chip. Hidden when the client has a single open item. */
+/** Grey count chip. Hidden when the client has a single open item. */
 export function openItemsLabel(count: number): string | null {
   if (count <= 1) return null;
   return `${count} open`;

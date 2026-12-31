@@ -207,14 +207,14 @@ const useStyles = createThemedStyles((t) => ({
   avatar: {
     alignItems: "center",
     alignSelf: "center",
-    backgroundColor: t.colors.fill,
+    backgroundColor: t.colors.brandTint,
     borderRadius: 36,
     height: 72,
     justifyContent: "center",
     marginBottom: 4,
     width: 72,
   },
-  avatarText: { color: t.colors.ink, fontSize: 20, fontWeight: "700" },
+  avatarText: { color: t.colors.brandInk, fontSize: 20, fontWeight: "700" },
   foot: { fontSize: 14, lineHeight: 20, paddingHorizontal: 2 },
 }));
 

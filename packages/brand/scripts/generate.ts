@@ -97,7 +97,7 @@ function renderSplash(file: string, background: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1284" height="2778"><rect width="100%" height="100%" fill="${background}"/></svg>`;
   writeFileSync(join(appDir, file), new Resvg(svg).render().asPng());
 }
-renderSplash("splash.png", "#F6F6FB");
-renderSplash("splash-dark.png", "#111120");
+renderSplash("splash.png", "#F1F1F4");
+renderSplash("splash-dark.png", "#111113");
 
 console.log("Brand assets generated under packages/brand/");

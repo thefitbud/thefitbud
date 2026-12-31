@@ -267,15 +267,14 @@ export function FoodAmountPicker({ api, item, mealName, existing, onBack, onAdd 
           <View style={styles.macros}>
             {(
               [
-                ["Protein", "protein", theme.colors.protein],
-                ["Carbs", "carbs", theme.colors.carbs],
-                ["Fat", "fat", theme.colors.fat],
+                ["Protein", "protein"],
+                ["Carbs", "carbs"],
+                ["Fat", "fat"],
               ] as const
-            ).map(([label, key, color]) => {
+            ).map(([label, key]) => {
               const value = macro(key);
               return (
                 <View key={key} style={styles.macroRow}>
-                  <View style={[styles.macroDot, { backgroundColor: color }]} />
                   <Text variant="bodyStrong" style={styles.macroLabel}>
                     {label}
                   </Text>
@@ -347,7 +346,6 @@ const useStyles = createThemedStyles((t) => ({
   },
   macros: { flex: 1, gap: 10 },
   macroRow: { alignItems: "center", flexDirection: "row", gap: 8 },
-  macroDot: { borderRadius: 2, height: 10, width: 10 },
   macroLabel: { flex: 1 },
   footer: {
     backgroundColor: t.colors.mast,

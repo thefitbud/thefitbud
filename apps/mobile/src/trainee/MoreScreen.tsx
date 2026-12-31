@@ -411,7 +411,7 @@ function MoreBody({ relationship, onOpenOverlay }: Props) {
   );
 }
 
-/** Initials on a violet circle. */
+/** Initials on a grey circle. */
 function Avatar({ name }: { name: string | null }) {
   const styles = useStyles();
   return (

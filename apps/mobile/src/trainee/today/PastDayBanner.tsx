@@ -48,7 +48,7 @@ export function PastDayBanner({
 const useStyles = createThemedStyles((t) => ({
   banner: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
+    backgroundColor: t.colors.fill2,
     borderRadius: t.radii.tile,
     flexDirection: "row",
     gap: 10,

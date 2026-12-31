@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
-import { brand, ink } from "@fitbud/tokens";
-import { fontFamilyBold, fontFamilySemiBold } from "@fitbud/ui-mobile";
+import { fontFamilyBold, fontFamilySemiBold, themes } from "@fitbud/ui-mobile";
 import { Text } from "../../components/Text";
 import {
   MEAL_NOTIFICATION_ACTIONS,
@@ -26,6 +25,13 @@ import type { WorkoutPreviewPlan } from "../../notifications/workoutPlan";
 
 import appIcon from "../../../../../packages/brand/app/icon.png";
 
+/**
+ * These draw what the phone draws outside the app, which has its own light and
+ * dark, so they use fixed colours in both themes.
+ */
+const { navy, coral, bg, ink, ink2, ink3 } = themes.light.colors;
+const { heroB: androidCard, heroA: androidBtn, heroSub: androidSub } = themes.dark.colors;
+
 function AppIcon({ size }: { size: number }) {
   return (
     <Image
@@ -48,7 +54,7 @@ function BannerIcon({ size }: { size: number }) {
       accessibilityLabel="FitBud"
       style={{
         alignItems: "center",
-        backgroundColor: "#1A1248",
+        backgroundColor: navy,
         borderRadius: Math.round(size * 0.22),
         flexDirection: "row",
         gap: Math.round(size * 0.04),
@@ -70,7 +76,7 @@ function BannerIcon({ size }: { size: number }) {
       ))}
       <View
         style={{
-          borderColor: "#F43F6E",
+          borderColor: coral,
           borderRadius: dot,
           borderWidth: 1.5,
           height: dot,
@@ -563,13 +569,13 @@ export function InAppBanner({
 const styles = StyleSheet.create({
   stack: { gap: 12 },
   devLine: {
-    color: ink[500],
+    color: ink3,
     fontSize: 13,
     lineHeight: 18,
   },
   noteCard: {
     alignItems: "center",
-    backgroundColor: "#F2F1F7",
+    backgroundColor: bg,
     borderRadius: 20,
     flexDirection: "row",
     gap: 10,
@@ -577,7 +583,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   mealCard: {
-    backgroundColor: "#F2F1F7",
+    backgroundColor: bg,
     borderRadius: 20,
     paddingBottom: 11,
     paddingLeft: 11,
@@ -593,7 +599,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   appName: {
-    color: ink[900],
+    color: ink,
     fontFamily: fontFamilyBold,
     fontSize: 13,
   },
@@ -607,7 +613,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   noteCopy: {
-    color: ink[700],
+    color: ink2,
     fontSize: 15,
     lineHeight: 20,
     marginTop: 2,
@@ -633,7 +639,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   live: {
-    backgroundColor: "rgba(242,241,247,0.96)",
+    backgroundColor: bg,
     borderRadius: 22,
     paddingBottom: 14,
     paddingHorizontal: 14,
@@ -673,7 +679,7 @@ const styles = StyleSheet.create({
   openText: { color: "#000", fontFamily: fontFamilyBold, fontSize: 15 },
   check: {
     alignItems: "center",
-    backgroundColor: brand.indigo,
+    backgroundColor: navy,
     borderRadius: 28,
     height: 56,
     justifyContent: "center",
@@ -703,7 +709,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     padding: 3,
   },
-  stepperDark: { backgroundColor: "#3A3647" },
+  stepperDark: { backgroundColor: androidBtn },
   stepBtn: {
     alignItems: "center",
     backgroundColor: "#fff",
@@ -724,46 +730,46 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   pairSecondary: { backgroundColor: "rgba(60,60,67,0.12)", flex: 1 },
-  pairPrimary: { backgroundColor: brand.indigo, flex: 2 },
+  pairPrimary: { backgroundColor: navy, flex: 2 },
   pairPrimaryText: { color: "#fff", fontFamily: fontFamilyBold, fontSize: 16 },
   android: {
-    backgroundColor: "#2B2836",
+    backgroundColor: androidCard,
     borderRadius: 24,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
   androidDim: {
-    backgroundColor: "#2B2836",
+    backgroundColor: androidCard,
     borderRadius: 24,
     opacity: 0.72,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
-  androidKicker: { color: "#D6D2E6", flex: 1, fontSize: 12 },
+  androidKicker: { color: androidSub, flex: 1, fontSize: 12 },
   androidTitle: {
     color: "#fff",
     fontFamily: fontFamilySemiBold,
     fontSize: 16,
     marginTop: 10,
   },
-  androidSub: { color: "#D6D2E6", fontSize: 14, marginTop: 2 },
-  androidOpen: { backgroundColor: "#3A3647", flex: 1 },
+  androidSub: { color: androidSub, fontSize: 14, marginTop: 2 },
+  androidOpen: { backgroundColor: androidBtn, flex: 1 },
   onDark: { color: "#fff", fontFamily: fontFamilyBold, fontSize: 16 },
-  onDarkMuted: { color: "#D6D2E6", fontSize: 12 },
+  onDarkMuted: { color: androidSub, fontSize: 12 },
   banner: {
     alignItems: "center",
     // Opaque (D-W12-33): iOS cannot draw a shadow efficiently over a
     // translucent fill and logs an RCTView ADVICE line, which fails the device
     // gate. The live in-app banner is now NoticeHost's (Z12-38); this one is
     // the hostless fallback and the widget-tips preview.
-    backgroundColor: "#FAF9FD",
+    backgroundColor: "#FFFFFF",
     borderRadius: 20,
     flexDirection: "row",
     gap: 10,
     paddingHorizontal: 11,
     minHeight: 64,
     paddingVertical: 10,
-    shadowColor: "#1A1248",
+    shadowColor: navy,
     shadowOpacity: 0.24,
     shadowRadius: 14,
   },

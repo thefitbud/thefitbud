@@ -67,7 +67,7 @@ const useStyles = createThemedStyles((t) => ({
   retry: { alignSelf: "center", marginTop: 20, minWidth: 140 },
   offline: {
     alignItems: "center",
-    backgroundColor: t.colors.fill,
+    backgroundColor: t.colors.fill2,
     borderRadius: t.radii.tile,
     flexDirection: "row",
     gap: 10,
