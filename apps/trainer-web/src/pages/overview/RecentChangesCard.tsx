@@ -37,7 +37,7 @@ export function RecentChangesCard({
 
   const lines = (events ?? []).flatMap((event) => {
     const line = changeLine(event, relationshipId, firstName);
-    return line ? [{ id: event.id, line }] : [];
+    return line ? [{ id: event.id, line, missed: event.type === "workout_missed" }] : [];
   });
   return (
     <Card
@@ -47,7 +47,7 @@ export function RecentChangesCard({
     >
       {lines.length > 0 ? (
         <ul className="fc-list">
-          {lines.slice(0, 4).map(({ id, line }) => (
+          {lines.slice(0, 4).map(({ id, line, missed }) => (
             <li key={id}>
               <CardRow
                 icon={line.icon}
@@ -55,7 +55,11 @@ export function RecentChangesCard({
                 title={line.title}
                 sub={changeSub(line)}
                 to={line.to ?? `/clients/${relationshipId}/activity`}
-                end={line.got ? <ChangeOutcome planned={line.planned} got={line.got} /> : null}
+                end={line.got ? <ChangeOutcome
+                    planned={line.planned}
+                    got={line.got}
+                    critical={missed}
+                  /> : null}
               />
             </li>
           ))}

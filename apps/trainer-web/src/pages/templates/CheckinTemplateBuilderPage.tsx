@@ -14,7 +14,7 @@ import { PhonePreview } from "../../components/phone/PhonePreview";
 import { Button, Pill, SelectInput } from "../../components/ui";
 import {
   ErrorState,
-  LoadingBlock,
+  LoadingCards,
 } from "../../components/StatePanels";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
@@ -287,7 +287,7 @@ function CheckinBuilder({ templateId }: { templateId: string }) {
   if (!isNew && !detail) {
     return (
       <section className="page" data-testid="screen-TW-25">
-        <LoadingBlock label="Loading form…" />
+        <LoadingCards rail label="Loading form…" />
       </section>
     );
   }

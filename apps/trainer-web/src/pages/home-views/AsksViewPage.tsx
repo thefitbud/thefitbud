@@ -1,7 +1,6 @@
-import { userFacingMessage } from "@fitbud/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Info, MessageCircle } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
+import { ChevronRight, MessageCircle } from "lucide-react";
 import type { CoachAsk } from "@fitbud/contracts";
 import {
   formatCivilDate,
@@ -9,23 +8,16 @@ import {
   formatLocalDate,
   labelFor,
 } from "@fitbud/core";
-import { BackLink } from "../../components/BackLink";
 import { useAuth } from "../../auth/AuthProvider";
 import { CoachAskDrawer } from "../../components/CoachAskDrawer";
-import { ErrorState } from "../../components/StatePanels";
 import { askItemLabel, isPain, sortAsks } from "../../lib/coachAskOrder";
 import { stage1Api } from "../../lib/stage1-api";
-import { useBackTo } from "../../layout/pageScroll";
 import {
   loadClientNames,
   daysUntil,
   useVisiblePoll,
-  viewInitials,
-  viewLoadError,
-  type ViewLoadError,
 } from "./RenewalsViewPage";
-import "./home-views.css";
-import { clientToneClass } from "../../lib/avatar";
+import { HomeView, ViewEmpty, ViewError, ViewSkeleton, ViewStale } from "./HomeView";
 
 /** "Asked about Lunch · Wed 4 Nov" (the same facts Home's ask row shows). */
 export function askLine(ask: CoachAsk): string {
@@ -65,7 +57,6 @@ export function askedWhen(iso: string, timeZone: string, now = new Date()): stri
  * the same ask drawer Home's ask rows open, with the client's name.
  */
 export function AsksViewPage() {
-  const goHome = useBackTo("/");
   const { me } = useAuth();
   const timeZone =
     me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC";
@@ -75,7 +66,7 @@ export function AsksViewPage() {
 
   const [asks, setAsks] = useState<CoachAsk[] | null>(null);
   const [names, setNames] = useState<Map<string, string>>(new Map());
-  const [error, setError] = useState<ViewLoadError | null>(null);
+  const [error, setError] = useState<{ reason: unknown } | null>(null);
   const [refreshError, setRefreshError] = useState(false);
   const loadedRef = useRef(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -100,7 +91,7 @@ export function AsksViewPage() {
       if (!quiet) setRefreshError(true);
       return;
     }
-    setError(viewLoadError(open.reason, "Could not load asked-coach items."));
+    setError({ reason: open.reason });
   }, []);
 
   useEffect(() => {
@@ -186,136 +177,78 @@ export function AsksViewPage() {
         : "";
 
   return (
-    <div className="hv-page" data-testid="screen-home-asks">
-      <BackLink to="/" onClick={goHome}>Home</BackLink>
-
-      <header className="hv-hdr">
-        <div className="hv-hdr-main">
-          <h1 className="hv-title" ref={titleRef} tabIndex={-1}>
-            Asked you on WhatsApp
-            {rows.length > 0 ? (
-              <span
-                className="hv-count"
-                aria-label={`${rows.length} open ${rows.length === 1 ? "question" : "questions"}`}
-              >
-                {rows.length}
-              </span>
-            ) : null}
-          </h1>
-          <p className="hv-sub">
-            {empty
-              ? "Questions clients sent from the app."
-              : "Questions clients sent from the app. Open one to reply on WhatsApp or mark it answered."}
-          </p>
-        </div>
-      </header>
-
+    <HomeView
+      testId="screen-home-asks"
+      title="Asked you on WhatsApp"
+      count={rows.length}
+      countLabel={`${rows.length} open ${rows.length === 1 ? "question" : "questions"}`}
+      sub={
+        empty
+          ? "Questions clients sent from the app."
+          : "Questions clients sent from the app. Open one to reply on WhatsApp or mark it answered."
+      }
+      titleRef={titleRef}
+    >
       {error ? (
-        <ErrorState
+        <ViewError
           title="Couldn't load asked-coach items"
-          message={userFacingMessage(error)}
-          kind={error.kind}
-          requestId={error.requestId}
+          reason={error.reason}
           onRetry={() => void load()}
         />
       ) : null}
 
-      {loading ? (
-        <div className="hv-card" aria-busy="true" aria-label="Loading questions">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="hv-row hv-row-skel">
-              <span className="hv-skel hv-skel-av" />
-              <span className="hv-skel hv-skel-line" />
-            </div>
-          ))}
-        </div>
-      ) : null}
+      {loading ? <ViewSkeleton label="Loading questions" /> : null}
 
       {empty ? (
-        <section className="hv-card hv-empty" aria-labelledby="hv-empty-title">
-          <span className="hv-empty-ic" aria-hidden>
-            <MessageCircle size={28} strokeWidth={2} />
-          </span>
-          <h2 id="hv-empty-title">No open questions</h2>
-          <p>
-            When a client taps “Ask coach on WhatsApp”, the question shows here
-            until you mark it answered.
-          </p>
-          <Link className="hv-btn" to="/" onClick={goHome}>
-            <ChevronLeft size={16} strokeWidth={2} aria-hidden />
-            Back to Home
-          </Link>
-        </section>
+        <ViewEmpty
+          icon={<MessageCircle size={28} strokeWidth={1.75} aria-hidden />}
+          title="No open questions"
+        >
+          When a client taps “Ask coach on WhatsApp”, the question shows here until you mark it
+          answered.
+        </ViewEmpty>
       ) : null}
 
       {asks !== null && rows.length > 0 ? (
         <>
-          {refreshError ? (
-            <p className="form-error" role="alert">
-              Couldn&apos;t refresh questions ·{" "}
-              <button type="button" className="text-link" onClick={() => void load()}>
-                Retry
-              </button>
-            </p>
-          ) : null}
-
-          <div className="hv-card">
+          <div className="hv-card is-list">
+            {refreshError ? <ViewStale what="questions" onRetry={() => void load()} /> : null}
             <ul className="hv-list" aria-label="Open questions">
               {rows.map((ask) => {
                 const name = nameFor(ask);
                 const line = askLine(ask);
                 const topic = labelFor("coach_ask_topic", ask.topic);
                 const when = askedWhen(ask.askedAt, timeZone);
+                const open = ask.id === drawerAskId;
                 return (
                   <li key={ask.id}>
                     <button
                       type="button"
-                      className="hv-row hv-row-ask"
+                      className={`hv-row hv-row-ask${open ? " is-open" : ""}`}
                       data-ask-row={ask.id}
                       aria-haspopup="dialog"
+                      aria-current={open ? "true" : undefined}
                       aria-label={`${name}. ${line}. ${topic}. ${when}. Open the ask.`}
                       onClick={() => openAsk(ask.id)}
                     >
-                      <span className="hv-who">
-                        <span
-                          className={`hv-av ${clientToneClass(name)}`}
-                          aria-hidden
-                        >
-                          {viewInitials(name)}
-                        </span>
-                        <b>{name}</b>
+                      <b>{name}</b>
+                      <span data-part="what">
+                        <AskLineText ask={ask} />
                       </span>
-                      <span className="hv-issue">
-                        <span className="hv-issue-txt">
-                          <AskLineText ask={ask} />
-                        </span>
+                      <span data-part="topic" className={isPain(ask) ? "is-critical" : undefined}>
+                        {topic}
                       </span>
-                      <span className="hv-sev">
-                        <span
-                          className={`hv-topic${isPain(ask) ? " is-pain" : ""}`}
-                        >
-                          {topic}
-                        </span>
-                      </span>
-                      <span className="hv-age">{when}</span>
-                      <ChevronRight
-                        className="hv-chev"
-                        size={18}
-                        strokeWidth={1.75}
-                        aria-hidden
-                      />
+                      <span data-part="far">{when}</span>
+                      <ChevronRight size={18} strokeWidth={1.75} aria-hidden />
                     </button>
                   </li>
                 );
               })}
             </ul>
           </div>
-
           {hasPain ? (
             <p className="hv-note">
-              <Info size={16} strokeWidth={2} aria-hidden />
-              Pain questions are marked red and stay at the top until you
-              answer them.
+              Pain questions are marked red and stay at the top until you answer them.
             </p>
           ) : null}
         </>
@@ -330,6 +263,6 @@ export function AsksViewPage() {
           onChanged={onAskChanged}
         />
       ) : null}
-    </div>
+    </HomeView>
   );
 }

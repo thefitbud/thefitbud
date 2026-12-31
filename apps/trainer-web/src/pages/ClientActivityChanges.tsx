@@ -8,7 +8,7 @@ import { ActivityViewSegment, type ActivityView } from "../components/activity/A
 import { ChangeRow } from "../components/activity/ChangeRow";
 import { dayHeading, parseItemParam, todayInTimezone } from "../components/activity/activityUtils";
 import { Card } from "../components/card/Card";
-import { ErrorState, LoadingBlock } from "../components/StatePanels";
+import { ErrorState, LoadingCards } from "../components/StatePanels";
 import { stage1Api } from "../lib/stage1-api";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
 import { useAuth } from "../auth/AuthProvider";
@@ -131,7 +131,7 @@ export function ClientActivityChanges({
         }
       >
         {error ? <ErrorState message={error} onRetry={() => void load()} screenId="TW-17" /> : null}
-        {loading && events.length === 0 && !error ? <LoadingBlock label="Loading activity…" /> : null}
+        {loading && events.length === 0 && !error ? <LoadingCards label="Loading activity…" /> : null}
         {!loading && !error && events.length === 0 ? (
           <p className="fc-none">
             No changes yet. When {first} logs something differently from the plan, it shows here.

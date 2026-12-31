@@ -6,7 +6,7 @@ import { formatCivilDate, normalizeWhatsappE164 } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { stage1Api } from "../../lib/stage1-api";
 import { Button } from "../../components/ui/Button";
-import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { ErrorState, LoadingCards } from "../../components/StatePanels";
 import { useOnlineStatus } from "../../components/OfflineBanner";
 import {
   parsePhoneInput,
@@ -179,7 +179,7 @@ export function ProfileSettingsPage() {
   }
 
   if (authLoading && !me) {
-    return <LoadingBlock label="Loading profile…" />;
+    return <LoadingCards label="Loading profile…" />;
   }
 
   if (!me) {
@@ -259,7 +259,7 @@ export function ProfileSettingsPage() {
             </div>
           </SettingsRow>
           {photoNote ? (
-            <p className="settings-note" role="status" style={{ padding: "0 20px 8px" }}>
+            <p className="settings-note" role="status" style={{ padding: "0 24px 8px" }}>
               {photoNote}
             </p>
           ) : null}

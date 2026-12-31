@@ -181,7 +181,7 @@ test.describe("TW-C workspace", () => {
     await page.goto(`/clients/${SNEHA}/onboarding`);
     await expect(page).toHaveURL(/\/settings#onboarding$/);
     await expect(page.getByTestId("screen-TW-10")).toBeVisible();
-    await expect(page.getByText(/Intake/i).first()).toBeVisible();
+    await expect(page.getByTestId("screen-TW-10").getByText(/Intake/i).first()).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Mark ready and set up coaching/i }),
     ).toBeVisible();

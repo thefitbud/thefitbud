@@ -4,6 +4,7 @@ import {
   type AddClientPhase,
 } from "../components/invite/AddClientForm";
 import { formatPersonName } from "@fitbud/core";
+import { BackLink } from "../components/BackLink";
 import "./AddClientPage.css";
 
 function firstNameOf(raw: string): string {
@@ -19,6 +20,7 @@ export function AddClientPage() {
   return (
     <section className="page add-client-page" data-testid="screen-TW-07">
       <header className="page-header">
+        <BackLink to="/clients">Clients</BackLink>
         <h1>Add client</h1>
       </header>
       <div
@@ -32,7 +34,7 @@ export function AddClientPage() {
         </div>
         {phase === "success" ? null : (
           <aside className="add-client-side-card">
-            <h2 className="t-h3">What happens next</h2>
+            <h2>What happens next</h2>
             {phase === "reactivate" ? (
               <p className="whats-next-reactivate">
                 Reactivating sends {firstName} a request they confirm in the

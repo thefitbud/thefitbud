@@ -4,7 +4,7 @@
   justify-items: center;
   gap: 20px;
   min-height: 100dvh;
-  background: var(--bg);
+  background: var(--canvas);
 }
 
 .boot-bar {
@@ -13,7 +13,7 @@
   height: 3px;
   border-radius: 3px;
   overflow: hidden;
-  background: var(--line);
+  background: var(--fill2);
 }
 
 .boot-bar::after {

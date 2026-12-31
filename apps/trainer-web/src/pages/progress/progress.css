@@ -239,16 +239,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pg-area-top {
-  stop-color: var(--brand);
-  stop-opacity: 0.12;
-}
-
-.pg-area-bottom {
-  stop-color: var(--brand);
-  stop-opacity: 0;
-}
-
 .pg-chart-cursor {
   stroke: var(--line-strong);
   stroke-width: 1;
@@ -341,7 +331,7 @@
 .pg-toolbar-left {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
+  align-items: center;
   gap: 0.75rem;
 }
 
@@ -413,10 +403,6 @@
 .pg-link-btn:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
-}
-
-.pg-chart-grid text.pg-chart-right-tick {
-  fill: #0e7490;
 }
 
 .pg-chart-grid text.pg-chart-gap {
@@ -948,7 +934,7 @@
 
 .pg-card {
   min-width: 0;
-  padding: 18px 20px 16px;
+  padding: 18px 24px 16px;
 }
 
 /* The chart key: tick a line on or off where it is named. */
@@ -997,6 +983,8 @@
 
 /* Tables: values behind a chart, and a lift's sets. */
 .pg-table-wrap {
+  /* Holds its screen-reader words, which would widen the page otherwise. */
+  position: relative;
   overflow-x: auto;
 }
 
@@ -1015,11 +1003,11 @@
 }
 
 .pg-table :is(th, td):first-child {
-  padding-left: 20px;
+  padding-left: 24px;
 }
 
 .pg-table :is(th, td):last-child {
-  padding-right: 20px;
+  padding-right: 24px;
 }
 
 .pg-card .pg-table :is(th, td):first-child {
@@ -1060,7 +1048,7 @@
 
 .pg-entries-note {
   margin: 0;
-  padding: 0 20px 10px;
+  padding: 0 24px 10px;
   color: var(--ink2);
   font: var(--t-meta);
 }
@@ -1214,8 +1202,21 @@
   .pg-rail {
     display: flex;
     overflow-x: auto;
-    padding: 6px 0 8px;
+    padding: 6px 4px 8px;
+    scroll-padding-inline: 12px;
     scroll-snap-type: x proximity;
+  }
+
+  .pg-card {
+    padding-inline: 16px;
+  }
+
+  .pg-table :is(th, td):first-child {
+    padding-left: 16px;
+  }
+
+  .pg-table :is(th, td):last-child {
+    padding-right: 16px;
   }
 
   .pg-rail-top,

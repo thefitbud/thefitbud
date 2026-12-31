@@ -150,6 +150,13 @@ function pressTab(shiftKey = false) {
   });
 }
 
+/** Under 640 px the panel is the whole screen (D-WEB-41). */
+function setWidth(width: number) {
+  (
+    window as unknown as { happyDOM: { setViewport: (v: { width: number }) => void } }
+  ).happyDOM.setViewport({ width });
+}
+
 function mountAskDrawerOverPage() {
   const bodyStandIn = document.createElement("div");
   bodyStandIn.tabIndex = -1;
@@ -252,6 +259,7 @@ describe("CoachAskDrawer (Z12-16)", () => {
     });
   });
   afterEach(() => {
+    setWidth(1024);
     document.querySelector("[data-tab-body='true']")?.remove();
     cleanup();
     vi.clearAllMocks();
@@ -282,7 +290,7 @@ describe("CoachAskDrawer (Z12-16)", () => {
     expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
   });
 
-  it("matches frame 183: pain chip + coral callout", async () => {
+  it("a pain question asks for a reply today (frame 183)", async () => {
     render(
       <CoachAskDrawer
         askId={PAIN_ASK_ID}
@@ -291,7 +299,6 @@ describe("CoachAskDrawer (Z12-16)", () => {
       />,
     );
     await screen.findByRole("button", { name: "Mark done" });
-    expect(document.querySelector(".cad-chip-pain")?.textContent).toMatch(/Pain/);
     expect(
       screen.getByText(/Pain topic. Reply today. If it sounds serious, ask Ishita to pause/),
     ).toBeTruthy();
@@ -347,7 +354,20 @@ describe("CoachAskDrawer (Z12-16)", () => {
     );
   });
 
-  it("keeps 30 Tabs inside the open drawer (0 escapes to BODY or the nav)", async () => {
+  it("beside the page it is not modal: Tab may leave it, Escape still closes it", async () => {
+    const onClose = vi.fn();
+    await renderDrawer(onClose);
+    const dialog = screen.getByRole("dialog", { name: "Ishita Banerjee" });
+    expect(dialog.getAttribute("aria-modal")).toBe("false");
+    const last = screen.getByRole("button", { name: "Mark done" });
+    act(() => last.focus());
+    expect(fireEvent.keyDown(last, { key: "Tab" })).toBe(true);
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("on a phone, keeps 30 Tabs inside the open panel (0 escapes to BODY or the nav)", async () => {
+    setWidth(390);
     const { bodyStandIn } = mountAskDrawerOverPage();
     const dialog = await screen.findByRole("dialog", { name: "Ishita Banerjee" });
     await screen.findByRole("button", { name: "Mark done" });
@@ -377,7 +397,8 @@ describe("CoachAskDrawer (Z12-16)", () => {
     expect(dialog.contains(document.activeElement)).toBe(true);
   });
 
-  it("Shift+Tab from the first control wraps inside the drawer", async () => {
+  it("on a phone, Shift+Tab from the first control wraps inside the panel", async () => {
+    setWidth(390);
     const { bodyStandIn } = mountAskDrawerOverPage();
     await screen.findByRole("button", { name: "Mark done" });
     const dialog = screen.getByRole("dialog", { name: "Ishita Banerjee" });

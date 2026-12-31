@@ -88,11 +88,11 @@ export function formatPointDate(localDate: string): string {
 
 /** Line styles in legend order: the focused series is always first and solid. */
 export const SERIES_STYLES = [
-  { name: "solid", color: "#4527C6", dash: undefined },
-  { name: "dashed", color: "#0E7490", dash: "6 5" },
-  { name: "dotted", color: "#B45309", dash: "2 4" },
-  { name: "long dash", color: "#1A1248", dash: "12 5" },
-  { name: "dash dot", color: "#7C6CF0", dash: "10 4 2 4" },
+  { name: "solid", color: "var(--brand)", dash: undefined },
+  { name: "dashed", color: "var(--carbs)", dash: "6 5" },
+  { name: "dotted", color: "var(--brand)", dash: "2 4" },
+  { name: "long dash", color: "var(--ink3)", dash: "12 5" },
+  { name: "dash dot", color: "var(--carbs)", dash: "10 4 2 4" },
 ] as const;
 
 export type SeriesStyle = (typeof SERIES_STYLES)[number];

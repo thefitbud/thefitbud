@@ -7,7 +7,6 @@ import {
   type FormEvent,
 } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
-import { PencilLine } from "lucide-react";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type {
   CheckinCadence,
@@ -30,7 +29,7 @@ import {
   labelFor,
   planConsistencyWarnings,
 } from "@fitbud/core";
-import { LoadingBlock } from "../components/StatePanels";
+import { LoadingCards } from "../components/StatePanels";
 import { Button } from "../components/Button";
 import { LeaveDialog } from "../components/LeaveDialog";
 import { useLeaveGuard } from "../components/form-builder/useLeaveGuard";
@@ -193,7 +192,6 @@ export function ConfigureCoachingPage() {
   const [acknowledgedFingerprint, setAcknowledgedFingerprint] = useState<
     string | null
   >(null);
-  const [forceGoalOpen, setForceGoalOpen] = useState(false);
   const [reminders, setReminders] = useState<Record<string, boolean>>({
     workout_reminder: true,
     meal_reminder: true,
@@ -260,7 +258,6 @@ export function ConfigureCoachingPage() {
     setLoading(true);
     setError(null);
     setGoalError(null);
-    setForceGoalOpen(false);
     try {
       const [
         configResult,
@@ -677,7 +674,6 @@ export function ConfigureCoachingPage() {
         err.code === "CONFIGURATION_INCOMPLETE"
       ) {
         setGoalError("A short goal is required.");
-        setForceGoalOpen(true);
       }
       setError(
         userFacingMessage(err, { fallback: "Could not save configuration draft." }),
@@ -754,7 +750,6 @@ export function ConfigureCoachingPage() {
         !form.goalShort.trim()
       ) {
         setGoalError("A short goal is required.");
-        setForceGoalOpen(true);
       }
       setDialogError(
         activationErrorText(
@@ -1009,7 +1004,7 @@ export function ConfigureCoachingPage() {
   if (loading) {
     return (
       <div className="workspace-page plan-config-page">
-        <LoadingBlock label="Loading configuration…" />
+        <LoadingCards label="Loading configuration…" />
       </div>
     );
   }
@@ -1222,11 +1217,10 @@ export function ConfigureCoachingPage() {
             >
               {editingActive ? (
                 `Active · v${configuration?.versionNumber ?? 1}`
+              ) : nextDraftOpen ? (
+                `Draft · v${nextVersionNumber}`
               ) : (
-                <>
-                  <PencilLine size={13} strokeWidth={2.2} aria-hidden="true" />
-                  {nextDraftOpen ? `Draft · v${nextVersionNumber}` : "Draft"}
-                </>
+                "Draft"
               )}
             </span>
             <p className="cfg-card-aside" data-testid="configure-status-note">
@@ -1241,13 +1235,10 @@ export function ConfigureCoachingPage() {
             )}
           </header>
         <AccordionSection
-          variant="row"
           id="configure-goal"
           title="Goal"
           summary={summaries.goal}
           status={sectionStatus("goal")}
-          defaultOpen
-          forceOpen={forceGoalOpen}
           error={goalError}
         >
           <div className="cs-fields">
@@ -1288,7 +1279,6 @@ export function ConfigureCoachingPage() {
         </AccordionSection>
 
         <AccordionSection
-          variant="row"
           id="configure-coaching-mode"
           title="Coaching mode"
           summary={
@@ -1307,7 +1297,6 @@ export function ConfigureCoachingPage() {
         </AccordionSection>
 
         <AccordionSection
-          variant="row"
           wide
           id="configure-expectations"
           title="Expectations"
@@ -1332,7 +1321,6 @@ export function ConfigureCoachingPage() {
         </AccordionSection>
 
         <AccordionSection
-          variant="row"
           id="configure-tracking"
           title="Tracking"
           summary={summaries.tracking}
@@ -1405,12 +1393,10 @@ export function ConfigureCoachingPage() {
           data-testid="cs-section-checkins"
         >
         <AccordionSection
-          variant="row"
           id="configure-checkins"
           title="Check-ins"
           summary={summaries.checkins}
           status={sectionStatus("checkins")}
-          defaultOpen
         >
           <div className="cs-fields cs-fields-row">
             <label className="cs-field">

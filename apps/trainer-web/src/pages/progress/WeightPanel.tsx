@@ -115,7 +115,6 @@ export function WeightPanel({
             <MetricLineChart
               label={`Weight, ${entries} from ${formatPointDate(first.localDate)} to ${formatPointDate(last.localDate)}`}
               xEnd={sparse ? sparseAxisEnd : null}
-              area
               series={[
                 {
                   key: "weight",

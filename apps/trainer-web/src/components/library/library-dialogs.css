@@ -1,15 +1,14 @@
 /* New and Edit exercise, New and Edit food: the form left, how it will look right. */
 .lib-dlg { display: grid; grid-template-columns: minmax(0, 1fr) 296px; gap: 32px; align-items: start; }
 .lib-dlg > .ui-form { gap: 20px; min-width: 0; }
-.lib-dlg-add { align-self: flex-start; margin: -8px 0 -4px -10px; color: var(--brand); }
+.lib-dlg-add { align-self: flex-start; margin: -8px 0 -4px -10px; color: var(--ink); }
 
 /* Already in the library */
 .lib-match {
   margin-top: 8px;
   padding: 10px 6px 6px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--row-hover);
+  border-radius: var(--r-in);
+  background: var(--bg);
 }
 .lib-match h3 { margin: 0 8px 4px; font: var(--t-cap); color: var(--ink3); }
 .lib-match ul { margin: 0; padding: 0; list-style: none; }
@@ -64,19 +63,19 @@
   display: grid;
   gap: 16px;
   padding: 16px;
-  border-radius: var(--r-card);
+  border-radius: var(--r-in);
   background: var(--bg);
 }
 .lib-look-h { margin: 0; font: var(--t-h3); color: var(--ink); }
 .lib-look-part { display: grid; gap: 8px; min-width: 0; }
 .lib-look-part > .ui-t-cap { color: var(--ink3); }
-.lib-look-card { border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--e1); }
+.lib-look-card { border-radius: var(--r-ctl); background: var(--card); }
 .lib-look-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
 .lib-look-t { flex: 1; min-width: 0; }
 .lib-look-t b { display: block; font: var(--t-h3); overflow-wrap: anywhere; }
 .lib-look-t span { display: block; font: var(--t-meta); color: var(--ink3); }
-.lib-look .is-blank { color: var(--ink4); }
-.lib-look-phone { display: grid; gap: 12px; padding: 16px 14px; border-radius: 18px; }
+.lib-look .is-blank { color: var(--ink3); }
+.lib-look-phone { display: grid; gap: 12px; padding: 16px 14px; }
 .lib-look-name { font: 700 17px/24px var(--font-family); letter-spacing: var(--track-h2); overflow-wrap: anywhere; }
 .lib-look-note { display: flex; gap: 10px; }
 .lib-look-note > div { flex: 1; min-width: 0; }
@@ -97,7 +96,7 @@
 .lib-look-food dl > div { display: flex; justify-content: space-between; gap: 12px; }
 .lib-look-food dt { font: var(--t-meta); color: var(--ink3); }
 .lib-look-food dd { margin: 0; font: var(--t-meta); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
-.lib-look-meal { display: grid; gap: 10px; padding: 14px; border-radius: 18px; }
+.lib-look-meal { display: grid; gap: 10px; padding: 14px; }
 .lib-look-macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font: var(--t-cap); color: var(--ink3); }
 .lib-look-macros > span { padding-left: 10px; border-left: 3px solid var(--protein); border-radius: 2px; }
 .lib-look-macros > [data-macro="carbs"] { border-color: var(--carbs); }
@@ -112,7 +111,7 @@
   color: var(--ink2);
   font: var(--t-cap);
 }
-.lib-look-tags .is-main { background: var(--brand-tint); color: var(--brand-ink); }
+.lib-look-tags .is-main { background: var(--fill2); color: var(--ink); }
 .lib-look-tags .is-empty { padding: 0; }
 .lib-blank { display: grid; gap: 6px; padding: 7px 0 2px; }
 .lib-blank i { height: 8px; border-radius: 4px; background: var(--fill); }
@@ -135,7 +134,7 @@
 .lib-food h3 { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 10px; font: var(--t-h3); }
 .lib-food h3 span { color: var(--ink2); font-weight: 500; text-align: right; }
 .lib-food-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
-.lib-food-facts > div { padding: 12px 14px; border-radius: 14px; background: var(--row-hover); }
+.lib-food-facts > div { padding: 12px 14px; border-radius: var(--r-ctl); background: var(--bg); }
 .lib-food-facts dt { font: var(--t-meta); color: var(--ink3); }
 .lib-food-facts [data-macro] dt::before {
   content: "";

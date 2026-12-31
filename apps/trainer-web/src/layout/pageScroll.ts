@@ -173,8 +173,11 @@ export function useBackTo(path: string): (event: ReactMouseEvent<HTMLAnchorEleme
 const ORIGINS: Record<string, string> = {
   "/": "Home",
   "/home/attention": "Needs attention",
-  "/home/renewals": "Renewals",
-  "/home/asks": "Asks",
+  "/home/renewals": "Renewals due",
+  "/home/asks": "Asked you",
+  "/home/getting-started": "Getting started",
+  "/home/re-engage": "Re-engage",
+  "/home/noted": "Noted",
   "/clients": "Clients",
   "/checkins": "Check-ins",
 };

@@ -6,7 +6,7 @@ import { shot } from "./support/screenshots";
 // the password.
 test("Settings opens from the sidebar: profile and notifications", async ({ trainerPage: page, qa }) => {
   await page
-    .locator('aside[aria-label="Primary"]')
+    .getByRole("navigation", { name: "Support", exact: true })
     .getByRole("link", { name: "Settings", exact: true })
     .click();
   await expect(page).toHaveURL(/\/settings(\/profile)?$/);

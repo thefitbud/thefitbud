@@ -15,12 +15,13 @@
 }
 
 .wsh-v3 .workspace-avatar.wsh-avatar {
-  width: 64px;
-  height: 64px;
-  flex: 0 0 64px;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
   border-radius: var(--r-full);
-  box-shadow: 0 0 0 3px var(--card);
-  font: var(--t-modal);
+  background: var(--card);
+  color: var(--ink2);
+  font: var(--t-h2);
   letter-spacing: 0;
 }
 
@@ -119,9 +120,8 @@
   width: var(--h-md);
   height: var(--h-md);
   border: 1px solid var(--line2);
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-btn);
   background: var(--card);
-  box-shadow: var(--e1);
   color: var(--ink);
 }
 
@@ -158,18 +158,13 @@
 }
 
 .wsh-v3 .wsh-tab .tab-badge {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: var(--r-full);
-  background: var(--brand-tint);
-  color: var(--brand);
-  font: var(--t-cap);
-}
-
-.wsh-v3 .wsh-tab.is-active .tab-badge {
-  background: var(--brand);
-  color: var(--on-brand);
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  background: none;
+  color: var(--ink3);
+  font: var(--t-meta);
+  font-variant-numeric: tabular-nums;
 }
 
 /* iPad widths (1024 portrait, 1180 landscape): every target is 44 px. */
@@ -242,7 +237,7 @@
     overscroll-behavior-x: contain;
     scrollbar-width: none;
     margin-inline: -16px;
-    padding-inline: 8px;
+    padding-inline: 16px;
   }
 
   .wsh-v3 .wsh-tabs::-webkit-scrollbar {
@@ -251,13 +246,7 @@
 
   .wsh-v3 .wsh-tab {
     flex: none;
-    padding-inline: 12px;
     white-space: nowrap;
-  }
-
-  .wsh-v3 .wsh-tab.is-active::after {
-    left: 12px;
-    right: 12px;
   }
 }
 
@@ -275,16 +264,19 @@
 /* The page before its client arrives: name, tabs, first card. */
 .wsh-loading {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 48px minmax(0, 1fr);
   gap: 10px 16px;
   align-items: center;
   padding-top: 28px;
+  /* On the page itself, a step darker than on a card. */
+  --skel1: var(--fill2);
+  --skel2: var(--bg);
 }
 
 .wsh-loading .is-avatar {
   grid-row: span 2;
-  width: 64px;
-  height: 64px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
 }
 
@@ -298,14 +290,60 @@
   height: 14px;
 }
 
-.wsh-loading .is-tabs,
-.wsh-loading .is-card {
+.wsh-loading .is-tabs {
+  display: flex;
   grid-column: 1 / -1;
-  height: 36px;
-  margin-top: 14px;
+  gap: 24px;
+  height: 44px;
+  align-items: center;
+  overflow: hidden;
+  margin-top: 6px;
 }
 
-.wsh-loading .is-card {
-  height: 260px;
-  border-radius: var(--r-card);
+.wsh-loading .is-tabs > .ui-skel {
+  flex: none;
+  height: 12px;
+}
+
+/* Phones: the name and facts take the whole width; initials add nothing. */
+@media (max-width: 767px) {
+  .wsh-v3 .workspace-avatar.wsh-avatar {
+    display: none;
+  }
+
+  .wsh-v3.wsh .wsh-loading .is-avatar {
+    display: none;
+  }
+}
+
+/* tap-targets.css pads tabs and the plan link up to 1280: keep the header's own
+   spacing there, with the same 44 px hit areas. */
+@media (max-width: 1280px), (pointer: coarse) {
+  .wsh-v3 .wsh-tabs {
+    gap: 0;
+  }
+
+  /* The padding is the gap; the first word stands on the page's left edge. */
+  .wsh-v3 .wsh-tabs .wsh-tab {
+    padding-inline: 12px;
+  }
+
+  .wsh-v3 .wsh-tab.is-active::after {
+    left: 12px;
+    right: 12px;
+  }
+
+  .wsh-v3 .wsh-tabs .wsh-tab:first-child {
+    padding-left: 0;
+  }
+
+  .wsh-v3 .wsh-tab.is-active:first-child::after {
+    left: 0;
+  }
+
+  .wsh-v3 .wsh-meta .workspace-plan-link {
+    min-width: 0 !important;
+    padding: 12px 0;
+    margin-block: -12px;
+  }
 }

@@ -19,10 +19,27 @@ import {
 const api = vi.hoisted(() => ({
   getAttentionGroups: vi.fn(),
   listClients: vi.fn(),
+  getRecentDays: vi.fn(),
 }));
 
 vi.mock("../../lib/stage1-api", () => ({
-  stage1Api: { getAttentionGroups: api.getAttentionGroups },
+  stage1Api: {
+    getAttentionGroups: api.getAttentionGroups,
+    getRecentDays: api.getRecentDays,
+  },
+}));
+vi.mock("../../auth/AuthProvider", () => ({
+  useAuth: () => ({ me: { timezone: "Asia/Kolkata" } }),
+}));
+// The panel has its own tests; here only that it opens beside the list matters.
+vi.mock("../../components/ExceptionDrawer", () => ({
+  ExceptionDrawer: (props: { relationshipId: string | null; onClose: () => void }) => (
+    <div role="dialog" aria-label="Exception" data-client={props.relationshipId ?? ""}>
+      <button type="button" onClick={props.onClose}>
+        Close
+      </button>
+    </div>
+  ),
 }));
 vi.mock("../../lib/api", () => ({
   apiClient: { listClients: api.listClients },
@@ -156,6 +173,8 @@ function renderPage(initial = "/home/attention") {
 beforeEach(() => {
   api.getAttentionGroups.mockReset();
   api.listClients.mockReset();
+  api.getRecentDays.mockReset();
+  api.getRecentDays.mockResolvedValue({ items: [] });
   api.listClients.mockResolvedValue({
     items: [],
     facets: { status: { active: 24, invited: 2 }, adherence: {}, renewal: {} },
@@ -174,20 +193,20 @@ describe("AttentionViewPage", () => {
     api.getAttentionGroups.mockResolvedValue(groups());
     renderPage();
 
-    const critical = await screen.findByRole("region", { name: /Critical/ });
-    const attention = screen.getByRole("region", { name: /Attention/ });
-
-    const criticalRows = within(critical).getAllByRole("link");
-    expect(criticalRows).toHaveLength(1);
-    expect(criticalRows[0]?.textContent).toContain("Rohan Mehta");
-    expect(criticalRows[0]?.textContent).toContain("5 days");
-
-    const attentionRows = within(attention).getAllByRole("link");
-    expect(attentionRows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining("Neha Reddy"),
-      expect.stringContaining("Priya Sharma"),
+    const list = await screen.findByRole("grid", { name: "Needs attention" });
+    const rows = within(list).getAllByRole("row");
+    expect(rows.map((row) => row.getAttribute("aria-label")?.split(". ").slice(0, 2))).toEqual([
+      ["Rohan Mehta", "Critical"],
+      ["Neha Reddy", "Attention"],
+      ["Priya Sharma", "Attention"],
     ]);
-    expect(attentionRows[1]?.textContent).toContain("2 h");
+    expect(rows[0]?.textContent).toContain("5 days");
+    expect(rows[2]?.textContent).toContain("2 h");
+    // Each group is named in words, above its first row.
+    expect(screen.getByText("Critical", { selector: "b" }).parentElement?.textContent).toBe(
+      "Critical, most urgent first",
+    );
+    expect(within(list).getByText("Attention").nextElementSibling).toBe(rows[1]);
 
     // Reviewed-only clients stay off this list.
     expect(screen.queryByText("Aarav Shah")).toBeNull();
@@ -205,7 +224,7 @@ describe("AttentionViewPage", () => {
   it("filters by severity with the chips", async () => {
     api.getAttentionGroups.mockResolvedValue(groups());
     renderPage();
-    await screen.findByRole("region", { name: /Critical/ });
+    await screen.findByRole("grid");
 
     const criticalChip = screen.getByRole("button", { name: /Critical\s*1/ });
     fireEvent.click(criticalChip);
@@ -235,16 +254,24 @@ describe("AttentionViewPage", () => {
     expect(await screen.findByText("Home page")).toBeTruthy();
   });
 
-  it("row opens that client's panel on Home", async () => {
+  it("row opens that client's panel beside the list, and Close returns to the row", async () => {
     api.getAttentionGroups.mockResolvedValue(groups());
     renderPage();
 
-    const row = await screen.findByRole("link", { name: /^Rohan Mehta\./ });
+    const row = await screen.findByRole("row", { name: /^Rohan Mehta\./ });
     fireEvent.click(row);
 
-    expect(await screen.findByText("Home page")).toBeTruthy();
-    expect(screen.getByTestId("location").textContent).toContain(`/?client=${ROHAN}`,
-    );
+    const panel = await screen.findByRole("dialog", { name: "Exception" });
+    expect(panel.getAttribute("data-client")).toBe(ROHAN);
+    expect(screen.getByTestId("location").textContent).toBe(`/home/attention?client=${ROHAN}`);
+    expect(row.getAttribute("aria-current")).toBe("true");
+
+    cleanup();
+    renderPage(`/home/attention?exception=11111111-1111-4111-8111-111111111102`);
+    await screen.findByRole("grid");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("row", { name: /^Rohan Mehta\./ }));
   });
 
   it("shows the error state when the first load fails", async () => {
@@ -279,7 +306,7 @@ describe("AttentionViewPage back to Home", () => {
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByRole("link", { name: "Needs attention 3" }));
-    await screen.findByRole("region", { name: /Critical/ });
+    await screen.findByRole("grid");
     expect(screen.getByTestId("nav-type").textContent).toBe("PUSH");
 
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
@@ -292,7 +319,7 @@ describe("AttentionViewPage back to Home", () => {
   it("pushes Home when the view was opened directly", async () => {
     api.getAttentionGroups.mockResolvedValue(groups());
     renderPage();
-    await screen.findByRole("region", { name: /Critical/ });
+    await screen.findByRole("grid");
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
     expect(await screen.findByText("Home page")).toBeTruthy();
     expect(screen.getByTestId("nav-type").textContent).toBe("PUSH");

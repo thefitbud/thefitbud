@@ -4,6 +4,7 @@ import {
   formatOpenFor,
   leadItem,
   oldestOpenMinutes,
+  openForLine,
   openForSentence,
 } from "./attentionRow";
 
@@ -73,5 +74,16 @@ describe("attention rows", () => {
     expect(formatOpenFor(36 * 24 * 60, now)).toBe("since Wed 18 Nov");
     expect(openForSentence(120, now)).toBe("open for 2 h");
     expect(openForSentence(36 * 24 * 60, now)).toBe("open since Wed 18 Nov");
+  });
+
+  it("says one item's age as a line of its own", () => {
+    const now = new Date(2026, 11, 24, 12, 0).getTime();
+    const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+    expect(openForLine(ago(5), now)).toBe("Open for 5 min");
+    expect(openForLine(ago(2 * 24 * 60), now)).toBe("Open for 2 days");
+    expect(openForLine(ago(36 * 24 * 60), now)).toBe("Open since Wed 18 Nov");
+    // A time it cannot read, or one in the future, never shows a negative age.
+    expect(openForLine("", now)).toBe("Open for 0 min");
+    expect(openForLine(ago(-30), now)).toBe("Open for 0 min");
   });
 });

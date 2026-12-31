@@ -1,357 +1,32 @@
-/* Plan tab, plan builder, and configure-coaching visual system. */
+/* Client Plan tab and the pieces the plan builder shares with it. */
 
 .plan-page,
 .plan-config-page {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--gap);
 }
 
-.plan-config-page {
-  max-width: 48rem;
+.plan-page .fc-col {
+  /* The full week scrolls inside its own column, never over the side cards. */
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.workspace-shell .plan-config-page {
-  max-width: none;
-}
-
-.plan-config-page h1 {
-  margin: 0;
-  font-size: 1.85rem;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.15;
-  color: var(--ink);
-}
-
-.plan-config-page .lede {
-  margin: 0.5rem 0 0;
-  max-width: 38rem;
-  font-size: 0.9375rem;
-}
-
-.plan-builder {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.plan-card {
-  background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-  padding: 1.25rem;
-  min-width: 0;
-}
-
-.plan-card h2,
-.plan-config-page h1 {
-  color: var(--ink);
-}
-
-.plan-card h2 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.25;
-}
-
-.plan-builder {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1rem;
-  align-items: start;
-}
-
-.plan-card > .muted {
-  margin: 0.25rem 0 0.75rem;
-  max-width: 36rem;
-}
-
-.plan-config-page .field input,
-.plan-config-page .field select,
-.plan-config-page .field textarea {
-  width: 100%;
-  min-height: 2.75rem;
-  border-radius: 10px;
-}
-
-.plan-card .empty-state {
-  margin: 0;
-  padding: 0.5rem 0 0;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-}
-
-.plan-card .empty-state h3 {
-  margin: 0;
-  font-size: 1rem;
-  color: var(--ink);
-}
-
-.plan-config-page .button-row {
-  gap: 0.75rem;
-}
-
-.plan-page a:focus-visible,
-.plan-page button:focus-visible,
-.plan-page input:focus-visible,
-.plan-page select:focus-visible,
-.plan-config-page a:focus-visible,
-.plan-config-page button:focus-visible,
-.plan-config-page input:focus-visible,
-.plan-config-page select:focus-visible,
-.plan-config-page textarea:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-@media (min-width: 960px) {
-
-  .plan-builder {
-    grid-template-columns: minmax(15rem, 18rem) minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 720px) {
-  .plan-config-page .button-row {
-    width: 100%;
-  }
-
-  .plan-config-page .button-row > * {
-    flex: 1 1 auto;
-  }
-}
-
-.plan-consistency {
-  margin: 1rem 0;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-muted);
-}
-
-.plan-consistency ul {
-  margin: 0.5rem 0 0.75rem;
-  padding-left: 1.25rem;
-}
-
-/* TW-10 intake review + TW-11 configure accordion */
-
-.intake-review-page,
-.configure-page {
-  padding-bottom: 5.5rem;
-}
-
-.configure-page-header {
-  margin-bottom: 0.25rem;
-}
-
-.configure-page-title {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--ink);
-}
-
-.intake-answer-list {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-
-.intake-answer-list > div {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.intake-answer-list dt {
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--ink-500, var(--ink3));
-}
-
-.intake-answer-list dd {
-  margin: 0;
-  font-size: 0.9375rem;
-  color: var(--ink-700, var(--ink2));
-}
-
-.intake-choice-chips {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-}
-
-.intake-choice-chips li {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.625rem;
-  border-radius: 999px;
-  background: var(--coach-tint);
-  color: var(--coach-ink);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  border: 1px solid var(--brand-tint2);
-}
-
-.intake-answer-body .intake-answer-text {
-  margin: 0;
-  white-space: pre-wrap;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
-  overflow: hidden;
-}
-
-.intake-answer-body.is-expanded .intake-answer-text {
-  display: block;
-  -webkit-line-clamp: unset;
-  overflow: visible;
-}
-
-.intake-show-more {
-  margin-top: 0.25rem;
-  font-size: 0.8125rem;
-}
-
-.intake-ready-mark {
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--ink-500, var(--ink3));
-}
-
-.configure-accordion-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.configure-accordion {
-  background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: var(--shadow);
-  overflow: hidden;
-}
-
-.configure-accordion.has-error {
-  border-color: var(--crit-line);
-}
-
-.configure-accordion > summary {
-  list-style: none;
-  cursor: pointer;
-  display: grid;
-  gap: 0.2rem;
-  padding: 1rem 1.25rem;
-  user-select: none;
-}
-
-.configure-accordion > summary::-webkit-details-marker {
-  display: none;
-}
-
-.configure-accordion-title {
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.configure-accordion-summary {
-  font-size: 0.8125rem;
-  color: var(--ink-500, var(--ink3));
-}
-
-.configure-accordion-body {
-  padding: 0 1.25rem 1.25rem;
-  border-top: 1px solid var(--fill);
-}
-
-.configure-switch-list {
-  border: 0;
-  margin: 0;
-  padding: 0.75rem 0 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-
-.configure-switch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  font-size: 0.9375rem;
-  color: var(--ink-700, var(--ink2));
-}
-
-.banner-attention {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  border-radius: 12px;
-  background: var(--warn-tint);
-  border: 1px solid var(--warn-line);
-  color: var(--warn-ink);
-  font-size: 0.875rem;
-}
-
-/* ---------- TW-D: shared bits ---------- */
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-.button-sm {
-  min-height: 1.75rem;
-  padding: 0 0.625rem;
-  font-size: 0.8125rem;
-}
-
-.button-link {
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--brand);
-  text-decoration: underline;
-  display: inline;
-}
-
-.field.has-error input,
-.field.has-error select {
-  border-color: var(--crit);
-}
-
+/* The plan and the coaching setup disagree, or there is no connection. */
 .attention-banner {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  padding: 10px 12px 10px 16px;
-  border-radius: 12px;
-  background: var(--warn-tint);
-  color: var(--warn-ink);
+  gap: var(--s1) var(--s3);
+  padding: var(--s3) var(--s4) var(--s3) var(--s6);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--ink);
 }
 
 .attention-banner > svg {
   flex: none;
+  color: var(--ink2);
 }
 
 .attention-banner ul {
@@ -362,16 +37,25 @@
   list-style: none;
 }
 
+.attention-banner-actions,
+.draft-banner-actions,
+.plan-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1);
+}
+
 .attention-banner-actions a,
 .attention-banner-actions button {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-btn);
   background: none;
-  color: var(--warn-ink);
+  color: var(--ink);
   font: var(--t-h3);
   text-decoration: none;
   cursor: pointer;
@@ -379,33 +63,18 @@
 
 .attention-banner-actions a:hover,
 .attention-banner-actions button:hover:not(:disabled) {
-  background: var(--card);
+  background: var(--fill);
 }
 
 .attention-banner-actions a:focus-visible,
 .attention-banner-actions button:focus-visible {
-  outline: 2px solid currentcolor;
+  outline: none;
+  box-shadow: var(--focus);
 }
 
 .attention-banner-actions button:disabled {
-  opacity: 0.55;
+  color: var(--ink4);
   cursor: not-allowed;
-}
-
-@media (max-width: 1194px), (pointer: coarse) {
-  .attention-banner-actions a,
-  .attention-banner-actions button {
-    min-height: 44px;
-  }
-}
-
-.attention-banner-actions,
-.draft-banner-actions,
-.plan-empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
 }
 
 .draft-banner {
@@ -413,76 +82,59 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 14px 16px 14px 20px;
+  gap: var(--s2) var(--s4);
+  padding: var(--s4) var(--s6);
 }
 
 .draft-banner p {
   margin: 0;
 }
 
-/* ---------- TW-12 plan tab: the plan on the left, what to do with it on the right ---------- */
+/* The running plan */
 .pp-now {
-  padding: 18px 20px 20px;
+  padding: 20px var(--s6) var(--s6);
 }
 
 .pp-title-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
+  align-items: baseline;
+  gap: var(--s1) var(--s3);
 }
 
 .pp-title-row h2 {
   margin: 0;
-  color: var(--ink);
+  color: var(--head);
   font: var(--t-h2);
-  font-weight: 700;
   letter-spacing: var(--track-h2);
 }
 
 .pp-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
-  border-radius: 8px;
-  background: var(--done-tint);
-  color: var(--done);
-  font: var(--t-cap);
-}
-
-.pp-status.is-later {
-  background: var(--brand-tint);
-  color: var(--brand);
+  color: var(--ink2);
+  font: var(--t-meta);
 }
 
 .pp-sub {
-  margin: 4px 0 0;
+  margin: var(--s1) 0 0;
   color: var(--ink3);
-  font: var(--t-body);
+  font: var(--t-meta);
 }
 
 .pp-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin: 14px 0 0;
-  padding: 0;
+  gap: var(--s1) var(--s6);
+  margin: var(--s4) 0 0;
+  padding: var(--s3) 0 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font: var(--t-body);
+  font-variant-numeric: tabular-nums;
   list-style: none;
 }
 
-.pp-facts li {
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: var(--fill);
-  color: var(--ink2);
-  font: var(--t-meta);
-  font-weight: 500;
-}
-
 .pp-say {
-  margin: 0 0 14px;
+  margin: 0 0 var(--s4);
   color: var(--ink2);
   font: var(--t-body);
 }
@@ -490,7 +142,7 @@
 .pp-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s2);
 }
 
 .pp-v {
@@ -503,146 +155,63 @@
   margin: -6px -8px 0 0;
 }
 
-/* Frame 151: empty state. */
+/* No plan yet */
 .pp-empty {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 3.5rem 1.5rem 3.75rem;
+  padding: var(--s12) var(--s6);
+  border-radius: var(--r-card);
+  background: var(--card);
   text-align: center;
-}
-
-.pp-empty-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 3.375rem;
-  height: 3.375rem;
-  margin-bottom: 1.125rem;
-  border-radius: 14px;
-  background: var(--pale-lavender, var(--coach-tint));
-  color: var(--brand);
 }
 
 .pp-empty h2 {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
+  color: var(--head);
 }
 
 .pp-empty-copy {
-  max-width: 25rem;
-  margin: 0.5rem 0 1.25rem;
-  color: var(--ink-500, var(--ink3));
-  font-size: 0.9375rem;
-  line-height: 1.6;
+  max-width: 26rem;
+  margin: var(--s2) 0 0;
+  color: var(--ink3);
+  font: var(--t-body);
 }
 
 .pp-empty .plan-empty-actions {
   justify-content: center;
+  gap: var(--s2);
+  margin-top: var(--s5);
 }
 
-.pp-empty .plan-empty-actions .ui-btn-primary,
-.pp-empty .plan-empty-actions .ui-btn-secondary {
+.plan-empty-actions .ui-btn {
   min-height: 44px;
 }
 
-/* ---------- TW-16 assign modal ---------- */
-
-/* ---------- TW-13/14 builder ---------- */
-
-.plan-builder-page {
-  gap: 0.75rem;
-}
-
+/* Plan builder */
 .builder-banner {
   margin: 0;
-  padding: 0.625rem 0.875rem;
-  border-radius: 10px;
-  border: 1px solid var(--border-strong, var(--line2));
-  background: var(--white);
-  font-size: 0.875rem;
-}
-
-.builder-banner.is-attention {
-  border-color: var(--warn-line);
-  background: var(--semantic-attention-fill, var(--warn-tint));
-  color: var(--semantic-attention-text, var(--warn-ink));
-}
-
-.builder-banner.is-offline {
-  background: var(--fill);
-  color: var(--ink2);
-}
-
-.builder-banner.is-info {
-  background: var(--pale-lavender, var(--coach-tint));
-  border-color: transparent;
+  padding: var(--s3) var(--s6);
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--ink);
+  font: var(--t-body);
 }
 
 .session-empty {
-  padding: 1.5rem 1rem;
+  padding: var(--s6) var(--s4);
   text-align: center;
-  border: 1px dashed var(--border-strong, var(--line2));
-  border-radius: 12px;
-  color: var(--dark-grey, var(--ink3));
+  border: 1px dashed var(--line2);
+  border-radius: var(--r-in);
+  color: var(--ink3);
 }
 
 .session-empty h3 {
-  margin: 0 0 0.25rem;
+  margin: 0 0 var(--s1);
   color: var(--ink);
 }
-
-.meal-card {
-  display: grid;
-  gap: 0.75rem;
-  padding: 0.875rem;
-  border: 1px solid var(--border, var(--line));
-  border-radius: 12px;
-  background: var(--surface);
-}
-
-.meal-card.is-selected {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 1px var(--brand);
-  background: var(--white);
-}
-
-.stepper {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--border-strong, var(--line2));
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.stepper button {
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 0;
-  background: var(--hover, var(--bg));
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.stepper input {
-  width: 3.5rem;
-  border: 0;
-  text-align: center;
-  padding: 0.25rem;
-}
-
-.day-total-bar {
-  position: sticky;
-  bottom: 0;
-  padding: 0.625rem 1rem;
-  border-top: 1px solid var(--border, var(--line));
-  border-radius: 0 0 16px 16px;
-  background: var(--white);
-}
-
-/* library */
 
 .lib-thumb {
   display: inline-flex;
@@ -651,10 +220,29 @@
   flex: 0 0 2.25rem;
   width: 2.25rem;
   height: 2.25rem;
-  border-radius: 8px;
-  background: var(--pale-lavender, var(--coach-tint));
-  color: var(--brand);
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  color: var(--ink);
   font-weight: 700;
 }
 
-/* ---------- responsive ---------- */
+@media (max-width: 1194px), (pointer: coarse) {
+  .attention-banner-actions a,
+  .attention-banner-actions button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .attention-banner {
+    padding-inline: var(--s4);
+  }
+
+  .pp-now {
+    padding: var(--s4);
+  }
+
+  .builder-banner {
+    padding-inline: var(--s4);
+  }
+}

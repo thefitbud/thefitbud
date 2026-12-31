@@ -1,10 +1,11 @@
 /* One look for a plan, read or edited (D-WEB-23): week cards, one day in full, or
-   everything side by side. Workouts are indigo, meals are green. */
+   everything side by side. */
 .pv {
   /* Holds the screen-reader headings, so they can never make the window scroll. */
   position: relative;
   display: grid;
-  gap: var(--s4);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
   min-width: 0;
 }
 
@@ -44,20 +45,19 @@
   gap: 2px;
   min-height: 92px;
   padding: 12px 10px 22px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--r-in);
   background: var(--card);
-  box-shadow: var(--e1);
   color: var(--ink2);
   font: var(--t-meta);
   text-align: left;
   cursor: pointer;
   scroll-snap-align: start;
-  transition: border-color var(--fast) var(--ease), transform var(--fast) var(--ease);
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
 }
 
 .pv-day:hover {
-  border-color: var(--brand-line);
+  border-color: var(--line-strong);
 }
 
 .pv-day:focus-visible {
@@ -71,7 +71,6 @@
   gap: 6px;
   color: var(--ink);
   font: var(--t-h3);
-  font-weight: 700;
 }
 
 .pv-day-flag {
@@ -101,8 +100,7 @@
 }
 
 .pv-day.is-empty {
-  background: transparent;
-  box-shadow: none;
+  background: color-mix(in srgb, var(--card) 45%, transparent);
   color: var(--ink3);
 }
 
@@ -118,17 +116,14 @@
   flex: 0 1 10px;
   height: 4px;
   border-radius: 2px;
-  background: var(--brand-line);
+  background: var(--line-strong);
 }
 
-.pv-strip.is-meal .pv-bars i {
-  background: color-mix(in srgb, var(--meal) 45%, var(--white));
-}
 
 .pv-day.is-on {
   border-color: transparent;
-  background: var(--brand-grad);
-  color: rgb(255 255 255 / 88%);
+  background: var(--brand);
+  color: var(--navy-text);
 }
 
 .pv-day.is-on .pv-day-t,
@@ -137,7 +132,7 @@
 }
 
 .pv-day.is-on .pv-bars i {
-  background: var(--soft-coral, var(--navy-edge));
+  background: var(--navy-text);
 }
 
 .pv-day.is-on .pv-day-flag {
@@ -147,22 +142,20 @@
 /* Cards */
 .pv-stack {
   display: grid;
-  gap: var(--s4);
+  gap: var(--gap);
 }
 
 .pv-meals {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--s4);
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: var(--gap);
   align-items: start;
 }
 
 .pv-card {
   min-width: 0;
-  border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--card);
-  box-shadow: var(--e1);
   overflow: hidden;
 }
 
@@ -171,7 +164,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s3);
-  padding: 16px 20px 14px;
+  padding: 20px var(--s6) 14px;
 }
 
 .pv-card-h h3 {
@@ -189,26 +182,22 @@
 
 .pv-tag {
   flex: none;
-  padding: 3px 9px;
-  border-radius: 7px;
-  background: var(--fill);
   color: var(--ink2);
-  font: var(--t-cap);
+  font: var(--t-meta);
 }
 
 .pv-kcal {
   flex: none;
-  color: var(--meal);
+  color: var(--ink);
   font: var(--t-h3);
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .pv-cue {
-  margin: 0 20px 14px;
+  margin: 0 var(--s6) 14px;
   padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--coach-tint);
+  border-radius: var(--r-ctl);
+  background: var(--fill);
   color: var(--ink2);
   font: var(--t-meta);
   white-space: pre-line;
@@ -216,10 +205,12 @@
 
 .pv-none,
 .pv-rest {
-  margin: 0;
-  padding: 0 20px 18px;
+  padding: var(--s8) var(--s5);
+  border-radius: var(--r-card);
+  background: var(--card);
   color: var(--ink3);
   font: var(--t-body);
+  text-align: center;
 }
 
 .pv-rest {
@@ -240,22 +231,21 @@
 }
 
 .pv-table thead th {
-  padding: 9px 12px;
-  border-block: 1px solid var(--line);
-  background: var(--row-hover);
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
   color: var(--ink3);
-  font: var(--t-cap);
+  font: 500 12px/16px var(--font-family);
   text-align: left;
   white-space: nowrap;
 }
 
 .pv-table th:first-child {
-  padding-left: 20px;
+  padding-left: var(--s6);
 }
 
 .pv-table td:last-child,
 .pv-table thead th:last-child {
-  padding-right: 20px;
+  padding-right: var(--s6);
 }
 
 .pv-table tbody th,
@@ -264,9 +254,15 @@
   border-top: 1px solid var(--line);
   color: var(--ink);
   font: var(--t-body);
-  font-weight: 600;
   text-align: left;
   vertical-align: middle;
+}
+
+/* Numbers line up to the right under their heads, and never break. */
+.pv-table thead th:not(:first-child),
+.pv-table tbody td {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .pv-table tbody tr:first-child > * {
@@ -310,7 +306,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
-  padding: 11px 20px;
+  padding: 11px var(--s6);
   border-bottom: 1px solid var(--line);
   color: var(--ink2);
   font: var(--t-meta);
@@ -337,7 +333,7 @@
   flex-wrap: wrap;
   gap: 4px 18px;
   margin: 0;
-  padding: 12px 20px 14px;
+  padding: 12px var(--s6) var(--s4);
   color: var(--ink3);
   font: var(--t-meta);
   font-variant-numeric: tabular-nums;
@@ -361,7 +357,7 @@
 
 .pv-board:focus-visible {
   outline: none;
-  border-radius: 12px;
+  border-radius: var(--r-in);
   box-shadow: var(--focus);
 }
 
@@ -369,10 +365,9 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--r-in);
   background: var(--card);
-  box-shadow: var(--e1);
   overflow: hidden;
 }
 
@@ -387,16 +382,13 @@
   min-height: 84px;
   padding: 12px;
   border: 0;
-  border-bottom: 1px solid var(--line);
-  background: var(--brand-tint);
+  border-bottom: 1px solid var(--line2);
+  background: none;
   color: var(--ink2);
   font: var(--t-meta);
   text-align: left;
 }
 
-.pv-board.is-meal .pv-col-h {
-  background: var(--meal-tint);
-}
 
 button.pv-col-h,
 button.pv-cell {
@@ -407,19 +399,14 @@ button.pv-cell {
 .pv-col-h b {
   color: var(--ink);
   font: var(--t-h3);
-  font-weight: 700;
 }
 
 .pv-col-h em {
-  color: var(--brand);
+  color: var(--ink3);
   font-style: normal;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.pv-board.is-meal .pv-col-h em {
-  color: var(--meal);
-}
 
 .pv-col ul {
   margin: 0;
@@ -482,7 +469,7 @@ button.pv-col-h:focus-visible {
     display: grid;
     grid-template-columns: 0.7fr 0.9fr 1.5fr 0.9fr;
     column-gap: 10px;
-    padding: 12px 16px;
+    padding: 12px var(--s4);
     border-top: 1px solid var(--line);
   }
 
@@ -494,8 +481,25 @@ button.pv-col-h:focus-visible {
 
   .pv-table tbody td {
     display: grid;
+    align-content: start;
     padding: 0;
     border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .pv-card-h {
+    padding: var(--s4) var(--s4) 12px;
+  }
+
+  .pv-cue {
+    margin-inline: var(--s4);
+  }
+
+  .pv-none,
+  .pv-foods li,
+  .pv-macros {
+    padding-inline: var(--s4);
   }
 
   .pv-table tbody td::before {

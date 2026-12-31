@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { ChevronRight, Inbox } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { TrainerCheckinInboxItem } from "@fitbud/contracts";
@@ -12,17 +12,16 @@ import { useAuth } from "../auth/AuthProvider";
 import { Button } from "../components/Button";
 import { useLeaveGuard } from "../components/form-builder/useLeaveGuard";
 import { LeaveDialog } from "../components/LeaveDialog";
-import { ReadingColumn, dayTime, initials } from "../components/checkin-review/ReadingColumn";
+import { ReadingColumn, dayTime } from "../components/checkin-review/ReadingColumn";
 import { SideColumn, type ClientPlanState } from "../components/checkin-review/SideColumn";
 import {
   useCheckinReview,
   type ReviewDraft,
 } from "../components/checkin-review/useCheckinReview";
-import { ErrorState, LoadingBlock } from "../components/StatePanels";
+import { ErrorState, LoadingBlock, LoadingCard, LoadingCards } from "../components/StatePanels";
 import { Tabs } from "../components/ui";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { apiClient } from "../lib/api";
-import { clientToneClass } from "../lib/avatar";
 import { daysUntil } from "../lib/checkinDue";
 import { checkinExcerpt } from "../lib/checkinExcerpt";
 import "./CheckinsPage.css";
@@ -88,14 +87,6 @@ function dueText(row: Row): string {
     if (days < 0) return `${-days} ${days === -1 ? "day" : "days"} late`;
   }
   return formatCivilDate(row.checkin.localDate);
-}
-
-function Avatar({ name }: { name: string }) {
-  return (
-    <span className={`ui-av ${clientToneClass(name)}`} aria-hidden="true">
-      {initials(name)}
-    </span>
-  );
 }
 
 function reviewPath(row: Row): string {
@@ -602,9 +593,6 @@ export function CheckinsPage() {
   const emptyState =
     tab === "to-review" ? (
       <div className="fc state-panel is-empty ci-empty" data-testid="empty-state">
-        <span className="ci-empty-icon" aria-hidden="true">
-          <Inbox size={24} strokeWidth={1.75} />
-        </span>
         <h2>No check-ins waiting</h2>
         <div className="state-panel-body">
           {nextDue
@@ -627,9 +615,13 @@ export function CheckinsPage() {
 
   function renderContent() {
     if (loading) {
+      if (tab !== "to-review" || !desk) return <LoadingCards label="Loading check-ins…" />;
       return (
-        <div className="fc">
-          <LoadingBlock label="Loading check-ins…" />
+        <div className="ci-wait" role="status" aria-busy="true">
+          <span className="sr-only">Loading check-ins…</span>
+          <LoadingCard rows={5} />
+          <LoadingCard rows={5} />
+          <LoadingCard rows={3} />
         </div>
       );
     }
@@ -645,7 +637,7 @@ export function CheckinsPage() {
     if (chosen) {
       return (
         <div className="ci-desk" ref={columns} style={hold ? { minHeight: hold } : undefined}>
-          <div className="fc ci-queue">
+          <div className="ci-queue">
             <ul
               aria-label={tab === "reviewed" ? "Reviewed check-ins" : "Check-ins to review"}
               onKeyDown={onQueueKey}
@@ -664,7 +656,6 @@ export function CheckinsPage() {
                       }}
                       onClick={() => choose(row.checkin.id)}
                     >
-                      <Avatar name={row.traineeDisplayName} />
                       <span className="ci-tx">
                         <b>{row.traineeDisplayName}</b>
                         <span>{sentText(row)}</span>
@@ -709,7 +700,6 @@ export function CheckinsPage() {
                       : `/clients/${row.coachingRelationshipId}/check-ins`
                   }
                 >
-                  <Avatar name={row.traineeDisplayName} />
                   <span className="ci-tx">
                     <b>{row.traineeDisplayName}</b>
                     <span>{reviewTab ? sentText(row) : dueText(row)}</span>

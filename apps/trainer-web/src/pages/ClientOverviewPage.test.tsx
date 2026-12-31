@@ -822,7 +822,7 @@ describe("ClientOverviewPage review modal (W13-6)", () => {
     const card = await screen.findByTestId("ov-attention");
     expect(within(card).getByRole("heading", { name: "Needs attention" })).toBeTruthy();
     expect(within(card).getByText("Workout missed")).toBeTruthy();
-    expect(within(card).getByText(/^Open /)).toBeTruthy();
+    expect(within(card).getByText(/^Critical · Open /)).toBeTruthy();
     expect(within(card).queryByText(/noted by you/)).toBeNull();
     expect(within(card).getAllByRole("button", { name: "Review" })).toHaveLength(1);
   });
@@ -841,13 +841,12 @@ describe("ClientOverviewPage review modal (W13-6)", () => {
     const card = await screen.findByTestId("ov-attention");
     // The resolved fourth item is not counted.
     expect(await within(card).findByText("3 workouts missed")).toBeTruthy();
-    expect(within(card).getByText(/^Open .* · 1 noted by you$/)).toBeTruthy();
+    expect(within(card).getByText(/^Critical · Open .* · 1 noted by you$/)).toBeTruthy();
     const reviews = within(card).getAllByRole("button", { name: "Review" });
     expect(reviews).toHaveLength(1);
 
     fireEvent.click(reviews[0]!);
     const stub = await screen.findByTestId("drawer-stub");
-    expect(stub.getAttribute("data-variant")).toBe("modal");
     expect(stub.getAttribute("data-rid")).toBe(REL_ID);
     expect(stub.getAttribute("data-eid")).toBe(item(2, "critical").id);
   });

@@ -11,7 +11,6 @@ import {
   formatPersonName,
   normalizeWhatsappE164,
 } from "@fitbud/core";
-import { Clock } from "lucide-react";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button } from "../Button";
 import { PhonePreviewDialog } from "../phone/PhonePreview";
@@ -301,7 +300,6 @@ export function AddClientForm({
           role="status"
           data-testid="add-client-error"
         >
-          <Clock size={18} strokeWidth={1.75} aria-hidden />
           <p>{reactivateCopy}</p>
         </div>
       ) : null}
@@ -382,7 +380,7 @@ export function AddClientForm({
           <>
             <Link
               to={`/clients/${reactivate.relationshipId}`}
-              className="button-primary btn-lg"
+              className="ui-btn ui-btn-primary ui-btn-lg"
               data-testid="reactivate-client-link"
             >
               Reactivate

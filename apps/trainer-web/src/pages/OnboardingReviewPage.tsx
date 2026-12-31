@@ -12,14 +12,14 @@ import {
   formatLocalDate,
   formatOnboardingAnswer,
 } from "@fitbud/core";
-import { AlertTriangle, Check, ClipboardList, Flag } from "lucide-react";
+import { Check } from "lucide-react";
 import { Button } from "../components/Button";
 import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
 import { apiClient } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { whatsappHref } from "../lib/whatsapp";
 import type { WorkspaceOutletContext } from "./workspaceContext";
-import { LoadingBlock } from "../components/StatePanels";
+import { LoadingCards } from "../components/StatePanels";
 import "./OnboardingReviewPage.css";
 
 type AnswerRow = {
@@ -344,7 +344,7 @@ export function OnboardingReviewPage() {
   if (loading) {
     return (
       <div className="intake-review-page intake-embedded">
-        <LoadingBlock label="Loading intake…" />
+        <LoadingCards label="Loading intake…" />
       </div>
     );
   }
@@ -534,9 +534,6 @@ export function OnboardingReviewPage() {
 
       {emptyNotSubmitted ? (
         <section className="cs-card intake-empty-state" role="status">
-          <span className="intake-empty-icon" aria-hidden="true">
-            <ClipboardList size={28} strokeWidth={1.75} />
-          </span>
           <h3>
             {firstName} hasn&apos;t submitted the intake yet
           </h3>
@@ -587,7 +584,6 @@ export function OnboardingReviewPage() {
               data-testid="intake-keep-in-mind"
             >
               <h3 id="intake-keep-title" className="intake-keep-title">
-                <Flag className="ui-i" aria-hidden="true" />
                 {flagged.length === 1
                   ? "1 answer to keep in mind"
                   : `${flagged.length} answers to keep in mind`}
@@ -596,7 +592,7 @@ export function OnboardingReviewPage() {
                 {flagged.map((row) => (
                   <li key={row.field.id}>
                     {row.field.section?.trim() ? (
-                      <span className="ui-pill ui-p-warn">{row.field.section.trim()}</span>
+                      <span className="intake-keep-section">{row.field.section.trim()}</span>
                     ) : null}
                     <span>
                       <b>{row.field.label}:</b> {row.chips ? row.chips.join(", ") : row.text}
@@ -629,7 +625,6 @@ export function OnboardingReviewPage() {
                       <span className="cs-row-q">{row.field.label}</span>
                       {row.field.highlight ? (
                         <span className="intake-review-flag">
-                          <AlertTriangle size={13} strokeWidth={2} aria-hidden />
                           Review
                         </span>
                       ) : null}

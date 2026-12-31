@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import {
   formatMetricValue,
   formatPointDate,
@@ -40,8 +40,6 @@ type Props = {
   gaps?: { label?: string };
   /** Accessible name for the whole chart. */
   label: string;
-  /** Fades the first series' line into an area under it (frame W-160). */
-  area?: boolean;
   height?: number;
   /**
    * Runs the date axis on to this local date when it is later than the last entry,
@@ -202,12 +200,10 @@ export function MetricLineChart({
   rightAxis,
   gaps,
   label,
-  area = false,
   height = 320,
   xEnd = null,
 }: Props) {
   const { ref, width } = useWidth(760);
-  const gradientId = `pg-area-${useId().replace(/:/g, "")}`;
   const [hover, setHover] = useState<Hover | null>(null);
   const leftSeries = series.filter((row) => row.axis !== "right");
   const rightSeries = rightAxis
@@ -263,8 +259,6 @@ export function MetricLineChart({
   const namedGaps = gaps?.label ? gapsIn(dates, threshold) : [];
 
   const baseline = PAD.top + innerH;
-  const showArea = area && leftSeries.length > 0;
-  const areaSeries = showArea ? series[0] : undefined;
 
   /** The entry nearest the pointer, across every plotted series. */
   function nearest(event: MouseEvent<SVGSVGElement>) {
@@ -305,14 +299,6 @@ export function MetricLineChart({
         onMouseLeave={() => setHover(null)}
         data-testid="pg-chart-svg"
       >
-        {areaSeries ? (
-          <defs>
-            <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" className="pg-area-top" />
-              <stop offset="1" className="pg-area-bottom" />
-            </linearGradient>
-          </defs>
-        ) : null}
         <g className="pg-chart-grid" aria-hidden="true">
           {left.ticks.map((tick) => (
             <g key={tick}>
@@ -372,18 +358,6 @@ export function MetricLineChart({
             </text>
           ))}
         </g>
-        {areaSeries && areaSeries.points.length > 1 ? (
-          <path
-            className="pg-chart-area"
-            fill={`url(#${gradientId})`}
-            d={`${areaSeries.points
-              .map(
-                (point, index) =>
-                  `${index === 0 ? "M" : "L"}${x(point.localDate)},${yLeft(point.value)}`,
-              )
-              .join(" ")} L${x(areaSeries.points.at(-1)!.localDate)},${baseline} L${x(areaSeries.points[0]!.localDate)},${baseline} Z`}
-          />
-        ) : null}
         {hover ? (
           <line
             className="pg-chart-cursor"

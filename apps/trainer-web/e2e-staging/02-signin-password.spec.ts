@@ -15,6 +15,8 @@ test("sign in with email and password", async ({ page, qa }) => {
 
   await expect(page.getByTestId("screen-TW-04")).toBeVisible();
   // The signed-in trainer is the QA trainer, not whoever else is on the page.
-  await expect(page.getByText(qa.trainer.displayName).first()).toBeVisible();
+  await expect(page.getByTestId("account-menu-button")).toHaveAccessibleName(
+    `${qa.trainer.displayName}, account`,
+  );
   await captureSession(page);
 });

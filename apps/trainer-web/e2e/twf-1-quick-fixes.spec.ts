@@ -31,7 +31,7 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await signIn(page);
   });
 
-  test("items 1-4: wordmark, no ⌘K hint, one search on /clients, aligned row buttons", async ({ page }) => {
+  test("items 1-4: wordmark, no ⌘K hint, search on /clients, aligned row buttons", async ({ page }) => {
     await page.goto("/");
     const brand = page.locator(".shell-brand");
     await expect(brand).toContainText("FitBud");
@@ -43,9 +43,10 @@ test.describe("TWF-1 trainer web quick fixes", () => {
     await expect(page.getByTestId("screen-TW-06")).toBeVisible();
     await expect(page.locator("[data-client-row]").first()).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole("searchbox")).toHaveCount(1);
-    await expect(page.locator(".shell-search")).toHaveCount(0);
+    // D-WEB-40: the top bar search is on every page, /clients included.
+    await expect(page.locator(".shell-search")).toBeVisible();
 
-    // The one search box filters the list.
+    // The list's one search box filters the list.
     const before = await page.locator("[data-client-row]").count();
     await page.getByRole("searchbox").fill("Rohan");
     await expect(page.locator("[data-client-row]")).toHaveCount(1, { timeout: 15_000 });

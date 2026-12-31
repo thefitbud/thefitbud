@@ -86,7 +86,6 @@ export function ActivityDrawer({
   return (
     <SidePanel
       open
-      scrim
       onClose={onClose}
       testId="activity-drawer"
       title={

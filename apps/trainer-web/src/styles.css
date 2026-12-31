@@ -18,7 +18,7 @@
   --dark-grey: var(--ink2);
   --mid-grey: var(--ink3);
   --light-grey: var(--fill2);
-  --page-bg: var(--bg);
+  --page-bg: var(--canvas);
   --surface: var(--card);
   --border: var(--line);
   --deep-navy: var(--ink);
@@ -32,7 +32,7 @@
   --ink-500: var(--ink3);
   --ink-200: var(--fill2);
   --border-default: var(--line);
-  --surface-page-web: var(--bg);
+  --surface-page-web: var(--canvas);
   --surface-card: var(--card);
 
   --brand-deep-navy: var(--navy);
@@ -55,7 +55,7 @@
 
 :root {
   --shadow: var(--e1);
-  --radius: 16px;
+  --radius: var(--r-card);
   --font: var(--font-family);
   color: var(--near-black);
   background: var(--page-bg);
@@ -156,9 +156,8 @@ input {
 }
 
 .offline-banner {
-  background: var(--warn-tint);
-  color: var(--warn);
-  border-bottom: 1px solid var(--warn-line);
+  background: var(--navy);
+  color: #fff;
   padding: 10px 16px;
   font-size: 14px;
   font-weight: 500;
@@ -205,10 +204,8 @@ body.is-offline .button-destructive {
 
 .auth-panel {
   width: min(28rem, 100%);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  background: var(--card);
+  border-radius: var(--r-card);
   padding: 2rem;
   display: flex;
   flex-direction: column;
@@ -290,9 +287,9 @@ body.is-offline .button-destructive {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  min-height: 2.25rem;
-  padding: 0 0.875rem;
-  border-radius: 10px;
+  min-height: var(--h-md);
+  padding: 0 1.125rem;
+  border-radius: var(--r-btn);
   border: 1px solid transparent;
   font-family: var(--font-family);
   font-size: 0.875rem;
@@ -307,7 +304,6 @@ body.is-offline .button-destructive {
 .button-primary {
   background: var(--brand);
   color: var(--on-brand, var(--white));
-  box-shadow: 0 2px 4px rgba(69, 39, 198, 0.16);
 }
 
 .button-primary:hover {
@@ -329,8 +325,8 @@ body.is-offline .button-destructive {
 .button-tinted:focus-visible,
 .button-ghost:focus-visible,
 .button-destructive:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--focus);
 }
 
 .button-primary:disabled,
@@ -374,7 +370,7 @@ body.is-offline .button-destructive {
 .button-ghost:hover,
 .button-ghost:focus-visible {
   background: var(--row-sel);
-  color: var(--brand);
+  color: var(--ink);
 }
 
 .button-destructive {
@@ -383,11 +379,8 @@ body.is-offline .button-destructive {
   border-color: transparent;
 }
 
-.button-destructive:hover,
-.button-destructive:focus-visible {
-  filter: brightness(1.05);
-  outline: 2px solid var(--crit);
-  outline-offset: 2px;
+.button-destructive:hover {
+  background: var(--crit-ink);
 }
 
 /* Tablet/coarse ≥44×44 hit targets: see styles/tap-targets.css (loaded last). */
@@ -399,10 +392,9 @@ body.is-offline .button-destructive {
 }
 
 .button-sm {
-  min-height: 1.875rem;
-  padding: 0 0.75rem;
+  min-height: var(--h-sm);
+  padding: 0 0.9375rem;
   font-size: 0.8125rem;
-  border-radius: 8px;
 }
 
 .button-link {
@@ -417,44 +409,19 @@ body.is-offline .button-destructive {
 .status-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  border-radius: 999px;
-  padding: 0.2rem 0.65rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1rem;
-  border: 0;
+  gap: 0.375rem;
+  color: var(--ink2);
+  font: 500 13px/18px var(--font-family);
+}
+
+/* The word carries the state; only what is wrong is red (D-WEB-38). */
+.status-chip-attention {
+  color: var(--ink);
 }
 
 .status-chip-critical {
-  background: var(--semantic-critical-fill, var(--crit-tint));
-  color: var(--semantic-critical-text, var(--crit));
-}
-
-.status-chip-attention {
-  background: var(--semantic-attention-fill, var(--warn-tint));
-  color: var(--semantic-attention-text, var(--warn));
-}
-
-.status-chip-positive {
-  background: var(--semantic-positive-fill, var(--done-tint));
-  color: var(--semantic-positive-text, var(--done));
-}
-
-.status-chip-info {
-  background: var(--semantic-info-fill, var(--info-tint));
-  color: var(--semantic-info-text, var(--info));
-}
-
-.status-chip-neutral,
-.status-chip-brand-selected {
-  background: var(--semantic-neutral-fill, var(--fill));
-  color: var(--semantic-neutral-text, var(--ink2));
-}
-
-.status-chip-brand-selected {
-  background: var(--semantic-brand-selected-fill, var(--coach-tint));
-  color: var(--semantic-brand-selected-text, var(--coach-ink));
+  color: var(--crit);
+  font-weight: 600;
 }
 
 .overflow-menu {
@@ -463,11 +430,11 @@ body.is-offline .button-destructive {
 }
 
 .overflow-menu-trigger {
-  min-width: 1.75rem;
-  min-height: 1.75rem;
+  min-width: var(--h-sm);
+  min-height: var(--h-sm);
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 50%;
   background: transparent;
   color: var(--ink-500, var(--ink3));
   font-size: 1.25rem;
@@ -555,12 +522,8 @@ body.is-offline .button-destructive {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  background: var(--light-grey);
-  color: var(--dark-grey);
+  font: 500 13px/18px var(--font-family);
+  color: var(--ink2);
 }
 
 .status-dot {
@@ -571,28 +534,11 @@ body.is-offline .button-destructive {
 }
 
 .status-invited {
-  background: var(--info-tint);
-  color: var(--brand);
-}
-
-.status-onboarding_pending {
-  background: var(--warn-tint);
-  color: var(--warn);
-}
-
-.status-onboarding_submitted {
-  background: var(--info-tint);
-  color: var(--info);
-}
-
-.status-coaching_ready {
-  background: var(--done-tint);
-  color: var(--done);
+  color: var(--ink2);
 }
 
 .empty-state {
   padding: 2rem;
-  border: 1px dashed var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   display: flex;
@@ -614,11 +560,10 @@ body.is-offline .button-destructive {
 
 .banner-info {
   margin: 0;
-  padding: 0.875rem 1rem;
-  border-radius: 8px;
-  background: var(--info-tint);
-  color: var(--info-ink);
-  border: 1px solid var(--info-line);
+  padding: 0.875rem 1.125rem;
+  border-radius: var(--r-in);
+  background: var(--card);
+  color: var(--ink2);
 }
 
 .banner-info a {
@@ -669,7 +614,6 @@ body.is-offline .button-destructive {
 
 .activity-row {
   background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1rem 1.125rem;
 }
@@ -679,49 +623,6 @@ body.is-offline .button-destructive {
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
-}
-
-.status-pill {
-  display: inline-flex;
-  align-items: center;
-  border-radius: 999px;
-  padding: 0.25rem 0.625rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: capitalize;
-  background: var(--pale-lavender);
-  color: var(--ink);
-}
-
-.status-pill.status-completed,
-.status-pill.status-confirmed,
-.status-pill.status-modified {
-  background: rgb(16 185 129 / 14%);
-  color: var(--done);
-}
-
-.status-pill.status-missed,
-.status-pill.status-overdue,
-.status-pill.status-skipped {
-  background: rgb(239 68 68 / 12%);
-  color: var(--crit);
-}
-
-.status-pill.status-in_progress,
-.status-pill.status-paused,
-.status-pill.status-assigned,
-.status-pill.status-pending,
-.status-pill.status-logged_later,
-.status-pill.status-detected,
-.status-pill.status-active,
-.status-pill.status-acknowledged {
-  background: rgb(59 130 246 / 12%);
-  color: var(--info);
-}
-
-.status-pill.status-resolved {
-  background: rgb(16 185 129 / 12%);
-  color: var(--done);
 }
 
 .button-row {
@@ -740,7 +641,6 @@ body.is-offline .button-destructive {
 
 .panel {
   background: var(--surface);
-  border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1rem 1.125rem;
   box-shadow: var(--shadow);
@@ -797,7 +697,7 @@ body.is-offline .button-destructive {
   display: grid;
   min-height: 100vh;
   grid-template-columns: 1fr 1fr;
-  background: var(--page, var(--bg));
+  background: var(--canvas);
 }
 
 .auth-brandside {
@@ -808,19 +708,8 @@ body.is-offline .button-destructive {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(70% 60% at 105% 105%, rgb(255 88 125 / 85%) 0%, rgb(255 88 125 / 0%) 60%),
-    radial-gradient(90% 80% at 85% 75%, rgb(69 39 198 / 95%) 0%, rgb(69 39 198 / 0%) 70%),
-    linear-gradient(160deg, #1a1248 0%, #22166a 55%, #2f1d96 100%);
-}
-
-.auth-brandside::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgb(255 255 255 / 7%) 1px, transparent 1px);
-  background-size: 22px 22px;
-  mask-image: linear-gradient(180deg, transparent 0%, #000 40%, #000 70%, transparent 100%);
-  pointer-events: none;
+    radial-gradient(42% 32% at 104% 104%, color-mix(in srgb, var(--coral) 45%, transparent) 0%, transparent 100%),
+    var(--navy);
 }
 
 .auth-logo {
@@ -844,12 +733,10 @@ body.is-offline .button-destructive {
 .auth-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   height: 28px;
   padding: 0 12px;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 10%);
-  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: var(--r-btn);
+  background: var(--navy-hover);
   font-size: 13px;
   font-weight: 600;
 }
@@ -876,47 +763,32 @@ body.is-offline .button-destructive {
   position: relative;
   margin-top: 36px;
   width: min(540px, 100%);
-  border-radius: 18px;
-  padding: 8px;
-  background: rgb(255 255 255 / 8%);
-  border: 1px solid rgb(255 255 255 / 14%);
-  backdrop-filter: blur(12px);
-  box-shadow: 0 30px 60px -20px rgb(10 6 40 / 55%);
 }
 
 .auth-glimpse-inner {
-  background: var(--white);
-  border-radius: 12px;
+  background: var(--card);
+  border-radius: var(--r-card);
+  padding-block: 4px;
   overflow: hidden;
-  color: var(--ink-700, var(--ink2));
+  color: var(--ink2);
 }
 
 .auth-glimpse-head {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border, var(--line));
+  padding: 14px 24px 10px;
+  border-bottom: 1px solid var(--line);
 }
 
 .auth-glimpse-head .t-h3 {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--ink);
+  font: var(--t-h2);
+  color: var(--head);
 }
 
 .auth-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--ink2);
-  font-size: 12px;
-  font-weight: 600;
+  color: var(--ink3);
+  font: var(--t-meta);
   font-variant-numeric: tabular-nums;
 }
 
@@ -926,8 +798,8 @@ body.is-offline .button-destructive {
   align-items: center;
   gap: 10px;
   height: 48px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--border, var(--line));
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line);
   font-size: 13px;
 }
 
@@ -936,62 +808,23 @@ body.is-offline .button-destructive {
 }
 
 .auth-glimpse-who {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   font-weight: 600;
   color: var(--ink);
 }
 
-.auth-glimpse .av {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  font-size: 10px;
-  font-weight: 700;
-}
-
-.auth-glimpse .av.c3 {
-  background: var(--coral-tint);
-  color: var(--coral-ink);
-}
-.auth-glimpse .av.c6 {
-  background: var(--av3-bg);
-  color: var(--av3-fg);
-}
-.auth-glimpse .av.c7 {
-  background: var(--av5-bg);
-  color: var(--av5-fg);
-}
-
 .auth-glimpse .chip {
-  display: inline-flex;
-  align-items: center;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  border: 1px solid transparent;
+  justify-self: end;
+  color: var(--ink2);
 }
 
 .auth-glimpse .chip.crit {
-  background: var(--crit-tint);
   color: var(--crit);
-  border-color: var(--crit-line);
+  font-weight: 600;
 }
+
 .auth-glimpse .chip.attn {
-  background: var(--warn-tint);
-  color: var(--warn);
-  border-color: var(--warn-line);
-}
-.auth-glimpse .chip.info {
-  background: var(--info-tint);
-  color: var(--info);
-  border-color: #cfe0fd;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .auth-legal {
@@ -1022,10 +855,8 @@ body.is-offline .button-destructive {
 .auth-mark-tile {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: var(--white);
-  border: 1px solid var(--border, var(--line));
-  box-shadow: var(--e1);
+  border-radius: var(--r-ctl);
+  background: var(--card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1033,18 +864,15 @@ body.is-offline .button-destructive {
 
 .auth-fcard h1.auth-form-title,
 .auth-fcard h2 {
-  font-size: 28px;
-  line-height: 36px;
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: -0.02em;
+  font: var(--t-title);
+  color: var(--head);
+  letter-spacing: var(--track-title);
   margin: 20px 0 0;
 }
 
 .auth-lead {
-  font-size: 15px;
-  line-height: 22px;
-  color: var(--ink-500, var(--ink3));
+  font: var(--t-body);
+  color: var(--ink3);
   margin: 6px 0 0;
 }
 
@@ -1067,7 +895,7 @@ body.is-offline .button-destructive {
   font-size: 13px;
   line-height: 16px;
   font-weight: 600;
-  color: var(--ink-700, var(--ink2));
+  color: var(--ink2);
 }
 
 .field-label-row {
@@ -1083,15 +911,14 @@ body.is-offline .button-destructive {
   gap: 8px;
   height: 44px;
   padding: 0 12px;
-  border: 1px solid var(--border-strong, var(--line2));
-  border-radius: 10px;
-  background: var(--white);
-  box-shadow: inset 0 1px 1px rgb(26 18 72 / 3%);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-ctl);
+  background: var(--card);
 }
 
 .input-shell:focus-within {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgb(69 39 198 / 16%);
+  box-shadow: 0 0 0 1px var(--brand);
 }
 
 /* The ring is on the box; a second one on the field inside it would double it. */
@@ -1143,9 +970,7 @@ body.is-offline .button-destructive {
   gap: 12px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink-500, var(--ink3));
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--ink3);
 }
 
 .auth-or::before,
@@ -1153,7 +978,7 @@ body.is-offline .button-destructive {
   content: "";
   flex: 1;
   height: 1px;
-  background: var(--border, var(--line));
+  background: var(--line2);
 }
 
 .auth-note {
@@ -1161,12 +986,10 @@ body.is-offline .button-destructive {
   display: flex;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--white);
-  border: 1px solid var(--border, var(--line));
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink-500, var(--ink3));
+  border-radius: var(--r-in);
+  background: var(--card);
+  font: var(--t-meta);
+  color: var(--ink3);
 }
 
 .auth-help {
@@ -1174,7 +997,7 @@ body.is-offline .button-destructive {
   margin: 0;
   text-align: center;
   font-size: 13px;
-  color: var(--ink-500, var(--ink3));
+  color: var(--ink3);
 }
 
 /* 44px touch target for the help link (product rule), without moving the line. */
@@ -1206,15 +1029,15 @@ body.is-offline .button-destructive {
   font-size: 18px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  border: 1px solid var(--border-strong, var(--line2));
-  border-radius: 10px;
-  background: var(--white);
+  border: 1px solid var(--line2);
+  border-radius: var(--r-ctl);
+  background: var(--card);
 }
 
 .otp-box:focus {
   outline: none;
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgb(69 39 198 / 16%);
+  box-shadow: 0 0 0 1px var(--brand);
 }
 
 .pwd-strength {
@@ -1225,10 +1048,10 @@ body.is-offline .button-destructive {
   color: var(--crit);
 }
 .pwd-strength-fair {
-  color: var(--warn);
+  color: var(--ink2);
 }
 .pwd-strength-strong {
-  color: var(--done);
+  color: var(--ink);
 }
 
 .auth-store-links {
@@ -1319,6 +1142,7 @@ button.link:hover {
   gap: 0.75rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--border);
+  font: var(--t-body);
 }
 
 .ended-client-list li:last-child {

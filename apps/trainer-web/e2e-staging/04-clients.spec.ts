@@ -3,7 +3,7 @@ import { shot } from "./support/screenshots";
 
 test("clients list shows the two QA clients", async ({ trainerPage: page, qa }) => {
   await page
-    .locator('aside[aria-label="Primary"]')
+    .getByRole("navigation", { name: "Primary", exact: true })
     .getByRole("link", { name: /^Clients/ })
     .click();
   await expect(page).toHaveURL((url) => url.pathname === "/clients");

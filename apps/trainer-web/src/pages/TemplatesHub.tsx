@@ -30,7 +30,6 @@ import { Button } from "../components/ui";
 import { OverflowMenu } from "../components/OverflowMenu";
 import {
   ErrorState,
-  LoadingBlock,
 } from "../components/StatePanels";
 import { useMenu } from "../components/ui/useMenu";
 import { useOnline } from "../hooks/useOnline";
@@ -63,6 +62,7 @@ import {
   typeFilterFromRoute,
   type TemplateTypeFilter,
 } from "./templates/TemplateScopeToolbar";
+import { ListSkeleton } from "./templates/ListSkeleton";
 import { TypeTile } from "./templates/TypeTile";
 import { ScheduleCell, TotalCell } from "./templates/ScheduleCells";
 import { UsedByCell } from "./templates/UsedByCell";
@@ -463,7 +463,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
 
       <TemplateScopeToolbar
         typeFilter={typeFilter}
-        counts={listError ? undefined : counts}
+        counts={listError || (loading && rows.length === 0) ? undefined : counts}
       />
 
       {listError ? (
@@ -482,7 +482,7 @@ function TemplatesHubList({ routeType }: { routeType: string | undefined }) {
 
       <div data-testid="screen-TW-23">
         {loading && scoped.length === 0 ? (
-          <LoadingBlock label="Loading templates…" />
+          <ListSkeleton label="Loading templates…" />
         ) : null}
 
         {emptyMine ? (
@@ -733,7 +733,7 @@ function HubTableRow({
             )
           ) : row.onboarding ? null : (
             <Button
-              variant="quiet"
+              variant="secondary"
               size="sm"
               className="templates-hub-use-btn"
               onClick={onUse}

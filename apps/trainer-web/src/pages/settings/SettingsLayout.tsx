@@ -1,61 +1,43 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import {
-  Bell,
-  Briefcase,
-  Globe,
-  PlugZap,
-  Shield,
-  SlidersHorizontal,
-  User,
-  UserX,
-  type LucideIcon,
-} from "lucide-react";
 import { useRef, type ReactNode } from "react";
 import { useSelectedInView } from "../../hooks/useSelectedInView";
 import "./settings.css";
 
-const NAV: Array<{ to: string; label: string; icon: LucideIcon; testId: string }> = [
-  { to: "/settings/profile", label: "Profile", icon: User, testId: "settings-nav-profile" },
+const NAV: Array<{ to: string; label: string; testId: string }> = [
+  { to: "/settings/profile", label: "Profile", testId: "settings-nav-profile" },
   {
     to: "/settings/notifications",
     label: "Notifications",
-    icon: Bell,
     testId: "settings-nav-notifications",
   },
   {
     to: "/settings/business",
     label: "Business and packages",
-    icon: Briefcase,
     testId: "settings-nav-business",
   },
   {
     to: "/settings/defaults",
     label: "Preferences",
-    icon: SlidersHorizontal,
     testId: "settings-nav-defaults",
   },
   {
     to: "/settings/units",
     label: "Units and language",
-    icon: Globe,
     testId: "settings-nav-units",
   },
   {
     to: "/settings/ended",
     label: "Ended clients",
-    icon: UserX,
     testId: "settings-nav-ended",
   },
   {
     to: "/settings/ai",
     label: "AI connections",
-    icon: PlugZap,
     testId: "settings-nav-ai",
   },
   {
     to: "/settings/privacy",
     label: "Privacy and data",
-    icon: Shield,
     testId: "settings-nav-privacy",
   },
 ];
@@ -71,9 +53,8 @@ export function SettingsLayout() {
       </header>
       <div className="settings-wrap">
         <nav ref={subnav} className="settings-subnav" aria-label="Settings sections">
-          {NAV.map(({ to, label, icon: Icon, testId }) => (
+          {NAV.map(({ to, label, testId }) => (
             <NavLink key={to} to={to} className={tabClass} data-testid={testId}>
-              <Icon className="ui-i" aria-hidden="true" />
               {label}
             </NavLink>
           ))}

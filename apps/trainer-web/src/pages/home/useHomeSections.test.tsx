@@ -272,9 +272,21 @@ describe("useHomeSections per-section loading (TWL-1)", () => {
     await waitFor(() =>
       expect(result.current.sectionLoading.checkins).toBe(false),
     );
-    expect(result.current.error).toBeNull();
+    expect(result.current).not.toHaveProperty("error");
     expect(result.current.sectionErrors.checkins).toBeTruthy();
     expect(result.current.sectionErrors.attention).toBeTruthy();
     expect(result.current.coachAsks).toHaveLength(1);
+  });
+
+  it("asks only for the sections a page shows", async () => {
+    const { result } = renderHook(() =>
+      useHomeSections({ timeZone: "Asia/Kolkata", only: ["attention"] }),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.sectionLoading.asks).toBe(false);
+    expect(api.getAttentionGroups).toHaveBeenCalledTimes(1);
+    for (const [name, fn] of Object.entries(api)) {
+      if (name !== "getAttentionGroups") expect(fn, name).not.toHaveBeenCalled();
+    }
   });
 });

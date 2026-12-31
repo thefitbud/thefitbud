@@ -1,24 +1,24 @@
-/* Asked on WhatsApp (frames 182 / 183), in the kit's side panel. */
-.home-av.cad-avatar { width: 40px; height: 40px; font-size: 14px; flex: none; }
-.cad-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font: var(--t-h2); color: var(--ink); }
-.cad-chip-pain {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--coral-tint);
-  color: var(--coral-ink);
-  font: var(--t-cap);
+/* Asked you (frames 182 / 183), in the kit's side panel. */
+.cad-title {
+  margin: 0;
+  color: var(--ink);
+  font: var(--t-h2);
+  text-wrap: balance;
 }
+
+/* Pain comes first: said in red, with what to do about it. */
 .cad-pain {
   display: flex;
   gap: 10px;
   margin: 0;
   padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--coral-tint);
-  color: var(--coral-ink);
+  border-radius: var(--r-in);
+  background: var(--crit-tint);
+  color: var(--crit-ink);
   font: var(--t-body);
 }
-.cad-pain svg { flex: none; margin-top: 2px; }
+
+.cad-pain svg {
+  flex: none;
+  margin-top: 2px;
+}

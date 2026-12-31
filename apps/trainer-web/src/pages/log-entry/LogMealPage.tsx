@@ -15,7 +15,7 @@ import { Card } from "../../components/card/Card";
 import { LeaveDialog } from "../../components/LeaveDialog";
 import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
 import { OFFLINE_HINT, SaveBar } from "../../components/save-bar/SaveBar";
-import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { ErrorState, LoadingCards } from "../../components/StatePanels";
 import { apiClient } from "../../lib/api";
 import { resolveTraineeTimezone } from "../../lib/trainee-timezone";
 import type { WorkspaceOutletContext } from "../workspaceContext";
@@ -25,7 +25,6 @@ import {
   EntryHead,
   clientSees,
   FailureBanner,
-  IconCalendar,
   classifyFailure,
   firstName,
   isReloadFailure,
@@ -180,7 +179,7 @@ export function LogMealPage() {
     return (
       <div className="lw-page">
         {head}
-        <LoadingBlock label="Loading meal…" />
+        <LoadingCards label="Loading meal…" />
       </div>
     );
   }
@@ -206,7 +205,6 @@ export function LogMealPage() {
 
       {notice && !failure ? (
         <div className="lw-banner" role="status" data-testid="log-meal-notice">
-          <IconCalendar />
           <p>{notice}</p>
         </div>
       ) : null}
@@ -231,7 +229,6 @@ export function LogMealPage() {
         ) : null}
         {outsideWindow ? (
           <div className="lw-banner" data-testid="log-meal-date-limit">
-            <IconCalendar />
             <p>
               This meal is dated {formatCivilDate(assignment.localDate)}. You can{" "}
               {mode === "create" ? "log" : "edit"} up to {LOG_WINDOW_DAYS} days back,
@@ -242,7 +239,6 @@ export function LogMealPage() {
         ) : null}
         {unscheduled ? (
           <div className="lw-banner" data-testid="log-meal-unscheduled">
-            <IconCalendar />
             <p>This meal is no longer on {first}’s plan, so it can’t be logged or edited.</p>
           </div>
         ) : null}
@@ -348,7 +344,7 @@ export function LogMealPage() {
         </>
       ) : (
         <div>
-          <Link className="button-secondary" to={activityHref}>
+          <Link className="ui-btn ui-btn-secondary" to={activityHref}>
             Back to activity
           </Link>
         </div>

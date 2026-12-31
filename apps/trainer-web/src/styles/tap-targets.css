@@ -8,10 +8,6 @@
  */
 @media (max-width: 1280px), (pointer: coarse) {
   /* Shell + primary controls */
-  .shell-nav-link,
-  .shell-bottom-nav .shell-nav-link,
-  .shell-search,
-  .shell-bell,
   .overflow-menu-trigger,
   .button-primary,
   .button-secondary,
@@ -36,20 +32,6 @@
     box-sizing: border-box;
     min-width: 44px !important;
     min-height: 44px !important;
-  }
-
-  .shell-nav-link,
-  .shell-bottom-nav .shell-nav-link {
-    height: 44px !important;
-  }
-
-  .shell-search {
-    height: 44px !important;
-  }
-
-  .shell-bell {
-    width: 44px !important;
-    height: 44px !important;
   }
 
   .overflow-menu-trigger {
@@ -155,6 +137,12 @@
     padding: 0.625rem 0.35rem !important;
   }
 
+  /* The words end where the field below them ends. */
+  .field-label-row > .link {
+    justify-content: flex-end;
+    padding-right: 0 !important;
+  }
+
   /* W13-22: new design-system controls (components/ui/*). */
   .ui-btn,
   a.ui-btn {
@@ -198,9 +186,8 @@
     justify-content: center;
   }
 
-  .shell-crumb-link {
-    display: inline-flex;
-    align-items: center;
+  /* A switch: the track keeps its size, its label row is the hit area. */
+  label:has(> .configure-switch-input) {
     min-height: 44px;
   }
 

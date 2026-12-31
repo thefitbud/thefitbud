@@ -1,7 +1,6 @@
 /**
  * Z12-1 colocated auth polish (D-W12b-2). Global styles.css / styles/* stay frozen.
  * Ink primary on auth surfaces (v3: brand/ink; coral never a button).
- * Hero glimpse chips match frame 01 / html mock icons + spacing.
  * iPad portrait (≤1023px, brandside hidden) spacing for frame 197.
  */
 
@@ -19,19 +18,7 @@
   outline-offset: 2px;
 }
 
-/* Frame 01: status chips carry lucide icons (octagon / triangle / info). */
-.auth-glimpse .chip {
-  gap: 5px;
-  padding: 0 9px 0 7px;
-}
-
-.auth-glimpse .chip svg {
-  width: 13px;
-  height: 13px;
-  flex: none;
-}
-
-/* Slightly tighter who column so icon chips still fit the 540px glimpse. */
+/* Slightly tighter who column so the status words fit the 540px glimpse. */
 .auth-glimpse-row {
   grid-template-columns: 148px 1fr auto;
   gap: 8px 10px;
@@ -61,5 +48,17 @@
   /* Keep the form block optically centred above help + DS5 legal. */
   .auth-form-stack > div:first-child {
     padding-block: 1.5rem 0.75rem;
+  }
+}
+
+/* Narrower brand side (tablet landscape): give the example rows their width back. */
+@media (min-width: 1024px) and (max-width: 1180px) {
+  .auth-glimpse-row {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+    padding-inline: 16px;
+  }
+
+  .auth-glimpse-head {
+    padding-inline: 16px;
   }
 }

@@ -2,15 +2,6 @@ import { ClipboardCheck, ClipboardList, Dumbbell, Layers, UtensilsCrossed } from
 
 export type TileKind = "workout" | "nutrition" | "combined" | "onboarding" | "checkin";
 
-/** Tile tint per type; the icon and the text beside it carry the meaning. */
-const KIND_TILE: Record<TileKind, string> = {
-  workout: "",
-  combined: "is-rose",
-  nutrition: "is-meal",
-  checkin: "is-info",
-  onboarding: "is-info",
-};
-
 const KIND_ICON = {
   workout: Dumbbell,
   combined: Layers,
@@ -19,11 +10,12 @@ const KIND_ICON = {
   onboarding: ClipboardList,
 } as const;
 
+/** Which kind of template a row is: one quiet square, the icon and the words carry it. */
 export function TypeTile({ kind, small = false }: { kind: TileKind; small?: boolean }) {
   const Icon = KIND_ICON[kind];
   return (
     <span
-      className={["ui-tile", small ? "is-sm" : "", KIND_TILE[kind]].filter(Boolean).join(" ")}
+      className={small ? "ui-tile is-neutral is-sm" : "ui-tile is-neutral"}
       data-kind={kind}
       aria-hidden="true"
     >

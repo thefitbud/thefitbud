@@ -125,12 +125,12 @@ async function modalLoaded(page: Page) {
   return panel;
 }
 
-test.describe("W13-6 Client Overview and review modal", () => {
+test.describe("W13-6 Client Overview and review panel", () => {
   test.beforeEach(async ({ page }) => {
     await signIn(page);
   });
 
-  test("Review opens the list-mode modal; Esc closes and focus returns", async ({ page }) => {
+  test("Review opens the list-mode panel; Esc closes and focus returns", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const { rid, first } = await clientWithOpen(2);
     await page.goto(`/clients/${rid}`);
@@ -138,10 +138,11 @@ test.describe("W13-6 Client Overview and review modal", () => {
     const review = page.getByTestId("ov-attention").getByRole("button", { name: "Review" });
     await review.click();
     const panel = await modalLoaded(page);
-    await expect(panel).toHaveClass(/sp-panel-modal/);
+    // D-WEB-41: the one side panel, floating beside the page from 640 px up.
+    await expect(panel).toHaveAttribute("aria-modal", "false");
     const box = await panel.boundingBox();
-    expect(Math.round(box!.width)).toBe(720);
-    await expect(panel.getByText(/^1 of \d+$/)).toBeVisible();
+    expect(Math.round(box!.width)).toBe(580);
+    await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(/^1 of \d+$/)).toBeVisible();
     // W13-13 (D-W13-21): the app layout; the name links to the client page.
     await expect(panel.getByTestId("panel-client-link")).toContainText(first);
     await expect(panel.getByRole("button", { name: /more actions/i })).toHaveCount(0);
@@ -156,15 +157,18 @@ test.describe("W13-6 Client Overview and review modal", () => {
     await expect(review).toBeFocused();
   });
 
-  test("?exception= opens the modal; scrim click and browser back close it", async ({ page }) => {
+  test("?exception= opens the panel; the page stays usable; X and browser back close it", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const { rid, open: openItems } = await clientWithOpen(2);
     const open = openItems[0]!;
     await page.goto(`/clients/${rid}?exception=${open.id}`);
     const panel = await modalLoaded(page);
-    await expect(panel).toHaveClass(/sp-panel-modal/);
-    await expect(panel.getByText(/^\d+ of \d+$/)).toBeVisible();
-    await page.mouse.click(10, 450);
+    await expect(panel).toHaveAttribute("aria-modal", "false");
+    await expect(panel.getByRole("group", { name: "Items for this client" }).getByText(/^\d+ of \d+$/)).toBeVisible();
+    // D-WEB-41: no backdrop, so a click on the page behind leaves the panel open.
+    await page.locator("main.main h1").first().click();
+    await expect(panel).toBeVisible();
+    await panel.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByTestId("screen-TW-05")).toHaveCount(0);
 
     await page.goto(`/clients/${rid}`);

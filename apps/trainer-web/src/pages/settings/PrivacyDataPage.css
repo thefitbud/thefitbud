@@ -8,7 +8,7 @@
   display: grid;
   grid-template-columns: minmax(160px, 280px) minmax(0, 1fr);
   gap: 24px;
-  padding: 12px 20px;
+  padding: 12px 24px;
   border-top: 1px solid var(--line);
 }
 
@@ -29,7 +29,7 @@
 
 .privacy-note {
   margin: 0;
-  padding: 14px 20px 18px;
+  padding: 16px 24px 20px;
   border-top: 1px solid var(--line);
   font: var(--t-body);
   color: var(--ink2);
@@ -65,8 +65,7 @@
   text-decoration: underline;
 }
 
-/* Same side padding as the settings rows below it. */
-@media (max-width: 1279px) {
+@media (max-width: 767px) {
   .privacy-stores > div,
   .privacy-note {
     padding-inline: 16px;

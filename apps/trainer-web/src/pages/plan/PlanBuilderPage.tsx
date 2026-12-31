@@ -5,7 +5,7 @@ import type { ClientWorkspace, PlanContent, PlanVersion } from "@fitbud/contract
 import { PlanBuilder, type BuilderTab } from "../../components/builder/PlanBuilder";
 import type { PublishIssues } from "../../components/builder/validation";
 import { AssignPlanModal } from "../../components/plan/AssignPlanModal";
-import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { ErrorState, LoadingCards } from "../../components/StatePanels";
 import { isEditablePlanStatus } from "../../components/plan-composition";
 import { useAuth } from "../../auth/AuthProvider";
 import { useOnline } from "../../hooks/useOnline";
@@ -82,7 +82,7 @@ export function PlanBuilderPage() {
   if (!loaded) {
     return (
       <section className="page plan-builder-page" data-testid="screen-TW-13">
-        <LoadingBlock label="Loading the plan builder…" />
+        <LoadingCards rail label="Loading the plan builder…" />
       </section>
     );
   }

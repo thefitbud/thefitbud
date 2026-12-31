@@ -6,7 +6,7 @@ import type {
   ClientWorkspace,
 } from "@fitbud/contracts";
 import { formatCivilDate, formatInstant, formatLocalDate, labelFor } from "@fitbud/core";
-import { AlertTriangle, CheckCircle2 } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { Card, CardLink, CardLoading, CardRow } from "../card/Card";
 import {
   WEEK_ORDER,
@@ -94,10 +94,7 @@ function ReviewCard({
           <p className="ckr-meta">
             Reviewed by you · {formatInstant(saved.createdAt, trainerTimeZone)}
           </p>
-          <p className="ckr-outcome">
-            <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
-            {labelFor("checkin_review_outcome", saved.outcome)}
-          </p>
+          <p className="ckr-outcome">{labelFor("checkin_review_outcome", saved.outcome)}</p>
           {saved.notes || privateNote ? (
             <>
               <p className="ckr-saved-note">{saved.notes || privateNote?.body}</p>

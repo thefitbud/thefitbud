@@ -1,11 +1,3 @@
-import {
-  AlertOctagon,
-  AlertTriangle,
-  CheckCircle2,
-  CircleDashed,
-  Info,
-  type LucideIcon,
-} from "lucide-react";
 import { labelFor, sentenceCaseEnum, type LabelNamespace } from "@fitbud/core";
 
 export type StatusChipKind =
@@ -54,7 +46,7 @@ function toneFor(kind: StatusChipKind, value: string): SemanticTone {
     return "info";
   }
   if (kind === "checkin") {
-    if (value === "overdue") return "attention";
+    if (value === "overdue") return "critical";
     if (value === "reviewed") return "positive";
     if (value === "submitted") return "info";
     return "neutral";
@@ -63,26 +55,12 @@ function toneFor(kind: StatusChipKind, value: string): SemanticTone {
     return value === "answered" ? "positive" : "info";
   }
   if (kind === "renewal") {
-    if (value === "expired" || value === "due") return "attention";
+    if (value === "expired") return "critical";
+    if (value === "due") return "attention";
     if (value === "upcoming") return "info";
     return "neutral";
   }
   return "neutral";
-}
-
-function IconFor({ tone }: { tone: SemanticTone }): LucideIcon {
-  switch (tone) {
-    case "critical":
-      return AlertOctagon;
-    case "attention":
-      return AlertTriangle;
-    case "positive":
-      return CheckCircle2;
-    case "info":
-      return Info;
-    default:
-      return CircleDashed;
-  }
 }
 
 type Props = {
@@ -92,22 +70,20 @@ type Props = {
   className?: string;
 };
 
-/** Status chip with Lucide icon + packages/core label (foundations §1.6.3). */
+/** A state in words, from the packages/core labels. The word carries it (D-WEB-38). */
 export function StatusChip({ kind, value, label, className = "" }: Props) {
   const namespace = KIND_NAMESPACE[kind];
   const text =
     label ??
     (namespace ? labelFor(namespace, value) : sentenceCaseEnum(value));
   const tone = toneFor(kind, value);
-  const Icon = IconFor({ tone });
   return (
     <span
       className={`status-chip status-chip-${tone} ${className}`.trim()}
       data-kind={kind}
       data-value={value}
     >
-      <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
-      <span>{text}</span>
+      {text}
     </span>
   );
 }

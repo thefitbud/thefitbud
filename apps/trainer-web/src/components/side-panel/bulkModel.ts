@@ -5,6 +5,7 @@ import {
   type Exception,
 } from "@fitbud/contracts";
 import { labelFor } from "@fitbud/core";
+import { openForLine } from "../../lib/attentionRow";
 import { itemShortLabel } from "./panelModel";
 
 /** D11: the confirm dialog opens only when more than this many are selected. */
@@ -45,20 +46,13 @@ export function individualOnlyHint(items: readonly Row[]): string | null {
     : `${label} · ${others.length} resolved on their own`;
 }
 
-function openDays(detectedAt: string, now: number): number {
-  const detected = Date.parse(detectedAt);
-  if (Number.isNaN(detected)) return 0;
-  return Math.max(0, Math.floor((now - detected) / 86_400_000));
-}
-
 /**
- * Second line of a bulk row (DS2): "Open 7 d". The meal or workout and the
+ * Second line of a bulk row (DS2): "Open for 6 days". The meal or workout and the
  * day are in the row title (W13-13). Items that cannot join a bulk action add
  * "resolve on its own".
  */
 export function bulkRowSubline(item: Row, now: number = Date.now()): string {
-  const days = openDays(item.detectedAt, now);
-  const base = days === 0 ? "Open today" : `Open ${days} d`;
+  const base = openForLine(item.detectedAt, now);
   return isBulkCompatible(item) ? base : `${base} · resolve on its own`;
 }
 

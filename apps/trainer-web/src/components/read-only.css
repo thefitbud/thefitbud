@@ -1,7 +1,7 @@
 /* Frame 179 / DS7 read-only fields (Z7-13). Plain values, no input boxes. */
 
 .readonly-card {
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: var(--shadow);
@@ -95,7 +95,7 @@
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--ink);
-  background: #fff;
+  background: var(--card);
   border: 1px solid var(--line);
   white-space: nowrap;
 }

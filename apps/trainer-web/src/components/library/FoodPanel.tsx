@@ -40,7 +40,6 @@ export function FoodPanel({
   return (
     <SidePanel
       open
-      scrim
       onClose={onClose}
       title={item.name}
       sub={

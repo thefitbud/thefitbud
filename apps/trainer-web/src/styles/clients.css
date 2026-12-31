@@ -3,87 +3,26 @@
 .clients-page,
 .checkins-page,
 .add-client-page {
-  gap: 1rem;
+  gap: var(--gap);
 }
 
 .clients-page .page-header h1,
-.checkins-page .page-header h1,
 .add-client-page .page-header h1 {
   margin: 0;
-  font-size: 2rem;
-  font-weight: 700;
+  font: var(--t-title);
   letter-spacing: var(--track-title);
-  line-height: 1.2;
 }
 
-/* Frame 136: the Clients title is medium weight, not bold. */
-.clients-page .lede,
-.checkins-page .lede,
-.add-client-page .lede {
-  margin: 0.45rem 0 0;
+.checkins-page .lede {
+  margin: 2px 0 0;
   max-width: 36rem;
-  font-size: 0.875rem;
-  font-weight: 400;
-  line-height: 1.45;
-}
-
-.clients-page .segment {
-  gap: 0.2rem;
-}
-
-.roster-person {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-width: 0;
-}
-
-.roster-person .avatar {
-  width: 2.5rem;
-  height: 2.5rem;
-  flex: 0 0 2.5rem;
-  font-size: 0.75rem;
-}
-
-.roster-person-copy {
-  min-width: 0;
-}
-
-.roster-person .client-name {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-}
-
-.roster-person .client-subtitle {
-  margin-top: 0.15rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.client-logged {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  color: var(--ink3);
-}
-
-.roster-person .client-name span,
-.roster-person .client-subtitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font: var(--t-body);
 }
 
 .status-badge {
   min-height: 1.35rem;
   padding: 0.1rem 0.5rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -92,49 +31,48 @@
   height: 0.4rem;
 }
 
-.roster-plan {
-  display: block;
-  max-width: 14rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-
 .add-client-page .button-row {
   margin-top: 0;
 }
 
-/* TW-06 rebuilt roster */
+/* Header: title and counts, then the Current/Ended switch and Add client. */
 .clients-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
+  gap: var(--s3) var(--s4);
 }
 
 .clients-header h1 {
-  font: var(--t-title);
   color: var(--head);
-  letter-spacing: var(--track-title);
 }
 
 .clients-count {
-  font-size: 14px;
-  font-weight: 500;
-  margin: 0.15rem 0 0;
+  min-height: 20px;
+  margin: 2px 0 0;
+  font: var(--t-body);
 }
 
-/* Z8-19 / D-W8-13: one toolbar row (frames 136, 140): search, four filter
-   dropdowns, then the Current/Ended switch at the right end. */
+.clients-header-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+
 .clients-add {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
+.clients-segment-count {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Toolbar: search, the four filter menus, the two quick filters. */
 .filter-bar {
-  margin-bottom: 0.5rem;
   min-width: 0;
   max-width: 100%;
 }
@@ -144,7 +82,7 @@
   /* Wraps only when the column cannot hold the row. */
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 8px;
+  gap: var(--s2);
   max-width: 100%;
 }
 
@@ -157,37 +95,36 @@
 .filter-search {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s2);
   box-sizing: border-box;
-  height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
-  background: var(--white);
-  border: 1px solid var(--border, var(--line));
-  color: var(--ink-500, var(--ink3));
+  height: var(--h-md);
+  padding: 0 var(--s3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-ctl);
+  background: var(--card);
+  color: var(--ink3);
 }
 
 .filter-search:focus-within {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgb(69 39 198 / 14%);
+  box-shadow: 0 0 0 1px var(--brand);
 }
 
 .filter-search input {
+  width: 100%;
+  min-width: 0;
   border: 0;
   outline: none;
   background: transparent;
-  font: inherit;
-  font-size: 14px;
   color: var(--ink);
-  min-width: 0;
-  width: 100%;
+  font: var(--t-body);
 }
 
 .filter-dropdowns {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--s2);
   min-width: 0;
 }
 
@@ -196,79 +133,51 @@
   flex: 0 0 auto;
 }
 
-.filter-dropdown-trigger {
+.filter-dropdown-trigger,
+.filter-toggle {
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  box-sizing: border-box;
-  height: 36px;
-  max-width: 220px;
-  padding: 0 12px 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border, var(--line));
-  background: var(--white);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
+  flex: 0 0 auto;
+  height: var(--h-md);
+  border: 1px solid var(--line);
+  border-radius: var(--r-btn);
+  background: var(--card);
   color: var(--ink);
-  cursor: pointer;
+  font: 500 14px/20px var(--font-family);
   white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.filter-dropdown-trigger {
+  max-width: 220px;
+  padding: 0 var(--s3) 0 var(--s4);
+}
+
+.filter-toggle {
+  padding: 0 var(--s4);
 }
 
 .filter-dropdown-trigger:hover,
 .filter-toggle:hover {
-  border-color: #cfd3e3;
+  border-color: var(--line-strong);
 }
 
-/* Updates quick filter: same pill as the dropdown triggers; the pressed state
-   is also spelled by aria-pressed, never colour alone. */
-.filter-toggle {
-  flex: 0 0 auto;
-  box-sizing: border-box;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--border, var(--line));
-  background: var(--white);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ink);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
+/* A chosen filter is filled, and says so in words or with aria-pressed. */
+.filter-dropdown-trigger.has-selection,
 .filter-toggle.is-on {
   border-color: var(--brand);
-  color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
   font-weight: 600;
 }
 
-.filter-toggle:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.filter-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: 0 0 auto;
-  font-size: 14px;
-  color: var(--muted, inherit);
-}
-
 .filter-dropdown-trigger:focus-visible,
-.clients-segment-tab:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-/* Selection is spelled out in the label ("Status: Invited"); the border only
-   reinforces it. */
-.filter-dropdown-trigger.has-selection {
-  border-color: var(--brand);
-  color: var(--brand);
+.filter-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
 }
 
 .filter-dropdown-text {
@@ -299,75 +208,46 @@
   flex: 0 0 18px;
   width: 18px;
   height: 18px;
-  border-radius: 5px;
   border: 1px solid var(--line-strong);
-  color: var(--white);
+  border-radius: 5px;
+  color: var(--on-brand);
 }
 
 .filter-dropdown-option[aria-checked="true"] .filter-dropdown-check {
-  background: var(--brand);
   border-color: var(--brand);
+  background: var(--brand);
 }
 
 .filter-dropdown-option .filter-dropdown-check svg {
-  color: var(--white);
+  color: var(--on-brand);
 }
 
 .filter-dropdown-count {
-  margin-left: 12px;
-  font-variant-numeric: tabular-nums;
+  margin-left: var(--s3);
   color: var(--ink3);
+  font-variant-numeric: tabular-nums;
 }
 
 .filter-dropdown-empty {
   margin: 0;
-  padding: 8px 10px;
-  font-size: 13px;
-  color: var(--ink-500, var(--ink3));
+  padding: var(--s2) 10px;
+  color: var(--ink3);
+  font: var(--t-meta);
 }
 
-.clients-header-acts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
+/* A round menu like the filters beside it, on every list that sorts. */
+.filter-sort .ui-select,
+.filter-sort select {
+  border-radius: var(--r-btn);
 }
 
-.clients-segment {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--fill);
-}
-
-.clients-segment-tab {
+.filter-sort {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  box-sizing: border-box;
-  height: 30px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ink-500, var(--ink3));
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.clients-segment-tab.is-selected {
-  background: var(--white);
-  color: var(--brand);
-  font-weight: 600;
-  box-shadow: 0 1px 4px rgba(39, 22, 80, 0.12);
-}
-
-.clients-segment-count {
-  font-variant-numeric: tabular-nums;
+  gap: var(--s2);
+  flex: 0 0 auto;
+  color: var(--ink3);
+  font: var(--t-meta);
 }
 
 .filter-clear {
@@ -375,8 +255,6 @@
   white-space: nowrap;
 }
 
-/* Tablet / coarse pointer: 44px hit targets (tap-targets.css rule, applied to
-   the Clients toolbar controls). */
 @media (max-width: 1024px), (pointer: coarse) {
   .filter-search,
   .filter-dropdown-trigger,
@@ -386,19 +264,17 @@
   }
 
   .clients-segment-tab {
-    height: 44px;
     min-height: 44px;
     min-width: 44px;
   }
 }
 
+/* One white card: how the list is ordered, then the table. */
 .clients-table-wrap {
-  background: var(--white);
-  border: 1px solid var(--border, var(--line));
-  border-radius: 16px;
-  box-shadow: var(--e1);
-  /* Columns are sized to fit (fixed layout below), so nothing scrolls away:
-     the Action column stays fully visible at 1024, 1280 and 1440. */
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--card);
+  /* Columns are sized to fit (fixed layout below), so nothing scrolls away. */
   overflow: hidden;
 }
 
@@ -410,57 +286,67 @@
 
 .clients-table th,
 .clients-table td {
-  padding: 12px 8px;
+  overflow: hidden;
+  padding: 10px var(--s2);
+  border-bottom: 1px solid var(--line);
   text-align: left;
   vertical-align: middle;
-  border-bottom: 1px solid var(--border, var(--line));
-  font-size: 13px;
-  overflow: hidden;
+  font: var(--t-meta);
 }
 
 .clients-table th:first-child,
 .clients-table td:first-child {
-  padding-left: 20px;
+  padding-left: var(--s6);
 }
 
 .clients-table th:last-child,
 .clients-table td:last-child {
-  padding-right: 16px;
+  padding-right: var(--s4);
 }
 
 .clients-table th {
-  white-space: nowrap;
-  font: var(--t-cap);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
   color: var(--ink3);
-  background: var(--row-hover);
+  font: 400 12px/16px var(--font-family);
+  white-space: nowrap;
+}
+
+.clients-table td {
+  height: 44px;
 }
 
 /* Current: Client, Status, Last 7 days, Next check-in, Plan, Renewal. Client
-   takes what is left; the chevron says the row opens. */
+   takes what is left. */
 .clients-table .col-client { width: auto; }
 .clients-table .col-status { width: 160px; }
 .clients-table .col-week { width: 326px; }
-.clients-table .col-checkin { width: 122px; }
+.clients-table .col-checkin { width: 172px; }
 .clients-table .col-plan { width: 12%; }
-.clients-table .col-renewal { width: 116px; }
-.clients-table .col-go { width: 44px; }
+.clients-table .col-renewal { width: 100px; }
+.clients-table .col-go { width: 40px; }
 
-/* Icon-rail widths (1024–1279): the client's name matters more than the plan's,
-   which is on the next page. */
+/* Below 1280 the client's name matters more than the plan's, which is on the
+   next page. */
 @media (max-width: 1279px) {
-  .clients-table .col-status { width: 156px; }
-  .clients-table .col-week { width: 292px; }
-  .clients-table .col-checkin { width: 122px; }
+  .clients-table .col-status { width: 136px; }
+  .clients-table .col-week { width: 308px; }
+  .clients-table .col-checkin { width: 136px; }
   .clients-table:not(.clients-table-ended) .col-plan { display: none; }
-  .clients-table .col-renewal { width: 112px; }
+  .clients-table .col-renewal { width: 76px; }
   .clients-table .col-go { width: 34px; }
 }
 
 .clients-table thead td {
-  background: var(--row-hover);
+  border-bottom: 1px solid var(--line);
 }
+
+.clients-table th .dm-track {
+  font: inherit;
+}
+
+.clients-table-ended .col-client { width: 26%; }
+.clients-table-ended .col-status { width: 21%; }
+.clients-table-ended .col-coached { width: 26%; }
+.clients-table-ended .col-plan { width: auto; }
 
 .clients-list-head {
   display: flex;
@@ -468,29 +354,39 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s2) var(--s4);
-}
-
-.clients-table-wrap > .clients-list-head {
-  padding: 12px 16px 12px 20px;
+  padding: var(--s3) var(--s4) var(--s2) var(--s6);
 }
 
 .clients-days {
   display: inline-flex;
   align-items: center;
   gap: var(--s3);
-  font: var(--t-meta);
   color: var(--ink3);
+  font: var(--t-meta);
 }
 
-.clients-table th .dm-track {
-  letter-spacing: 0;
-  text-transform: none;
+.clients-table tr[data-client-row] {
+  cursor: pointer;
 }
 
-.clients-table-ended .col-client { width: 26%; }
-.clients-table-ended .col-status { width: 21%; }
-.clients-table-ended .col-coached { width: 26%; }
-.clients-table-ended .col-plan { width: auto; }
+.clients-table tr[data-client-row]:hover {
+  background: var(--row-hover);
+}
+
+.clients-table tr.is-selected {
+  background: var(--row-sel);
+}
+
+.client-name {
+  margin: 0;
+  color: var(--ink);
+  font: var(--t-h3);
+}
+
+.client-subtitle {
+  margin: 1px 0 0;
+  font: var(--t-meta);
+}
 
 .client-name a {
   color: inherit;
@@ -503,20 +399,31 @@
   box-shadow: var(--focus);
 }
 
-[data-client-row]:hover .client-name a {
-  color: var(--brand);
+.roster-person {
+  min-width: 0;
 }
 
-.roster-chev {
+.clients-table .client-name,
+.clients-table .client-subtitle,
+.clients-table .roster-plan,
+.clients-table .roster-coached {
   display: block;
-  flex: none;
-  color: var(--ink4);
-  transition: transform var(--fast) var(--ease);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-[data-client-row]:hover .roster-chev {
-  color: var(--brand);
-  transform: translateX(2px);
+.client-logged {
+  display: block;
+  margin-top: 1px;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.roster-coached {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .roster-step {
@@ -525,165 +432,245 @@
 }
 
 .roster-ready {
-  color: var(--brand);
-  font-weight: 700;
-}
-
-.clients-table .roster-coached {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
   color: var(--ink);
+  font-weight: 600;
 }
 
-.clients-table .roster-plan {
-  font-weight: 400;
-  color: var(--ink);
+/* Only what is wrong is red: an overdue check-in, a subscription that ran out. */
+.roster-overdue,
+.clients-page .status-chip[data-kind="renewal"][data-value="expired"] {
+  color: var(--crit);
 }
 
-.clients-table .client-name,
-.clients-table .client-subtitle,
-.clients-table .roster-plan {
-  display: block;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.clients-table .roster-person-copy {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.clients-table .roster-person .av {
-  flex: 0 0 32px;
-}
-
-/* Chips may wrap inside a narrow column instead of spilling into the next. */
+/* Words may wrap inside a narrow column instead of spilling into the next. */
 .clients-table .status-chip {
   max-width: 100%;
   white-space: normal;
 }
 
-.clients-ended-note {
-  margin: 0;
-  padding: 14px 20px;
-  font-size: 13px;
+/* The whole row opens the client; the chevron shows only while pointed at. */
+.roster-chev {
+  display: block;
+  flex: none;
+  color: var(--ink3);
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease);
 }
 
-.client-card-stack .clients-ended-note {
-  padding: 4px 0 0;
-}
-
-.clients-table tr.is-selected {
-  background: var(--row-sel);
-}
-
-.clients-table tr[data-client-row] {
-  cursor: pointer;
-}
-
-.clients-table tr[data-client-row]:hover {
-  background: var(--bg);
-}
-
-.roster-person {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.roster-person .av,
-.client-card .av {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.client-name {
-  margin: 0;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.client-subtitle {
-  margin: 2px 0 0;
-  font-size: 12px;
+[data-client-row]:hover .roster-chev,
+[data-client-row]:focus-within .roster-chev,
+[data-client-row].is-selected .roster-chev {
+  opacity: 1;
 }
 
 .muted-dash {
-  color: var(--ink-400, var(--ink3));
+  color: var(--ink3);
 }
 
-.roster-plan {
-  display: inline-block;
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.clients-ended-note {
+  margin: 0;
+  padding: var(--s4) var(--s6);
+  font: var(--t-meta);
 }
 
+/* Under 1024 the same card holds one stacked row per client. */
 .client-card-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  container: roster / inline-size;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--card);
 }
 
 .client-card {
-  background: var(--white);
-  border: 1px solid var(--border, var(--line));
-  border-radius: 16px;
-  padding: 16px;
-  box-shadow: var(--e1);
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: var(--s2);
+  padding: var(--s3) var(--s5);
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.client-card:hover {
+  background: var(--row-hover);
 }
 
 .client-card.is-selected {
-  box-shadow: 0 0 0 2px var(--brand);
+  background: var(--row-sel);
 }
 
 .client-card-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 8px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
 }
 
-.client-card .dm-track {
+.client-card-top > .status-chip {
+  flex: none;
+  text-align: right;
+}
+
+.client-card .client-name a {
+  overflow-wrap: anywhere;
+}
+
+.client-card .dm-track,
+.clients-week-head .dm-track {
   --dm-w: 1fr;
-  --dm-total-w: 52px;
+  --dm-total-w: 64px;
+}
+
+/* Room between "Wed" and "Today" in the header. */
+@media (max-width: 1279px) {
+  .clients-table .dm-track {
+    --dm-total-w: 58px;
+  }
 }
 
 .client-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
   margin: 0;
-  font-size: 13px;
-  color: var(--ink-500, var(--ink3));
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.clients-week-head {
+  padding: 0 var(--s5) var(--s2);
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+/* Room for two columns: words on the left, the week on the right. */
+@container roster (min-width: 560px) {
+  .client-card {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    column-gap: var(--s5);
+    row-gap: var(--s1);
+  }
+
+  .client-card > * {
+    grid-column: 1;
+  }
+
+  .client-card > .dm-track,
+  .client-card > .roster-step {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .clients-week-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    column-gap: var(--s5);
+  }
+
+  .clients-week-head > * {
+    grid-column: 2;
+  }
 }
 
 .load-more-row {
   display: flex;
   justify-content: center;
-  margin-top: 1rem;
+}
+
+/* Loading: the card and its rows, in their place. */
+.clients-skel {
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+
+.clients-skel-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 1.6fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: var(--s8);
+  height: 61px;
+  padding: 0 var(--s6);
+  border-top: 1px solid var(--line);
+}
+
+.clients-skel-row:first-of-type {
+  border-top: 0;
+}
+
+.clients-skel-row .ui-skel {
+  width: 72%;
+  height: 12px;
+}
+
+/* Where Sort and the Workouts / Nutrition switch will be. */
+.clients-skel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+  padding: 0 var(--card-x);
+}
+
+.clients-skel-bar .ui-skel {
+  width: 168px;
+  height: 36px;
+  border-radius: var(--r-btn);
+}
+
+@media (max-width: 900px) {
+  .filter-bar-row > .filter-search {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .clients-skel-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    height: 96px;
+    padding: 16px;
+  }
+
+  .clients-skel-bar .ui-skel:last-child {
+    display: none;
+  }
+
+  /* A menu starts at the row's edge, so it never leaves the screen. */
+  .filter-dropdowns {
+    position: relative;
+  }
+
+  .filter-dropdowns .filter-dropdown {
+    position: static;
+  }
+
+  .filter-dropdowns .filter-dropdown-menu {
+    top: auto;
+    margin-top: 6px;
+  }
+
+  .clients-header-acts {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .clients-list-head {
+    padding-inline: var(--s4);
+  }
+
+  .client-card,
+  .clients-week-head {
+    padding-inline: var(--s4);
+  }
 }
 
 /* Welcome wizard TW-02 */
 
 .welcome-card {
-  background: var(--white);
-  border: 1px solid var(--border, var(--line));
-  border-radius: 16px;
+  background: var(--card);
+  border-radius: var(--r-card);
   padding: 24px;
-  box-shadow: var(--e1);
 }
 
 .welcome-card h2 {
@@ -693,80 +680,13 @@
   color: var(--ink);
 }
 
-/* Add client TW-07 */
-.add-client-layout {
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 24px;
-  align-items: start;
-}
-
-@media (max-width: 960px) {
-  .add-client-layout {
-    grid-template-columns: 1fr;
-  }
-}
-
 .add-client-form-card,
 .add-client-side-card,
 .invite-share-card,
 .invite-detail-card {
-  background: var(--white);
-  border: 1px solid var(--border, var(--line));
-  border-radius: 16px;
+  background: var(--card);
+  border-radius: var(--r-card);
   padding: 24px;
-  box-shadow: var(--e1);
-}
-
-.whats-next-stepper {
-  list-style: none;
-  padding: 0;
-  margin: 16px 0 0;
-  display: grid;
-  gap: 14px;
-  counter-reset: step;
-}
-
-.whats-next-stepper li {
-  display: grid;
-  grid-template-columns: 28px 1fr;
-  gap: 10px;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink-700, var(--ink2));
-}
-
-.whats-next-stepper li::before {
-  counter-increment: step;
-  content: counter(step);
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--pale-lavender, var(--coach-tint));
-  color: var(--brand);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 12px;
-}
-
-.invite-share-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.invite-qr {
-  margin-top: 16px;
-  padding: 16px;
-  border: 1px dashed var(--border-strong, var(--line2));
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
 }
 
 .invite-detail-meta {
@@ -783,7 +703,7 @@
 }
 
 .invite-detail-meta dt {
-  color: var(--ink-500, var(--ink3));
+  color: var(--ink3);
   font-weight: 500;
 }
 
@@ -792,40 +712,4 @@
   font-weight: 600;
   color: var(--ink);
   text-align: right;
-}
-
-.client-card {
-  align-content: start;
-  cursor: pointer;
-}
-
-.client-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-}
-
-/* Client cards: two across on iPad. */
-@media (min-width: 700px) {
-  .client-card-stack {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .client-card-stack > :not(.client-card) {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 767px) {
-  .filter-bar-row > .filter-search {
-    flex: 1 0 100%;
-    max-width: none;
-  }
-
-  .clients-header-acts {
-    width: 100%;
-    justify-content: space-between;
-  }
 }

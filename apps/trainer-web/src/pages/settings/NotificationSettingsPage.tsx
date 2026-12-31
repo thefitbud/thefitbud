@@ -6,7 +6,7 @@ import { useOnlineStatus } from "../../components/OfflineBanner";
 import { Toggle } from "../../components/ui/Toggle";
 import {
   ErrorState,
-  LoadingBlock,
+  LoadingCards,
   errorKindFromFailure,
   type ErrorKind,
 } from "../../components/StatePanels";
@@ -220,7 +220,7 @@ export function NotificationSettingsPage() {
     });
   }
 
-  if (loading) return <LoadingBlock label="Loading notifications…" />;
+  if (loading) return <LoadingCards label="Loading notifications…" />;
 
   if (error) {
     return (

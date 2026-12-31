@@ -2,16 +2,15 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   ArrowRight,
   Bell,
-  Check,
   CheckCircle2,
   ClipboardCheck,
   Clock,
@@ -19,7 +18,6 @@ import {
   Eye,
   Inbox,
   Info,
-  ListChecks,
   Lock,
   MessageCircle,
   Moon,
@@ -48,6 +46,8 @@ import { stage1Api } from "../lib/stage1-api";
 import { whatsappHref as buildWhatsappHref } from "../lib/whatsapp";
 import { Button } from "./Button";
 import { ErrorState } from "./ui";
+import { usePanelBeside } from "./ui/SidePanel";
+import { useLeave } from "./ui/useDialog";
 import { NoteComposer } from "./NoteComposer";
 import { useOnlineStatus } from "./OfflineBanner";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
@@ -57,8 +57,9 @@ import {
 } from "./workspace/ResponsivenessPanel";
 import { BulkPanel } from "./side-panel/BulkPanel";
 import { compatibleIds } from "./side-panel/bulkModel";
-import { PanelLoading } from "./side-panel/PanelLoading";
-import { PanelHeader, type PanelNav } from "./side-panel/PanelHeader";
+import { PanelLoading, PanelTitleLoading } from "./side-panel/PanelLoading";
+import { PanelHeader, PanelPager, type PanelNav } from "./side-panel/PanelHeader";
+import { PanelWeek } from "./side-panel/PanelWeek";
 import { ResolveForm } from "./side-panel/ResolveForm";
 import {
   clientTimeLabel,
@@ -362,6 +363,9 @@ function isTypingTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** Notes typed for an item but not saved: opening another item must not lose them. */
+const unsentNotes = new Map<string, string>();
+
 /**
  * Home side panel v3 (Z7-5, frames 02 / 193).
  *
@@ -375,7 +379,7 @@ export function ExceptionDrawer({
   exceptionId,
   relationshipId,
   openSeq,
-  variant = "drawer",
+  knownClientName = null,
   nextClient = null,
   onClose,
   onChanged,
@@ -389,11 +393,8 @@ export function ExceptionDrawer({
    * item before the previous close has committed (DR1 QA F2).
    */
   openSeq?: number;
-  /**
-   * "drawer" (default): docked right panel, as on Home. "modal" (W13-6): the
-   * same content in a centred 720 px dialog; only the container differs.
-   */
-  variant?: "drawer" | "modal";
+  /** The name the opener already shows, so the panel never waits for it. */
+  knownClientName?: string | null;
   /**
    * RP-05: the next client waiting on Home. "Next client: {name}" shows on
    * the all-done summary only, and only when one is queued.
@@ -440,7 +441,7 @@ export function ExceptionDrawer({
   /** A write came back INVALID_TRANSITION: someone else already changed it. */
   const [changedElsewhere, setChangedElsewhere] = useState(false);
   /** Null until the client header answered: the panel shows no stand-in name. */
-  const [knownName, setKnownName] = useState<string | null>(null);
+  const [knownName, setKnownName] = useState<string | null>(knownClientName);
   const clientName = knownName ?? "Client";
   const [clientHeader, setClientHeader] = useState<WorkspaceHeader | null>(
     null,
@@ -485,6 +486,10 @@ export function ExceptionDrawer({
   /** Reminders drawer opened from the Signals line (frame 181). */
   const [remindersOpen, setRemindersOpen] = useState(false);
   const remindersOpenRef = useRef(false);
+  /** The page beside the panel stays usable (D-WEB-41); on a phone the panel is the page. */
+  const beside = usePanelBeside();
+  const besideRef = useRef(beside);
+  besideRef.current = beside;
   const detailsLinkRef = useRef<HTMLButtonElement>(null);
   const [nudgeBlockedUntil, setNudgeBlockedUntil] = useState<number | null>(
     null,
@@ -500,7 +505,6 @@ export function ExceptionDrawer({
   /** Re-evaluated each minute so the quiet-hours notice follows the clock. */
   const [clockNow, setClockNow] = useState(() => Date.now());
   const online = useOnlineStatus();
-  const backdropRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -535,10 +539,14 @@ export function ExceptionDrawer({
     closingRef.current = false;
   }, [exceptionId, openSeq]);
 
-  // The parent preselects another item (same instance): show it.
+  // The page opened another item (same instance): show it as the pager would, so a
+  // form that was open for the item before never acts on this one.
+  const showItemRef = useRef<(id: string) => void>(() => undefined);
   useEffect(() => {
-    if (exceptionId) setCurrentId(exceptionId);
-  }, [exceptionId]);
+    if (!exceptionId || exceptionId === currentIdRef.current) return;
+    setBulkMode(false);
+    showItemRef.current(exceptionId);
+  }, [exceptionId, openSeq]);
 
   // DR2 (DR1 QA F-C): Esc, then browser Back before the close commits. The
   // history traversal brings this same item back, but the router's rendered
@@ -556,6 +564,7 @@ export function ExceptionDrawer({
       const shownClient = params.get("client");
       if (exceptionId ? shown === exceptionId : Boolean(shownClient && shownClient === listRidRef.current)) {
         closingRef.current = false;
+        closeRef.current?.focus();
       }
     }
     window.addEventListener("popstate", onPopState);
@@ -732,7 +741,7 @@ export function ExceptionDrawer({
         setClientWhatsappE164(ws.header.clientWhatsappE164 ?? null);
       } catch {
         if (cancelled) return;
-        setKnownName("Client");
+        setKnownName((prev) => prev ?? "Client");
         setClientHeader(null);
         setClientWhatsappE164(null);
       }
@@ -800,6 +809,7 @@ export function ExceptionDrawer({
         { note: p.note, outcome: p.outcome ?? undefined },
         createIdempotencyKey(),
       );
+      unsentNotes.delete(p.id);
       if (isCurrent()) {
         // Undo leaves the screen: if it (or nothing) held focus, move it to
         // the footer's Next item / Close.
@@ -1108,6 +1118,10 @@ export function ExceptionDrawer({
       }
       return;
     }
+    showItem(target.id);
+  }
+
+  function showItem(id: string) {
     flushPendingResolve();
     setSummaryOpen(false);
     setNoteOpen(false);
@@ -1125,8 +1139,9 @@ export function ExceptionDrawer({
     setDueByIso(null);
     setLoading(true);
     focusAfterNavRef.current = true;
-    setCurrentId(target.id);
+    setCurrentId(id);
   }
+  showItemRef.current = showItem;
 
   stepRef.current = (delta: number) => {
     if (listIndex < 0 || noteOpenRef.current) return;
@@ -1200,32 +1215,11 @@ export function ExceptionDrawer({
     void nudge();
   };
 
+  // Opened, or opened again before the last close committed: the panel takes the focus.
   useEffect(() => {
     closeRef.current?.focus();
-  }, []);
-
-  // Docked (>= 1024 px): the panel sits under the top bar, which stays
-  // visible (DESIGN-NOTES "Home side panel"). Narrower widths overlay.
-  useLayoutEffect(() => {
-    const backdrop = backdropRef.current;
-    if (!backdrop) return;
-    function place() {
-      const bar = document.querySelector<HTMLElement>(".shell-topbar, .top-bar");
-      const bottom = bar ? Math.max(0, bar.getBoundingClientRect().bottom) : 0;
-      backdrop!.style.setProperty("--sp-top", `${Math.round(bottom)}px`);
-      // Z7-8 confirm scrim starts right of the app's side navigation (DS2).
-      const main = document.querySelector<HTMLElement>(".shell-main");
-      const left = main ? Math.max(0, main.getBoundingClientRect().left) : 0;
-      backdrop!.style.setProperty("--sp-left", `${Math.round(left)}px`);
-    }
-    place();
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, { passive: true });
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place);
-    };
-  }, []);
+  }, [openSeq]);
+  useLeave(panelRef);
 
   const resolved = detail?.status === "resolved";
   // CE7: an ended client is read-only (server guard EC1b stays). Known from
@@ -1328,16 +1322,29 @@ export function ExceptionDrawer({
       if (closingRef.current) return;
       // The Reminders drawer is on top: it owns Escape, Tab and shortcuts.
       if (remindersOpenRef.current) return;
+      // The page beside the panel keeps its own keys (D-WEB-41). Escape is the panel's
+      // wherever the focus is, except in a field that is being typed in.
+      const elsewhere =
+        ev.target instanceof Element &&
+        ev.target !== document.body &&
+        !panelRef.current?.contains(ev.target);
+      if (elsewhere && (ev.key !== "Escape" || isTypingTarget(ev.target)) && besideRef.current) {
+        return;
+      }
       if (ev.key === "Escape") {
+        if (ev.defaultPrevented) return;
         if (document.querySelector(".overflow-menu-list")) return;
+        if (bulkEscapeRef.current?.()) {
+          ev.preventDefault();
+          return;
+        }
+        // A dialog over the page, such as the list of shortcuts, closes first.
+        const dialogs = document.querySelectorAll('[aria-modal="true"]');
+        if ([...dialogs].some((el) => el !== panelRef.current)) return;
         if (noteOpenRef.current) {
           // Esc leaves the note composer first; the panel stays open.
           ev.preventDefault();
           closeNoteRef.current();
-          return;
-        }
-        if (bulkEscapeRef.current?.()) {
-          ev.preventDefault();
           return;
         }
         ev.preventDefault();
@@ -1369,7 +1376,8 @@ export function ExceptionDrawer({
         stepRef.current(ev.key === "ArrowLeft" ? -1 : 1);
         return;
       }
-      if (ev.key !== "Tab" || !panelRef.current) return;
+      // On a phone the panel is the page: Tab stays in it.
+      if (ev.key !== "Tab" || !panelRef.current || besideRef.current) return;
       // A dialog on top (the bulk confirm) keeps Tab inside itself.
       if (document.querySelector(".ui-modal")) return;
       const trap = panelRef.current;
@@ -1439,16 +1447,10 @@ export function ExceptionDrawer({
   const resolvedNote =
     detail?.actions.find((a) => a.action === "resolve")?.note?.trim() || null;
   const resolvedCount = items.filter((item) => resolvedIds.has(item.id)).length;
-  const resolvedFlags = useMemo(
-    () => items.map((item) => resolvedIds.has(item.id)),
-    [items, resolvedIds],
-  );
   const nav: PanelNav | null = inList && !bulkMode
     ? {
         index: listIndex,
         total: items.length,
-        resolved: resolvedFlags,
-        resolvedCount,
         // RP-04: once this item is resolved or noted, › is the next step.
         nextSuggested: Boolean(
           (resolved || acknowledged) && listIndex < items.length - 1,
@@ -1460,7 +1462,8 @@ export function ExceptionDrawer({
   const openCount = list
     ? items.length - resolvedCount + list.moreCount
     : null;
-  const meta = headerMeta(clientHeader, openCount);
+  // The pager says how many there are; only what it leaves out is said in words.
+  const meta = headerMeta(clientHeader, list?.moreCount ? openCount : null);
   // Derived every render so it cannot stay true if the drawer unmounts
   // another way (the panel's key handler reads it).
   remindersOpenRef.current = Boolean(remindersOpen && workspaceRid);
@@ -1537,7 +1540,13 @@ export function ExceptionDrawer({
     : "";
 
   function openResolveForm() {
+    setNote(unsentNotes.get(detail?.id ?? "") ?? "");
     setShowResolveForm(true);
+  }
+
+  function typeNote(text: string) {
+    setNote(text);
+    if (detail) unsentNotes.set(detail.id, text);
   }
 
   /** Z7-8: bulk needs the client's list, two compatible items, not ended. */
@@ -1578,6 +1587,7 @@ export function ExceptionDrawer({
   }
 
   function cancelResolveForm() {
+    unsentNotes.delete(detail?.id ?? "");
     setShowResolveForm(false);
     setNote("");
     setOutcome(null);
@@ -1628,44 +1638,90 @@ export function ExceptionDrawer({
   const canRemind = Boolean(showNudge && (active || acknowledged));
   const remindLabel = knownFirstName ? `Remind ${knownFirstName}` : "Remind";
 
-  return (
+  /** The item's title, age and pager stand above the body; Add note and bulk have their own. */
+  const showItemHead = !bulkMode && !noteOpen && !showSummary;
+
+  return createPortal(
     <>
-    <div
-      ref={backdropRef}
-      className={`drawer-backdrop sp-backdrop${variant === "modal" ? " sp-backdrop-modal" : ""}`}
-      role="presentation"
-      onClick={requestClose}
-    >
-      <div
+      <aside
         ref={panelRef}
-        className={`drawer-panel sp-panel${variant === "modal" ? " sp-panel-modal" : ""}`}
+        className="ui-panel sp-panel"
         role="dialog"
-        aria-modal="true"
+        aria-modal={!beside}
         aria-label="Needs attention detail"
         data-testid="screen-TW-05"
-        onClick={(e) => e.stopPropagation()}
       >
         <PanelHeader
           clientName={clientName}
           loading={knownName === null && (loading || workspaceRid !== null)}
           meta={meta}
-          nav={nav}
-          severity={
-            bulkMode || showSummary
-              ? null
-              : detail && !resolved
-              ? detail.severity
-              : gone
-                ? (items.find((item) => item.id === currentId)?.severity ??
-                  null)
-                : null
+          actions={
+            !ended && !bulkMode && !noteOpen && !showSummary && clientRid ? (
+              <div className="sp-head-acts">
+                <Button variant="tinted" disabled={!detail} onClick={openNote}>
+                  <StickyNote size={16} strokeWidth={1.75} aria-hidden />
+                  <span>Add note</span>
+                </Button>
+                {whatsappHref ? (
+                  <a
+                    className="button-tinted"
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`WhatsApp ${firstName}`}
+                  >
+                    <MessageCircle size={16} strokeWidth={1.75} aria-hidden />
+                    <span>WhatsApp</span>
+                  </a>
+                ) : null}
+              </div>
+            ) : null
           }
-          currentResolved={Boolean(resolved)}
           closeRef={closeRef}
           onClose={requestClose}
           clientHref={clientRid ? clientHref : null}
           onLeave={leavePanel}
         />
+        {!bulkMode && !noteOpen && workspaceRid ? (
+          <PanelWeek relationshipId={workspaceRid} />
+        ) : null}
+        {showItemHead && (loading || detail || inList) ? (
+          <div className="sp-item">
+            {loading ? (
+              <PanelTitleLoading />
+            ) : detail ? (
+              <div className="sp-item-tx">
+                <h3 ref={titleRef} className="sp-title" tabIndex={-1}>
+                  {/* A line never starts with the dot. */}
+                  {reasonHeading(detail, plannedTitle, sourceLocalDate).replaceAll(" · ", "\u00a0· ")}
+                </h3>
+                <p className="sp-age">
+                  {resolved ? (
+                    <b>{ageLine ?? "Resolved"}</b>
+                  ) : (
+                    <>
+                      <b className={`is-${detail.severity}`}>
+                        {labelFor("exception_severity", detail.severity)}
+                      </b>
+                      {" · "}
+                      <span>{ageLine}</span>
+                    </>
+                  )}
+                </p>
+                {readOnly && !resolveUndoPending ? (
+                  <p className="sp-age" data-testid="panel-readonly-line">
+                    {resolved
+                      ? "Read-only · a resolved item can't be changed"
+                      : "Read-only · coaching has ended"}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <span />
+            )}
+            <PanelPager nav={nav} />
+          </div>
+        ) : null}
 
         {bulkMode && listRid && list ? (
           <BulkPanel
@@ -1829,26 +1885,6 @@ export function ExceptionDrawer({
                   </span>
                 </p>
               ) : null}
-              <div>
-                <h3 ref={titleRef} className="sp-title" tabIndex={-1}>
-                  {reasonHeading(detail, plannedTitle, sourceLocalDate)}
-                  {resolved ? (
-                    <span className="sp-resolved-pill">
-                      <Check size={12} strokeWidth={2.5} aria-hidden />
-                      Resolved
-                    </span>
-                  ) : null}
-                </h3>
-                {ageLine ? <p className="sp-age">{ageLine}</p> : null}
-                {readOnly && !resolveUndoPending ? (
-                  <p className="sp-age" data-testid="panel-readonly-line">
-                    {resolved
-                      ? "Read-only · a resolved item can't be changed"
-                      : "Read-only · coaching has ended"}
-                  </p>
-                ) : null}
-              </div>
-
               <div className="sp-card">
                 <p className="sp-source-head">
                   <SourceGlyph type={detail.sourceEntityType} />
@@ -1909,7 +1945,7 @@ export function ExceptionDrawer({
                     onClear={() => setOutcome(null)}
                     outcomeLabel="What was the outcome? · optional"
                     note={note}
-                    onNote={setNote}
+                    onNote={typeNote}
                     autoFocus
                   />
                   <p
@@ -1946,7 +1982,7 @@ export function ExceptionDrawer({
                         type="button"
                         aria-describedby="sp-reminder-line"
                         ref={detailsLinkRef}
-                        className="link sp-signal-details"
+                        className="sp-signal-details"
                         onClick={() => {
                           setRemindersOpen(true);
                         }}
@@ -2127,7 +2163,7 @@ export function ExceptionDrawer({
                       onClick={() => void nudge()}
                     >
                       <Bell size={16} strokeWidth={1.75} aria-hidden />
-                      {remindLabel}
+                      <span>{remindLabel}</span>
                     </Button>
                   ) : null}
                   {nudgeLimitText ? (
@@ -2137,12 +2173,17 @@ export function ExceptionDrawer({
                   ) : null}
                   {active ? (
                     <Button
-                      variant="tinted"
+                      variant="secondary"
                       className="sp-noted-btn"
                       disabled={acting || !online}
                       onClick={() => void markReviewed()}
                     >
                       Noted, keep open
+                    </Button>
+                  ) : null}
+                  {bulkAvailable ? (
+                    <Button variant="tertiary" className="sp-several" onClick={enterBulk}>
+                      Resolve several…
                     </Button>
                   ) : null}
                   {acknowledged || active ? (
@@ -2156,38 +2197,6 @@ export function ExceptionDrawer({
                     </Button>
                   ) : null}
                 </div>
-                <div className="sp-text-actions">
-                  <button
-                    type="button"
-                    className="sp-text-action"
-                    onClick={openNote}
-                  >
-                    <StickyNote size={16} strokeWidth={1.75} aria-hidden />
-                    Add note
-                  </button>
-                  {whatsappHref ? (
-                    <a
-                      className="sp-text-action"
-                      href={whatsappHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`WhatsApp ${firstName}`}
-                    >
-                      <MessageCircle size={16} strokeWidth={1.75} aria-hidden />
-                      WhatsApp
-                    </a>
-                  ) : null}
-                  {bulkAvailable ? (
-                    <button
-                      type="button"
-                      className="sp-text-action"
-                      onClick={enterBulk}
-                    >
-                      <ListChecks size={16} strokeWidth={1.75} aria-hidden />
-                      Resolve several…
-                    </button>
-                  ) : null}
-                </div>
                 {moreOpenLine && acknowledged ? (
                   <p className="sp-foot-summary" data-testid="panel-more-open">
                     {moreOpenLine}
@@ -2197,8 +2206,7 @@ export function ExceptionDrawer({
             ) : null}
           </>
         ) : null}
-      </div>
-    </div>
+      </aside>
     {remindersOpen && workspaceRid ? (
       <RemindersDrawer
         relationshipId={workspaceRid}
@@ -2220,6 +2228,7 @@ export function ExceptionDrawer({
         }}
       />
     ) : null}
-    </>
+    </>,
+    document.body,
   );
 }

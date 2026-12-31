@@ -1,97 +1,71 @@
-/**
- * Z12-7 Intake review (D-W12b-2). Colocated — do not edit styles/plan.css.
- * Ink primary; coral only for Review flags (never a button).
+/*
+ * Onboarding answers, a section of the client's Settings tab. Cards and rows come
+ * from client-settings.css; the answers to keep in mind come first.
  */
 
 .intake-review-page {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
-  padding-bottom: 1.5rem;
-}
-
-.intake-side-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-}
-
-.intake-side-actions .button-primary,
-.intake-side-actions .button-secondary,
-.intake-side-actions a.button-primary,
-.intake-side-actions a.button-secondary {
-  width: 100%;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  text-decoration: none;
+  gap: var(--gap);
+  min-width: 0;
 }
 
 .intake-stepper {
-  list-style: none;
-  margin: 0 0 1.5rem;
-  padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .intake-step {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--s2);
   min-width: 0;
 }
 
 .intake-step-top {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--s2);
   min-width: 0;
 }
 
 .intake-step-num {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 999px;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  flex: none;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  border: 1.5px solid var(--border-strong, var(--line2));
-  background: var(--white);
-  color: var(--ink-500, var(--ink3));
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink3);
+  font: var(--t-cap);
 }
 
 .intake-step.is-done .intake-step-num,
 .intake-step.is-active .intake-step-num {
-  border-color: var(--brand);
   background: var(--brand);
-  color: var(--white);
+  color: var(--on-brand);
 }
 
 .intake-step-label {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--ink-500, var(--ink3));
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  color: var(--ink3);
+  font: var(--t-h3);
 }
 
 .intake-step.is-done .intake-step-label,
 .intake-step.is-active .intake-step-label {
-  color: var(--ink-900, var(--ink));
+  color: var(--ink);
 }
 
 .intake-step-rail {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--line, var(--border));
+  height: 3px;
+  border-radius: var(--r-full);
+  background: var(--line2);
 }
 
 .intake-step.is-done .intake-step-rail,
@@ -99,239 +73,42 @@
   background: var(--brand);
 }
 
-.intake-review-heading {
-  margin: 0 0 0.25rem;
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--ink);
-  line-height: 1.35;
-}
-
-.intake-review-submitted {
-  margin: 0 0 1.25rem;
-  font-size: 0.875rem;
-  color: var(--ink-500, var(--ink3));
-}
-
-.intake-answer-list {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.intake-answer-list > div {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.intake-answer-list dt {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--ink-500, var(--ink3));
-}
-
-.intake-answer-list dd {
-  margin: 0;
-  font-size: 0.9375rem;
-  color: var(--ink-700, var(--ink2));
-  line-height: 1.45;
-}
-
-.intake-review-flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  min-height: 1.5rem;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  border: 1px solid var(--coral);
-  color: var(--coral);
-  background: transparent;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.intake-review-flag svg {
-  flex: none;
-}
-
-.intake-choice-chips {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-}
-
-.intake-choice-chips li {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.2rem 0.625rem;
-  border-radius: 999px;
-  background: var(--coach-tint);
-  color: var(--coach-ink);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  border: 1px solid var(--brand-tint2);
-}
-
-.intake-answer-body .intake-answer-text {
-  margin: 0;
-  white-space: pre-wrap;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
-  overflow: hidden;
-}
-
-.intake-answer-body.is-expanded .intake-answer-text {
-  display: block;
-  -webkit-line-clamp: unset;
-  overflow: visible;
-}
-
-.intake-show-more {
-  margin-top: 0.25rem;
-  font-size: 0.8125rem;
-}
-
-.intake-empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 0.75rem;
-  padding: 2.5rem 1.5rem;
-}
-
-.intake-empty-icon {
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--coach-tint);
-  color: var(--ink);
-}
-
-.intake-empty-state h3 {
-  margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.intake-empty-state p {
-  margin: 0;
-  max-width: 28rem;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  color: var(--ink-700, var(--ink2));
-}
-
-.intake-empty-state .button-primary,
-.intake-empty-state a.button-primary {
-  margin-top: 0.5rem;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  text-decoration: none;
-  padding-inline: 1.25rem;
-}
-
-.intake-timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 0.75rem;
-}
-
-.intake-timeline li {
-  display: grid;
-  grid-template-columns: 0.625rem 1fr;
-  gap: 0.75rem;
-  align-items: start;
-  font-size: 0.875rem;
-  line-height: 1.4;
-  color: var(--ink-700, var(--ink2));
-}
-
-.intake-timeline-dot {
-  width: 0.625rem;
-  height: 0.625rem;
-  margin-top: 0.3rem;
-  border-radius: 999px;
-  background: var(--brand);
-}
-
-.intake-timeline-dot.is-muted {
-  background: var(--line2);
-}
-
-.intake-ready-mark {
-  margin: 0 0 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--ink-500, var(--ink3));
-}
-
-/*
- * W13-10: Onboarding answers is a Settings tab section (frame W-146). Answers
- * are grouped by form section in label-left cards (client-settings.css), the
- * answers to keep in mind come first. Tokens and kit only.
- */
-.intake-review-page.intake-embedded {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s5);
-  min-width: 0;
-  padding: 0;
-}
-
 .intake-embed-head .intake-review-heading {
   margin: 0;
+  color: var(--head);
   font: var(--t-h2);
-  color: var(--ink);
+  letter-spacing: var(--track-h2);
 }
 
 .intake-embed-head .intake-review-submitted {
   margin: 2px 0 0;
-  font: var(--t-meta);
   color: var(--ink3);
-  text-transform: none;
+  font: var(--t-meta);
 }
 
-.intake-keep {
-  padding: var(--s4) var(--s5);
-  background: var(--warn-tint);
-  border-color: var(--warn-tint);
-}
-
-.intake-keep-title {
-  display: flex;
-  align-items: center;
-  gap: var(--s2);
+.intake-next-body p {
   margin: 0 0 var(--s3);
-  font: var(--t-h2);
-  color: var(--ink);
+  color: var(--ink2);
+  font: var(--t-body);
 }
 
-.intake-keep-title .ui-i {
-  width: 18px;
-  height: 18px;
-  flex: none;
+.intake-side-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.intake-side-actions > * {
+  min-height: var(--h-lg);
+  text-decoration: none;
+}
+
+.intake-keep .intake-keep-title {
+  margin: 0;
+  padding: var(--s5) var(--s6) var(--s2);
+  color: var(--head);
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
 }
 
 .intake-keep-list {
@@ -339,10 +116,10 @@
   flex-direction: column;
   gap: var(--s2);
   margin: 0;
-  padding: 0;
-  list-style: none;
-  font: var(--t-body);
+  padding: 0 var(--s6) var(--s5);
   color: var(--ink);
+  font: var(--t-body);
+  list-style: none;
 }
 
 .intake-keep-list li {
@@ -351,9 +128,10 @@
   gap: var(--s3);
 }
 
-.intake-keep-list .ui-pill {
-  flex: none;
-  background: var(--card);
+.intake-keep-section {
+  flex: 0 0 9rem;
+  color: var(--ink3);
+  font: var(--t-meta);
 }
 
 .intake-embedded .intake-answer-list {
@@ -366,9 +144,140 @@
   gap: var(--s6);
 }
 
-.intake-embedded .intake-answer-list dd {
-  font: var(--t-body);
+.intake-answer-list dt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s1);
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.intake-answer-list dd {
+  margin: 0;
   color: var(--ink);
+  font: var(--t-body);
+}
+
+/* "Review" is a word; the coral dot only draws the eye to it. */
+.intake-review-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  font: var(--t-cap);
+}
+
+.intake-review-flag::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--coral-strong);
+}
+
+/* Chosen options read as one line of words. */
+.intake-choice-chips {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.intake-choice-chips li:not(:last-child)::after {
+  content: ",\00a0";
+}
+
+.intake-answer-body .intake-answer-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  margin: 0;
+  font: var(--t-body);
+  white-space: pre-wrap;
+}
+
+.intake-answer-body.is-expanded .intake-answer-text {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.intake-show-more {
+  margin-top: var(--s1);
+  font: var(--t-meta);
+  font-weight: 600;
+}
+
+.intake-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s8) var(--s5);
+  text-align: center;
+}
+
+.intake-empty-state h3 {
+  margin: 0;
+  color: var(--head);
+  font: var(--t-h2);
+}
+
+.intake-empty-state p {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--ink2);
+  font: var(--t-body);
+}
+
+.intake-empty-state .ui-btn {
+  min-height: var(--h-lg);
+  margin-top: var(--s2);
+  text-decoration: none;
+}
+
+.intake-foot {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+
+.intake-timeline {
+  display: grid;
+  gap: var(--s3);
+  margin: 0;
+  list-style: none;
+}
+
+.intake-timeline li {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr);
+  gap: var(--s3);
+  align-items: start;
+  color: var(--ink2);
+  font: var(--t-body);
+}
+
+.intake-timeline-dot {
+  width: 6px;
+  height: 6px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+
+.intake-timeline-dot.is-muted {
+  background: var(--line-strong);
+}
+
+.intake-ready-mark {
+  margin: 0 0 var(--s3);
+  color: var(--ink3);
+  font: var(--t-body);
 }
 
 @media (max-width: 1279px) {
@@ -377,57 +286,25 @@
   }
 }
 
-.intake-embedded .intake-answer-list dt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--s1);
-}
+@media (max-width: 559px) {
+  .intake-stepper {
+    grid-template-columns: 1fr 1fr;
+  }
 
-.intake-embedded .intake-review-flag {
-  font: var(--t-cap);
-}
+  .intake-keep .intake-keep-title {
+    padding: var(--s4) var(--s4) var(--s2);
+  }
 
-.intake-embedded .intake-answer-text {
-  margin: 0;
-  font: var(--t-body);
-}
+  .intake-keep-list {
+    padding: 0 var(--s4) var(--s4);
+  }
 
-.intake-embedded .intake-stepper {
-  margin: 0;
-}
+  .intake-keep-list li {
+    flex-direction: column;
+    gap: 2px;
+  }
 
-.intake-embedded .intake-empty-state {
-  padding: var(--s8) var(--s5);
-}
-
-.intake-next-body p {
-  margin: 0 0 var(--s3);
-  font: var(--t-body);
-  color: var(--ink2);
-}
-
-.intake-next-body .intake-side-actions {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: var(--s2);
-}
-
-.intake-embedded .intake-next-body .intake-side-actions > * {
-  width: auto;
-}
-
-.intake-foot {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--s5);
-  align-items: start;
-}
-
-.intake-embedded .intake-timeline {
-  margin: 0;
-  list-style: none;
-  font: var(--t-meta);
-  color: var(--ink2);
+  .intake-keep-section {
+    flex: none;
+  }
 }

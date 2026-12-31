@@ -1,106 +1,82 @@
-/* Z12-17 system-state cards (frames 184/185/187). Colocated — do not edit styles.css. */
-
+/* A page that could not load, was not found or is not yours (Z12-17, D-WEB-36, D-WEB-38).
+   Colocated: do not edit styles.css. */
 .state-panel.state-card {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
-  gap: 0.75rem;
-  max-width: 28rem;
+  gap: 8px;
   width: 100%;
+  max-width: 440px;
   margin: 0 auto;
-  padding: 2.5rem 2rem 2rem;
-  border: 1px solid var(--border, var(--line));
-  border-radius: var(--radius, 16px);
-  background: var(--surface, var(--card));
-  box-shadow: var(--shadow);
-  color: var(--ink-900, var(--ink));
-}
-
-.state-panel.state-card.is-error {
-  /* Frame cards use a quiet border, not a red edge. */
-  border-color: var(--border, var(--line));
+  padding: 36px 32px 24px;
+  border: 0;
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: none;
+  color: var(--ink);
+  text-align: center;
 }
 
 .state-card-icon {
   display: grid;
+  flex: none;
   place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  border-radius: 1rem;
-  margin-bottom: 0.25rem;
-  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--ink2);
 }
 
 .state-card-icon.is-error {
-  background: var(--semantic-critical-fill, var(--crit-tint));
-  color: var(--semantic-critical-text, var(--crit));
+  background: var(--crit-tint);
+  color: var(--crit);
 }
 
-.state-card-icon.is-neutral {
-  background: var(--semantic-neutral-fill, var(--fill));
-  color: var(--ink-700, var(--ink2));
-}
-
-.state-card-icon.is-lock {
-  background: var(--semantic-neutral-fill, var(--fill));
-  color: var(--ink-900, var(--ink));
-}
-
-.state-panel.state-card h2,
-.state-panel.state-card h1 {
+.state-panel.state-card :is(h1, h2) {
   margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  line-height: 1.3;
-  color: var(--ink-900, var(--ink));
+  color: var(--head);
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
+  text-wrap: balance;
 }
 
 .state-panel.state-card > p {
+  max-width: 340px;
   margin: 0;
-  max-width: 22rem;
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  color: var(--ink-500, var(--ink3));
+  color: var(--ink3);
+  font: var(--t-body);
+  text-wrap: pretty;
 }
 
 .state-card-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.75rem;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
 }
 
-.state-card-actions .button-primary,
-.state-card-actions .button-secondary,
-.state-card-actions a.button-primary,
-.state-card-actions a.button-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-height: 44px;
-  text-decoration: none;
+.state-card-actions :is(.button-primary, .button-secondary) {
+  min-height: var(--h-lg);
 }
 
 .state-card-details {
-  margin-top: 0.5rem;
   width: 100%;
-  text-align: left;
 }
 
 .state-card-details summary {
-  cursor: pointer;
-  color: var(--ink-500, var(--ink3));
-  font-size: 0.875rem;
-  font-weight: 600;
-  list-style: none;
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 4px;
   min-height: 44px;
+  color: var(--ink3);
+  font: 500 13px/18px var(--font-family);
+  list-style: none;
+  cursor: pointer;
 }
 
 .state-card-details summary::-webkit-details-marker {
@@ -109,8 +85,7 @@
 
 .state-card-details summary::after {
   content: "▾";
-  font-size: 0.75rem;
-  opacity: 0.7;
+  font-size: 12px;
 }
 
 .state-card-details[open] summary::after {
@@ -118,20 +93,21 @@
 }
 
 .state-card-details .muted {
-  margin: 0.25rem 0 0;
-  font-size: 0.8125rem;
+  margin: 0 0 8px;
+  color: var(--ink3);
+  font: var(--t-meta);
   font-variant-numeric: tabular-nums;
-  color: var(--ink-500, var(--ink3));
+  overflow-wrap: anywhere;
 }
 
-/* Full-bleed centre for workspace / page mounts of the card. */
+/* The card alone on a page sits in the middle of it. */
 .state-card-mount {
+  box-sizing: border-box;
   display: grid;
   place-items: center;
   width: 100%;
-  min-height: min(70vh, 36rem);
-  padding: 2rem 1.25rem;
-  box-sizing: border-box;
+  min-height: min(70vh, 576px);
+  padding: 32px 20px;
 }
 
 .state-card-mount.page {

@@ -3,14 +3,24 @@ import { formatCivilDate } from "@fitbud/core";
 import { CardRow } from "../card/Card";
 import { formatActivityTime } from "./activityUtils";
 import { changeLine } from "./changeLine";
+import "./activity.css";
 
 /** Planned over done, at the right of a change. */
-export function ChangeOutcome({ planned, got }: { planned?: string; got: string }) {
+export function ChangeOutcome({
+  planned,
+  got,
+  critical = false,
+}: {
+  planned?: string;
+  got: string;
+  /** Something missed: the word is red. */
+  critical?: boolean;
+}) {
   if (!got) return null;
   return (
     <span className="fc-change">
       {planned ? <span>{planned}</span> : null}
-      <b>{got}</b>
+      <b className={critical ? "is-critical" : undefined}>{got}</b>
     </span>
   );
 }
@@ -63,7 +73,7 @@ export function ChangeRow({
             {line.quote ? <q className="fc-quote">{line.quote}</q> : null}
           </>
         }
-        end={line.got ? <ChangeOutcome planned={line.planned} got={line.got} /> : undefined}
+        end={line.got ? <ChangeOutcome planned={line.planned} got={line.got} critical={missed} /> : undefined}
         {...(line.to ? { to: line.to } : {})}
       />
     </li>

@@ -1,6 +1,6 @@
 /* FitBud trainer web kit v3 (W13-1).
    Class names are prefixed ui- so they don't collide with page CSS.
-   Indigo look (D-WEB-6). Light only. */
+   Navy-black, white and coral (D-WEB-38). Light only. */
 
 h1 { color: var(--head); letter-spacing: var(--track-title); }
 h2 { letter-spacing: var(--track-h2); }
@@ -56,8 +56,8 @@ h3 { letter-spacing: -0.01em; }
   justify-content: center;
   gap: 8px;
   height: var(--h-md);
-  padding: 0 16px;
-  border-radius: var(--r-ctl);
+  padding: 0 18px;
+  border-radius: var(--r-btn);
   border: 1px solid transparent;
   background: transparent;
   font: 600 14px/20px var(--font-family);
@@ -69,7 +69,7 @@ h3 { letter-spacing: -0.01em; }
     box-shadow var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 .ui-btn .ui-i { width: 16px; height: 16px; }
-.ui-btn-primary { background: var(--brand); color: var(--on-brand); box-shadow: 0 2px 4px rgba(69, 39, 198, 0.16); }
+.ui-btn-primary { background: var(--brand); color: var(--on-brand); }
 .ui-btn-primary:hover { background: var(--brand-hover); }
 .ui-btn-primary:active { background: var(--brand-press); }
 .ui-btn-secondary {
@@ -81,10 +81,12 @@ h3 { letter-spacing: -0.01em; }
 .ui-btn-secondary:hover { background: var(--row-hover); border-color: var(--line-strong); }
 .ui-btn-quiet { background: var(--brand-tint); color: var(--brand); }
 .ui-btn-quiet:hover { background: var(--brand-tint2); }
-.ui-btn-ghost { background: transparent; color: var(--ink2); padding: 0 10px; }
+.ui-btn-ghost { background: transparent; color: var(--ink2); padding: 0 12px; }
 .ui-btn-ghost:hover { background: var(--row-sel); color: var(--brand); }
 .ui-btn-danger { background: var(--crit); color: #fff; }
-.ui-btn-danger-quiet { background: var(--crit-tint); color: var(--crit-ink); }
+.ui-btn-danger:hover { background: var(--crit-ink); }
+.ui-btn-danger-quiet { background: var(--card); color: var(--crit); border-color: var(--line2); }
+.ui-btn-danger-quiet:hover { background: var(--crit-tint); border-color: var(--crit-line); }
 .ui-btn:disabled,
 .ui-btn.is-disabled {
   background: var(--fill2);
@@ -94,19 +96,22 @@ h3 { letter-spacing: -0.01em; }
   cursor: not-allowed;
 }
 .ui-btn-ghost:disabled { background: transparent; }
-.ui-btn-sm { height: var(--h-sm); padding: 0 12px; font-size: 13px; }
-.ui-btn-lg { height: var(--h-lg); padding: 0 20px; }
+.ui-btn-sm { height: var(--h-sm); padding: 0 14px; font-size: 13px; }
+.ui-btn-lg { height: var(--h-lg); padding: 0 22px; }
 .ui-btn-icon { width: var(--h-md); padding: 0; }
 .ui-btn-icon.ui-btn-sm { width: var(--h-sm); }
 .ui-btn:focus-visible { outline: none; box-shadow: var(--focus); }
 
 /* segmented control */
+/* On the grey page the track is white; inside a card it is grey. */
+.page-main { --seg-bg: var(--card); }
+:is(.fc, .ui-card, .ab, .hv-card, .ui-modal, .ui-panel) { --seg-bg: var(--fill); }
 .ui-seg {
   display: inline-flex;
   padding: 3px;
   gap: 2px;
-  background: var(--fill);
-  border-radius: var(--r-ctl);
+  background: var(--seg-bg, var(--fill));
+  border-radius: var(--r-btn);
 }
 .ui-seg button {
   white-space: nowrap;
@@ -114,20 +119,22 @@ h3 { letter-spacing: -0.01em; }
   padding: 0 14px;
   border: 0;
   background: transparent;
-  border-radius: 8px;
+  border-radius: var(--r-btn);
   font: 500 13px/18px var(--font-family);
   color: var(--ink2);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
 }
+.ui-seg button:hover:not(.is-on) { color: var(--ink); }
 .ui-seg button.is-on {
-  background: var(--card);
-  color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(39, 22, 80, 0.12);
 }
+.ui-seg button:focus-visible { outline: none; box-shadow: var(--focus); }
 .ui-seg.is-full { display: flex; }
 .ui-seg.is-full button { flex: 1; justify-content: center; padding: 0 8px; min-width: 0; }
 
@@ -149,16 +156,43 @@ h3 { letter-spacing: -0.01em; }
 .ui-chip b { color: var(--ink); font-weight: 600; }
 .ui-chip .ui-i { width: 14px; height: 14px; color: var(--ink3); }
 .ui-chip:hover { border-color: var(--brand-line); background: var(--row-hover); }
-.ui-chip.is-on { background: var(--row-sel); border-color: var(--brand); color: var(--brand); font-weight: 600; }
+.ui-chip.is-on { background: var(--brand); border-color: var(--brand); color: var(--on-brand); font-weight: 600; }
 .ui-chip.is-on b,
-.ui-chip.is-on .ui-i { color: var(--brand); }
+.ui-chip.is-on .ui-i { color: var(--on-brand); }
 .ui-chip:focus-visible { outline: none; box-shadow: var(--focus); }
 
 /* tabs */
+/* The first word stands on the page's left edge, like the title above it. */
 .ui-tabs {
   display: flex;
   gap: 4px;
   border-bottom: 1px solid var(--line);
+}
+/* A strip that runs on sideways fades where there is more of it. */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes strip-fade {
+  0% { --fade-start: 0px; --fade-end: 32px; }
+  10%, 90% { --fade-start: 32px; --fade-end: 32px; }
+  100% { --fade-start: 32px; --fade-end: 0px; }
+}
+@supports (animation-timeline: scroll()) {
+  @media (max-width: 899px) {
+    :is(.ui-tabs, .wsh-v3 .wsh-tabs, .settings-subnav, .cs-subnav, .pg-rail) {
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+      animation: strip-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
 }
 .ui-tabs button {
   white-space: nowrap;
@@ -174,6 +208,7 @@ h3 { letter-spacing: -0.01em; }
   color: var(--ink3);
   cursor: pointer;
 }
+.ui-tabs button:first-child { padding-left: 0; }
 .ui-tabs button:hover { color: var(--ink); }
 .ui-tabs button.is-on { color: var(--brand); font-weight: 600; }
 .ui-tabs button.is-on::after {
@@ -186,21 +221,18 @@ h3 { letter-spacing: -0.01em; }
   border-radius: 3px 3px 0 0;
   background: var(--brand);
 }
+.ui-tabs button.is-on:first-child::after { left: 0; }
 .ui-tabs-n {
-  font: 600 12px/16px var(--font-family);
-  padding: 1px 7px;
-  border-radius: var(--r-full);
-  background: var(--fill);
-  color: var(--ink2);
+  font: 500 13px/18px var(--font-family);
+  color: var(--ink3);
+  font-variant-numeric: tabular-nums;
 }
-.ui-tabs button.is-on .ui-tabs-n { background: var(--brand-tint); color: var(--brand); }
 
 /* cards */
 .ui-card {
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 1px solid var(--card-line);
   border-radius: var(--r-card);
-  box-shadow: var(--e1);
 }
 .ui-card-h {
   display: flex;
@@ -218,11 +250,8 @@ h3 { letter-spacing: -0.01em; }
   padding: 0 16px;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
-  font: var(--t-cap);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font: 500 12px/16px var(--font-family);
   color: var(--ink3);
-  background: var(--row-hover);
 }
 .ui-table td {
   padding: 0 16px;
@@ -312,7 +341,7 @@ h3 { letter-spacing: -0.01em; }
 .ui-input:has(input:disabled) { background: var(--bg); }
 .ui-input input:disabled { color: var(--ink3); cursor: not-allowed; }
 .ui-input input::placeholder,
-.ui-textarea::placeholder { color: var(--ink4); opacity: 1; }
+.ui-textarea::placeholder { color: var(--ink3); opacity: 1; }
 .ui-input .ui-ph { color: var(--ink3); }
 .ui-affix { flex: none; color: var(--ink3); white-space: nowrap; }
 .ui-input .ui-i,
@@ -481,7 +510,7 @@ h3 { letter-spacing: -0.01em; }
   align-items: flex-start;
   padding: 12px 14px;
   border: 1px solid var(--line2);
-  border-radius: 14px;
+  border-radius: var(--r-in);
   background: var(--card);
   cursor: pointer;
 }
@@ -558,32 +587,26 @@ h3 { letter-spacing: -0.01em; }
   margin-left: 3px;
 }
 
-/* pills */
+/* A state is a word, with a sign where one helps. Only what is wrong is red. */
 .ui-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: var(--r-full);
-  font: var(--t-cap);
+  gap: 6px;
+  min-height: 20px;
+  font: 500 13px/18px var(--font-family);
+  color: var(--ink2);
   white-space: nowrap;
 }
-.ui-pill .ui-i { width: 13px; height: 13px; }
-.ui-p-done { background: var(--done-tint); color: var(--done-ink); }
-.ui-p-warn { background: var(--warn-tint); color: var(--warn-ink); }
-.ui-p-crit { background: var(--crit-tint); color: var(--crit-ink); }
-.ui-p-info { background: var(--info-tint); color: var(--info-ink); }
-.ui-p-neutral { background: var(--fill); color: var(--ink2); }
-.ui-p-coach { background: var(--coach-tint); color: var(--coach-ink); }
-.ui-p-due { background: var(--coral-tint); color: var(--coral-ink); }
+.ui-pill .ui-i { width: 14px; height: 14px; }
+.ui-p-warn,
+.ui-p-due { color: var(--ink); font-weight: 600; }
+.ui-p-crit { color: var(--crit); font-weight: 600; }
 
-/* Dialogs and the side panel (D-WEB-31). Panel width is 540, as built. */
+/* Dialogs and the side panel (D-WEB-31). Panel width is 580. */
 .ui-scrim {
   position: fixed;
   inset: 0;
   background: var(--scrim);
-  backdrop-filter: blur(3px);
   display: grid;
   place-items: center;
   z-index: 62;
@@ -639,7 +662,7 @@ h3 { letter-spacing: -0.01em; }
   background: var(--card);
   flex: none;
 }
-.ui-modal-f .ui-btn { height: 40px; }
+.ui-modal-f .ui-btn { height: var(--h-md); }
 .ui-modal-note { flex: 1; min-width: 0; margin: 0; font: var(--t-meta); color: var(--ink3); }
 .ui-modal-note.ui-err { font-weight: 500; color: var(--crit-ink); }
 .is-asking .ui-modal-note { font: var(--t-h3); color: var(--ink); }
@@ -688,29 +711,25 @@ h3 { letter-spacing: -0.01em; }
   .ui-modal-f > .ui-modal-note { flex: 1 0 100%; }
 }
 .ui-panel:focus { outline: none; }
-.ui-panel-scrim {
-  position: fixed;
-  inset: 0;
-  z-index: 55;
-  background: var(--scrim);
-  backdrop-filter: blur(3px);
-}
+/* A side panel floats at the right edge. The page behind is not dimmed: the
+   list stays readable and usable (D-WEB-41). */
 .ui-panel {
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: min(var(--panel-w), 100vw);
+  top: var(--gap);
+  right: var(--gap);
+  bottom: var(--gap);
+  width: min(var(--panel-w), calc(100vw - 2 * var(--gap)));
   background: var(--card);
   box-shadow: var(--e3);
-  border-radius: var(--r-modal) 0 0 var(--r-modal);
+  border-radius: var(--r-card);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   z-index: 60;
 }
+.ui-panel > .ui-modal-h { border-bottom: 0; }
 @media (max-width: 639px) {
-  .ui-panel { border-radius: 0; }
+  .ui-panel { inset: 0; width: 100%; border-radius: 0; }
 }
 
 /* Drop-down lists: ⋯ menus, filters, New template, the account menu (D-WEB-31). */
@@ -724,8 +743,8 @@ h3 { letter-spacing: -0.01em; }
   list-style: none;
   background: var(--card);
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  border: 0;
+  border-radius: 18px;
   box-shadow: var(--e2);
 }
 .ui-menu-item {
@@ -767,7 +786,7 @@ h3 { letter-spacing: -0.01em; }
   min-height: 44px;
   max-width: calc(100vw - 32px);
   padding: 6px 8px 6px 16px;
-  border-radius: 12px;
+  border-radius: 24px;
   background: var(--navy);
   color: #fff;
   font: 500 14px/20px var(--font-family);
@@ -788,9 +807,9 @@ h3 { letter-spacing: -0.01em; }
   color: #fff;
   background: rgba(255, 255, 255, 0.14);
   border: 0;
-  border-radius: 8px;
-  height: 32px;
-  padding: 0 12px;
+  border-radius: var(--r-btn);
+  height: 36px;
+  padding: 0 14px;
   display: grid;
   place-items: center;
   font-weight: 600;
@@ -810,9 +829,9 @@ h3 { letter-spacing: -0.01em; }
 .ui-empty-tile {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
-  background: var(--brand-tint);
-  color: var(--brand);
+  border-radius: var(--r-in);
+  background: var(--fill);
+  color: var(--ink2);
   display: grid;
   place-items: center;
   margin-bottom: 4px;
@@ -839,6 +858,41 @@ h3 { letter-spacing: -0.01em; }
 .loading-block .ui-skel { height: 14px; }
 .loading-block .ui-skel:nth-of-type(2) { width: 38%; height: 22px; }
 .loading-block .ui-skel:last-child { width: 72%; }
+
+/* A page before its data: white cards in the places of the real ones. */
+.loading-cards,
+.loading-rail {
+  display: grid;
+  gap: var(--gap);
+  align-content: start;
+}
+.loading-card {
+  padding: 20px 24px 8px;
+  border-radius: var(--r-card);
+  background: var(--card);
+}
+.loading-card > .ui-skel { display: block; width: 148px; height: 16px; margin-bottom: 14px; }
+.loading-card > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 52px;
+  border-top: 1px solid var(--line);
+}
+.loading-card > div > .ui-skel { width: 72px; height: 12px; }
+.loading-card > div > .ui-skel:first-child { width: min(46%, 260px); }
+/* Inside a card that is already there, only the rows are missing. */
+.fc .loading-card { padding-top: 6px; background: none; }
+@media (min-width: 1024px) {
+  .loading-cards.has-rail { grid-template-columns: minmax(0, 1fr) var(--rail-w); }
+}
+@media (max-width: 1023px) {
+  .loading-rail { display: none; }
+}
+@media (max-width: 767px) {
+  .loading-card { padding-inline: 16px; }
+}
 .ui-loading { display: flex; flex-direction: column; gap: 10px; padding: 20px; }
 .ui-banner {
   display: flex;
@@ -905,7 +959,6 @@ h3 { letter-spacing: -0.01em; }
   display: grid;
   place-items: center;
   flex: none;
-  border: 1px solid var(--line);
 }
 .ui-thumb .ui-i { width: 18px; height: 18px; }
 .ui-thumb.is-init {
@@ -918,7 +971,7 @@ h3 { letter-spacing: -0.01em; }
   height: 40px;
   border-radius: var(--r-ctl);
   flex: none;
-  box-shadow: inset 0 0 0 1px rgba(26, 18, 72, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(var(--sh), 0.08);
   background-size: cover;
 }
 
@@ -930,8 +983,8 @@ h3 { letter-spacing: -0.01em; }
   display: grid;
   place-items: center;
   flex: none;
-  background: var(--brand-tint);
-  color: var(--brand);
+  background: var(--fill);
+  color: var(--ink);
 }
 .ui-tile svg { width: 20px; height: 20px; }
 .ui-tile.is-sm { width: 32px; height: 32px; border-radius: 10px; }
@@ -945,18 +998,20 @@ h3 { letter-spacing: -0.01em; }
 .ui-tile.is-neutral { background: var(--fill); color: var(--ink2); }
 
 /* Motion (D-WEB-6): entry and feedback only, off when the system asks for less. */
-@keyframes ui-enter-side { from { transform: translateX(40px); opacity: 0.7; } }
+@keyframes ui-enter-side { from { transform: translateX(calc(100% + 24px)); } }
 @keyframes ui-enter-up { from { transform: translateY(8px); opacity: 0; } }
 @keyframes ui-enter-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: no-preference) {
-  .ui-btn-primary:hover:not(:disabled),
-  .button-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(69, 39, 198, 0.22); }
-  .ui-btn:active:not(:disabled) { transform: none; }
+  /* Every button answers a press the same way. */
+  :is(.ui-btn, .button-primary, .button-secondary, .button-tinted, .button-ghost, .button-destructive):active:not(:disabled) { transform: scale(0.97); }
   /* Every overlay moves the same way (D-WEB-20): scrims fade, dialogs rise, side
      panels slide in. Add a new overlay here, not with keyframes of its own. */
-  :is(.ui-scrim, .ui-panel-scrim, .shell-palette-backdrop, .drawer-backdrop) { animation: ui-enter-fade var(--fast) var(--ease); }
-  :is(.ui-modal, .shell-palette), .drawer-panel.sp-panel.sp-panel-modal { animation: ui-enter-up var(--slow) var(--ease); }
-  .ui-panel, .drawer-panel { animation: ui-enter-side var(--slow) var(--ease); }
+  :is(.ui-scrim, .shell-palette-backdrop) { animation: ui-enter-fade var(--fast) var(--ease); }
+  :is(.ui-modal, .shell-palette) { animation: ui-enter-up var(--slow) var(--ease); }
+  .ui-panel { animation: ui-enter-side var(--panel) var(--ease); }
+  /* Another row was clicked: the panel stays where it is, only what is in it changes. */
+  .ui-panel[data-swap] { animation: none; }
+  .ui-panel[data-swap] > * { animation: ui-enter-fade var(--slow) var(--ease); }
   .ui-menu { animation: ui-enter-up var(--fast) var(--ease); }
   .ui-toast.is-inline { animation: ui-enter-up var(--slow) var(--ease); }
 }

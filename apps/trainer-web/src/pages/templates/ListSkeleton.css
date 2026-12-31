@@ -1,0 +1,12 @@
+/* Loading: rows where the rows will be. */
+.list-skel { border-radius: var(--r-card); background: var(--card); }
+.list-skel > div { display: flex; align-items: center; gap: 12px; height: 73px; padding: 0 24px; }
+.list-skel > div + div { border-top: 1px solid var(--line); }
+.list-skel-tile { width: 32px; height: 32px; flex: none; }
+.list-skel-lines { display: grid; gap: 8px; width: 100%; }
+.list-skel-lines > span { width: min(260px, 70%); height: 12px; }
+.list-skel-lines > span + span { width: min(140px, 40%); height: 10px; }
+
+@media (max-width: 767px) {
+  .list-skel > div { padding: 0 16px; }
+}

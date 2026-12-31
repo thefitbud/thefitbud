@@ -403,7 +403,6 @@ describe("ClientsPage states (Z12-3)", () => {
     expect(empty.textContent).toContain(
       "Try fewer filters, or clear them to see everyone.",
     );
-    expect(empty.querySelector(".clients-state-icon")).toBeTruthy();
     expect(screen.getByTestId("filter-bar")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Adherence: No recent data" }).className,
@@ -449,7 +448,6 @@ describe("ClientsPage states (Z12-3)", () => {
     expect(empty.textContent).toContain(
       "Invite your first client to start coaching.",
     );
-    expect(empty.querySelector(".clients-state-icon")).toBeTruthy();
     expect(screen.queryByTestId("filter-bar")).toBeNull();
     expect(
       screen.getAllByRole("link", { name: /Add client/i }).length,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Plus, SearchX, UserPlus, Users } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { ClientDirectoryItem, OnboardingStatus } from "@fitbud/contracts";
@@ -8,7 +8,6 @@ import { ClientRow } from "../components/ClientRow";
 import { FilterBar } from "../components/FilterBar";
 import {
   ErrorState,
-  LoadingBlock,
   errorKindFromFailure,
   type ErrorKind,
 } from "../components/StatePanels";
@@ -308,7 +307,7 @@ export function ClientsPage() {
 
   const segmentSwitch = (
     <div
-      className="clients-segment"
+      className="ui-seg clients-segment"
       role="tablist"
       aria-label="Client list segment"
     >
@@ -322,7 +321,7 @@ export function ClientsPage() {
             role="tab"
             aria-selected={selected}
             className={
-              selected ? "clients-segment-tab is-selected" : "clients-segment-tab"
+              selected ? "clients-segment-tab is-selected is-on" : "clients-segment-tab"
             }
             onClick={() => selectSegment(segment)}
           >
@@ -371,7 +370,9 @@ export function ClientsPage() {
       {currentCount} {currentCount === 1 ? "client" : "clients"} ·{" "}
       {activeCount} active
     </p>
-  ) : null;
+  ) : (
+    <p className="clients-count" aria-hidden="true" />
+  );
 
   return (
     <section className="page clients-page" data-testid="screen-TW-06">
@@ -505,7 +506,23 @@ export function ClientsPage() {
         />
       ) : null}
 
-      {loading && items.length === 0 ? <LoadingBlock /> : null}
+      {loading && items.length === 0 ? (
+        <div className="clients-skel" role="status" aria-busy="true">
+          <span className="sr-only">Loading…</span>
+          <div className="clients-skel-bar" aria-hidden="true">
+            <span className="ui-skel" />
+            <span className="ui-skel" />
+          </div>
+          {Array.from({ length: 7 }, (_, i) => (
+            <div key={i} className="clients-skel-row" aria-hidden="true">
+              <span className="ui-skel" />
+              <span className="ui-skel" />
+              <span className="ui-skel" />
+              <span className="ui-skel" />
+            </div>
+          ))}
+        </div>
+      ) : null}
 
       {error && items.length === 0 ? (
         <div className="state-card-mount clients-state-mount">
@@ -525,9 +542,6 @@ export function ClientsPage() {
           data-testid="clients-empty"
           role="status"
         >
-          <span className="clients-state-icon" aria-hidden="true">
-            <SearchX size={28} strokeWidth={1.75} />
-          </span>
           <h2>No clients match these filters</h2>
           <p>Try fewer filters, or clear them to see everyone.</p>
           <Button
@@ -541,9 +555,6 @@ export function ClientsPage() {
 
       {isEndedEmpty ? (
         <div className="clients-state-panel" data-testid="clients-empty" role="status">
-          <span className="clients-state-icon" aria-hidden="true">
-            <Users size={28} strokeWidth={1.75} />
-          </span>
           <h2>No ended clients</h2>
           <p>When you end coaching, the client moves here with their history.</p>
         </div>
@@ -555,9 +566,6 @@ export function ClientsPage() {
           data-testid="clients-empty"
           role="status"
         >
-          <span className="clients-state-icon" aria-hidden="true">
-            <UserPlus size={28} strokeWidth={1.75} />
-          </span>
           <h2>No clients yet</h2>
           <p>Invite your first client to start coaching.</p>
           <Link to="/clients/add" className="ui-btn ui-btn-primary">
@@ -571,6 +579,13 @@ export function ClientsPage() {
         isNarrow ? (
           <div className="client-card-stack">
             {listHead}
+            {isEnded ? null : (
+              <div className="clients-week-head">
+                <DayTrackHead dates={dates} today={today} label="none">
+                  {domainTitle(domain)}
+                </DayTrackHead>
+              </div>
+            )}
             {items.map((item, index) => (
               <ClientRow
                 key={
@@ -587,10 +602,14 @@ export function ClientsPage() {
             ))}
             {isEnded ? (
               <p className="clients-ended-note muted">{ENDED_NOTE}</p>
-            ) : null}
+            ) : (
+              <div className="dm-foot">
+                <DayMarkLegend domain={domain} />
+              </div>
+            )}
           </div>
         ) : (
-          <div className="clients-table-wrap card">
+          <div className="clients-table-wrap">
             {listHead}
             <table
               className={

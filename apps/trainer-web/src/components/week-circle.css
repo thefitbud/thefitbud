@@ -9,32 +9,32 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: #fff;
+  background: var(--card);
   color: var(--ink-400);
 }
 
 .week-circle--done {
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand);
 }
 
 .week-circle--missed {
   border: 1.5px solid var(--semantic-critical-text);
   color: var(--semantic-critical-text);
-  background: #fff;
+  background: var(--card);
 }
 
 /* Skipped by the client: attention ring with a skip icon (coach view). */
 .week-circle--skipped {
   border: 1.5px solid var(--semantic-attention-text);
-  background: #fff;
+  background: var(--card);
   color: var(--semantic-attention-text);
 }
 
 /* Started, not finished — including a past day with real progress. */
 .week-circle--partial {
   border: 1.5px solid var(--semantic-attention-text);
-  background: #fff;
+  background: var(--card);
   color: var(--semantic-attention-text);
 }
 
@@ -53,13 +53,13 @@
 /* Unlogged today: open ring. "To do", not the half circle. */
 .week-circle--due {
   border: 1.5px solid var(--ink-400);
-  background: #fff;
+  background: var(--card);
 }
 
 /* Later day: dashed ring, empty. */
 .week-circle--future {
   border: 1.5px dashed var(--line2);
-  background: #fff;
+  background: var(--card);
 }
 
 /* No planned work: a short dash, not a ring. */

@@ -1,138 +1,147 @@
 /*
- * Home side panel v3 (Z7-5; frames 02 and 193), dressed like the kit's side
- * panel and pop-ups (D-WEB-31). Docked 540 px panel under the top bar with no
- * scrim at >= 1024 px; 600-1023 px overlays with a scrim; below 600 px it
- * fills the screen.
+ * What is inside the client's side panel (D-WEB-41): the header, the week, one item at a
+ * time, its actions, and Resolve several. The panel itself is the kit's .ui-panel.
  */
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: var(--scrim);
-  backdrop-filter: blur(3px);
-  z-index: 50;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.drawer-panel {
-  height: 100%;
-  border-radius: var(--r-modal) 0 0 var(--r-modal);
-  overflow: hidden;
-  background: var(--card);
-  box-shadow: var(--e3);
-  display: flex;
-  flex-direction: column;
-}
-
-.drawer-body {
-  flex: 1;
-  overflow: auto;
-  padding: 20px 24px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.drawer-foot {
-  padding: 14px 24px;
-  border-top: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  background: var(--card);
-}
-
-.drawer-helper {
-  margin: 0;
-  font: var(--t-meta);
-  color: var(--ink3);
-}
-
-@media (min-width: 1024px) {
-  .drawer-backdrop.sp-backdrop {
-    top: var(--sp-top, 0px);
-    background: transparent;
-    /* Docked: the list beside it stays readable and usable. */
-    backdrop-filter: none;
-  }
-
-  .drawer-panel.sp-panel {
-    width: 540px;
-    border-left: 1px solid var(--line);
-    box-shadow: -8px 0 24px rgb(26 18 72 / 6%);
-  }
-}
-
-@media (min-width: 600px) and (max-width: 1023px) {
-  .drawer-panel.sp-panel {
-    width: min(540px, 68vw);
-  }
-}
-
-@media (max-width: 599px) {
-  .drawer-panel.sp-panel {
-    width: 100vw;
-    border-radius: 0;
-  }
-}
-
-/* Header */
 .sp-head {
-  border-bottom: 1px solid var(--line);
-  padding: 16px 16px 14px 24px;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 14px 12px 20px;
 }
 
-.sp-head-row {
+/* The avatar and name open the client page. */
+.sp-who {
   display: flex;
+  flex: 1;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  min-height: 44px;
+  margin-left: -4px;
+  padding-left: 4px;
+  border-radius: var(--r-ctl);
+  color: inherit;
+  text-decoration: none;
 }
 
-/* Tone comes from .home-av.cN (same as the client's Home row). */
-.home-av.sp-avatar {
+a.sp-who:hover .sp-name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sp-avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
   width: 40px;
   height: 40px;
-  font-size: 14px;
+  border-radius: 50%;
+  font: 600 13px/18px var(--font-family);
 }
 
-.sp-head-who {
+.sp-who-tx {
+  display: block;
   flex: 1;
   min-width: 0;
 }
 
+.sp-name-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sp-name-row > svg {
+  flex: none;
+  color: var(--ink3);
+}
+
 .sp-name {
+  min-width: 0;
   margin: 0;
-  font: var(--t-h2);
-  color: var(--ink);
   overflow: hidden;
+  color: var(--ink);
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* The goal in the client's own words can be long: two lines, never cut on a touch screen. */
 .sp-meta {
-  margin: 2px 0 0;
-  font: var(--t-meta);
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
   color: var(--ink3);
+  font: var(--t-meta);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
-/* Header while the client is not known yet. */
-.sp-head-wait {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
+.sp-head-acts {
   display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.sp-head-acts > * {
+  gap: 7px;
+  padding-inline: 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.sp-head-acts svg {
+  flex: none;
+}
+
+.sp-icon-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--h-md);
+  height: var(--h-md);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease);
+}
+
+.sp-icon-btn:hover:not(:disabled) {
+  background: var(--fill);
+}
+
+.sp-icon-btn:disabled {
+  color: var(--ink4);
+  cursor: default;
+}
+
+:is(.sp-who, .sp-icon-btn, .sp-state-undo, .sp-undo, .sp-signal-details):focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+/* The client is not known yet. */
+.sp-head-wait {
+  display: flex;
+  flex: 1;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+  min-height: 44px;
 }
 
 .sp-head-wait > .ui-skel {
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 999px;
+  border-radius: 50%;
 }
 
 .sp-head-wait .sp-name .ui-skel {
@@ -141,90 +150,100 @@
   height: 18px;
 }
 
+/* The week, then the line under which one item stands. */
+.sp-week {
+  --dm-total-w: 64px;
+  flex: none;
+  margin: 0 20px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sp-week .dm-track:not(.dm-head) {
+  --dm-h: 32px;
+}
+
+.sp-week .dm-name {
+  color: var(--ink);
+  font: var(--t-body);
+}
+
+.sp-week .dm-day b {
+  display: none;
+}
+
+.sp-week.is-loading {
+  padding-top: 16px;
+  padding-left: 76px;
+}
+
+.sp-item {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 14px 0 20px;
+}
+
+.sp-item-tx {
+  flex: 1;
+  min-width: 0;
+  padding-top: 7px;
+}
+
+.sp-title {
+  margin: 0;
+  color: var(--ink);
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
+  text-wrap: balance;
+}
+
+.sp-title:focus {
+  outline: none;
+}
+
+.sp-title:focus-visible {
+  border-radius: var(--r-sm);
+  box-shadow: var(--focus);
+}
+
+.sp-age {
+  margin: 3px 0 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.sp-age b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sp-age b.is-critical {
+  color: var(--crit);
+}
+
 .sp-nav {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
 }
 
 .sp-count {
-  min-width: 3.5em;
-  text-align: center;
-  font: var(--t-body);
+  min-width: 56px;
+  color: var(--ink2);
+  font: var(--t-meta);
   font-variant-numeric: tabular-nums;
-  color: var(--ink);
+  text-align: center;
   white-space: nowrap;
 }
 
-.sp-icon-btn {
-  flex: none;
-  width: var(--h-md);
-  height: var(--h-md);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: var(--r-ctl);
-  background: transparent;
-  color: var(--ink2);
-  cursor: pointer;
-}
-
-.sp-icon-btn:hover:not(:disabled) {
-  background: var(--fill);
-  color: var(--ink);
-}
-
-.sp-icon-btn:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.sp-icon-btn:disabled {
-  color: var(--ink4);
-  cursor: default;
-}
-
-.sp-head-progress {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 24px;
-  padding-right: 8px;
-}
-
-.sp-dashes {
-  display: flex;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  flex: 1;
-  min-width: 0;
-}
-
-.sp-dash {
-  flex: 0 0 32px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--fill2);
-}
-
-.sp-dash.is-resolved {
-  background: var(--done);
-}
-
-.sp-dash.is-current {
+/* RP-04: the item is handled and more are open, so › is the next step. */
+.sp-icon-btn.is-suggested:not(:disabled) {
   background: var(--brand);
-}
-
-.sp-dash.is-current.is-resolved {
-  background: var(--done);
-}
-
-.sp-resolved-chip {
-  flex: none;
+  color: var(--on-brand);
 }
 
 /* One item while it loads. */
@@ -236,94 +255,115 @@
 
 .sp-wait > .is-title {
   width: 62%;
-  height: 24px;
+  height: 20px;
 }
 
 .sp-wait > .is-sub {
   width: 34%;
-  height: 14px;
+  height: 13px;
 }
 
 .sp-wait > .is-line {
   width: 76%;
-  height: 14px;
+  height: 13px;
 }
 
 .sp-wait-card {
   display: grid;
-  gap: 18px;
-  margin: 10px 0 14px;
-  padding: 20px 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
+  gap: 16px;
+  margin-bottom: 10px;
+  padding: 20px 18px;
+  border-radius: 18px;
+  background: var(--fill);
 }
 
 .sp-wait-row {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 24px;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 20px;
 }
 
 .sp-wait-row .ui-skel {
-  height: 14px;
+  height: 13px;
 }
 
-/* Body */
-.drawer-body.sp-body {
-  gap: 14px;
+/* The body scrolls; the header, the week and the actions stay. */
+.drawer-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 0;
+  padding: 14px 20px 20px;
+  overflow: auto;
 }
 
-.drawer-body.sp-body > * {
+.drawer-body > * {
   flex-shrink: 0;
 }
 
-.sp-title {
-  margin: 0;
-  font: var(--t-modal);
-  color: var(--ink);
-}
-
-.sp-title:focus {
-  outline: none;
-}
-
-.sp-title:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.sp-age {
-  margin: 2px 0 0;
-  font: var(--t-meta);
-  color: var(--ink3);
-}
-
-.sp-card {
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
+.drawer-foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 20px 16px;
+  border-top: 1px solid var(--line);
   background: var(--card);
-  overflow: hidden;
+}
+
+@media (min-width: 640px) {
+  .sp-actions:not(.sp-actions-stack) {
+    flex-wrap: nowrap;
+  }
+
+  .sp-actions > button {
+    flex-shrink: 0;
+  }
+
+  .sp-actions > .sp-remind {
+    flex-shrink: 1;
+  }
+}
+
+/* On a short screen the whole panel scrolls and only its actions stay. */
+@media (max-height: 640px) {
+  .sp-panel {
+    overflow-y: auto;
+  }
+
+  .sp-panel > .drawer-body {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+
+  .sp-panel > .drawer-foot {
+    position: sticky;
+    bottom: 0;
+  }
+}
+
+/* Where the item came from and what was planned. */
+.sp-card {
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--fill);
 }
 
 .sp-source-head {
-  margin: 0;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
+  margin: 0 0 8px;
   color: var(--ink2);
-  font: 500 14px/20px var(--font-family);
+  font: var(--t-body);
 }
 
 .sp-source-rows {
-  margin: 0;
-  padding: 12px 16px;
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 8px 12px;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
   font: var(--t-body);
 }
 
@@ -345,17 +385,21 @@
 
 .sp-section-title {
   margin: 0;
-  font: var(--t-h3);
   color: var(--ink);
+  font: var(--t-h3);
+}
+
+.sp-section-title:focus {
+  outline: none;
 }
 
 .sp-signal {
-  margin: 0;
   display: flex;
   align-items: center;
   gap: 8px;
+  margin: 0;
+  color: var(--ink2);
   font: var(--t-body);
-  color: var(--ink);
 }
 
 .sp-signal svg {
@@ -363,15 +407,35 @@
   color: var(--ink3);
 }
 
+.sp-signal-details {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -6px 0 -6px auto;
+  padding: 0 0 0 8px;
+  text-align: right;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--ink);
+  font: 600 13px/18px var(--font-family);
+  cursor: pointer;
+}
+
+.sp-signal-details:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .sp-timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font: var(--t-meta);
+  margin: 0;
+  padding: 0;
   color: var(--ink2);
+  font: var(--t-meta);
+  list-style: none;
 }
 
 .sp-timeline li {
@@ -382,12 +446,23 @@
 .sp-timeline li::before {
   content: "";
   position: absolute;
+  top: 5px;
   left: 0;
-  top: 0.45em;
   width: 8px;
   height: 8px;
-  border-radius: 999px;
-  background: var(--ink4);
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+/* The way from one step to the next. */
+.sp-timeline li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  bottom: -10px;
+  left: 3.5px;
+  width: 1px;
+  background: var(--line-strong);
 }
 
 .sp-timeline li.is-resolved::before {
@@ -398,109 +473,120 @@
   color: var(--ink3);
 }
 
-/* Trainer resolve confirmation (frames 02 / 132). */
-.sp-resolve-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  min-height: 56px;
-  border-radius: 12px;
-  background: var(--done-tint);
-  color: var(--done-ink);
-  font: 500 14px/20px var(--font-family);
+.sp-note-text {
+  margin: 0;
+  color: var(--ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
 }
 
-.sp-resolve-banner > span {
+/* Something just happened, or something to know before acting. */
+.sp-notice,
+.sp-resolve-banner,
+.sp-state-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: var(--r-in);
+  background: var(--fill);
+  color: var(--ink2);
+  font: var(--t-meta);
+}
+
+:is(.sp-notice, .sp-resolve-banner, .sp-state-line) > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ink);
+}
+
+:is(.sp-notice, .sp-resolve-banner, .sp-state-line) > span {
   flex: 1;
   min-width: 0;
 }
 
-.sp-undo {
-  margin-left: auto;
-  border: 0;
-  background: transparent;
-  font: inherit;
-  cursor: pointer;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 6px;
-  color: var(--done-ink);
-  font-weight: 600;
-  text-decoration: underline;
+.sp-notice-limit,
+.sp-notice.sp-bulk-partial {
+  background: var(--warn-tint);
+  color: var(--warn-ink);
 }
 
-.sp-undo:hover {
-  text-decoration: none;
+:is(.sp-notice-limit, .sp-notice.sp-bulk-partial) > svg {
+  color: var(--warn-ink);
 }
 
-.sp-undo:focus-visible {
-  outline: 2px solid var(--done);
-  outline-offset: 2px;
-}
-
-/* Footer */
-.drawer-foot.sp-foot {
-  position: sticky;
-  bottom: 0;
-}
-
-.sp-actions {
-  display: flex;
+.sp-resolve-banner,
+.sp-state-line {
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.sp-actions .button-primary,
-.sp-actions .button-secondary,
-.sp-actions .button-tinted {
   min-height: 44px;
-}
-
-.sp-actions .sp-resolve {
-  min-width: 120px;
-}
-
-.drawer-foot.sp-foot-resolved {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.sp-foot-summary {
-  margin: 0;
-  font: var(--t-meta);
-  color: var(--ink3);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Z7-6 resolve form (frame 02): outcome chips + private note in a card. */
-.sp-resolve-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.sp-form-label {
-  margin: 0;
-  font: var(--t-h3);
+  padding-block: 0;
   color: var(--ink);
 }
 
-.sp-outcomes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+.sp-resolve-banner {
+  min-height: 52px;
 }
 
-/* A finger-sized chip: the panel is used on a tablet beside the client. */
-.sp-outcomes .ui-chip.sp-outcome {
+.sp-undo,
+.sp-state-undo {
+  flex: none;
+  min-width: 44px;
   min-height: 44px;
+  margin-right: -8px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink);
+  font: 600 13px/18px var(--font-family);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+:is(.sp-undo, .sp-state-undo):hover {
+  text-decoration: none;
+}
+
+.sp-state-undo:disabled {
+  color: var(--ink4);
+  cursor: default;
+}
+
+/* The actions: what to send or note on the left, Resolve on the right. */
+.sp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sp-actions > button {
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 14px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+/* A long name gives way before the buttons do. */
+.sp-actions > .sp-remind {
+  min-width: 0;
+}
+
+.sp-actions > .sp-remind > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-actions > .sp-several {
+  padding-inline: 6px;
+}
+
+.sp-actions > .sp-resolve {
+  min-width: 100px;
+  margin-left: auto;
 }
 
 .sp-foot-form .sp-actions {
@@ -511,182 +597,170 @@
   min-width: 140px;
 }
 
-.sp-foot-form .button-secondary,
-.sp-foot-form .button-primary {
-  min-height: 44px;
-}
-
-/* Frames 131 / 199: nudge limit and client quiet hours, inline notices. */
-.sp-notice {
+.sp-foot-summary {
   margin: 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--r-ctl);
+  color: var(--ink3);
   font: var(--t-meta);
-}
-
-.sp-notice svg {
-  flex: none;
-  margin-top: 1px;
-}
-
-.sp-notice-limit {
-  background: var(--warn-tint);
-  color: var(--warn-ink);
-}
-
-.sp-notice-limit svg {
-  color: var(--warn-ink);
-}
-
-.sp-notice-done {
-  background: var(--done-tint);
-  color: var(--done-ink);
-}
-
-.sp-notice-quiet {
-  background: var(--warn-tint);
-  color: var(--warn-ink);
-}
-
-@media (max-width: 599px) {
-  .sp-head {
-    padding: 12px 8px 10px 20px;
-  }
-
-  .sp-head-row {
-    flex-wrap: wrap;
-  }
-
-  .sp-head-who {
-    flex-basis: calc(100% - 108px);
-  }
-
-  .sp-nav {
-    order: 3;
-    width: 100%;
-    justify-content: space-between;
-  }
-
-  .sp-head-progress {
-    padding-right: 12px;
-  }
-
-  .sp-source-rows {
-    grid-template-columns: 88px minmax(0, 1fr);
-  }
-
-  .drawer-body.sp-body,
-  .drawer-foot.sp-foot {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-}
-
-/* Z7-7: resolved read-only (frame 132), item gone (frame 133). */
-.sp-resolved-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: 10px;
-  padding: 2px 10px;
-  border: 1px solid #bfe6cf;
-  border-radius: 999px;
-  background: var(--semantic-success-fill);
-  color: var(--semantic-success-text);
-  font-size: 12px;
-  font-weight: 500;
-  vertical-align: middle;
-}
-
-.sp-note-text {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--near-black);
-  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 
 .sp-foot-readonly {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
-
-.sp-foot-readonly .sp-actions {
+  flex-direction: row;
+  align-items: center;
   justify-content: space-between;
 }
 
-.sp-gone {
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 10px;
-  padding-top: 72px;
+.sp-resolve-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.sp-gone-icon {
+.sp-form-label {
+  margin: 0;
+  color: var(--ink);
+  font: var(--t-h3);
+}
+
+.sp-outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+/* A finger-sized chip: the panel is used on a tablet beside the client. */
+.sp-outcomes .ui-chip.sp-outcome {
+  min-height: 44px;
+}
+
+.drawer-helper {
+  margin: 0;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+/* Said in the middle of the panel: the item is gone, or everything is done. */
+.sp-gone,
+.sp-summary {
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-bottom: 72px;
+  text-align: center;
+}
+
+.sp-gone-icon,
+.sp-summary-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
   border-radius: 50%;
-  background: #ece9fb;
-  color: var(--brand);
-}
-
-.sp-gone-title {
-  margin: 8px 0 0;
-  font-size: 18px;
-  font-weight: 500;
+  background: var(--fill);
   color: var(--ink);
 }
 
-.sp-gone-text {
+.sp-gone-title,
+.sp-summary-title {
   margin: 0;
-  max-width: 420px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--ink-500);
+  color: var(--ink);
+  font: var(--t-h2);
 }
 
-/* Z7-8 bulk side panel (DS2 frames): selection, confirm over 3, result, Undo. */
+.sp-summary-title:focus {
+  outline: none;
+}
+
+.sp-gone-text,
+.sp-summary-text {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--ink3);
+  font: var(--t-body);
+  text-wrap: balance;
+}
+
+.sp-actions.sp-actions-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* Add note in place of the item: the form scrolls, its buttons stay put. */
+.drawer-body.sp-note-view {
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.drawer-body.sp-note-view > .note-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sp-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 0 20px;
+}
+
+.sp-text-action {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: transparent;
+  color: var(--ink);
+  font: 600 13px/18px var(--font-family);
+  cursor: pointer;
+}
+
+.sp-text-action:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sp-note-view .ui-modal-b {
+  padding-top: 8px;
+}
+
+/* Resolve several… (DS2): choose, confirm over 3, result, Undo. */
 .sp-bulk {
   display: contents;
 }
 
 .sp-bulk-all {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
 }
 
 .sp-bulk-all-count {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
   color: var(--ink);
+  font: var(--t-body);
+  font-variant-numeric: tabular-nums;
 }
 
-.sp-bulk-list {
+.sp-bulk-list,
+.sp-bulk-dialog-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
 }
 
-.sp-bulk-list > li + li {
-  border-top: 1px solid var(--line);
+.sp-bulk-list {
+  margin-inline: -12px;
 }
 
 .sp-bulk-row-inner {
@@ -694,36 +768,38 @@
   align-items: center;
   gap: 12px;
   min-height: 56px;
-  padding: 10px 14px;
-  background: #fff;
+  padding: 8px 12px;
+  border-radius: var(--r-in);
 }
 
 label.sp-bulk-row-inner {
   cursor: pointer;
+  transition: background-color var(--fast) var(--ease);
 }
 
 label.sp-bulk-row-inner:hover {
-  background: var(--bg);
+  background: var(--row-hover);
 }
 
 .sp-bulk-row.is-on .sp-bulk-row-inner {
   background: var(--row-sel);
 }
 
-.sp-bulk-mark {
-  flex: none;
-  width: 24px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.sp-bulk-row.is-on + .is-on {
+  margin-top: 2px;
 }
 
-.sp-bulk-mark .is-ok {
-  color: var(--semantic-positive-text);
+.sp-bulk-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  color: var(--ink);
 }
 
 .sp-bulk-mark .is-skip {
-  color: var(--ink-500);
+  color: var(--ink3);
 }
 
 .sp-bulk-box.is-off {
@@ -731,170 +807,131 @@ label.sp-bulk-row-inner:hover {
   width: 18px;
   height: 18px;
   border: 1px dashed var(--line-strong);
-  border-radius: 5px;
-  background: var(--bg);
+  border-radius: 6px;
+  background: var(--fill);
 }
 
 .sp-bulk-icon {
-  flex: none;
   display: inline-flex;
-  color: var(--ink-500);
+  flex: none;
+  color: var(--ink3);
 }
 
 .sp-bulk-text {
-  flex: 1;
-  min-width: 0;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+  min-width: 0;
 }
 
 .sp-bulk-title {
-  font-size: 14px;
-  font-weight: 500;
   color: var(--ink);
+  font: var(--t-body);
+  font-weight: 500;
 }
 
 .sp-bulk-sub {
-  font-size: 12px;
-  color: var(--ink-500);
+  color: var(--ink3);
+  font: var(--t-meta);
 }
 
 .sp-bulk-chip {
   flex: none;
 }
 
-/* Selection bar (deep navy) with Clear and Resolve n items… */
-.drawer-foot.sp-bulk-foot {
-  gap: 8px;
-}
-
-.sp-bulk-bar {
+/* How many are chosen, Clear and Resolve n items… */
+.sp-bulk-bar,
+.sp-bulk-toast {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 8px 8px 16px;
-  border-radius: 12px;
+  padding: 6px 6px 6px 20px;
+  border-radius: var(--r-btn);
   background: var(--navy);
-  color: #fff;
+  color: var(--on-brand);
 }
 
-.sp-bulk-bar-count {
+.sp-bulk-bar-count,
+.sp-bulk-toast-text {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
-  font-weight: 500;
+  font: 500 14px/20px var(--font-family);
   font-variant-numeric: tabular-nums;
 }
 
-.sp-bulk-bar-btn {
+.sp-bulk-bar-btn,
+.sp-bulk-undo {
+  min-width: 44px;
   min-height: 44px;
   padding: 0 16px;
-  border: 1px solid rgb(255 255 255 / 30%);
-  border-radius: 10px;
+  border: 0;
+  border-radius: var(--r-btn);
   background: transparent;
-  color: #fff;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
+  color: var(--on-brand);
+  font: 600 14px/20px var(--font-family);
   cursor: pointer;
 }
 
-.sp-bulk-bar-btn:hover {
-  background: rgb(255 255 255 / 8%);
-}
-
-.sp-bulk-bar-btn:focus-visible,
-.sp-bulk-bar .button-primary:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
+:is(.sp-bulk-bar-btn, .sp-bulk-undo):hover {
+  background: rgb(255 255 255 / 12%);
 }
 
 .sp-bulk-bar .button-primary {
   min-height: 44px;
-  border: 1px solid var(--white);
   background: var(--white);
   color: var(--ink);
-  box-shadow: none;
 }
 
 .sp-bulk-bar .button-primary:hover {
   background: var(--brand-tint);
   color: var(--ink);
-  box-shadow: none;
 }
 
 .sp-bulk-bar .button-primary:focus-visible {
   background: var(--brand-tint);
   color: var(--ink);
-  box-shadow: none;
 }
 
-/* Confirm over 3: what will be resolved. */
+:is(.sp-bulk-bar, .sp-bulk-toast) button:focus-visible {
+  outline: 2px solid var(--on-brand);
+  outline-offset: 2px;
+}
+
 .sp-bulk-text-line {
   margin: 0;
-  font: var(--t-body);
   color: var(--ink2);
+  font: var(--t-body);
 }
 
 .sp-bulk-dialog-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border: 1px solid var(--line);
-  border-radius: 12px;
+  padding: 4px 0;
+  border-radius: var(--r-in);
+  background: var(--fill);
 }
 
 .sp-bulk-dialog-list li {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 14px;
-  font: var(--t-body);
   color: var(--ink);
-}
-
-.sp-bulk-dialog-list li + li {
-  border-top: 1px solid var(--line);
+  font: var(--t-body);
 }
 
 .sp-bulk-dialog-list svg {
   flex: none;
-  color: var(--ink-500);
+  color: var(--ink3);
 }
 
-/* Partial result notice (DS2 partial). */
-.sp-notice.sp-bulk-partial {
-  border: 1px solid var(--warn-line);
-  background: var(--semantic-attention-fill);
-  color: var(--semantic-attention-text);
-}
-
-/* Undo toast in the footer with a 5 s countdown ring (DS2 Undo). */
-.drawer-foot.sp-bulk-toast-foot {
-  align-items: center;
-}
-
-.sp-bulk-toast {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  max-width: 100%;
-  padding: 6px 10px 6px 14px;
-  border-radius: 12px;
-  background: var(--navy);
-  color: #fff;
-  box-shadow: 0 8px 24px rgb(26 18 72 / 20%);
-}
-
+/* Undo with the 5 seconds it has left. */
 .sp-bulk-countdown {
   flex: none;
   width: 22px;
   height: 22px;
   border-radius: 50%;
   background: conic-gradient(#fff var(--sp-undo-left, 100%), rgb(255 255 255 / 25%) 0);
-  -webkit-mask: radial-gradient(circle, transparent 7px, #000 8px);
   mask: radial-gradient(circle, transparent 7px, #000 8px);
   animation: sp-undo-countdown 5s linear forwards;
 }
@@ -909,6 +946,7 @@ label.sp-bulk-row-inner:hover {
   from {
     --sp-undo-left: 100%;
   }
+
   to {
     --sp-undo-left: 0%;
   }
@@ -920,377 +958,80 @@ label.sp-bulk-row-inner:hover {
   }
 }
 
-.sp-bulk-toast-text {
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.sp-bulk-undo {
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 8px;
-  background: rgb(255 255 255 / 12%);
-  color: var(--on-brand);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.sp-bulk-undo:hover {
-  text-decoration: underline;
-}
-
-.sp-bulk-undo:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
-
-/* Z9-14: Details link on the Signals reminder line (44 px target). */
-.sp-signal-details {
-  margin-left: auto;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  font: inherit;
-}
-
-/* Frame 02: helper and the Noted, keep open line read as one tight block. */
-
-/* Header buttons grow to 44 px on iPad widths (targets, W13 rule). */
-@media (max-width: 1279px) {
+/* Finger-sized buttons on a tablet. */
+@media (max-width: 1280px), (pointer: coarse) {
   .sp-icon-btn {
-    width: var(--h-lg);
-    height: var(--h-lg);
+    width: 44px;
+    height: 44px;
   }
 }
 
-/*
- * Modal variant (W13-6, frames W-03x…xd): the same review in a centred 720 px
- * dialog over a scrim. Only the container changes; the content rules above
- * apply as they do in the docked panel.
- */
-.drawer-backdrop.sp-backdrop.sp-backdrop-modal {
-  top: 0;
-  left: 0;
-  z-index: 60;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  background: var(--scrim);
-}
-
-.drawer-panel.sp-panel.sp-panel-modal {
-  width: min(720px, 100%);
-  height: auto;
-  max-height: calc(100vh - 48px);
-  border: 0;
-  border-radius: var(--r-modal);
-  box-shadow: var(--e3);
-  overflow: hidden;
-}
-
-@media (max-width: 599px) {
-  .drawer-backdrop.sp-backdrop.sp-backdrop-modal {
-    padding: 0;
+/* On a phone the panel is the page. */
+@media (max-width: 639px) {
+  .sp-head {
+    padding: max(10px, env(safe-area-inset-top)) 8px 6px 16px;
   }
 
-  .drawer-panel.sp-panel.sp-panel-modal {
-    width: 100%;
-    max-height: 100vh;
-    border-radius: 0;
+  .sp-head-acts > * {
+    width: 44px;
+    padding-inline: 0;
   }
-}
 
-/* W13-13 (D-W13-21, RP-01…RP-05): the app review layout on web. */
-
-/* The avatar and name open the client page. */
-.sp-who-link {
-  flex: 1;
-  min-width: 0;
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-radius: var(--r-ctl);
-  color: inherit;
-  text-decoration: none;
-}
-
-.sp-who-link:hover .sp-name {
-  text-decoration: underline;
-}
-
-.sp-who-link:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.sp-who-link .sp-meta {
-  display: block;
-}
-
-.sp-name-row {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-
-.sp-name-row .sp-name {
-  min-width: 0;
-}
-
-.sp-name-chev {
-  flex: none;
-  color: var(--ink3);
-}
-
-@media (max-width: 599px) {
-  .sp-who-link {
-    flex-basis: calc(100% - 60px);
+  /* The words stay for a screen reader; the icon is the button. */
+  .sp-head-acts > * > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-}
 
-/* RP-04: the item is handled and more are open, so › is the next step. */
-.sp-icon-btn.is-suggested:not(:disabled) {
-  background: var(--brand-tint);
-  color: var(--brand);
-}
-
-/* Footer: Remind {first} · Noted, keep open · Resolve… (primary). */
-.drawer-foot.sp-foot {
-  gap: 10px;
-}
-
-.sp-actions .sp-resolve {
-  margin-left: auto;
-}
-
-.sp-actions .sp-remind {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* RP-02 state line with Undo. */
-.sp-state-line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 4px 0 12px;
-  border-radius: var(--r-ctl);
-  background: var(--fill);
-  font: var(--t-body);
-  color: var(--ink2);
-}
-
-.sp-state-line > svg {
-  flex: none;
-  color: var(--ink3);
-}
-
-.sp-state-line > span {
-  flex: 1;
-  min-width: 0;
-}
-
-.sp-state-undo {
-  flex: none;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--r-ctl);
-  background: transparent;
-  font: 600 14px/20px var(--font-family);
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.sp-state-undo:hover:not(:disabled) {
-  background: var(--row-hover);
-}
-
-.sp-state-undo:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.sp-state-undo:disabled {
-  color: var(--ink4);
-  cursor: default;
-}
-
-/* Add note · WhatsApp · Resolve several… as small text actions. */
-.sp-text-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 16px;
-}
-
-.sp-text-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--r-ctl);
-  background: transparent;
-  font: 600 13px/18px var(--font-family);
-  color: var(--ink);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.sp-text-action:hover {
-  background: var(--row-hover);
-}
-
-.sp-text-action:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.sp-text-action > svg {
-  flex: none;
-  color: var(--ink3);
-}
-
-.sp-foot .sp-foot-summary {
-  text-align: center;
-}
-
-/* RP-03 lock line under the outcome. */
-.sp-lock-line {
-  background: var(--fill);
-  color: var(--ink2);
-}
-
-.sp-lock-line svg {
-  color: var(--ink3);
-}
-
-/* Add note in place of the item body: the form scrolls, its buttons stay put. */
-.drawer-body.sp-note-view {
-  padding: 0;
-  gap: 0;
-  overflow: hidden;
-}
-
-.drawer-body.sp-note-view > .note-panel {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.sp-note-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 16px 0 24px;
-}
-
-.sp-note-view .ui-modal-b {
-  padding-top: 12px;
-}
-
-@media (max-width: 599px) {
-  .sp-note-head {
-    padding: 12px 12px 0 20px;
+  .sp-week {
+    --dm-name-w: 68px;
+    --dm-total-w: 52px;
+    margin-inline: 16px;
   }
-}
 
-.sp-note-head .sp-section-title:focus {
-  outline: none;
-}
+  /* The title has the whole width; the pager stands on the line under it. */
+  .sp-item {
+    position: relative;
+    padding: 14px 16px 0;
+  }
 
-/* RP-05 all-done summary. */
-.drawer-body.sp-summary {
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 8px;
-  padding-top: 56px;
-}
+  .sp-item:has(> .sp-nav) .sp-age {
+    padding-right: 136px;
+  }
 
-.sp-summary-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  border-radius: var(--r-card);
-  background: var(--brand-tint);
-  color: var(--ink);
-}
+  .sp-item > .sp-nav {
+    position: absolute;
+    right: 4px;
+    bottom: -13px;
+  }
 
-.sp-summary-title {
-  margin: 8px 0 0;
-  font: var(--t-h3);
-  color: var(--ink);
-}
+  .drawer-body {
+    padding-inline: 16px;
+  }
 
-.sp-summary-title:focus {
-  outline: none;
-}
+  .drawer-foot {
+    padding: 12px 16px max(14px, env(safe-area-inset-bottom));
+  }
 
-.sp-summary-text {
-  margin: 0;
-  font: var(--t-body);
-  color: var(--ink3);
-}
-
-.sp-actions.sp-actions-stack {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.sp-actions-stack .button-primary,
-.sp-actions-stack .button-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-}
-
-@media (max-width: 599px) {
-  .sp-actions .sp-remind,
-  .sp-actions .sp-noted-btn {
+  .sp-actions > :is(.sp-remind, .sp-noted-btn) {
     flex: 1 1 auto;
-    justify-content: center;
+    padding-inline: 12px;
   }
 
-  .sp-actions .sp-resolve {
+  .sp-actions > .sp-several {
+    flex: 1 1 100%;
+    order: 2;
+  }
+
+  .sp-actions > .sp-resolve {
     flex: 1 0 100%;
     margin-left: 0;
   }
 
   .sp-foot-form .sp-actions > button {
     flex: 1 1 0;
-  }
-
-  .sp-text-actions {
-    gap: 0 4px;
-  }
-
-  .sp-text-action {
-    padding: 0 5px;
   }
 }

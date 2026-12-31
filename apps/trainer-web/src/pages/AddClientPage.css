@@ -1,84 +1,95 @@
-/* Z12-4 Add client · colocated (D-W12b-2). Do not edit styles/clients.css. */
+/* Add client: one column of fields, what happens next beside it. The first-run
+   steps (Welcome) use the same form and share card. */
 
 .add-client-page .page-header {
   display: block;
+  margin: 0 0 var(--s5);
   text-align: left;
-  margin: 0 0 1.25rem;
 }
 
 .add-client-page .page-header h1 {
   margin: 0;
+  color: var(--head);
   font: var(--t-title);
   letter-spacing: var(--track-title);
-  color: var(--head);
   text-align: left;
 }
 
 .add-client-page .add-client-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
-  gap: 1.5rem;
+  grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  gap: var(--gap);
   align-items: start;
 }
 
 .add-client-page .add-client-layout.is-success {
-  grid-template-columns: minmax(0, 42rem);
+  grid-template-columns: minmax(0, 40rem);
 }
 
 @media (max-width: 960px) {
   .add-client-page .add-client-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Two fields to a line where the card is wide enough. */
+.add-client-form-card {
+  container-type: inline-size;
+}
+
+@container (min-width: 620px) {
+  .add-client-form-card .add-client-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 24px;
+    align-items: start;
+  }
+
+  .add-client-form-card .add-client-form > :is(p, .add-client-reactivate-banner, .add-client-actions) {
+    grid-column: 1 / -1;
   }
 }
 
 .add-client-page .add-client-form-card,
-.add-client-page .add-client-side-card,
-.add-client-page .invite-share-card {
-  background: var(--white, var(--surface, var(--card)));
-  border: 1px solid var(--border, var(--line));
-  border-radius: 16px;
-  padding: 1.5rem;
-  box-shadow: var(--e1);
+.add-client-page .add-client-side-card {
+  padding: var(--s6);
+  border-radius: var(--r-card);
+  background: var(--card);
 }
 
-.add-client-page .add-client-side-card h2 {
+.add-client-page .add-client-side-card h2,
+.invite-share-card h2 {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--ink-900, var(--ink));
+  color: var(--head);
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
 }
 
 .add-client-page .whats-next-stepper {
-  list-style: none;
-  padding: 0;
-  margin: 1rem 0 0;
   display: grid;
-  gap: 0.875rem;
-  counter-reset: none;
+  gap: var(--s3);
+  margin: var(--s4) 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .add-client-page .whats-next-stepper li {
   display: grid;
-  grid-template-columns: 0.625rem 1fr;
-  gap: 0.75rem;
+  grid-template-columns: 6px minmax(0, 1fr);
+  gap: var(--s3);
   align-items: start;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--ink-700, var(--ink2));
+  color: var(--ink2);
+  font: var(--t-body);
 }
 
 .add-client-page .whats-next-stepper li::before {
-  /* Override numbered counters from styles/clients.css (frame 141: dots). */
   content: "";
-  counter-increment: none;
-  width: 0.625rem;
-  height: 0.625rem;
-  margin-top: 0.35rem;
-  border-radius: 50%;
-  background: var(--ink-300, var(--line2));
-  color: transparent;
-  font-size: 0;
   display: block;
+  width: 6px;
+  height: 6px;
+  margin-top: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
 }
 
 .add-client-page .whats-next-stepper li:first-child::before {
@@ -86,183 +97,124 @@
 }
 
 .add-client-page .whats-next-reactivate {
-  margin: 1rem 0 0;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--ink-700, var(--ink2));
+  margin: var(--s4) 0 0;
+  color: var(--ink2);
+  font: var(--t-body);
 }
 
-/* Form fields */
 .add-client-form .field-preview-link {
+  display: inline-flex;
   align-self: flex-start;
+  align-items: center;
+  min-height: 44px;
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: var(--r-sm);
   background: none;
-  color: var(--brand);
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 500;
+  color: var(--ink);
+  font: var(--t-h3);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
 }
 
 .add-client-form .field-preview-link:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: none;
+  box-shadow: var(--focus);
 }
 
 .add-client-form .add-client-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.25rem;
+  gap: var(--s2);
+  margin-top: var(--s1);
 }
 
-.add-client-form .add-client-actions .button-primary,
-.add-client-form .add-client-actions .button-secondary,
-.add-client-form .add-client-actions a.button-primary {
-  width: auto;
-  min-height: 44px;
-  padding-inline: 1.25rem;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.add-client-form .add-client-actions > * {
+  min-height: var(--h-lg);
 }
 
-/* Reactivate info banner (frame 143) — not coral / not form-error */
 .add-client-reactivate-banner {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.75rem;
-  align-items: start;
-  margin: 0 0 1.25rem;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  background: var(--info-tint, var(--semantic-info-fill));
-  color: var(--ink-900, var(--ink));
-  border: 1px solid transparent;
-}
-
-.add-client-reactivate-banner svg {
-  color: var(--info, var(--brand));
-  margin-top: 0.1rem;
-  flex: none;
+  margin: 0;
+  padding: var(--s3) var(--s4);
+  border-radius: var(--r-ctl);
+  background: var(--fill);
+  color: var(--ink);
 }
 
 .add-client-reactivate-banner p {
   margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.45;
+  font: var(--t-body);
 }
 
-/* Success share card (frame 142) */
-.invite-share-card .invite-share-head {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.75rem;
-  align-items: start;
-  margin-bottom: 0.75rem;
-}
-
-.invite-share-card .invite-share-check {
-  display: grid;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-  background: var(--done, var(--success));
-  color: var(--white);
-  flex: none;
-}
-
-.invite-share-card h2 {
-  margin: 0;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--ink-900, var(--ink));
-}
-
+/* The invite, ready to send */
 .invite-share-card .invite-share-lede {
-  margin: 0.15rem 0 0;
-  font-size: 0.875rem;
-  color: var(--ink-500, var(--mid-grey, var(--ink3)));
+  margin: var(--s1) 0 0;
+  color: var(--ink3);
+  font: var(--t-body);
 }
 
 .invite-share-preview {
-  margin: 1rem 0;
-  padding: 0.9rem 1rem;
-  border-radius: 12px;
-  background: var(--page-bg, var(--bg));
-  border: 1px solid var(--border, var(--line));
+  margin: var(--s4) 0;
+  padding: var(--s4);
+  border-radius: var(--r-in);
+  background: var(--fill);
 }
 
 .invite-share-preview p {
   margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: var(--ink-900, var(--ink));
-  word-break: break-word;
+  color: var(--ink);
+  font: var(--t-body);
+  overflow-wrap: anywhere;
 }
 
 .invite-share-preview .invite-share-signed {
-  margin-top: 0.65rem;
-  font-size: 0.8125rem;
-  color: var(--ink-500, var(--mid-grey, var(--ink3)));
+  margin-top: var(--s3);
+  color: var(--ink3);
+  font: var(--t-meta);
 }
 
-.add-client-page .invite-share-actions,
 .invite-share-card .invite-share-actions {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: wrap !important;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
-  margin-top: 0.25rem;
+  gap: var(--s2);
 }
 
-.invite-share-actions .button-primary,
-.invite-share-actions .button-secondary,
-.invite-share-actions a.button-primary,
-.invite-share-actions a.button-secondary {
-  width: auto !important;
+.invite-share-actions > * {
+  width: auto;
   flex: 0 0 auto;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding-inline: 1rem;
+  min-height: var(--h-lg);
   text-decoration: none;
 }
 
-.invite-share-actions .invite-share-qr {
-  width: auto;
-}
-
 .invite-share-note {
-  margin: 1rem 0 0;
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: var(--ink-500, var(--mid-grey, var(--ink3)));
+  margin: var(--s4) 0 0;
+  color: var(--ink3);
+  font: var(--t-meta);
 }
 
 .invite-share-card .auth-alt-links {
-  margin-top: 0.75rem;
+  margin-top: var(--s3);
 }
 
 .invite-qr {
-  margin-top: 1rem;
-  padding: 1rem;
-  border: 1px dashed var(--border-strong, var(--line2));
-  border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--s2);
+  margin-top: var(--s4);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-in);
+}
+
+@media (max-width: 767px) {
+  .add-client-page .add-client-form-card,
+  .add-client-page .add-client-side-card {
+    padding: var(--s5) var(--s4);
+  }
 }

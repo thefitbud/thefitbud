@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { Button } from "./Button";
 import { useDialog, useLeave } from "./useDialog";
 
@@ -14,12 +15,22 @@ type Props = {
   sub?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
-  /** Dims the page behind; a click there closes the panel. */
-  scrim?: boolean;
   testId?: string;
 };
 
-/** Docked right panel for reading one item beside its list. Editing is a `Modal`. */
+/** From this width up the panel floats beside its page; below it the panel is the page. */
+export const PANEL_BESIDE = "(min-width: 640px)";
+
+/** Whether an open panel leaves the page behind it readable and usable (D-WEB-41). */
+export function usePanelBeside(): boolean {
+  return useMediaQuery(PANEL_BESIDE);
+}
+
+/**
+ * The panel for reading one item beside its list (D-WEB-41). It floats over the right
+ * edge and the page behind stays as it was: another row can be clicked while it is
+ * open. Escape and ✕ close it. Editing is a `Modal`.
+ */
 export function SidePanel({ open, ...props }: Props) {
   return open ? <OpenPanel {...props} /> : null;
 }
@@ -31,46 +42,39 @@ function OpenPanel({
   sub,
   children,
   footer,
-  scrim,
   testId,
 }: Omit<Props, "open">) {
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
-  const shade = useRef<HTMLDivElement>(null);
-  useDialog(true, onClose, panel);
-  useLeave(shade);
+  const beside = usePanelBeside();
+  useDialog(true, onClose, panel, { trap: !beside });
   useLeave(panel);
 
   return createPortal(
-    <>
-      {scrim ? (
-        <div ref={shade} className="ui-panel-scrim" role="presentation" onClick={onClose} />
-      ) : null}
-      <aside
-        ref={panel}
-        className="ui-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        data-testid={testId}
-      >
-        <header className="ui-modal-h">
-          {lead}
-          <div className="ui-ttl">
-            <h2 id={titleId} className="ui-t-modal">
-              {title}
-            </h2>
-            {sub ? <div className="ui-sub">{sub}</div> : null}
-          </div>
-          <Button variant="ghost" icon aria-label="Close panel" onClick={onClose}>
-            <X className="ui-i" strokeWidth={1.75} aria-hidden />
-          </Button>
-        </header>
-        <div className="ui-modal-b">{children}</div>
-        {footer ? <footer className="ui-modal-f">{footer}</footer> : null}
-      </aside>
-    </>,
+    <aside
+      ref={panel}
+      className="ui-panel"
+      role="dialog"
+      aria-modal={!beside}
+      aria-labelledby={titleId}
+      tabIndex={-1}
+      data-testid={testId}
+    >
+      <header className="ui-modal-h">
+        {lead}
+        <div className="ui-ttl">
+          <h2 id={titleId} className="ui-t-modal">
+            {title}
+          </h2>
+          {sub ? <div className="ui-sub">{sub}</div> : null}
+        </div>
+        <Button variant="ghost" icon aria-label="Close panel" onClick={onClose}>
+          <X className="ui-i" strokeWidth={1.75} aria-hidden />
+        </Button>
+      </header>
+      <div className="ui-modal-b">{children}</div>
+      {footer ? <footer className="ui-modal-f">{footer}</footer> : null}
+    </aside>,
     document.body,
   );
 }

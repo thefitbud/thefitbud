@@ -1,31 +1,60 @@
 /* Client overview (D-WEB-25): the shared cards, plus what only this page has. */
 .overview-page {
   display: grid;
-  gap: 20px;
+  gap: var(--gap);
 }
 
-/* What waits for the trainer: why, as chips, and the one way in. */
-.ov-attention {
+/* What waits for the trainer, on the menu's own navy: why, and the one way in. */
+.fc.ov-attention {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  padding: 14px 16px 14px 20px;
+  gap: 10px 16px;
+  padding: 12px 14px 12px 24px;
+  background: var(--navy);
+  color: var(--navy-text);
+}
+
+.ov-attention > svg {
+  flex: none;
+  color: var(--coral);
 }
 
 .ov-attention-tx {
-  color: var(--ink3);
+  color: var(--navy-text);
   font: var(--t-meta);
+}
+
+.ov-attention .dm-reason {
+  color: var(--navy-text);
+}
+
+.ov-attention .dm-reason.is-critical {
+  color: var(--on-brand);
+}
+
+.ov-attention .ui-btn-primary {
+  background: var(--card);
+  color: var(--brand);
+}
+
+.ov-attention .ui-btn-primary:hover:not(:disabled) {
+  background: var(--row-hover);
+}
+
+.ov-attention .ui-btn-primary:focus-visible {
+  outline: 2px solid var(--on-brand);
+  outline-offset: 2px;
 }
 
 .ov-attention-tx h2 {
   margin: 0;
-  color: var(--ink);
+  color: var(--on-brand);
   font: var(--t-h3);
   font-weight: 700;
 }
 
-.ov-attention .dm-reasons {
+.ov-attention .dm-reason-list {
   flex: 1;
 }
 
@@ -249,7 +278,7 @@
   display: grid;
   grid-template-columns: minmax(110px, 180px) minmax(0, 1fr);
   gap: 16px;
-  padding: 12px 20px;
+  padding: 12px var(--card-x);
   border-top: 1px solid var(--line);
 }
 
@@ -266,11 +295,8 @@
 }
 
 .ov-readonly {
-  padding: 3px 9px;
-  border-radius: 7px;
-  background: var(--fill);
-  color: var(--ink2);
-  font: var(--t-cap);
+  color: var(--ink3);
+  font: var(--t-meta);
 }
 
 .ov-ended-note-text {
@@ -294,7 +320,19 @@
 
 @media (max-width: 767px) {
 
-  .ov-attention .dm-reasons {
+  /* Title and button share the first line, the reasons go under them. */
+  .fc.ov-attention {
+    gap: 6px 12px;
+    padding: 12px 12px 14px 16px;
+  }
+
+  .ov-attention-tx {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ov-attention .dm-reason-list {
+    order: 1;
     flex: 1 0 100%;
   }
 }

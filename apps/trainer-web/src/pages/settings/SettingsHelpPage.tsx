@@ -1,4 +1,4 @@
-import { Card, CardRow } from "../../components/card/Card";
+import { CardRow } from "../../components/card/Card";
 import { useConfig } from "../../lib/config";
 import { LEGAL_NAV } from "../legal/content";
 import { SettingsCard, SettingsRow } from "./SettingsLayout";
@@ -33,7 +33,7 @@ export function SettingsHelpPage() {
           </a>
         </SettingsRow>
       </SettingsCard>
-      <Card title="Legal" sub="What you and your clients agree to">
+      <SettingsCard title="Legal" aside="What you and your clients agree to">
         <nav aria-label="Legal">
           <ul className="fc-list">
             {LEGAL_NAV.map((item) => (
@@ -43,7 +43,7 @@ export function SettingsHelpPage() {
             ))}
           </ul>
         </nav>
-      </Card>
+      </SettingsCard>
     </>
   );
 }

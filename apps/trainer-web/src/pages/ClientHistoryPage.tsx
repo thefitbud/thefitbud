@@ -27,7 +27,7 @@ import { Card, CardColumns, CardRow } from "../components/card/Card";
 import { CoachNotesCard } from "../components/coach-notes/CoachNotesCard";
 import {
   ErrorState,
-  LoadingBlock,
+  LoadingCards,
   errorKindFromFailure,
   type ErrorKind,
 } from "../components/StatePanels";
@@ -457,7 +457,7 @@ export function ClientHistoryPage() {
         />
       ) : null}
 
-      {!listReady && !error ? <LoadingBlock label="Loading history…" /> : null}
+      {!listReady && !error ? <LoadingCards label="Loading history…" /> : null}
 
       {empty ? (
         <EmptyState

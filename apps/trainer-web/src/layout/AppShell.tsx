@@ -1,13 +1,9 @@
-import {
-  Link,
-  NavLink,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -17,26 +13,18 @@ import {
 } from "react";
 import {
   Bell,
-  CalendarDays,
-  ChevronRight,
-  ChevronsUpDown,
-  ClipboardCheck,
   Dumbbell,
   HelpCircle,
-  Home,
   LayoutGrid,
-  Library,
   LogOut,
   Menu,
   Search,
   Settings,
   Smartphone,
   User,
-  Users,
   X,
 } from "lucide-react";
 import {
-  formatCivilDate,
   formatLocalDate,
   formatPersonName,
   labelFor,
@@ -52,18 +40,17 @@ import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
 import { NotificationPopover, type BellItem } from "../components/NotificationPopover";
 import "../components/NotificationPopover.css";
-import { LogoLockup } from "../components/ui/LogoLockup";
 import { Modal } from "../components/ui/Modal";
 import { useMenu } from "../components/ui/useMenu";
 import { asksBeforeLeaving } from "../components/form-builder/useLeaveGuard";
 import { SAVE_BAR_HOST_ID } from "../components/save-bar/SaveBar";
 import { FlashToast } from "../components/flash";
 import { usePageScroll } from "./pageScroll";
+import { BottomNav, Sidebar } from "./Sidebar";
 import {
   getShellClientTitle,
   subscribeShellClientTitle,
 } from "../lib/shell-title";
-import "./AppShell.css";
 
 /** G, then the key. */
 const GO_TO: Record<string, string> = {
@@ -328,6 +315,20 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useMenu(acctOpen, () => setAcctOpen(false), acctRef);
 
+  // The page scrolls under a bar that does not: its right edge gives up the width of
+  // the scrollbar, so the top bar and the page still end on one line.
+  const shellRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    function measure() {
+      const main = document.getElementById("main");
+      if (!main) return;
+      shellRef.current?.style.setProperty("--sb", `${main.offsetWidth - main.clientWidth}px`);
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
   useEffect(() => {
     if (!navOpen) return;
     function onKey(ev: KeyboardEvent) {
@@ -510,6 +511,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     function onKey(ev: KeyboardEvent) {
       // A dialog holds the page, and may hold something half typed.
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (document.activeElement?.closest('[role="dialog"]')) return;
       const target = ev.target as HTMLElement | null;
       const typing =
         target &&
@@ -600,148 +602,66 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const helpHref = supportMailto("TW-03", supportEmail);
-  // TWF-1 item 3 (D-TWF1-3): the Clients page has its own search bar.
-  const onClients = location.pathname === "/clients";
-  const onLibrary =
-    location.pathname.startsWith("/templates/libraries") || location.pathname.startsWith("/library/");
-  const onTemplates = location.pathname.startsWith("/templates") && !onLibrary;
   const onHelp = location.pathname.startsWith("/settings/help");
   const onSettings = location.pathname.startsWith("/settings") && !onHelp;
-  const settingsCrumb = (
-    [
-      ["/settings/profile", "Profile"],
-      ["/settings/defaults", "Preferences"],
-      ["/settings/notifications", "Notifications"],
-      ["/settings/business", "Business and packages"],
-      ["/settings/units", "Units and language"],
-      ["/settings/ended", "Ended clients"],
-      ["/settings/ai", "AI connections"],
-      ["/settings/privacy", "Privacy and data"],
-      ["/settings/help", "Help"],
-    ] as const
-  ).find(([path]) => location.pathname.startsWith(path))?.[1];
-
-  function primaryLinks(withTestId: boolean) {
-    const item = (
-      to: string,
-      label: string,
-      icon: ReactNode,
-      active: boolean,
-      testId: string,
-      badge?: number | null,
-    ) => (
-      <Link
-        key={to}
-        to={to}
-        className={active ? "shell-nav-link is-active" : "shell-nav-link"}
-        aria-current={active ? "page" : undefined}
-        aria-label={badge && badge > 0 ? `${label}, ${badge}` : label}
-        title={label}
-        data-testid={withTestId ? testId : undefined}
-        onClick={() => setNavOpen(false)}
-      >
-        {icon}
-        <span className="shell-nav-label">{label}</span>
-        {badge !== null && badge !== undefined && badge > 0 ? (
-          <span className="shell-nav-badge">{badge}</span>
-        ) : null}
-      </Link>
-    );
-    return (
-      <>
-        {withTestId ? <p className="shell-nav-group">Workspace</p> : null}
-        {item("/", "Home", <Home size={20} strokeWidth={1.75} aria-hidden />, location.pathname === "/" || location.pathname.startsWith("/home/"), "nav-home", attentionCount)}
-        {item("/clients", "Clients", <Users size={20} strokeWidth={1.75} aria-hidden />, /^\/(clients|invitations)/.test(location.pathname), "nav-clients")}
-        {item("/checkins", "Check-ins", <ClipboardCheck size={20} strokeWidth={1.75} aria-hidden />, location.pathname.startsWith("/checkins"), "nav-checkins", checkinBadge)}
-        {withTestId ? <p className="shell-nav-group">Planning</p> : null}
-        {item("/templates", "Templates", <LayoutGrid size={20} strokeWidth={1.75} aria-hidden />, onTemplates, "nav-templates")}
-        {item("/templates/libraries/exercises", "Library", <Library size={20} strokeWidth={1.75} aria-hidden />, onLibrary, "nav-library")}
-      </>
-    );
-  }
-
-  const today = formatCivilDate(
-    formatLocalDate(
-      new Date(),
-      me?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? "UTC",
-    ),
-  );
-
-  const crumb = location.pathname.startsWith("/clients/add") ? (
-      <>
-        <NavLink to="/clients" className="shell-crumb-link">
-          Clients
-        </NavLink>
-        <ChevronRight size={14} aria-hidden />
-        <b>Add client</b>
-      </>
-    ) : location.pathname.startsWith("/settings") ? (
-      settingsCrumb ? (
-        <>
-          <NavLink to="/settings" className="shell-crumb-link">
-            Settings
-          </NavLink>
-          <ChevronRight size={14} aria-hidden />
-          <b>{settingsCrumb}</b>
-        </>
-      ) : (
-        <b>Settings</b>
-      )
-    ) : (
-      <b>{pageTitle}</b>
-    );
 
   return (
-    <div
-      className={`app-shell${navOpen ? " is-nav-open" : ""}`}
-      data-testid="screen-TW-03"
-    >
+    <div className="app-shell" ref={shellRef} data-testid="screen-TW-03">
       <a className="skip-link" href="#main">
         Skip to content
       </a>
 
-      {navOpen ? (
-        <button
-          type="button"
-          className="shell-nav-backdrop"
-          aria-label="Close menu"
-          onClick={() => setNavOpen(false)}
-        />
-      ) : null}
+      <Sidebar
+        attention={attentionCount}
+        checkins={checkinBadge}
+        touchOpen={navOpen}
+        onTouchOpenChange={setNavOpen}
+      />
 
-      <aside className="shell-side" aria-label="Primary" id="shell-side-nav">
-        <div className="shell-brand">
-          <LogoLockup onNavy />
-        </div>
-        <nav className="shell-nav" aria-label="Primary">
-          {primaryLinks(true)}
-        </nav>
-        <div className="shell-side-grow" />
-        <div className="shell-side-foot">
-          <Link
-            to="/settings/help"
-            className={onHelp ? "shell-nav-link is-active" : "shell-nav-link"}
-            aria-current={onHelp ? "page" : undefined}
-            aria-label="Help"
-            title="Help"
-            data-testid="nav-help"
-            onClick={() => setNavOpen(false)}
+      <div className="shell-main">
+        <header className="shell-topbar">
+          <button
+            type="button"
+            className="shell-menu-btn"
+            aria-label={navOpen ? "Close menu" : "Open menu"}
+            aria-expanded={navOpen}
+            aria-controls="shell-side-nav"
+            onClick={() => setNavOpen((v) => !v)}
+            data-testid="shell-menu-btn"
           >
-            <HelpCircle size={20} strokeWidth={1.75} aria-hidden />
-            <span className="shell-nav-label">Help</span>
-          </Link>
-          <Link
-            to="/settings"
-            className={onSettings ? "shell-nav-link is-active" : "shell-nav-link"}
-            aria-current={onSettings ? "page" : undefined}
-            aria-label="Settings"
-            title="Settings"
-            data-testid="nav-settings"
-            onClick={() => setNavOpen(false)}
+            <Menu size={20} strokeWidth={1.75} aria-hidden />
+          </button>
+          <button
+            type="button"
+            className="shell-search"
+            onClick={() => openPalette()}
+            aria-label="Search"
           >
-            <Settings size={20} strokeWidth={1.75} aria-hidden />
-            <span className="shell-nav-label">Settings</span>
-          </Link>
+            <Search size={18} strokeWidth={1.75} aria-hidden />
+            <span>Search</span>
+          </button>
+          <div className="shell-bell-wrap">
+            <button
+              type="button"
+              ref={bellBtnRef}
+              className="shell-bell"
+              aria-label="Notifications"
+              aria-expanded={bellOpen}
+              onClick={() => setBellOpen((v) => !v)}
+            >
+              <Bell size={20} strokeWidth={1.75} aria-hidden />
+              {bellItems.length > 0 || (attentionCount ?? 0) > 0 ? (
+                <span className="shell-bell-dot" aria-hidden />
+              ) : null}
+            </button>
+            {bellOpen ? (
+              <NotificationPopover
+                items={bellItems}
+                anchorRef={bellBtnRef}
+                onClose={() => setBellOpen(false)}
+              />
+            ) : null}
+          </div>
           <div className="shell-acct-wrap" ref={acctRef}>
             {acctOpen ? (
               <div
@@ -771,6 +691,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <Settings size={16} aria-hidden />
                   Settings
+                </Link>
+                <Link
+                  role="menuitem"
+                  className={onHelp ? "ui-menu-item is-on" : "ui-menu-item"}
+                  to="/settings/help"
+                  onClick={() => setAcctOpen(false)}
+                >
+                  <HelpCircle size={16} aria-hidden />
+                  Help
                 </Link>
                 <a
                   role="menuitem"
@@ -802,73 +731,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               className="shell-acct"
               aria-haspopup="menu"
               aria-expanded={acctOpen}
-              aria-label={`${displayName}, Coach`}
+              aria-label={`${displayName}, account`}
               data-testid="account-menu-button"
               onClick={() => setAcctOpen((open) => !open)}
             >
               <span className="shell-av" aria-hidden>
                 {initials(displayName)}
               </span>
-              <span className="shell-acct-who">
-                <b>{displayName}</b>
-                <span>Coach</span>
-              </span>
-              <ChevronsUpDown className="shell-acct-chev" size={16} aria-hidden />
             </button>
-          </div>
-        </div>
-      </aside>
-
-      <div className="shell-main">
-        <header className="shell-topbar">
-          <button
-            type="button"
-            className="shell-menu-btn"
-            aria-label={navOpen ? "Close menu" : "Open menu"}
-            aria-expanded={navOpen}
-            aria-controls="shell-side-nav"
-            onClick={() => setNavOpen((v) => !v)}
-            data-testid="shell-menu-btn"
-          >
-            <Menu size={22} strokeWidth={1.75} aria-hidden />
-          </button>
-          <div className="shell-crumb">{crumb}</div>
-          {onClients ? null : (
-            <button
-              type="button"
-              className="shell-search"
-              onClick={() => openPalette()}
-              aria-label="Search clients"
-            >
-              <Search size={16} strokeWidth={1.75} aria-hidden />
-              <span>Search clients</span>
-            </button>
-          )}
-          <span className="shell-today" data-testid="shell-today">
-            <CalendarDays size={16} strokeWidth={1.75} aria-hidden />
-            {today}
-          </span>
-          <div className="shell-bell-wrap">
-            <button
-              type="button"
-              ref={bellBtnRef}
-              className="shell-bell"
-              aria-label="Notifications"
-              aria-expanded={bellOpen}
-              onClick={() => setBellOpen((v) => !v)}
-            >
-              <Bell size={18} strokeWidth={1.75} aria-hidden />
-              {bellItems.length > 0 || (attentionCount ?? 0) > 0 ? (
-                <span className="shell-bell-dot" aria-hidden />
-              ) : null}
-            </button>
-            {bellOpen ? (
-              <NotificationPopover
-                items={bellItems}
-                anchorRef={bellBtnRef}
-                onClose={() => setBellOpen(false)}
-              />
-            ) : null}
           </div>
         </header>
 
@@ -879,9 +749,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <FlashToast />
       </div>
 
-      <nav className="shell-bottom-nav" aria-label="Primary mobile">
-        {primaryLinks(false)}
-      </nav>
+      <BottomNav attention={attentionCount} checkins={checkinBadge} />
 
       {paletteOpen ? (
         <div
@@ -1050,7 +918,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                             onClick={() => openPaletteHit(hit)}
                           >
                             <span className="shell-palette-icon" aria-hidden>
-                              <Users size={18} strokeWidth={1.75} />
+                              <User size={18} strokeWidth={1.75} />
                             </span>
                             <span className="shell-palette-row-text">
                               <b>{hit.name}</b>

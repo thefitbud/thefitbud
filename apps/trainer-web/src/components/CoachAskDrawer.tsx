@@ -20,7 +20,7 @@ import {
 } from "./builder/formatters";
 import { useOnlineStatus } from "./OfflineBanner";
 import { avatarToneClass, initials } from "./side-panel/panelModel";
-import { PanelLoading } from "./side-panel/PanelLoading";
+import { PanelLoading, PanelTitleLoading } from "./side-panel/PanelLoading";
 import { Button, ErrorState, SidePanel } from "./ui";
 import { WhatsAppGlyph } from "./WhatsAppGlyph";
 import "./CoachAskDrawer.css";
@@ -255,12 +255,11 @@ export function CoachAskDrawer({
   return (
     <SidePanel
       open
-      scrim
       onClose={onClose}
       title={displayName || "Asked you on WhatsApp"}
       lead={
         displayName ? (
-          <span className={`${avatarToneClass(displayName)} cad-avatar`} aria-hidden="true">
+          <span className={`${avatarToneClass(displayName)} sp-avatar`} aria-hidden="true">
             {initials(displayName)}
           </span>
         ) : null
@@ -295,19 +294,16 @@ export function CoachAskDrawer({
       }
     >
       <div className="ui-form cad">
-        {loading ? <PanelLoading /> : null}
+        {loading ? (
+          <>
+            <PanelTitleLoading />
+            <PanelLoading />
+          </>
+        ) : null}
         {error ? <ErrorState>{error}</ErrorState> : null}
         {ask ? (
           <>
-            <h3 className="cad-title">
-              {title}
-              {pain ? (
-                <span className="cad-chip-pain">
-                  <Heart size={12} strokeWidth={2} aria-hidden />
-                  Pain
-                </span>
-              ) : null}
-            </h3>
+            <h3 className="cad-title">{title}</h3>
 
             {pain ? (
               <p className="cad-pain" role="status">

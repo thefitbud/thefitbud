@@ -449,6 +449,7 @@ export function PlanBuilder({
     function onKey(event: KeyboardEvent) {
       if (!editable || isTypingTarget(event.target)) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (document.activeElement?.closest('[role="dialog"]')) return;
       if (event.key === "/") {
         event.preventDefault();
         // Here "/" is the library's search, not the app's.

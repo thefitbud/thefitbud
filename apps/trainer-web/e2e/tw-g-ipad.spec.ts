@@ -64,36 +64,25 @@ test.describe("TW-G iPad shell smoke", () => {
   });
 
   test("sign-in, shell nav, clients list, overflow menu", async ({ page }) => {
-    const width = page.viewportSize()?.width ?? 1024;
-    // Z12-4: hamburger drawer only at 768–900; ≥901 keeps the icon rail.
-    const hamburgerShell = width >= 768 && width <= 900;
-
-    if (hamburgerShell) {
-      await page.goto("/clients");
-    } else {
-      const clientsNav = page.locator('a.shell-nav-link[href="/clients"]');
-      if (await clientsNav.count()) {
-        await clientsNav.first().click();
-      } else {
-        await page.goto("/clients");
-      }
-    }
+    // D-WEB-40: at every tablet width the side menu rests as an icon rail.
+    await page.locator('a.shell-nav-link[href="/clients"]').first().tap();
     await expect(page).toHaveURL(/\/clients/);
     await expect(page.getByRole("heading", { name: /^Clients$/i })).toBeVisible({
       timeout: 20_000,
     });
 
-    if (hamburgerShell) {
-      const menuBtn = page.getByTestId("shell-menu-btn");
-      await expect(menuBtn).toBeVisible();
-      await menuBtn.click();
-      await expect(page.locator(".shell-side")).toBeVisible();
-    } else {
-      await expect(page.locator(".shell-side")).toBeVisible();
-      await expect(page.getByTestId("shell-menu-btn")).toBeHidden();
-    }
+    // Both iPad projects are touch screens: the top bar also has a menu button
+    // that opens the menu over the page, and Esc closes it.
+    const side = page.locator(".shell-side");
+    await expect(side).toBeVisible();
+    const menuBtn = page.getByTestId("shell-menu-btn");
+    await expect(menuBtn).toBeVisible();
+    await menuBtn.tap();
+    await expect(side).toHaveClass(/is-open/);
+    await page.keyboard.press("Escape");
+    await expect(side).not.toHaveClass(/is-open/);
 
-    const overflow = page.getByRole("button", { name: /More actions|Open menu/i }).first();
+    const overflow = page.getByRole("button", { name: /More actions/i }).first();
     if (await overflow.isVisible()) {
       await overflow.click();
       await expect(page.getByRole("menu")).toBeVisible();
@@ -189,8 +178,9 @@ test.describe("TW-G iPad shell smoke", () => {
 test.describe("IP1a iPad hit targets", () => {
   test("overflow items are ≥44px tall", async ({
     page,
+    baseURL,
   }) => {
-    const origin = process.env.TRAINER_WEB_URL ?? "http://127.0.0.1:5173";
+    const origin = baseURL ?? "http://127.0.0.1:5173";
     await page.setContent(
       `<!doctype html>
       <html>
@@ -242,8 +232,9 @@ test.describe("IP1a iPad hit targets", () => {
 test.describe("IP1b iPad hit targets", () => {
   test("check-in links and Forgot it? are at least 44px", async ({
     page,
+    baseURL,
   }) => {
-    const origin = process.env.TRAINER_WEB_URL ?? "http://127.0.0.1:5173";
+    const origin = baseURL ?? "http://127.0.0.1:5173";
     await page.setContent(
       `<!doctype html>
       <html>

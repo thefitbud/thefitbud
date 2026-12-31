@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Info, OctagonAlert, TriangleAlert, Users } from "lucide-react";
 import { BrandMark } from "../components/BrandMark";
 import { useConfig } from "../lib/config";
 import "./AuthLayout.css";
@@ -35,7 +34,6 @@ export function AuthLayout({
         </div>
         <div className="auth-pitch">
           <span className="auth-eyebrow">
-            <Users size={14} strokeWidth={2} aria-hidden="true" />
             For trainers
           </span>
           <p className="auth-brand-headline">See who needs you today.</p>
@@ -49,31 +47,28 @@ export function AuthLayout({
                 </div>
                 <div className="auth-glimpse-row">
                   <span className="auth-glimpse-who">
-                    <span className="av c3">RM</span>Rohan Mehta
+                    Rohan Mehta
                   </span>
                   <span>Missed 2 workouts</span>
                   <span className="chip crit">
-                    <OctagonAlert size={13} strokeWidth={1.75} aria-hidden="true" />
                     Critical
                   </span>
                 </div>
                 <div className="auth-glimpse-row">
                   <span className="auth-glimpse-who">
-                    <span className="av c6">NR</span>Neha Reddy
+                    Neha Reddy
                   </span>
                   <span>Breakfast not logged (Sat)</span>
                   <span className="chip attn">
-                    <TriangleAlert size={13} strokeWidth={1.75} aria-hidden="true" />
                     Attention
                   </span>
                 </div>
                 <div className="auth-glimpse-row">
                   <span className="auth-glimpse-who">
-                    <span className="av c7">PS</span>Priya Sharma
+                    Priya Sharma
                   </span>
                   <span>Check-in submitted · Fri</span>
                   <span className="chip info">
-                    <Info size={13} strokeWidth={1.75} aria-hidden="true" />
                     To review
                   </span>
                 </div>

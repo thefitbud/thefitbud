@@ -2,19 +2,7 @@ import { useContext } from "react";
 import type { MealAssignment } from "@fitbud/contracts";
 import type { WorkspaceActivityItem } from "@fitbud/contracts";
 import { formatKcal, labelFor, mealRemovedActivityLine } from "@fitbud/core";
-import {
-  AlertOctagon,
-  AlertTriangle,
-  CheckCircle2,
-  CircleDashed,
-  ClipboardCheck,
-  Dumbbell,
-  Info,
-  Pencil,
-  Trash2,
-  Utensils,
-  type LucideIcon,
-} from "lucide-react";
+import { ClipboardCheck, Dumbbell, Trash2, Utensils, type LucideIcon } from "lucide-react";
 import { CardRow } from "../card/Card";
 import { Button } from "../ui";
 import {
@@ -28,7 +16,6 @@ import {
   mealDetailLine,
   planEnergyKcal,
   workoutChipLabel,
-  type ActivityChipTone,
 } from "./activityUtils";
 import { UnreadLogEditsContext } from "./unreadLogEdits";
 
@@ -51,14 +38,6 @@ type Props = {
   readOnly?: boolean;
   onNudge: () => void;
   onView: () => void;
-};
-
-const TONE_ICON: Record<ActivityChipTone, LucideIcon> = {
-  positive: CheckCircle2,
-  info: Info,
-  attention: AlertTriangle,
-  critical: AlertOctagon,
-  neutral: CircleDashed,
 };
 
 /** "Rajma chawal, 1 plate · 640 kcal" once logged, "520 kcal planned" while it waits. */
@@ -121,7 +100,6 @@ export function ActivityRemovedRow({
         }
         end={
           <span className="activity-status activity-status-neutral" data-testid="removed-tag">
-            <Trash2 size={14} strokeWidth={1.75} aria-hidden="true" />
             <span>Removed</span>
           </span>
         }
@@ -164,7 +142,6 @@ export function ActivityRow({
         ? labelFor("workout_assignment_status", item.state)
         : labelFor("checkin_status", item.state));
   const tone = activityChipTone(item, now);
-  const Icon = TONE_ICON[tone];
 
   const rawDetail = item.type === "meal" ? mealDetailLine(mealAssignment) : "";
   // mealDetailLine falls back to the deviation kind with underscores swapped
@@ -209,7 +186,6 @@ export function ActivityRow({
           <span className="act-tags">
             {clientEdited ? (
               <span className="activity-status activity-status-neutral" data-testid="edited-tag">
-                <Pencil size={14} strokeWidth={1.75} aria-hidden="true" />
                 <span>Edited</span>
                 {editUnread ? (
                   <span
@@ -226,7 +202,6 @@ export function ActivityRow({
               data-kind={item.type}
               data-value={chipValueForActivity(item)}
             >
-              <Icon size={14} strokeWidth={1.75} aria-hidden="true" />
               <span>{chipText}</span>
             </span>
           </span>

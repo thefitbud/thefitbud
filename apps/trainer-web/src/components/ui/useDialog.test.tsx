@@ -2,9 +2,10 @@
  * @vitest-environment happy-dom
  */
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Modal } from "./Modal";
+import { useDialog } from "./useDialog";
 
 afterEach(cleanup);
 
@@ -51,6 +52,40 @@ describe("useDialog", () => {
     expect(spy).toHaveBeenCalledWith(2); // latest closure, not the first render's
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("beside a usable page, gives the focus back to what was used last there", () => {
+    function Page({ open, second = true }: { open: boolean; second?: boolean }) {
+      return (
+        <main>
+          <button>First row</button>
+          {second ? <button>Second row</button> : null}
+          {open ? <Beside /> : null}
+        </main>
+      );
+    }
+    function Beside() {
+      const ref = useRef<HTMLDivElement>(null);
+      useDialog(true, () => undefined, ref, { trap: false });
+      return <div ref={ref} role="dialog" tabIndex={-1} />;
+    }
+    const { rerender } = render(<Page open={false} />);
+    screen.getByRole("button", { name: "First row" }).focus();
+    rerender(<Page open />);
+    const second = screen.getByRole("button", { name: "Second row" });
+    second.focus();
+    screen.getByRole("dialog").focus();
+    rerender(<Page open={false} />);
+    expect(document.activeElement).toBe(second);
+
+    // The row used last has left the list: back to the one that opened the panel.
+    screen.getByRole("button", { name: "First row" }).focus();
+    rerender(<Page open />);
+    second.focus();
+    screen.getByRole("dialog").focus();
+    rerender(<Page open second={false} />);
+    rerender(<Page open={false} second={false} />);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "First row" }));
   });
 
   it("keeps Tab inside, past controls that are hidden", () => {

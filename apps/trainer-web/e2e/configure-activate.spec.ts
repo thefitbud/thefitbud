@@ -27,7 +27,8 @@ async function storedConfiguration(): Promise<Configuration> {
   return body.data;
 }
 
-const DAY = /(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}/;
+/** A date in another year carries it: "Fri 1 Jan 2027" on 31 December. */
+const DAY = /(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}(?: \d{4})?/;
 
 async function openSetup(page: Page) {
   await page.goto(`/clients/${HARPREET}/configure`);

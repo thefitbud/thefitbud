@@ -1,5 +1,4 @@
 import { useCallback, useState } from "react";
-import { Dumbbell, Utensils } from "lucide-react";
 import { Seg } from "../ui/Seg";
 import type { MarkDomain } from "./marks";
 
@@ -40,16 +39,8 @@ export function DayDomainSwitch({
       value={value}
       onChange={onChange}
       options={[
-        {
-          value: "workouts",
-          label: "Workouts",
-          icon: <Dumbbell size={15} strokeWidth={1.9} aria-hidden />,
-        },
-        {
-          value: "meals",
-          label: "Nutrition",
-          icon: <Utensils size={15} strokeWidth={1.9} aria-hidden />,
-        },
+        { value: "workouts", label: "Workouts" },
+        { value: "meals", label: "Nutrition" },
       ]}
     />
   );

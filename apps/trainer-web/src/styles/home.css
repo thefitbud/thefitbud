@@ -1,806 +1,398 @@
-/* TW-04 Home triage — mockup-aligned layout */
-
+/* Home (D-WEB-42): four numbers, Needs attention, and three short lists beside it.
+   The list itself is components/attention/attention-board.css. */
 .home-triage {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--gap);
+  min-height: 100%;
+  container: home / inline-size;
 }
 
+/* The title, the day in a sentence and the date share one baseline. */
 .home-hdr {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 16px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  padding: 0 0 2px;
 }
 
 .home-title {
   margin: 0;
-  font-family: var(--font-family);
-  font: var(--t-title);
   color: var(--ink);
+  font: var(--t-title);
   letter-spacing: var(--track-title);
-}
-
-/* The h1 takes programmatic focus (tabIndex -1) as the ask-drawer fallback.
-   Use the app's focus ring for keyboard focus only. */
-h1.home-title:focus {
   outline: none;
 }
 
-h1.home-title:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
+/* It takes the focus when a panel closes and its row is gone. */
+.home-title:focus-visible {
+  border-radius: var(--r-sm);
+  box-shadow: var(--focus);
 }
 
-.home-summary {
-  margin: 4px 0 0;
-  font: var(--t-body);
+.home-summary,
+.home-date {
+  margin: 0;
   color: var(--ink3);
+  font: var(--t-body);
 }
 
-/* One strip, four counts. Each count opens its list. */
+.home-date {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+/* The last tile is as wide as the lists under it, so both edges run through. */
 .home-tiles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: 100%;
-  min-width: 0;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--r-card);
-  box-shadow: var(--e1);
+  grid-template-columns: repeat(3, minmax(0, 1fr)) var(--rail-w);
+  gap: var(--gap);
 }
 
 .home-tile {
-  position: relative;
-  width: auto;
-  min-width: 0;
-  min-height: 84px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 22px;
+  width: 100%;
+  min-width: 0;
+  min-height: 68px;
+  padding: 11px 16px 11px 20px;
   border: 0;
-  background: transparent;
+  border-radius: var(--r-card);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
   text-align: left;
   text-decoration: none;
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
+  transition: background-color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
-.home-tile + .home-tile::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 18px;
-  bottom: 18px;
-  width: 1px;
-  background: var(--line);
+.home-tile:not(:disabled):hover {
+  background: color-mix(in srgb, var(--card) 60%, var(--fill));
 }
 
-.home-tile:first-child { border-radius: 15px 0 0 15px; }
-.home-tile:last-child { border-radius: 0 15px 15px 0; }
-
-a.home-tile {
-  transition: background-color var(--fast) var(--ease);
+.home-tile:not(:disabled):active {
+  transform: scale(0.99);
 }
 
-a.home-tile:hover {
-  background: var(--row-hover);
-}
-
-a.home-tile:hover .home-tile-arrow {
-  color: var(--brand);
-}
-
-a.home-tile:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.home-tile:disabled,
-.home-tile.is-zero {
-  cursor: default;
-  opacity: 1;
-}
-
-.home-tile-copy {
-  min-width: 0;
-}
-
-.home-tile-lbl {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 400;
-  color: var(--ink2);
-  white-space: nowrap;
+.home-tile:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
 }
 
 .home-tile-num {
-  display: block;
-  font-size: 24px;
-  line-height: 28px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--head);
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-}
-
-.home-tile.is-zero .home-tile-num,
-.home-tile:disabled .home-tile-num {
-  color: var(--ink3);
-}
-
-.home-tile-arrow {
-  margin-left: auto;
   flex: none;
-  color: var(--ink3);
+  min-width: 20px;
+  font: 700 24px/28px var(--font-family);
+  letter-spacing: -0.02em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
-.home-tile-zero {
-  position: absolute;
-  right: 14px;
-  bottom: 10px;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--ink3);
-  white-space: nowrap;
-}
-
-/* DS4: a touch screen has no hover. The tint is the pressed state only. */
-@media (hover: none) {
-  a.home-tile:hover {
-    background: transparent;
-  }
-
-  .home-row:hover,
-  .home-li.is-target:hover {
-    background: transparent;
-  }
-
-  a.home-tile:active:not(:disabled) {
-    background: var(--row-sel);
-  }
-
-  .home-row:active,
-  .home-li.is-target:active {
-    background: var(--bg);
-  }
-}
-
-.home-grid {
+.home-tile-copy {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 16px;
-  align-items: start;
-}
-
-.home-col {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-
-.home-card {
-  background: var(--white);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: var(--e1);
-}
-
-.home-card-h {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px;
-}
-
-.home-card-ttl {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.home-card-ttl h2 {
-  margin: 0;
-  font: var(--t-h2);
-  color: var(--ink);
-}
-
-.home-card-ttl.h3 h2 {
-  font-size: 15px;
-  line-height: 22px;
-}
-
-.home-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 22px;
-  height: 20px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--ink-700, var(--ink2));
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-
-.home-sort {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--ink-500, var(--ink3));
-}
-
-/* The row's layout is .dm-row (components/day-marks); this is its state. */
-.home-row {
-  border-bottom: 1px solid var(--line);
-  outline: none;
-  cursor: pointer;
-  transition: background var(--fast) var(--ease);
-}
-
-.home-marks-failed {
-  margin: 0;
-  padding: 8px 20px 0;
-  color: var(--ink3);
-  font-size: 13px;
-}
-
-.home-row:last-child {
-  border-bottom: 0;
-}
-
-.home-row:hover,
-.home-row.is-focused {
-  background: var(--row-hover);
-}
-
-/* The row whose review panel is open (frame W-02): selected tint and a
-   3 px ink bar. The bar is a shadow, so the row does not shift. */
-.home-row.is-open,
-.home-row.is-open:hover {
-  background: var(--row-sel);
-  box-shadow: inset 3px 0 0 var(--brand);
-}
-
-.home-row:focus-visible,
-.home-li.is-target:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px var(--brand);
-  border-radius: 10px;
-}
-
-/* Review, Mark answered and the row menu stay their own 44px targets. */
-.home-li .button-sm,
-.home-li a.button-tinted,
-.home-li a.button-secondary,
-.home-row .overflow-menu-trigger,
-.home-li .overflow-menu-trigger {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-}
-
-/* 36px to look at, 44px to hit: the transparent border is part of the target. */
-.home-li .button-sm,
-.home-li a.button-tinted {
-  border: 4px solid transparent;
-  border-radius: 13px;
-  background-clip: padding-box;
-}
-
-.home-row .overflow-menu-trigger,
-.home-li .overflow-menu-trigger {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-}
-
-.home-av {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.home-list {
-  border-top: 1px solid var(--line);
-}
-
-.home-li {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.home-li.is-target {
-  cursor: pointer;
-}
-
-.home-li.is-target:hover {
-  background: var(--bg);
-}
-
-.home-li:last-child {
-  border-bottom: 0;
-}
-
-.home-li-tx {
   flex: 1;
   min-width: 0;
 }
 
-.home-li-tx > b {
-  display: block;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--ink);
+.home-tile-lbl {
+  font: 500 14px/20px var(--font-family);
 }
 
-.home-li-name {
-  all: unset;
-  cursor: pointer;
-  color: inherit;
-  font: inherit;
-  border-radius: 4px;
-}
-
-.home-li-name:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
-.home-li-tx > span {
-  display: block;
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--ink-500, var(--ink3));
-}
-
-.home-topic {
-  display: inline-flex;
-  align-items: center;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 6px;
-  background: var(--fill);
-  color: var(--ink2);
-  font-size: 12px;
-  font-weight: 600;
-  margin-right: 8px;
-  vertical-align: middle;
+.home-tile-note {
+  overflow: hidden;
+  color: var(--ink3);
+  font: var(--t-meta);
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.home-topic.is-pain {
-  background: var(--crit-tint);
-  color: var(--crit-ink);
+.home-tile-note.is-bad {
+  color: var(--crit);
+  font-weight: 500;
 }
 
-.home-skel {
-  display: block;
-  border-radius: 8px;
-  background: linear-gradient(90deg, var(--fill) 0%, var(--bg) 50%, var(--fill) 100%);
-  background-size: 200% 100%;
-  animation: home-skel-shine 1.2s ease-in-out infinite;
-}
-
-@keyframes home-skel-shine {
-  0% {
-    background-position: 100% 0;
-  }
-  100% {
-    background-position: -100% 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-skel {
-    animation: none;
-  }
-}
-
-.home-skel-title {
-  width: 160px;
-  height: 18px;
-}
-
-.home-skel-row {
-  pointer-events: none;
-}
-
-.home-skel-av {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-}
-
-.home-skel-line {
-  height: 14px;
-  width: 70%;
-  max-width: 220px;
-}
-
-.home-skel-sub {
-  height: 12px;
-  width: 40%;
-  max-width: 120px;
-  margin-top: 6px;
-}
-
-.home-skel-chip {
-  height: 22px;
-  width: 72px;
-  border-radius: 999px;
-}
-
-.home-collapsed > svg {
+.home-tile-go {
+  flex: none;
   color: var(--ink3);
   transition: transform var(--fast) var(--ease);
 }
 
-.home-collapsed[aria-expanded="true"] > svg {
-  transform: rotate(180deg);
+a.home-tile:hover .home-tile-go {
+  color: var(--ink);
+  transform: translateX(2px);
 }
 
-.home-collapsed {
+.home-tile:disabled {
+  cursor: default;
+}
+
+.home-tile:disabled :is(.home-tile-num, .home-tile-lbl) {
+  color: var(--ink3);
+}
+
+.home-tile .ui-skel {
+  display: block;
+  width: 28px;
+  height: 22px;
+}
+
+.home-tile-copy .ui-skel {
+  width: 88px;
+  height: 11px;
+  margin-top: 4px;
+}
+
+/* The list and the side end on the same line: rows and cards share the height. */
+.home-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) var(--rail-w);
+  gap: var(--gap);
+}
+
+.home-rail {
   display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.home-side {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.home-side .fc-h {
+  min-height: 56px;
+  padding: 10px 12px 2px 20px;
+}
+
+.home-side-rows {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 14px 10px 20px;
+  list-style: none;
+}
+
+.home-side-none {
+  margin: 0;
+  padding: 2px 20px 24px;
+  color: var(--ink3);
+  font: var(--t-meta);
+}
+
+.home-side-none[role="alert"] {
+  color: var(--ink2);
+}
+
+.home-li {
+  display: flex;
+  flex: 1;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 20px;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  text-align: left;
-  color: inherit;
+  min-height: 72px;
+  padding: 10px 0;
 }
 
-.home-collapsed:hover {
-  background: var(--bg);
-}
-
-.home-note {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px 12px;
-  font-size: 12px;
-  color: var(--ink-500, var(--ink3));
+.home-li + .home-li {
   border-top: 1px solid var(--line);
-  background: var(--row-hover);
-  border-radius: 0 0 16px 16px;
 }
 
-.home-rail .home-li {
-  padding: 12px 16px;
+.home-li-tx {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
 }
 
-.home-rail .home-card-h {
-  padding: 14px 16px;
-}
-
-/* Icon-rail widths (frame 191 / DS4 iPad): four cards, labels stay on one line. */
-@media (max-width: 1279px) {
-  .home-tile {
-    padding: 12px 10px;
-    gap: 8px;
-  }
-
-  .home-tile .ui-tile {
-    width: 36px;
-    height: 36px;
-  }
-
-  .home-tile-lbl {
-    font-size: 12px;
-  }
-}
-
-/* Rail beside the list: give the issue text room back (name and gaps tighten). */
-
-/* Z7-4: at 1024–1400 a long issue wraps to a second line instead of being
-   cut to a few characters; the rail is a little narrower (frame 191). */
-@media (min-width: 1024px) and (max-width: 1400px) {
-  .home-grid {
-    grid-template-columns: minmax(0, 1fr) 288px;
-  }
-}
-
-/* iPad landscape (frame 191, 1024x768): list and rail stay side by side. */
-@media (min-width: 1024px) and (max-width: 1100px) {
-  .home-grid {
-    grid-template-columns: minmax(0, 1fr) 296px;
-    gap: 20px;
-  }
-}
-
-@media (max-width: 1023px) {
-  .home-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Tighten before horizontal overflow (~768–900 with 6-col row). */
-@media (max-width: 900px) {
-
-  .home-hdr {
-    gap: 16px;
-  }
-
-  .home-tiles {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .home-tile {
-    padding: 14px 16px;
-    border-radius: 0 !important;
-  }
-
-  .home-tile:nth-child(odd)::before {
-    display: none;
-  }
-
-  .home-tile:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-}
-
-@media (max-width: 767px) {
-
-  .home-sort {
-    display: none;
-  }
-
-  .home-li {
-    padding: 12px;
-    gap: 8px;
-  }
-
-  .home-li-tx {
-    flex: 1 1 140px;
-  }
-
-  .home-tile {
-    padding: 12px;
-    gap: 10px;
-  }
-
-  .home-tile-lbl {
-    white-space: normal;
-  }
-
-  .home-tile-arrow {
-    display: none;
-  }
-}
-
-/* Z7-4 all clear (frame 135): one calm column, no count cards. The cards
-   stay in the DOM (zero state) and are only hidden here. */
-.home-triage.is-all-clear .home-tiles {
-  display: none;
-}
-
-.home-clear {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 48px 24px 56px;
-  text-align: center;
-}
-
-.home-clear-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 8px;
-  border-radius: 14px;
-  background: var(--done-tint);
-  color: var(--done);
-}
-
-.home-clear-ttl {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 24px;
+.home-li-tx > b {
   color: var(--ink);
+  font: var(--t-h3);
+  overflow-wrap: anywhere;
 }
 
-.home-clear-copy {
-  max-width: 400px;
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--ink-500, var(--ink3));
+.home-li-tx > span {
+  color: var(--ink3);
+  font: var(--t-meta);
+  text-wrap: pretty;
 }
 
-.home-clear-line {
-  margin: 0;
-  padding: 0 20px 18px;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--ink-500, var(--ink3));
-}
-
-@media (max-width: 767px) {
-  .home-clear {
-    padding: 32px 16px 40px;
-  }
-}
-
-/* Z7-4: with the side panel docked (540 px at >= 1024, frame 02), Home keeps
-   one column to the panel's left: no count cards, the rail stacks below and
-   the row's Review button gives way (the panel already shows that review). */
-@media (min-width: 1024px) {
-  .home-triage.has-panel {
-    margin-right: 532px;
-  }
-
-  .home-triage.has-panel .home-tiles {
-    display: none;
-  }
-
-  .home-triage.has-panel .home-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Narrow column beside the panel (1024–1439): two-line rows, and the sort
-   hint gives way (it fits beside the panel from 1440, frame 02). */
-@media (min-width: 1024px) and (max-width: 1439px) {
-  .home-triage.has-panel .home-sort {
-    display: none;
-  }
-
-  /* Ask rows: the narrow column leaves no room for text, chip and button
-     side by side, so the text takes the width and the chip and the
-     "Mark answered" button stack under it. */
-  .home-triage.has-panel .home-li-ask {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr) 44px;
-    grid-template-areas:
-      "av tx menu"
-      ". act act";
-    align-items: start;
-    gap: 8px 12px;
-  }
-
-  .home-triage.has-panel .home-li-ask > :nth-child(1) {
-    grid-area: av;
-  }
-
-  .home-triage.has-panel .home-li-ask > .home-li-tx {
-    grid-area: tx;
-  }
-
-  .home-triage.has-panel .home-li-ask > .button-sm,
-  .home-triage.has-panel .home-li-ask > a.button-secondary {
-    grid-area: act;
-    justify-self: start;
-  }
-
-  .home-triage.has-panel .home-li-ask > .overflow-menu {
-    grid-area: menu;
-    justify-self: end;
-  }
-
-  /* The other rows do the same: words first, chip and button under them. */
-  .home-triage.has-panel .home-col:not(.home-rail) .home-li:not(.home-li-ask) > .home-li-tx {
-    flex: 1 1 calc(100% - 44px);
-  }
-
-  .home-triage.has-panel .home-col:not(.home-rail) .home-li:not(.home-li-ask) > .home-li-tx + * {
-    margin-left: 44px;
-  }
-}
-
-/* W13-11 Check-ins inbox (frame W-166). Same surface as the Home cards:
-   white card, 12 px column headers, 56 px rows. Page rules live here
-   because clients.css is shared with the Clients roster. */
-.checkins-page > .ui-tabs {
-  margin-bottom: 16px;
-  /* Five tabs are wider than a phone: the strip scrolls, the page does not. */
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.checkins-page > .ui-tabs button {
+.home-li > :is(a, button) {
   flex: none;
-  white-space: nowrap;
+  padding-inline: 14px;
+  font-size: 13px;
 }
 
-.checkins-page .page-header h1 {
-  font: var(--t-title);
-  letter-spacing: var(--track-title);
+.home-li.is-skel > .home-li-tx {
+  flex: 1;
+  gap: 8px;
+}
+
+.home-li.is-skel .ui-skel {
+  display: block;
+  width: 70%;
+  height: 12px;
+}
+
+.home-li.is-skel .home-li-tx .ui-skel:first-child {
+  width: 45%;
+}
+
+.home-li.is-skel > .ui-skel {
+  flex: none;
+  width: 104px;
+  height: var(--h-md);
+  border-radius: var(--r-btn);
 }
 
 /* First run: no clients yet. */
 .home-first {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-  max-width: 720px;
-  padding: 32px;
-}
-
-.home-first-icon {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background: var(--brand-tint);
-  color: var(--brand);
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  min-height: 360px;
+  padding: 40px 24px 56px;
+  text-align: center;
 }
 
 .home-first h2 {
-  margin: 0;
-  font: var(--t-modal);
+  margin: 10px 0 0;
   color: var(--head);
+  font: var(--t-modal);
 }
 
 .home-first p {
-  margin: 6px 0 0;
-  max-width: 48ch;
-  color: var(--ink2);
+  max-width: 46ch;
+  margin: 0;
+  color: var(--ink3);
+  font: var(--t-body);
+  text-wrap: balance;
 }
 
 .home-first-acts {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 10px;
-  margin-top: 20px;
+  margin-top: 18px;
 }
 
 .home-first-acts a {
   min-height: 44px;
 }
 
-@media (max-width: 560px) {
-  .home-first {
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 24px 20px;
+/* Less room: the lists go under Needs attention, side by side while they fit. */
+@container home (max-width: 1000px) {
+  .home-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .home-tile {
+    gap: 12px;
+    padding-inline: 18px 10px;
+  }
+
+  .home-tile-go {
+    display: none;
+  }
+
+  .home-grid {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .home-rail {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-changes {
+    grid-column: 1 / -1;
+  }
+
+  .home-side .fc-h,
+  .home-side-rows,
+  .home-side-none {
+    padding-left: 24px;
+  }
+
+  .home-rail .home-li {
+    flex: none;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding-block: 12px 14px;
   }
 }
 
-/* On a phone the button goes under the words, not beside them. */
-@media (max-width: 560px) {
-  .home-li > .button-sm,
-  .home-li > .ui-btn {
-    margin-left: 40px;
+@container home (max-width: 860px) {
+  .home-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .home-li-ask .home-li-tx {
-    flex-basis: calc(100% - 60px);
+  .home-tile {
+    gap: 14px;
+    padding-inline: 20px 16px;
+  }
+
+  .home-tile-go {
+    display: block;
+  }
+
+  .home-rail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-rail .home-li {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 10px;
+  }
+}
+
+@container home (max-width: 480px) {
+  .home-side .fc-h,
+  .home-side-rows,
+  .home-side-none {
+    padding-left: 16px;
+  }
+
+  .home-date {
+    order: 1;
+  }
+
+  .home-summary {
+    order: 2;
+    width: 100%;
+  }
+
+  .home-tiles {
+    gap: 10px;
+  }
+
+  .home-tile {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 12px 8px 12px 16px;
+  }
+
+  .home-tile-num {
+    min-width: 0;
+    text-align: left;
+  }
+
+  .home-tile-go {
+    display: none;
   }
 }

@@ -14,6 +14,12 @@
   gap: var(--s2) var(--s4);
 }
 
+/* On one line with the pager, its words sit on the pager's middle. */
+.checkin-review-top .back-link {
+  align-self: center;
+  margin-block: 0;
+}
+
 .checkin-review-pager {
   display: flex;
   align-items: center;
@@ -35,7 +41,7 @@
   width: 44px;
   height: 44px;
   border: 1px solid var(--line2);
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-btn);
   background: var(--card);
   color: var(--ink);
 }
@@ -70,7 +76,7 @@ a.checkin-review-step:focus-visible {
   /* Flush with the bottom of the page body, whose padding sticky would keep clear. */
   .checkin-review-page .ckr-bar {
     position: sticky;
-    bottom: calc(-1 * var(--s12));
+    bottom: calc(-1 * var(--page-end));
     z-index: 5;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
     margin-top: 0;

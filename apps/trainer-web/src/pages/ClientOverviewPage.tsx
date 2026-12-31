@@ -13,12 +13,12 @@ import {
   formatClockTime,
   formatLocalDate,
   formatWeight,
+  labelFor,
 } from "@fitbud/core";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
-import { openForSentence } from "../lib/attentionRow";
+import { openForLine } from "../lib/attentionRow";
 import {
-  AlertOctagon,
-  AlertTriangle,
+  Flag,
 } from "lucide-react";
 import { userFacingMessage } from "@fitbud/api-client";
 import { useAuth } from "../auth/AuthProvider";
@@ -27,7 +27,7 @@ import {
   compareReviewOrder,
   itemTitle,
 } from "../components/side-panel/panelModel";
-import { ErrorState, LoadingBlock } from "../components/StatePanels";
+import { ErrorState, LoadingCards } from "../components/StatePanels";
 import { Button as UiButton } from "../components/ui/Button";
 import { WeightCard } from "../components/MeasurementTrend";
 import {
@@ -41,7 +41,7 @@ import {
   StartChecklist,
   isGettingStarted,
 } from "../components/workspace/StartChecklist";
-import { Card, CardColumns, CardLoading, IconTile } from "../components/card/Card";
+import { Card, CardColumns, CardLoading } from "../components/card/Card";
 import { CoachNotesCard, useCoachNotes } from "../components/coach-notes/CoachNotesCard";
 import { ReasonChips } from "../components/day-marks/AttentionSignals";
 import { itemReasons } from "../lib/attentionReasons";
@@ -109,7 +109,7 @@ export function ClientOverviewPage() {
   if (!workspace) {
     return (
       <div data-testid="screen-TW-09">
-        <LoadingBlock label="Loading overview…" />
+        <LoadingCards rail label="Loading overview…" />
       </div>
     );
   }
@@ -178,16 +178,11 @@ export function ClientOverviewPage() {
 
       {topItem ? (
         <section className="fc ov-attention" data-testid="ov-attention" aria-label="Needs attention">
-          <IconTile
-            icon={topItem.severity === "critical" ? AlertOctagon : AlertTriangle}
-            tone={topItem.severity === "critical" ? "critical" : "attention"}
-          />
+          <Flag size={18} strokeWidth={2} fill="currentColor" aria-hidden />
           <div className="ov-attention-tx">
             <h2>Needs attention</h2>
             <span title={topTitle}>
-              {openForSentence(
-                Math.floor((Date.now() - Date.parse(topItem.detectedAt)) / 60_000),
-              ).replace(/^o/, "O")}
+              {labelFor("exception_severity", topItem.severity)} · {openForLine(topItem.detectedAt)}
               {notedCount > 0 ? ` · ${notedCount} noted by you` : ""}
             </span>
           </div>
@@ -324,7 +319,6 @@ export function ClientOverviewPage() {
 
       {drawerId ? (
         <ExceptionDrawer
-          variant="modal"
           exceptionId={drawerId}
           relationshipId={relationshipId}
           onClose={closeReview}
