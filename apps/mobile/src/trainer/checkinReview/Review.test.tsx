@@ -5,6 +5,7 @@
  * visual check is the authority there.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ApiClientError } from "@fitbud/api-client";
 import {
   checkinFormVersionSchema,
   checkinReviewContextSchema,
@@ -298,6 +299,62 @@ describe("CheckinReviewScreen", () => {
  * an unsubmitted draft with no answers. Fixtures below use the demo seed's
  * pinned form (rahul.coach-cf2) and its answer shape.
  */
+describe("an ended client's check-in (D-MFX1-49)", () => {
+  afterEach(() => {
+    clearTrainerCache();
+    setTrainerCacheOwner(null);
+  });
+  const open = () =>
+    render(<CheckinReviewScreen checkinId={CHECKIN} relationshipId={REL} onBack={vi.fn()} onOpenClient={vi.fn()} />);
+
+  it.each(["known from the client page", "read with the check-in"])(
+    "is read only: %s",
+    async (how) => {
+      clearTrainerCache();
+      if (how === "known from the client page") {
+        setTrainerCacheOwner(TRAINER);
+        writeClientMeta(
+          REL,
+          { name: "Rohan Mehta", timeZone: "Asia/Kolkata", status: "ended", endedAt: "2026-10-20T06:30:00.000Z" },
+          trainerCacheEpoch(),
+        );
+      } else {
+        api.getClientWorkspace.mockResolvedValueOnce({
+          header: { traineeDisplayName: "Rohan Mehta", onboardingStatus: "ended" },
+        } as never);
+      }
+      api.getCheckinReviewContext.mockImplementation(async () => context(false));
+      open();
+      expect(
+        await screen.findByText("Coaching has ended. This check-in is read only."),
+      ).toBeTruthy();
+      expect(await screen.findByText("“Hit my protein most days.”")).toBeTruthy();
+      expect(screen.queryByText("Mark reviewed")).toBeNull();
+      expect(screen.queryByText(/^Reply/)).toBeNull();
+      expect(screen.queryByText("To review")).toBeNull();
+    },
+  );
+
+  it("coaching that ended while it was open says so, not that the check-in changed", async () => {
+    clearTrainerCache();
+    api.getCheckinReviewContext.mockImplementation(async () => context(false));
+    api.recordCheckinReview.mockRejectedValueOnce(
+      new ApiClientError({
+        code: "RELATIONSHIP_ENDED",
+        message: "Coaching relationship has ended.",
+        requestId: "req-1",
+        status: 409,
+      }),
+    );
+    open();
+    fireEvent.click(await screen.findByText("Mark reviewed"));
+    expect(
+      await screen.findByText("This client has ended, so that action isn't available."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/check-in changed/)).toBeNull();
+  });
+});
+
 describe("CheckinReviewScreen load", () => {
   afterEach(() => {
     clearTrainerCache();

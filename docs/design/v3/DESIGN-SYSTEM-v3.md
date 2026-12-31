@@ -249,11 +249,18 @@ Names and intent only. Figma specifies the detail later.
 | `sheet-in` / `sheet-out` | Sheets rise over the dimmed live screen and leave the same way. |
 | `swipe-reveal` | A set row reveals its actions without hiding the set number. |
 | `theme-switch` | Light and dark cross-fade. No slide. |
-| `logo-sting` | Three dots appear, then the ring draws. Never loops. |
+| `logo-sting` | Three dots appear, then the ring draws, over the app while it loads. Once per launch, gone by about 2 seconds. |
+| `logo-wait` | The same dots light one after the other, only on a full page that makes a person wait. The one thing that may repeat (D-MFX1-34). |
+| `loading-breathe` | Grey blocks in the shape of the page breathe together, then the real content fades in, one card after the other. |
+| `page-push` | A page opened from a list comes in from the right; the one under it steps back. |
+| `tab-fade` | The selected mark glides to the new tab and the page fades in. |
+| `log-fold` | A meal's log form opens and folds away in place. |
+| `workout-done` | The line fills green, the log fades, the tick draws, then the numbers follow. |
+| `step-slide` | In a form with steps, the next comes from the right and the last one from the left. |
 | `keypad-tick` | Selection tick on keypad and stepper presses. |
 | `destructive-confirm` | Warning haptic before a destructive confirm. |
 
-No confetti, no bounce, no counting-up numbers. With Reduce Motion on, everything cross-fades.
+No confetti, no bounce, no counting-up numbers. With Reduce Motion on, nothing moves: content is there at once or cross-fades. On mobile the pieces are in `apps/mobile/src/motion/`; nothing waits for an animation, and a tap during one still counts.
 
 ## 8. Voice and tone
 

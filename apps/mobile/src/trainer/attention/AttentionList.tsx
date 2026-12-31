@@ -26,6 +26,8 @@ import {
   type ViewToken,
 } from "react-native";
 import { SectionTitle } from "../../components/Mast";
+import { useTakesPlace } from "../../motion/Bone";
+import { Reveal } from "../../motion/Reveal";
 import { SafeArea } from "../../components/SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
 import {
@@ -213,6 +215,9 @@ function AttentionListBody({
     },
   ).current;
 
+  // Rows that take the place of the loading shape fade in, one after the other.
+  const arriving = useTakesPlace(model.sections.length === 0);
+
   const showBar = showTiles && !tilesLoading && model.sections.length > 0;
 
   return (
@@ -294,11 +299,13 @@ function AttentionListBody({
             </View>
           }
           renderSectionHeader={({ section }) => (
-            <NeedsYouSectionHeader
-              section={section.section}
-              collapsed={collapsed.has(section.key)}
-              onToggle={() => onToggleSection(section.key)}
-            />
+            <Reveal play={arriving()} index={1}>
+              <NeedsYouSectionHeader
+                section={section.section}
+                collapsed={collapsed.has(section.key)}
+                onToggle={() => onToggleSection(section.key)}
+              />
+            </Reveal>
           )}
           renderItem={({ item, index, section }) => {
             if (item.kind === "seeAll") {
@@ -310,22 +317,24 @@ function AttentionListBody({
               );
             }
             return (
-              <NeedsYouRowShell
-                card={item.card}
-                offline={offline}
-                swipeable={SWIPE_SECTIONS.has(item.sectionId)}
-                onMarkReviewed={onMarkReviewed}
-                first={index === 0}
-                last={index === section.data.length - 1}
-              >
-                <NeedsYouRow
+              <Reveal play={arriving()} index={Math.min(index + 1, 5)}>
+                <NeedsYouRowShell
                   card={item.card}
                   offline={offline}
-                  dim={item.sectionId === "reviewed"}
-                  onAction={() => onCardAction(item.card)}
-                  onOpenProfile={onOpenProfile}
-                />
-              </NeedsYouRowShell>
+                  swipeable={SWIPE_SECTIONS.has(item.sectionId)}
+                  onMarkReviewed={onMarkReviewed}
+                  first={index === 0}
+                  last={index === section.data.length - 1}
+                >
+                  <NeedsYouRow
+                    card={item.card}
+                    offline={offline}
+                    dim={item.sectionId === "reviewed"}
+                    onAction={() => onCardAction(item.card)}
+                    onOpenProfile={onOpenProfile}
+                  />
+                </NeedsYouRowShell>
+              </Reveal>
             );
           }}
         />
@@ -364,7 +373,8 @@ const useStyles = createThemedStyles((t) => ({
   main: { flex: 1 },
   content: {
     paddingHorizontal: 15,
-
+    // Where the other tabs' titles sit, so nothing jumps from tab to tab.
+    paddingTop: 18,
     paddingBottom: spacing.xxxl,
   },
   listTitle: { marginBottom: 0, marginTop: 10 },

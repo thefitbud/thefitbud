@@ -1,5 +1,6 @@
 /** Z12-49: ended coaching (TR-22a) and the coach's restart request (TR-22b). */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiClientError } from "@fitbud/api-client";
 import { fireEvent, mockAuth, render, screen, waitFor } from "../test/render";
 
 let auth: Record<string, unknown>;
@@ -53,7 +54,6 @@ describe("EndedCoachingScreen", () => {
       api: {
         getRelationship: vi.fn(async () => ({ ...ended, pendingReactivation: null })),
         confirmReactivation: vi.fn(async () => ({ ...ended, status: "active" })),
-        acceptInvitation: vi.fn(async () => ({})),
       },
     });
   });
@@ -89,15 +89,32 @@ describe("EndedCoachingScreen", () => {
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 
-  it("a new coach's code is sent from the Enter code sheet", async () => {
+  it.each([
+    [" K7Q2PM ", { token: "K7Q2PM", email: null, typed: true }],
+    [
+      "https://app.example.com/invite/K7Q2PM?email=meera%40example.com",
+      { token: "K7Q2PM", email: "meera@example.com", typed: true },
+    ],
+  ])("%s from a new coach opens their invite, as its link does (D-MFX1-45)", (pasted, invite) => {
     renderEnded({ ...ended, pendingReactivation: null });
     fireEvent.click(screen.getByRole("button", { name: "Enter code" }));
-    fireEvent.change(screen.getByLabelText("Invite code"), { target: { value: "K7Q2PM" } });
     fireEvent.click(screen.getByRole("button", { name: "Use this code" }));
-    const api = auth.api as { acceptInvitation: ReturnType<typeof vi.fn> };
-    await waitFor(() =>
-      expect(api.acceptInvitation).toHaveBeenCalledWith(expect.objectContaining({ token: "K7Q2PM" })),
-    );
+    expect(screen.getByText("Enter the code from your new coach.")).toBeTruthy();
+    expect(auth.keepInvite).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("Invite link or code"), { target: { value: pasted } });
+    fireEvent.click(screen.getByRole("button", { name: "Use this code" }));
+    expect(auth.keepInvite).toHaveBeenCalledExactlyOnceWith(invite);
+  });
+
+  it("with no connection it says so, and keeps the code (D-MFX1-45)", () => {
+    auth.offlineSnapshot = { savedAt: "2026-12-30T04:30:00.000Z" };
+    renderEnded({ ...ended, pendingReactivation: null });
+    fireEvent.click(screen.getByRole("button", { name: "Enter code" }));
+    fireEvent.change(screen.getByLabelText("Invite link or code"), { target: { value: "K7Q2PM" } });
+    fireEvent.click(screen.getByRole("button", { name: "Use this code" }));
+    expect(screen.getByText("Can't reach FitBud. Check your connection.")).toBeTruthy();
+    expect((screen.getByLabelText("Invite link or code") as HTMLInputElement).value).toBe("K7Q2PM");
+    expect(auth.keepInvite).not.toHaveBeenCalled();
   });
 
   it("TR-22b: a live restart request asks; Restart confirms it", async () => {
@@ -111,6 +128,28 @@ describe("EndedCoachingScreen", () => {
     expect(screen.getByText("Rahul wants to coach you again")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Restart with Rahul" }));
     await waitFor(() => expect(props.onCoachingResumed).toHaveBeenCalledTimes(1));
+  });
+
+  it("TR-22b: a restart the API refuses says why in the sheet (D-MFX1-51)", async () => {
+    const message =
+      "You already have a coach. That coaching has to end before you can start with another coach.";
+    (auth.api as { confirmReactivation: ReturnType<typeof vi.fn> }).confirmReactivation =
+      vi.fn().mockRejectedValue(
+        new ApiClientError({ status: 409, code: "ALREADY_COACHED", message, requestId: "r1" }),
+      );
+    const props = renderEnded({
+      ...ended,
+      pendingReactivation: {
+        expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+        intakeUpdateRequested: false,
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Restart with Rahul" }));
+    const said = await screen.findByText(message);
+    // In the sheet, next to its button; behind it, nobody would read it.
+    const sheet = screen.getByTestId("restart-coaching-sheet").parentElement!;
+    expect(sheet.contains(said)).toBe(true);
+    expect(props.onCoachingResumed).not.toHaveBeenCalled();
   });
 
   it("TR-22b: Not now closes the sheet and leaves coaching ended", async () => {

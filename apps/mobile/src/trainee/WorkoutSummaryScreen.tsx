@@ -17,6 +17,8 @@ import { BottomSheet } from "../components/BottomSheet";
 import { OfflineBanner } from "../components/OfflineBanner";
 import { Screen } from "../components/Screen";
 import { localDateInTimezone, startOfWeekMonday, weekdayShort } from "../lib/dates";
+import { DoneTile } from "../motion/DrawnTick";
+import { Reveal } from "../motion/Reveal";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { CoachLogBanner } from "./workout/coach-logged/CoachLogBanner";
 import { coachLogState } from "./workout/coach-logged/coachLogged";
@@ -320,6 +322,7 @@ export function WorkoutSummaryScreen({
           <Mast
             title="Workout done"
             subtitle={dateShort ? `${sessionTitle} · ${dateShort}` : sessionTitle}
+            actions={<DoneTile testID="workout-done-tick" />}
           />
         )
       }
@@ -338,21 +341,23 @@ export function WorkoutSummaryScreen({
           offline={offline}
         />
       ) : (
-        <SummaryBody
-          execution={execution}
-          coachName={trimmedCoach}
-          coachFirst={coachFirst}
-          timeZone={timeZone}
-          offline={offline}
-          rpe={rpe}
-          note={note}
-          confirmedRpe={confirmedRef.current.rpe}
-          rating={rating}
-          windowClosed={windowClosed}
-          onPickRpe={pickRpe}
-          onChangeNote={changeNote}
-          onRetry={retry}
-        />
+        <Reveal index={1}>
+          <SummaryBody
+            execution={execution}
+            coachName={trimmedCoach}
+            coachFirst={coachFirst}
+            timeZone={timeZone}
+            offline={offline}
+            rpe={rpe}
+            note={note}
+            confirmedRpe={confirmedRef.current.rpe}
+            rating={rating}
+            windowClosed={windowClosed}
+            onPickRpe={pickRpe}
+            onChangeNote={changeNote}
+            onRetry={retry}
+          />
+        </Reveal>
       )}
     </Screen>
   );
@@ -480,7 +485,7 @@ function SummaryBody({
         </View>
       ) : null}
 
-      <SessionStats execution={execution} />
+      <SessionStats execution={execution} play />
 
       <PlanChanges execution={execution} coachFirst={coachFirst} />
 
@@ -539,13 +544,20 @@ function NoteField({
   );
 }
 
-function SessionStats({ execution }: { execution: WorkoutExecution }) {
+function SessionStats({
+  execution,
+  play = false,
+}: {
+  execution: WorkoutExecution;
+  play?: boolean;
+}) {
   const counts = sessionSetCounts(execution);
   const volume = sessionVolumeKg(execution);
   const minutes = durationMinutesFromExecution(execution);
   return (
     <Card>
       <StatRow
+        play={play}
         items={[
           {
             label: "Duration",
@@ -839,9 +851,7 @@ function SharedBody({
 
   return (
     <View style={styles.sharedWrap}>
-      <View style={styles.bigCheck}>
-        <Glyph name="check" size={40} color={theme.colors.done} strokeWidth={2.4} />
-      </View>
+      <DoneTile size={88} style={styles.bigCheck} />
       <Text variant="largeTitle" style={styles.center} accessibilityRole="header">
         {offline ? "Saved on your phone" : `Shared with ${coachFirst}`}
       </Text>
@@ -922,16 +932,7 @@ const useStyles = createThemedStyles((t) => ({
   ratingNotice: { gap: t.spacing.xs, paddingHorizontal: 2 },
   sheetActions: { gap: t.spacing.sm },
   sharedWrap: { alignItems: "stretch", paddingTop: 48 },
-  bigCheck: {
-    alignItems: "center",
-    alignSelf: "center",
-    backgroundColor: t.colors.doneTint,
-    borderRadius: 30,
-    height: 88,
-    justifyContent: "center",
-    marginBottom: t.spacing.xl,
-    width: 88,
-  },
+  bigCheck: { alignSelf: "center", marginBottom: t.spacing.xl },
   center: { textAlign: "center" },
   sharedBody: { marginTop: t.spacing.sm },
   weekCard: { marginTop: t.spacing.xxl },

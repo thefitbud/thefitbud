@@ -5,7 +5,7 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 import { Field } from "../../components/Field";
 import { Text } from "../../components/Text";
 import { ThemeScope, createThemedStyles, useTheme } from "../../providers/ThemeProvider";
-import { AuthPage, CodeBoxes, InlineError, TextLink } from "./authParts";
+import { AuthPage, CodeBoxes, InlineError, ResendRow, TextLink, codeSentLine } from "./authParts";
 import { Glyph } from "../../components/Glyph";
 
 type Props = {
@@ -23,12 +23,6 @@ type Props = {
   codeSent: boolean;
   resendSeconds: number;
 };
-
-function countdown(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
 
 /**
  * TR-01b (ask for a code), TR-01c (enter it) and TR-01g (it expired). The v3
@@ -74,6 +68,7 @@ function CodeSignInScreenBody({
           label="Send code"
           loading={loading}
           onPress={() => {
+            setCode("");
             void onSendCode();
           }}
         />
@@ -87,8 +82,14 @@ function CodeSignInScreenBody({
       title="Enter your code"
       subtitle={
         <Text variant="caption">
-          Sent to <Text style={styles.strong}>{identifier.trim()}</Text>
-          {expired ? "." : ". Check spam if it isn't there."}
+          {identifier.includes("@") ? (
+            <>
+              Sent to <Text style={styles.strong}>{identifier.trim()}</Text>.
+            </>
+          ) : (
+            codeSentLine(identifier)
+          )}
+          {expired ? null : " Check spam if it isn't there."}
         </Text>
       }
       testID="sign-in-code-entry"
@@ -118,19 +119,15 @@ function CodeSignInScreenBody({
         </View>
       ) : (
         <>
-          <View style={styles.resendRow}>
-            <Text tone="ink2" style={styles.resendText}>
-              {resendSeconds > 0 ? `Resend in ${countdown(resendSeconds)}` : ""}
-            </Text>
-            <TextLink
-              label="Resend code"
-              disabled={resendSeconds > 0 || loading}
-              onPress={() => {
-                setCode("");
-                void onSendCode();
-              }}
-            />
-          </View>
+          <ResendRow
+            seconds={resendSeconds}
+            busy={loading}
+            note={loading && code.length === 6 ? "Checking your code…" : undefined}
+            onResend={() => {
+              setCode("");
+              void onSendCode();
+            }}
+          />
           {code.length === 6 && error ? (
             <Button
               label="Verify and sign in"
@@ -149,13 +146,6 @@ function CodeSignInScreenBody({
 const useStyles = createThemedStyles((t) => ({
   strong: { color: t.colors.ink, fontWeight: "600" },
   actions: { gap: t.spacing.sm, marginTop: t.spacing.md },
-  resendRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginBottom: t.spacing.md,
-  },
-  resendText: { fontSize: 13 },
 }));
 
 /** CodeSignInScreen in the system theme (Z12-49): its own styles read the scope. */

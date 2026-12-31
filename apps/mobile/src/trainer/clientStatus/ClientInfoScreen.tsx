@@ -29,6 +29,7 @@ import {
   type InfoRow,
 } from "./infoModel";
 import { createThemedStyles } from "../../providers/ThemeProvider";
+import { Bone } from "../../motion/Bone";
 
 type Props = {
   relationshipId: string;
@@ -140,8 +141,8 @@ export function ClientInfoScreen({
       {error ? <ErrorBanner message={error} /> : null}
       {loading && !workspace ? (
         <View style={styles.skel}>
-          <View style={styles.skelBar} />
-          <View style={styles.skelBar} />
+          <Bone style={styles.skelBar} />
+          <Bone style={styles.skelBar} />
         </View>
       ) : null}
 

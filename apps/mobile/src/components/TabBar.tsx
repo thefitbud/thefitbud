@@ -1,12 +1,15 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
+  Animated,
   Pressable,
   View,
   type LayoutChangeEvent,
-  type StyleProp, 
+  type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { EASE_IN_OUT, move } from "../motion/timing";
 import { Badge } from "./Badge";
+import { useReducedMotion } from "./notice/useReducedMotion";
 import { Text } from "./Text";
 import {
   createThemedStyles,
@@ -31,9 +34,12 @@ type Props<K extends string> = {
   onLayout?: (event: LayoutChangeEvent) => void;
 };
 
+const BAR_PADDING = 6;
+export const PILL_MS = 260;
+
 /**
  * The bottom tab bar both shells use: a white bar with a hairline on top. The
- * active tab is a violet-tint pill. Badges are coral with a navy numeral.
+ * active tab is a violet-tint pill that glides to the tab you tap. Badges are coral with a navy numeral.
  */
 export function TabBar<K extends string>({
   items,
@@ -44,8 +50,43 @@ export function TabBar<K extends string>({
 }: Props<K>) {
   const theme = useTheme();
   const styles = useStyles();
+  const reduced = useReducedMotion();
+  const at = Math.max(0, items.findIndex((item) => item.key === activeKey));
+  // Until the bar is measured the active tab colours itself.
+  const [tabWidth, setTabWidth] = useState(0);
+  const pill = useRef(new Animated.Value(at)).current;
+  useEffect(() => {
+    const run = move(pill, at, reduced ? 1 : PILL_MS, { easing: EASE_IN_OUT });
+    run.start();
+    return () => run.stop();
+  }, [at, pill, reduced]);
   return (
-    <View accessibilityRole="tablist" style={[styles.bar, style]} onLayout={onLayout}>
+    <View
+      accessibilityRole="tablist"
+      style={[styles.bar, style]}
+      onLayout={(event) => {
+        setTabWidth((event.nativeEvent.layout.width - 2 * BAR_PADDING) / items.length);
+        onLayout?.(event);
+      }}
+    >
+      {tabWidth > 0 ? (
+        <Animated.View
+          style={[
+            styles.pill,
+            {
+              transform: [
+                {
+                  translateX: pill.interpolate({
+                    inputRange: [0, Math.max(1, items.length - 1)],
+                    outputRange: [0, tabWidth * Math.max(1, items.length - 1)],
+                  }),
+                },
+              ],
+              width: tabWidth,
+            },
+          ]}
+        />
+      ) : null}
       {items.map((item) => {
         const active = item.key === activeKey;
         const color = active ? theme.colors.brandInk : theme.colors.ink3;
@@ -64,7 +105,7 @@ export function TabBar<K extends string>({
             accessibilityState={{ selected: active }}
             aria-selected={active}
             onPress={() => onSelect(item.key)}
-            style={[styles.tab, active ? styles.tabActive : null]}
+            style={[styles.tab, active && tabWidth <= 0 ? styles.tabActive : null]}
           >
             <View style={styles.iconWrap}>
               {item.icon(color)}
@@ -91,7 +132,7 @@ const useStyles = createThemedStyles((t) => ({
     borderTopWidth: 1,
     flexDirection: "row",
     paddingBottom: 10,
-    paddingHorizontal: 6,
+    paddingHorizontal: BAR_PADDING,
     paddingTop: 8,
   },
   tab: {
@@ -102,6 +143,15 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     minHeight: 54,
     paddingVertical: 7,
+  },
+  pill: {
+    backgroundColor: t.colors.brandTint,
+    borderRadius: t.radii.tab,
+    bottom: 10,
+    left: BAR_PADDING,
+    pointerEvents: "none",
+    position: "absolute",
+    top: 8,
   },
   tabActive: {
     backgroundColor: t.colors.brandTint,

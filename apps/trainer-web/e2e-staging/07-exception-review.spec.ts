@@ -18,7 +18,8 @@ test("review and resolve one of QA Rohan's open exceptions", async ({ trainerPag
   const row = home
     .getByRole("grid", { name: "Needs attention" })
     .getByRole("row", { name: new RegExp(`^${qa.slipping.displayName}\\.`) });
-  await row.getByRole("button", { name: "Review", exact: true }).click();
+  // The row itself opens the review panel (it has no Review button any more).
+  await row.getByText(qa.slipping.displayName, { exact: true }).click();
 
   const panel = page.getByTestId("screen-TW-05");
   await expect(panel).toBeVisible();

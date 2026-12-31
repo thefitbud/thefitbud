@@ -1,4 +1,4 @@
-import { and, eq, exists, gte, inArray, ne, sql } from "drizzle-orm";
+import { and, eq, exists, gte, inArray, lte, ne, sql } from "drizzle-orm";
 import {
   addDaysToLocalDate,
   formatLocalDate,
@@ -257,6 +257,24 @@ export async function requestRelationshipReactivation(
   return id;
 }
 
+/** Closes the requests whose time to answer has passed. */
+export async function expireRelationshipReactivations(
+  db: Db,
+  relationshipId: string,
+): Promise<void> {
+  const timestamp = nowIso();
+  await db
+    .update(reactivationRequests)
+    .set({ status: "expired", resolvedAt: timestamp })
+    .where(
+      and(
+        eq(reactivationRequests.relationshipId, relationshipId),
+        eq(reactivationRequests.status, "pending"),
+        lte(reactivationRequests.expiresAt, timestamp),
+      ),
+    );
+}
+
 export async function cancelRelationshipReactivation(
   db: Db,
   input: { relationshipId: string; trainerUserId: string },
@@ -281,6 +299,34 @@ export async function cancelRelationshipReactivation(
     );
   return true;
 }
+
+/**
+ * One active coach at a time (D-MFX1-51): whether someone other than
+ * `trainerUserId` coaches this person now. A paused client is still theirs.
+ */
+export async function hasAnotherActiveCoach(
+  db: Db,
+  input: { traineeUserId: string; trainerUserId: string },
+): Promise<boolean> {
+  const [other] = await db
+    .select({ id: coachingRelationships.id })
+    .from(coachingRelationships)
+    .where(
+      and(
+        eq(coachingRelationships.traineeUserId, input.traineeUserId),
+        eq(coachingRelationships.status, "active"),
+        ne(coachingRelationships.trainerUserId, input.trainerUserId),
+      ),
+    )
+    .limit(1);
+  return Boolean(other);
+}
+
+export const ALREADY_COACHED = {
+  code: "ALREADY_COACHED",
+  message:
+    "You already have a coach. That coaching has to end before you can start with another coach.",
+} as const;
 
 /**
  * Trainee confirms reactivation. Schedules stay empty until the trainer assigns

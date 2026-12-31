@@ -220,6 +220,35 @@ export const CHECKIN_CONFLICT_COPY =
   "This check-in was already sent, or changed. Pull to refresh and continue from the latest copy.";
 const CHECKIN_FALLBACK_COPY = "Couldn't send this check-in. Try again.";
 
+/** The server's code for a write that arrived after the workout ended. */
+export const FINISHED_WORKOUT_CODE = "WORKOUT_ALREADY_FINISHED";
+
+const LOG_AGAIN = "That didn't go through. Log it again.";
+/** Refusals whose own message is written for us, said for the client (D-MFX1-47). */
+const REFUSAL_COPY: Readonly<Record<string, string>> = {
+  LOG_TIME_BEFORE_WINDOW: "This was logged before its day. Log it again on the day.",
+  LOG_TIME_IN_FUTURE:
+    "This phone's clock is ahead of the real time. Set it right, then log this again.",
+  COMPLIANCE_ALREADY_RECORDED: "This meal was already logged.",
+  PHOTO_INTENT_REQUIRED: "That didn't go through. Try again.",
+  SESSION_RPE_REQUIRED:
+    "Your coach asks how hard the workout was. Remove this, then finish the workout again.",
+  [FINISHED_WORKOUT_CODE]: "This workout was already finished.",
+  ASSIGNMENT_NOT_FOUND: "This isn't in your plan any more.",
+  EXECUTION_NOT_FOUND: "This isn't in your plan any more.",
+  SET_NOT_FOUND: "This isn't in your plan any more.",
+  MEDIA_ASSET_INVALID: "The photo can't be used. Log it again with another one.",
+  IDEMPOTENCY_KEY_REUSE: LOG_AGAIN,
+  IDEMPOTENCY_KEY_REQUIRED: LOG_AGAIN,
+  INVALID_REQUEST: LOG_AGAIN,
+  SYNC_ENTITY_MISMATCH: LOG_AGAIN,
+};
+
+/** What to tell the client about a refused log, by the server's code. */
+export function refusalCopy(code: string | null | undefined): string | null {
+  return (code && REFUSAL_COPY[code]) || null;
+}
+
 /**
  * Why the server refused a row. The stored `lastError` is for Sentry and
  * debugging; it only reaches the screen through `userFacingMessage` (never for
@@ -247,6 +276,8 @@ export function failureReason(
       ? CHECKIN_CONFLICT_COPY
       : CHECKIN_FALLBACK_COPY;
   }
+  const refusal = refusalCopy(row.lastErrorCode);
+  if (refusal) return refusal;
   return userFacingMessage(row.lastError?.trim() || undefined, {
     fallback: "Couldn't send.",
   });
@@ -509,9 +540,6 @@ export function conflictSheetCopy(input: {
 // ---------------------------------------------------------------------------
 // Late workout writes, settled (Z14-8, D-W14-12, D-W14-3)
 // ---------------------------------------------------------------------------
-
-/** The server's code for a write that arrived after the workout ended. */
-export const FINISHED_WORKOUT_CODE = "WORKOUT_ALREADY_FINISHED";
 
 /**
  * The late writes that are settled rather than refused: once the workout is

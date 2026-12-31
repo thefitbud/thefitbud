@@ -6,18 +6,31 @@
  * so the double draws every row and gives the test the list's end-of-list
  * callback). Windowing and end detection are tested in `ListScreen.test.tsx`.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkinSchema,
   clientDirectoryListResponseSchema,
   trainerCheckinInboxItemSchema,
   type ClientDirectoryListResponse,
 } from "@fitbud/contracts";
-import { fireEvent, mockAuth, render, screen, waitFor, within } from "../test/render";
+import { act, fireEvent, mockAuth, render, screen, waitFor, within } from "../test/render";
 
 vi.mock("../lib/reportError", () => ({ reportError: vi.fn() }));
 vi.mock("react-native-gesture-handler", () => ({
-  Swipeable: ({ children }: { children: unknown }) => children,
+  // The swipe itself is the device's; here a button stands in for one.
+  Swipeable: ({
+    children,
+    onSwipeableOpen,
+  }: {
+    children: ReactNode;
+    onSwipeableOpen?: (direction: "left") => void;
+  }) => (
+    <>
+      <button data-testid="swipe" onClick={() => onSwipeableOpen?.("left")} />
+      {children}
+    </>
+  ),
 }));
 vi.mock("../components/ListScreen", async () => {
   const actual = await vi.importActual<typeof import("../components/ListScreen")>(
@@ -33,6 +46,7 @@ const api = {
   listClients: vi.fn(),
   getActivityFeed: vi.fn(),
   listTrainerCheckinInbox: vi.fn(),
+  recordCheckinReview: vi.fn(),
   listMealAssignments: vi.fn(async () => ({ items: [], nextCursor: null })),
 };
 const auth = mockAuth({ api, relationships: [], selectedRole: "trainer", me: { timezone: "Asia/Kolkata" } });
@@ -410,6 +424,64 @@ describe("Check-ins on one page, each section paged on its own", () => {
     render(<CheckinsTab onReviewCheckin={vi.fn()} />);
     expect(await screen.findByText("Nothing scheduled.")).toBeTruthy();
     await waitFor(() => expect(count("reviewed")).toBe("30+"));
+  });
+
+  describe("two check-ins marked reviewed one after the other (D-MFX1-49)", () => {
+    const reviewed = () => api.recordCheckinReview.mock.calls.map(([id]) => id);
+    const swipeFirst = async () => {
+      fireEvent.click(screen.getAllByTestId("swipe")[0]!);
+      await act(async () => undefined);
+    };
+    const openTab = async () => {
+      api.listTrainerCheckinInbox = inboxEndpoint();
+      render(<CheckinsTab onReviewCheckin={vi.fn()} />);
+      await waitFor(() => expect(reviewButtons()).toHaveLength(6));
+      vi.useFakeTimers();
+      await swipeFirst();
+      expect(api.recordCheckinReview).not.toHaveBeenCalled();
+      await swipeFirst();
+    };
+    const first = inboxItem(1, "submitted").checkin.id;
+    const second = inboxItem(2, "submitted").checkin.id;
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("saves both", async () => {
+      api.recordCheckinReview.mockResolvedValue({});
+      await openTab();
+      expect(reviewed()).toEqual([first]);
+      expect(screen.getByText("Trainee's check-in reviewed")).toBeTruthy();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6_000);
+      });
+      expect(reviewed()).toEqual([first, second]);
+    });
+
+    it("Undo takes back the second one only", async () => {
+      api.recordCheckinReview.mockResolvedValue({});
+      await openTab();
+      fireEvent.click(screen.getByText("Undo"));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6_000);
+      });
+      expect(reviewed()).toEqual([first]);
+      expect(screen.queryByText("Undo")).toBeNull();
+    });
+
+    it("one that did not save is said, and comes back to the list", async () => {
+      api.recordCheckinReview.mockRejectedValueOnce(new Error("boom")).mockResolvedValue({});
+      await openTab();
+      expect(
+        screen.getByText("Couldn't mark Trainee's check-in reviewed. Try again."),
+      ).toBeTruthy();
+      expect(screen.queryByText("Undo")).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(6_000);
+      });
+      expect(reviewed()).toEqual([first, second]);
+      expect(screen.getAllByRole("button", { name: /^Review Trainee 001/ })).toHaveLength(1);
+    });
   });
 
   it("a page that failed offers a retry in its own section", async () => {

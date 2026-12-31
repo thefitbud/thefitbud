@@ -12,6 +12,7 @@ import Svg, {
 import type { Measurement, MeasurementType } from "@fitbud/contracts";
 import { formatCivilDate } from "@fitbud/core";
 import { addDays, localDateInTimezone } from "../lib/dates";
+import { DrawAcross } from "../motion/DrawAcross";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { BottomSheet } from "./BottomSheet";
 import { Card } from "./Card";
@@ -233,70 +234,72 @@ export function TrendChart({
           </Text>
         </View>
       ) : null}
-      <Svg width={width} height={height} accessibilityLabel={label}>
-        <Defs>
-          <LinearGradient id="trendArea" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={theme.colors.brandTint2} />
-            <Stop offset="1" stopColor={theme.colors.card} />
-          </LinearGradient>
-        </Defs>
-        {tickValues.map((value) => (
-          <Line
-            key={`grid-${value}`}
-            x1={padLeft}
-            x2={box.plotRight}
-            y1={yOf(value)}
-            y2={yOf(value)}
-            stroke={theme.colors.line2}
-            strokeDasharray="3 5"
+      <DrawAcross left={0} width={box.plotRight + 7} color={theme.colors.card}>
+        <Svg width={width} height={height} accessibilityLabel={label}>
+          <Defs>
+            <LinearGradient id="trendArea" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={theme.colors.brandTint2} />
+              <Stop offset="1" stopColor={theme.colors.card} />
+            </LinearGradient>
+          </Defs>
+          {tickValues.map((value) => (
+            <Line
+              key={`grid-${value}`}
+              x1={padLeft}
+              x2={box.plotRight}
+              y1={yOf(value)}
+              y2={yOf(value)}
+              stroke={theme.colors.line2}
+              strokeDasharray="3 5"
+            />
+          ))}
+          <Path d={areaPath} fill="url(#trendArea)" />
+          {markAt ? (
+            <Line
+              x1={markAt.x}
+              x2={markAt.x}
+              y1={chartTop - 4}
+              y2={chartBottom}
+              stroke={theme.colors.track}
+              strokeWidth={1.5}
+              strokeDasharray="3 3"
+            />
+          ) : null}
+          <Path
+            d={linePath}
+            fill="none"
+            stroke={theme.colors.brand}
+            strokeWidth={2.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
-        ))}
-        <Path d={areaPath} fill="url(#trendArea)" />
-        {markAt ? (
-          <Line
-            x1={markAt.x}
-            x2={markAt.x}
-            y1={chartTop - 4}
-            y2={chartBottom}
-            stroke={theme.colors.track}
-            strokeWidth={1.5}
-            strokeDasharray="3 3"
-          />
-        ) : null}
-        <Path
-          d={linePath}
-          fill="none"
-          stroke={theme.colors.brand}
-          strokeWidth={2.6}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {dots.map((p) => (
-          <Circle
-            key={`pt-${p.date}`}
-            cx={p.x}
-            cy={p.y}
-            r={p === last ? 6 : 4.5}
-            fill={p === last ? theme.colors.coral : theme.colors.brand}
-            stroke={theme.colors.card}
-            strokeWidth={2}
-          />
-        ))}
-        {tickValues.map((value) => (
-          <SvgText
-            key={`lbl-${value}`}
-            x={box.labelX}
-            y={yOf(value) + 4}
-            fontSize={11}
-            fontFamily={CHART_FONT}
-            fill={theme.colors.ink3}
-            fontWeight="500"
-            textAnchor="end"
-          >
-            {formatChartTick(value)}
-          </SvgText>
-        ))}
-      </Svg>
+          {dots.map((p) => (
+            <Circle
+              key={`pt-${p.date}`}
+              cx={p.x}
+              cy={p.y}
+              r={p === last ? 6 : 4.5}
+              fill={p === last ? theme.colors.coral : theme.colors.brand}
+              stroke={theme.colors.card}
+              strokeWidth={2}
+            />
+          ))}
+          {tickValues.map((value) => (
+            <SvgText
+              key={`lbl-${value}`}
+              x={box.labelX}
+              y={yOf(value) + 4}
+              fontSize={11}
+              fontFamily={CHART_FONT}
+              fill={theme.colors.ink3}
+              fontWeight="500"
+              textAnchor="end"
+            >
+              {formatChartTick(value)}
+            </SvgText>
+          ))}
+        </Svg>
+      </DrawAcross>
       <View style={styles.chartEnds}>
         <Text variant="caption">{shortDate(points[0]!.date)}</Text>
         <Text variant="caption">{shortDate(last.date)}</Text>

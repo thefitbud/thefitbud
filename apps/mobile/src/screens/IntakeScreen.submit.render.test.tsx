@@ -227,6 +227,8 @@ describe("Submit intake (Z14-45)", () => {
     press(/Submit intake/);
     await waitFor(() => expect(screen.getByText("What is your main goal?")).toBeTruthy());
     expect(screen.getByText("Answer this question to continue.")).toBeTruthy();
+    // The question may be off screen; the bar under it says so too.
+    expect(screen.getByText("Some answers above are still needed.")).toBeTruthy();
     expect(server.calls.length).toBe(callsBefore);
     expect(writesTo("/submit")).toHaveLength(0);
   });

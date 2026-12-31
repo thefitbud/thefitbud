@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
+import * as Linking from "expo-linking";
 import { useAuth } from "../auth/AuthProvider";
 import { pickSessionRefresh } from "../lib/api";
+import { inviteParamsFromUrl, type InviteLinkParams } from "../lib/inviteLink";
 import {
   authErrorCopy,
   authFailure,
@@ -21,17 +23,12 @@ import { Glyph } from "../components/Glyph";
 
 type AuthMode = "password" | "code" | "forgot" | "invite";
 
-function hasInviteQuery(): boolean {
-  if (Platform.OS !== "web" || typeof window === "undefined") return false;
-  return Boolean(new URLSearchParams(window.location.search).get("invite"));
-}
-
 export function AuthScreen() {
-  const { api, signInWithToken, errorMessage, clearError } = useAuth();
+  const { api, signInWithToken, claimLaunchInvite, errorMessage, clearError } = useAuth();
   const s1 = stage1Api(api);
-  const [mode, setMode] = useState<AuthMode>(() =>
-    hasInviteQuery() ? "invite" : "password",
-  );
+  const [mode, setMode] = useState<AuthMode>("password");
+  const [inviteToken, setInviteToken] = useState<string | null>(null);
+  const [inviteEmail, setInviteEmail] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [localError, setLocalErrorState] = useState<string | null>(null);
   // Inline state for the error above (TR-01e, TR-01f, TR-01g); cleared with it.
@@ -55,6 +52,31 @@ export function AuthScreen() {
     const timer = setTimeout(() => setResendSeconds((s) => s - 1), 1000);
     return () => clearTimeout(timer);
   }, [resendSeconds]);
+
+  // Native invite links (cold start and warm). useAppDeepLinks ignores these;
+  // a signed-out user must land on Join, not Sign in.
+  useEffect(() => {
+    let cancelled = false;
+
+    function openInvite(fromLink: InviteLinkParams) {
+      if (!fromLink.token || cancelled) return;
+      setInviteToken(fromLink.token);
+      if (fromLink.email) setInviteEmail(fromLink.email);
+      setMode("invite");
+    }
+
+    void Linking.getInitialURL().then((url) => {
+      const launch = inviteParamsFromUrl(url);
+      if (launch.token && !cancelled && claimLaunchInvite()) openInvite(launch);
+    });
+    const sub = Linking.addEventListener("url", (event) => {
+      openInvite(inviteParamsFromUrl(event.url));
+    });
+    return () => {
+      cancelled = true;
+      sub.remove();
+    };
+  }, [claimLaunchInvite]);
 
   const displayError = localError ?? errorMessage;
 
@@ -222,8 +244,13 @@ export function AuthScreen() {
   if (mode === "invite") {
     return (
       <AcceptInviteScreen
-        onBackToSignIn={() => {
+        initialToken={inviteToken ?? undefined}
+        initialEmail={inviteEmail}
+        onBackToSignIn={(email) => {
           setMode("password");
+          if (email) setIdentifier(email);
+          setInviteToken(null);
+          setInviteEmail(null);
           clearError();
           setLocalError(null);
         }}

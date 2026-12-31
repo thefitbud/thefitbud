@@ -21,6 +21,8 @@ tags:
 # (device run 46257872437 kept "QA Rohan" on the demo seed), so the default is applied
 # here instead.
 - evalScript: "${output.slippingName = (typeof QA_SLIPPING_NAME !== 'undefined' && QA_SLIPPING_NAME !== '') ? QA_SLIPPING_NAME : 'QA Rohan'}"
+# The row's testID ends in the client's name in lower case with dashes (ClientsTab.tsx).
+- evalScript: "${output.slippingSlug = output.slippingName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}"
 - runFlow:
     file: ../../common/sign-in-password.yaml
     env:
@@ -29,12 +31,14 @@ tags:
 - runFlow: ../../common/wait-attention-loaded.yaml
 - tapOn:
     id: "tab-clients"
-# The client row is one element on iOS; match the name inside its label
-# (see flows/trainer/clients.yaml, Z5-5b cause 10).
-- extendedWaitUntil:
-    visible: ".*${output.slippingName}.*"
+# By id: the button under the row starts with the name too and opens another tab
+# (see flows/trainer/clients.yaml).
+- scrollUntilVisible:
+    element:
+      id: "client-row-${output.slippingSlug}"
     timeout: 30000
-- tapOn: ".*${output.slippingName}.*"
+- tapOn:
+    id: "client-row-${output.slippingSlug}"
 - extendedWaitUntil:
     visible:
       id: "client-status"
@@ -65,8 +69,8 @@ tags:
     id: "note-save"
 # Saved: the sheet closes only after the API accepted the note (saveNote in
 # ClientStatusScreen.tsx keeps it open with an error otherwise), then the page
-# reloads with the note under Coach notes. The "Note saved" toast is transient and
-# was missed on iOS; the sheet closing and the note on the page are the proof.
+# reloads with the note, the newest, on Overview's Coaching card. The "Note saved" toast
+# is transient and was missed on iOS; the sheet closing and the note are the proof.
 - extendedWaitUntil:
     notVisible: "Note for .*"
     timeout: 20000

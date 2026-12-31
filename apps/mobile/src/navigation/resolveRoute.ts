@@ -11,7 +11,8 @@ export type AppRoute =
   | { name: "loading" }
   | { name: "unsupported_role" }
   | { name: "role_select" }
-  | { name: "accept_invite" }
+  /** `canLeave`: the account has something to go back to without this invite. */
+  | { name: "accept_invite"; canLeave?: boolean }
   | { name: "agreement"; role: "trainer" | "trainee"; due: LegalAgreementDue[] }
   | { name: "intake"; relationshipId: string }
   | { name: "waiting_review"; relationship: CoachingRelationship }
@@ -41,6 +42,8 @@ export function resolveAppRoute(input: {
    * and is asked as soon as the server answers.
    */
   offline?: boolean;
+  /** An invite is waiting to be joined with this account (D-MFX1-37). */
+  inviteOpen?: boolean;
 }): AppRoute {
   if (!input.accessToken) {
     return { name: "auth" };
@@ -56,6 +59,13 @@ export function resolveAppRoute(input: {
 
   if (!input.me) {
     return { name: "auth" };
+  }
+
+  // Before anything the account already has: another coach, a trainer's own
+  // clients, a role to choose. Nobody can join offline, so it waits then.
+  if (input.inviteOpen && !input.offline) {
+    const behind = resolveAppRoute({ ...input, inviteOpen: false });
+    return { name: "accept_invite", canLeave: behind.name !== "accept_invite" };
   }
 
   const mobileRoles = mobilePermittedRoles(input.me.permittedRoles);

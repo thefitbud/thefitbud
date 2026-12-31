@@ -21,6 +21,7 @@ import { weightText } from "../lib/foodServing";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 import { sortMealsByTime } from "./scheduledAssignments";
 import { Glyph } from "../components/Glyph";
+import { Bone } from "../motion/Bone";
 
 type Props = {
   /**
@@ -182,9 +183,9 @@ export function MealPlanContent({
         testID="assigned-plan-skeleton"
         style={styles.stack}
       >
-        <View style={[styles.bone, { height: 128 }]} />
-        <View style={[styles.bone, { height: 150 }]} />
-        <View style={[styles.bone, { height: 190 }]} />
+        <Bone style={[styles.bone, { height: 128 }]} />
+        <Bone style={[styles.bone, { height: 150 }]} />
+        <Bone style={[styles.bone, { height: 190 }]} />
       </View>
     );
   }

@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
 } from "react";
 import { AppState, StyleSheet, View } from "react-native";
@@ -19,6 +20,7 @@ import type {
   WorkoutAssignment,
   WorkoutExecution,
 } from "@fitbud/contracts";
+import { formatPersonName } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
 import {
   addDays,
@@ -70,7 +72,13 @@ import { scheduledAssignments } from "./scheduledAssignments";
 import { pickTodayCheckin } from "./pickTodayCheckin";
 import { invalidateRelationshipDayData } from "./dataCache";
 import { applyRealtimeHint } from "./realtimeDayUpdate";
-import { HIDDEN_FROM_READERS, PushedScreen } from "../components/PushedScreen";
+import {
+  HIDDEN_FROM_READERS,
+  PushedScreen,
+  PushedUnder,
+  usePushLevels,
+} from "../components/PushedScreen";
+import { TabPane } from "../motion/TabPane";
 import { useHardwareBack } from "../lib/useHardwareBack";
 import { popOverlay, pushOverlay, resetOverlays } from "./traineeOverlayStack";
 import { useStepsBackgroundSync } from "./steps/useStepsSync";
@@ -647,7 +655,20 @@ export function TraineeShell({
       }
       if (route.type === "reactivate") {
         setTab("today");
-        setOverlays(resetOverlays({ screen: "ended" }));
+        // Restarting is for coaching that has ended. A client who is coached now
+        // (restarted already, or by someone else) is not told that this one is over.
+        setOverlays(
+          resetOverlays(
+            relationship.status === "ended"
+              ? { screen: "ended" }
+              : {
+                  screen: "deep_link",
+                  reason: `You're being coached by ${formatPersonName(
+                    relationship.trainerDisplayName?.trim() || "your coach",
+                  )} now, so there's nothing to restart.`,
+                },
+          ),
+        );
         return;
       }
       if (route.type === "reminders") {
@@ -671,7 +692,7 @@ export function TraineeShell({
                 : "today",
       );
     },
-    [api, relationship.id, today],
+    [api, relationship.id, relationship.status, relationship.trainerDisplayName, today],
   );
 
   const applyParsedDeepLink = useCallback(
@@ -1190,6 +1211,13 @@ export function TraineeShell({
   // normal fullscreen path below. (Z12-49 follow-up after the standalone
   // overlay landing shipped without the bar.)
 
+  const level = usePushLevels();
+  // The tab the app opens with is simply there; the others fade in.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (snapshotsReady) opened.current = true;
+  }, [snapshotsReady]);
+
   if (captureWorkoutSummary && isCaptureModeEnabled()) {
     const coach =
       relationship.trainerDisplayName?.trim() || "Your coach";
@@ -1287,188 +1315,202 @@ export function TraineeShell({
     />
   );
 
+  /** The level of the page that lies over `index` (-1 for the tabs), or null above a tab bar. */
+  const coveredBy = (index: number) => {
+    const next = overlays.findIndex(
+      (entry, at) =>
+        at > index && overlayLayer(entry) !== null && overlayLayer(entry) !== "sheet",
+    );
+    // A tabbed page leaves the tab bar in place, so what is under it stays put.
+    if (next >= 0 && overlayLayer(overlays[next]!) === "tabbed") return null;
+    return level(next >= 0 ? next : overlays.length);
+  };
+
   /** A kept tab stays mounted; only the one on screen is shown (Z14-2). */
   const pane = (id: TraineeTab, node: ReactNode) => {
     if (panes.shown !== id && !panes.kept.has(id)) return null;
     const shown = panes.shown === id;
     return (
-      <View
+      <TabPane
         key={`${id}:${panes.generation[id] ?? 0}`}
         testID={`trainee-pane-${id}`}
+        shown={shown}
+        appear={opened.current}
         style={shown ? styles.pane : styles.paneHidden}
         aria-hidden={!shown}
         accessibilityElementsHidden={!shown}
         importantForAccessibility={shown ? "auto" : "no-hide-descendants"}
       >
         {node}
-      </View>
+      </TabPane>
     );
   };
 
   return (
     <View style={styles.root}>
-      <View
+      <PushedUnder
+        by={coveredBy(-1)}
         style={styles.root}
         {...(hasFullscreenOverlay && !activeCheckin ? HIDDEN_FROM_READERS : {})}
       >
-      <View style={styles.content}>
-        {cover}
-        {pane(
-          "today",
-          relationship.status === "ended" ? (
-            <EndedCoachingScreen
-              relationship={relationship}
-              coachName={
-                relationship.trainerDisplayName?.trim() || "Your coach"
-              }
-              onOpenHistory={() => openOverlay({ screen: "past_coaching" })}
-              onSignOut={signOut}
-              onCoachingResumed={handleCoachingResumed}
-              embedded
-              unreadNotifications={unreadNotifications}
-              onOpenSync={() => openOverlay({ screen: "sync" })}
-              onOpenNotifications={() =>
-                openOverlay({ screen: "notifications" })
-              }
-            />
-          ) : (
-            <TodayTab
+        <View style={styles.content}>
+          {cover}
+          {pane(
+            "today",
+            relationship.status === "ended" ? (
+              <EndedCoachingScreen
+                relationship={relationship}
+                coachName={
+                  relationship.trainerDisplayName?.trim() || "Your coach"
+                }
+                onOpenHistory={() => openOverlay({ screen: "past_coaching" })}
+                onSignOut={signOut}
+                onCoachingResumed={handleCoachingResumed}
+                embedded
+                unreadNotifications={unreadNotifications}
+                onOpenSync={() => openOverlay({ screen: "sync" })}
+                onOpenNotifications={() =>
+                  openOverlay({ screen: "notifications" })
+                }
+              />
+            ) : (
+              <TodayTab
+                relationship={relationship}
+                planState={planState}
+                planCacheError={planCacheError}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+                onStartWorkout={() => {
+                  setWorkoutAutostart(true);
+                  setTab("workout");
+                }}
+                onOpenDiet={() => setTab("diet")}
+                onOpenWorkoutTab={() => setTab("workout")}
+                onOpenCheckin={setActiveCheckin}
+                onRefreshPlan={() => {
+                  void refreshSession();
+                  void loadEffectivePlan();
+                }}
+                onOpenOverlay={openOverlay}
+                unreadNotifications={unreadNotifications}
+                onViewSummary={(executionId) => {
+                  setPendingSummaryExecutionId(executionId);
+                  setTab("workout");
+                }}
+                onFirstPaint={handleTodayFirstPaint}
+                active={panes.shown === "today" && !hasFullscreenOverlay}
+              />
+            ),
+          )}
+
+          {pane(
+            "workout",
+            relationship.status === "ended" ? (
+              <EndedTabPage
+                title="Workout"
+                onOpenHistory={() => openOverlay({ screen: "past_coaching" })}
+              />
+            ) : (
+            <WorkoutTab
               relationship={relationship}
               planState={planState}
-              planCacheError={planCacheError}
               selectedDate={selectedDate}
               onSelectDate={setSelectedDate}
-              onStartWorkout={() => {
-                setWorkoutAutostart(true);
-                setTab("workout");
-              }}
-              onOpenDiet={() => setTab("diet")}
-              onOpenWorkoutTab={() => setTab("workout")}
-              onOpenCheckin={setActiveCheckin}
-              onRefreshPlan={() => {
-                void refreshSession();
-                void loadEffectivePlan();
-              }}
               onOpenOverlay={openOverlay}
               unreadNotifications={unreadNotifications}
-              onViewSummary={(executionId) => {
-                setPendingSummaryExecutionId(executionId);
+              autoStartToday={workoutAutostart}
+              onAutoStartConsumed={() => setWorkoutAutostart(false)}
+              pendingStartAssignmentId={pendingWorkoutStartId}
+              onPendingStartConsumed={() => setPendingWorkoutStartId(null)}
+              pendingSummaryExecutionId={pendingSummaryExecutionId}
+              onPendingSummaryConsumed={() => setPendingSummaryExecutionId(null)}
+              onImmersiveChange={reportWorkoutImmersive}
+            />
+            ),
+          )}
+
+          {pane(
+            "diet",
+            relationship.status === "ended" ? (
+              <EndedTabPage
+                title="Diet"
+                onOpenHistory={() => openOverlay({ screen: "past_coaching" })}
+              />
+            ) : (
+            <DietTab
+              relationship={relationship}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+              onOpenOverlay={openOverlay}
+              unreadNotifications={unreadNotifications}
+              planState={planState}
+              onRefreshPlan={() => {
+                void loadEffectivePlan();
+              }}
+              active={panes.shown === "diet" && !hasFullscreenOverlay}
+            />
+            ),
+          )}
+
+          {pane(
+            "progress",
+            <ProgressTab
+              relationship={relationship}
+              unreadNotifications={unreadNotifications}
+              onOpenOverlay={openOverlay}
+              onOpenCheckin={setActiveCheckin}
+              onOpenWorkoutDay={(date) => {
+                setSelectedDate(date);
                 setTab("workout");
               }}
-              onFirstPaint={handleTodayFirstPaint}
-              active={panes.shown === "today" && !hasFullscreenOverlay}
-            />
-          ),
-        )}
+              active={panes.shown === "progress" && !hasFullscreenOverlay}
+            />,
+          )}
 
-        {pane(
-          "workout",
-          relationship.status === "ended" ? (
-            <EndedTabPage
-              title="Workout"
-              onOpenHistory={() => openOverlay({ screen: "past_coaching" })}
-            />
-          ) : (
-          <WorkoutTab
-            relationship={relationship}
-            planState={planState}
-            selectedDate={selectedDate}
-            onSelectDate={setSelectedDate}
-            onOpenOverlay={openOverlay}
-            unreadNotifications={unreadNotifications}
-            autoStartToday={workoutAutostart}
-            onAutoStartConsumed={() => setWorkoutAutostart(false)}
-            pendingStartAssignmentId={pendingWorkoutStartId}
-            onPendingStartConsumed={() => setPendingWorkoutStartId(null)}
-            pendingSummaryExecutionId={pendingSummaryExecutionId}
-            onPendingSummaryConsumed={() => setPendingSummaryExecutionId(null)}
-            onImmersiveChange={reportWorkoutImmersive}
-          />
-          ),
-        )}
-
-        {pane(
-          "diet",
-          relationship.status === "ended" ? (
-            <EndedTabPage
-              title="Diet"
-              onOpenHistory={() => openOverlay({ screen: "past_coaching" })}
-            />
-          ) : (
-          <DietTab
-            relationship={relationship}
-            selectedDate={selectedDate}
-            onSelectDate={setSelectedDate}
-            onOpenOverlay={openOverlay}
-            unreadNotifications={unreadNotifications}
-            planState={planState}
-            onRefreshPlan={() => {
-              void loadEffectivePlan();
-            }}
-            active={panes.shown === "diet" && !hasFullscreenOverlay}
-          />
-          ),
-        )}
-
-        {pane(
-          "progress",
-          <ProgressTab
-            relationship={relationship}
-            unreadNotifications={unreadNotifications}
-            onOpenOverlay={openOverlay}
-            onOpenCheckin={setActiveCheckin}
-            onOpenWorkoutDay={(date) => {
-              setSelectedDate(date);
-              setTab("workout");
-            }}
-            active={panes.shown === "progress" && !hasFullscreenOverlay}
-          />,
-        )}
-
-        {pane(
-          "more",
-          <MoreScreen relationship={relationship} onOpenOverlay={openOverlay} />,
-        )}
-      </View>
-
-      {tab === "today" &&
-      relationship.status !== "ended" &&
-      !cover &&
-      !hasFullscreenOverlay &&
-      todayPainted ? (
-        <ForegroundBanner
-          relationship={relationship}
-          coachName={relationship.trainerDisplayName?.trim() || "Your coach"}
-          onOpenMeal={(assignmentId) =>
-            openOverlay({ screen: "something_different", assignmentId })
-          }
-          onGoToday={() => setTab("today")}
-        />
-      ) : null}
-
-      {/*
-        W-14: the minimised bar sits above the tab bar on every tab except
-        Workout. On Workout the hero's Continue workout / Finish now is the
-        only resume CTA (two resume CTAs on one screen look broken).
-      */}
-      {!hideTabBar && tab !== "workout" && showMinimisedBar ? (
-        <View style={styles.minimisedBarSlot}>
-          <MinimisedWorkoutBar
-            relationshipId={relationship.id}
-            onResume={() => {
-              updateActiveSession(relationship.id, { minimised: false });
-              setTab("workout");
-            }}
-          />
+          {pane(
+            "more",
+            <MoreScreen relationship={relationship} onOpenOverlay={openOverlay} />,
+          )}
         </View>
-      ) : null}
 
-      {!hideTabBar ? <TraineeTabBar
-          active={tab}
-          onSelect={selectTabFromBar}
-          onHeight={setTabBarHeight}
-        /> : null}
-      </View>
+        {tab === "today" &&
+        relationship.status !== "ended" &&
+        !cover &&
+        !hasFullscreenOverlay &&
+        todayPainted ? (
+          <ForegroundBanner
+            relationship={relationship}
+            coachName={relationship.trainerDisplayName?.trim() || "Your coach"}
+            onOpenMeal={(assignmentId) =>
+              openOverlay({ screen: "something_different", assignmentId })
+            }
+            onGoToday={() => setTab("today")}
+          />
+        ) : null}
+
+        {/*
+          W-14: the minimised bar sits above the tab bar on every tab except
+          Workout. On Workout the hero's Continue workout / Finish now is the
+          only resume CTA (two resume CTAs on one screen look broken).
+        */}
+        {!hideTabBar && tab !== "workout" && showMinimisedBar ? (
+          <View style={styles.minimisedBarSlot}>
+            <MinimisedWorkoutBar
+              relationshipId={relationship.id}
+              onResume={() => {
+                updateActiveSession(relationship.id, { minimised: false });
+                setTab("workout");
+              }}
+            />
+          </View>
+        ) : null}
+
+        {!hideTabBar ? <TraineeTabBar
+            active={tab}
+            onSelect={selectTabFromBar}
+            onHeight={setTabBarHeight}
+          /> : null}
+      </PushedUnder>
       {activeCheckin
         ? null
         : overlays.map((entry, index) => {
@@ -1481,7 +1523,9 @@ export function TraineeShell({
               return isTop ? hostFor(entry, "sheet", `${index}:${entry.screen}`) : null;
             }
             const inner = (
-              <PushedScreen onBack={popTop}>{hostFor(entry, "fullscreen")}</PushedScreen>
+              <PushedScreen level={level(index)} onBack={popTop}>
+                {hostFor(entry, "fullscreen")}
+              </PushedScreen>
             );
             return (
               <OverlayFrame
@@ -1490,6 +1534,7 @@ export function TraineeShell({
                 tabbed={layer === "tabbed"}
                 tabBarHeight={tabBarHeight}
                 isTop={isTop}
+                by={coveredBy(index)}
               >
                 {inner}
               </OverlayFrame>
@@ -1510,6 +1555,8 @@ function OverlayFrame(props: {
   tabbed: boolean;
   tabBarHeight: number;
   isTop: boolean;
+  /** The level of the page that would cover this one. */
+  by: ComponentProps<typeof PushedUnder>["by"];
   children: ReactNode;
 }) {
   return (
@@ -1524,17 +1571,21 @@ function OverlayFrameBody({
   tabbed,
   tabBarHeight,
   isTop,
+  by,
   children,
 }: {
   testID: string;
   tabbed: boolean;
   tabBarHeight: number;
   isTop: boolean;
+  /** The level of the page that would cover this one. */
+  by: ComponentProps<typeof PushedUnder>["by"];
   children: ReactNode;
 }) {
   const theme = useTheme();
   return (
-    <View
+    <PushedUnder
+      by={by}
       testID={testID}
       style={[
         tabbed
@@ -1548,7 +1599,7 @@ function OverlayFrameBody({
       {...(isTop ? {} : HIDDEN_FROM_READERS)}
     >
       {children}
-    </View>
+    </PushedUnder>
   );
 }
 

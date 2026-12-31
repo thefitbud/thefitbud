@@ -717,8 +717,9 @@ describe("meal assignment and compliance", () => {
         .from(schema.mealCompliance)
         .where(eq(schema.mealCompliance.assignmentId, dinner.id));
       expect(row?.clientLoggedAt).toBe(madeAt);
-      // Z7-20 moves confirm and skip only; a deviation keeps the receive time.
-      expect(row?.loggedAt).toBe(row?.createdAt);
+      // D-MFX1-39: like confirm and skip, it is logged when it was made.
+      expect(row?.loggedAt).toBe(madeAt);
+      expect(row!.createdAt > madeAt).toBe(true);
     });
 
     function pinServerNow(iso: string): () => void {
@@ -1189,7 +1190,7 @@ describe("meal assignment and compliance", () => {
     });
   });
 
-  it("requires photo intent when configured; allows confirm without photo when not required", async () => {
+  it("a photo the plan asks for never holds the log back; it is attached after (D-W14-19)", async () => {
     const required = await reachEffectiveMealPlan("photo-req", {
       photoRequirement: "selected_meals",
       prescriptionPhotoRequired: true,
@@ -1214,107 +1215,101 @@ describe("meal assignment and compliance", () => {
     )!;
     expect(breakfast.photoRequired).toBe(true);
 
-    const blocked = await app.request(
-      `/meals/assignments/${breakfast.id}/confirm`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${required.traineeToken}`,
-          "x-fitbud-role": "trainee",
-          "Content-Type": "application/json",
-          "Idempotency-Key": "photo-block",
-        },
-        body: JSON.stringify({}),
-      },
-      testEnv(),
-    );
-    expect(blocked.status).toBe(422);
-
-    const target = await app.request(
-      "/files/upload-targets",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${required.traineeToken}`,
-          "x-fitbud-role": "trainee",
-          "Content-Type": "application/json",
-          "Idempotency-Key": "meal-photo-target",
-        },
-        body: JSON.stringify({
-          coachingRelationshipId: required.relationshipId,
-          mediaType: "meal_photo",
-          contentType: "image/png",
-        }),
-      },
-      testEnv(),
-    );
-    expect(target.status).toBe(200);
-    const targetBody = (await target.json()) as {
-      data: { mediaAsset: { id: string }; uploadUrl: string };
-    };
-    const uploaded = await app.request(
-      targetBody.data.uploadUrl,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${required.traineeToken}`,
-          "x-fitbud-role": "trainee",
-          "Content-Type": "image/png",
-        },
-        body: Uint8Array.from([
-          0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00,
-          0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
-          0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde,
-          0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x08, 0xd7, 0x63,
-          0xf8, 0xcf, 0xc0, 0x00, 0x00, 0x00, 0x03, 0x00, 0x01, 0x00, 0x05,
-          0xfe, 0xd4, 0xef, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44,
-          0xae, 0x42, 0x60, 0x82,
-        ]),
-      },
-      testEnv(),
-    );
-    expect(uploaded.status).toBe(200);
-
-    const withIntent = await app.request(
-      `/meals/assignments/${breakfast.id}/confirm`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${required.traineeToken}`,
-          "x-fitbud-role": "trainee",
-          "Content-Type": "application/json",
-          "Idempotency-Key": "photo-ok",
-        },
-        body: JSON.stringify({
-          photoIntent: {
-            notedAt: new Date().toISOString(),
-            mediaAssetId: targetBody.data.mediaAsset.id,
-            contentType: "image/png",
-            clientRef: "local-draft-1",
+    const send = (path: string, key: string, payload: unknown) =>
+      app.request(
+        path,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${required.traineeToken}`,
+            "x-fitbud-role": "trainee",
+            "Content-Type": "application/json",
+            "Idempotency-Key": key,
           },
-        }),
-      },
-      testEnv(),
+          body: JSON.stringify(payload),
+        },
+        testEnv(),
+      );
+    const uploadPhoto = async (key: string): Promise<string> => {
+      const target = await app.request(
+        "/files/upload-targets",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${required.traineeToken}`,
+            "x-fitbud-role": "trainee",
+            "Content-Type": "application/json",
+            "Idempotency-Key": key,
+          },
+          body: JSON.stringify({
+            coachingRelationshipId: required.relationshipId,
+            mediaType: "meal_photo",
+            contentType: "image/png",
+          }),
+        },
+        testEnv(),
+      );
+      expect(target.status).toBe(200);
+      const targetBody = (await target.json()) as {
+        data: { mediaAsset: { id: string }; uploadUrl: string };
+      };
+      const uploaded = await app.request(
+        targetBody.data.uploadUrl,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${required.traineeToken}`,
+            "x-fitbud-role": "trainee",
+            "Content-Type": "image/png",
+          },
+          body: Uint8Array.from([
+            0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00,
+            0x0d, 0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00,
+            0x00, 0x01, 0x08, 0x02, 0x00, 0x00, 0x00, 0x90, 0x77, 0x53, 0xde,
+            0x00, 0x00, 0x00, 0x0c, 0x49, 0x44, 0x41, 0x54, 0x08, 0xd7, 0x63,
+            0xf8, 0xcf, 0xc0, 0x00, 0x00, 0x00, 0x03, 0x00, 0x01, 0x00, 0x05,
+            0xfe, 0xd4, 0xef, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44,
+            0xae, 0x42, 0x60, 0x82,
+          ]),
+        },
+        testEnv(),
+      );
+      expect(uploaded.status).toBe(200);
+      return targetBody.data.mediaAsset.id;
+    };
+
+    // What the app sends: the log first, then the photo onto the entry.
+    const logged = await send(`/meals/assignments/${breakfast.id}/confirm`, "photo-later", {
+      photoIntent: null,
+    });
+    expect(logged.status).toBe(200);
+    const loggedBody = (await logged.json()) as {
+      data: { id: string; mediaAssetId: string | null };
+    };
+    expect(loggedBody.data.mediaAssetId).toBeNull();
+    const breakfastPhoto = await uploadPhoto("breakfast-photo-target");
+    const attached = await send(
+      `/meals/logs/${loggedBody.data.id}/photo`,
+      "breakfast-photo",
+      { mediaAssetId: breakfastPhoto },
     );
-    expect(withIntent.status).toBe(200);
+    expect(attached.status).toBe(200);
+    expect(((await attached.json()) as { data: { mediaAssetId: string } }).data.mediaAssetId).toBe(
+      breakfastPhoto,
+    );
 
     const lunch = listBody.data.items.find((item) => item.mealName === "Lunch")!;
     expect(lunch.photoRequired).toBe(false);
-    const lunchConfirm = await app.request(
-      `/meals/assignments/${lunch.id}/confirm`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${required.traineeToken}`,
-          "x-fitbud-role": "trainee",
-          "Content-Type": "application/json",
-          "Idempotency-Key": "lunch-ok",
-        },
-        body: JSON.stringify({}),
+    const lunchPhoto = await uploadPhoto("lunch-photo-target");
+    const withPhoto = await send(`/meals/assignments/${lunch.id}/confirm`, "lunch-ok", {
+      photoIntent: {
+        notedAt: new Date().toISOString(),
+        mediaAssetId: lunchPhoto,
+        contentType: "image/png",
+        clientRef: "local-draft-1",
       },
-      testEnv(),
-    );
-    expect(lunchConfirm.status).toBe(200);
+    });
+    expect(withPhoto.status).toBe(200);
   });
 
   it("derives overdue and logged_later from window + compliance", async () => {

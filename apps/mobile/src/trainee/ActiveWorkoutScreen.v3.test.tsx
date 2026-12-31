@@ -20,7 +20,7 @@ import {
   type WorkoutExecution,
 } from "@fitbud/contracts";
 import { themes } from "@fitbud/ui-mobile";
-import { act, mockAuth, render, screen, fireEvent } from "../test/render";
+import { act, mockAuth, render, screen, fireEvent, waitFor } from "../test/render";
 import { ThemeProvider } from "../providers/ThemeProvider";
 import {
   backspace,
@@ -100,6 +100,8 @@ vi.mock("../auth/AuthProvider", async () => {
   return { ...actual, useAuth: () => auth };
 });
 
+/** What the log keeps on the phone, for the app reopened with no connection. */
+const kept: Array<{ recordId: string; payloadJson: string }> = [];
 vi.mock("../sync/SyncProvider", async () => {
   const actual = await vi.importActual<Record<string, unknown>>("../sync/SyncProvider");
   return {
@@ -111,7 +113,9 @@ vi.mock("../sync/SyncProvider", async () => {
         return [];
       },
       store: {
-        upsertLocal: async () => undefined,
+        upsertLocal: async (record: { recordId: string; payloadJson: string }) => {
+          kept.push(record);
+        },
         listLocal: async () => [],
         listOutbox: async () => [],
         getMeta: async () => ({ cursor: null, lastSyncedAt: null }),
@@ -435,6 +439,16 @@ describe("ActiveWorkoutScreen set entry (W-04)", () => {
     expect(screen.getByRole("button", { name: "Set 1 load: RPE 7" })).toBeTruthy();
     tap(/^Log set 1/);
     expect(lastBody()).toEqual({ actualReps: 10, actualLoadLabel: null });
+  });
+
+  it("keeps the workout on the phone as it stands after each set (D-MFX1-46)", () => {
+    renderScreen("20 kg");
+    tap(/^Log set 1/);
+    const held = JSON.parse(kept.at(-1)!.payloadJson) as WorkoutExecution;
+    expect(held.id).toBe(kept.at(-1)!.recordId);
+    expect(held.exercises[0]!.sets.map((set) => set.status)).toEqual(
+      expect.arrayContaining(["completed", "pending"]),
+    );
   });
 
   it("any set can be logged first: the trainee moves freely (W-03)", () => {
@@ -765,7 +779,8 @@ describe("finish, pause, minimise and discard (W-14, W-15, W-16, W-19)", () => {
       assignmentId: uuid(2),
       workoutName: "Lower body B",
     });
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    // The summary follows once the log's line has turned green.
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
     expect(onFinished.mock.calls[0]![0].status).toBe("completed");
   });
 
@@ -838,7 +853,7 @@ describe("no double save (Z14-8)", () => {
     });
     expect(ops("workout.complete")).toHaveLength(1);
     expect(ops("workout.complete")[0]!.mutationId).toBe(finishMutationId(uuid(1)));
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
   });
 
   it("a double tap on the nav Finish with everything logged finishes once", async () => {
@@ -860,7 +875,7 @@ describe("no double save (Z14-8)", () => {
       fireEvent.click(finish);
     });
     expect(ops("workout.complete")).toHaveLength(1);
-    expect(onFinished).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1));
   });
 
   it("Discard is not offered after Finish, and a Discard left open is a no-op", async () => {

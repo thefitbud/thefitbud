@@ -21,6 +21,7 @@ import {
   finishLocally,
   finishMutationId,
   isWorkoutEndedLocally,
+  keepWorkoutOnPhone,
   markWorkoutEndedLocally,
   resumeBody,
   sessionSetCounts,
@@ -142,6 +143,7 @@ export function OpenSessionPrompts({
     if (!execution || !assignment) return;
     if (!takeEndingLock(execution)) return;
     const optimistic = finishLocally(execution, rpe);
+    keepWorkoutOnPhone(sync.store, optimistic);
     // The same id as the log's Finish: one finish per execution.
     const mutationId = finishMutationId(execution.id);
     void (async () => {
@@ -171,6 +173,8 @@ export function OpenSessionPrompts({
     setDiscardOpen(false);
     if (!execution || !assignment) return;
     if (!takeEndingLock(execution)) return;
+    const discarded = discardLocally(execution);
+    keepWorkoutOnPhone(sync.store, discarded);
     const mutationId = skipMutationId(execution.assignmentId);
     void (async () => {
       try {
@@ -191,7 +195,7 @@ export function OpenSessionPrompts({
       } catch (err: unknown) {
         reportError("workout.discard", err);
       }
-      onDiscarded(discardLocally(execution), assignment);
+      onDiscarded(discarded, assignment);
     })();
   }
 

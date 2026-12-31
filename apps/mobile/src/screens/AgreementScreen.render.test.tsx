@@ -168,7 +168,7 @@ describe("Accept invite", () => {
       token: "invite-token-for-test",
       agreements: refs(due),
     });
-    await waitFor(() => expect(auth.refreshSession).toHaveBeenCalled());
+    await waitFor(() => expect(auth.inviteJoined).toHaveBeenCalled());
   });
 
   it("does not ask a client again who already agreed", async () => {

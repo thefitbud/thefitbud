@@ -4,7 +4,7 @@
 **Written:** 27 Dec 2026 against `main` at `ec1dec11`. Activation and invite routes re-checked on `main` at `d9210825`.
 **Depends on:** [AI-MCP](../AI-MCP/README.md) AI-MCP-1 to AI-MCP-9, already on `main` with `trainer_mcp` off. OAuth (AI-MCP-10) is still not started and is not required here.
 **Decisions:** [DECISIONS.md](DECISIONS.md) (`D-AIMCPV2-n`). v1 decisions `D-AIMCP-15` to `D-AIMCP-36` stay in force unless a V2 decision names the change.
-**Surface:** API + trainer web. No mobile build.
+**Surface:** API + trainer web. The phone screen came later as F-MFX1-9 (D-MFX1-33).
 
 A trainer who already connects their own AI app can now choose **which coaching areas** that connection may use, and **how far** each area goes. The AI sees only the tools those grants allow. Common trainer jobs finish in one to three tool calls. FitBud still runs no model.
 
@@ -388,7 +388,7 @@ V2 additions:
 - Ending, pausing, or reactivating a client.
 - Account purge, billing, payments, subscriptions.
 - WhatsApp send, auto-send, auto-resolve.
-- Trainee MCP. Mobile UI. OAuth (AI-MCP-10).
+- Trainee MCP. OAuth (AI-MCP-10). (Mobile UI: built later, D-MFX1-33.)
 - Subscription setup. Later configuration revisions (`POST .../versions`, copy, discard draft).
 - Changing `PRIORITY.md`.
 - Workers AI.

@@ -175,6 +175,7 @@ function tapOpenOnWeb() {
   const tree = TrainerMoreScreen({
     onOpenNotifications: vi.fn(),
     onOpenProfile: vi.fn(),
+    onOpenAiConnections: vi.fn(),
     onDeleteAccount: vi.fn(),
     onOpenLibrary: vi.fn(),
   });
@@ -228,6 +229,7 @@ function render(over: Partial<Parameters<typeof TrainerMoreScreen>[0]> = {}) {
   return TrainerMoreScreen({
     onOpenNotifications: vi.fn(),
     onOpenProfile: vi.fn(),
+    onOpenAiConnections: vi.fn(),
     onDeleteAccount: vi.fn(),
     onOpenLibrary: vi.fn(),
     ...over,
@@ -288,14 +290,16 @@ describe("trainer More v3 layout (TM-07a)", () => {
     );
     expect(rows.map((el) => el.props.title)).toEqual([
       "Notifications",
+      "AI connections",
       "Open FitBud on web",
       "Switch to client view",
       "Help",
     ]);
     expect(rows[0]?.props.subtitle).toBe("Needs you, check-ins, asks");
-    expect(rows[1]?.props.subtitle).toBe("Packages, payments, your own forms");
-    expect(rows[2]?.props.subtitle).toBe("Follow your own plan");
-    expect(rows[3]?.props.subtitle).toBe("Email the FitBud team");
+    expect(rows[1]?.props.subtitle).toBe("Use FitBud from Claude or another AI app");
+    expect(rows[2]?.props.subtitle).toBe("Packages, payments, your own forms");
+    expect(rows[3]?.props.subtitle).toBe("Follow your own plan");
+    expect(rows[4]?.props.subtitle).toBe("Email the FitBud team");
   });
 
   it("Library rows open Templates on exercises or foods", () => {
@@ -363,7 +367,7 @@ describe("trainer More keeps its count while reloading (Z14-39)", () => {
   it("a failed network reload keeps the count and shows the offline notice", async () => {
     hooks.states = [];
     hooks.state = undefined;
-    TrainerMoreScreen({ onOpenNotifications: vi.fn(), onOpenProfile: vi.fn(), onDeleteAccount: vi.fn(), onOpenLibrary: vi.fn() });
+    TrainerMoreScreen({ onOpenNotifications: vi.fn(), onOpenProfile: vi.fn(), onOpenAiConnections: vi.fn(), onDeleteAccount: vi.fn(), onOpenLibrary: vi.fn() });
     // states: helpOpen, confirmSignOut, activeCount, offline
     hooks.states[2] = 7;
     auth.api.listClients.mockRejectedValueOnce(new TypeError("Network request failed"));
@@ -376,7 +380,7 @@ describe("trainer More keeps its count while reloading (Z14-39)", () => {
   it("an in-flight reload leaves the count alone", () => {
     hooks.states = [];
     hooks.state = undefined;
-    TrainerMoreScreen({ onOpenNotifications: vi.fn(), onOpenProfile: vi.fn(), onDeleteAccount: vi.fn(), onOpenLibrary: vi.fn() });
+    TrainerMoreScreen({ onOpenNotifications: vi.fn(), onOpenProfile: vi.fn(), onOpenAiConnections: vi.fn(), onDeleteAccount: vi.fn(), onOpenLibrary: vi.fn() });
     hooks.states[2] = 7;
     auth.api.listClients.mockReturnValueOnce(new Promise(() => undefined));
     kept.reload?.();

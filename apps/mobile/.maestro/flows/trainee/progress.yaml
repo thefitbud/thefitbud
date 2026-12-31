@@ -4,8 +4,8 @@ tags:
   - trainee
   - full
 ---
-# Progress tab for the on-track trainee (QA Aarav): weight, measurements and
-# the check-in history render. Read-only; logs nothing.
+# Progress tab for the on-track trainee (QA Aarav): weight, waist, the week and the
+# check-in history render. Read-only; logs nothing.
 #
 # Env from the runner: QA_ONTRACK_EMAIL, QA_PASSWORD.
 - launchApp:
@@ -26,8 +26,13 @@ tags:
 - takeScreenshot: trainee-progress__loaded
 - runFlow: ../../common/assert-no-crash.yaml
 
+# Under the weight chart: the buttons that log weight and waist, then this week.
 - scrollUntilVisible:
-    element: "Measurements"
+    element: "Log waist"
+    timeout: 20000
+- assertVisible: "Log weight"
+- scrollUntilVisible:
+    element: "Workouts, [0-9]+ of [0-9]+"
     timeout: 20000
 - scrollUntilVisible:
     element: "Check-ins"

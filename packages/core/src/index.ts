@@ -190,7 +190,6 @@ export {
   canRecordMealCompliance,
   deriveMealAssignmentStatus,
   isTerminalMealCompliance,
-  mealPhotoIntentSatisfied,
   resolveMealPhotoRequired,
 } from "./meal.js";
 

@@ -1,6 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { formatLocalDate, weekdayFromLocalDate } from "@fitbud/core";
+import {
+  addDaysToLocalDate,
+  formatLocalDate,
+  localDateTimeToUtcIso,
+  weekdayFromLocalDate,
+} from "@fitbud/core";
 import type { SyncMutationRequest, SyncMutationResult } from "@fitbud/contracts";
 import { app } from "../index.js";
 import { setTestDbOverride, type Db } from "../db/client.js";
@@ -12,6 +17,7 @@ import {
   recordSyncResult,
   resolveWorkoutMutationPayload,
 } from "../domain/sync.js";
+import { evaluateRelationshipExceptions } from "../domain/exceptions.js";
 import { nowIso } from "../lib/crypto.js";
 import { createMemoryR2Bucket } from "../lib/memory-r2.js";
 import { createMemoryDb } from "../test-support/memory-db.js";
@@ -72,7 +78,11 @@ async function request(
 }
 
 /** A trainee with an active coach and, optionally, a published plan with a workout today. */
-async function reachCoaching(suffix: string, withPlan: boolean) {
+async function reachCoaching(
+  suffix: string,
+  withPlan: boolean,
+  { requireSessionRpe = false } = {},
+) {
   const email = `off-coach-${suffix}@example.com`;
   const session = await request("/auth/session", {
     method: "POST",
@@ -146,7 +156,7 @@ async function reachCoaching(suffix: string, withPlan: boolean) {
       tracking: {
         requireBodyWeight: false,
         requireProgressPhotos: false,
-        requireSessionRpe: false,
+        requireSessionRpe,
       },
     },
   });
@@ -188,7 +198,29 @@ async function reachCoaching(suffix: string, withPlan: boolean) {
             ],
           },
         ],
-        mealPrescriptions: [],
+        mealPrescriptions: [
+          {
+            id: "44444444-4444-4444-8444-444444444441",
+            order: 1,
+            name: "Lunch",
+            instructions: "Rice and dal",
+            localTime: "13:00",
+            applicableWeekdays: [0, 1, 2, 3, 4, 5, 6],
+            scheduleHint: null,
+            photoRequired: false,
+          },
+          {
+            id: "44444444-4444-4444-8444-444444444442",
+            order: 2,
+            name: "Evening snack",
+            instructions: "Roasted chana",
+            localTime: "17:00",
+            applicableWeekdays: [0, 1, 2, 3, 4, 5, 6],
+            scheduleHint: null,
+            photoRequired: false,
+            required: false,
+          },
+        ],
       },
     },
   });
@@ -206,15 +238,17 @@ async function reachCoaching(suffix: string, withPlan: boolean) {
       },
     },
   );
-  const generated = await request(
-    `/workouts/relationships/${relationshipId}/assignments/generate`,
-    {
-      method: "POST",
-      headers: { ...trainer, "Idempotency-Key": `gen-off-${suffix}` },
-      body: { fromDate: today, toDate: today },
-    },
-  );
-  expect(generated.status).toBe(200);
+  for (const kind of ["workouts", "meals"]) {
+    const generated = await request(
+      `/${kind}/relationships/${relationshipId}/assignments/generate`,
+      {
+        method: "POST",
+        headers: { ...trainer, "Idempotency-Key": `gen-off-${kind}-${suffix}` },
+        body: { fromDate: today, toDate: today },
+      },
+    );
+    expect(generated.status, kind).toBe(200);
+  }
   const listed = await request(
     `/workouts/relationships/${relationshipId}/assignments?fromDate=${today}&toDate=${today}`,
     { headers: trainee },
@@ -254,7 +288,11 @@ function mutation(
   return {
     mutationId: uuid(n),
     idempotencyKey: uuid(n),
-    entityType: operation.startsWith("workout.") ? "workout_execution" : "measurement",
+    entityType: operation.startsWith("workout.")
+      ? "workout_execution"
+      : operation.startsWith("meal.")
+        ? "meal_compliance"
+        : "measurement",
     recordId,
     operation,
     expectedServerVersion: null,
@@ -627,5 +665,259 @@ describe("sync push: nothing duplicated, nothing lost (Z12-41)", () => {
     const stored = await db.select().from(schema.syncMutations);
     expect(stored).toHaveLength(1);
     expect(stored[0]?.resultStatus).toBe("applied");
+  });
+});
+
+/**
+ * A queued log keeps the time it was made (Z6-11), and an item can be logged
+ * from the start of its day (D-MFX2-3), whatever its stored window says.
+ */
+describe("sync push: when a log was made (D-MFX1-38, D-MFX1-39)", () => {
+  const ZONE = "Asia/Kolkata";
+  const today = formatLocalDate(new Date(), ZONE);
+  const at = (hour: number, minute = 0, day = today) =>
+    localDateTimeToUtcIso(day, ZONE, hour, minute, 0);
+  const tomorrow = addDaysToLocalDate(today, 1);
+  let db: Db;
+  let close: () => void;
+
+  beforeEach(async () => {
+    const handle = await createMemoryDb();
+    db = handle.db;
+    close = handle.close;
+    setTestDbOverride(db);
+  });
+  afterEach(() => {
+    delete (globalThis as { FITBUD_NOW?: string }).FITBUD_NOW;
+    setTestDbOverride(null);
+    close();
+  });
+
+  /** The server's clock from here on. */
+  const serverAt = (iso: string) => {
+    (globalThis as { FITBUD_NOW?: string }).FITBUD_NOW = iso;
+  };
+  async function mealToday(relationshipId: string, mealName: string) {
+    const [row] = await db
+      .select()
+      .from(schema.mealAssignments)
+      .where(
+        and(
+          eq(schema.mealAssignments.coachingRelationshipId, relationshipId),
+          eq(schema.mealAssignments.mealName, mealName),
+          eq(schema.mealAssignments.localDate, today),
+        ),
+      );
+    return row!;
+  }
+  const entryOf = async (assignmentId: string) =>
+    (
+      await db
+        .select()
+        .from(schema.mealCompliance)
+        .where(eq(schema.mealCompliance.assignmentId, assignmentId))
+    )[0];
+  const log = (
+    n: number,
+    operation: "meal.confirm" | "meal.skip" | "meal.deviate",
+    assignmentId: string,
+    madeAt: string,
+    body: Record<string, unknown> = {},
+  ): SyncMutationRequest => ({
+    ...mutation(n, operation, assignmentId, { assignmentId, body }),
+    clientOccurredAt: madeAt,
+  });
+
+  it("logs a lunch in the morning when its stored window opens at lunch time", async () => {
+    const { trainee, relationshipId } = await reachCoaching("early", true);
+    const lunch = await mealToday(relationshipId, "Lunch");
+    // As the demo data has it, and as a window made for another zone is.
+    await db
+      .update(schema.mealAssignments)
+      .set({ windowStartsAt: at(13) })
+      .where(eq(schema.mealAssignments.id, lunch.id));
+    serverAt(at(9, 1));
+
+    const [sent] = await push(trainee, [log(1, "meal.confirm", lunch.id, at(9))]);
+
+    expect(sent).toMatchObject({ status: "applied", error: null });
+    expect(await entryOf(lunch.id)).toMatchObject({ loggedAt: at(9), loggedLate: false });
+  });
+
+  it("starts a workout before its stored window too", async () => {
+    const { trainee, assignmentId } = await reachCoaching("early-wo", true);
+    await db
+      .update(schema.workoutAssignments)
+      .set({ windowStartsAt: at(18) })
+      .where(eq(schema.workoutAssignments.id, assignmentId));
+    serverAt(at(7, 1));
+    const [sent] = await push(trainee, [
+      { ...mutation(1, "workout.start", assignmentId, { assignmentId }), clientOccurredAt: at(7) },
+    ]);
+    expect(sent).toMatchObject({ status: "applied", error: null });
+  });
+
+  it("keeps the time of meals logged offline and sent the next day", async () => {
+    const { trainee, relationshipId } = await reachCoaching("next-day", true);
+    const lunch = await mealToday(relationshipId, "Lunch");
+    const snack = await mealToday(relationshipId, "Evening snack");
+    serverAt(at(9, 0, tomorrow));
+
+    const sent = await push(trainee, [
+      log(1, "meal.deviate", lunch.id, at(13, 20), {
+        deviationKind: "restaurant",
+        notes: "Thali with the team",
+      }),
+      // Optional: it can only be logged on its day, and it was.
+      log(2, "meal.confirm", snack.id, at(17, 5)),
+    ]);
+
+    expect(sent.map((one) => one.status)).toEqual(["applied", "applied"]);
+    expect(await entryOf(lunch.id)).toMatchObject({
+      loggedAt: at(13, 20),
+      clientLoggedAt: at(13, 20),
+      createdAt: at(9, 0, tomorrow),
+      loggedLate: false,
+    });
+    expect(await entryOf(snack.id)).toMatchObject({ loggedAt: at(17, 5) });
+  });
+
+  it("uses the time it arrived when the phone's clock can't be right", async () => {
+    const { trainee, relationshipId } = await reachCoaching("clock", true);
+    const lunch = await mealToday(relationshipId, "Lunch");
+    const snack = await mealToday(relationshipId, "Evening snack");
+    serverAt(at(17, 30));
+
+    const sent = await push(trainee, [
+      log(1, "meal.confirm", lunch.id, "2020-01-01T00:00:00.000Z"),
+      log(2, "meal.skip", snack.id, at(23)),
+    ]);
+
+    expect(sent.map((one) => one.status)).toEqual(["applied", "applied"]);
+    for (const meal of [lunch, snack]) {
+      expect(await entryOf(meal.id)).toMatchObject({ loggedAt: at(17, 30), clientLoggedAt: null });
+    }
+  });
+
+  it("a workout done offline keeps its start, its sets' times and its length", async () => {
+    const { trainee, assignmentId } = await reachCoaching("gym", true);
+    const execution = uuid(700);
+    const step = (
+      n: number,
+      operation: SyncMutationRequest["operation"],
+      madeAt: string,
+      payload: Record<string, unknown>,
+    ) => ({ ...mutation(n, operation, execution, payload), clientOccurredAt: madeAt });
+    serverAt(at(23));
+
+    const sent = await push(trainee, [
+      step(1, "workout.start", at(18), { assignmentId }),
+      step(2, "workout.complete_set", at(18, 10), {
+        executionId: execution,
+        setExecutionId: uuid(701),
+        assignmentId,
+        setTargetId: SET_TARGET_1,
+        body: { actualReps: 5, actualLoadLabel: "60kg" },
+      }),
+      step(3, "workout.complete", at(18, 45), { executionId: execution, assignmentId, body: {} }),
+    ]);
+
+    expect(sent.map((one) => one.error?.code ?? one.status)).toEqual([
+      "applied",
+      "applied",
+      "applied",
+    ]);
+    const [row] = await db
+      .select()
+      .from(schema.workoutExecutions)
+      .where(eq(schema.workoutExecutions.assignmentId, assignmentId));
+    expect(row).toMatchObject({ startedAt: at(18), completedAt: at(18, 45), createdAt: at(23) });
+    const [set] = await db
+      .select()
+      .from(schema.setExecutions)
+      .where(eq(schema.setExecutions.setTargetId, SET_TARGET_1));
+    expect(set?.completedAt).toBe(at(18, 10));
+  });
+
+  it("listed workouts say whether finishing one needs an effort rating (D-MFX1-42)", async () => {
+    for (const requireSessionRpe of [true, false]) {
+      const { trainee, relationshipId } = await reachCoaching(`rpe-${requireSessionRpe}`, true, {
+        requireSessionRpe,
+      });
+      const listed = await request(
+        `/workouts/relationships/${relationshipId}/assignments?fromDate=${today}&toDate=${today}`,
+        { headers: trainee },
+      );
+      const { data } = (await listed.json()) as {
+        data: { items: Array<{ requireSessionRpe?: boolean }> };
+      };
+      expect(data.items.map((item) => item.requireSessionRpe)).toEqual([requireSessionRpe]);
+    }
+  });
+
+  it("an item raised before the offline log arrived says it came later, and stays open", async () => {
+    const { trainee, relationshipId } = await reachCoaching("raised", true);
+    const lunch = await mealToday(relationshipId, "Lunch");
+    const itemsFor = () =>
+      db
+        .select()
+        .from(schema.exceptions)
+        .where(eq(schema.exceptions.sourceEntityId, lunch.id));
+    // Lunch at 13:00 closes at 19:00; the coach hears of it, the client was offline.
+    serverAt(at(20));
+    await evaluateRelationshipExceptions(db, relationshipId);
+    expect((await itemsFor()).map((item) => item.type)).toEqual(["overdue_meal"]);
+
+    serverAt(at(21));
+    await push(trainee, [log(1, "meal.confirm", lunch.id, at(13, 5))]);
+
+    const items = await itemsFor();
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ type: "meal_logged_later", sourceLoggedLateAt: at(21) });
+    expect(["active", "detected"]).toContain(items[0]!.status);
+  });
+
+  it.each([
+    ["meal.skip", {}, "skipped_meal"],
+    ["meal.deviate", { deviationKind: "restaurant", notes: "Thali" }, "meal_deviation"],
+  ] as const)(
+    "an item raised before an offline %s arrived says what the client did",
+    async (operation, body, type) => {
+      const { trainee, relationshipId } = await reachCoaching(`raised-${type}`, true);
+      const lunch = await mealToday(relationshipId, "Lunch");
+      const itemsFor = () =>
+        db
+          .select()
+          .from(schema.exceptions)
+          .where(eq(schema.exceptions.sourceEntityId, lunch.id));
+      serverAt(at(20));
+      await evaluateRelationshipExceptions(db, relationshipId);
+      const [raised] = await itemsFor();
+      expect(raised?.type).toBe("overdue_meal");
+
+      serverAt(at(21));
+      await push(trainee, [log(1, operation, lunch.id, at(13, 5), body)]);
+      serverAt(at(22));
+      await evaluateRelationshipExceptions(db, relationshipId);
+
+      // Still the one item, still open, and settled: the next pass leaves it be.
+      const items = await itemsFor();
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({ id: raised!.id, type, updatedAt: at(21) });
+      expect(["active", "detected"]).toContain(items[0]!.status);
+    },
+  );
+
+  it("raises nothing for a meal logged in time that only arrived later", async () => {
+    const { trainee, relationshipId } = await reachCoaching("quiet", true);
+    const lunch = await mealToday(relationshipId, "Lunch");
+    serverAt(at(21));
+    await push(trainee, [log(1, "meal.confirm", lunch.id, at(13, 5))]);
+    expect(
+      await db
+        .select()
+        .from(schema.exceptions)
+        .where(eq(schema.exceptions.sourceEntityId, lunch.id)),
+    ).toEqual([]);
   });
 });

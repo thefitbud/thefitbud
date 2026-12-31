@@ -105,6 +105,7 @@ import {
   reviewSheetItemsForRelationship,
   stepReviewSheetIndex,
 } from "./reviewSheetNav";
+import { Bone } from "../motion/Bone";
 
 type Props = {
   exceptionId: string;
@@ -1016,16 +1017,16 @@ function LoadingSkeleton() {
       style={styles.stack}
     >
       <View style={styles.skelHead}>
-        <View style={styles.skelAvatar} />
+        <Bone style={styles.skelAvatar} />
         <View style={styles.skelLines}>
-          <View style={[styles.skelBar, { width: "45%" }]} />
-          <View style={[styles.skelBar, { width: "65%" }]} />
+          <Bone style={[styles.skelBar, { width: "45%" }]} />
+          <Bone style={[styles.skelBar, { width: "65%" }]} />
         </View>
       </View>
       <Card style={styles.skelLines}>
-        <View style={[styles.skelBar, { width: "70%" }]} />
-        <View style={[styles.skelBar, { width: "90%" }]} />
-        <View style={[styles.skelBar, { width: "60%" }]} />
+        <Bone style={[styles.skelBar, { width: "70%" }]} />
+        <Bone style={[styles.skelBar, { width: "90%" }]} />
+        <Bone style={[styles.skelBar, { width: "60%" }]} />
       </Card>
     </View>
   );

@@ -19,6 +19,8 @@ tags:
 # (device run 46257872437 kept "QA Rohan" on the demo seed), so the default is applied
 # here instead.
 - evalScript: "${output.slippingName = (typeof QA_SLIPPING_NAME !== 'undefined' && QA_SLIPPING_NAME !== '') ? QA_SLIPPING_NAME : 'QA Rohan'}"
+# The row's testID ends in the client's name in lower case with dashes (ClientsTab.tsx).
+- evalScript: "${output.slippingSlug = output.slippingName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}"
 - evalScript: "${output.ontrackName = (typeof QA_ONTRACK_NAME !== 'undefined' && QA_ONTRACK_NAME !== '') ? QA_ONTRACK_NAME : 'QA Aarav'}"
 - runFlow:
     file: ../../common/sign-in-password.yaml
@@ -29,42 +31,51 @@ tags:
 # By id: "Clients" is also text elsewhere (the Needs-you search, Back labels).
 - tapOn:
     id: "tab-clients"
-# Each client row is one tappable Pressable with no accessibilityLabel
-# (ClientsTab.tsx). iOS exposes it as a single element labelled with its
-# children's text joined ("QR QA Rohan ..."), so the name is matched inside that
-# label; Android also exposes the name's own text node (Z5-5b, cause 10).
-- extendedWaitUntil:
-    visible: ".*${output.slippingName}.*"
-    timeout: 30000
-# The second client may sit below the fold on a longer list (the demo seed's on the
-# Android emulator, device run 46264612220), so scroll to it, then back to the first.
+# The name is matched inside a longer label: iOS exposes the row as a single element
+# labelled with its children's text joined ("QR QA Rohan ..."), Android also exposes
+# the name's own text node (Z5-5b, cause 10).
+# Both may sit below the fold on a longer list (the demo seed's 19 clients on the
+# Android emulator, device runs 46264612220 and 52759649334), so scroll to each, then
+# back to the first.
+- scrollUntilVisible:
+    element: ".*${output.slippingName}.*"
+    timeout: 60000
 - scrollUntilVisible:
     element: ".*${output.ontrackName}.*"
-    timeout: 30000
+    timeout: 60000
 - takeScreenshot: trainer-clients__list
 - runFlow: ../../common/assert-no-crash.yaml
 
+# Opened by id. A client with something to look at has a second button under the row
+# ("QA Rohan: Off plan, Check-in due. Activity"), which the name matches too and which
+# opens the client on another tab (nightly 26 to 30 Dec 2026).
 - scrollUntilVisible:
-    element: ".*${output.slippingName}.*"
+    element:
+      id: "client-row-${output.slippingSlug}"
     direction: UP
     timeout: 30000
-- tapOn: ".*${output.slippingName}.*"
+- tapOn:
+    id: "client-row-${output.slippingSlug}"
 - extendedWaitUntil:
     visible:
       id: "client-status"
     timeout: 30000
-# The loading skeleton carries the same card titles ("This week", "Recent
+# The loading skeleton carries the same card titles ("At a glance", "Recent
 # activity"), so wait for it to go before reading them.
 - extendedWaitUntil:
     notVisible:
       id: "client-skeleton"
     timeout: 30000
-- assertVisible: "This week"
 - assertVisible: ${output.slippingName}
 - assertNotVisible: "Coaching ended.*"
-# v3 client page (TM-03a, Z12-53): "Recent activity" is a card below This week and
-# Today's food, under the fold on the Android emulator's screen, so scroll to it
-# (the old flow asserted it without scrolling, which passed on iOS only).
+# Overview, top to bottom: what needs attention, "At a glance" with this week's workouts,
+# Today's food, Coaching, Recent activity. How much fits differs per phone, so scroll.
+- scrollUntilVisible:
+    element: "At a glance"
+    timeout: 30000
+- scrollUntilVisible:
+    element: "Workouts this week, [0-9]+ of [0-9]+|Workouts, none planned this week"
+    timeout: 30000
 - scrollUntilVisible:
     element: "Recent activity"
     timeout: 30000

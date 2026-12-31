@@ -2,8 +2,8 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { Link, MemoryRouter, useLocation } from "react-router-dom";
 
 const ACTIVE = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ENDED = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -83,6 +83,7 @@ function renderAt(url: string) {
     <MemoryRouter initialEntries={[url]}>
       <CheckinsPage />
       <Address />
+      <Link to="/checkins">Check-ins menu</Link>
     </MemoryRouter>,
   );
 }
@@ -385,6 +386,95 @@ describe("CheckinsPage desk", () => {
     expect(row(/Rohan/).getAttribute("aria-current")).toBe("true");
     expect(row(/Priya/).getAttribute("aria-current")).toBeNull();
     await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));
+  });
+
+  const settle = <T,>() => {
+    let done!: (value: T) => void;
+    const promise = new Promise<T>((resolve) => (done = resolve));
+    return { promise, done };
+  };
+  const tabNamed = (name: RegExp) => screen.getByRole("tab", { name });
+
+  // The router shows a clicked tab a moment later than it changes the address,
+  // so a list that arrives in between still draws the tab being left.
+  it("stays on the tab just clicked when the old tab's list arrives at the same moment", async () => {
+    renderAt("/checkins?tab=due");
+    await waitFor(() => expect(tabNamed(/^To review/).textContent).toBe("To review2"));
+
+    const slow = settle<{ items: ReturnType<typeof item>[]; nextCursor: null }>();
+    api.listTrainerCheckinInbox.mockReturnValueOnce(slow.promise);
+    fireEvent.click(tabNamed(/^Reviewed/));
+    await waitFor(() => expect(address()).toBe("?tab=reviewed"));
+
+    const day = new Date().toISOString().slice(0, 10);
+    const old = item(ACTIVE, "Rohan Mehta", "r1", "reviewed");
+    await act(async () => {
+      fireEvent.click(tabNamed(/^To review/));
+      slow.done({
+        items: [{ ...old, checkin: { ...old.checkin, localDate: day } }],
+        nextCursor: null,
+      });
+      await slow.promise;
+    });
+
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));
+    expect(tabNamed(/^To review/).getAttribute("aria-selected")).toBe("true");
+    expect(tabNamed(/^Reviewed/).getAttribute("aria-selected")).toBe("false");
+  });
+
+  it("stays on the tab just clicked when a review is saved at the same moment", async () => {
+    const saved = settle<object>();
+    api.recordCheckinReview.mockReturnValueOnce(saved.promise);
+    renderAt("/checkins");
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));
+    fireEvent.click(await screen.findByRole("button", { name: "Save review" }));
+    await waitFor(() => expect(api.recordCheckinReview).toHaveBeenCalledTimes(1));
+
+    const due = tabNamed(/^Due/);
+    due.focus();
+    await act(async () => {
+      fireEvent.click(due);
+      saved.done({});
+      await saved.promise;
+    });
+
+    expect((await screen.findByTestId("inbox-saved-notice")).textContent).toBe(
+      "Rohan's review is saved.",
+    );
+    expect(address()).toBe("?tab=due");
+    expect(tabNamed(/^Due/).getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tabNamed(/^Due/));
+  });
+
+  it("goes by a check-in picked right after a tab click", async () => {
+    renderAt("/checkins");
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));
+    await act(async () => {
+      fireEvent.click(tabNamed(/^Due/));
+      fireEvent.click(row(/Priya/));
+    });
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c2"));
+  });
+
+  it("still names a check-in in the address after a click on the tab already open", async () => {
+    renderAt("/checkins?tab=due");
+    await waitFor(() => expect(tabNamed(/^To review/).textContent).toBe("To review2"));
+    fireEvent.click(tabNamed(/^Due/)); // The address stays as it was, so nothing is on its way.
+    fireEvent.click(screen.getByRole("link", { name: "Check-ins menu" }));
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));
+  });
+
+  it("still names a check-in in the address after a tab click, a link and a pick", async () => {
+    renderAt("/checkins");
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));
+    fireEvent.click(tabNamed(/^To review/));
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));
+    fireEvent.click(tabNamed(/^Due/));
+    await waitFor(() => expect(address()).toBe("?tab=due"));
+    fireEvent.click(screen.getByRole("link", { name: "Check-ins menu" }));
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c1"));
+    fireEvent.click(row(/Priya/));
+    await waitFor(() => expect(address()).toBe("?tab=to-review&checkin=c2"));
   });
 
   it("follows the address", async () => {

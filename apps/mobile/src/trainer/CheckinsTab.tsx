@@ -92,7 +92,7 @@ export function CheckinsTab({
   );
   const lastLoadedAt = useRef(0);
   const [opened, setOpened] = useState<ReadonlySet<CheckinSection>>(new Set());
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo: boolean } | null>(null);
   const [heldIds, setHeldIds] = useState<ReadonlySet<string>>(new Set());
   const undoRef = useRef<UndoableAction | null>(null);
   const heldRowRef = useRef<CheckinRow | null>(null);
@@ -277,10 +277,17 @@ export function CheckinsTab({
 
   function markReviewedFromList(row: CheckinRow) {
     if (row.item.checkin.status !== "submitted") return;
-    undoRef.current?.undo();
+    // The one before is not undone by this one: it is sent now (D-MFX1-49).
+    void undoRef.current?.flush();
     setHeldIds((prev) => new Set([...prev, row.id]));
     heldRowRef.current = row;
-    setToast(`${row.firstName}'s check-in reviewed`);
+    setToast({ text: `${row.firstName}'s check-in reviewed`, undo: true });
+    // By the time this is sent the bar may already be about a newer one.
+    const settle = () => {
+      if (undoRef.current !== action) return;
+      undoRef.current = null;
+      heldRowRef.current = null;
+    };
     const action = scheduleUndoable(async () => {
       try {
         await api.recordCheckinReview(
@@ -295,7 +302,7 @@ export function CheckinsTab({
           next.delete(row.id);
           return next;
         });
-        heldRowRef.current = null;
+        settle();
       } catch (err) {
         reportError("trainer.checkins.markReviewed", err);
         setHeldIds((prev) => {
@@ -303,10 +310,11 @@ export function CheckinsTab({
           next.delete(row.id);
           return next;
         });
-        setToast("Couldn't mark it reviewed. Try again.");
-        heldRowRef.current = null;
-      } finally {
-        undoRef.current = null;
+        settle();
+        setToast({
+          text: `Couldn't mark ${row.firstName}'s check-in reviewed. Try again.`,
+          undo: false,
+        });
       }
     });
     undoRef.current = action;
@@ -361,9 +369,9 @@ export function CheckinsTab({
         toast ? (
           <Snackbar
             leadingCheck
-            message={toast}
-            actionLabel={heldRowRef.current ? "Undo" : undefined}
-            onAction={heldRowRef.current ? undoMarkReviewed : undefined}
+            message={toast.text}
+            actionLabel={toast.undo ? "Undo" : undefined}
+            onAction={toast.undo ? undoMarkReviewed : undefined}
             onDismiss={() => {
               if (!heldRowRef.current) setToast(null);
             }}

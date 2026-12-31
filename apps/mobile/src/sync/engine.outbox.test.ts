@@ -650,6 +650,7 @@ describe("summariseOutbox", () => {
 
 describe("one outbox row per check-in action (D-MFX1-14)", () => {
   const CHECKIN = "40000000-0000-4000-8000-000000000001";
+  const OTHER_CHECKIN = "40000000-0000-4000-8000-000000000002";
   const draft = (engine: SyncEngine, n: number, version = 1) =>
     engine.enqueue({
       mutationId: uuid(n),
@@ -821,12 +822,67 @@ describe("one outbox row per check-in action (D-MFX1-14)", () => {
     await engine.enqueue({
       mutationId: uuid(3),
       entityType: "checkin",
-      recordId: CHECKIN,
-      operation: "checkin.submit",
+      recordId: OTHER_CHECKIN,
+      operation: "checkin.save_draft",
       expectedServerVersion: 1,
       clientOccurredAt: "2026-11-30T05:40:00.000Z",
       payloadJson: "{}",
     });
     expect(await store.listOutbox()).toHaveLength(3);
+  });
+
+  const submit = (engine: SyncEngine, n: number, version = 1) =>
+    engine.enqueue({
+      mutationId: uuid(n),
+      entityType: "checkin",
+      recordId: CHECKIN,
+      operation: "checkin.submit",
+      expectedServerVersion: version,
+      clientOccurredAt: "2026-11-30T05:40:00.000Z",
+      payloadJson: JSON.stringify({ checkinId: CHECKIN, body: { n } }),
+    });
+  const operations = async (store: TraineeSyncStore) =>
+    (await store.listOutbox()).map((row) => `${row.operation} ${row.status}`);
+
+  it("a check-in filled in and sent offline goes out as the submission alone (D-MFX1-44)", async () => {
+    const store = createMemorySyncStore();
+    const server = fakeServer();
+    const engine = engineFor(store, server.push);
+    await draft(engine, 1);
+    // A draft refused earlier is settled by the submission too.
+    await store.patchOutbox((await draft(engine, 2)).mutationId, { status: "conflicted" });
+    await submit(engine, 3);
+    expect(await operations(store)).toEqual(["checkin.submit pending"]);
+
+    await engine.pushPending();
+    expect(server.requests.flat().map((sent) => sent.operation)).toEqual(["checkin.submit"]);
+    expect(await store.listOutbox()).toEqual([]);
+  });
+
+  it("a draft that failed on its way does not go out before the submission", async () => {
+    const store = createMemorySyncStore();
+    const server = fakeServer();
+    const engine = engineFor(store, server.push);
+    const sending = await draft(engine, 1);
+    await store.patchOutbox(sending.mutationId, { status: "in_flight" });
+    await submit(engine, 2);
+    expect(await operations(store)).toEqual([
+      "checkin.save_draft in_flight",
+      "checkin.submit pending",
+    ]);
+    await store.patchOutbox(sending.mutationId, { status: "pending", attempts: 1 });
+    await engine.pushPending();
+    expect(server.requests.flat().map((sent) => sent.operation)).toEqual(["checkin.submit"]);
+    expect(await store.listOutbox()).toEqual([]);
+  });
+
+  it("a draft saved after a refused submission still goes out", async () => {
+    const store = createMemorySyncStore();
+    const server = fakeServer();
+    const engine = engineFor(store, server.push);
+    await store.patchOutbox((await submit(engine, 1)).mutationId, { status: "rejected" });
+    await draft(engine, 2);
+    await engine.pushPending();
+    expect(server.requests.flat().map((sent) => sent.operation)).toEqual(["checkin.save_draft"]);
   });
 });

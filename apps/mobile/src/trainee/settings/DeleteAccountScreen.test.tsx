@@ -19,9 +19,11 @@ const FRESH_TOKEN = "test.fresh-sign-in";
 
 type Call = { method: string; path: string; auth: string | null; role: string | null; body: unknown };
 
+type Reply = { status: number; body: unknown };
+
 const h = vi.hoisted(() => ({
   calls: [] as Call[],
-  routes: {} as Record<string, (call: Call) => { status: number; body: unknown }>,
+  routes: {} as Record<string, (call: Call) => Reply | Promise<Reply>>,
   auth: {} as Record<string, unknown>,
 }));
 
@@ -39,7 +41,7 @@ function stubFetch(): typeof fetch {
     h.calls.push(call);
     const route = h.routes[`${call.method} ${call.path}`];
     const reply = route
-      ? route(call)
+      ? await route(call)
       : { status: 404, body: { error: { code: "NOT_FOUND", message: "Not found.", requestId: "r" } } };
     return new Response(JSON.stringify(reply.body), {
       status: reply.status,
@@ -126,6 +128,7 @@ const deletionOk = () => ({
 
 let finishAccountDeletion: ReturnType<typeof vi.fn>;
 let selectRole: ReturnType<typeof vi.fn>;
+let onBack: ReturnType<typeof vi.fn<() => void>>;
 
 function setup(
   meResponse: MeResponse = me(),
@@ -141,7 +144,8 @@ function setup(
     selectRole,
     finishAccountDeletion,
   };
-  return render(createElement(DeleteAccountScreen, { onBack: vi.fn(), onGoToClients }));
+  onBack = vi.fn<() => void>();
+  return render(createElement(DeleteAccountScreen, { onBack, onGoToClients }));
 }
 
 function typeConfirm(value = "DELETE") {
@@ -217,6 +221,39 @@ describe("DeleteAccountScreen (Z12-29)", () => {
     });
     // The session's own (possibly old) token is never the proof.
     expect(h.calls[1]!.auth).toBe(`Bearer ${FRESH_TOKEN}`);
+  });
+
+  it("says it is deleting, with no way out until the server answers (D-MFX1-43)", async () => {
+    let answer!: (reply: Reply) => void;
+    h.routes["POST /auth/login"] = loginOk();
+    h.routes["POST /account/deletion"] = () => new Promise((done) => (answer = done));
+    setup();
+    typeConfirm();
+    fireEvent.click(continueButton());
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "FitBud-demo-2026" } });
+    fireEvent.click(screen.getByTestId("delete-account-submit"));
+    await waitFor(() => expect(h.calls).toHaveLength(2));
+
+    expect(screen.getByTestId("delete-account-submit").textContent).toBe("Deleting…");
+    for (const name of ["Cancel", "Send me a code instead"]) {
+      expect(screen.getByRole("button", { name }).getAttribute("aria-disabled")).toBe("true");
+      fireEvent.click(screen.getByRole("button", { name }));
+    }
+    fireEvent.click(screen.getByLabelText("Back"));
+    expect(onBack).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Password")).toBeTruthy();
+
+    // Refused: the button and the ways out are back, with the reason.
+    answer({
+      status: 503,
+      body: { error: { code: "UNAVAILABLE", message: "Unavailable.", requestId: "r" } },
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("delete-account-submit").textContent).toBe("Delete account"),
+    );
+    expect(finishAccountDeletion).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 
   it("a wrong password says so only behind 401 INVALID_CREDENTIALS, and nothing is deleted", async () => {

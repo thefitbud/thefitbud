@@ -67,9 +67,9 @@
  * state (route resolution, session restore) belongs in that module's own
  * `.test.ts`, against the real logic.
  */
-import { createElement, type ReactNode } from "react";
+import { createElement, forwardRef, type ReactNode } from "react";
 import { afterEach, vi } from "vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure, getConfig } from "@testing-library/react";
 import type { AppRoute } from "../navigation/resolveRoute";
 
 /*
@@ -191,14 +191,16 @@ vi.mock("@react-native-community/netinfo", () => ({
  * Z12-35 console gate (`packages/config/vitest/fail-on-console.js`) would fail. Custom elements take
  * any props without a warning, and children still render.
  */
-const svgStandIns = new Map<string, (props: Record<string, unknown>) => unknown>();
+const svgStandIns = new Map<string, unknown>();
 
 function svgStandIn(name: string) {
   let component = svgStandIns.get(name);
   if (!component) {
     const tag = `svg-${name.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase()}`;
-    component = ({ children }: Record<string, unknown>) =>
-      createElement(tag, null, children as ReactNode);
+    // Takes a ref as the real class components do: `createAnimatedComponent` sets one.
+    component = forwardRef<HTMLElement, { children?: ReactNode }>(({ children }, ref) =>
+      createElement(tag, { ref }, children),
+    );
     svgStandIns.set(name, component);
   }
   return component;
@@ -262,6 +264,25 @@ vi.mock("react-native-gesture-handler", () => {
   };
 });
 
+/*
+ * `findBy…` and `waitFor` hand back as soon as the page shows the right thing, and
+ * React runs that render's effects a beat later. react-native-web takes a press only
+ * once such an effect has run, so on a busy machine the next line of a test pressed a
+ * button that was drawn as enabled and nothing happened (CI, 29 Dec 2026). React queues
+ * those effects with `setImmediate`, so one queued after them runs after them. The real
+ * one is kept here, for the tests that use fake timers.
+ */
+const afterQueued = globalThis.setImmediate;
+const { asyncWrapper } = getConfig();
+configure({
+  asyncWrapper: (wait) =>
+    asyncWrapper(async () => {
+      const found = await wait();
+      await new Promise<void>((resolve) => afterQueued(() => resolve()));
+      return found;
+    }),
+});
+
 afterEach(() => {
   cleanup();
 });
@@ -297,6 +318,10 @@ export function mockAuth(overrides: Record<string, unknown> = {}): Record<string
     signOutKeepingLogs: vi.fn(),
     clearError: vi.fn(),
     refreshSession: vi.fn(async () => undefined),
+    openInvite: null,
+    keepInvite: vi.fn(),
+    claimLaunchInvite: vi.fn(() => true),
+    inviteJoined: vi.fn(async () => undefined),
     selectRole: vi.fn(async () => undefined),
     setActiveRelationship: vi.fn(),
     handleNotificationOpen: vi.fn(() => null),

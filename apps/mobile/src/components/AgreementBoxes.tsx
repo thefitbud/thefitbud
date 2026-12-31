@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, View } from "react-native";
 import { spacing } from "@fitbud/ui-mobile";
 import {
   LEGAL_AGREEMENT_DOCUMENTS,
@@ -8,10 +8,9 @@ import {
 } from "@fitbud/core";
 import { legalDocByPath, trainerWebUrl, type LegalPath } from "../lib/legalLinks";
 import { reportError } from "../lib/reportError";
-import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { createThemedStyles } from "../providers/ThemeProvider";
 import { M2Group, M2Row } from "../trainee/settings/m2";
-import { Glyph } from "./Glyph";
-import { Text } from "./Text";
+import { Tick } from "./Tick";
 
 /** A document to read and agree to, from `/me` or from this build's own list. */
 export type AgreementItem = {
@@ -62,7 +61,6 @@ export function AgreementBoxes({
   /** Opens a bundled document in the app (`useLegalDocument().open`). */
   onOpen: (path: LegalPath) => void;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   const boxes = useMemo(() => legalAgreementBoxes(role, items), [role, items]);
   return (
@@ -90,48 +88,19 @@ export function AgreementBoxes({
           );
         })}
       </M2Group>
-      {boxes.map((box) => {
-        const checked = ticks[box.key] ?? false;
-        return (
-          <Pressable
-            key={box.key}
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked }}
-            // react-native-web reads aria-checked, not accessibilityState.checked.
-            aria-checked={checked}
-            accessibilityLabel={box.label}
-            onPress={() => onChange({ ...ticks, [box.key]: !checked })}
-            style={styles.row}
-            testID={`agreement-tick-${box.key}`}
-          >
-            <View style={[styles.box, checked ? styles.boxOn : null]}>
-              {checked ? (
-                <Glyph name="check" color={theme.colors.onSolid} size={16} strokeWidth={3} />
-              ) : null}
-            </View>
-            <Text variant="body" style={styles.label}>
-              {box.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {boxes.map((box) => (
+        <Tick
+          key={box.key}
+          label={box.label}
+          checked={ticks[box.key] ?? false}
+          onChange={(checked) => onChange({ ...ticks, [box.key]: checked })}
+          testID={`agreement-tick-${box.key}`}
+        />
+      ))}
     </View>
   );
 }
 
-const useStyles = createThemedStyles((t) => ({
+const useStyles = createThemedStyles(() => ({
   wrap: { gap: spacing.md },
-  row: { alignItems: "flex-start", flexDirection: "row", gap: 12, minHeight: 44, paddingVertical: 4 },
-  box: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.ink4,
-    borderRadius: 7,
-    borderWidth: 1.5,
-    height: 26,
-    justifyContent: "center",
-    width: 26,
-  },
-  boxOn: { backgroundColor: t.colors.solid, borderColor: t.colors.solid },
-  label: { flex: 1 },
 }));

@@ -676,9 +676,23 @@ export function createSyncEngine(
     const current = await withOutboxLock(() =>
       store.transaction(async () => {
         const fresh: OutboxEntry[] = [];
+        const beingSubmitted = new Set(
+          (await store.listOutbox())
+            .filter(
+              (row) =>
+                row.operation === "checkin.submit" &&
+                (row.status === "pending" || row.status === "in_flight"),
+            )
+            .map((row) => row.recordId),
+        );
         for (const entry of entries) {
           const row = await store.getOutbox(entry.mutationId);
           if (!row || (row.status !== "pending" && row.status !== "in_flight")) {
+            continue;
+          }
+          // A draft that failed on its way while its check-in was submitted.
+          if (row.operation === "checkin.save_draft" && beingSubmitted.has(row.recordId)) {
+            await store.removeOutbox(row.mutationId);
             continue;
           }
           await store.patchOutbox(row.mutationId, {
@@ -894,6 +908,20 @@ export function createSyncEngine(
       if (ONE_ROW_PER_RECORD.has(input.operation)) {
         const joined = await withOutboxLock(async () => {
           const rows = await store.listOutbox();
+          // The submission holds every answer, so a draft still waiting has
+          // nothing to add. Sent first, it would move the check-in's version
+          // on and the submission would be refused (D-MFX1-44).
+          if (input.operation === "checkin.submit") {
+            for (const row of rows) {
+              if (
+                row.operation === "checkin.save_draft" &&
+                row.recordId === input.recordId &&
+                row.status !== "in_flight"
+              ) {
+                await store.removeOutbox(row.mutationId);
+              }
+            }
+          }
           // A row being sent right now is left alone; anything else is the
           // same logical action, so it takes the new content and goes again.
           // Join the NEWEST such row and drop older siblings (a save that

@@ -156,6 +156,11 @@ export const workoutAssignmentSchema = z.object({
   supersededByPlanVersionId: uuidSchema.nullable().optional(),
   workoutDay: workoutDaySchema,
   execution: workoutExecutionSummarySchema.nullable(),
+  /**
+   * The coach's setup asks for an effort rating to finish a workout. Sent with
+   * the list the phone keeps, for one started with no connection (D-MFX1-42).
+   */
+  requireSessionRpe: z.boolean().optional(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
 });

@@ -81,6 +81,10 @@ function ScreenBody({
         style={styles.scroll}
         contentContainerStyle={[styles.content, mast ? styles.contentMast : null]}
         keyboardShouldPersistTaps="handled"
+        // iPhone: the field being typed in stays above the keyboard, and a drag
+        // puts the keyboard away. Android resizes the window by itself.
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         refreshControl={
           onRefresh ? (
             <RefreshControl

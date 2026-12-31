@@ -37,6 +37,8 @@ tags:
 # (device run 46257872437 kept "QA Rohan" on the demo seed), so the default is applied
 # here instead.
 - evalScript: "${output.slippingName = (typeof QA_SLIPPING_NAME !== 'undefined' && QA_SLIPPING_NAME !== '') ? QA_SLIPPING_NAME : 'QA Rohan'}"
+# The row's testID ends in the client's name in lower case with dashes (ClientsTab.tsx).
+- evalScript: "${output.slippingSlug = output.slippingName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}"
 - runFlow:
     file: ../../common/sign-in-password.yaml
     env:
@@ -89,10 +91,14 @@ tags:
 # Open one exception from the client's page.
 - tapOn:
     id: "tab-clients"
-- extendedWaitUntil:
-    visible: ".*${output.slippingName}.*"
+# By id: the button under the row starts with the name too and opens another tab
+# (see flows/trainer/clients.yaml).
+- scrollUntilVisible:
+    element:
+      id: "client-row-${output.slippingSlug}"
     timeout: 30000
-- tapOn: ".*${output.slippingName}.*"
+- tapOn:
+    id: "client-row-${output.slippingSlug}"
 - extendedWaitUntil:
     visible:
       id: "client-review-exception"
