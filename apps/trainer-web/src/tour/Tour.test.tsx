@@ -113,6 +113,23 @@ describe("Tour", () => {
     expect(tourSeen()).toBe(true);
   });
 
+  it.each([
+    ["nobody needs attention", <div key="e" data-tour="all-clear" />, "Nobody is waiting for you"],
+    ["the list did not load", <div key="e" role="alert" />, "Clients who need you"],
+  ])("when %s, says so and no more", (_, inside, title) => {
+    render(
+      <MemoryRouter>
+        <main id="main">
+          <div data-tour="attention">{inside}</div>
+        </main>
+        <Tour firstName="Rahul" />
+      </MemoryRouter>,
+    );
+    act(() => goToStop(1));
+    wait(400);
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe(title);
+  });
+
   it("still says its words when the part is not on the page", () => {
     renderTour("/", false);
     act(() => goToStop(0));

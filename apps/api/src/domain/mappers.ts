@@ -507,7 +507,7 @@ function mapFoodCuisineRegion(
 const MAX_FOOD_SERVINGS = 12;
 
 /** In their own order, the usual one always among them. */
-function offeredServings(
+export function offeredServings(
   row: FoodLibraryItemRow,
   servings: FoodLibraryServingRow[],
 ): FoodLibraryServingRow[] {

@@ -36,8 +36,14 @@ export const TOUR_STOPS: TourStop[] = [
         text: "Each row is a client with something missed, skipped, changed or late. Press it to see what happened, then resolve it, note it or message them.",
       },
       {
-        target: '[data-tour="attention"]:not([aria-busy])',
+        target: '[data-tour="attention"]:has([data-tour="all-clear"])',
         title: "Nobody is waiting for you",
+        text: "When a client misses, skips or changes something, their name shows here. Press it to see what happened, then resolve it, note it or message them.",
+      },
+      // The list did not load, or is still on its way: say what it is for, not how it stands.
+      {
+        target: '[data-tour="attention"]:not([aria-busy])',
+        title: "Clients who need you",
         text: "When a client misses, skips or changes something, their name shows here. Press it to see what happened, then resolve it, note it or message them.",
       },
     ],

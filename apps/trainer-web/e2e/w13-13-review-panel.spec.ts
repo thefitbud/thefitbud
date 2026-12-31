@@ -408,8 +408,8 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
       panel = await openFromHome(page, "Farhan");
       await panel.getByRole("button", { name: /resolve several/i }).click();
       await expect(page.getByTestId("bulk-select-list")).toBeVisible();
-      // Every row names its meal or workout and day, and no two rows read the
-      // same, before the capture (seeded items carry no details: the panel
+      // Every row names its meal or workout and day (a check-in has only its
+      // day), and no two rows read the same, before the capture (seeded items carry no details: the panel
       // reads each source assignment).
       await expect
         .poll(
@@ -417,7 +417,7 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
             const titles = await page.locator(".sp-bulk-title").allTextContents();
             return {
               count: titles.length > 1,
-              allNamed: titles.every((t) => / · .* · /.test(t)),
+              allNamed: titles.every((t) => / · .* · |^Overdue check-in · /.test(t)),
               distinct: new Set(titles).size === titles.length,
             };
           },

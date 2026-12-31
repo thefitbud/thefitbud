@@ -9,6 +9,8 @@ const SHORTEST_MS = 1150;
 const LONGEST_MS = 2100;
 const PART_MS = 660;
 
+/** A page to show: the app's, or one before it (Welcome, the agreement, a client's account). */
+const ARRIVED = '#main, .welcome-shell, .centered-status, [data-testid="agreement"]';
 const STILL_LOADING =
   '#main [aria-busy="true"], #main [data-loading], #main .settle.is-waiting';
 
@@ -34,7 +36,7 @@ function Curtain({ greeting }: { greeting: Greeting }) {
     const from = performance.now();
     const look = window.setInterval(() => {
       const waited = performance.now() - from;
-      const ready = document.getElementById("main") && !document.querySelector(STILL_LOADING);
+      const ready = document.querySelector(ARRIVED) && !document.querySelector(STILL_LOADING);
       if (waited < SHORTEST_MS || (!ready && waited < LONGEST_MS)) return;
       const side = document.querySelector<HTMLElement>(".shell-side");
       const width = side?.getBoundingClientRect();

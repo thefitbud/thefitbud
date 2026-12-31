@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { app } from "../index.js";
 import { setTestDbOverride } from "../db/client.js";
+import { clientInvitations } from "../db/schema.js";
 import { createTestIdToken } from "../auth/firebase.js";
 import { createMemoryR2Bucket } from "../lib/memory-r2.js";
 import type { Env } from "../types.js";
@@ -105,10 +107,11 @@ describe("the phone and its store", () => {
 });
 
 describe("invite landing page", () => {
+  let handle: Awaited<ReturnType<typeof createMemoryDb>>;
   let close: () => void;
 
   beforeEach(async () => {
-    const handle = await createMemoryDb();
+    handle = await createMemoryDb();
     close = handle.close;
     setTestDbOverride(handle.db);
   });
@@ -185,6 +188,20 @@ describe("invite landing page", () => {
     expect(html).toContain('class="code"');
     expect(html).toContain("<svg");
     expect(html).toContain("anita.mac@example.com");
+  });
+
+  it("has no code to join with once the invite is used", async () => {
+    const env = testEnv();
+    const { cookie } = await createTrainerSession("coach.used@example.com", env);
+    const { data } = await createInvitation(cookie, "anita.used@example.com", env);
+    await handle.db
+      .update(clientInvitations)
+      .set({ status: "accepted" })
+      .where(eq(clientInvitations.recipientEmail, "anita.used@example.com"));
+    const { html } = await open(data.token, MAC);
+    expect(html).toContain("You already joined with this invite");
+    expect(html).not.toContain('class="code"');
+    expect(html).not.toContain("so you join from your phone");
   });
 
   it("keeps the invite address out of caches and out of the store's hands", async () => {

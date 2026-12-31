@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { ControlContext } from "./controlContext";
-import { useFloating } from "./useFloating";
+import { floatsIn, useFloating } from "./useFloating";
 
 export type SelectOption = {
   value: string;
@@ -57,7 +57,8 @@ const hasFinePointer = () => window.matchMedia?.("(pointer: fine)").matches ?? t
 
 /**
  * One choice from a list. The button keeps the focus while the list is open: arrows,
- * Home and End move, typing jumps to a name, Enter picks, Escape closes.
+ * Home and End move, typing jumps to a name, Enter picks, Tab picks and goes on,
+ * Escape closes.
  */
 export function SelectInput({
   value,
@@ -85,6 +86,8 @@ export function SelectInput({
   const listRef = useRef<HTMLUListElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const jump = useRef({ text: "", when: 0 });
+  /** The keyboard moved or typed since the list opened, so Tab takes the row it is on. */
+  const moved = useRef(false);
   const listId = `${useId()}-list`;
   useImperativeHandle(inputRef, () => buttonRef.current!, []);
 
@@ -102,11 +105,14 @@ export function SelectInput({
     [fit, options],
   );
 
-  function show() {
+  function show(text = "") {
     if (disabled) return;
-    setTyped("");
-    setAt(Math.max(options.findIndex((option) => option.value === value), 0));
+    moved.current = Boolean(text);
+    setTyped(text);
+    setAt(text ? 0 : Math.max(options.findIndex((option) => option.value === value), 0));
     setOpen(true);
+    // Safari does not focus a button that is pressed, and the keys go to what has the focus.
+    buttonRef.current?.focus({ preventScroll: true });
   }
 
   function close({ refocus = true } = {}) {
@@ -130,7 +136,10 @@ export function SelectInput({
 
   // With a mouse the search box is ready to type in; a touch keyboard waits for a tap.
   useEffect(() => {
-    if (open && searchable && hasFinePointer()) searchRef.current?.focus({ preventScroll: true });
+    const box = searchRef.current;
+    if (!open || !searchable || !box || !(hasFinePointer() || moved.current)) return;
+    box.focus({ preventScroll: true });
+    box.setSelectionRange(box.value.length, box.value.length);
   }, [open, searchable]);
 
   // Only the list moves to show the row, never the page behind it.
@@ -170,9 +179,13 @@ export function SelectInput({
       if (["ArrowDown", "ArrowUp", "Enter", " "].includes(key)) {
         done();
         show();
-      } else if (letter && !searchable) {
+      } else if (letter && searchable) {
+        done();
+        show(key);
+      } else if (letter) {
         done();
         show();
+        moved.current = true;
         jumpTo(key, Math.max(options.indexOf(chosen!), 0) - 1);
       }
       return;
@@ -188,10 +201,12 @@ export function SelectInput({
     else if (key === "Escape") close();
     else if (key === "Tab") {
       // From the search box the focus goes back to the button first, then moves on.
-      close();
+      if (moved.current && shown[current]) pick(shown[current]);
+      else close();
       return;
     } else if (letter && !inSearch) jumpTo(key, current);
     else return event.stopPropagation();
+    moved.current = true;
     done();
   }
 
@@ -247,6 +262,7 @@ export function SelectInput({
                     placeholder={searchPlaceholder}
                     value={typed}
                     onChange={(event) => {
+                      moved.current = event.target.value.trim() !== "";
                       setTyped(event.target.value);
                       setAt(0);
                     }}
@@ -285,7 +301,7 @@ export function SelectInput({
               </ul>
               {shown.length === 0 ? <p className="ui-options-none">No match for “{typed.trim()}”</p> : null}
             </div>,
-            document.body,
+            floatsIn(buttonRef.current),
           )
         : null}
     </span>

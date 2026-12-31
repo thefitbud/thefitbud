@@ -4,6 +4,14 @@ const GAP = 6;
 const EDGE = 8;
 
 /**
+ * What an open list or calendar belongs to: the dialog its button is in, whose readers
+ * hear nothing outside it, or the page. Where it shows is the same either way.
+ */
+export function floatsIn(anchor: HTMLElement | null): HTMLElement {
+  return anchor?.closest<HTMLElement>('[aria-modal="true"]') ?? document.body;
+}
+
+/**
  * Keeps an open list or calendar beside its button. It sits in the browser's top
  * layer, so no card, table or dialog can cut it off, and turns upwards when there is
  * more room above. Follows the page when it scrolls and closes on a press elsewhere.

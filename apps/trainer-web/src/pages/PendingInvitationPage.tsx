@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { Invitation, OnboardingFormVersion } from "@fitbud/contracts";
@@ -98,24 +98,56 @@ export function PendingInvitationPage() {
   const [showPreview, setShowPreview] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Search opens one invited client from another's page. Nothing of the first may stay: their
+  // link would go to the next person. A new link moves this page to its own address, and stays.
+  const [shownId, setShownId] = useState(invitationId);
+  if (shownId !== invitationId) {
+    setShownId(invitationId);
+    if (invite?.id !== invitationId) {
+      setInvite(null);
+      setPinnedForm(undefined);
+      setInviteUrl(null);
+      setLoading(true);
+      setMissing(false);
+      setError(null);
+      setRevokeError(null);
+      setActing(false);
+      setConfirmReissue(false);
+      setConfirmRevoke(false);
+      setShowPreview(false);
+      setCopied(false);
+    }
+  }
+  /** The invite on screen now, for an answer that arrives after the trainer has moved on. */
+  const onScreen = useRef(invitationId);
+  useEffect(() => {
+    onScreen.current = invitationId;
+    return () => {
+      onScreen.current = "";
+    };
+  }, [invitationId]);
+
   const load = useCallback(async () => {
     if (!invitationId) return;
+    const left = () => onScreen.current !== invitationId;
     setLoading(true);
     setMissing(false);
     setError(null);
     try {
       const result = await apiClient.getInvitation(invitationId);
+      if (left()) return;
       setInvite(result);
       if (result.status === "accepted" && result.coachingRelationshipId) {
         navigate(`/clients/${result.coachingRelationshipId}`, { replace: true });
       }
     } catch (err) {
+      if (left()) return;
       setMissing(err instanceof ApiClientError && err.status === 404);
       setError(
         userFacingMessage(err, { fallback: "Couldn't load this invite. Try again." }),
       );
     } finally {
-      setLoading(false);
+      if (!left()) setLoading(false);
     }
   }, [invitationId, navigate]);
 
@@ -143,10 +175,12 @@ export function PendingInvitationPage() {
 
   async function onReissue() {
     if (!invitationId || !online) return;
+    const left = () => onScreen.current !== invitationId;
     setActing(true);
     setError(null);
     try {
       const result = await apiClient.reissueInvitation(invitationId);
+      if (left()) return;
       setInvite(result);
       setInviteUrl(result.inviteUrl);
       setConfirmReissue(false);
@@ -157,29 +191,34 @@ export function PendingInvitationPage() {
       } catch {
         // Clipboard may be unavailable; the new link still goes into the WhatsApp message.
       }
+      if (left()) return;
       navigate(`/invitations/${result.id}`, { replace: true });
     } catch (err) {
+      if (left()) return;
       setError(
         userFacingMessage(err, { fallback: "Could not create a new link." }),
       );
     } finally {
-      setActing(false);
+      if (!left()) setActing(false);
     }
   }
 
   async function onRevoke() {
     if (!invitationId || !online) return;
+    const left = () => onScreen.current !== invitationId;
     setActing(true);
     setRevokeError(null);
     try {
       const result = await apiClient.revokeInvitation(invitationId);
+      if (left()) return;
       setInvite(result);
       setConfirmRevoke(false);
       setInviteUrl(null);
     } catch (err) {
+      if (left()) return;
       setRevokeError(userFacingMessage(err, { fallback: "Could not revoke invite." }));
     } finally {
-      setActing(false);
+      if (!left()) setActing(false);
     }
   }
 
@@ -271,7 +310,7 @@ export function PendingInvitationPage() {
               <p className="wsh-meta">{standing}</p>
             </div>
             <div className="wsh-acts">
-              {waiting ? (
+              {invite.status === "pending" ? (
                 <OverflowMenu
                   label="More actions"
                   items={[
@@ -354,7 +393,7 @@ export function PendingInvitationPage() {
               <div>
                 <dt>Invite link</dt>
                 <dd>
-                  Sent {invitedDay} · {expired ? "expired" : "expires"} {expiresDay}
+                  {invite.emailSentAt ? "Sent" : "Created"} {invitedDay} · {expired ? "expired" : "expires"} {expiresDay}
                 </dd>
               </div>
             </dl>
@@ -450,8 +489,9 @@ export function PendingInvitationPage() {
         onConfirm={() => void onRevoke()}
       >
         <p>
-          The invite link stops working right away. {shortName} won&apos;t be able to join until
-          you invite again.
+          {expired
+            ? `The link has already expired. Revoking takes ${shortName} off your client list.`
+            : `The invite link stops working right away. ${shortName} won't be able to join until you invite again.`}
         </p>
       </ConfirmDialog>
 

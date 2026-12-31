@@ -59,7 +59,7 @@ type Phase =
       kind: "result";
       /** Items as they were when the trainer confirmed, in panel order. */
       snapshot: Exception[];
-      results: BulkResolveItemResult[];
+      results: Array<BulkResolveItemResult & { bulkId: string | null }>;
       /** One for each call it took; Undo takes them all back. */
       bulkIds: string[];
       outcome: BulkResolveOutcome;
@@ -325,7 +325,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
     setPhase({
       kind: "result",
       snapshot: orderedItems.slice(),
-      results: done.flatMap((res) => res.items),
+      results: done.flatMap((res) => res.items.map((item) => ({ ...item, bulkId: res.bulkId }))),
       bulkIds,
       outcome,
       selectedIds: ids,
@@ -372,6 +372,21 @@ export function BulkPanel<T extends BulkResolveOutcome>({
           setUndoOpen(false);
           pendingFocusRef.current = "after";
         }
+        return;
+      }
+      if (!late) {
+        // The rest is open again; these keep their Undo, and the server says when it is too late.
+        const left = failed.map(({ bulkId }) => bulkId);
+        const kept = phase.results.filter(
+          (r) => r.status !== "resolved" || (r.bulkId !== null && left.includes(r.bulkId)),
+        );
+        const still = kept.filter((r) => r.status === "resolved").length;
+        setPhase({ ...phase, bulkIds: left, results: kept });
+        setError(
+          `${itemsLabel(still)} could not be restored and ${still === 1 ? "is" : "are"} still resolved. Press Undo to try again.`,
+        );
+        pendingFocusRef.current = "undo";
+        onRestored();
         return;
       }
     }

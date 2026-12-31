@@ -55,6 +55,17 @@ describe("SignInCurtain (D-WEB-51)", () => {
     expect(screen.getByTestId("sign-in-curtain").className).toContain("is-parting");
   });
 
+  it("does not wait on the first pages, which are there at once", () => {
+    const welcome = document.createElement("main");
+    welcome.className = "welcome-shell";
+    document.body.append(welcome);
+    render(<SignInCurtain />);
+    act(() => greet(null));
+    act(() => void vi.advanceTimersByTime(1250));
+    expect(screen.getByTestId("sign-in-curtain").className).toContain("is-parting");
+    welcome.remove();
+  });
+
   it("does not claim to know a trainer who has no name yet", () => {
     render(<SignInCurtain />);
     act(() => greet(null));

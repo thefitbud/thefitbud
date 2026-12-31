@@ -10,38 +10,46 @@
   margin-left: 0;
 }
 
+/* A full target to press that takes only the room of the small mark drawn in it. */
 .ui-tip-b {
-  position: relative;
   display: grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
-  margin: 0;
+  width: 44px;
+  height: 44px;
+  margin: -13px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--fill2);
-  color: var(--ink3);
-  font: 600 12px/1 var(--font-family);
+  background: none;
   cursor: help;
 }
 
 /* Drawn, not written: the title or header it stands in keeps its own words. */
 .ui-tip-b::after {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--fill2);
+  color: var(--ink3);
+  font: 600 12px/1 var(--font-family);
   content: "?";
 }
 
-/* Small to look at, a full target to press. */
-.ui-tip-b::before {
-  position: absolute;
-  inset: -13px;
-  content: "";
-}
-
-.ui-tip-b:hover,
-.ui-tip-b[aria-expanded="true"] {
+.ui-tip-b:hover::after,
+.ui-tip-b[aria-expanded="true"]::after {
   background: var(--brand);
   color: #fff;
+}
+
+.ui-tip-b:focus-visible {
+  outline: 0;
+  box-shadow: none;
+}
+
+.ui-tip-b:focus-visible::after {
+  box-shadow: var(--focus);
 }
 
 .ui-tip-t {

@@ -228,7 +228,8 @@ inviteLandingRoutes.get(
 <p class="note">Just installed it? Come back here and tap <strong>Open in FitBud</strong>.</p>`;
 
     const desktop =
-      device === "desktop"
+      // Nothing left to join with a used invite.
+      device === "desktop" && status !== "accepted"
         ? `<div class="on-desktop">
 <div class="code" role="img" aria-label="Code that opens this invite on your phone">${renderSVG(
             invitePublicUrl(c.env, token),

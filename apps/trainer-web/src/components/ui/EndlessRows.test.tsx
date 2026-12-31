@@ -24,6 +24,20 @@ describe("EndlessRows", () => {
     expect(screen.getByText("Loading more foods…")).toBeTruthy();
   });
 
+  it("looks again after each page of a list that has all its rows already", () => {
+    const ends = watchListEnds();
+    const onMore = vi.fn();
+    const list = (shown: number) => (
+      <EndlessRows more loading={false} shown={shown} onMore={onMore} noun="check-ins" />
+    );
+    const { rerender } = render(list(12));
+    const first = ends.started;
+    rerender(list(24));
+    // A tall window still sees the end, and hears it only from a new watch.
+    expect(ends.started).toBe(first + 1);
+    expect(ends.watching).toBe(1);
+  });
+
   it("waits for Try again after a failure and keeps the keyboard in place", () => {
     const ends = watchListEnds();
     const onMore = vi.fn();

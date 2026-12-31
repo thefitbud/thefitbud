@@ -23,7 +23,8 @@ export function InfoTip({
   more?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
+  /** As big as the mark that is seen; the button around it is bigger. */
+  const mark = useRef<HTMLSpanElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
   /** Opened with a press: it stays until a press elsewhere, so a finger can reach the link. */
@@ -35,7 +36,7 @@ export function InfoTip({
     pinned.current = false;
     setOpen(false);
   }, []);
-  useFloating(open, shut, button, bubble, { maxHeight: 260 });
+  useFloating(open, shut, mark, bubble, { maxHeight: 260 });
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   useEffect(() => {
@@ -59,6 +60,7 @@ export function InfoTip({
 
   return (
     <span
+      ref={mark}
       className="ui-tip"
       onPointerEnter={(event) => event.pointerType !== "touch" && rest(true)}
       onPointerLeave={(event) => event.pointerType !== "touch" && rest(false)}
@@ -67,7 +69,6 @@ export function InfoTip({
       }}
     >
       <button
-        ref={button}
         type="button"
         className="ui-tip-b"
         aria-label={label}

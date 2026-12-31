@@ -62,7 +62,7 @@ test.describe("TW-G history, settings, ended, reminders", () => {
     );
     expect(decodeURIComponent(href!)).toMatch(/Version:/);
     expect(decodeURIComponent(href!)).toMatch(/Role: trainer/);
-    await expect(page.getByText(/We'll get back to you within a day/i)).toBeVisible();
+    await expect(page.getByText(/We’ll get back to you within a day/i)).toBeVisible();
     await expect(page.getByText("Help & Support")).toHaveCount(0);
   });
 

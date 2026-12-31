@@ -227,6 +227,31 @@ describe("BulkPanel with more items than one call takes (D-WEB-48)", () => {
     expect(count()).toBe("60 of 60 selected");
   });
 
+  it("when one part of Undo fails, keeps Undo for the items that stay resolved", async () => {
+    renderMany();
+    api.bulkResolveExceptions.mockImplementation(async (body: { exceptionIds: string[] }) =>
+      answer(body.exceptionIds),
+    );
+    await resolveAll();
+    await screen.findByTestId("bulk-undo-toast");
+    api.undoBulkResolveExceptions
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new TypeError("network"));
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(
+      await screen.findByText(/10 items could not be restored and are still resolved/),
+    ).toBeTruthy();
+    expect(screen.getByTestId("bulk-undo-toast").textContent).toMatch(/10 items resolved/);
+
+    const [, failedCall] = api.undoBulkResolveExceptions.mock.calls;
+    api.undoBulkResolveExceptions.mockResolvedValue({});
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await screen.findByTestId("bulk-select-list");
+    // Only the part that failed goes out again, with its own key.
+    expect(api.undoBulkResolveExceptions).toHaveBeenCalledTimes(3);
+    expect(api.undoBulkResolveExceptions.mock.calls[2]).toEqual(failedCall);
+  });
+
   it("shows the way on at once, beside Undo", async () => {
     renderMany();
     api.bulkResolveExceptions.mockImplementation(async (body: { exceptionIds: string[] }) =>

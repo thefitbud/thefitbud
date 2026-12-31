@@ -401,7 +401,7 @@ export function HomePage() {
                   <p>{retryAttention}</p>
                 </div>
               ) : (
-                <div className="ab-empty" role="status">
+                <div className="ab-empty" role="status" data-tour="all-clear">
                   <CircleCheck size={28} strokeWidth={1.75} aria-hidden />
                   <h3>{allClear ? "All clear" : "Nobody needs attention"}</h3>
                   <p>

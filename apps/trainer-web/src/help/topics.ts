@@ -217,7 +217,7 @@ export const HELP_GROUPS: HelpGroup[] = [
             id: "pause",
             q: "What happens when I pause a client?",
             a: [
-              "Reminders stop and nothing new is added to Needs attention until you resume. They keep the plan, the history and the app.",
+              "Reminders stop, and they leave Needs attention until you resume. They keep the plan, the history and the app.",
               "Pause and resume in the client’s **Settings**.",
             ],
           },
@@ -423,7 +423,7 @@ export const HELP_GROUPS: HelpGroup[] = [
             id: "re-engage",
             q: "Who shows up in Re-engage on WhatsApp?",
             a: [
-              "Clients who have logged nothing for two days or more and didn’t answer their reminders. The button opens WhatsApp with a message you can change before sending.",
+              "Clients with no meal logged in the last two days, though FitBud sent them three or more notifications in that time. The button opens WhatsApp with a message you can change before sending.",
             ],
           },
         ],
@@ -439,7 +439,7 @@ export const HELP_GROUPS: HelpGroup[] = [
             id: "how",
             q: "How do clients ask me something?",
             a: [
-              "They press Ask coach on a meal, a workout or a check-in. WhatsApp opens on their phone with the question written for them, and it also shows on your Home in **Asked you** until you mark it done. Pain is always on top.",
+              "They press Ask coach on a meal, their meal plan or a workout. WhatsApp opens on their phone with the question written for them, and it also shows on your Home in **Asked you** until you mark it done. Pain is always on top.",
             ],
           },
           {
@@ -594,24 +594,19 @@ export const HELP_GROUPS: HelpGroup[] = [
             id: "what",
             q: "What will I be told about?",
             a: [
-              "One summary of clients who need you at 9:00 am, and again when something turns critical. New check-ins, intakes and changed logs as they arrive. Renewals 3 days before and on the day.",
-              "Each one can be turned off in **Settings**, **Notifications**.",
+              "A question, a check-in or an intake a client sends, and a change they make to a meal log or their meal times. Each comes as it happens, to the bell at the top and to your phone if you use the FitBud app.",
+              "Clients who need you and renewals are on **Home**, always up to date. Choose what reaches your phone in **Settings**, **Notifications**.",
             ],
           },
           {
             id: "quiet",
             q: "What are quiet hours?",
             a: [
-              "The hours in which neither you nor your clients get a push. Clients can also set their own in the app.",
+              "The hours in which your phone gets no push from FitBud. What comes in then waits under the bell. Your clients have their own quiet hours, which they set in the app.",
             ],
           },
-          {
-            id: "email",
-            q: "Can I get this by email?",
-            a: ["Yes, a weekly summary on Mondays at 8:00 am. Turn it on in the same place."],
-          },
         ],
-        also: "push alert email mute silent",
+        also: "push alert mute silent bell",
       },
       {
         id: "shortcuts",

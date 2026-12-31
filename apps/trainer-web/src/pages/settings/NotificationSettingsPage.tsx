@@ -288,7 +288,7 @@ export function NotificationSettingsPage() {
         ))}
       </SettingsCard>
 
-      <SettingsCard title="Quiet hours" aside="No pushes to you or your clients">
+      <SettingsCard title="Quiet hours" aside="No pushes to your phone">
         <SettingsRow
           label="Quiet hours"
           labelId="notif-label-quiet"

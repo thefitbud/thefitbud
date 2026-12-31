@@ -7,6 +7,7 @@ import { vi } from "vitest";
  */
 export function watchListEnds() {
   const watching = new Set<() => void>();
+  let started = 0;
   class FakeObserver {
     private readonly fire: () => void;
     constructor(callback: IntersectionObserverCallback) {
@@ -18,7 +19,9 @@ export function watchListEnds() {
     }
     observe(target: Element) {
       // Pictures watch for themselves too; only the ends of lists count here.
-      if (target.classList.contains("ui-endless-mark")) watching.add(this.fire);
+      if (!target.classList.contains("ui-endless-mark")) return;
+      watching.add(this.fire);
+      started += 1;
     }
     disconnect() {
       watching.delete(this.fire);
@@ -34,6 +37,10 @@ export function watchListEnds() {
     },
     get watching() {
       return watching.size;
+    },
+    /** How many times a list began to watch for its end. */
+    get started() {
+      return started;
     },
   };
 }

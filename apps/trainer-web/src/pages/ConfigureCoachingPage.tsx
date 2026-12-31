@@ -1433,10 +1433,8 @@ export function ConfigureCoachingPage() {
                     ? [{ value: GLOBAL_CHECKIN_FORM_VERSION_ID, label: "FitBud weekly check-in" }]
                     : checkinForms.map((item) => ({
                         value: checkinFormOptionValue(item),
-                        label:
-                          item.ownership === "global"
-                            ? `${item.name} (FitBud)`
-                            : `${item.name} (Yours)`,
+                        label: item.name,
+                        hint: item.ownership === "global" ? "By FitBud" : "Yours",
                       }))
                 }
               />

@@ -116,6 +116,47 @@ describe("SelectInput", () => {
     expect(onChange).toHaveBeenCalledWith("c13");
   });
 
+  it("Tab takes the row the keyboard went to, and nothing when it went nowhere", () => {
+    const onChange = vi.fn();
+    render(<Harness onChange={onChange} start="" />);
+    act(() => box().focus());
+    key("ArrowDown");
+    key("Tab");
+    expect(listed()).toEqual([]);
+    expect(onChange).not.toHaveBeenCalled();
+    key("ArrowDown");
+    key("End");
+    key("Tab");
+    expect(onChange).toHaveBeenCalledWith("card");
+  });
+
+  it("typing on a closed long list opens it with the letter in its search", () => {
+    const onChange = vi.fn();
+    const around = vi.fn();
+    render(
+      <div onKeyDown={around}>
+        <Harness options={CLIENTS} start="c0" onChange={onChange} />
+      </div>,
+    );
+    act(() => box().focus());
+    key("9");
+    expect((screen.getByRole("combobox", { name: "Search" }) as HTMLInputElement).value).toBe("9");
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Search" }));
+    expect(around).not.toHaveBeenCalled();
+    key("Tab");
+    expect(onChange).toHaveBeenCalledWith("c9");
+  });
+
+  it("opens inside the dialog it is in, where a screen reader can hear it", () => {
+    render(
+      <div role="dialog" aria-modal="true" aria-label="Payment">
+        <Harness />
+      </div>,
+    );
+    fireEvent.click(box());
+    expect(screen.getByRole("dialog").contains(screen.getByRole("listbox"))).toBe(true);
+  });
+
   it("does not open while it is off", () => {
     render(<SelectInput aria-label="Paid by" value="" options={METHODS} onChange={vi.fn()} disabled />);
     expect(box().textContent).toBe("Choose");

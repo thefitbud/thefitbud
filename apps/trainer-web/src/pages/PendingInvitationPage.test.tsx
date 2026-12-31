@@ -10,7 +10,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
+import type { Invitation } from "@fitbud/contracts";
 
 const api = vi.hoisted(() => ({
   getInvitation: vi.fn(),
@@ -168,7 +169,7 @@ describe("PendingInvitationPage (Z12-5 / frames 144–145)", () => {
     expect(await screen.findByText(/^The link expired on Thu 29 Oct/)).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Anita hasn't joined" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Remind on WhatsApp/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /More actions/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /More actions/i })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Copy new link" })).toBeTruthy();
   });
 
@@ -243,6 +244,62 @@ describe("PendingInvitationPage (Z12-5 / frames 144–145)", () => {
     await waitFor(() => {
       expect(api.reissueInvitation).toHaveBeenCalledWith(INVITE_ID);
     });
+  });
+
+  it("keeps nothing of one invite when another opens from search", async () => {
+    const otherId = "aaaaaaaa-bbbb-4ccc-8ddd-ffffffffffff";
+    const other: Invitation = {
+      ...PENDING,
+      id: otherId,
+      recipientDisplayName: "Kabir Malhotra",
+      recipientEmail: "kabir@example.com",
+      recipientWhatsappE164: "+919000000077",
+    };
+    // Same invite, new link: only then does the link stay on the page.
+    api.reissueInvitation.mockResolvedValue({
+      ...PENDING,
+      inviteUrl: "https://app.example.test/i/first-persons-link",
+      token: "first-persons-link",
+    });
+    let answer: (invite: Invitation) => void = () => {};
+    api.getInvitation.mockImplementation((id: string) =>
+      id === otherId ? new Promise((done) => (answer = done)) : Promise.resolve(PENDING),
+    );
+    render(
+      <MemoryRouter initialEntries={[`/invitations/${INVITE_ID}`]}>
+        <Link to={`/invitations/${otherId}`}>next person</Link>
+        <Routes>
+          <Route path="/invitations/:invitationId" element={<PendingInvitationPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await screen.findByTestId("screen-TW-08");
+    fireEvent.click(screen.getByRole("button", { name: /Copy new link/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Create new link/i }));
+    await waitFor(() =>
+      expect(
+        decodeURIComponent(
+          screen.getByRole("link", { name: /Remind on WhatsApp/i }).getAttribute("href")!,
+        ),
+      ).toContain("first-persons-link"),
+    );
+
+    fireEvent.click(screen.getByRole("link", { name: "next person" }));
+    // The first person's page goes at once, not when the second has loaded.
+    expect(screen.queryByTestId("screen-TW-08")).toBeNull();
+    answer(other);
+    const remind = await screen.findByRole("link", { name: /Remind on WhatsApp/i });
+    expect(remind.getAttribute("href")).toContain("919000000077");
+    expect(remind.getAttribute("href")).not.toContain("first-persons-link");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Kabir Malhotra");
+  });
+
+  it("can still revoke an invite whose link has run out", async () => {
+    api.getInvitation.mockResolvedValue({ ...PENDING, expiresAt: "2026-10-10T06:00:00.000Z" });
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "More actions" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Revoke invite" }));
+    expect(screen.getByRole("dialog").textContent).toContain("off your client list");
   });
 
   it("redirects accepted invites to the workspace", async () => {

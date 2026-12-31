@@ -16,7 +16,7 @@ import {
 } from "../db/schema.js";
 import { servingsByFoodId } from "../domain/library-servings.js";
 import { buildFtsPrefixQuery, foodFtsMatchClause } from "../domain/library-search.js";
-import { mapFoodLibraryItem } from "../domain/mappers.js";
+import { mapFoodLibraryItem, offeredServings } from "../domain/mappers.js";
 import { buildPage } from "../lib/cursor.js";
 import { fail, ok } from "../lib/envelope.js";
 import { operation } from "../openapi/document.js";
@@ -459,7 +459,7 @@ meFoodRoutes.get(
         carbsScaled: mapped.carbsScaled,
         fatScaled: mapped.fatScaled,
         defaultServingId,
-        servings: servings.map((serving) => ({
+        servings: offeredServings(row, servings).map((serving) => ({
           id: serving.id,
           label: serving.label,
           unit: serving.unit,

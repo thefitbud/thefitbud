@@ -13,6 +13,8 @@ type Props = {
   end?: string;
   /** What is being loaded, for screen readers: "exercises". */
   noun: string;
+  /** How many rows are shown, for a list that shows more of what it already has. */
+  shown?: number;
 };
 
 /** How far before the end the next page is asked for, so the list seldom stops. */
@@ -32,7 +34,7 @@ function scrollerOf(node: HTMLElement): HTMLElement | null {
  * way back up once the list is more than two screens long. Not for a short list with
  * more page below it: there the end would keep running away.
  */
-export function EndlessRows({ more, loading, onMore, error = null, end, noun }: Props) {
+export function EndlessRows({ more, loading, onMore, error = null, end, noun, shown }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const markRef = useRef<HTMLDivElement>(null);
   const onMoreRef = useRef(onMore);
@@ -53,7 +55,7 @@ export function EndlessRows({ more, loading, onMore, error = null, end, noun }: 
     );
     seen.observe(mark);
     return () => seen.disconnect();
-  }, [more, loading, error, watches]);
+  }, [more, loading, error, watches, shown]);
 
   useEffect(() => {
     const scroller = markRef.current && scrollerOf(markRef.current);

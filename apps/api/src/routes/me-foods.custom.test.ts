@@ -401,6 +401,35 @@ describe("trainee custom foods (Z12-43, D-W12-24)", () => {
     ]);
   });
 
+  it("opens a food with more servings than the contract takes, its usual one among them", async () => {
+    // As in the starter library: a melon has 19.
+    const usual = createId();
+    await db
+      .delete(schema.foodLibraryServings)
+      .where(eq(schema.foodLibraryServings.foodLibraryItemId, CHAPATI_ID));
+    for (let n = 1; n <= 14; n += 1) {
+      await db.insert(schema.foodLibraryServings).values({
+        id: n === 14 ? usual : createId(),
+        foodLibraryItemId: CHAPATI_ID,
+        label: `Size ${n}`,
+        unit: "piece",
+        conversionScaled: n * 1000,
+        sortOrder: n,
+        createdAt: MONDAY,
+        updatedAt: MONDAY,
+      });
+    }
+    await db
+      .update(schema.foodLibraryItems)
+      .set({ defaultServingId: usual })
+      .where(eq(schema.foodLibraryItems.id, CHAPATI_ID));
+    const detail = await call(`/me/foods/${CHAPATI_ID}`, { headers: asha.trainee });
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.servings).toHaveLength(12);
+    expect(detail.body.data.defaultServingId).toBe(usual);
+    expect(detail.body.data.servings.map((s: { id: string }) => s.id)).toContain(usual);
+  });
+
   it("an ate-out kcal and a changed portion count their lines but never save a food", async () => {
     const ateOut = await deviate(asha, asha.lunch, {
       deviationKind: "restaurant",

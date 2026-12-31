@@ -66,9 +66,30 @@ describe("DateInput", () => {
     key("ArrowUp");
     expect(on()).toBe("2026-10-26");
     expect((screen.getByRole("button", { name: "Sun 25 Oct" }) as HTMLButtonElement).disabled).toBe(true);
-    for (const name of ["Previous month", "Next month", "Today"]) {
-      expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled, name).toBe(true);
+    expect((screen.getByRole("button", { name: "Today" }) as HTMLButtonElement).disabled).toBe(true);
+    for (const name of ["Previous month", "Next month"]) {
+      const step = screen.getByRole("button", { name });
+      expect(step.getAttribute("aria-disabled"), name).toBe("true");
+      fireEvent.click(step);
+      expect(on()).toBe("2026-10-26");
     }
+  });
+
+  it("keeps the keys after the last month is reached, or a press beside the days", () => {
+    const around = vi.fn();
+    window.addEventListener("keydown", around);
+    open({ max: "2026-11-30" });
+    const next = screen.getByRole("button", { name: "Next month" });
+    next.focus();
+    fireEvent.click(next);
+    expect(next.getAttribute("aria-disabled")).toBe("true");
+    expect(document.activeElement).toBe(next);
+    act(() => screen.getByRole("dialog").focus());
+    key("Escape");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // The dialog around the field would have closed too.
+    expect(around).not.toHaveBeenCalled();
+    window.removeEventListener("keydown", around);
   });
 
   it("goes to another month by its name", () => {

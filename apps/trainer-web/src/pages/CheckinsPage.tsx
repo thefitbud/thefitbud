@@ -616,6 +616,7 @@ export function CheckinsPage() {
     <EndlessRows
       more={hasMore}
       loading={false}
+      shown={visibleCount}
       onMore={() => setVisibleCount((n) => n + PAGE_SIZE)}
       noun="check-ins"
     />

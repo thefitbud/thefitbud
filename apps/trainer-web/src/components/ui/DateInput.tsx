@@ -26,7 +26,7 @@ import {
   weeksOf,
 } from "./calendar";
 import { ControlContext } from "./controlContext";
-import { useFloating } from "./useFloating";
+import { floatsIn, useFloating } from "./useFloating";
 
 export type DateInputProps = {
   /** Civil date, `2026-10-21`, or empty. */
@@ -120,7 +120,7 @@ export function DateInput({
                 onClose={close}
               />
             </div>,
-            document.body,
+            floatsIn(buttonRef.current),
           )
         : null}
     </span>
@@ -191,7 +191,8 @@ function Calendar({
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    const onDay = (event.target as HTMLElement).dataset.date;
+    const onDay =
+      event.target === rootRef.current || (event.target as HTMLElement).dataset.date;
     const moves: Record<string, () => string> = {
       ArrowLeft: () => shiftDays(day, -1),
       ArrowRight: () => shiftDays(day, 1),
@@ -227,6 +228,8 @@ function Calendar({
       className="ui-cal"
       role="dialog"
       aria-label="Choose a date"
+      // Keeps the focus, and so the keys, when the pressed part cannot take it.
+      tabIndex={-1}
       onKeyDown={onKeyDown}
     >
       <div className="ui-cal-h">
@@ -245,8 +248,8 @@ function Calendar({
           type="button"
           className="ui-cal-step"
           aria-label={byYear ? "Previous year" : "Previous month"}
-          disabled={!canStep(-1)}
-          onClick={() => turnPage(-1)}
+          aria-disabled={!canStep(-1)}
+          onClick={() => canStep(-1) && turnPage(-1)}
         >
           <ChevronLeft size={18} strokeWidth={1.75} aria-hidden />
         </button>
@@ -254,8 +257,8 @@ function Calendar({
           type="button"
           className="ui-cal-step"
           aria-label={byYear ? "Next year" : "Next month"}
-          disabled={!canStep(1)}
-          onClick={() => turnPage(1)}
+          aria-disabled={!canStep(1)}
+          onClick={() => canStep(1) && turnPage(1)}
         >
           <ChevronRight size={18} strokeWidth={1.75} aria-hidden />
         </button>
