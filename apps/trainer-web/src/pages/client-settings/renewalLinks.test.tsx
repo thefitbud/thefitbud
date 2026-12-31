@@ -1,8 +1,8 @@
 /**
  * @vitest-environment happy-dom
  *
- * D14 (Z8-3): both renewal row sources, the Home "Renewals" card and the
- * Renewals full view, open the client's Client settings subscription section.
+ * D14 (Z8-3): renewal rows open the client's Client settings subscription
+ * section. Home reaches them through its "Renewals due" tile (D-WEB-42).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -131,13 +131,11 @@ describe("renewal rows point to Client settings (D14)", () => {
     expect(subscriptionHref(ROHAN)).toBe(`/clients/${ROHAN}/settings#subscription`);
   });
 
-  it("Home renewal rows link and navigate to the settings subscription section", async () => {
+  it("Home's tile leads to rows that open the settings subscription section", async () => {
     renderAt("/");
-    const link = await screen.findByRole("link", { name: /^Meera Iyer\b/ });
+    fireEvent.click(await screen.findByRole("link", { name: /Renewals due/ }));
+    const link = await screen.findByRole("link", { name: /^Meera Iyer\./ });
     expect(link.getAttribute("href")).toBe(`/clients/${MEERA}/settings#subscription`);
-    expect(screen.getByRole("link", { name: /^Rohan Mehta\b/ }).getAttribute("href")).toBe(
-      `/clients/${ROHAN}/settings#subscription`,
-    );
     // A click anywhere on the row goes to the same place.
     fireEvent.click(screen.getByText(/^Ended /));
     expect(loc()).toBe(`/clients/${MEERA}/settings#subscription`);

@@ -10,12 +10,12 @@ import {
   labelFor,
   whatsappHref,
 } from "@fitbud/core";
-import { Check, Link2, Mail } from "lucide-react";
+import { Check } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { apiClient } from "../lib/api";
 import { BackLink } from "../components/BackLink";
 import { clientToneClass } from "../lib/avatar";
-import { ErrorState, LoadingBlock, NotFoundState } from "../components/StatePanels";
+import { ErrorState, LoadingCards, NotFoundState } from "../components/StatePanels";
 import { Button } from "../components/Button";
 import { OverflowMenu } from "../components/OverflowMenu";
 import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
@@ -188,7 +188,7 @@ export function PendingInvitationPage() {
     }
   }
 
-  if (loading) return <LoadingBlock />;
+  if (loading) return <LoadingCards rail label="Loading invitation…" />;
   if (missing) {
     return (
       <NotFoundState
@@ -302,7 +302,6 @@ export function PendingInvitationPage() {
                     invite.status === "pending" ? "invited" : invite.status
                   }
                 >
-                  <Mail size={14} strokeWidth={1.75} aria-hidden="true" />
                   <span>{statusLabel}</span>
                 </span>
               </div>
@@ -412,7 +411,7 @@ export function PendingInvitationPage() {
             <div className="pending-invite-actions">
               {waLink ? (
                 <a
-                  className="button-primary btn-lg"
+                  className="ui-btn ui-btn-primary ui-btn-lg"
                   href={waLink}
                   target="_blank"
                   rel="noreferrer"
@@ -438,7 +437,6 @@ export function PendingInvitationPage() {
                   disabled={acting || !online}
                   onClick={() => setConfirmReissue(true)}
                 >
-                  <Link2 size={16} strokeWidth={1.75} aria-hidden />
                   {copied ? "Copied" : "Copy new link"}
                 </Button>
               ) : (
@@ -476,7 +474,7 @@ export function PendingInvitationPage() {
 
         <aside className="pending-invite-side">
           <div className="pending-invite-side-card">
-            <h2 className="t-h3">What happens next</h2>
+            <h2>What happens next</h2>
             <p>
               When {shortName} accepts, this page shows{" "}
               {possessiveFirstName(name)} intake progress. Workspace tabs open
@@ -484,7 +482,7 @@ export function PendingInvitationPage() {
             </p>
           </div>
           <div className="pending-invite-side-card">
-            <h2 className="t-h3">Timeline</h2>
+            <h2>Timeline</h2>
             <ol className="pending-invite-timeline">
               <li>
                 <span className="pending-invite-timeline-dot" aria-hidden />

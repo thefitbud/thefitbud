@@ -1,15 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
-import {
-  BookmarkPlus,
-  CalendarDays,
-  Check,
-  ClipboardPlus,
-  Clock3,
-  LayoutTemplate,
-  Pencil,
-  Target,
-} from "lucide-react";
+
 import { userFacingMessage } from "@fitbud/api-client";
 import {
   type DietAdjustmentScope,
@@ -38,7 +29,7 @@ import { AssignPartialFailureModal } from "../components/plan/AssignPartialFailu
 import { TemplatePicker } from "../components/plan/TemplatePicker";
 import { DietScopePicker } from "../components/plan/DietScopePicker";
 import { createBlankPlanContent, sortedMealsByTime } from "../components/plan-composition";
-import { ErrorState, LoadingBlock } from "../components/StatePanels";
+import { ErrorState, LoadingCards } from "../components/StatePanels";
 import { apiClient } from "../lib/api";
 import { createIdempotencyKey } from "../lib/idempotency";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
@@ -206,8 +197,6 @@ function MovedMealsCard({
         {moved.map(({ meal, row }) => (
           <li key={`${meal.id}-${row.dayPattern}`}>
             <CardRow
-              icon={Clock3}
-              tone="meal"
               title={`${meal.name}${overrideAppliesToPattern(row.dayPattern)}`}
               sub={[
                 meal.localTime ? `Plan ${formatHhMmTime(meal.localTime)}` : "No time in the plan",
@@ -665,7 +654,7 @@ export function ClientPlanPage() {
 
   let body;
   if (workspaceLoading && !workspace) {
-    body = <LoadingBlock label="Loading plan…" />;
+    body = <LoadingCards rail label="Loading plan…" />;
   } else if (workspaceError && !workspace) {
     body = <ErrorState message={workspaceError} onRetry={reloadWorkspace} screenId="TW-12" />;
   } else if (!effectivePlan || !effectiveVersion) {
@@ -675,9 +664,6 @@ export function ClientPlanPage() {
         aria-labelledby="plan-empty-heading"
         data-testid="empty-state"
       >
-        <span className="pp-empty-icon" aria-hidden="true">
-          <ClipboardPlus size={26} strokeWidth={1.75} />
-        </span>
         <h2 id="plan-empty-heading">No plan yet</h2>
         {ended ? (
           <p className="pp-empty-copy">Coaching has ended, and there was no plan.</p>
@@ -718,12 +704,10 @@ export function ClientPlanPage() {
                 <h2 id="current-plan-heading">{effectivePlan.title}</h2>
                 {startsLater ? (
                   <span className="pp-status is-later">
-                    <CalendarDays size={12} strokeWidth={2.5} aria-hidden="true" />
                     Starts {effectiveFromLabel}
                   </span>
                 ) : (
                   <span className="pp-status">
-                    <Check size={12} strokeWidth={2.5} aria-hidden="true" />
                     {ended
                       ? "Last plan"
                       : labelFor("plan_version_status", effectiveVersion.status)}
@@ -776,7 +760,6 @@ export function ClientPlanPage() {
                         aria-label={`Adjust ${day.name}`}
                         onClick={() => void adjustPlan(day.id)}
                       >
-                        <Pencil size={14} strokeWidth={2} aria-hidden="true" />
                         Adjust
                       </button>
                     )
@@ -830,7 +813,6 @@ export function ClientPlanPage() {
                       disabled={!canEdit}
                       onClick={() => void adjustPlan()}
                     >
-                      <Pencil size={16} strokeWidth={2} aria-hidden="true" />
                       Adjust plan
                     </Button>
                   </div>
@@ -840,15 +822,11 @@ export function ClientPlanPage() {
             {ended ? null : (
               <Card title="Templates">
                 <CardRow
-                  icon={LayoutTemplate}
-                  tone="checkin"
                   title="Replace from template"
                   sub="Nothing changes until you publish"
                   onClick={canEdit ? () => setPicker("replace") : undefined}
                 />
                 <CardRow
-                  icon={BookmarkPlus}
-                  tone="checkin"
                   title="Save as template"
                   sub="Use this plan with other clients"
                   onClick={canEdit ? () => void duplicateAsTemplate() : undefined}
@@ -870,7 +848,6 @@ export function ClientPlanPage() {
             {ended ? null : (
               <Card title="Coaching setup">
                 <CardRow
-                  icon={Target}
                   title={setup}
                   sub="What reminders and Needs attention go by"
                   to={`/clients/${relationshipId}/settings#coaching`}

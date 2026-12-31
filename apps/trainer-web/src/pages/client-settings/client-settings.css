@@ -34,25 +34,17 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 36px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: var(--r-ctl);
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--r-btn);
   color: var(--ink2);
   font: 500 14px/20px var(--font-family);
   text-decoration: none;
   white-space: nowrap;
 }
 
-.cs-subnav-link .ui-i {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  color: currentColor;
-}
-
 .cs-subnav-link:hover {
-  background: var(--fill);
+  background: var(--row-hover);
   color: var(--ink);
 }
 
@@ -62,7 +54,7 @@
 }
 
 .cs-subnav-link.is-on {
-  background: var(--brand-tint);
+  background: var(--card);
   color: var(--brand);
   font-weight: 600;
 }
@@ -77,8 +69,8 @@
 }
 
 .cs-subnav-group {
-  margin: var(--s6) 0 var(--s2);
-  padding: 0 12px;
+  margin: var(--s5) 0 var(--s1);
+  padding: 0 16px;
   font: var(--t-meta);
   color: var(--ink3);
 }
@@ -93,9 +85,7 @@
 /* Cards (DS §5.5): header, label-left rows divided by lines, optional footer. */
 .cs-card {
   background: var(--card);
-  border: 1px solid var(--line);
   border-radius: var(--r-card);
-  box-shadow: var(--e1);
   scroll-margin-top: var(--s4);
   min-width: 0;
 }
@@ -105,7 +95,7 @@
   align-items: center;
   gap: var(--s3);
   min-height: 36px;
-  padding: var(--s4) var(--s5) var(--s2);
+  padding: var(--s4) 24px var(--s2);
 }
 
 .cs-card-head h2,
@@ -125,12 +115,12 @@
 }
 
 .cs-card-pad {
-  padding: var(--s1) var(--s5) var(--s4);
+  padding: var(--s1) 24px var(--s4);
 }
 
 .cs-card-foot {
   margin: 0;
-  padding: var(--s3) var(--s5);
+  padding: var(--s3) 24px;
   border-top: 1px solid var(--line);
   font: var(--t-meta);
   color: var(--ink3);
@@ -145,7 +135,7 @@
   grid-template-columns: minmax(160px, 280px) minmax(0, 1fr);
   gap: var(--s6);
   align-items: start;
-  padding: var(--s4) var(--s5);
+  padding: var(--s4) 24px;
   border-top: 1px solid var(--line);
 }
 
@@ -210,7 +200,7 @@
 
 .cs-saved {
   margin: 0;
-  padding: 0 var(--s5) var(--s4);
+  padding: 0 24px var(--s4);
   font: var(--t-meta);
   color: var(--done);
 }
@@ -221,9 +211,8 @@
   gap: var(--s3);
   margin: 0;
   padding: var(--s3) var(--s4);
-  background: var(--fill);
-  border: 1px solid var(--line);
-  border-radius: var(--r-ctl);
+  background: var(--card);
+  border-radius: var(--r-in);
   font: var(--t-body);
   color: var(--ink);
 }
@@ -257,7 +246,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--s2);
-  padding: var(--s3) var(--s5) var(--s4);
+  padding: var(--s3) 24px var(--s4);
   border-top: 1px solid var(--line);
 }
 
@@ -286,9 +275,7 @@
   padding: 0 var(--s3) 0 0;
   border-bottom: 1px solid var(--line);
   text-align: left;
-  font: var(--t-cap);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font: 400 12px/16px var(--font-family);
   color: var(--ink3);
 }
 
@@ -320,7 +307,7 @@
   display: flex;
   align-items: center;
   gap: var(--s5);
-  padding: var(--s4) var(--s5);
+  padding: var(--s4) 24px;
 }
 
 .cs-danger-copy {
@@ -359,7 +346,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--s5);
-  padding: var(--s5);
+  padding: var(--s5) 24px;
 }
 
 .cs-kpi {
@@ -401,20 +388,7 @@
   .cs-row {
     grid-template-columns: minmax(140px, 200px) minmax(0, 1fr);
     gap: var(--s4);
-    padding: var(--s4);
-  }
-
-  .cs-card-head,
-  .cs-card-pad,
-  .cs-payments,
-  .cs-danger-row,
-  .cs-card-foot {
-    padding-left: var(--s4);
-    padding-right: var(--s4);
-  }
-
-  .cs-kpis {
-    padding: var(--s4);
+    padding: var(--s4) 24px;
   }
 }
 
@@ -445,9 +419,11 @@
     position: static;
   }
 
+  /* The same strip as the account Settings: one row, the chosen one in view. */
   .cs-subnav {
     display: flex;
-    gap: 2px;
+    gap: 4px;
+    padding-block: 3px;
     overflow-x: auto;
     scrollbar-width: none;
   }
@@ -459,6 +435,7 @@
   .cs-subnav ul {
     flex: none;
     flex-direction: row;
+    gap: 4px;
   }
 
   .cs-subnav-group {
@@ -486,6 +463,19 @@
 
   .cs-kpis {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .cs-card-head,
+  .cs-card-pad,
+  .cs-row,
+  .cs-saved,
+  .cs-kpis,
+  .cs-payments,
+  .cs-danger-row,
+  .cs-card-foot {
+    padding-inline: 16px;
   }
 }
 

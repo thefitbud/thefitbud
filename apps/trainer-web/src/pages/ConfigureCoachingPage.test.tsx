@@ -660,6 +660,13 @@ describe("ConfigureCoachingPage first activation (Z8-6, frame 148, DS3)", () => 
 });
 
 describe("ConfigureCoachingPage Save as vN+1 (Z8-6, frame 149, DS3)", () => {
+  // A fixed day: across a year end "tomorrow" rightly gains the year.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-07-07T06:00:00.000Z"));
+  });
+  afterEach(() => vi.useRealTimers());
+
   function activeV2() {
     return { ...configuration("active"), versionNumber: 2, recordVersion: 6 };
   }

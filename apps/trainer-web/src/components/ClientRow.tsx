@@ -9,23 +9,8 @@ import type { RecentDaysStatus } from "./day-marks/useRecentDays";
 import { ClientStatusChip } from "./ClientStatusChip";
 import { StatusChip } from "./StatusChip";
 import { directoryWorkspaceHref, onboardingStepText } from "../lib/clients";
-import { checkinDueText, localToday } from "../lib/checkinDue";
+import { checkinDueText, isCheckinPastDue, localToday } from "../lib/checkinDue";
 import { lastLoggedText } from "../lib/lastLogged";
-import { clientToneClass } from "../lib/avatar";
-
-function initials(name: string): string {
-  const words = name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part.replace(/[^A-Za-z0-9]/g, ""))
-    .filter(Boolean);
-  const first = words[0];
-  const second = words[1];
-  if (first && second) {
-    return `${first.charAt(0)}${second.charAt(0)}`.toUpperCase() || "CL";
-  }
-  return ((words[0] ?? "").slice(0, 2) || "CL").toUpperCase();
-}
 
 type Props = {
   item: ClientDirectoryItem;
@@ -89,7 +74,13 @@ export function ClientRow({
   const checkin = !item.nextCheckin ? null : item.nextCheckin.status === "submitted" ? (
     <b className="roster-ready">Ready to review</b>
   ) : (
-    checkinDueText(item.nextCheckin.localDate, today)
+    <span
+      className={
+        isCheckinPastDue(item.nextCheckin.localDate, today) ? "roster-overdue" : undefined
+      }
+    >
+      {checkinDueText(item.nextCheckin.localDate, today)}
+    </span>
   );
   const renewal =
     item.renewalState === "upcoming" ||
@@ -113,19 +104,14 @@ export function ClientRow({
 
   const person = (
     <div className="roster-person">
-      <span className={`av ${clientToneClass(name)}`} aria-hidden="true">
-        {initials(name)}
-      </span>
-      <div className="roster-person-copy">
-        <p className="client-name" title={name}>
-          {href ? <Link to={href}>{name}</Link> : name}
+      <p className="client-name" title={name}>
+        {href ? <Link to={href}>{name}</Link> : name}
+      </p>
+      {goal ? (
+        <p className="client-subtitle muted" title={goal}>
+          {goal}
         </p>
-        {goal ? (
-          <p className="client-subtitle muted" title={goal}>
-            {goal}
-          </p>
-        ) : null}
-      </div>
+      ) : null}
     </div>
   );
   const chevron = <ChevronRight className="roster-chev" size={18} aria-hidden />;
@@ -141,7 +127,6 @@ export function ClientRow({
         <div className="client-card-top">
           {person}
           {status}
-          {chevron}
         </div>
         {variant === "ended" ? (
           <p className="client-card-meta">

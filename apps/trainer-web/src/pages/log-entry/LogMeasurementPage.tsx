@@ -19,7 +19,7 @@ import { Card } from "../../components/card/Card";
 import { LeaveDialog } from "../../components/LeaveDialog";
 import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
 import { OFFLINE_HINT, SaveBar } from "../../components/save-bar/SaveBar";
-import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { ErrorState, LoadingCards } from "../../components/StatePanels";
 import { apiClient } from "../../lib/api";
 import { resolveTraineeTimezone } from "../../lib/trainee-timezone";
 import { performedAtFor } from "../log-workout/logWorkoutModel";
@@ -30,7 +30,6 @@ import {
   EndedState,
   EntryHead,
   FailureBanner,
-  IconCalendar,
   classifyFailure,
   firstName,
   isReloadFailure,
@@ -232,7 +231,7 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
     return (
       <div className="lw-page">
         {head}
-        <LoadingBlock label="Loading measurement…" />
+        <LoadingCards label="Loading measurement…" />
       </div>
     );
   }
@@ -254,7 +253,6 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
 
       {notice && !failure ? (
         <div className="lw-banner" role="status" data-testid="log-measurement-notice">
-          <IconCalendar />
           <p>{notice}</p>
         </div>
       ) : null}
@@ -274,7 +272,6 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
 
       {fromCheckin ? (
         <div className="lw-banner" data-testid="log-measurement-checkin">
-          <IconCalendar />
           <p>
             This measurement came from {first}’s check-in, so it can’t be edited. A check-in is
             what {first} answered, and the review is about those answers.
@@ -296,7 +293,6 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
         />
         {selectedDate === earliest && editable ? (
           <div className="lw-banner" data-testid="log-measurement-date-limit">
-            <IconCalendar />
             <p>
               You can {mode === "create" ? "log" : "edit"} up to {LOG_WINDOW_DAYS} days back, so{" "}
               {formatCivilDate(earliest)} is the earliest. Older measurements can’t be{" "}
@@ -306,7 +302,6 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
         ) : null}
         {entryOutsideWindow && entryDate ? (
           <div className="lw-banner" data-testid="log-measurement-date-limit">
-            <IconCalendar />
             <p>
               This measurement is dated {formatCivilDate(entryDate)}. You can edit up to{" "}
               {LOG_WINDOW_DAYS} days back, so {formatCivilDate(earliest)} is the earliest. Older
@@ -394,7 +389,7 @@ export function LogMeasurementPage({ mode }: { mode: Mode }) {
         </SaveBar>
       ) : (
         <div>
-          <Link className="button-secondary" to={progressHref}>
+          <Link className="ui-btn ui-btn-secondary" to={progressHref}>
             Back to progress
           </Link>
         </div>

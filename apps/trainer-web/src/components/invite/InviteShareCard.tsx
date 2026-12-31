@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { formatPersonName, whatsappHref } from "@fitbud/core";
-import { Check, Link2, Mail, QrCode } from "lucide-react";
 import { Button } from "../Button";
 
 type Props = {
@@ -101,9 +100,6 @@ export function InviteShareCard({
   return (
     <div className="invite-share-card" data-testid="invite-share-card">
       <div className="invite-share-head">
-        <span className="invite-share-check" aria-hidden>
-          <Check size={14} strokeWidth={2.5} />
-        </span>
         <div>
           <h2>Invite ready for {shortName}</h2>
           <p className="invite-share-lede">
@@ -121,7 +117,7 @@ export function InviteShareCard({
       <div className="invite-share-actions">
         {waLink ? (
           <a
-            className="button-primary btn-lg"
+            className="ui-btn ui-btn-primary ui-btn-lg"
             href={waLink}
             target="_blank"
             rel="noreferrer"
@@ -135,12 +131,10 @@ export function InviteShareCard({
           className="btn-lg"
           onClick={() => void copyLink()}
         >
-          <Link2 size={16} strokeWidth={1.75} aria-hidden />
           {copied ? "Copied" : "Copy invite link"}
         </Button>
         {onEmailInvite ? (
           <Button variant="secondary" className="btn-lg" onClick={onEmailInvite}>
-            <Mail size={16} strokeWidth={1.75} aria-hidden />
             Email invite
           </Button>
         ) : null}
@@ -149,7 +143,6 @@ export function InviteShareCard({
           className="btn-lg invite-share-qr"
           onClick={() => setShowQr((v) => !v)}
         >
-          <QrCode size={16} strokeWidth={1.75} aria-hidden />
           {showQr ? "Hide QR code" : "QR code"}
         </Button>
       </div>

@@ -1,6 +1,6 @@
 /* The chosen day of a week board, in words (Overview and check-ins). */
 .dm-daybox {
-  padding: 12px 20px 18px;
+  padding: 12px 24px 18px;
   border-top: 1px solid var(--line);
 }
 

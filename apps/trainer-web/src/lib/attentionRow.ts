@@ -59,3 +59,11 @@ export function openForSentence(ageMinutes: number, now = new Date()): string {
   const age = formatOpenFor(ageMinutes, now);
   return age.startsWith("since") ? `open ${age}` : `open for ${age}`;
 }
+
+/** The same age for one item, as a line of its own: "Open for 2 days". */
+export function openForLine(detectedAt: string, now: number = Date.now()): string {
+  const detected = Date.parse(detectedAt);
+  const minutes = Number.isNaN(detected) ? 0 : Math.floor((now - detected) / 60_000);
+  const age = openForSentence(minutes, new Date(now));
+  return `${age[0]!.toUpperCase()}${age.slice(1)}`;
+}

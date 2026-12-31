@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 const ROHAN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -209,11 +209,13 @@ describe("HomePage rows and count cards (Z7-2)", () => {
 
   afterEach(() => {
     localStorage.removeItem("fitbud.trainer.day-marks");
+    localStorage.removeItem("fitbud.trainer.home-updates.anonymous");
     cleanup();
     vi.clearAllMocks();
   });
 
   it("lists recent changes only: the feed is asked for changes, and the card is Recent changes", async () => {
+    localStorage.setItem("fitbud.trainer.home-updates.anonymous", "on");
     api.getActivityFeed.mockResolvedValue({
       events: [
         {
@@ -232,8 +234,8 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     expect(within(card).getByText(/Squat, set 2: logged 4 × 55 kg \(planned 5 × 60kg\)/)).toBeTruthy();
   });
 
-  it("links Recent changes to the clients with updates, and hides the card when Home updates is off", async () => {
-    const events = {
+  it("links Recent changes to the clients with updates, and hides the card until Home updates is on", async () => {
+    api.getActivityFeed.mockResolvedValue({
       events: [
         {
           id: "set:1",
@@ -244,23 +246,21 @@ describe("HomePage rows and count cards (Z7-2)", () => {
           occurredAt: "2026-10-21T03:42:00.000Z",
         },
       ],
-    };
-    api.getActivityFeed.mockResolvedValue(events);
+    });
+    localStorage.setItem("fitbud.trainer.home-updates.anonymous", "on");
     await renderHome();
     const link = (await screen.findByTestId("home-view-all-changes")) as HTMLAnchorElement;
     // Home has no cross-client Activity page; View all opens the roster's Updates filter.
     expect(link.getAttribute("href")).toBe("/clients?updates=1");
     cleanup();
 
-    localStorage.setItem("fitbud.trainer.home-updates.anonymous", "off");
-    try {
-      await renderHome();
-      await waitFor(() => expect(api.getActivityFeed).toHaveBeenCalled());
-      expect(screen.queryByRole("heading", { name: "Recent changes" })).toBeNull();
-      expect(screen.queryByTestId("home-view-all-changes")).toBeNull();
-    } finally {
-      localStorage.removeItem("fitbud.trainer.home-updates.anonymous");
-    }
+    // Off is the default (D-WEB-42): no card, and the feed is not even asked for.
+    localStorage.removeItem("fitbud.trainer.home-updates.anonymous");
+    api.getActivityFeed.mockClear();
+    await renderHome();
+    expect(api.getActivityFeed).not.toHaveBeenCalled();
+    expect(screen.queryByRole("heading", { name: "Recent changes" })).toBeNull();
+    expect(screen.queryByTestId("home-view-all-changes")).toBeNull();
   });
 
   it("opens the client panel from a Needs attention row click or Enter", async () => {
@@ -329,7 +329,11 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     await renderHome();
     const row = screen.getAllByRole("row")[0]!;
     expect(within(row).getByText("Rohan Mehta")).toBeTruthy();
-    expect(within(row).getByText("Critical")).toBeTruthy();
+    // The severity is said in words: in the row's name and over the group.
+    expect(row.getAttribute("aria-label")).toContain("Rohan Mehta. Critical.");
+    expect(screen.getByText("Critical").parentElement?.textContent).toBe(
+      "Critical, most urgent first",
+    );
     const workouts = await within(row).findByRole("img", { name: /^Workouts:/ });
     expect(workouts.getAttribute("aria-label")).toBe(
       `Workouts: 1 of 2 workout days done; missed ${formatCivilDate(MISSED_ON)}; today still open`,
@@ -364,60 +368,43 @@ describe("HomePage rows and count cards (Z7-2)", () => {
     expect(loc()).not.toContain("client=");
   });
 
-  it("opens the ask drawer from the row, and Mark answered does not also move the page", async () => {
+  it("leaves questions to their own page, and ?ask= still opens the drawer", async () => {
     await renderHome();
-    fireEvent.click(screen.getByText(/asked about Lunch/));
-    expect(loc()).toContain(`ask=${ASK}`);
+    expect(screen.queryByText(/asked about Lunch/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark answered" })).toBeNull();
+    fireEvent.click(screen.getByRole("link", { name: /Asked you/ }));
+    expect(loc()).toBe("/home/asks");
+
+    cleanup();
+    seedPopulated();
+    await renderHome(`/?ask=${ASK}`);
     expect(screen.getByRole("dialog", { name: "Ask" })).toBeTruthy();
-
-    cleanup();
-    seedPopulated();
-    await renderHome();
-    // The ask's name is a real button, so Enter/Space activate it natively.
-    const askName = screen.getByRole("button", { name: /asked about Lunch/ });
-    fireEvent.click(askName);
-    expect(loc()).toContain(`ask=${ASK}`);
-
-    cleanup();
-    seedPopulated();
-    await renderHome();
-    fireEvent.click(screen.getByRole("button", { name: "Mark answered" }));
-    expect(loc()).toContain(`ask=${ASK}`);
     expect(loc()).not.toContain("client=");
-    expect(loc()).not.toContain("/home/asks");
   });
 
-  it("a check-in row is one link to its review, with the client's words, and no button", async () => {
+  it("leaves check-ins to review behind their tile, with who sent them", async () => {
     await renderHome();
-    const section = screen.getByRole("heading", { name: "Check-ins to review" }).closest("section");
-    if (!section) throw new Error("no check-in section");
-    const row = within(section).getByRole("link", { name: /Rohan Mehta/ });
-    expect(row.getAttribute("href")).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
-    expect(row.textContent).toContain("Sent without a written note");
-    expect(within(section).queryByRole("link", { name: "Review" })).toBeNull();
+    const tile = screen.getByRole("link", { name: /Check-ins to review/ });
+    expect(tile.textContent).toContain("Rohan");
     expect(
-      within(section).getByRole("link", { name: "All check-ins to review" }).getAttribute("href"),
-    ).toBe("/checkins?tab=to-review");
-    fireEvent.click(row);
-    expect(loc()).toBe(`/clients/${ROHAN}/check-ins/${CHECKIN}`);
+      document.querySelector(`a[href="/clients/${ROHAN}/check-ins/${CHECKIN}"]`),
+    ).toBeNull();
+    fireEvent.click(tile);
+    expect(loc()).toBe("/checkins?tab=to-review");
   });
 
-  it("sends each renewal row to that client's subscription, including the second row", async () => {
+  it("leaves renewals behind their tile, with how many ended and are due", async () => {
     await renderHome();
     expect(screen.queryByRole("link", { name: "Open settings" })).toBeNull();
-    const row = screen.getByRole("link", { name: /^Meera Iyer/ });
-    expect(row.getAttribute("href")).toBe(`/clients/${MEERA}/settings#subscription`);
-    fireEvent.click(row);
-    expect(loc()).toBe(`/clients/${MEERA}/settings#subscription`);
-    expect(loc()).not.toContain(ROHAN);
+    expect(screen.queryByRole("link", { name: /^Meera Iyer/ })).toBeNull();
+    const tile = screen.getByRole("link", { name: /Renewals due/ });
+    expect(tile.textContent).toContain("1 expired, 1 due soon");
+    fireEvent.click(tile);
+    expect(loc()).toBe("/home/renewals");
   });
 
   it("links count cards to full views and leaves a zero card out of the tab order", async () => {
     await renderHome("/?group=attention");
-    expect(screen.getByRole("heading", { name: "Asked you on WhatsApp" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Check-ins to review" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Renewals" })).toBeTruthy();
-
     expect(screen.getByRole("link", { name: /Needs attention/ }).getAttribute("href")).toBe(
       "/home/attention",
     );

@@ -91,25 +91,21 @@ export function EndedClientsSettingsPage() {
               <li key={item.relationshipId!}>
                 <div>
                   <strong>{item.traineeDisplayName}</strong>
-                  {endedOn ? (
-                    <span className="status-chip status-chip-xs">
-                      {" "}
-                      Ended {formatCivilDate(endedOn)}
-                    </span>
-                  ) : (
-                    <span className="muted"> · Ended</span>
-                  )}
+                  <span className="muted">
+                    {" "}
+                    · Ended{endedOn ? ` ${formatCivilDate(endedOn)}` : ""}
+                  </span>
                 </div>
                 <div className="button-row">
                   <Link
-                    className="button-secondary"
+                    className="ui-btn ui-btn-ghost"
                     to={`/clients/${item.relationshipId}/overview`}
                   >
                     View history
                   </Link>
                   <button
                     type="button"
-                    className="button-primary"
+                    className="ui-btn ui-btn-secondary"
                     onClick={() => setReactivateId(item.relationshipId!)}
                   >
                     Reactivate

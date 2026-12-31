@@ -17,7 +17,7 @@ import { Card } from "../../components/card/Card";
 import { useLeaveGuard } from "../../components/form-builder/useLeaveGuard";
 import { LeaveDialog } from "../../components/LeaveDialog";
 import { OFFLINE_HINT, SaveBar } from "../../components/save-bar/SaveBar";
-import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { ErrorState, LoadingCards } from "../../components/StatePanels";
 import { apiClient } from "../../lib/api";
 import { resolveTraineeTimezone } from "../../lib/trainee-timezone";
 import type { WorkspaceOutletContext } from "../workspaceContext";
@@ -75,33 +75,6 @@ function firstName(name: string): string {
 
 function newKey(): string {
   return crypto.randomUUID();
-}
-
-function IconCalendar() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="3.5" y="5" width="17" height="15" rx="3" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function IconAlert() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M12 7.5v5.5M12 16.2v.3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function IconLock() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  );
 }
 
 export function LogWorkoutPage({ mode }: { mode: Mode }) {
@@ -360,9 +333,6 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
       <div className="lw-page" data-testid="log-workout-ended">
         {head}
         <div className="lw-ended">
-          <span className="lw-ended-icon">
-            <IconLock />
-          </span>
           <h2>Coaching with {first} has ended</h2>
           <p>
             Ended clients are read-only, so you can’t{" "}
@@ -370,7 +340,7 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
             coaching from the client page to{" "}
             {mode === "create" ? "log again" : "edit again"}.
           </p>
-          <Link className="button-secondary" to={`/clients/${relationshipId}/overview`}>
+          <Link className="ui-btn ui-btn-secondary" to={`/clients/${relationshipId}/overview`}>
             Open {first}’s page
           </Link>
         </div>
@@ -382,7 +352,7 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
     return (
       <div className="lw-page">
         {head}
-        <LoadingBlock label="Loading workout…" />
+        <LoadingCards label="Loading workout…" />
       </div>
     );
   }
@@ -410,14 +380,12 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
 
       {notice && !failure ? (
         <div className="lw-banner" role="status" data-testid="log-workout-notice">
-          <IconCalendar />
           <p>{notice}</p>
         </div>
       ) : null}
 
       {failure ? (
         <div className="lw-banner is-error" role="alert" data-testid="log-workout-not-saved">
-          <IconAlert />
           <p>
             {failure.kind === "network"
               ? "Not saved. We couldn’t reach FitBud, so nothing was saved. Your entries are still here. Check your connection and try again."
@@ -446,7 +414,6 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
         />
         {selectedDate === earliest ? (
           <div className="lw-banner" data-testid="log-workout-date-limit">
-            <IconCalendar />
             <p>
               You can {mode === "create" ? "log" : "edit"} up to {LOG_WINDOW_DAYS} days back,
               so {formatCivilDate(earliest)} is the earliest. Older workouts can’t be{" "}
@@ -456,7 +423,6 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
         ) : null}
         {entryOutsideWindow && entryDate ? (
           <div className="lw-banner" data-testid="log-workout-date-limit">
-            <IconCalendar />
             <p>
               This workout is dated {formatCivilDate(entryDate)}. You can edit up to{" "}
               {LOG_WINDOW_DAYS} days back, so {formatCivilDate(earliest)} is the earliest.
@@ -475,7 +441,7 @@ export function LogWorkoutPage({ mode }: { mode: Mode }) {
               </h3>
               <p>A finished workout is edited, not logged twice.</p>
               <Link
-                className="button-secondary"
+                className="ui-btn ui-btn-secondary"
                 to={`/clients/${relationshipId}/workouts/${loggedOnDay.execution.id}/edit`}
               >
                 Edit workout

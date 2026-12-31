@@ -53,7 +53,9 @@ export function useRecentDays(
 
   useEffect(
     () => () => {
+      // Whatever is on its way no longer counts, so the same clients can be asked again.
       request.current += 1;
+      last.current = null;
     },
     [],
   );

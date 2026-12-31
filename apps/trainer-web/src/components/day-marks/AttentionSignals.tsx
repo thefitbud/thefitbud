@@ -1,8 +1,8 @@
-import { CalendarOff, ClipboardList, Dumbbell, Utensils } from "lucide-react";
+import type { ReactNode } from "react";
 import type { RecentDaysItem } from "@fitbud/contracts";
 import type { AttentionReason, ReasonIcon } from "../../lib/attentionReasons";
 import { DayTrack, DayTrackHead, DayTrackSkeleton } from "./DayMarks";
-import { domainTitle, type MarkDomain } from "./marks";
+import type { MarkDomain } from "./marks";
 import type { RecentDaysStatus } from "./useRecentDays";
 import "./day-marks.css";
 
@@ -12,38 +12,43 @@ export const DOMAIN_REASON: Record<MarkDomain, ReasonIcon> = {
   meals: "meal",
 };
 
-const ICON: Record<ReasonIcon, typeof Dumbbell> = {
-  workout: Dumbbell,
-  meal: Utensils,
-  checkin: ClipboardList,
-  quiet: CalendarOff,
-};
+function lowerFirst(text: string): string {
+  return `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+}
 
-/** Reasons as chips, at most `max`. The rest is a count with the kind of each, named in full for a tooltip or a screen reader. */
+/**
+ * Why a client is on the list, as one line of words: "2 workouts missed, workout
+ * skipped and 4 more". At most `max` reasons; the rest is named in the tooltip.
+ */
+export function ReasonLine({ reasons, max = 2 }: { reasons: AttentionReason[]; max?: number }) {
+  const shown = reasons.slice(0, max);
+  const rest = reasons.slice(shown.length);
+  return (
+    <span
+      className="dm-reasons"
+      title={rest.length > 0 ? reasons.map((reason) => reason.text).join(", ") : undefined}
+    >
+      {shown.map((reason, i) => (i === 0 ? reason.text : lowerFirst(reason.text))).join(", ")}
+      {rest.length > 0 ? ` and ${rest.length} more` : ""}
+    </span>
+  );
+}
+
+/** The same reasons one by one, for a client's own page. */
 export function ReasonChips({ reasons, max = 3 }: { reasons: AttentionReason[]; max?: number }) {
   const shown = reasons.slice(0, max);
   const rest = reasons.slice(shown.length);
-  const restNames = rest.map((reason) => reason.text).join("; ");
-  const restIcons = [...new Set(rest.map((reason) => reason.icon))];
+  const restNames = rest.map((reason) => reason.text).join(", ");
   return (
-    <span className="dm-reasons">
-      {shown.map((reason) => {
-        const Icon = ICON[reason.icon];
-        return (
-          <span key={reason.key} className={`dm-reason is-${reason.tone}`}>
-            <Icon size={13} strokeWidth={2} aria-hidden />
-            {reason.text}
-          </span>
-        );
-      })}
+    <span className="dm-reason-list">
+      {shown.map((reason) => (
+        <span key={reason.key} className={`dm-reason is-${reason.tone}`}>
+          {reason.text}
+        </span>
+      ))}
       {rest.length > 0 ? (
         <span className="dm-reason is-neutral" title={restNames}>
-          <span aria-hidden>+{rest.length}</span>
-          {restIcons.map((icon) => {
-            const Icon = ICON[icon];
-            return <Icon key={icon} size={13} strokeWidth={2} aria-hidden />;
-          })}
-          <span className="sr-only">and {restNames}</span>
+          {rest.length} more
         </span>
       ) : null}
     </span>
@@ -75,24 +80,23 @@ export function ClientDayTrack({
   );
 }
 
-/** The one header line over a list of `ClientDayTrack` rows. */
+/** The one header line over a list of `ClientDayTrack` rows. `lead` names the first group. */
 export function SignalsHead({
-  domain,
   dates,
   today,
+  lead,
 }: {
-  domain: MarkDomain;
   dates: readonly string[];
   today: string;
+  lead?: ReactNode;
 }) {
   return (
     <div className="dm-row dm-row-head">
-      <span>Client</span>
-      <DayTrackHead dates={dates} today={today} label="none">
-        {domainTitle(domain)}
-      </DayTrackHead>
-      <span>Why</span>
-      <span />
+      <span>{lead}</span>
+      <div data-part="tracks">
+        <DayTrackHead dates={dates} today={today} label="none" />
+      </div>
+      <span data-part="age">Open for</span>
     </div>
   );
 }

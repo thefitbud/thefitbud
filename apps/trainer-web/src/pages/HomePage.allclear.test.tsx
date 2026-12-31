@@ -168,12 +168,8 @@ describe("Home all clear (Z7-4, frame 135)", () => {
         "No check-ins waiting. Next due: Arjun on Wed 11 Nov.",
       ),
     ).toBeTruthy();
-    // No invite button or activity feed (frame 135). The count cards stay in
-    // the DOM as DS4 zero cards (not links, "Nothing new"), hidden by CSS.
-    // home.css hides them in the all-clear state (frame 135 draws none).
-    expect(
-      screen.getByTestId("screen-TW-04").classList.contains("is-all-clear"),
-    ).toBe(true);
+    // No invite button or activity feed (frame 135). The four tiles stay, as
+    // DS4 zero tiles: not links, "Nothing new" (D-WEB-42).
     const cards = screen.getByRole("group", { name: "Open a full list" });
     expect(within(cards).queryAllByRole("link")).toHaveLength(0);
     expect(within(cards).getAllByText("Nothing new")).toHaveLength(4);
@@ -185,14 +181,18 @@ describe("Home all clear (Z7-4, frame 135)", () => {
   it("does not read as all caught up when the attention request fails", async () => {
     api.getAttentionGroups.mockRejectedValue(new Error("boom"));
     renderHome();
-    expect(await screen.findByText("Try again", { exact: false })).toBeTruthy();
+    const attention = (
+      await screen.findByRole("heading", { name: "Couldn't load needs attention" })
+    ).closest("section")!;
+    expect(within(attention).getByRole("button", { name: "Try again" })).toBeTruthy();
     expect(screen.queryByText(/all caught up/i)).toBeNull();
     expect(screen.queryByText("Nobody needs you right now.")).toBeNull();
     const cards = screen.getByRole("group", { name: "Open a full list" });
     // Only the three loaded-empty tiles read "Nothing new"; attention is unknown.
     expect(within(cards).getAllByText("Nothing new")).toHaveLength(3);
-    const tile = within(cards).getByText("Needs attention").closest(".home-tile-copy")!;
-    expect(within(tile as HTMLElement).getByText("—")).toBeTruthy();
+    const tile = within(cards).getByRole("button", { name: /Needs attention/ });
+    expect(tile.textContent).toContain("–");
+    expect(tile.textContent).toContain("Couldn't load");
   });
 
   it("leaves out the next-due part when the client list is incomplete", async () => {
@@ -252,9 +252,6 @@ describe("Home all clear (Z7-4, frame 135)", () => {
     expect(await screen.findByText("Loading your day…")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "All clear" })).toBeNull();
     expect(screen.queryByText("Nobody needs you right now.")).toBeNull();
-    expect(
-      screen.getByTestId("screen-TW-04").classList.contains("is-all-clear"),
-    ).toBe(false);
   });
 
   it("is not all clear when a section fails to load", async () => {
@@ -296,7 +293,7 @@ describe("Home all clear (Z7-4, frame 135)", () => {
       ],
     });
     renderHome();
-    await screen.findByRole("heading", { name: "Renewals" });
+    await screen.findByRole("link", { name: /Renewals due/ });
     expect(screen.queryByRole("heading", { name: "All clear" })).toBeNull();
     expect(screen.queryByText("Nobody needs you right now.")).toBeNull();
     expect(screen.getByRole("group", { name: "Open a full list" })).toBeTruthy();

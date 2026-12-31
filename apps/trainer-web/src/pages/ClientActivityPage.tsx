@@ -37,7 +37,7 @@ import {
 } from "../components/activity/activityUtils";
 import { CalendarDays } from "lucide-react";
 import { Card } from "../components/card/Card";
-import { ErrorState, LoadingBlock } from "../components/StatePanels";
+import { ErrorState, LoadingCards } from "../components/StatePanels";
 import { apiClient } from "../lib/api";
 import { stage1Api } from "../lib/stage1-api";
 import { resolveTraineeTimezone } from "../lib/trainee-timezone";
@@ -621,7 +621,7 @@ function ClientActivityLog() {
         {error ? (
           <ErrorState message={error} onRetry={() => void load()} screenId="TW-17" />
         ) : null}
-        {loading && items.length === 0 ? <LoadingBlock label="Loading activity…" /> : null}
+        {loading && items.length === 0 ? <LoadingCards label="Loading activity…" /> : null}
         {!loading && emptyCopy ? (
           <p className="fc-none">
             {emptyCopy}

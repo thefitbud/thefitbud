@@ -1,51 +1,66 @@
 /**
  * Check-ins: a queue, the review and what to do about it, side by side on a
- * desk; one list below that.
+ * desk; one list below that. The queue sits on the page itself, and the open
+ * check-in's row is joined to the reading card beside it.
  */
-.checkins-page > .page-header h1 {
+.page.checkins-page > .page-header h1 {
+  margin: 0;
   font: var(--t-title);
   letter-spacing: var(--track-title);
 }
 
+/* Five tabs are wider than a phone: the strip scrolls, the page does not. */
 .checkins-page > .ui-tabs {
-  margin-bottom: 16px;
+  margin-bottom: 4px;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .checkins-page > .ui-tabs button {
   flex: none;
+  white-space: nowrap;
 }
 
 .ci-notice {
-  margin: 0 0 12px;
-  padding: 10px 14px;
+  margin: 0;
+  padding: 10px 16px;
   border-radius: var(--r-ctl);
-  background: var(--done-tint);
-  color: var(--done-ink);
+  background: var(--card);
+  color: var(--ink);
   font: var(--t-meta);
 }
 
+/*
+ * Two rows: the first is as tall as the queue or the reading card, whichever
+ * is longer, so the card reaches as far as the row joined to it. The side
+ * column runs through both and does not stretch the pair.
+ */
 .ci-desk {
   display: grid;
   grid-template-columns: minmax(248px, 24%) minmax(0, 1fr) minmax(280px, 28%);
-  gap: 16px;
+  grid-template-rows: auto 1fr;
   align-items: start;
+}
+
+.ci-desk > .ckr-read,
+.ci-pending {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: stretch;
 }
 
 .ci-side {
   display: grid;
-  gap: 16px;
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  gap: var(--gap);
   min-width: 0;
+  margin-left: var(--gap);
 }
 
 .ci-pending {
-  grid-column: 2 / -1;
+  min-height: 420px;
   padding: 20px;
-}
-
-.ci-queue,
-.ci-list {
-  overflow: hidden;
 }
 
 .ci-queue ul,
@@ -55,9 +70,16 @@
   list-style: none;
 }
 
-.ci-queue li + li,
-.ci-list li + li {
-  border-top: 1px solid var(--line);
+/* Room under the last row for the curve that joins it to the card. */
+.ci-queue {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  padding-bottom: 40px;
+}
+
+.ci-queue li {
+  position: relative;
 }
 
 .ci-queue button,
@@ -78,14 +100,47 @@
   cursor: pointer;
 }
 
-.ci-queue button:hover,
-.ci-list li:hover {
+.ci-queue button {
+  border-radius: var(--r-card) 0 0 var(--r-card);
+}
+
+.ci-queue button:hover {
   background: var(--row-hover);
 }
 
 .ci-queue button.is-on {
-  background: var(--brand-tint);
-  box-shadow: inset 3px 0 0 var(--brand);
+  background: var(--card);
+}
+
+/* The small inward corners above and below the open row: white outside a quarter circle. */
+.ci-queue li:has(> .is-on)::before,
+.ci-queue li:has(> .is-on)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: var(--r-in);
+  height: var(--r-in);
+  background: var(--card);
+  pointer-events: none;
+}
+
+.ci-queue li:has(> .is-on)::before {
+  bottom: 100%;
+  mask: radial-gradient(circle at 0 0, transparent var(--r-in), #000 calc(var(--r-in) + 0.5px));
+}
+
+.ci-queue li:has(> .is-on)::after {
+  top: 100%;
+  mask: radial-gradient(circle at 0 100%, transparent var(--r-in), #000 calc(var(--r-in) + 0.5px));
+}
+
+/* The first row is level with the card's top: the two share one edge. */
+.ci-queue li:first-child:has(> .is-on)::before {
+  display: none;
+}
+
+.ci-desk:has(.ci-queue li:first-child > .is-on) > :is(.ckr-read, .ci-pending) {
+  border-top-left-radius: 0;
 }
 
 .ci-queue button:focus-visible,
@@ -118,8 +173,12 @@
 }
 
 .ci-draft {
-  color: var(--warn-ink);
+  color: var(--ink);
   font-weight: 600;
+}
+
+.ci-list {
+  overflow: hidden;
 }
 
 .ci-list li {
@@ -127,15 +186,24 @@
   align-items: center;
 }
 
+.ci-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.ci-list li:hover {
+  background: var(--row-hover);
+}
+
 .ci-row {
   flex: 1;
   align-items: center;
   min-width: 0;
+  padding-inline: 24px 20px;
 }
 
 .ci-row .ci-excerpt {
-  -webkit-line-clamp: 1;
   margin-top: 0;
+  -webkit-line-clamp: 1;
 }
 
 .ci-chev {
@@ -147,37 +215,43 @@
   flex: none;
   min-width: 44px;
   min-height: 44px;
-  margin-right: 12px;
+  margin-right: 16px;
 }
 
 .ci-more {
   display: flex;
   justify-content: center;
   padding: 12px;
+}
+
+.ci-list .ci-more {
   border-top: 1px solid var(--line);
 }
 
 .ci-empty {
+  padding: 40px 24px;
   text-align: center;
-}
-
-.ci-empty-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 8px;
-  border-radius: 12px;
-  background: var(--brand-tint);
-  color: var(--brand);
 }
 
 .ci-none {
   margin: 0;
-  padding: 20px;
+  padding: 24px;
   color: var(--ink3);
   font: var(--t-body);
+}
+
+@media (max-width: 767px) {
+  .ci-row {
+    padding-inline: 16px 12px;
+  }
+
+  .ci-list .ci-remind {
+    margin-right: 12px;
+  }
+
+  .ci-none {
+    padding: 20px 16px;
+  }
 }
 
 @media (max-width: 1439px), (pointer: coarse) {

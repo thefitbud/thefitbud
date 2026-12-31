@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import type { RealtimeEvent, RealtimeEventType, RealtimeEntityType } from "@fitbud/contracts";
@@ -150,6 +150,8 @@ function markReviewed() {
 describe("HomePage section refresh (Z7-1)", () => {
   beforeEach(() => {
     hidden = false;
+    // Recent changes is off by default; on here so its refresh rules stay covered.
+    localStorage.setItem("fitbud.trainer.home-updates.anonymous", "on");
     api.getAttentionGroups.mockResolvedValue({ groups: [group()] });
     api.listCoachAsks.mockResolvedValue({ items: [] });
     api.getReengagementCandidates.mockResolvedValue({ items: [] });
@@ -164,6 +166,7 @@ describe("HomePage section refresh (Z7-1)", () => {
 
   afterEach(() => {
     cleanup();
+    localStorage.removeItem("fitbud.trainer.home-updates.anonymous");
     vi.useRealTimers();
     vi.clearAllMocks();
     if (hiddenDescriptor) {
@@ -226,7 +229,7 @@ describe("HomePage section refresh (Z7-1)", () => {
       await vi.advanceTimersByTimeAsync(41_000);
     });
     markReviewed();
-    expect(screen.queryByText("Rohan Mehta")).toBeNull();
+    expect(screen.queryByRole("row", { name: /Rohan Mehta/ })).toBeNull();
     const attentionCalls = api.getAttentionGroups.mock.calls.length;
 
     await act(async () => {
@@ -235,7 +238,7 @@ describe("HomePage section refresh (Z7-1)", () => {
 
     expect(api.acknowledgeException).not.toHaveBeenCalled();
     expect(api.getAttentionGroups.mock.calls.length).toBe(attentionCalls + 1);
-    expect(screen.queryByText("Rohan Mehta")).toBeNull();
+    expect(screen.queryByRole("row", { name: /Rohan Mehta/ })).toBeNull();
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
   });
 
@@ -329,7 +332,8 @@ describe("HomePage section refresh (Z7-1)", () => {
       await Promise.resolve();
     });
     expect(screen.getByText("Rohan Mehta")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toContain(
+    const list = screen.getByRole("grid", { name: "Needs attention" }).closest("section")!;
+    expect(within(list).getByRole("alert").textContent).toContain(
       "Couldn't load needs attention",
     );
     expect(screen.queryByRole("heading", { name: "All clear" })).toBeNull();
@@ -382,19 +386,19 @@ describe("HomePage section refresh (Z7-1)", () => {
     await renderHome();
     const before = counts();
     markReviewed();
-    expect(screen.queryByText("Rohan Mehta")).toBeNull();
+    expect(screen.queryByRole("row", { name: /Rohan Mehta/ })).toBeNull();
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Undo" }));
       await Promise.resolve();
     });
-    expect(screen.getByText("Rohan Mehta")).toBeTruthy();
+    expect(screen.getByRole("row", { name: /Rohan Mehta/ })).toBeTruthy();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6_000);
     });
     expect(api.acknowledgeException).not.toHaveBeenCalled();
-    expect(screen.getByText("Rohan Mehta")).toBeTruthy();
+    expect(screen.getByRole("row", { name: /Rohan Mehta/ })).toBeTruthy();
     const after = counts();
     for (const key of Object.keys(after) as Array<keyof typeof after>) {
       expect(after[key], key).toBe(before[key] + (key === "attention" ? 1 : 0));
@@ -443,7 +447,9 @@ describe("HomePage section refresh (Z7-1)", () => {
     api.getReengagementCandidates.mockReturnValue(new Promise(() => undefined));
     await renderHome();
     expect(screen.getByText("Rohan Mehta")).toBeTruthy();
-    expect(screen.getByLabelText("Loading re-engagement")).toBeTruthy();
+    expect(
+      screen.getByText("Loading Re-engage on WhatsApp").closest('[role="status"]'),
+    ).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "All clear" })).toBeNull();
   });
 
@@ -454,7 +460,8 @@ describe("HomePage section refresh (Z7-1)", () => {
     expect(screen.getByRole("alert").textContent).toContain(
       "Couldn't load check-ins",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    const tile = screen.getByRole("button", { name: /Check-ins to review.*Try again/ });
+    fireEvent.click(tile);
     await act(async () => {
       await Promise.resolve();
     });

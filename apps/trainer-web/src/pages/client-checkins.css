@@ -1,18 +1,11 @@
 /* A client's check-ins: the latest one first, every one below, the schedule beside (D-WEB-25). */
 .client-checkins-ended {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin: 0;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--fill);
+  padding: 14px 24px;
+  border-radius: var(--r-in);
+  background: var(--card);
   color: var(--ink2);
   font: var(--t-body);
-}
-
-.client-checkins-ended svg {
-  flex: none;
 }
 
 .ck-latest {
@@ -26,8 +19,8 @@
   width: 100%;
   margin: 0;
   padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--brand-tint);
+  border-radius: var(--r-in);
+  background: var(--fill);
   color: var(--ink);
   font: var(--t-body);
   overflow-wrap: anywhere;
@@ -127,7 +120,7 @@
 
 .ck-strip {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
   gap: 12px 8px;
   margin: 0;
   list-style: none;
@@ -147,7 +140,7 @@
 }
 
 .ck-strip i {
-  color: var(--warn-ink);
+  color: var(--ink2);
   font-style: normal;
 }
 

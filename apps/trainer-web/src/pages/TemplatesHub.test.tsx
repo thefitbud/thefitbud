@@ -330,15 +330,14 @@ describe("TemplatesHub Z12-13", () => {
     expect(screen.queryByRole("button", { name: "Use for client" })).toBeNull();
   });
 
-  it("Use for client is a Quiet button and the client rows share one separator", async () => {
+  it("Use for client is a Secondary button and the client rows share one separator", async () => {
     renderHub("/templates/workouts");
     await waitFor(() =>
       expect(screen.getByText("Strength base")).toBeTruthy(),
     );
     const useButtons = screen.getAllByRole("button", { name: "Use for client" });
     for (const button of useButtons) {
-      expect(button.className).toContain("ui-btn-quiet");
-      expect(button.className).not.toContain("ui-btn-secondary");
+      expect(button.className).toContain("ui-btn-secondary");
     }
     fireEvent.click(useButtons[0]!);
     const modal = await screen.findByTestId("use-template-modal");
@@ -499,10 +498,9 @@ describe("UsedByCell", () => {
     expect(screen.getByText("Not used yet")).toBeTruthy();
   });
 
-  it("shows one client with one avatar", () => {
+  it("shows one client", () => {
     render(<UsedByCell usedBy={{ count: 1, clientIds: [ids[0]!] }} clients={clients} />);
     expect(screen.getByText("1 client")).toBeTruthy();
-    expect(screen.getAllByTestId("used-by-avatar")).toHaveLength(1);
   });
 
   it("shows two clients", () => {
@@ -513,10 +511,9 @@ describe("UsedByCell", () => {
       />,
     );
     expect(screen.getByText("2 clients")).toBeTruthy();
-    expect(screen.getAllByTestId("used-by-avatar")).toHaveLength(2);
   });
 
-  it("caps the avatars at three for four or more clients", () => {
+  it("counts four or more clients", () => {
     const fourIds = [...ids, "44444444-4444-4444-8444-444444444444"];
     render(
       <UsedByCell
@@ -525,7 +522,6 @@ describe("UsedByCell", () => {
       />,
     );
     expect(screen.getByText("4 clients")).toBeTruthy();
-    expect(screen.getAllByTestId("used-by-avatar")).toHaveLength(3);
   });
 
   it("renders a dash, not a crash, when the field is missing", () => {

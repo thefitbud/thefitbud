@@ -5,13 +5,13 @@ import type { PlanTemplate } from "@fitbud/contracts";
 import { PhonePreview, PhonePreviewDialog } from "../../components/phone/PhonePreview";
 import { PlanReadView, type PlanShown } from "../../components/plan-view/PlanReadView";
 import { nutritionFacts, trainingFacts } from "../../components/plan-view/planView";
-import { LoadingBlock } from "../../components/StatePanels";
 import { OverflowMenu } from "../../components/OverflowMenu";
 import { Button } from "../../components/ui";
 import { useAuth } from "../../auth/AuthProvider";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
+import { ListSkeleton } from "./ListSkeleton";
 import { LoadFailed } from "./LoadFailed";
 import { BackToTemplates } from "./BackToTemplates";
 import { DeleteTemplateModal } from "./DeleteTemplateModal";
@@ -63,7 +63,7 @@ export function TemplateViewPage() {
     return (
       <section className="page tpv" data-testid="screen-template-view">
         <BackToTemplates />
-        <LoadingBlock label="Loading the template…" />
+        <ListSkeleton label="Loading the template…" rows={4} />
       </section>
     );
   }

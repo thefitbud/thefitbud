@@ -178,7 +178,7 @@ async function openFromHome(page: Page, name: string) {
   // Home lists the first 8 clients; the newest client sorts last, so "View all"
   // when the row is not among them (how many seeded clients need attention
   // depends on the day).
-  const viewAll = page.getByRole("button", { name: "View all" });
+  const viewAll = page.getByRole("link", { name: "View all clients who need attention" });
   if (!(await row.count()) && (await viewAll.count())) await viewAll.click();
   const who = row.locator(".dm-who");
   await expect(who).toBeVisible({ timeout: 30_000 });
@@ -192,7 +192,7 @@ async function panelLoaded(page: Page) {
   await expect(panel.locator(".sp-name")).not.toHaveText(/^(Client|)$/, { timeout: 20_000 });
   await expect(panel.locator(".sp-title, .sp-summary-title").first()).toBeVisible({ timeout: 20_000 });
   await expect(panel.getByText("Loading")).toHaveCount(0, { timeout: 20_000 });
-  await expect(page.locator(".home-skel, [class*=skel]")).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator("[class*=skel]")).toHaveCount(0, { timeout: 20_000 });
   await page.waitForTimeout(600);
   return panel;
 }
@@ -293,7 +293,7 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
     await expect(panel.locator(".sp-name")).toHaveText(nextName, { timeout: 20_000 });
   });
 
-  test("Overview: the modal has the same layout and the window never scrolls", async ({ page }) => {
+  test("Overview: the side panel has the same layout and the window never scrolls", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const rohan = await clientNamed("Rohan");
     await page.goto(`/clients/${rohan.relationshipId}`);
@@ -305,7 +305,8 @@ test.describe("W13-13 review panel (Z14-23 layout on web)", () => {
     const nOpen = (await openItems(rohan.relationshipId)).length;
     await page.getByTestId("ov-attention").getByRole("button", { name: "Review" }).click();
     const panel = await panelLoaded(page);
-    await expect(panel).toHaveClass(/sp-panel-modal/);
+    // D-WEB-41: the same side panel as on Home, beside the page (not modal).
+    await expect(panel).toHaveAttribute("aria-modal", "false");
     await expect(panel.getByText(`1 of ${nOpen}`, { exact: true })).toBeVisible();
     await expect(panel.getByRole("button", { name: /more actions/i })).toHaveCount(0);
     await expect(panel.getByTestId("panel-client-link")).toContainText("Rohan");

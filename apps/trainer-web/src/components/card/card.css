@@ -1,23 +1,22 @@
-/* The card every client page is built from (D-WEB-25). */
+/* The card every client page is built from (D-WEB-25, D-WEB-38). */
 .fc-cols {
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
-  gap: 20px;
+  gap: var(--gap);
   align-items: start;
 }
 
 .fc-col {
   display: grid;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
   min-width: 0;
 }
 
 .fc {
   min-width: 0;
-  border: 1px solid var(--line);
   border-radius: var(--r-card);
   background: var(--card);
-  box-shadow: var(--e1);
 }
 
 .fc-h {
@@ -26,7 +25,7 @@
   justify-content: space-between;
   gap: var(--s3);
   min-height: 60px;
-  padding: 12px 14px 8px 20px;
+  padding: 12px 16px 6px 24px;
 }
 
 .fc-h-tx {
@@ -55,14 +54,9 @@
 }
 
 .fc-h-n > span {
-  min-width: 22px;
-  padding: 1px 7px;
-  border-radius: var(--r-full);
-  background: var(--fill);
-  color: var(--ink2);
-  font: var(--t-cap);
+  color: var(--ink3);
+  font: 500 13px/18px var(--font-family);
   font-variant-numeric: tabular-nums;
-  text-align: center;
 }
 
 .fc-h-act {
@@ -73,12 +67,12 @@
 }
 
 .fc-body {
-  padding: 4px 20px 20px;
+  padding: 4px 24px 24px;
 }
 
 .fc-none {
   margin: 0;
-  padding: 2px 20px 20px;
+  padding: 2px 24px 24px;
   color: var(--ink3);
   font: var(--t-body);
 }
@@ -89,20 +83,21 @@ button.fc-link {
   align-items: center;
   gap: 3px;
   min-height: 36px;
-  padding: 0 6px;
+  padding: 0 8px;
   border: 0;
   border-radius: var(--r-sm);
   background: none;
-  color: var(--brand);
-  font: var(--t-meta);
-  font-weight: 600;
+  color: var(--ink);
+  font: 500 13px/18px var(--font-family);
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
 }
 
 a.fc-link:hover,
 button.fc-link:hover {
-  background: var(--brand-tint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 button.fc-link:disabled {
@@ -115,31 +110,14 @@ button.fc-link:disabled {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   background: var(--fill);
   color: var(--ink2);
 }
 
-.fc-tile.is-workout,
-.fc-tile.is-checkin {
-  background: var(--brand-tint);
-  color: var(--brand);
-}
-
-.fc-tile.is-meal {
-  background: var(--meal-tint);
-  color: var(--meal);
-}
-
-.fc-tile.is-attention {
-  background: var(--warn-tint);
-  color: var(--warn-ink);
-}
-
 .fc-tile.is-critical {
-  background: var(--crit-tint);
   color: var(--crit);
 }
 
@@ -150,7 +128,7 @@ button.fc-link:disabled {
   gap: 12px;
   width: 100%;
   min-height: 62px;
-  padding: 11px 16px 11px 20px;
+  padding: 10px 18px 10px 24px;
   border: 0;
   border-top: 1px solid var(--line);
   background: none;
@@ -170,8 +148,9 @@ button.fc-link:disabled {
 
 .fc-link:focus-visible,
 .fc-row:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: -2px;
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--brand);
+  border-radius: var(--r-ctl);
 }
 
 .fc > .fc-row:last-child,
@@ -188,10 +167,9 @@ button.fc-link:disabled {
 /* A month or a day over the lines that belong to it. */
 .fc-group {
   margin: 0;
-  padding: 8px 20px;
+  padding: 12px 24px 8px;
   border-top: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--ink2);
+  color: var(--ink);
   font: var(--t-meta);
   font-weight: 600;
 }
@@ -203,7 +181,7 @@ button.fc-link:disabled {
 }
 
 .fc-group + .fc-list > li:first-child .fc-row {
-  border-top: 1px solid var(--line);
+  border-top: 0;
 }
 
 /* "Show more" under a list. */
@@ -265,13 +243,12 @@ button.fc-link:disabled {
   transform: translateX(2px);
 }
 
-/* The one dark card on a page: what waits for the trainer first. */
+/* What waits for the trainer first. It leads by place and size, not by a dark box. */
 .fc-focus {
   border: 0;
-  background: linear-gradient(135deg, var(--navy), var(--brand));
-  box-shadow: var(--e2);
-  color: var(--white);
-  padding: 20px;
+  background: var(--card);
+  color: var(--ink);
+  padding: 22px 24px 24px;
 }
 
 .fc-focus-h {
@@ -281,40 +258,28 @@ button.fc-link:disabled {
 }
 
 .fc-focus-h svg {
-  color: var(--navy-badge);
+  color: var(--coral-strong);
 }
 
 .fc-focus h2 {
   flex: 1;
   margin: 0;
-  color: var(--white);
-  font: var(--t-h3);
-  font-weight: 700;
+  color: var(--head);
+  font: var(--t-h2);
+  letter-spacing: var(--track-h2);
 }
 
 .fc-focus-h span {
-  color: var(--navy-text);
+  color: var(--ink3);
   font: var(--t-meta);
 }
 
 .fc-focus blockquote,
 .fc-focus-say {
   margin: 14px 0 16px;
-  color: var(--white);
-  font: 400 17px/26px var(--font-family);
+  color: var(--ink);
+  font: 400 15px/24px var(--font-family);
   overflow-wrap: anywhere;
-}
-
-.fc-focus a.ui-btn,
-.fc-focus a.ui-btn:hover {
-  border-color: transparent;
-  background: var(--white);
-  color: var(--brand);
-}
-
-.fc-focus a.ui-btn:focus-visible {
-  outline: 2px solid var(--white);
-  outline-offset: 2px;
 }
 
 @media (max-width: 1194px), (pointer: coarse) {
@@ -334,7 +299,7 @@ button.fc-link:disabled {
   .fc-cols > aside.fc-col {
     display: block;
     columns: 2;
-    column-gap: 20px;
+    column-gap: var(--gap);
   }
 
   .fc-cols > aside.fc-col:has(> :only-child) {
@@ -343,7 +308,7 @@ button.fc-link:disabled {
 
   .fc-cols > aside.fc-col > * {
     break-inside: avoid;
-    margin-bottom: 20px;
+    margin-bottom: var(--gap);
   }
 }
 
@@ -390,7 +355,7 @@ button.fc-link:disabled {
 .fc-skel {
   display: grid;
   gap: 12px;
-  padding: 4px 20px 22px;
+  padding: 4px 24px 26px;
 }
 
 .fc-skel .ui-skel {

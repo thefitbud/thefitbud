@@ -1,18 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
-import {
-  Bell,
-  ClipboardCheck,
-  ClipboardList,
-  Lock,
-  Pencil,
-  Plus,
-  Target,
-  User,
-  UserX,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { Lock, Pencil, Plus } from "lucide-react";
 import { userFacingMessage } from "@fitbud/api-client";
 import type { ClientSettingsResponse, PaymentRecord } from "@fitbud/contracts";
 import { formatCivilDate, labelFor } from "@fitbud/core";
@@ -50,18 +38,8 @@ import {
   sectionFromHash,
   type SettingsSectionId,
 } from "./settingsSections";
-import { LoadingBlock } from "../../components/StatePanels";
+import { LoadingCards } from "../../components/StatePanels";
 import "./client-settings.css";
-
-const SECTION_ICONS: Record<SettingsSectionId, LucideIcon> = {
-  basic: User,
-  subscription: Wallet,
-  coaching: Target,
-  checkins: ClipboardCheck,
-  reminders: Bell,
-  onboarding: ClipboardList,
-  danger: UserX,
-};
 
 function titleCase(value: string): string {
   const trimmed = value.trim();
@@ -260,9 +238,7 @@ export function ClientSettingsPage() {
   const nav = (
     <nav ref={subnav} className="cs-subnav" aria-label="Client settings sections" data-testid="cs-subnav">
       <ul>
-        {mainSections.map(({ id, label }) => {
-          const Icon = SECTION_ICONS[id];
-          return (
+        {mainSections.map(({ id, label }) => (
             <li key={id}>
               <a
                 href={`#${id}`}
@@ -274,12 +250,10 @@ export function ClientSettingsPage() {
                   goTo(id);
                 }}
               >
-                <Icon className="ui-i" aria-hidden="true" />
                 {label}
               </a>
             </li>
-          );
-        })}
+        ))}
       </ul>
       <p className="cs-subnav-group">Danger zone</p>
       <ul>
@@ -294,7 +268,6 @@ export function ClientSettingsPage() {
               goTo("danger");
             }}
           >
-            <UserX className="ui-i" aria-hidden="true" />
             {readOnly ? "Coaching ended" : "End coaching"}
           </a>
         </li>
@@ -306,7 +279,7 @@ export function ClientSettingsPage() {
   if (panel === "details") {
     if (loading && !settings) {
       details = (
-        <LoadingBlock label="Loading client settings…" />
+        <LoadingCards label="Loading client settings…" />
       );
     } else if (loadError && !settings) {
       details = (

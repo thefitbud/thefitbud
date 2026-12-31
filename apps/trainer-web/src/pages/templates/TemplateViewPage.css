@@ -7,6 +7,11 @@
   color: var(--ink);
 }
 
+/* The way back sits right above the title, as on every page. */
+.tpv > .back-link {
+  margin-bottom: calc(-6px - var(--s5));
+}
+
 .tpv-head {
   display: flex;
   flex-wrap: wrap;
@@ -28,7 +33,7 @@
 .tpv-actions .ui-btn { min-height: 44px; }
 
 .tpv-note { margin: 0; color: var(--ink3); font: var(--t-body); }
-.tpv-note a { color: var(--brand); font-weight: 600; }
+.tpv-note a { color: var(--ink); font-weight: 600; }
 
 /* A form: its questions in order. */
 .tpv-questions {
@@ -36,15 +41,13 @@
   padding: 0;
   list-style: none;
   background: var(--card);
-  border: 1px solid var(--line);
   border-radius: var(--r-card);
-  box-shadow: var(--e1);
 }
 .tpv-q {
   display: grid;
   grid-template-columns: 2rem minmax(0, 1fr);
   gap: 12px;
-  padding: 16px 20px;
+  padding: 16px var(--s6);
   border-bottom: 1px solid var(--line);
 }
 .tpv-q:last-child { border-bottom: 0; }
@@ -54,8 +57,8 @@
   width: 2rem;
   height: 2rem;
   border-radius: var(--r-ctl);
-  background: var(--brand-tint);
-  color: var(--brand);
+  background: var(--fill);
+  color: var(--ink2);
   font: var(--t-cap);
   font-variant-numeric: tabular-nums;
 }

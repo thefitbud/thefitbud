@@ -72,14 +72,14 @@ describe("itemAgeLine (W13-13, W14 words)", () => {
   it("shows the age only while the item is open, never \"reviewed\"", () => {
     const today = itemAgeLine({ detectedAt: "2026-11-25T06:00:00.000Z", status: "active" }, now);
     const older = itemAgeLine({ detectedAt: "2026-11-20T09:00:00.000Z", status: "active" }, now);
-    expect(today).toBe("Open today");
-    expect(older).toBe("Open 5 d");
+    expect(today).toBe("Open for 4 h");
+    expect(older).toBe("Open for 5 days");
     expect(`${today} ${older}`).not.toMatch(/review/i);
   });
 
   it("a noted item reads \"noted\"", () => {
     expect(
       itemAgeLine({ detectedAt: "2026-11-23T09:00:00.000Z", status: "acknowledged" }, now),
-    ).toBe("Open 2 d · noted");
+    ).toBe("Open for 2 days · noted");
   });
 });

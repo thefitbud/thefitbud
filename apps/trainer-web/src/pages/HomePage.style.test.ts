@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(resolve(process.cwd(), "src/styles/home.css"), "utf8");
+const css = readFileSync(
+  resolve(process.cwd(), "src/components/attention/attention-board.css"),
+  "utf8",
+);
 
 function rule(selector: string): string {
   const start = css.indexOf(`\n${selector} {`);
@@ -12,13 +15,8 @@ function rule(selector: string): string {
 
 describe("Home styles (W13-11, D-W13-9)", () => {
   it("marks the row whose panel is open with the selected tint and an ink bar", () => {
-    const open = rule(".home-row.is-open,\n.home-row.is-open:hover");
-    expect(open).toContain("var(--row-sel)");
+    const open = rule(".home-row.is-open");
+    expect(open).toContain("var(--row-open)");
     expect(open).toContain("inset 3px 0 0 var(--brand)");
-  });
-
-  it("stacks the ask row's button and chip under the text beside a docked panel", () => {
-    expect(css).toMatch(/\.home-triage\.has-panel \.home-li-ask \{[^}]*grid-template-areas:/);
-    expect(css).toMatch(/\.home-triage\.has-panel \.home-li-ask > \.button-sm[^{]*\{[^}]*grid-area:\s*act/);
   });
 });

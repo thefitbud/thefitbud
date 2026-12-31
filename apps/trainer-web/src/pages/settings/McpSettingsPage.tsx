@@ -36,7 +36,7 @@ import {
 import { useAuth } from "../../auth/AuthProvider";
 import { OverflowMenu } from "../../components/OverflowMenu";
 import { apiClient } from "../../lib/api";
-import { ErrorState, LoadingBlock, errorKindFromFailure } from "../../components/StatePanels";
+import { ErrorState, LoadingCards, errorKindFromFailure } from "../../components/StatePanels";
 import {
   Button,
   Checkbox,
@@ -117,7 +117,7 @@ export function McpSettingsPage() {
     };
   }, [load]);
 
-  if (state.kind === "loading") return <LoadingBlock label="Loading AI connections" />;
+  if (state.kind === "loading") return <LoadingCards label="Loading AI connections" />;
   if (state.kind === "unavailable") {
     return (
       <div data-testid="screen-settings-ai">

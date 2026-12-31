@@ -57,7 +57,7 @@ vi.mock("../../components/CoachAskDrawer", () => ({
 }));
 
 import { resetVisits, usePageScroll } from "../../layout/pageScroll";
-import { RenewalsViewPage, renewalChipLabel } from "./RenewalsViewPage";
+import { RenewalsViewPage, renewalDistance } from "./RenewalsViewPage";
 import { AsksViewPage, askedWhen } from "./AsksViewPage";
 
 const ROHAN = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa01";
@@ -211,6 +211,7 @@ describe("RenewalsViewPage", () => {
     expect(expiredRows).toHaveLength(1);
     await waitFor(() => expect(expiredRows[0]?.textContent).toContain("Rohan Mehta"));
     expect(expiredRows[0]?.textContent).toContain("Ended Sat 31 Oct");
+    expect(expiredRows[0]?.textContent).toContain("3 days ago");
     expect(expiredRows[0]?.textContent).toContain("Strength coaching · Monthly");
 
     const weekRows = within(week).getAllByRole("link");
@@ -219,9 +220,9 @@ describe("RenewalsViewPage", () => {
       expect.stringContaining("Neha Reddy"),
     ]);
     expect(weekRows[0]?.textContent).toContain("Due Tue 3 Nov");
-    expect(weekRows[0]?.textContent).toContain("Due today");
+    expect(weekRows[0]?.textContent).toContain("Today");
     expect(weekRows[1]?.textContent).toContain("Due Sun 8 Nov");
-    expect(weekRows[1]?.textContent).toContain("Due in 5 d");
+    expect(weekRows[1]?.textContent).toContain("In 5 days");
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Renewals due\s*3/);
     expect(screen.getByText(/FitBud does not charge clients/)).toBeTruthy();
@@ -393,11 +394,13 @@ describe("AsksViewPage", () => {
 });
 
 describe("labels", () => {
-  it("renewal chips read Expired, Due today and Due in N d", () => {
+  it("renewal distances read days ago, Today and In N days", () => {
     const [expired, upcoming, due] = renewals().items;
-    expect(renewalChipLabel(expired!, "2026-11-03")).toBe("Expired");
-    expect(renewalChipLabel(upcoming!, "2026-11-03")).toBe("Due in 5 d");
-    expect(renewalChipLabel(due!, "2026-11-03")).toBe("Due today");
+    expect(renewalDistance(expired!.renewsOn, "2026-11-03")).toBe("3 days ago");
+    expect(renewalDistance(upcoming!.renewsOn, "2026-11-03")).toBe("In 5 days");
+    expect(renewalDistance(due!.renewsOn, "2026-11-03")).toBe("Today");
+    expect(renewalDistance("2026-11-04", "2026-11-03")).toBe("Tomorrow");
+    expect(renewalDistance("2026-11-02", "2026-11-03")).toBe("Yesterday");
   });
 
   it("ask times read Today, Yesterday or a civil date in the trainer's zone", () => {

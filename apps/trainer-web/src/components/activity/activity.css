@@ -18,7 +18,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
-  padding: 4px 20px 16px;
+  padding: 4px 24px 16px;
 }
 
 .activity-page .activity-toolbar-end {
@@ -71,9 +71,13 @@
   width: 176px;
 }
 
+.activity-page .fc > .loading-block {
+  padding: 8px 24px 24px;
+}
+
 .activity-page .activity-events {
   margin: 0;
-  padding: 0 20px 16px;
+  padding: 0 24px 16px;
   color: var(--ink3);
   font: var(--t-meta);
 }
@@ -85,7 +89,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 2px var(--s3);
-  padding: 9px 20px;
+  padding: 9px 24px;
   border-top: 1px solid var(--line);
   background: var(--bg);
 }
@@ -169,42 +173,24 @@
   cursor: default;
 }
 
+/* A state is a plain word; red only for missed and overdue. */
 .activity-status {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
-  padding: 0 9px;
-  border-radius: var(--r-full);
-  font: var(--t-cap);
+  color: var(--ink2);
+  font: var(--t-meta);
   white-space: nowrap;
-  background: var(--fill);
-  color: var(--ink2);
 }
 
-.activity-status-positive {
-  background: var(--done-tint);
-  color: var(--done-ink);
-}
-
-.activity-status-info {
-  background: var(--info-tint);
-  color: var(--info-ink);
-}
-
-.activity-status-attention {
-  background: var(--warn-tint);
-  color: var(--warn-ink);
-}
-
-.activity-status-neutral {
-  background: var(--fill);
-  color: var(--ink2);
-}
-
+.activity-status-attention,
 .activity-status-critical {
-  background: var(--crit-tint);
-  color: var(--crit-ink);
+  color: var(--crit);
+  font-weight: 600;
+}
+
+.fc-change b.is-critical {
+  color: var(--crit);
 }
 
 /* Unread marker on the Edited tag (Z14-16). Also carries the "Unread" label. */

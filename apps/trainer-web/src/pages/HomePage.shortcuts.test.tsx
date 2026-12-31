@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 // HM4: the Home "Needs attention" single-key shortcuts (a / n / o) must not
@@ -417,6 +417,11 @@ describe("HomePage row selection follows the client (HM5)", () => {
     return row;
   }
 
+  /** On the list itself: a noted client moves to "Noted, still open" beside it. */
+  function inList(name: string) {
+    return within(screen.getByRole("grid", { name: "Needs attention" })).queryByText(name);
+  }
+
   function ringedNames() {
     return rows()
       .filter((r) => r.className.includes("is-focused"))
@@ -507,7 +512,7 @@ describe("HomePage row selection follows the client (HM5)", () => {
     await renderHome("/");
     clickRow("Farhan Ali");
     type("a");
-    expect(screen.queryByText("Farhan Ali")).toBeNull();
+    expect(inList("Farhan Ali")).toBeNull();
     expect(document.activeElement).toBe(rowOf("Priya Nair"));
     expect(ringedNames()).toEqual(["Priya Nair"]);
     fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
@@ -518,7 +523,7 @@ describe("HomePage row selection follows the client (HM5)", () => {
     await renderHome("/");
     clickRow("Sana Khan");
     type("a");
-    expect(screen.queryByText("Sana Khan")).toBeNull();
+    expect(inList("Sana Khan")).toBeNull();
     expect(document.activeElement).toBe(rowOf("Priya Nair"));
     expect(ringedNames()).toEqual(["Priya Nair"]);
     fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
@@ -679,11 +684,11 @@ describe("HomePage row selection follows the client (HM5)", () => {
     type("a");
     expectAcked(PRIYA_EXC);
   });
-  // DR1 QA F3 (F2b): the grid's own Escape branch must fall back to the page
-  // title when the selected row's element can't be found, like the drawer
-  // close path does. The missing row element is simulated by hiding row
-  // elements from Map lookups (rowRefs) while the Escape is handled.
-  it("DR1/F3: Escape in the grid with no row element to restore focuses the page title", async () => {
+  // DR1 QA F3 (F2b): closing the panel falls back to the page title when the
+  // selected row's element can't be found. The missing row element is simulated by
+  // hiding row elements from Map lookups (rowRefs) while the close is handled.
+  // (Escape is the panel's own key wherever the focus is: ExceptionDrawer.test.tsx.)
+  it("DR1/F3: closing with no row element to restore focuses the page title", async () => {
     await renderHome(`/?exception=${ROHAN_EXC}`);
     const row = rowOf("Rohan Mehta");
     act(() => row.focus());
@@ -698,7 +703,7 @@ describe("HomePage row selection follows the client (HM5)", () => {
           : value;
       });
     try {
-      fireEvent.keyDown(row, { key: "Escape" });
+      fireEvent.click(screen.getByRole("button", { name: "Close exception drawer" }));
     } finally {
       spy.mockRestore();
     }

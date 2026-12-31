@@ -1,7 +1,6 @@
-import type { CSSProperties } from "react";
 import type { WeekDay } from "@fitbud/contracts";
 import { formatCivilDate } from "@fitbud/core";
-import { Check, Clock, Dumbbell, SkipForward, Utensils, X } from "lucide-react";
+import { X } from "lucide-react";
 import {
   daysTotal,
   domainTitle,
@@ -13,20 +12,25 @@ import {
 } from "./marks";
 import "./day-marks.css";
 
-const GLYPH: Partial<Record<DayMarkKind, typeof Check>> = {
-  done: Check,
-  missed: X,
-  skipped: SkipForward,
-  open: Clock,
+/** Every state has its own shape: a dot, a cross, a dash, a ring, a half (D-WEB-39). */
+const SHAPE: Partial<Record<DayMarkKind, string>> = {
+  done: "dm-dot",
+  skipped: "dm-dash",
+  open: "dm-ring",
+  none: "dm-speck",
+  later: "dm-soon",
 };
 
-function MarkGlyph({ mark, size = 13 }: { mark: DayMark; size?: number }) {
-  const Icon = GLYPH[mark.kind];
-  if (Icon) return <Icon size={size} strokeWidth={2.5} aria-hidden />;
-  if (mark.count) return <span className="dm-n">{mark.count}</span>;
-  if (mark.kind === "none") return <span className="dm-dash" aria-hidden />;
-  if (mark.kind === "partial") return <span className="dm-half" aria-hidden />;
-  return null;
+function MarkGlyph({ mark }: { mark: DayMark }) {
+  if (mark.kind === "missed") return <X className="dm-x" size={16} strokeWidth={2} aria-hidden />;
+  if (mark.kind === "partial") {
+    return mark.count ? (
+      <span className="dm-n">{mark.count}</span>
+    ) : (
+      <span className="dm-half" aria-hidden />
+    );
+  }
+  return <span className={SHAPE[mark.kind]} aria-hidden />;
 }
 
 export function DayMarkCell({
@@ -43,21 +47,11 @@ export function DayMarkCell({
       className={`dm-cell is-${mark.kind}${today ? " is-today" : ""}`}
       data-mark={mark.kind}
       title={title ?? mark.label}
-      style={
-        mark.kind === "partial"
-          ? ({ "--dm-fill": `${Math.round((mark.fill ?? 0.5) * 100)}%` } as CSSProperties)
-          : undefined
-      }
     >
       <MarkGlyph mark={mark} />
     </span>
   );
 }
-
-const DOMAIN_ICON: Record<MarkDomain, typeof Dumbbell> = {
-  workouts: Dumbbell,
-  meals: Utensils,
-};
 
 /**
  * A row of marks, one per date. `dates` fixes the columns, so rows of clients in
@@ -69,30 +63,24 @@ export function DayTrack({
   days,
   dates,
   today,
-  label = "icon",
+  label = "text",
 }: {
   domain: MarkDomain;
   days: readonly WeekDay[];
   dates: readonly string[];
   today: string;
-  /** A card names the row; a list with one row per client is named by its switch. */
-  label?: "icon" | "text" | "none";
+  /** One client's rows are named; a list with one row per client is named by its switch. */
+  label?: "text" | "none";
 }) {
   const byDate = new Map(days.map((day) => [day.date, day]));
   const total = daysTotal(domain, days, today);
-  const Icon = DOMAIN_ICON[domain];
   return (
     <div
       className={`dm-track is-${domain}${label === "none" ? " is-bare" : ""}`}
       role="img"
       aria-label={trackSentence(domain, days, today)}
     >
-      {label === "none" ? null : (
-        <span className="dm-name" title={domainTitle(domain)}>
-          <Icon size={15} strokeWidth={1.75} aria-hidden />
-          {label === "text" ? <span>{domainTitle(domain)}</span> : null}
-        </span>
-      )}
+      {label === "none" ? null : <span className="dm-name">{domainTitle(domain)}</span>}
       {dates.map((date) => {
         const day = byDate.get(date);
         if (!day) return <span key={date} className="dm-cell is-blank" />;
@@ -134,13 +122,13 @@ export function DayTrackSkeleton() {
 export function DayTrackHead({
   dates,
   today,
-  label = "icon",
+  label = "text",
   children,
 }: {
   dates: readonly string[];
   today: string;
   /** The same as the rows under it. */
-  label?: "icon" | "none";
+  label?: "text" | "none";
   /** What the last column holds, for a card that names it. */
   children?: string;
 }) {

@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { CheckinReviewContext } from "@fitbud/contracts";
 import { formatCivilDate, formatClockTime, formatLocalDate } from "@fitbud/core";
-import { AlertTriangle, CheckCircle2, ClipboardCheck } from "lucide-react";
 import { clientToneClass } from "../../lib/avatar";
 import { CardLink } from "../card/Card";
 import { LinkedMedia } from "../LinkedMedia";
@@ -23,19 +22,14 @@ export function dayTime(iso: string, timeZone: string): string {
 }
 
 function Flag() {
-  return (
-    <span className="ckr-flag">
-      <AlertTriangle size={12} strokeWidth={2} aria-hidden="true" />
-      Review
-    </span>
-  );
+  return <span className="ckr-flag">Review</span>;
 }
 
 function Answers({ answers }: { answers: ReviewAnswer[] }) {
   return (
     <>
       {answerGroups(answers).map((group) => (
-        <dl key={group[0]!.fieldId} className={group[0]!.written ? "ckr-words" : "ckr-tiles"}>
+        <dl key={group[0]!.fieldId} className={group[0]!.written ? "ckr-words" : "ckr-values"}>
           {group.map((answer) => (
             <div key={answer.fieldId} data-testid="ckr-answer">
               <dt>{answer.label}</dt>
@@ -138,13 +132,9 @@ export function ReadingColumn({
           </p>
         </div>
         {checkin.review ? (
-          <Pill tone="done" icon={<CheckCircle2 className="ui-i" aria-hidden="true" />}>
-            Reviewed
-          </Pill>
+          <Pill tone="done">Reviewed</Pill>
         ) : checkin.status === "submitted" ? (
-          <Pill tone="warn" icon={<ClipboardCheck className="ui-i" aria-hidden="true" />}>
-            To review
-          </Pill>
+          <Pill tone="warn">To review</Pill>
         ) : null}
         {desk ? <CardLink to={`/clients/${relationshipId}/overview`}>View client</CardLink> : null}
       </header>

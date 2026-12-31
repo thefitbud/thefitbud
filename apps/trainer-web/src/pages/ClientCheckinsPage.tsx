@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link, useOutletContext, useParams } from "react-router-dom";
-import { Check, ClipboardCheck, Info, Plus } from "lucide-react";
+import { ClipboardCheck, Plus } from "lucide-react";
 import { userFacingMessage } from "@fitbud/api-client";
 import type {
   Checkin,
@@ -27,7 +27,7 @@ import { whatsappHref } from "../lib/whatsapp";
 import { Button } from "../components/Button";
 import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
 import { TimezoneBadge } from "../components/workspace/TimezoneBadge";
-import { ErrorState, LoadingBlock } from "../components/StatePanels";
+import { ErrorState, LoadingCards } from "../components/StatePanels";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import { Card, CardColumns, CardRow } from "../components/card/Card";
 import { DayMarkCell } from "../components/day-marks/DayMarks";
@@ -562,9 +562,6 @@ export function ClientCheckinsPage() {
   function statusChip(row: Row) {
     return (
       <span className={`status-chip status-chip-${chipTone(row.state)}`} data-value={row.state}>
-        {row.state === "reviewed" ? (
-          <Check size={14} strokeWidth={2} aria-hidden="true" />
-        ) : null}
         <span>{row.chip}</span>
       </span>
     );
@@ -773,7 +770,11 @@ export function ClientCheckinsPage() {
       }
       testId="checkins-strip"
     >
-      <ol className="fc-body ck-strip">
+      <ol
+        className="fc-body ck-strip"
+        // One row up to six; more wrap into two even rows.
+        style={{ "--n": strip.length > 6 ? Math.ceil(strip.length / 2) : strip.length } as CSSProperties}
+      >
         {strip.map((entry) => {
           const day = formatCivilDate(entry.localDate, { now, includeWeekday: false });
           return (
@@ -803,7 +804,6 @@ export function ClientCheckinsPage() {
 
       {ended ? (
         <p className="client-checkins-ended" role="note">
-          <Info size={16} aria-hidden="true" />
           <span>
             {endedLabel
               ? `Coaching with ${firstName} ended ${endedLabel}. `
@@ -818,7 +818,7 @@ export function ClientCheckinsPage() {
       ) : null}
       {message ? <p className="form-success" role="status">{message}</p> : null}
 
-      {loading ? <LoadingBlock label="Loading check-ins…" /> : null}
+      {loading ? <LoadingCards rail label="Loading check-ins…" /> : null}
 
       {!loading ? (
         <CardColumns

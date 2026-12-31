@@ -142,7 +142,7 @@ test.describe("W13-5 templates and library", () => {
       for (const name of ["Schedule", "Total", "Used by"]) {
         await expect(page.getByRole("columnheader", { name })).toBeVisible();
       }
-      await expect(page.getByRole("button", { name: "Use for client" }).first()).toHaveClass(/ui-btn-quiet/);
+      await expect(page.getByRole("button", { name: "Use for client" }).first()).toHaveClass(/ui-btn-secondary/);
       await shot(page, `W-168-templates-${width}x${height}.png`, ipad);
 
       // W-174 Use template for a client, client list open.

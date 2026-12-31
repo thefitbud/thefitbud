@@ -173,7 +173,6 @@ export function MultiSeriesPanel({
           <KpiRow items={kpis} />
           {alone ? null : <LineKey rows={rows} available={available} onToggle={onToggle} />}
           <MetricLineChart
-            area={withData.length === 1}
             label={`${title}: ${rows.map((row) => row.label).join(", ")}, from ${formatPointDate(first)} to ${formatPointDate(last)}`}
             series={withData}
             fixedDomain={kind === "ratings" ? [1, 5] : undefined}

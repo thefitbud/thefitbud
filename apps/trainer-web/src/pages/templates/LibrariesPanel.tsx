@@ -19,11 +19,11 @@ import { LibraryThumb, rememberExerciseThumbnails } from "../../components/ui/Li
 import {
   EmptyState,
   ErrorState,
-  LoadingBlock,
 } from "../../components/StatePanels";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import { LibrarySearch } from "./LibrarySearch";
+import { ListSkeleton } from "./ListSkeleton";
 import { FilterChipSelect } from "./TemplateScopeToolbar";
 import { errorText } from "./shared";
 import { useCursorPage, useDebounced } from "./useCursorPage";
@@ -83,17 +83,9 @@ function SourceFilterControl({
   );
 }
 
-function SourceChip({ ownership }: { ownership: "global" | "trainer" }) {
+function SourceWord({ ownership }: { ownership: "global" | "trainer" }) {
   return (
-    <span
-      className={
-        ownership === "trainer"
-          ? "ui-pill ui-p-coach libraries-source-chip is-mine"
-          : "ui-pill ui-p-neutral libraries-source-chip"
-      }
-    >
-      {ownership === "trainer" ? "You" : "FitBud"}
-    </span>
+    <span className="libraries-source">{ownership === "trainer" ? "You" : "FitBud"}</span>
   );
 }
 
@@ -300,7 +292,7 @@ function ExerciseLibrary({
           />
         ) : null}
         {page.loading && page.items.length === 0 ? (
-          <LoadingBlock label="Loading exercises…" />
+          <ListSkeleton label="Loading exercises…" />
         ) : null}
 
         {!page.loading && emptySearch ? (
@@ -365,7 +357,7 @@ function ExerciseLibrary({
                     <td data-label="Muscle">{exerciseMuscle(item)}</td>
                     <td data-label="Equipment">{exerciseEquipment(item)}</td>
                     <td data-label="Source">
-                      <SourceChip ownership={item.ownership} />
+                      <SourceWord ownership={item.ownership} />
                     </td>
                     <td aria-hidden="true" className="libraries-col-go">
                       <ChevronRight size={18} strokeWidth={1.75} />
@@ -565,7 +557,7 @@ function FoodLibrary({
           />
         ) : null}
         {page.loading && page.items.length === 0 ? (
-          <LoadingBlock label="Loading foods…" />
+          <ListSkeleton label="Loading foods…" />
         ) : null}
 
         {!page.loading && emptySearch ? (
@@ -622,7 +614,7 @@ function FoodLibrary({
                     </td>
                     <td data-label="P · C · F (g)">{macrosText(foodFacts(item))}</td>
                     <td data-label="Source">
-                      <SourceChip ownership={item.ownership} />
+                      <SourceWord ownership={item.ownership} />
                     </td>
                     <td aria-hidden="true" className="libraries-col-go">
                       <ChevronRight size={18} strokeWidth={1.75} />

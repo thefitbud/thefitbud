@@ -459,7 +459,6 @@ function renderPanel(
     exceptionId?: string;
     onClose?: () => void;
     onChanged?: () => void;
-    variant?: "drawer" | "modal";
   } = {},
 ) {
   api.listExceptions.mockResolvedValue({ items, nextCursor: null });
@@ -482,7 +481,6 @@ function renderPanel(
               <SearchProbe />
               <ExceptionDrawer
                 exceptionId={opts.exceptionId ?? null}
-                variant={opts.variant}
                 onClose={opts.onClose ?? (() => undefined)}
                 onChanged={opts.onChanged}
               />
@@ -498,31 +496,72 @@ async function findTitle(text: RegExp) {
   return screen.findByRole("heading", { level: 3, name: text });
 }
 
-describe("Modal variant (W13-6)", () => {
+describe("One panel beside the page (D-WEB-41)", () => {
+  const setWidth = (width: number) =>
+    (
+      window as unknown as { happyDOM: { setViewport: (v: { width: number }) => void } }
+    ).happyDOM.setViewport({ width });
+
+  let pageButton: HTMLButtonElement;
   beforeEach(() => {
     stubWorkspaceApis();
+    pageButton = document.createElement("button");
+    document.body.appendChild(pageButton);
   });
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
+    pageButton.remove();
+    setWidth(1024);
   });
 
-  it("renders the same list-mode review in the modal container with the W14 words", async () => {
-    renderPanel([openItem(1), openItem(2)], { variant: "modal" });
+  async function open(onClose = vi.fn()) {
+    renderPanel([openItem(1), openItem(2)], { onClose });
     await screen.findByRole("button", { name: "Noted, keep open" });
-    const dialog = screen.getByRole("dialog");
-    expect(dialog.className).toContain("sp-panel-modal");
-    expect(dialog.parentElement?.className).toContain("sp-backdrop-modal");
+    return { dialog: screen.getByRole("dialog"), onClose };
+  }
+
+  it("shows one list-mode review with the W14 words", async () => {
+    await open();
     expect(screen.getByText(/^1 of 2$/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Noted, keep open" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Remind/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Resolve…?$/ })).toBeTruthy();
   });
 
-  it("the default container stays the docked drawer", async () => {
-    renderPanel([openItem(1)]);
-    await screen.findByRole("button", { name: "Noted, keep open" });
-    expect(screen.getByRole("dialog").className).not.toContain("sp-panel-modal");
+  it("leaves the page usable: not modal, no backdrop, and the page keeps its own keys", async () => {
+    const { dialog, onClose } = await open();
+    expect(dialog.getAttribute("aria-modal")).toBe("false");
+    expect(document.querySelector(".drawer-backdrop")).toBeNull();
+
+    act(() => pageButton.focus());
+    fireEvent.keyDown(pageButton, { key: "n" });
+    fireEvent.keyDown(pageButton, { key: "ArrowRight" });
+    expect(api.nudgeActivity).not.toHaveBeenCalled();
+    expect(screen.getByText("1 of 2")).toBeTruthy();
+    // Tab is not held: the browser moves on as usual.
+    expect(fireEvent.keyDown(pageButton, { key: "Tab" })).toBe(true);
+    // Escape is the panel's wherever the focus is.
+    fireEvent.keyDown(pageButton, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("Escape in a field on the page belongs to that field", async () => {
+    const { onClose } = await open();
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    act(() => field.focus());
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(onClose).not.toHaveBeenCalled();
+    field.remove();
+  });
+
+  it("on a phone it is the whole screen: modal, and Tab stays inside", async () => {
+    setWidth(390);
+    const { dialog } = await open();
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    act(() => pageButton.focus());
+    fireEvent.keyDown(pageButton, { key: "Tab" });
+    expect(dialog.contains(document.activeElement)).toBe(true);
   });
 });
 
@@ -633,7 +672,7 @@ describe("Side panel v3 list (Z7-5)", () => {
     expect(screen.getByTestId("panel-more-open").textContent).toBe(
       "2 more open for Rohan",
     );
-    expect(screen.getByText("1 of 3 resolved")).toBeTruthy();
+    expect(screen.getByText("1 of 3")).toBeTruthy();
     expect(api.resolveException).not.toHaveBeenCalled();
     // No footer "Next item" button: the pager is the only way on.
     expect(screen.queryByRole("button", { name: /Next item ·/ })).toBeNull();
@@ -698,7 +737,7 @@ describe("Side panel v3 list (Z7-5)", () => {
     const summary = await screen.findByTestId("panel-all-done");
     expect(summary.textContent).toContain("All done for Rohan");
     expect(summary.textContent).toContain("1 resolved");
-    // Overview modal / no queue: no Next client, just Back.
+    // Client Overview / no queue: no Next client, just Back.
     expect(screen.queryByTestId("panel-next-client")).toBeNull();
     expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
   });
@@ -1183,9 +1222,12 @@ describe("Side panel read-only, gone and ended (Z7-7)", () => {
     "Resolve…",
     "Nudge",
     "More actions",
-    "Add note",
     "Resolve several…",
   ];
+  /** A note is about the client, not the item: only an ended client has none (D-WEB-41). */
+  function expectNoNote() {
+    expect(screen.queryByRole("button", { name: "Add note" })).toBeNull();
+  }
   function expectNoWriteActions() {
     for (const name of WRITE_NAMES) {
       expect(screen.queryByRole("button", { name })).toBeNull();
@@ -1295,6 +1337,7 @@ describe("Side panel read-only, gone and ended (Z7-7)", () => {
       /coaching has ended/,
     );
     expectNoWriteActions();
+    expectNoNote();
     fireEvent.keyDown(document, { key: "n" });
     expect(api.nudgeActivity).not.toHaveBeenCalled();
     // Viewing still works.
@@ -1326,6 +1369,7 @@ describe("Side panel read-only, gone and ended (Z7-7)", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Noted, keep open" }));
     expect(await screen.findByTestId("panel-readonly-line")).toBeTruthy();
     expectNoWriteActions();
+    expectNoNote();
   });
 
   it("INVALID_TRANSITION on a resolved-elsewhere item reloads it read-only", async () => {
@@ -1385,7 +1429,7 @@ describe("Side panel read-only, gone and ended (Z7-7)", () => {
     expect(screen.queryByTestId("panel-resolved-elsewhere")).toBeNull();
   });
 
-  it("a resolved item shows no age line and a gone item keeps its severity pill", async () => {
+  it("a resolved item shows no age line; a gone item keeps its place and the way on", async () => {
     api.getException.mockResolvedValue(resolvedDetail("trainer"));
     render(
       inRouter(<ExceptionDrawer exceptionId={EXC_ID} onClose={() => undefined} />),
@@ -1410,7 +1454,10 @@ describe("Side panel read-only, gone and ended (Z7-7)", () => {
       </MemoryRouter>,
     );
     await screen.findByTestId("panel-item-gone");
-    expect(screen.getByText("Critical")).toBeTruthy();
+    expect(screen.getByText("1 of 2")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Next item" }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
   });
 });
 
@@ -1945,7 +1992,7 @@ describe("Review panel actions per state (W13-13)", () => {
     const banner = await screen.findByTestId("exception-resolve-banner");
     expect(banner.textContent).toMatch(/^Resolved by you (at|on) /);
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-    for (const name of [/^Remind/, /^Noted/, /^Resolve…/, /^Add note/]) {
+    for (const name of [/^Remind/, /^Noted/, /^Resolve…/]) {
       expect(screen.queryByRole("button", { name })).toBeNull();
     }
     expectNoMenuOrCaption();
@@ -2006,29 +2053,27 @@ describe("Review pager order and all-done summary (W13-13)", () => {
     vi.useRealTimers();
   });
 
-  for (const variant of ["drawer", "modal"] as const) {
-    it(`${variant}: › and → walk the Overview card's order; "n of m" is the card position`, async () => {
-      renderPanel(REVIEW_ORDER_ROWS, { variant });
-      const total = REVIEW_ORDER_IDS.length;
-      for (let k = 0; k < total; k += 1) {
-        await screen.findByText(`${k + 1} of ${total}`);
-        const expected = REVIEW_ORDER_ROWS.find((r) => r.id === REVIEW_ORDER_IDS[k])!;
-        const title = await screen.findByRole("heading", {
-          level: 3,
-          name: new RegExp(`^${expected.summary}`),
-        });
-        expect(title).toBeTruthy();
-        if (k === total - 1) break;
-        if (k % 2 === 0) fireEvent.click(screen.getByRole("button", { name: "Next item" }));
-        else fireEvent.keyDown(document, { key: "ArrowRight" });
-      }
-      // ‹ and ← step back the same way.
-      fireEvent.click(screen.getByRole("button", { name: "Previous item" }));
-      await screen.findByText(`${total - 1} of ${total}`);
-      fireEvent.keyDown(document, { key: "ArrowLeft" });
-      await screen.findByText(`${total - 2} of ${total}`);
-    });
-  }
+  it("› and → walk the review order; \"n of m\" is the item's position", async () => {
+    renderPanel(REVIEW_ORDER_ROWS);
+    const total = REVIEW_ORDER_IDS.length;
+    for (let k = 0; k < total; k += 1) {
+      await screen.findByText(`${k + 1} of ${total}`);
+      const expected = REVIEW_ORDER_ROWS.find((r) => r.id === REVIEW_ORDER_IDS[k])!;
+      const title = await screen.findByRole("heading", {
+        level: 3,
+        name: new RegExp(`^${expected.summary}`),
+      });
+      expect(title).toBeTruthy();
+      if (k === total - 1) break;
+      if (k % 2 === 0) fireEvent.click(screen.getByRole("button", { name: "Next item" }));
+      else fireEvent.keyDown(document, { key: "ArrowRight" });
+    }
+    // ‹ and ← step back the same way.
+    fireEvent.click(screen.getByRole("button", { name: "Previous item" }));
+    await screen.findByText(`${total - 1} of ${total}`);
+    fireEvent.keyDown(document, { key: "ArrowLeft" });
+    await screen.findByText(`${total - 2} of ${total}`);
+  });
 
   it("opening an item shows its card position", async () => {
     const k = 3;

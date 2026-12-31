@@ -37,7 +37,7 @@ describe("AuthLayout", () => {
     expect(help.getAttribute("href")).toContain("mailto:tech@thefitbud.com");
   });
 
-  it("shows hero glimpse chips with icons when showGlimpse is on", () => {
+  it("says each glimpse status in words when showGlimpse is on", () => {
     const { container } = render(
       <MemoryRouter>
         <AuthLayout title="Welcome back, coach" showGlimpse>
@@ -46,12 +46,9 @@ describe("AuthLayout", () => {
       </MemoryRouter>,
     );
 
-    expect(container.querySelector(".auth-glimpse .chip.crit svg")).toBeTruthy();
-    expect(container.querySelector(".auth-glimpse .chip.attn svg")).toBeTruthy();
-    expect(container.querySelector(".auth-glimpse .chip.info svg")).toBeTruthy();
-    expect(container.textContent).toContain("Critical");
-    expect(container.textContent).toContain("Attention");
-    expect(container.textContent).toContain("To review");
+    expect(container.querySelector(".auth-glimpse .chip.crit")?.textContent).toBe("Critical");
+    expect(container.querySelector(".auth-glimpse .chip.attn")?.textContent).toBe("Attention");
+    expect(container.querySelector(".auth-glimpse .chip.info")?.textContent).toBe("To review");
   });
 
   it("hides the glimpse when showGlimpse is false", () => {

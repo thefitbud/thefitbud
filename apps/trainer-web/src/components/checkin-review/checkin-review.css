@@ -16,7 +16,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  padding: 18px 20px 14px;
+  padding: 20px 24px 16px;
 }
 
 .ckr-head-tx {
@@ -39,7 +39,7 @@
 }
 
 .ckr-section {
-  padding: 16px 20px 20px;
+  padding: 18px 24px 22px;
   border-top: 1px solid var(--line);
 }
 
@@ -71,86 +71,79 @@
   font: var(--t-body);
 }
 
-/* What the client said: their words large, numbers in tiles. */
+/* What the client said: their own words, then the numbers as label and value. */
 .ckr-words,
-.ckr-tiles {
+.ckr-values {
   margin: 0;
 }
 
 .ckr-words + *,
-.ckr-tiles + *,
+.ckr-values + *,
 .ckr-none + dl {
   margin-top: 16px;
 }
 
 .ckr-words dt,
-.ckr-tiles dt {
+.ckr-values dt {
   color: var(--ink3);
   font: var(--t-meta);
 }
 
 .ckr-words dd,
-.ckr-tiles dd {
+.ckr-values dd {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: 4px 12px;
-  margin: 0;
+  margin: 2px 0 0;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
+.ckr-words > div + div {
+  margin-top: 14px;
+}
+
 .ckr-words dd {
-  margin-top: 4px;
-  font: 500 18px/27px var(--font-family);
+  font: 400 16px/24px var(--font-family);
   white-space: pre-wrap;
 }
 
-.ckr-tiles {
+.ckr-values {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px 16px;
 }
 
-.ckr-tiles > div {
+.ckr-values > div {
   min-width: 0;
-  padding: 10px 12px;
-  border-radius: var(--r-ctl);
-  background: var(--fill);
 }
 
-.ckr-tiles dd {
+.ckr-values dd {
   font: var(--t-h2);
 }
 
-.ckr-tiles dd.ckr-since {
+.ckr-values dd.ckr-since {
   color: var(--ink3);
   font: var(--t-meta);
 }
 
 .ckr-flag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 8px;
-  border-radius: var(--r-full);
-  background: var(--warn-tint);
-  color: var(--warn-ink);
+  color: var(--crit);
   font: var(--t-cap);
+}
+
+.ckr-week .dm-legend {
+  margin-top: 10px;
 }
 
 /* The week: the board and the chosen day sit flush in the card. */
 .ckr-week .dm-daybox {
-  margin: 14px -20px -20px;
+  margin: 14px -24px -22px;
 }
 
 .ckr-bleed {
-  margin: 0 -20px -20px;
-}
-
-.ckr-bleed .fc-row {
-  padding-left: 20px;
+  margin: 0 -24px -22px;
 }
 
 /* A narrow reading column puts the row names above the days. */
@@ -213,8 +206,8 @@
     min-height: 44px;
     justify-content: flex-start;
     padding-inline: 12px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--r-ctl);
+    border: 1px solid var(--line2);
+    border-radius: var(--r-btn);
     background: var(--card);
     box-shadow: none;
     color: var(--ink);
@@ -234,7 +227,7 @@
 
   .ckr-form .ui-seg.is-full button.is-on {
     border-color: var(--brand);
-    background: var(--brand-tint);
+    background: var(--fill);
     color: var(--brand);
   }
 
@@ -293,7 +286,7 @@
   display: grid;
   gap: 8px;
   margin-top: -8px;
-  padding: 0 20px 20px;
+  padding: 0 24px 24px;
   background: var(--card);
   border-radius: 0 0 var(--r-card) var(--r-card);
 }
@@ -305,11 +298,8 @@
 }
 
 .ckr-outcome {
-  display: flex;
-  align-items: center;
-  gap: 6px;
   margin: 12px 0 8px;
-  color: var(--done-ink);
+  color: var(--ink);
   font: var(--t-h3);
 }
 
@@ -325,7 +315,7 @@
 .ckr-wk {
   display: grid;
   gap: 12px;
-  padding: 4px 12px 16px;
+  padding: 4px 16px 16px;
   container-type: inline-size;
 }
 
@@ -449,7 +439,11 @@
     margin-inline: -16px;
   }
 
-  .ckr-tiles {
+  .ckr-bar {
+    padding-inline: 16px;
+  }
+
+  .ckr-values {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

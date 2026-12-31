@@ -1,12 +1,4 @@
-import {
-  ArrowLeft,
-  Ban,
-  Copyright,
-  FileText,
-  HeartPulse,
-  Shield,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -31,16 +23,6 @@ import {
   type LegalPath,
 } from "./content";
 import { LegalBlock, LegalMarkdown } from "./LegalMarkdown";
-
-const NAV_ICONS: Record<LegalPath, LucideIcon> = {
-  "/privacy": Shield,
-  "/terms": FileText,
-  "/terms/trainer": FileText,
-  "/terms/trainee": FileText,
-  "/health": HeartPulse,
-  "/acceptable-use": Ban,
-  "/credits": Copyright,
-};
 
 /** The published text for a document, with the config values filled in. */
 function blocksFor(path: LegalPath): Block[] {
@@ -96,7 +78,7 @@ function CreditsBody({ doc }: { doc: CreditsDocument }) {
         <h2>{drawings.heading}</h2>
         <p className="legal-lead">{drawings.summary}</p>
         <div className="legal-table-wrap">
-          <table className="legal-table">
+          <table className="legal-table legal-credits">
             <thead>
               <tr>
                 <th scope="col">{drawings.columns.author}</th>
@@ -109,8 +91,8 @@ function CreditsBody({ doc }: { doc: CreditsDocument }) {
               {drawings.rows.map((row) => (
                 <tr key={row.author}>
                   <th scope="row">{row.author}</th>
-                  <td>{row.drawings}</td>
-                  <td>
+                  <td data-label={drawings.columns.drawings}>{row.drawings}</td>
+                  <td data-label={drawings.columns.licence}>
                     {row.licences.map((licence, i) => (
                       <span key={licence.url}>
                         {i > 0 ? " / " : null}
@@ -120,7 +102,7 @@ function CreditsBody({ doc }: { doc: CreditsDocument }) {
                       </span>
                     ))}
                   </td>
-                  <td>{row.from}</td>
+                  <td data-label={drawings.columns.from}>{row.from}</td>
                 </tr>
               ))}
             </tbody>
@@ -191,7 +173,6 @@ export function LegalPage({ path }: { path: LegalPath }) {
             {LEGAL_CHROME.navLabel}
           </p>
           {LEGAL_NAV.map((item) => {
-            const Icon = NAV_ICONS[item.path];
             const current = item.path === path;
             return (
               <Link
@@ -200,7 +181,6 @@ export function LegalPage({ path }: { path: LegalPath }) {
                 className={current ? "legal-nav-link is-current" : "legal-nav-link"}
                 aria-current={current ? "page" : undefined}
               >
-                <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
                 {item.label}
               </Link>
             );

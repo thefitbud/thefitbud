@@ -847,7 +847,6 @@ describe("ClientOverviewPage review modal (W13-6)", () => {
 
     fireEvent.click(reviews[0]!);
     const stub = await screen.findByTestId("drawer-stub");
-    expect(stub.getAttribute("data-variant")).toBe("modal");
     expect(stub.getAttribute("data-rid")).toBe(REL_ID);
     expect(stub.getAttribute("data-eid")).toBe(item(2, "critical").id);
   });

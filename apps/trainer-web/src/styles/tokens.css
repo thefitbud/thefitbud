@@ -1,101 +1,115 @@
 /*
- * Trainer web tokens, "Indigo" look (D-WEB-6, 24 Dec 2026).
+ * Trainer web tokens: navy-black, white and coral (D-WEB-38, 31 Dec 2026).
  * Colour roles come from @fitbud/tokens/tokens-v3.css, which mobile shares. This file is the
  * web layer on top: it overrides the roles that changed for web and adds the desktop scale.
  * Never put a literal colour in a screen's CSS. Add or change a role here instead.
+ *
+ * Four rules keep the look calm:
+ * 1. Navy-black is the only colour for actions, selection and emphasis.
+ * 2. Coral marks what is live: still open today, something new, a count in the menu.
+ * 3. Red means something is wrong: critical, missed, pain, expired, deleting.
+ * 4. A state is a word (with a sign where one helps), never a coloured pill.
  */
 :root {
   /* Text */
   --ink: #1e1b38;
   --ink2: #4b4a62;
   --ink3: #62627a;
-  --ink4: #a2a3b7;
-  --head: #1a1248;
+  --ink4: #9b9aa9;
+  --head: #1e1b38;
 
-  /* Page and lines */
-  --bg: #f6f7fb;
-  --fill: #f1f1f7;
-  --fill2: #e6e6f0;
-  --line: #e7e7f0;
-  --line2: #d9dae7;
-  --line-strong: #bfc0d3;
-  --scrim: rgba(20, 19, 49, 0.42);
-  --row-hover: #faf9ff;
-  --row-sel: #f3f1ff;
-  --hover: #f7f6fc;
-  --focus: 0 0 0 2px #fff, 0 0 0 4px #7760e3;
+  /* Page, surfaces and lines. White cards sit on the canvas without a border. */
+  --canvas: #f1f1f4;
+  --bg: #f7f7f9;
+  --fill: #f1f1f4;
+  --fill2: #e6e5ea;
+  --line: #e6e5ea;
+  --line2: #d5d3dc;
+  --line-strong: #b8b6c2;
+  --card-line: transparent;
+  --scrim: rgba(23, 18, 46, 0.46);
+  --row-hover: #f7f7f9;
+  --row-sel: #f1f1f4;
+  --row-open: #ebebf0; /* the row whose panel is open; a step darker than the page */
+  --hover: #f7f7f9;
+  --focus: 0 0 0 2px #fff, 0 0 0 4px #17122e;
+  --skel1: #e9e9ee;
+  --skel2: #f5f5f7;
 
-  /* Brand indigo: primary actions, links, the active state */
-  --brand: #4527c6;
-  --brand-ink: #4527c6;
-  --brand-hover: #371bb0;
-  --brand-press: #2c1592;
-  --brand-tint: #edeaff;
-  --brand-tint2: #ddd7ff;
-  --brand-line: #cbc2f7;
-  --brand-grad: linear-gradient(115deg, #4527c6, #6544e6);
-  --coach: #5b3fd9;
-  --coach-ink: #4527c6;
-  --coach-tint: #f0edff;
-  --ghost: #5b3fd9;
+  /* Navy-black: primary actions, links, the active state */
+  --brand: #17122e;
+  --brand-ink: #17122e;
+  --brand-hover: #302a4c;
+  --brand-press: #000;
+  --brand-tint: #f1f1f4;
+  --brand-tint2: #e6e5ea;
+  --brand-line: #b8b6c2;
+  --brand-grad: #17122e;
+  --coach: #17122e;
+  --coach-ink: #17122e;
+  --coach-tint: #f1f1f4;
+  --ghost: #17122e;
 
-  /* Coral: today and due only. Rose dots on navy use --soft-coral. */
-  --coral-strong: #e8406a;
-  --coral-ink: #a82f58;
-  --coral-tint: #ffeaf0;
+  /* Coral. The first is for the navy menu, the second for small marks on white. */
+  --coral: #ff587d;
+  --coral-strong: #ef3e68;
+  --coral-ink: #17122e;
+  --coral-tint: #fff0f3;
+  --soft-coral: #ff587d;
 
-  /* Status. Always paired with an icon or a word. */
-  --done: #0f7a5a;
-  --done-ink: #0d664c;
-  --done-tint: #dff5ed;
-  --done-row: #f2fbf7;
-  --done-line: #b5e3d0;
-  --warn: #a65400;
-  --warn-ink: #85460a;
-  --warn-tint: #fff1dc;
-  --warn-line: #f4d9ac;
-  --crit: #b3261e;
-  --crit-ink: #962119;
-  --crit-tint: #ffebe9;
-  --crit-line: #f5c4c0;
-  --info: #3654ac;
-  --info-ink: #2c4691;
-  --info-tint: #e7effe;
-  --info-line: #c4d5fa;
+  /* Status. Always a word or a shape too. Only what is wrong has a colour. */
+  --done: #17122e;
+  --done-ink: #17122e;
+  --done-tint: #f1f1f4;
+  --done-row: #f7f7f9;
+  --done-line: #d5d3dc;
+  --warn: #17122e;
+  --warn-ink: #17122e;
+  --warn-tint: #f1f1f4;
+  --warn-line: #d5d3dc;
+  --crit: #c62839;
+  --crit-ink: #b01f30;
+  --crit-tint: #fdf0f1;
+  --crit-line: #f0c3c8;
+  --info: #17122e;
+  --info-ink: #17122e;
+  --info-tint: #f1f1f4;
+  --info-line: #d5d3dc;
 
-  /* Navy surfaces: sidebar, toasts, the one highlighted card */
-  --navy: #1a1248;
-  --navy-hover: rgba(255, 255, 255, 0.07);
-  --navy-active: rgba(255, 255, 255, 0.11);
-  --navy-line: rgba(255, 255, 255, 0.12);
-  --navy-text: #d5d0ea;
-  --navy-muted: #a9a1cd;
-  --navy-edge: #ff7496;
-  --navy-badge: #ffb0c3;
-  --navy-badge-ink: #361637;
-  --hero-a: #231958;
-  --hero-b: #462ba2;
+  /* Navy surfaces: the menu, toasts, the one dark card */
+  --navy: #17122e;
+  --navy-hover: rgba(255, 255, 255, 0.08);
+  --navy-active: #fff;
+  --navy-line: rgba(255, 255, 255, 0.16);
+  --navy-text: #c9c6d6;
+  --navy-muted: #aaa7ba;
+  --navy-edge: #ff587d;
+  --navy-badge: #ff587d;
+  --navy-badge-ink: #17122e;
+  --hero-a: #17122e;
+  --hero-b: #17122e;
 
-  /* Food and charts. Meals are green, workouts are indigo. */
-  --meal: #0d7a62;
-  --meal-tint: #dff6ee;
-  --protein: #4527c6;
-  --carbs: #9079ef;
-  --fat: #2f9e83;
+  /* Food and charts: three steps of one colour, told apart by their labels */
+  --meal: #17122e;
+  --meal-tint: #f1f1f4;
+  --protein: #17122e;
+  --carbs: #7d778f;
+  --fat: #bfbbca;
 
-  /* Client initials, six pairs picked by id hash */
-  --av1-bg: #ffe3ea;
-  --av1-fg: #97264a;
-  --av2-bg: #fff0d9;
-  --av2-fg: #7f4708;
-  --av3-bg: #dcf5ec;
-  --av3-fg: #0b6149;
-  --av4-bg: #e1ecff;
-  --av4-fg: #294a97;
-  --av5-bg: #ebe6ff;
-  --av5-fg: #4a2fc0;
-  --av6-bg: #dff2f7;
-  --av6-fg: #13596e;
+  /* Client initials: one quiet pair. The name tells clients apart. */
+  --av1-bg: #eeeef2;
+  --av1-fg: #4b4a62;
+  --av2-bg: #eeeef2;
+  --av2-fg: #4b4a62;
+  --av3-bg: #eeeef2;
+  --av3-fg: #4b4a62;
+  --av4-bg: #eeeef2;
+  --av4-fg: #4b4a62;
+  --av5-bg: #eeeef2;
+  --av5-fg: #4b4a62;
+  --av6-bg: #eeeef2;
+  --av6-fg: #4b4a62;
+  --sh: 23, 18, 46;
 
   /* Older names some screens still read */
   --border-strong: var(--line2);
@@ -138,52 +152,70 @@
   --s10: 40px;
   --s12: 48px;
 
-  /* Radii */
-  --r-card: 16px;
-  --r-ctl: 10px;
+  /* Radii. A corner inside another is smaller by the space between them:
+     card 24, a block inside it 16, a field 12. Buttons and switches are round. */
+  --r-card: 24px;
+  --r-in: 16px;
+  --r-ctl: 12px;
   --r-sm: 8px;
-  --r-modal: 20px;
+  --r-modal: 24px;
+  --r-btn: 999px;
   --r-full: 999px;
 
-  /* Elevation. Cards sit almost flat; only floating things lift. */
-  --e1: 0 2px 5px rgba(var(--sh), 0.03);
-  --e2: 0 10px 30px rgba(var(--sh), 0.12), 0 2px 6px rgba(var(--sh), 0.05);
-  --e3: 0 24px 64px rgba(var(--sh), 0.24), 0 2px 8px rgba(var(--sh), 0.08);
-  --lift: 0 6px 16px rgba(var(--sh), 0.09);
+  /* Elevation. Cards are flat; only what floats over the page lifts. */
+  --e1: 0 0 0 0 transparent;
+  --e2: 0 0 0 1px rgba(var(--sh), 0.06), 0 22px 44px -16px rgba(var(--sh), 0.34);
+  --e3: 0 0 0 1px rgba(var(--sh), 0.06), 0 30px 70px -24px rgba(var(--sh), 0.45);
+  --lift: 0 12px 28px -16px rgba(var(--sh), 0.4);
 
   /* Motion. Short, and only for state, entry and feedback. */
-  --ease: cubic-bezier(0.2, 0, 0.1, 1);
+  --ease: cubic-bezier(0.2, 0.75, 0.25, 1);
   --fast: 0.16s;
-  --slow: 0.22s;
+  --slow: 0.24s;
+  --panel: 0.32s;
 
   /* Layout */
-  --nav-w: 224px;
-  --nav-rail: 72px;
-  --top-h: 60px;
+  --nav-w: 244px;
+  --nav-rail: 76px;
+  --top-h: 68px;
   /* The one offset for a column that stays beside a long form (D-WEB-20). It is the
      page's own top padding, so the column never jumps when scrolling starts. */
-  --stick: var(--s6);
-  --gutter: 32px;
-  --content-max: 1280px;
-  --rail-w: 360px;
-  --panel-w: 540px;
+  --stick: 10px;
+  --gutter: 28px;
+  /* The room under a page's last card; a sticky bar cancels it to sit on the edge. */
+  --page-end: 32px;
+  --gap: 14px;
+  /* From a card's edge to its words: title, rows and footer share it. */
+  --card-x: 24px;
+  --rail-w: 338px;
+  --panel-w: 580px;
 
   /* Control heights. iPad (coarse pointer) lifts the 44px floor. */
-  --h-sm: 32px;
-  --h-md: 36px;
+  --h-sm: 36px;
+  --h-md: 40px;
   --h-lg: 44px;
 }
 
 @media (max-width: 1279px) {
   :root {
     --gutter: 24px;
-    --rail-w: 320px;
+    --rail-w: 300px;
   }
 }
 
-@media (pointer: coarse) {
+@media (max-width: 767px) {
   :root {
-    --h-sm: 36px;
+    --gutter: 16px;
+    --card-x: 16px;
+    --page-end: 24px;
+    --top-h: 60px;
+  }
+}
+
+/* The 44 px floor: tablets, phones and small laptops (D-W13-28). */
+@media (max-width: 1280px), (pointer: coarse) {
+  :root {
+    --h-sm: 44px;
     --h-md: 44px;
     --h-lg: 48px;
   }

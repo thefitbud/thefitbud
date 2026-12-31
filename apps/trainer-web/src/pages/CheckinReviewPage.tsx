@@ -13,8 +13,8 @@ import { CardColumns } from "../components/card/Card";
 import { ReadingColumn } from "../components/checkin-review/ReadingColumn";
 import { SideColumn } from "../components/checkin-review/SideColumn";
 import { useCheckinReview } from "../components/checkin-review/useCheckinReview";
-import { EmptyState, ErrorState, LoadingBlock } from "../components/StatePanels";
-import { useBackTo } from "../layout/pageScroll";
+import { EmptyState, ErrorState, LoadingCards } from "../components/StatePanels";
+import { useBackTo, useOrigin } from "../layout/pageScroll";
 import { apiClient } from "../lib/api";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import { LeaveDialog } from "../components/LeaveDialog";
@@ -113,6 +113,8 @@ function Review({ checkinId }: { checkinId: string }) {
   // Keep "from the inbox" through the pager so Back-style context survives.
   const pagerQuery = fromInbox ? "?from=inbox" : "";
   const backToInbox = useBackTo("/checkins");
+  // The client's header already leads back to Check-ins when it was opened from there.
+  const headerLeadsToInbox = useOrigin().label === "Check-ins" && Boolean(workspace) && fromInbox;
   const stopPath = (stop: ReviewStop | null) =>
     stop
       ? `/clients/${stop.relationshipId}/check-ins/${stop.checkinId}${pagerQuery}`
@@ -121,12 +123,14 @@ function Review({ checkinId }: { checkinId: string }) {
   return (
     <div className="workspace-page checkin-review-page" data-testid="screen-TW-20">
       <div className="checkin-review-top">
-        <BackLink
-          to={fromInbox || !relationshipId ? "/checkins" : `/clients/${relationshipId}/check-ins`}
-          onClick={fromInbox ? backToInbox : undefined}
-        >
-          Check-ins
-        </BackLink>
+        {headerLeadsToInbox ? null : (
+          <BackLink
+            to={fromInbox || !relationshipId ? "/checkins" : `/clients/${relationshipId}/check-ins`}
+            onClick={fromInbox ? backToInbox : undefined}
+          >
+            Check-ins
+          </BackLink>
+        )}
         {pager ? (
           <nav className="checkin-review-pager" aria-label="Check-ins to review">
             <span>
@@ -153,7 +157,7 @@ function Review({ checkinId }: { checkinId: string }) {
           {message}
         </p>
       ) : null}
-      {loading && !context ? <LoadingBlock label="Loading review…" /> : null}
+      {loading && !context ? <LoadingCards rail label="Loading review…" /> : null}
       {!loading && !context && !error ? <EmptyState title="Check-in not found." /> : null}
 
       {context ? (

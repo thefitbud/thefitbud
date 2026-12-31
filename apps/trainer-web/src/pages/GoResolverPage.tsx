@@ -7,7 +7,7 @@ import {
   type LinkResolveResponse,
 } from "@fitbud/contracts";
 import { stage1Api } from "../lib/stage1-api";
-import { LoadingBlock, NotFoundState } from "../components/StatePanels";
+import { LoadingCards, NotFoundState } from "../components/StatePanels";
 
 export function GoResolverPage() {
   const [params] = useSearchParams();
@@ -64,7 +64,7 @@ export function GoResolverPage() {
 
   return (
     <div className="page">
-      <LoadingBlock label="Opening link…" />
+      <LoadingCards label="Opening link…" />
     </div>
   );
 }

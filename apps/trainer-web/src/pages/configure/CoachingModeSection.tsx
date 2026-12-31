@@ -1,17 +1,10 @@
 import { LoadingBlock } from "../../components/StatePanels";
 import { Link } from "react-router-dom";
-import { Link2, MapPin, Video, type LucideIcon } from "lucide-react";
 import type { CoachingMode } from "@fitbud/contracts";
 import { COACHING_MODE_LABELS } from "../client-settings/clientSettingsFormat";
 import { Button } from "../../components/Button";
 import { COACHING_MODES, type CoachingModeState } from "./useCoachingMode";
 import type { SectionStatus } from "./sectionStatus";
-
-const MODE_ICON: Record<CoachingMode, LucideIcon> = {
-  online: Video,
-  hybrid: Link2,
-  in_person: MapPin,
-};
 
 /** Frame IP-07, kept to what is tracked: no sessions, packages or places. */
 const MODE_HELP: Record<CoachingMode, string> = {
@@ -73,7 +66,6 @@ export function CoachingModeSection({
         aria-label="Coaching mode"
       >
         {COACHING_MODES.map((mode) => {
-          const Icon = MODE_ICON[mode];
           const selected = state.draft === mode;
           return (
             <label
@@ -89,7 +81,6 @@ export function CoachingModeSection({
                 onChange={() => state.setDraft(mode)}
               />
               <span className="configure-mode-title">
-                <Icon size={15} strokeWidth={2} aria-hidden="true" />
                 {COACHING_MODE_LABELS[mode]}
               </span>
               <span className="configure-mode-help">{MODE_HELP[mode]}</span>

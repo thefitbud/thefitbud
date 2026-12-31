@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Suspense, lazy, Component, type ComponentType, type ReactNode } from "react";
 import { userFacingMessage } from "@fitbud/api-client";
-import { ErrorState, LoadingBlock } from "./components/StatePanels";
+import { ErrorState, LoadingCards } from "./components/StatePanels";
 import { AuthProvider } from "./auth/AuthProvider";
 import { CodeSignInPage } from "./auth/CodeSignInPage";
 import { ForgotPasswordPage } from "./auth/ForgotPasswordPage";
@@ -74,7 +74,7 @@ export function page<M extends Record<K, AnyComponent>, K extends string>(
           Lazy = make();
         }}
       >
-        <Suspense fallback={<LoadingBlock />}>
+        <Suspense fallback={<LoadingCards label="Loading" />}>
           <Inner {...props} />
         </Suspense>
       </RouteBoundary>
@@ -118,6 +118,9 @@ const CheckinsPage = page(() => import("./pages/CheckinsPage"), "CheckinsPage");
 const PendingInvitationPage = page(() => import("./pages/PendingInvitationPage"), "PendingInvitationPage");
 const AsksViewPage = page(() => import("./pages/home-views/AsksViewPage"), "AsksViewPage");
 const AttentionViewPage = page(() => import("./pages/home-views/AttentionViewPage"), "AttentionViewPage");
+const GettingStartedViewPage = page(() => import("./pages/home-views/GettingStartedViewPage"), "GettingStartedViewPage");
+const NotedViewPage = page(() => import("./pages/home-views/NotedViewPage"), "NotedViewPage");
+const ReengageViewPage = page(() => import("./pages/home-views/ReengageViewPage"), "ReengageViewPage");
 const RenewalsViewPage = page(() => import("./pages/home-views/RenewalsViewPage"), "RenewalsViewPage");
 
 export function App() {
@@ -143,6 +146,9 @@ export function App() {
           <Route path="/home/attention" element={<AttentionViewPage />} />
           <Route path="/home/renewals" element={<RenewalsViewPage />} />
           <Route path="/home/asks" element={<AsksViewPage />} />
+          <Route path="/home/getting-started" element={<GettingStartedViewPage />} />
+          <Route path="/home/re-engage" element={<ReengageViewPage />} />
+          <Route path="/home/noted" element={<NotedViewPage />} />
           <Route path="/exceptions/:exceptionId" element={<ExceptionDetailPage />} />
           <Route path="/checkins" element={<CheckinsPage />} />
           <Route path="/links/resolve" element={<GoResolverPage />} />

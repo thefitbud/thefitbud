@@ -98,7 +98,7 @@ async function clientLink(): Promise<HTMLElement> {
 
 type ClosePath = {
   name: string;
-  close: (container: HTMLElement) => Promise<void> | void;
+  close: () => void;
 };
 
 const CLOSE_PATHS: ClosePath[] = [
@@ -112,12 +112,6 @@ const CLOSE_PATHS: ClosePath[] = [
     name: "X click",
     close: () => {
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
-    },
-  },
-  {
-    name: "backdrop click",
-    close: (container) => {
-      fireEvent.click(container.querySelector(".drawer-backdrop")!);
     },
   },
   // Resolve is not a close path since frame 02 (resolved banner + Undo
@@ -169,8 +163,8 @@ describe("ExceptionDrawer ignores shortcut keys once closing starts (DR1)", () =
 
   for (const path of CLOSE_PATHS) {
     it(`${path.name}: keys at 0 ms after the close request do nothing`, async () => {
-      const { container, onClose } = await renderStuck();
-      await path.close(container);
+      const { onClose } = await renderStuck();
+      path.close();
       expect(onClose).toHaveBeenCalledTimes(1);
       expect(pressAll()).toBe(true);
       await act(async () => {});
@@ -179,9 +173,9 @@ describe("ExceptionDrawer ignores shortcut keys once closing starts (DR1)", () =
     });
 
     it(`${path.name}: keys while the drawer is still mounted (16-1000 ms) do nothing`, async () => {
-      const { container, onClose } = await renderStuck();
+      const { onClose } = await renderStuck();
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "Date"] });
-      await path.close(container);
+      path.close();
       let elapsed = 0;
       for (const at of [16, 50, 100, 250, 1000]) {
         act(() => {
@@ -408,7 +402,7 @@ describe("ExceptionDrawer ignores shortcut keys once closing starts (DR1)", () =
 
   for (const path of CLOSE_PATHS) {
     it(`router parent, ${path.name}: 'n' in the same frame as the close doesn't nudge`, async () => {
-      const { container } = render(
+      render(
         <MemoryRouter initialEntries={[`/?exception=${EXC_ID}`]}>
           <RouterParent />
         </MemoryRouter>,
@@ -416,7 +410,7 @@ describe("ExceptionDrawer ignores shortcut keys once closing starts (DR1)", () =
       await screen.findByRole("button", { name: /^Remind/ });
       let stillMounted = false;
       await act(async () => {
-        await path.close(container);
+        path.close();
         // Inside act() the router transition hasn't committed yet.
         stillMounted = screen.queryByRole("dialog") !== null;
         pressAll();

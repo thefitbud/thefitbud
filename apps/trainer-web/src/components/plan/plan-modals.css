@@ -13,14 +13,12 @@
 .publish-note { margin: 0; font: var(--t-body); color: var(--ink2); }
 .publish-note b { font-weight: 600; color: var(--ink); }
 .publish-help { margin: 0; font: var(--t-meta); color: var(--ink3); }
-.publish-issues { padding: 12px 16px; border-radius: 14px; background: var(--warn-tint); font: var(--t-body); }
+.publish-issues { padding: 12px 16px; border-radius: var(--r-in); background: var(--fill); font: var(--t-body); }
 .publish-issues ul { margin: 0; padding-left: 18px; }
 .publish-issues ul + ul { margin-top: 6px; }
 .publish-issues li + li { margin-top: 4px; }
 .publish-blocking { color: var(--crit-ink); font-weight: 600; }
 .publish-notes { color: var(--ink2); }
-
-/* Versions filters (frame 200) — colocated with plan page ownership. */
 
 /* Template picker: search and tabs stay put, only the list scrolls. */
 .ui-modal:has(.tpl-pick) {
@@ -111,7 +109,7 @@
 
 .tpl-pick-meta,
 .tpl-pick-owner {
-  font-size: 0.8125rem;
+  font: var(--t-meta);
   color: var(--ink3);
 }
 

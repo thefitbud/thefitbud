@@ -6,7 +6,7 @@ import {
   addWorkoutDayOnWeekday,
   blankContentForTemplateType,
 } from "../../components/plan-composition";
-import { LoadingBlock } from "../../components/StatePanels";
+import { LoadingCards } from "../../components/StatePanels";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
 import "../../styles/plan.css";
@@ -166,7 +166,7 @@ function TemplateBuilder({
   if (!template) {
     return (
       <section className="page plan-builder-page" data-testid={screenId}>
-        <LoadingBlock label="Loading the template…" />
+        <LoadingCards rail label="Loading the template…" />
       </section>
     );
   }

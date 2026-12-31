@@ -12,7 +12,7 @@ import {
 } from "../../components/form-builder/FormBuilder";
 import { PhonePreview } from "../../components/phone/PhonePreview";
 import { daysTheAppMisses, isDaysQuestion } from "../../components/phone/formRules";
-import { ErrorState, LoadingBlock } from "../../components/StatePanels";
+import { ErrorState, LoadingCards } from "../../components/StatePanels";
 import { Button, Pill, SelectInput } from "../../components/ui";
 import { useOnline } from "../../hooks/useOnline";
 import { apiClient } from "../../lib/api";
@@ -218,7 +218,7 @@ function IntakeBuilder({ templateId }: { templateId: string }) {
   if (!isNew && !detail) {
     return (
       <section className="page" data-testid="screen-TW-24">
-        <LoadingBlock label="Loading form…" />
+        <LoadingCards rail label="Loading form…" />
       </section>
     );
   }

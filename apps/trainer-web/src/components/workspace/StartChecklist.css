@@ -1,6 +1,6 @@
 .start-list ol {
   margin: 0;
-  padding: 0 20px 12px;
+  padding: 0 var(--card-x) 12px;
   list-style: none;
 }
 

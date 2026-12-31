@@ -82,7 +82,7 @@ async function panelLoaded(page: Page) {
   await expect(panel.locator(".sp-meta")).toBeVisible({ timeout: 20_000 });
   await expect(panel.getByText("Loading")).toHaveCount(0, { timeout: 20_000 });
   await expect(page.getByText("Loading your day…")).toHaveCount(0, { timeout: 20_000 });
-  await expect(page.locator(".home-skel")).toHaveCount(0, { timeout: 20_000 });
+  await expect(page.locator("[class*=skel]")).toHaveCount(0, { timeout: 20_000 });
   await page.waitForTimeout(500);
 }
 
@@ -94,7 +94,7 @@ async function openClient(page: Page, name: string) {
   // Home lists the first 8 clients; the newest client sorts last, so "View all"
   // when the row is not among them (how many seeded clients need attention
   // depends on the day).
-  const viewAll = page.getByRole("button", { name: "View all" });
+  const viewAll = page.getByRole("link", { name: "View all clients who need attention" });
   if (!(await row.count()) && (await viewAll.count())) await viewAll.click();
   const who = row.locator(".dm-who");
   await expect(who).toBeVisible({ timeout: 30_000 });

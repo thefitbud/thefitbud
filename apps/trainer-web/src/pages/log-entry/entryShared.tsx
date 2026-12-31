@@ -61,33 +61,6 @@ export function useFrozenRequest<B>() {
   };
 }
 
-export function IconCalendar() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="3.5" y="5" width="17" height="15" rx="3" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-export function IconAlert() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M12 7.5v5.5M12 16.2v.3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function IconLock() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <rect x="5" y="10.5" width="14" height="9.5" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
-      <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke="currentColor" strokeWidth="1.6" />
-    </svg>
-  );
-}
-
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] || "your client";
 }
@@ -127,15 +100,12 @@ export function EndedState({
     <div className="lw-page" data-testid={testId}>
       {head}
       <div className="lw-ended">
-        <span className="lw-ended-icon">
-          <IconLock />
-        </span>
         <h2>Coaching with {first} has ended</h2>
         <p>
           Ended clients are read-only, so you can’t log or edit {what} for them.
           Reactivate coaching from the client page to log again.
         </p>
-        <Link className="button-secondary" to={`/clients/${relationshipId}/overview`}>
+        <Link className="ui-btn ui-btn-secondary" to={`/clients/${relationshipId}/overview`}>
           Open {first}’s page
         </Link>
       </div>
@@ -152,7 +122,6 @@ export function FailureBanner({
 }) {
   return (
     <div className="lw-banner is-error" role="alert" data-testid={testId}>
-      <IconAlert />
       <p>
         {failure.kind === "network"
           ? "Not saved. We couldn’t reach FitBud, so nothing was saved. Your entries are still here. Check your connection and try again."

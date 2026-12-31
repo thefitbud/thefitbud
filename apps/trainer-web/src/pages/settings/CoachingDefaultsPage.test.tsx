@@ -50,12 +50,14 @@ describe("CoachingDefaultsPage", () => {
   it("hides and shows Recent changes on Home for this trainer", () => {
     render(<CoachingDefaultsPage />, { wrapper: MemoryRouter });
     const box = screen.getByRole("checkbox", { name: "Show recent changes on Home" });
-    expect(box.getAttribute("aria-checked")).toBe("true");
+    // Off until the trainer asks for it (D-WEB-42).
+    expect(box.getAttribute("aria-checked")).toBe("false");
     fireEvent.click(box);
+    expect(screen.getByText("Recent changes shown on Home.")).toBeTruthy();
+    expect(readHomeUpdates("trainer-1")).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Show recent changes on Home" }));
     expect(screen.getByText("Recent changes hidden on Home.")).toBeTruthy();
     expect(readHomeUpdates("trainer-1")).toBe(false);
-    fireEvent.click(screen.getByRole("checkbox", { name: "Show recent changes on Home" }));
-    expect(readHomeUpdates("trainer-1")).toBe(true);
   });
 
   it("ignores a stored value it no longer understands", () => {

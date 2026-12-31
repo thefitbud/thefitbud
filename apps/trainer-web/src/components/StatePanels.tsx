@@ -216,6 +216,43 @@ export function LoadingBlock({ label = "Loading…" }: { label?: string }) {
   );
 }
 
+/**
+ * A page's body before its data arrives: white cards where the cards will be, so
+ * nothing jumps when they fill (D-WEB-36). `rail` for pages with a column beside;
+ * no label when something next to it already says that the page is loading.
+ */
+export function LoadingCards({ label, rail = false }: { label?: string; rail?: boolean }) {
+  return (
+    <div
+      className={rail ? "loading-cards has-rail" : "loading-cards"}
+      {...(label ? { role: "status", "aria-busy": true } : { "aria-hidden": true })}
+    >
+      {label ? <span className="sr-only">{label}</span> : null}
+      <LoadingCard rows={5} />
+      {rail ? (
+        <div className="loading-rail">
+          <LoadingCard rows={2} />
+          <LoadingCard rows={2} />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function LoadingCard({ rows }: { rows: number }) {
+  return (
+    <div className="loading-card" aria-hidden>
+      <span className="ui-skel" />
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i}>
+          <span className="ui-skel" />
+          <span className="ui-skel" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ForbiddenState({
   title = "You don't have access to this client",
   message = "This client belongs to another coach. If you think this is wrong, email us.",

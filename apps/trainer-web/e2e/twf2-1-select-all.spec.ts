@@ -17,7 +17,7 @@ test("Resolve several from Home: Select all selects every compatible item", asyn
   await expect(page.getByTestId("screen-TW-04")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText("Loading your day…")).toHaveCount(0, { timeout: 20_000 });
   const row = page.locator(".home-rows [role=row]").filter({ hasText: "Farhan" }).first();
-  const viewAll = page.getByRole("button", { name: "View all" });
+  const viewAll = page.getByRole("link", { name: "View all clients who need attention" });
   if (!(await row.count()) && (await viewAll.count())) await viewAll.click();
   await row.locator(".dm-who").click({ timeout: 30_000 });
   const panel = page.getByTestId("screen-TW-05");

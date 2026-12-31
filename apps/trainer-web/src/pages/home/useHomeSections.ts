@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import { formatCivilDate, formatLocalDate } from "@fitbud/core";
 import type {
   AttentionGroupsResponse,
@@ -12,18 +11,12 @@ import type {
 
 type AttentionGroup = AttentionGroupsResponse["groups"][number];
 type AttentionGroupItem = AttentionGroup["items"][number];
-import {
-  errorKindFromFailure,
-  type ErrorKind,
-} from "../../components/StatePanels";
 import { apiClient } from "../../lib/api";
 import { stage1Api } from "../../lib/stage1-api";
 import { useRealtimeHints } from "../../realtime/useRealtimeHints";
 
 /** Home poll. Paused while the tab is hidden. */
 export const HOME_POLL_MS = 45_000;
-
-const SECTION_CAP = 5;
 
 /**
  * visibilitychange and focus from one return to the tab count as one refresh.
@@ -51,18 +44,66 @@ export type GettingStartedRow = {
   inviteId?: string;
 };
 
+/**
+ * Clients on their way to coaching: an intake to review, then invites nobody has
+ * accepted. Fails only when neither list could be read. The client list it reads also gives
+ * the names and the last day each client logged.
+ */
+export async function loadGettingStarted(timeZone: string): Promise<{
+  rows: GettingStartedRow[];
+  names: Array<[string, string]>;
+  lastLogged: ReadonlyMap<string, string | null>;
+}> {
+  const rows: GettingStartedRow[] = [];
+  const names: Array<[string, string]> = [];
+  const lastLogged = new Map<string, string | null>();
+  const [clients, invitations] = await Promise.allSettled([
+    apiClient.listClients({ limit: 100 }),
+    apiClient.listInvitations(),
+  ]);
+  if (clients.status === "rejected" && invitations.status === "rejected") throw clients.reason;
+  if (clients.status === "fulfilled") {
+    for (const row of clients.value.items) {
+      if (row.relationshipId && row.traineeDisplayName) {
+        names.push([row.relationshipId, row.traineeDisplayName]);
+      }
+      if (row.relationshipId && row.lastLoggedOn !== undefined) {
+        lastLogged.set(row.relationshipId, row.lastLoggedOn);
+      }
+      if (row.status === "onboarding_submitted") {
+        rows.push({
+          id: `intake-${row.relationshipId}`,
+          kind: "intake",
+          name: row.traineeDisplayName,
+          subtitle: "Intake submitted, awaiting review",
+          href: `/clients/${row.relationshipId}/onboarding`,
+        });
+      }
+    }
+  }
+  if (invitations.status === "fulfilled") {
+    for (const inv of invitations.value.items) {
+      if (inv.status !== "pending") continue;
+      rows.push({
+        id: `invite-${inv.id}`,
+        kind: "invite",
+        name: inv.recipientDisplayName || inv.recipientEmail || "Invite",
+        subtitle: inv.createdAt
+          ? `Invite sent ${formatCivilDate(formatLocalDate(new Date(inv.createdAt), timeZone))}, not accepted yet`
+          : "Invite not accepted yet",
+        inviteId: inv.id,
+      });
+    }
+  }
+  return { rows, names, lastLogged };
+}
+
 export type HomeActivityEvent = {
   id: string;
   traineeDisplayName: string | null;
   summary: string;
   occurredAt: string;
   traineeLocalTime: string | null;
-};
-
-export type HomeLoadError = {
-  message: string;
-  requestId?: string | null;
-  kind?: ErrorKind;
 };
 
 type ReengagementCandidate = ReengagementCandidatesResponse["items"][number];
@@ -76,30 +117,37 @@ type SectionData = {
   gettingStarted: GettingStartedRow[];
 };
 
-export type HomeLoadingKey =
-  | "attention"
-  | "asks"
-  | "checkins"
-  | "renewals"
-  | "gettingStarted"
-  | "reengage"
-  | "activity";
+const HOME_LOADING_KEYS = [
+  "attention",
+  "asks",
+  "checkins",
+  "renewals",
+  "gettingStarted",
+  "reengage",
+  "activity",
+] as const;
 
-const ALL_LOADING: Record<HomeLoadingKey, boolean> = {
-  attention: true,
-  asks: true,
-  checkins: true,
-  renewals: true,
-  gettingStarted: true,
-  reengage: true,
-  activity: true,
-};
+export type HomeLoadingKey = (typeof HOME_LOADING_KEYS)[number];
 
-type RefreshOpts = {
-  quiet?: boolean;
-  /** Loud attention failure replaces the page. Section refreshes leave it. */
-  reportPageError?: boolean;
-};
+/** What a page says when one of its lists could not be read. */
+const READ_FAILED = {
+  attention: "Couldn't load needs attention",
+  asks: "Couldn't load asked-coach items",
+  checkins: "Couldn't load check-ins",
+  renewals: "Couldn't load renewals",
+  gettingStarted: "Couldn't load invites and intakes",
+  reengage: "Couldn't load who to re-engage",
+} as const;
+
+/** The page's own sections start loading; the rest never do. */
+function loadingFor(wantedKey: string): Record<HomeLoadingKey, boolean> {
+  const wanted = wantedKey.split(",");
+  return Object.fromEntries(
+    HOME_LOADING_KEYS.map((key) => [key, wanted.includes(key)]),
+  ) as Record<HomeLoadingKey, boolean>;
+}
+
+type RefreshOpts = { quiet?: boolean };
 
 /**
  * Realtime hints name one Home section. Exception hints refresh attention;
@@ -144,30 +192,18 @@ function applyHolds(
   }));
 }
 
-function pageErrorFrom(err: unknown): HomeLoadError {
-  const kind =
-    err instanceof ApiClientError
-      ? errorKindFromFailure({
-          status: err.status,
-          code: err.code,
-          message: userFacingMessage(err),
-        })
-      : "server";
-  return {
-    message:
-      userFacingMessage(err, { fallback: "Could not load your home feed." }),
-    requestId: err instanceof ApiClientError ? err.requestId : null,
-    kind,
-  };
-}
-
 /**
  * One fetcher per Home section. Mutations refetch only the section they
  * change; the 45s poll and a tab becoming visible refresh every section.
  * Rows held for Undo stay acknowledged across those refreshes.
  */
-export function useHomeSections(options: { timeZone: string }) {
+export function useHomeSections(options: {
+  timeZone: string;
+  /** The sections a page shows; the others are never asked for. Default: all of them. */
+  only?: readonly HomeLoadingKey[];
+}) {
   const { timeZone } = options;
+  const wantedKey = (options.only ?? HOME_LOADING_KEYS).join(",");
   const [groups, setGroups] = useState<AttentionGroup[]>([]);
   const [coachAsks, setCoachAsks] = useState<CoachAsk[]>([]);
   const [reengage, setReengage] = useState<ReengagementCandidate[]>([]);
@@ -175,14 +211,20 @@ export function useHomeSections(options: { timeZone: string }) {
   const [checkins, setCheckins] = useState<TrainerCheckinInboxItem[]>([]);
   const [activity, setActivity] = useState<HomeActivityEvent[]>([]);
   const [gettingStarted, setGettingStarted] = useState<GettingStartedRow[]>([]);
+  const [lastLogged, setLastLogged] = useState<ReadonlyMap<string, string | null>>(new Map());
   const [nameByRid, setNameByRid] = useState<Map<string, string>>(new Map());
   // D-TWLAT-1: each section settles on its own request. Nothing gates on all.
   const [sectionLoading, setSectionLoading] = useState<
     Record<HomeLoadingKey, boolean>
-  >({ ...ALL_LOADING });
-  const [error, setError] = useState<HomeLoadError | null>(null);
-  const [sectionErrors, setSectionErrors] = useState<Record<string, string>>(
-    {},
+  >(() => loadingFor(wantedKey));
+  /** Why a list could not be read, for the lists whose last loud read failed. */
+  const [failures, setFailures] = useState<Partial<Record<keyof typeof READ_FAILED, unknown>>>({});
+  const sectionErrors = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.keys(failures).map((key) => [key, READ_FAILED[key as keyof typeof READ_FAILED]]),
+      ) as Partial<Record<keyof typeof READ_FAILED, string>>,
+    [failures],
   );
 
   const groupsRef = useRef(groups);
@@ -232,6 +274,18 @@ export function useHomeSections(options: { timeZone: string }) {
     [mergeNames],
   );
 
+  const noteFailure = useCallback((key: keyof typeof READ_FAILED, reason: unknown) => {
+    setFailures((prev) => ({ ...prev, [key]: reason }));
+  }, []);
+  const clearFailure = useCallback((key: keyof typeof READ_FAILED) => {
+    setFailures((prev) => {
+      if (!(key in prev)) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  }, []);
+
   const refreshSection = useCallback(
     async (section: HomeSectionId, opts?: RefreshOpts): Promise<void> => {
       const existing = inflightRef.current.get(section);
@@ -248,7 +302,7 @@ export function useHomeSections(options: { timeZone: string }) {
       const quiet = opts?.quiet === true;
       const run = (async () => {
         try {
-          await loadSection(section, quiet, opts?.reportPageError === true);
+          await loadSection(section, quiet);
         } finally {
           inflightRef.current.delete(section);
         }
@@ -256,158 +310,45 @@ export function useHomeSections(options: { timeZone: string }) {
       inflightRef.current.set(section, run);
       await run;
 
-      async function loadSection(
-        id: HomeSectionId,
-        isQuiet: boolean,
-        reportPageError: boolean,
-      ): Promise<void> {
-        if (id === "attention" || id === "reviewed") {
-          try {
-            const attention = await requestGroups();
-            adoptGroups(attention.groups);
-            if (!isQuiet) {
-              setSectionErrors((prev) => {
-                if (!prev.attention) return prev;
-                const next = { ...prev };
-                delete next.attention;
-                return next;
-              });
-              if (reportPageError) setError(null);
-            }
-          } catch (err) {
-            // Keep the rows already on screen. Clearing them makes Home look
-            // all clear, and the attention error only renders while rows remain.
-            if (isQuiet) return;
-            setSectionErrors((prev) => ({
-              ...prev,
-              attention: "Couldn't load needs attention",
-            }));
-            if (reportPageError) setError(pageErrorFrom(err));
-          }
-          return;
+      async function loadSection(id: HomeSectionId, isQuiet: boolean): Promise<void> {
+        const key = id === "reviewed" ? "attention" : id;
+        try {
+          await readSection(key);
+          clearFailure(key);
+        } catch (err) {
+          // The rows already on screen stay: clearing them would read as all clear.
+          if (!isQuiet) noteFailure(key, err);
         }
+      }
 
-        if (id === "asks") {
-          try {
-            const res = (await stage1Api.listCoachAsks({ status: "open" })) as {
-              items: CoachAsk[];
-            };
-            asksRef.current = res.items;
-            setCoachAsks(res.items);
-            if (!isQuiet) {
-              setSectionErrors((prev) => {
-                if (!prev.asks) return prev;
-                const next = { ...prev };
-                delete next.asks;
-                return next;
-              });
-            }
-          } catch {
-            if (isQuiet) return;
-            setSectionErrors((prev) => ({
-              ...prev,
-              asks: "Couldn't load asked-coach items",
-            }));
-          }
-          return;
+      async function readSection(id: Exclude<HomeSectionId, "reviewed">): Promise<void> {
+        if (id === "attention") {
+          adoptGroups((await requestGroups()).groups);
+        } else if (id === "asks") {
+          const res = (await stage1Api.listCoachAsks({ status: "open" })) as {
+            items: CoachAsk[];
+          };
+          asksRef.current = res.items;
+          setCoachAsks(res.items);
+        } else if (id === "checkins") {
+          const res = await apiClient.listTrainerCheckinInbox();
+          const submitted = res.items.filter((item) => item.checkin.status === "submitted");
+          checkinsRef.current = submitted;
+          setCheckins(submitted);
+        } else if (id === "renewals") {
+          const res = await apiClient.listSubscriptionAttention();
+          renewalsRef.current = res.items;
+          setRenewals(res.items);
+        } else {
+          const found = await loadGettingStarted(timeZone);
+          gettingStartedRef.current = found.rows;
+          setGettingStarted(found.rows);
+          mergeNames(found.names);
+          setLastLogged(found.lastLogged);
         }
-
-        if (id === "checkins") {
-          try {
-            const res = await apiClient.listTrainerCheckinInbox();
-            const submitted = res.items.filter(
-              (item) => item.checkin.status === "submitted",
-            );
-            checkinsRef.current = submitted;
-            setCheckins(submitted);
-            if (!isQuiet) {
-              setSectionErrors((prev) => {
-                if (!prev.checkins) return prev;
-                const next = { ...prev };
-                delete next.checkins;
-                return next;
-              });
-            }
-          } catch {
-            if (isQuiet) return;
-            setSectionErrors((prev) => ({
-              ...prev,
-              checkins: "Couldn't load check-ins",
-            }));
-          }
-          return;
-        }
-
-        if (id === "renewals") {
-          try {
-            const res = await apiClient.listSubscriptionAttention();
-            renewalsRef.current = res.items;
-            setRenewals(res.items);
-            if (!isQuiet) {
-              setSectionErrors((prev) => {
-                if (!prev.renewals) return prev;
-                const next = { ...prev };
-                delete next.renewals;
-                return next;
-              });
-            }
-          } catch {
-            if (isQuiet) return;
-            setSectionErrors((prev) => ({
-              ...prev,
-              renewals: "Couldn't load renewals",
-            }));
-          }
-          return;
-        }
-
-        const started: GettingStartedRow[] = [];
-        const names: Array<[string, string]> = [];
-        let anyOk = false;
-        const [clients, invitations] = await Promise.allSettled([
-          apiClient.listClients({ limit: 100 }),
-          apiClient.listInvitations(),
-        ]);
-        if (clients.status === "fulfilled") {
-          anyOk = true;
-          for (const row of clients.value.items) {
-            if (row.relationshipId && row.traineeDisplayName) {
-              names.push([row.relationshipId, row.traineeDisplayName]);
-            }
-            if (row.status === "onboarding_submitted") {
-              started.push({
-                id: `intake-${row.relationshipId}`,
-                kind: "intake",
-                name: row.traineeDisplayName,
-                subtitle: "Intake submitted",
-                href: `/clients/${row.relationshipId}/onboarding`,
-              });
-            }
-          }
-        }
-        if (invitations.status === "fulfilled") {
-          anyOk = true;
-          for (const inv of invitations.value.items) {
-            if (inv.status !== "pending") continue;
-            started.push({
-              id: `invite-${inv.id}`,
-              kind: "invite",
-              name: inv.recipientDisplayName || inv.recipientEmail || "Invite",
-              subtitle: inv.createdAt
-                ? `Invite sent ${formatCivilDate(formatLocalDate(new Date(inv.createdAt), timeZone))} · not accepted yet`
-                : "Invite not accepted yet",
-              inviteId: inv.id,
-            });
-          }
-        }
-        if (!anyOk) return;
-        const capped = started.slice(0, SECTION_CAP);
-        gettingStartedRef.current = capped;
-        setGettingStarted(capped);
-        mergeNames(names);
       }
     },
-    [adoptGroups, mergeNames, requestGroups, timeZone],
+    [adoptGroups, clearFailure, mergeNames, noteFailure, requestGroups, timeZone],
   );
 
   const loadActivity = useCallback(async () => {
@@ -421,14 +362,19 @@ export function useHomeSections(options: { timeZone: string }) {
     }
   }, []);
 
-  const loadReengage = useCallback(async () => {
-    try {
-      const res = await stage1Api.getReengagementCandidates();
-      setReengage(res.items);
-    } catch {
-      // Keep the previous candidates. A failed refetch must not blank the section.
-    }
-  }, []);
+  const loadReengage = useCallback(
+    async (isQuiet: boolean) => {
+      try {
+        const res = await stage1Api.getReengagementCandidates();
+        setReengage(res.items);
+        clearFailure("reengage");
+      } catch (err) {
+        // Keep the previous candidates. A failed refetch must not blank the section.
+        if (!isQuiet) noteFailure("reengage", err);
+      }
+    },
+    [clearFailure, noteFailure],
+  );
 
   const refreshAll = useCallback(
     async (opts?: { quiet?: boolean }): Promise<void> => {
@@ -450,9 +396,8 @@ export function useHomeSections(options: { timeZone: string }) {
       }
       const run = (async () => {
         if (!quiet) {
-          setSectionLoading({ ...ALL_LOADING });
-          setError(null);
-          setSectionErrors({});
+          setSectionLoading(loadingFor(wantedKey));
+          setFailures({});
         }
         // Each loader clears only its own flag when it settles, so a slow
         // section never holds the others on a skeleton.
@@ -460,16 +405,17 @@ export function useHomeSections(options: { timeZone: string }) {
           work.finally(() => {
             if (!quiet) setSectionLoading((prev) => ({ ...prev, [key]: false }));
           });
-        await Promise.all([
-          settle("attention", refreshSection("attention", { quiet })),
-          settle("asks", refreshSection("asks", { quiet })),
-          settle("checkins", refreshSection("checkins", { quiet })),
-          settle("renewals", refreshSection("renewals", { quiet })),
-          settle("gettingStarted", refreshSection("gettingStarted", { quiet })),
-          refreshSection("reviewed", { quiet }),
-          settle("activity", loadActivity()),
-          settle("reengage", loadReengage()),
-        ]);
+        const loaders: Record<HomeLoadingKey, () => Promise<void>> = {
+          attention: () => refreshSection("attention", { quiet }),
+          asks: () => refreshSection("asks", { quiet }),
+          checkins: () => refreshSection("checkins", { quiet }),
+          renewals: () => refreshSection("renewals", { quiet }),
+          gettingStarted: () => refreshSection("gettingStarted", { quiet }),
+          activity: loadActivity,
+          reengage: () => loadReengage(quiet),
+        };
+        const wanted = wantedKey.split(",") as HomeLoadingKey[];
+        await Promise.all(wanted.map((key) => settle(key, loaders[key]())));
       })();
       allInflightRef.current = run;
       try {
@@ -478,7 +424,7 @@ export function useHomeSections(options: { timeZone: string }) {
         allInflightRef.current = null;
       }
     },
-    [loadActivity, loadReengage, refreshSection],
+    [loadActivity, loadReengage, refreshSection, wantedKey],
   );
 
   useEffect(() => {
@@ -706,17 +652,19 @@ export function useHomeSections(options: { timeZone: string }) {
     activity,
     gettingStarted,
     nameByRid,
+    lastLogged,
     // The attention list is "not loaded" only while there is nothing to show.
     // A loud re-run (a second mount in development, a Retry that joined a run
     // in flight) sets the flag again, and that must not swap rows already on
     // screen for the skeleton: a click that began on a row would lose it.
     loading: sectionLoading.attention && groups.length === 0,
     sectionLoading,
-    error,
     sectionErrors,
+    failures,
     counts,
     refreshAll,
     refreshSection,
+    refreshReengage: () => loadReengage(false),
     mutateSection,
     holdException,
     releaseException,

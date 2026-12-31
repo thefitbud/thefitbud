@@ -1,12 +1,12 @@
 import type { Exception, WorkspaceHeader } from "@fitbud/contracts";
 import { formatCivilDate, labelFor } from "@fitbud/core";
+import { openForLine } from "../../lib/attentionRow";
 import { clientToneClass } from "../../lib/avatar";
 
 /** SP1: the panel walks at most this many items; the rest read "n more". */
 export const PANEL_MAX_ITEMS = 10;
 
-const DAY_MS = 86_400_000;
-const WEEK_MS = 7 * DAY_MS;
+const WEEK_MS = 7 * 86_400_000;
 
 export type PanelList = {
   /** Items the panel steps through, newest first, at most PANEL_MAX_ITEMS. */
@@ -141,18 +141,14 @@ export function headerMeta(
 }
 
 /**
- * "Open 5 d" / "Open 5 d · noted" (frame 02, RP-02). An item not yet noted
+ * "Open for 5 days" / "Open for 5 days · noted" (frame 02, RP-02), the age the lists show. An item not yet noted
  * shows its age only: "reviewed" is retired wording (W14 words, D-W13-5).
  */
 export function itemAgeLine(
   item: Pick<Exception, "detectedAt" | "status">,
   now: number = Date.now(),
 ): string {
-  const detected = Date.parse(item.detectedAt);
-  const days = Number.isNaN(detected)
-    ? 0
-    : Math.max(0, Math.floor((now - detected) / DAY_MS));
-  const age = days === 0 ? "Open today" : `Open ${days} d`;
+  const age = openForLine(item.detectedAt, now);
   return item.status === "acknowledged" ? `${age} · noted` : age;
 }
 

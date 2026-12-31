@@ -8,6 +8,7 @@ import {
   NotFoundState,
   errorKindFromFailure,
   type ErrorKind,
+  LoadingCards,
 } from "../components/StatePanels";
 import { useOnlineStatus } from "../components/OfflineBanner";
 import { Toast } from "../components/ui/Toast";
@@ -168,9 +169,13 @@ export function ClientWorkspaceLayout() {
             <span className="ui-skel is-avatar" />
             <span className="ui-skel is-name" />
             <span className="ui-skel is-meta" />
-            <span className="ui-skel is-tabs" />
-            <span className="ui-skel is-card" />
+            <span className="is-tabs">
+              {[62, 32, 52, 60, 66, 50, 58].map((width, i) => (
+                <span key={i} className="ui-skel" style={{ width }} />
+              ))}
+            </span>
           </div>
+          <LoadingCards rail />
         </section>
       );
     }

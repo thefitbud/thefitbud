@@ -46,7 +46,7 @@ export function Card({
   );
 }
 
-/** "Progress ›" at the right of a card's title. `label` names it for a screen reader. */
+/** "View all" at the right of a card's title. `label` names it for a screen reader. */
 export function CardLink({
   to,
   children,
@@ -61,7 +61,6 @@ export function CardLink({
   return (
     <Link className="fc-link" to={to} aria-label={label} data-testid={testId}>
       {children}
-      <ChevronRight size={15} strokeWidth={2} aria-hidden />
     </Link>
   );
 }

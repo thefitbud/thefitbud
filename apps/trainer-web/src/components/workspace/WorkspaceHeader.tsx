@@ -2,8 +2,6 @@ import { userFacingMessage } from "@fitbud/api-client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Ban,
-  CircleOff,
-  NotebookPen,
   Pause,
   Play,
 } from "lucide-react";
@@ -395,7 +393,6 @@ export function WorkspaceHeader({
                   data-kind="lifecycle"
                   data-value="ended"
                 >
-                  <CircleOff size={14} strokeWidth={1.75} aria-hidden="true" />
                   <span>
                     {labelFor("onboarding_status", "ended")}
                     {endedOn ? ` · ${endedOn}` : null}
@@ -479,7 +476,6 @@ export function WorkspaceHeader({
                   onClick={() => onOpenModal({ type: "note" })}
                   data-testid="wsh-note"
                 >
-                  <NotebookPen size={16} strokeWidth={1.75} aria-hidden="true" />
                   <span>Note</span>
                 </UiButton>
               </>

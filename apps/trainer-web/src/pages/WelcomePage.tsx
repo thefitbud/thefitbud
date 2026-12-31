@@ -37,13 +37,12 @@ const STARTER_KINDS: {
   kind: StarterKind;
   one: string;
   many: string;
-  tile: string;
   Icon: LucideIcon;
 }[] = [
-  { kind: "workout", one: "workout plan", many: "workout plans", tile: "", Icon: Dumbbell },
-  { kind: "nutrition", one: "meal plan", many: "meal plans", tile: " is-meal", Icon: UtensilsCrossed },
-  { kind: "intake", one: "intake form", many: "intake forms", tile: " is-info", Icon: ClipboardList },
-  { kind: "checkin", one: "check-in form", many: "check-in forms", tile: " is-info", Icon: ClipboardCheck },
+  { kind: "workout", one: "workout plan", many: "workout plans", Icon: Dumbbell },
+  { kind: "nutrition", one: "meal plan", many: "meal plans", Icon: UtensilsCrossed },
+  { kind: "intake", one: "intake form", many: "intake forms", Icon: ClipboardList },
+  { kind: "checkin", one: "check-in form", many: "check-in forms", Icon: ClipboardCheck },
 ];
 
 type Starters = Record<StarterKind, string[]>;
@@ -217,7 +216,7 @@ export function WelcomePage() {
           <BrandMark size={40} />
           <h1>You&apos;re set</h1>
           <p>FitBud will show you who needs attention here.</p>
-          <Link className="button-primary" to="/">
+          <Link className="ui-btn ui-btn-primary ui-btn-lg" to="/">
             Go to Home
           </Link>
         </div>
@@ -326,12 +325,12 @@ export function WelcomePage() {
                 Ready to use for any client. Copy one to make it your own.
               </p>
               <ul className="welcome-template-grid" aria-busy={starters === null}>
-                {STARTER_KINDS.map(({ kind, one, many, tile, Icon }) => {
+                {STARTER_KINDS.map(({ kind, one, many, Icon }) => {
                   const names = starters?.[kind] ?? [];
                   return (
                     <li key={kind} className="welcome-template-card">
-                      <span className={`ui-tile${tile}`} aria-hidden="true">
-                        <Icon strokeWidth={1.75} />
+                      <span className="welcome-template-icon" aria-hidden="true">
+                        <Icon size={18} strokeWidth={1.75} />
                       </span>
                       <div>
                         <h2>
@@ -410,7 +409,7 @@ export function WelcomePage() {
               />
               {invited ? (
                 <div className="welcome-actions">
-                  <Link className="button-primary" to="/" onClick={clearDraft}>
+                  <Link className="ui-btn ui-btn-primary ui-btn-lg" to="/" onClick={clearDraft}>
                     Go to Home
                   </Link>
                 </div>
