@@ -224,6 +224,8 @@ function mealStatusChip(
   nextId: string | undefined,
   now = new Date(),
 ): { label: string; tone: "neutral" | "positive" | "attention" | "info" } {
+  // Answered, but not eaten: grey, as on Diet. Green is for done (MOBILE-STYLE.md).
+  if (meal.status === "skipped") return { label: "Skipped", tone: "neutral" };
   if (isMealLoggedForCount(meal.status)) {
     return { label: "Logged", tone: "positive" };
   }

@@ -101,4 +101,5 @@ Device runs: agents never dispatch `device.yml`. After `ci`, `e2e` and `banned-s
 - **F-MFX1-11** Joining from an invite: built, see [`docs/qa/F-MFX1-11/README.md`](../../qa/F-MFX1-11/README.md).
 - **F-MFX1-12** Fixes from the device test of 30 Dec 2026: built, see [`docs/qa/F-MFX1-12/README.md`](../../qa/F-MFX1-12/README.md).
 - **F-MFX1-13** One active coach at a time (D-MFX1-51): built, see [`docs/qa/F-MFX1-13/README.md`](../../qa/F-MFX1-13/README.md).
+- **F-MFX1-14** Navy-black, white and coral instead of purple (D-MFX1-52 to 58): built, see [`docs/qa/F-MFX1-14/README.md`](../../qa/F-MFX1-14/README.md).
 - **F-MFX1-5** ~~Staging push-credential checks~~ Done by FitBud Tech, 1 Dec 2026: Android needs EAS `GOOGLE_SERVICES_JSON` in the `preview` env (Firoz, before build 8); iOS APNs and Expo project id PASS.

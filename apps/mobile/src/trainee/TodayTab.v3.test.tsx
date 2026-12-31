@@ -794,6 +794,17 @@ describe("Today v3 past day, loading and offline", () => {
     expect(screen.queryByRole("button", { name: "Start workout" })).toBeNull();
   });
 
+  it("a skipped meal reads Skipped, not a green Logged", async () => {
+    meals = [
+      { ...meal(1, "Breakfast", "skipped"), localDate: PAST },
+      { ...meal(2, "Lunch", "confirmed"), localDate: PAST },
+    ];
+    renderToday(PAST);
+    await screen.findByLabelText(/^Past day\./);
+    expect(screen.getAllByText("Logged")).toHaveLength(1);
+    expect(screen.getAllByText("Skipped")).toHaveLength(1);
+  });
+
   it("past day: a logged meal reads Logged", async () => {
     meals = [
       { ...meal(1, "Breakfast", "confirmed"), localDate: PAST },

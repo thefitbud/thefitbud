@@ -29,4 +29,5 @@ Every QA report lives here, so cloud agents can read it. The old `/workspace/qa/
 | [F-MFX1-11/README.md](F-MFX1-11/README.md) | F-MFX1-11 Joining from an invite: decisions and Expo-web captures | PASS on Expo web; no device run | 29 Dec 2026 |
 | [F-MFX1-12/README.md](F-MFX1-12/README.md) | F-MFX1-12 Fixes from the device test: decisions and Expo-web captures | PASS on Expo web; no device run | 30 Dec 2026 |
 | [F-MFX1-13/README.md](F-MFX1-13/README.md) | F-MFX1-13 One active coach at a time, and the nightly Android flows after the restyle | PASS on Expo web; Android run on the pull request | 30 Dec 2026 |
+| [F-MFX1-14/README.md](F-MFX1-14/README.md) | F-MFX1-14 The phone app in navy-black, white and coral: Expo-web captures of every main screen, light and dark | PASS on Expo web; no device run | 1 Jan 2027 |
 | (add rows as reports land) | | | |

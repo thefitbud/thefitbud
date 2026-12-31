@@ -115,3 +115,5 @@ Format: **D-MFX1-n** · what · decided · why. Decided by the planning agent on
 - **D-MFX1-56** · The logo and app icon stay (31 Dec 2026) · The word mark in the app follows the new navy. The app icon keeps its own navy (`#1A1248` on cream) because Firoz asked for no new logos. The launch screen is the new page colour, so it needs a new build. The phone previews in trainer web still show the purple app until the web side updates them.
 
 - **D-MFX1-57** · Nothing light behind a dark screen (31 Dec 2026) · The app root and the client shell were always light, from when only some screens supported dark, so dark mode flashed white each time a client changed tabs. Every screen supports dark now, so both take the page colour of the phone's setting.
+
+- **D-MFX1-58** · A skipped meal is grey on Today (1 Jan 2027) · Today showed a green "Logged" on a skipped meal while Diet showed a grey "Skipped". Green is for done, so Today now says what Diet says.
