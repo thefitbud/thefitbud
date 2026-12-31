@@ -162,6 +162,23 @@ test.describe("TW-G iPad shell smoke", () => {
     await assertTapTargets(page.locator("body"), "Inbox");
   });
 
+  test("nothing on the client page moves once it can be touched", async ({ page }) => {
+    // Every card answers at its own pace, the notes last: they used to push Reminders down
+    // under the finger, and the tap was lost.
+    await page.route(/\/api\/.*(notes|responsiveness|week|activity)/, async (route) => {
+      const wait = /notes/.test(route.request().url()) ? 700 : 300;
+      await new Promise((done) => setTimeout(done, wait));
+      await route.continue();
+    });
+    await page.goto("/clients/c422296e-ed7b-4196-a2b4-647096af3002/overview");
+    const details = page.getByRole("button", { name: "Details", exact: true });
+    await expect(details).toBeVisible({ timeout: 20_000 });
+    const first = await details.boundingBox();
+    await expect(page.getByTestId("coach-notes").getByRole("listitem").first()).toBeVisible();
+    await page.waitForTimeout(500);
+    expect((await details.boundingBox())?.y).toBe(first?.y);
+  });
+
   test("the Reminders window: Close and the footer are at least 44 px", async ({ page }) => {
     await page.goto("/clients/c422296e-ed7b-4196-a2b4-647096af3002/overview");
     await page.getByRole("button", { name: "Details", exact: true }).click();

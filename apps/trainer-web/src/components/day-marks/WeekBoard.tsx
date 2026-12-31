@@ -103,7 +103,7 @@ export function WeekBoard({
 /** Same shape while the week loads. */
 export function WeekBoardSkeleton() {
   return (
-    <div className="dm-board" aria-hidden>
+    <div className="dm-board" data-loading aria-hidden>
       <div className="dm-board-names">
         <div className="dm-board-corner" />
         <div className="dm-board-name" />

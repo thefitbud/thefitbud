@@ -1,0 +1,28 @@
+/* The cards and their stand-ins share one place, so showing them moves nothing (D-WEB-43). */
+.settle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settle > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.settle.is-waiting > .settle-cards {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settle:not(.is-waiting) > .settle-cards {
+    animation: settle-in 180ms ease-out;
+  }
+}
+
+@keyframes settle-in {
+  from {
+    opacity: 0;
+  }
+}
