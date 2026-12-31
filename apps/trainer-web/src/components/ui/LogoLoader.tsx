@@ -1,12 +1,23 @@
 /**
  * The FitBud mark as the sign that something is loading: the three days fill one
  * after another, then today's ring lights up. Drawn here, not an image, so each dot
- * can move. The words for screen readers come from the element around it.
+ * can move. The words for screen readers come from the element around it. `once` fills the
+ * days a single time, for a moment that has an end.
  */
-export function LogoLoader({ size = 40, onNavy = false }: { size?: number; onNavy?: boolean }) {
+export function LogoLoader({
+  size = 40,
+  onNavy = false,
+  once = false,
+}: {
+  size?: number;
+  onNavy?: boolean;
+  once?: boolean;
+}) {
   return (
     <svg
-      className={onNavy ? "ui-logo-loader is-on-navy" : "ui-logo-loader"}
+      className={["ui-logo-loader", onNavy ? "is-on-navy" : "", once ? "is-once" : ""]
+        .filter(Boolean)
+        .join(" ")}
       viewBox="0 34 100 32"
       width={size}
       height={size * 0.32}

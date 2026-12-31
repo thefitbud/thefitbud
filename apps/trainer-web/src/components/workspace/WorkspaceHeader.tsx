@@ -19,6 +19,7 @@ import {
 import { BackLink } from "../BackLink";
 import { useAuth } from "../../auth/AuthProvider";
 import { Button as UiButton } from "../ui";
+import { useGlide } from "../ui/useGlide";
 import { OverflowMenu, type OverflowMenuItem } from "../OverflowMenu";
 import { ClientStatusChip } from "../ClientStatusChip";
 import { StatusChip } from "../StatusChip";
@@ -106,6 +107,7 @@ export function WorkspaceHeader({
     strip.scrollLeft +=
       tab.left - from.left - (from.width - tab.width) / 2;
   }, [pathname, submittedCheckinCount]);
+  useGlide(tabsRef, ".is-active");
   const header = workspace.header;
   const ended = header.onboardingStatus === "ended";
   const pendingReactivation = header.pendingReactivation ?? null;

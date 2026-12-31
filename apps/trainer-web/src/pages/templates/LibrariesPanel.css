@@ -37,7 +37,7 @@
 }
 .libraries-search svg {
   position: absolute;
-  left: 12px;
+  left: 14px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--ink3);
@@ -46,9 +46,9 @@
 .libraries-search input {
   width: 100%;
   height: 44px;
-  padding: 0 12px 0 36px;
+  padding: 0 14px 0 38px;
   border: 1px solid var(--line2);
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-btn);
   background: var(--card);
   color: var(--ink);
   font: var(--t-body);

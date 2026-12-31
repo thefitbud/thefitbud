@@ -168,7 +168,7 @@ export function TemplatePicker({
       }
     >
       <div className="tpl-pick" data-testid="template-picker">
-        <label className="ui-input tpl-pick-search">
+        <label className="ui-input is-search tpl-pick-search">
           <Search className="ui-i" strokeWidth={1.75} aria-hidden />
           <span className="sr-only">Search templates</span>
           <input

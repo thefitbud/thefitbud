@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { isWorking } from "./ui/working";
 
 export type ButtonVariant =
   | "primary"
@@ -35,10 +36,11 @@ export function Button({
           : variant === "tertiary"
             ? "button-ghost"
             : "button-destructive";
+  const working = isWorking(rest.disabled, children) ? " is-working" : "";
   return (
     <button
       type={type}
-      className={`${variantClass}${variant === "whatsapp" ? " button-whatsapp" : ""} ${className}`.trim()}
+      className={`${variantClass}${variant === "whatsapp" ? " button-whatsapp" : ""}${working} ${className}`.trim()}
       {...rest}
     >
       {children}

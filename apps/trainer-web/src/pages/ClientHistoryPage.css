@@ -19,7 +19,7 @@
 
 .history-page .history-search .ui-i {
   position: absolute;
-  left: var(--s3);
+  left: 14px;
   width: 16px;
   height: 16px;
   pointer-events: none;
@@ -28,9 +28,9 @@
 .history-page .history-search input {
   width: 100%;
   height: var(--h-md);
-  padding: 0 var(--s3) 0 36px;
+  padding: 0 14px 0 38px;
   border: 1px solid var(--line2);
-  border-radius: var(--r-ctl);
+  border-radius: var(--r-btn);
   background: var(--card);
   color: var(--ink);
   font: var(--t-body);

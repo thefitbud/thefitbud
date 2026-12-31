@@ -88,7 +88,8 @@ export function EndlessRows({ more, loading, onMore, error = null, end, noun }: 
       <div ref={markRef} className="ui-endless-mark" aria-hidden="true" />
       {error ? (
         <p className="ui-endless-line" role="alert">
-          {error}
+          {/* The button says it; the words need not. */}
+          {error.replace(/ Try again\.$/, "")}
           <button type="button" className="ui-endless-retry" onClick={again}>
             Try again
           </button>

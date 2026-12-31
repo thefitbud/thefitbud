@@ -103,7 +103,7 @@ export function BuilderExerciseLibrary({
 
   return (
     <div className="builder-library-pane" data-testid="builder-exercise-library">
-      <label className="builder-library-search ui-input">
+      <label className="builder-library-search ui-input is-search">
         <Search className="ui-i" strokeWidth={1.75} aria-hidden />
         <span className="sr-only">Search exercises</span>
         <input
@@ -252,7 +252,7 @@ export function BuilderFoodLibrary({
 
   return (
     <div className="builder-library-pane" data-testid="builder-food-library">
-      <label className="builder-library-search ui-input">
+      <label className="builder-library-search ui-input is-search">
         <Search className="ui-i" strokeWidth={1.75} aria-hidden />
         <span className="sr-only">Search foods</span>
         <input

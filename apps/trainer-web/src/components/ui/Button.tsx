@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { isWorking } from "./working";
 
 export type ButtonVariant =
   | "primary"
@@ -36,11 +37,12 @@ export function Button({
   children,
   ...rest
 }: Props) {
+  const working = isWorking(rest.disabled, children) ? "is-working" : "";
   const sizeClass = size === "sm" ? "ui-btn-sm" : size === "lg" ? "ui-btn-lg" : "";
   return (
     <button
       type={type}
-      className={["ui-btn", VARIANT_CLASS[variant], sizeClass, icon ? "ui-btn-icon" : "", className]
+      className={["ui-btn", VARIANT_CLASS[variant], sizeClass, icon ? "ui-btn-icon" : "", working, className]
         .filter(Boolean)
         .join(" ")}
       {...rest}

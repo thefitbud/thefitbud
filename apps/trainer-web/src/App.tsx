@@ -6,6 +6,7 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { CodeSignInPage } from "./auth/CodeSignInPage";
 import { ForgotPasswordPage } from "./auth/ForgotPasswordPage";
 import { SetPasswordPage } from "./auth/SetPasswordPage";
+import { SignInCurtain } from "./auth/SignInCurtain";
 import { SignInPage } from "./auth/SignInPage";
 import { RequireAuth } from "./layout/RequireAuth";
 import { ClientActivityPage } from "./pages/ClientActivityPage";
@@ -126,6 +127,7 @@ const RenewalsViewPage = page(() => import("./pages/home-views/RenewalsViewPage"
 export function App() {
   return (
     <AuthProvider>
+      <SignInCurtain />
       <Routes>
         <Route path="/sign-in" element={<SignInPage />} />
         <Route path="/sign-in/code" element={<CodeSignInPage />} />

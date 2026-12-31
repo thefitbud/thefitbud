@@ -152,9 +152,31 @@
   font-weight: 600;
 }
 
+/* One line for the whole row: it glides to the tab that opens (D-WEB-45). */
 .wsh-v3 .wsh-tab.is-active::after {
+  content: none;
+}
+
+.wsh-v3 .wsh-tabs {
+  position: relative;
+}
+
+.wsh-v3 .wsh-tabs::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: calc(var(--glide-w, 0px) - var(--glide-to, 0px) - var(--glide-from, 0px));
   height: 3px;
   border-radius: 3px 3px 0 0;
+  background: var(--brand);
+  transform: translateX(calc(var(--glide-x, 0px) + var(--glide-from, 0px)));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wsh-v3 .wsh-tabs[data-glide]::after {
+    transition: transform 0.3s var(--glide), width 0.3s var(--glide);
+  }
 }
 
 .wsh-v3 .wsh-tab .tab-badge {
@@ -328,17 +350,17 @@
     padding-inline: 12px;
   }
 
-  .wsh-v3 .wsh-tab.is-active::after {
-    left: 12px;
-    right: 12px;
+  .wsh-v3 .wsh-tabs {
+    --glide-from: 12px;
+    --glide-to: 12px;
+  }
+
+  .wsh-v3 .wsh-tabs:has(> .is-active:first-child) {
+    --glide-from: 0px;
   }
 
   .wsh-v3 .wsh-tabs .wsh-tab:first-child {
     padding-left: 0;
-  }
-
-  .wsh-v3 .wsh-tab.is-active:first-child::after {
-    left: 0;
   }
 
   .wsh-v3 .wsh-meta .workspace-plan-link {
