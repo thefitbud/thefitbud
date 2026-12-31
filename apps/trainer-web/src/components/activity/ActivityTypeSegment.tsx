@@ -1,35 +1,7 @@
+import { Seg } from "../ui/Seg";
+
 export type ActivityView = "changes" | "workout" | "meal" | "checkin";
 export type ActivityLogType = Exclude<ActivityView, "changes">;
-
-function Segment<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: ReadonlyArray<readonly [T, string]>;
-  value: T;
-  onChange: (next: T) => void;
-}) {
-  return (
-    <div className="ui-seg act-seg" role="group" aria-label={label}>
-      {options.map(([option, text]) => (
-        <button
-          key={option}
-          type="button"
-          className={value === option ? "is-on" : undefined}
-          aria-pressed={value === option}
-          onClick={() => {
-            if (value !== option) onChange(option);
-          }}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 /**
  * Changes is what the client did differently, newest first; Full log is every
@@ -43,11 +15,11 @@ export function ActivityViewSegment({
   onChange: (next: "changes" | "log") => void;
 }) {
   return (
-    <Segment
-      label="Activity view"
+    <Seg
+      aria-label="Activity view"
       options={[
-        ["changes", "Changes"],
-        ["log", "Full log"],
+        { value: "changes", label: "Changes" },
+        { value: "log", label: "Full log" },
       ]}
       value={view}
       onChange={onChange}
@@ -63,12 +35,12 @@ export function ActivityTypeSegment({
   onChange: (next: ActivityLogType) => void;
 }) {
   return (
-    <Segment
-      label="Activity type"
+    <Seg
+      aria-label="Activity type"
       options={[
-        ["workout", "Workouts"],
-        ["meal", "Meals"],
-        ["checkin", "Check-ins"],
+        { value: "workout", label: "Workouts" },
+        { value: "meal", label: "Meals" },
+        { value: "checkin", label: "Check-ins" },
       ]}
       value={value}
       onChange={onChange}

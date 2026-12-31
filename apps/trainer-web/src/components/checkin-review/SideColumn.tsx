@@ -15,7 +15,7 @@ import {
   weekdayShort,
   workoutsOn,
 } from "../plan-view/planView";
-import { Button, Seg } from "../ui";
+import { Button, InfoTip, Seg } from "../ui";
 import { Checkbox } from "../ui/Field";
 import { WhatsAppGlyph } from "../WhatsAppGlyph";
 import type { CheckinReviewState } from "./useCheckinReview";
@@ -81,7 +81,19 @@ function ReviewCard({
   );
 
   return (
-    <Card title="Your review" testId="review-action-bar" className="ckr-review">
+    <Card
+      title="Your review"
+      tip={
+        writing && !noteOwed ? (
+          <InfoTip label="About the outcomes" more="check-ins#outcomes">
+            Acknowledged: read, all fine. Needs follow-up: you want to talk to them. Adjust coaching:
+            the plan or the setup has to change. It is for your own record.
+          </InfoTip>
+        ) : undefined
+      }
+      testId="review-action-bar"
+      className="ckr-review"
+    >
       {!saved && !writing ? (
         <div className="fc-body">
           <p className="ckr-meta">

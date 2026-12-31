@@ -191,8 +191,8 @@ export function PaymentModal({
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const amountRef = useRef<HTMLInputElement>(null);
-  const dueRef = useRef<HTMLInputElement>(null);
-  const paidRef = useRef<HTMLInputElement>(null);
+  const dueRef = useRef<HTMLButtonElement>(null);
+  const paidRef = useRef<HTMLButtonElement>(null);
   const methodRef = useRef<HTMLButtonElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const statusRef = useRef<HTMLButtonElement>(null);

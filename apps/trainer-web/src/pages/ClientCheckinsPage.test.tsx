@@ -27,6 +27,7 @@ vi.mock("../auth/AuthProvider", () => ({
 }));
 
 import { ClientCheckinsPage, checkinRowState } from "./ClientCheckinsPage";
+import { pickDate } from "../test/fields";
 
 let seq = 0;
 function checkin(input: {
@@ -182,7 +183,7 @@ function renderPage(
 }
 
 function chip(name: RegExp) {
-  return screen.getByRole("button", { name });
+  return screen.getByRole("radio", { name });
 }
 
 beforeEach(() => {
@@ -243,13 +244,13 @@ describe("checkinRowState", () => {
 describe("ClientCheckinsPage chips (162)", () => {
   it("shows the summary and chips with counts", async () => {
     renderPage("active");
-    expect(await screen.findByRole("button", { name: /^All 7$/ })).toBeTruthy();
+    expect(await screen.findByRole("radio", { name: /^All 7$/ })).toBeTruthy();
     expect(chip(/^To review 1$/)).toBeTruthy();
     expect(chip(/^Overdue 2$/)).toBeTruthy();
     expect(chip(/^Reviewed 3$/)).toBeTruthy();
     // A state this client has never been in has no filter.
-    expect(screen.queryByRole("button", { name: /^Missed/ })).toBeNull();
-    expect(chip(/^All 7$/).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("radio", { name: /^Missed/ })).toBeNull();
+    expect(chip(/^All 7$/).getAttribute("aria-checked")).toBe("true");
 
     const next = within(screen.getByTestId("checkins-next"));
     expect(next.getByRole("heading", { name: "Next check-in" })).toBeTruthy();
@@ -279,8 +280,8 @@ describe("ClientCheckinsPage chips (162)", () => {
 
   it("filters the list by chip", async () => {
     renderPage("active");
-    fireEvent.click(await screen.findByRole("button", { name: /^Reviewed 3$/ }));
-    expect(chip(/^Reviewed 3$/).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(await screen.findByRole("radio", { name: /^Reviewed 3$/ }));
+    expect(chip(/^Reviewed 3$/).getAttribute("aria-checked")).toBe("true");
     const rows = document.querySelectorAll(".ck-row");
     expect(rows).toHaveLength(3);
     rows.forEach((row) => expect(row.getAttribute("data-state")).toBe("reviewed"));
@@ -359,7 +360,7 @@ describe("ClientCheckinsPage overdue WhatsApp draft", () => {
 
   it("no number on file: no reminder link", async () => {
     renderPage("active", { phone: null });
-    await screen.findByRole("button", { name: /^All 7$/ });
+    await screen.findByRole("radio", { name: /^All 7$/ });
     expect(screen.queryByRole("link", { name: /Remind on WhatsApp/ })).toBeNull();
   });
 });
@@ -381,11 +382,11 @@ describe("ClientCheckinsPage ended (162c)", () => {
         "Coaching with Kavya ended Sat 3 Oct. Kavya's check-ins are read-only.",
       ),
     ).toBeTruthy();
-    expect(await screen.findByRole("button", { name: /^All 6$/ })).toBeTruthy();
+    expect(await screen.findByRole("radio", { name: /^All 6$/ })).toBeTruthy();
     expect(chip(/^To review 1$/)).toBeTruthy();
     expect(chip(/^Reviewed 3$/)).toBeTruthy();
     expect(chip(/^Missed 2$/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Overdue/ })).toBeNull();
+    expect(screen.queryByRole("radio", { name: /^Overdue/ })).toBeNull();
     const states = [...document.querySelectorAll(".ck-row")].map((row) =>
       row.getAttribute("data-state"),
     );
@@ -406,7 +407,7 @@ describe("ClientCheckinsPage empty (162b)", () => {
     api.listCheckins.mockResolvedValue({ items: [], nextCursor: null });
     renderPage("active");
     expect(await screen.findByText("No check-ins yet")).toBeTruthy();
-    expect(screen.queryByRole("group", { name: "Filter check-ins" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Filter check-ins" })).toBeNull();
     expect(screen.queryByTestId("checkins-strip")).toBeNull();
     expect(screen.getByText("None scheduled")).toBeTruthy();
     expect(
@@ -440,9 +441,11 @@ describe("ClientCheckinsPage empty (162b)", () => {
     });
     renderPage("active");
     fireEvent.click(await screen.findByRole("button", { name: /Schedule check-in/ }));
-    const select = screen.getByRole("combobox") as HTMLSelectElement;
-    expect(select.value).toBe("");
-    expect(await screen.findByRole("option", { name: "Arjun's default form (Weekly check-in)" })).toBeTruthy();
+    const select = screen.getByRole("combobox");
+    expect(select.dataset.value).toBe("");
+    await vi.waitFor(() =>
+      expect(select.textContent).toBe("Arjun's default form (Weekly check-in)"),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Schedule" }));
     await vi.waitFor(() => expect(api.scheduleCheckin).toHaveBeenCalled());
     const body = api.scheduleCheckin.mock.calls[0]?.[1] as Record<string, unknown>;
@@ -473,7 +476,7 @@ describe("ClientCheckinsPage paging", () => {
           : { items: all.slice(0, 30), nextCursor: "page-2" },
     );
     renderPage("active");
-    expect(await screen.findByRole("button", { name: /^All 35$/ })).toBeTruthy();
+    expect(await screen.findByRole("radio", { name: /^All 35$/ })).toBeTruthy();
     expect(chip(/^To review 1$/)).toBeTruthy();
     expect(chip(/^Reviewed 34$/)).toBeTruthy();
     // The first rows show at once; the rest are one click away.
@@ -496,7 +499,7 @@ describe("Schedule check-in preview", () => {
   ])("shows the real 48-hour window for a client in %s", async (timeZone, text) => {
     renderPage("active", { timeZone });
     fireEvent.click(await screen.findByRole("button", { name: "Schedule check-in" }));
-    fireEvent.change(screen.getByLabelText("Date"), { target: { value: "2026-10-21" } });
+    pickDate(screen.getByLabelText("Date"), "2026-10-21");
     expect(screen.getByTestId("schedule-preview").textContent).toBe(text);
   });
 });

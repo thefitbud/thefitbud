@@ -2,9 +2,7 @@
 
 .readonly-card {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  box-shadow: var(--shadow);
+  border-radius: var(--r-card);
   padding: 1.5rem 1.5rem 1.75rem;
 }
 
@@ -62,10 +60,9 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.875rem;
-  padding: 1rem 1.25rem;
-  background: var(--fill);
-  border: 1px solid var(--line);
-  border-radius: 16px;
+  padding: 1rem 1.5rem;
+  background: var(--card);
+  border-radius: var(--r-card);
 }
 
 .readonly-banner-icon {
@@ -95,8 +92,9 @@
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--line);
+  background: var(--fill);
+  border: 0;
+  border-radius: var(--r-btn);
   white-space: nowrap;
 }
 

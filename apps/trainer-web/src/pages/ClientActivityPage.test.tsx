@@ -2,7 +2,8 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, act, fireEvent } from "@testing-library/react";
+import { watchListEnds } from "../test/listEnd";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 
 const REL_ID = "c422296e-ed7b-4196-a2b4-647096af3002";
@@ -125,8 +126,8 @@ describe("ClientActivityPage (Z12-8)", () => {
   it("shows type segments, Meals · this week card, and frame status chips", async () => {
     render(pageTree());
     expect(await screen.findByTestId("screen-TW-17")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Meals$/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Workouts$/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /^Meals$/ })).toBeTruthy();
+    expect(screen.getByRole("radio", { name: /^Workouts$/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /This week/i })).toBeTruthy();
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "Meals · this week" })).toBeTruthy(),
@@ -235,4 +236,47 @@ describe("ClientActivityPage (Z12-8)", () => {
     expect(api.listWorkspaceActivity).toHaveBeenCalled();
   });
 
+});
+
+describe("ClientActivityPage log pages", () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("loads more of the log as the end comes into view, once, and retries", async () => {
+    const ends = watchListEnds();
+    let fail!: (err: Error) => void;
+    const meal = (id: string, title: string, localDate: string) => ({
+      id,
+      type: "meal",
+      title,
+      state: "confirmed",
+      localDate,
+      occurredAt: `${localDate}T07:30:00.000Z`,
+      compliance: null,
+      plannedEnergyKcal: 500,
+    });
+    const first = meal("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "First meal", "2026-11-12");
+    const second = meal("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "Older meal", "2026-11-11");
+    api.listWorkspaceActivity.mockReset();
+    api.listWorkspaceActivity.mockResolvedValueOnce({ items: [first], nextCursor: "c1" });
+    api.listWorkspaceActivity.mockImplementationOnce(
+      () => new Promise((_, reject) => (fail = reject)),
+    );
+    api.listWorkspaceActivity.mockResolvedValueOnce({ items: [first, second], nextCursor: null });
+    render(pageTree("type=meal&range=custom&from=2026-11-01&to=2026-11-12"));
+    await screen.findByText("First meal");
+    await waitFor(() => expect(ends.watching).toBe(1));
+    ends.reach(3);
+    expect(api.listWorkspaceActivity).toHaveBeenCalledTimes(2);
+    await act(async () => fail(new Error("boom")));
+    ends.reach();
+    expect(api.listWorkspaceActivity).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("First meal")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText("Older meal");
+    expect(screen.getAllByText("First meal")).toHaveLength(1);
+    expect(api.listWorkspaceActivity.mock.calls.at(-1)![1]).toMatchObject({ cursor: "c1" });
+  });
 });

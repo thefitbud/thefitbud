@@ -2,7 +2,8 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { watchListEnds } from "../test/listEnd";
 import type { HistoryItem } from "@fitbud/contracts";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import {
@@ -170,7 +171,7 @@ describe("ClientHistoryPage", () => {
 
   it("groups everything by day with sentence titles and an actor line, no raw ids", async () => {
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Everything" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Everything" }));
     await waitFor(() => {
       expect(screen.getAllByTestId("history-day").length).toBe(2);
     });
@@ -227,7 +228,60 @@ describe("ClientHistoryPage", () => {
     await waitFor(() => {
       expect(screen.getByText("No coaching decisions yet")).toBeTruthy();
     });
-    fireEvent.click(screen.getByRole("button", { name: "Everything" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Everything" }));
     expect(await screen.findByText("Nothing recorded yet")).toBeTruthy();
+  });
+});
+
+describe("ClientHistoryPage pages", () => {
+  const line = (id: string, occurredAt: string) =>
+    item({ id, kind: "plan_version", title: `Plan ${id.slice(0, 1)} effective`, occurredAt });
+  const A = line("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", "2026-10-16T12:00:00.000Z");
+  const B = line("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "2026-10-02T12:00:00.000Z");
+
+  beforeEach(() => {
+    api.listTrainerNotes.mockResolvedValue({ items: [], nextCursor: null });
+    api.listHistory.mockReset();
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it("loads older lines as the end comes into view, once, and retries", async () => {
+    const ends = watchListEnds();
+    let fail!: (err: Error) => void;
+    api.listHistory.mockResolvedValueOnce({ items: [A], nextCursor: "c1" });
+    api.listHistory.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    api.listHistory.mockResolvedValueOnce({ items: [A, B], nextCursor: null });
+    renderPage();
+    await screen.findByTestId("history-row");
+    await waitFor(() => expect(ends.watching).toBe(1));
+    ends.reach(3);
+    expect(api.listHistory).toHaveBeenCalledTimes(2);
+    await act(async () => fail(new Error("boom")));
+    ends.reach();
+    expect(api.listHistory).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByTestId("history-row")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.getAllByTestId("history-row")).toHaveLength(2));
+    expect(api.listHistory.mock.calls.at(-1)![1]).toMatchObject({ cursor: "c1" });
+  });
+
+  it("keeps the older lines when coming back to the window", async () => {
+    const ends = watchListEnds();
+    api.listHistory.mockResolvedValueOnce({ items: [A], nextCursor: "c1" });
+    api.listHistory.mockResolvedValueOnce({ items: [B], nextCursor: null });
+    api.listHistory.mockResolvedValueOnce({ items: [A], nextCursor: "c1" });
+    renderPage();
+    await screen.findByTestId("history-row");
+    ends.reach();
+    await waitFor(() => expect(screen.getAllByTestId("history-row")).toHaveLength(2));
+    await act(async () => void window.dispatchEvent(new Event("focus")));
+    expect(api.listHistory).toHaveBeenCalledTimes(3);
+    expect(screen.getAllByTestId("history-row")).toHaveLength(2);
+    // Nothing older is left, so the refresh did not bring the old cursor back.
+    ends.reach();
+    expect(api.listHistory).toHaveBeenCalledTimes(3);
   });
 });

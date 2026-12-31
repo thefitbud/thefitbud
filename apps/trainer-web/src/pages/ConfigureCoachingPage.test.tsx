@@ -71,6 +71,7 @@ vi.mock("../lib/config", () => ({
 
 import { ApiClientError } from "@fitbud/api-client";
 import { ConfigureCoachingPage } from "./ConfigureCoachingPage";
+import { optionsOf, pickOption } from "../test/fields";
 
 type ConfigStatus = "draft" | "active";
 type Onboarding = "ended" | "active" | "coaching_ready" | "onboarding_pending";
@@ -187,35 +188,40 @@ function renderPage(
   );
 }
 
-/** Every data control on the page (inputs, selects, textareas, buttons). */
+/** Every data control on the page (inputs, lists, textareas, buttons). */
 function controls(container: HTMLElement) {
   return Array.from(
-    container.querySelectorAll<
-      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement
-    >("input, select, textarea, button"),
+    container.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>(
+      "input, textarea, button",
+    ),
   );
 }
+/** A button that only presses; our lists are buttons too, but they hold a value. */
+const isPlainButton = (el: Element) =>
+  el.tagName === "BUTTON" && el.getAttribute("role") !== "combobox";
+/** The name a list submits under, held beside its button. */
+const listName = (el: Element) =>
+  el.parentElement?.querySelector<HTMLInputElement>('input[type="hidden"]')?.name;
 const describeControl = (el: Element) =>
-  `${el.tagName.toLowerCase()}[${el.getAttribute("name") ?? el.closest("label")?.querySelector("span")?.textContent ?? el.textContent}]`;
+  `${el.getAttribute("role") ?? el.tagName.toLowerCase()}[${el.getAttribute("name") ?? (isPlainButton(el) ? el.textContent : (listName(el) ?? el.getAttribute("aria-label") ?? el.closest("label")?.querySelector("span")?.textContent))}]`;
 
 /**
  * Choose an option the way a person can (user-event `selectOptions` rules):
- * a disabled select, or one inside a disabled fieldset, cannot be changed, so
- * this throws instead of faking a change event on it (D-W8-5).
+ * a disabled list, or one inside a disabled fieldset, cannot be changed, so
+ * this throws instead of faking a choice on it (D-W8-5).
  */
-function chooseOption(select: HTMLSelectElement, value: string) {
+function chooseOption(select: HTMLButtonElement, value: string) {
   if (select.disabled || select.closest("fieldset[disabled]")) {
-    throw new Error(`select[${select.name}] is disabled; a trainer cannot change it`);
-  }
-  if (!Array.from(select.options).some((o) => o.value === value)) {
-    throw new Error(`select[${select.name}] has no option ${value}`);
+    throw new Error(`select[${listName(select)}] is disabled; a trainer cannot change it`);
   }
   select.focus();
-  fireEvent.change(select, { target: { value } });
+  pickOption(select, value);
 }
 
 const selectNamed = (container: HTMLElement, name: string) =>
-  container.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!;
+  container
+    .querySelector(`input[type="hidden"][name="${name}"]`)!
+    .parentElement!.querySelector<HTMLButtonElement>('button[role="combobox"]')!;
 
 /** The steps target arrives after the configuration (own request). */
 async function stepsLoaded(container: HTMLElement) {
@@ -291,7 +297,7 @@ describe("ConfigureCoachingPage on an ended relationship (CE1)", () => {
     await screen.findByText("Coaching setup (ended)");
     // No input boxes at all: no inputs, selects, textareas or switches.
     expect(
-      container.querySelectorAll("input, select, textarea, [role=switch]"),
+      container.querySelectorAll("input, textarea, [role=combobox], [role=switch]"),
     ).toHaveLength(0);
     // Nothing greyed: greyed controls are only for briefly unavailable ones.
     expect(container.querySelector("[disabled]")).toBeNull();
@@ -402,9 +408,9 @@ describe("ConfigureCoachingPage on current clients (unchanged by CE1)", () => {
     const byName = (n: string) =>
       container.querySelector<HTMLInputElement>(`[name="${n}"]`)!;
     expect(byName("goalShort").disabled).toBe(false);
-    expect(byName("sessionsPerWeek").disabled).toBe(false);
+    expect(selectNamed(container, "sessionsPerWeek").disabled).toBe(false);
     expect(byName("dueWindowHours").disabled).toBe(false);
-    expect(byName("checkinForm").disabled).toBe(false);
+    expect(selectNamed(container, "checkinForm").disabled).toBe(false);
     await stepsLoaded(container);
     expect(container.querySelector('[name="planName"]')).toBeNull();
     expect(screen.queryByRole("button", { name: "Save subscription" })).toBeNull();
@@ -428,11 +434,11 @@ describe("ConfigureCoachingPage on current clients (unchanged by CE1)", () => {
     await screen.findByRole("heading", { name: "Coaching setup" });
     await stepsLoaded(container);
     const disabledFields = controls(container)
-      .filter((el) => el.tagName !== "BUTTON" && el.disabled)
+      .filter((el) => !isPlainButton(el) && el.disabled)
       .map(describeControl);
     expect(disabledFields).toEqual([]);
     const disabledButtons = controls(container)
-      .filter((el) => el.tagName === "BUTTON" && el.disabled)
+      .filter((el) => isPlainButton(el) && el.disabled)
       .map((el) => el.textContent);
     // W13-10: the WhatsApp shortcut moved to Settings › Reminders.
     expect(disabledButtons).toEqual([]);
@@ -779,7 +785,7 @@ describe("ConfigureCoachingPage Save as vN+1 (Z8-6, frame 149, DS3)", () => {
       await screen.findByText("This setup changed elsewhere. Reload the page and try again."),
     ).toBeTruthy();
     expect(api.discardConfigurationDraft).toHaveBeenCalledWith(REL_ID, { expectedVersion: 1 });
-    expect(selectNamed(container, "sessionsPerWeek").value).toBe("5");
+    expect(selectNamed(container, "sessionsPerWeek").dataset.value).toBe("5");
     expect(screen.getByTestId("configure-status-pill").textContent).toBe("Active · v2");
     expect(screen.getByRole("dialog")).toBeTruthy();
   });
@@ -803,7 +809,7 @@ describe("ConfigureCoachingPage Save as vN+1 (Z8-6, frame 149, DS3)", () => {
     await waitFor(() =>
       expect(screen.getByTestId("configure-footer-hint").textContent).toMatch(/^Saving creates v3/),
     );
-    expect(selectNamed(container, "sessionsPerWeek").value).toBe("5");
+    expect(selectNamed(container, "sessionsPerWeek").dataset.value).toBe("5");
   });
 
   it("Discard puts the active values back without a call", async () => {
@@ -811,7 +817,7 @@ describe("ConfigureCoachingPage Save as vN+1 (Z8-6, frame 149, DS3)", () => {
     await screen.findByRole("heading", { name: "Coaching setup" });
     chooseOption(selectNamed(container, "sessionsPerWeek"), "6");
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(selectNamed(container, "sessionsPerWeek").value).toBe("3");
+    expect(selectNamed(container, "sessionsPerWeek").dataset.value).toBe("3");
     expect(screen.queryByTestId("configure-footer")).toBeNull();
     expect(api.discardConfigurationDraft).not.toHaveBeenCalled();
     expect(api.saveConfigurationDraft).not.toHaveBeenCalled();
@@ -963,9 +969,9 @@ describe("ConfigureCoachingPage check-in form pin (Z6-2c, D-W6-19)", () => {
   async function pickForm(
     container: HTMLElement,
     value: string,
-  ): Promise<HTMLSelectElement> {
+  ): Promise<HTMLButtonElement> {
     await screen.findByRole("heading", { name: "Coaching setup" });
-    const select = screen.getByRole<HTMLSelectElement>("combobox", {
+    const select = screen.getByRole<HTMLButtonElement>("combobox", {
       name: "Check-in form",
     });
     expect(container.contains(select)).toBe(true);
@@ -981,10 +987,8 @@ describe("ConfigureCoachingPage check-in form pin (Z6-2c, D-W6-19)", () => {
     const { container } = renderPage("active", "draft", draft);
     // Start from the trainer's form so choosing the global one is a real change.
     await pickForm(container, TRAINER_LATEST_VERSION_ID);
-    await pickForm(container, GLOBAL_CHECKIN_FORM_VERSION_ID);
-    const options = Array.from(container.querySelectorAll("option")).map(
-      (o) => o.getAttribute("value"),
-    );
+    const select = await pickForm(container, GLOBAL_CHECKIN_FORM_VERSION_ID);
+    const options = optionsOf(select).map((o) => o.value);
     expect(options).toContain(GLOBAL_CHECKIN_FORM_VERSION_ID);
     expect(options).not.toContain(NEWER_GLOBAL_VERSION_ID);
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
@@ -1034,7 +1038,7 @@ describe("ConfigureCoachingPage check-in form pin (Z6-2c, D-W6-19)", () => {
       await screen.findByText("Check-in form assigned for the next check-in"),
     ).toBeTruthy();
     await waitFor(() => expect(select.disabled).toBe(false));
-    expect(select.value).toBe(TRAINER_LATEST_VERSION_ID);
+    expect(select.dataset.value).toBe(TRAINER_LATEST_VERSION_ID);
     // Back to the FitBud form: the pinned global version, not the template's latest.
     chooseOption(select, GLOBAL_CHECKIN_FORM_VERSION_ID);
     await waitFor(() => expect(api.assignPreferredCheckinForm).toHaveBeenCalledTimes(2));
@@ -1053,8 +1057,8 @@ describe("ConfigureCoachingPage check-in form pin (Z6-2c, D-W6-19)", () => {
     await waitFor(() => expect(select.disabled).toBe(false));
     chooseOption(selectNamed(container, "sessionsPerWeek"), "5");
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    expect(selectNamed(container, "sessionsPerWeek").value).toBe("3");
-    expect(select.value).toBe(TRAINER_LATEST_VERSION_ID);
+    expect(selectNamed(container, "sessionsPerWeek").dataset.value).toBe("3");
+    expect(select.dataset.value).toBe(TRAINER_LATEST_VERSION_ID);
     expect(screen.queryByTestId("configure-footer")).toBeNull();
     // Discard sends nothing: no re-assignment, no draft call.
     expect(api.assignPreferredCheckinForm).toHaveBeenCalledTimes(1);
@@ -1076,7 +1080,7 @@ describe("ConfigureCoachingPage check-in form pin (Z6-2c, D-W6-19)", () => {
     expect(
       await screen.findByText("You don't have access to that."),
     ).toBeTruthy();
-    await waitFor(() => expect(select.value).toBe(GLOBAL_CHECKIN_FORM_VERSION_ID));
+    await waitFor(() => expect(select.dataset.value).toBe(GLOBAL_CHECKIN_FORM_VERSION_ID));
   });
 
   it("ended: there is no check-in form control to change", async () => {
@@ -1469,9 +1473,9 @@ describe("ConfigureCoachingPage steps target (Z8-5, D-W8-5)", () => {
     const { container } = renderPage("active", "draft");
     await stepsLoaded(container);
     const select = selectNamed(container, "stepsTarget");
-    expect(select.value).toBe("8000");
-    expect(select.selectedOptions[0]!.textContent).toBe("8,000 a day");
-    const values = Array.from(select.options).map((o) => Number(o.value));
+    expect(select.dataset.value).toBe("8000");
+    expect(select.textContent).toBe("8,000 a day");
+    const values = optionsOf(select).map((o) => Number(o.value));
     expect(values[0]).toBe(1000);
     expect(values[values.length - 1]).toBe(50000);
     expect(values.every((v) => v >= 1000 && v <= 50000)).toBe(true);
@@ -1500,7 +1504,7 @@ describe("ConfigureCoachingPage steps target (Z8-5, D-W8-5)", () => {
     expect(await screen.findByText("Steps target set to 10,000 a day")).toBeTruthy();
     expect(api.createConfigurationVersion).not.toHaveBeenCalled();
     expect(api.saveConfigurationDraft).not.toHaveBeenCalled();
-    await waitFor(() => expect(selectNamed(container, "stepsTarget").value).toBe("10000"));
+    await waitFor(() => expect(selectNamed(container, "stepsTarget").dataset.value).toBe("10000"));
   });
 
   it("keeps a stored value that is off the 1,000 grid selectable", async () => {
@@ -1513,7 +1517,7 @@ describe("ConfigureCoachingPage steps target (Z8-5, D-W8-5)", () => {
     });
     const { container } = renderPage("active", "active");
     await stepsLoaded(container);
-    expect(selectNamed(container, "stepsTarget").value).toBe("7500");
+    expect(selectNamed(container, "stepsTarget").dataset.value).toBe("7500");
   });
 
   it("before the first configuration exists: disabled with the reason, never a hidden save", async () => {
@@ -1522,7 +1526,7 @@ describe("ConfigureCoachingPage steps target (Z8-5, D-W8-5)", () => {
     await waitFor(() => expect(api.getClientSteps).toHaveBeenCalled());
     const select = selectNamed(container, "stepsTarget");
     expect(select.disabled).toBe(true);
-    expect(select.value).toBe("8000");
+    expect(select.dataset.value).toBe("8000");
     expect(() => chooseOption(select, "10000")).toThrow(/disabled/);
     expect(screen.getByTestId("configure-steps-row").textContent).toContain(
       "Save the draft first. Then you can set the steps target.",
@@ -1561,7 +1565,7 @@ describe("ConfigureCoachingPage steps target (Z8-5, D-W8-5)", () => {
         selector: "[role=alert]",
       }),
     ).toBeTruthy();
-    await waitFor(() => expect(selectNamed(container, "stepsTarget").value).toBe("8000"));
+    await waitFor(() => expect(selectNamed(container, "stepsTarget").dataset.value).toBe("8000"));
   });
 
   it("a target that could not be read stays disabled and says so", async () => {

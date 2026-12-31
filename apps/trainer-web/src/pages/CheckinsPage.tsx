@@ -19,7 +19,7 @@ import {
   type ReviewDraft,
 } from "../components/checkin-review/useCheckinReview";
 import { ErrorState, LoadingBlock, LoadingCard, LoadingCards } from "../components/StatePanels";
-import { Tabs } from "../components/ui";
+import { EndlessRows, InfoTip, Tabs } from "../components/ui";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { apiClient } from "../lib/api";
 import { daysUntil } from "../lib/checkinDue";
@@ -485,6 +485,21 @@ export function CheckinsPage() {
   const columns = useRef<HTMLDivElement>(null);
   const [hold, setHold] = useState(0);
   const release = useCallback(() => setHold(0), []);
+  // Past the top of the columns the list stays put beside the answers, and its first row
+  // is no longer level with the top of their card.
+  const [stuck, setStuck] = useState(false);
+  const onDesk = Boolean(chosen);
+  useEffect(() => {
+    const scroller = columns.current?.closest(".page-main");
+    if (!onDesk || !scroller) return;
+    const measure = () => {
+      const top = columns.current?.getBoundingClientRect().top ?? 0;
+      setStuck(top < scroller.getBoundingClientRect().top);
+    };
+    measure();
+    scroller.addEventListener("scroll", measure, { passive: true });
+    return () => scroller.removeEventListener("scroll", measure);
+  }, [onDesk]);
   const queueRows = useRef(new Map<string, HTMLButtonElement>());
   const focusRow = useRef<string | null>(null);
   useEffect(() => {
@@ -494,12 +509,30 @@ export function CheckinsPage() {
     if (button) {
       focusRow.current = null;
       button.focus({ preventScroll: true });
+      // The list scrolls on its own: a row below its edge comes into it, and the page stays.
+      const list = button.closest<HTMLElement>(".ci-queue");
+      if (list) {
+        const row = button.getBoundingClientRect();
+        const box = list.getBoundingClientRect();
+        if (row.bottom > box.bottom - 40) list.scrollTop += row.bottom - box.bottom + 40;
+        else if (row.top < box.top + 16) list.scrollTop += row.top - box.top - 16;
+      }
     }
   });
+
+  /** Read down to the end of one, the next check-in starts at its first line. */
+  function toFirstLine() {
+    const scroller = columns.current?.closest(".page-main");
+    if (!scroller || !columns.current) return;
+    const past =
+      scroller.getBoundingClientRect().top + 10 - columns.current.getBoundingClientRect().top;
+    if (past > 0) scroller.scrollTop -= past;
+  }
 
   function choose(checkinId: string) {
     if (checkinId === chosenCheckinId) return;
     setHold(columns.current?.offsetHeight ?? 0);
+    toFirstLine();
     setSavedNotice(null);
     clickedTab.current = null; // Their own pick, so it wins over a tab clicked before it.
     select(checkinId);
@@ -525,6 +558,7 @@ export function CheckinsPage() {
     if (!moved && next && !leavingTab()) {
       focusRow.current = next.checkin.id;
       setHold(columns.current?.offsetHeight ?? 0);
+      toFirstLine();
       select(next.checkin.id);
       // The row goes once the address has moved on; removed now, the first row
       // would be taken for the chosen one in between.
@@ -578,17 +612,15 @@ export function CheckinsPage() {
     }
   }
 
-  const more = hasMore ? (
-    <div className="ci-more">
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={() => setVisibleCount((n) => n + PAGE_SIZE)}
-      >
-        Show more ({filtered.length - visibleCount} left)
-      </Button>
-    </div>
-  ) : null;
+  const more = (
+    <EndlessRows
+      more={hasMore}
+      loading={false}
+      shown={visibleCount}
+      onMore={() => setVisibleCount((n) => n + PAGE_SIZE)}
+      noun="check-ins"
+    />
+  );
 
   const emptyState =
     tab === "to-review" ? (
@@ -637,7 +669,7 @@ export function CheckinsPage() {
     if (chosen) {
       return (
         <div className="ci-desk" ref={columns} style={hold ? { minHeight: hold } : undefined}>
-          <div className="ci-queue">
+          <div className={stuck ? "ci-queue is-stuck" : "ci-queue"} data-tour="checkin-list">
             <ul
               aria-label={tab === "reviewed" ? "Reviewed check-ins" : "Check-ins to review"}
               onKeyDown={onQueueKey}
@@ -734,7 +766,15 @@ export function CheckinsPage() {
         <div>
           <h1>Check-ins</h1>
           {/* Keeps its line while loading, so the list below does not move. */}
-          <p className="lede muted">{(!error && ledeText) || "\u00a0"}</p>
+          <p className="lede muted">
+            {(!error && ledeText) || "\u00a0"}
+            {openCounts && !error && (openCounts.due > 0 || openCounts.overdue > 0) ? (
+              <InfoTip label="When it is late" more="check-ins#overdue">
+                Due: the client can still send it in time. Overdue: the time you gave them has
+                passed, so it is in Needs attention too.
+              </InfoTip>
+            ) : null}
+          </p>
         </div>
       </header>
 

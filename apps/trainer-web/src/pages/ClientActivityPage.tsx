@@ -45,7 +45,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { ClientActivityChanges } from "./ClientActivityChanges";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import "../components/activity/activity.css";
-import { DateInput } from "../components/ui";
+import { DateInput, EndlessRows } from "../components/ui";
 
 /**
  * The slice of a meal assignment the Activity rows read, built from the
@@ -75,6 +75,8 @@ type FeedEvent = {
   mealDate?: string | null;
   previousKcal?: number | null;
 };
+
+const PAGE_SIZE = 40;
 
 const RANGE_OPTIONS: Array<{ value: string; label: string; chipLabel: string }> = [
   { value: "this_week", label: "This week", chipLabel: "This week" },
@@ -194,13 +196,16 @@ function ClientActivityLog() {
   const [drawer, setDrawer] = useState<
     { type: "meal" | "workout"; id: string } | null
   >(null);
+  const [moreError, setMoreError] = useState<string | null>(null);
   const requestId = useRef(0);
+  /** A page is on its way: the next is not asked for, so no cursor is read twice. */
+  const busy = useRef(false);
   const nudgeInFlight = useRef(false);
 
   // TWL-10b: meal rows render from the fields the activity list embeds
   // (`compliance`, `plannedEnergyKcal`, `state`, `title`), so no per-row
   // `GET /meals/assignments/:id`. Only rows from an older server that lacks
-  // the embedded fields are fetched, once per id (Load more fetches only new
+  // the embedded fields are fetched, once per id (a next page fetches only new
   // ids). The drawer keeps its own single fetch.
   const fetchedAssignments = useRef(new Map<string, MealAssignment>());
   const requestedAssignments = useRef(new Set<string>());
@@ -248,15 +253,18 @@ function ClientActivityLog() {
   const load = useCallback(
     async (cursor?: string | null) => {
       if (!relationshipId) return;
-      const id = ++requestId.current;
       const appending = Boolean(cursor);
+      if (appending && busy.current) return;
+      busy.current = true;
+      const id = ++requestId.current;
+      setMoreError(null);
       if (appending) setLoadingMore(true);
       else {
         setLoading(true);
         setItems([]);
         setNextCursor(null);
       }
-      setError(null);
+      if (!appending) setError(null);
       try {
         const result = await apiClient.listWorkspaceActivity(relationshipId, {
           type: activityType,
@@ -264,20 +272,23 @@ function ClientActivityLog() {
           occurredFrom: range.from,
           occurredTo: range.to,
           cursor: cursor ?? undefined,
-          limit: 40,
+          limit: PAGE_SIZE,
         });
         if (requestId.current !== id) return;
-        setItems((current) =>
-          appending ? [...current, ...result.items] : result.items,
-        );
+        setItems((current) => {
+          if (!appending) return result.items;
+          const seen = new Set(current.map((item) => `${item.type}:${item.id}`));
+          return [...current, ...result.items.filter((item) => !seen.has(`${item.type}:${item.id}`))];
+        });
         setNextCursor(result.nextCursor);
       } catch (err) {
         if (requestId.current !== id) return;
-        setError(
-          userFacingMessage(err, { fallback: "Could not load activity." }),
-        );
+        const message = userFacingMessage(err, { fallback: "Could not load activity." });
+        if (appending) setMoreError(message);
+        else setError(message);
       } finally {
         if (requestId.current === id) {
+          busy.current = false;
           setLoading(false);
           setLoadingMore(false);
         }
@@ -510,7 +521,7 @@ function ClientActivityLog() {
       : [];
 
   const onlyFuture =
-    items.length > 0 && groups.length === 0 && removals.length === 0;
+    !nextCursor && items.length > 0 && groups.length === 0 && removals.length === 0;
   const emptyCopy =
     !loading && onlyFuture
       ? `Nothing to show for ${
@@ -590,6 +601,7 @@ function ClientActivityLog() {
                 <label className="activity-date-field">
                   <span>From</span>
                   <DateInput
+                    clearable
                     value={customFrom}
                     onChange={(value) => patchParams({ from: value || null })}
                   />
@@ -597,6 +609,7 @@ function ClientActivityLog() {
                 <label className="activity-date-field">
                   <span>To</span>
                   <DateInput
+                    clearable
                     value={customTo}
                     onChange={(value) => patchParams({ to: value || null })}
                   />
@@ -680,15 +693,15 @@ function ClientActivityLog() {
           </UnreadLogEditsContext.Provider>
         ) : null}
 
-        {nextCursor ? (
-          <button
-            type="button"
-            className="act-more"
-            disabled={loadingMore}
-            onClick={() => void load(nextCursor)}
-          >
-            {loadingMore ? "Loading…" : "Show more"}
-          </button>
+        {!loading && items.length > 0 ? (
+          <EndlessRows
+            more={Boolean(nextCursor)}
+            loading={loadingMore}
+            onMore={() => void load(nextCursor)}
+            error={moreError}
+            end={items.length > PAGE_SIZE ? "That’s everything in this range" : undefined}
+            noun="activity"
+          />
         ) : null}
       </Card>
 

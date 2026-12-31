@@ -82,7 +82,8 @@
   grid-column: 1;
   grid-row: 1;
   min-width: 0;
-  padding-bottom: 40px;
+  margin-top: calc(-1 * var(--r-in));
+  padding-block: var(--r-in) 40px;
 }
 
 .ci-queue li {
@@ -141,9 +142,13 @@
   mask: radial-gradient(circle at 0 100%, transparent var(--r-in), #000 calc(var(--r-in) + 0.5px));
 }
 
-/* The first row is level with the card's top: the two share one edge. */
+/* The first row is level with the card's top: the two share one edge until the page scrolls. */
 .ci-queue li:first-child:has(> .is-on)::before {
   display: none;
+}
+
+.ci-queue.is-stuck li:first-child:has(> .is-on)::before {
+  display: block;
 }
 
 .ci-desk:has(.ci-queue li:first-child > .is-on) > :is(.ckr-read, .ci-pending) {
@@ -225,16 +230,6 @@
   margin-right: 16px;
 }
 
-.ci-more {
-  display: flex;
-  justify-content: center;
-  padding: 12px;
-}
-
-.ci-list .ci-more {
-  border-top: 1px solid var(--line);
-}
-
 .ci-empty {
   padding: 40px 24px;
   text-align: center;
@@ -261,8 +256,3 @@
   }
 }
 
-@media (max-width: 1439px), (pointer: coarse) {
-  .ci-more button {
-    min-height: 44px;
-  }
-}

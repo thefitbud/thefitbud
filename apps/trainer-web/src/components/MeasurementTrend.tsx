@@ -1,3 +1,4 @@
+import { Seg } from "./ui/Seg";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight, TrendingDown, TrendingUp } from "lucide-react";
@@ -70,19 +71,15 @@ export function WeightCard({
       <div className="ov-weight-h">
         <h2>Body weight</h2>
         {last ? (
-          <div className="ov-seg" role="group" aria-label="Range">
-            {(Object.keys(RANGE_LABEL) as Range[]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                className="ov-seg-btn"
-                aria-pressed={range === key}
-                onClick={() => setRange(key)}
-              >
-                {RANGE_LABEL[key]}
-              </button>
-            ))}
-          </div>
+          <Seg
+            aria-label="Range"
+            value={range}
+            onChange={setRange}
+            options={(Object.keys(RANGE_LABEL) as Range[]).map((key) => ({
+              value: key,
+              label: RANGE_LABEL[key],
+            }))}
+          />
         ) : null}
       </div>
       {!last ? (

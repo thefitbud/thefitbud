@@ -22,6 +22,7 @@ vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ me: authMe }) }));
 
 import { ClientSettingsPage } from "./ClientSettingsPage";
 import { parseRupeesInput, validateSubscriptionDraft } from "./SubscriptionModal";
+import { pickDate } from "../../test/fields";
 
 function subscription(overrides: Partial<ClientSettingsSubscription> = {}): ClientSettingsSubscription {
   return {
@@ -118,7 +119,7 @@ describe("SubscriptionModal (frames 211 / 211b)", () => {
     expect(within(dialog).getByRole("radio", { name: "Monthly" }).getAttribute("aria-checked")).toBe("true");
     expect(within(dialog).getByRole("radio", { name: "Hybrid" }).getAttribute("aria-checked")).toBe("true");
     expect((within(dialog).getByLabelText("Amount") as HTMLInputElement).value).toBe("6,000");
-    // Dates read like "Mon 24 Aug"; the ISO value stays inside the native input.
+    // Dates read like "Mon 24 Aug"; never as the ISO value.
     expect(within(dialog).getByText("Mon 24 Aug")).toBeTruthy();
     expect(within(dialog).getByText("Sat 24 Oct")).toBeTruthy();
     expect(within(dialog).getByText("Home shows a renewal reminder 7 days before.")).toBeTruthy();
@@ -147,9 +148,7 @@ describe("SubscriptionModal (frames 211 / 211b)", () => {
       target: { value: "  Hybrid coaching " },
     });
     fireEvent.click(within(dialog).getByRole("radio", { name: "Quarterly" }));
-    fireEvent.change(within(dialog).getByLabelText("Renewal date"), {
-      target: { value: "2026-11-24" },
-    });
+    pickDate(within(dialog).getByLabelText("Renewal date"), "2026-11-24");
     fireEvent.change(within(dialog).getByLabelText("Amount"), { target: { value: "18,000" } });
     fireEvent.click(within(dialog).getByRole("radio", { name: "In person" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
@@ -182,9 +181,7 @@ describe("SubscriptionModal (frames 211 / 211b)", () => {
   it("refuses a renewal on or before the start date inline (211b) without calling the API", async () => {
     renderPage();
     const dialog = await openDrawer();
-    fireEvent.change(within(dialog).getByLabelText("Renewal date"), {
-      target: { value: "2026-08-20" },
-    });
+    pickDate(within(dialog).getByLabelText("Renewal date"), "2026-08-20");
     // Shown as soon as the field changes, with the start date spelled out.
     expect(
       within(dialog).getByText("Renewal date must be after the start date, Mon 24 Aug."),
@@ -200,13 +197,9 @@ describe("SubscriptionModal (frames 211 / 211b)", () => {
     expect(api.saveClientSubscription).not.toHaveBeenCalled();
 
     // The same day is refused too; a later day clears the error.
-    fireEvent.change(within(dialog).getByLabelText("Renewal date"), {
-      target: { value: "2026-08-24" },
-    });
+    pickDate(within(dialog).getByLabelText("Renewal date"), "2026-08-24");
     expect(within(dialog).getByText(/Renewal date must be after the start date/)).toBeTruthy();
-    fireEvent.change(within(dialog).getByLabelText("Renewal date"), {
-      target: { value: "2026-09-24" },
-    });
+    pickDate(within(dialog).getByLabelText("Renewal date"), "2026-09-24");
     expect(within(dialog).queryByText(/Renewal date must be after/)).toBeNull();
     expect(save.disabled).toBe(false);
   });
@@ -239,12 +232,8 @@ describe("SubscriptionModal (frames 211 / 211b)", () => {
     fireEvent.change(within(dialog).getByLabelText("Plan name"), {
       target: { value: "Fat Loss 12-week" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Start date"), {
-      target: { value: "2026-08-24" },
-    });
-    fireEvent.change(within(dialog).getByLabelText("Renewal date"), {
-      target: { value: "2026-10-24" },
-    });
+    pickDate(within(dialog).getByLabelText("Start date"), "2026-08-24");
+    pickDate(within(dialog).getByLabelText("Renewal date"), "2026-10-24");
     fireEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
     await waitFor(() => expect(api.saveClientSubscription).toHaveBeenCalledTimes(1));
     expect(api.saveClientSubscription.mock.calls[0]![1]).toEqual({

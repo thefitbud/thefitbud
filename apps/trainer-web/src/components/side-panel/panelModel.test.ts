@@ -12,7 +12,11 @@ describe("buildPanelList review order (D-W13-21)", () => {
   it("Critical first, then newest first, noted kept, resolved left out", () => {
     const list = buildPanelList(REVIEW_ORDER_ROWS);
     expect(list.items.map((item) => item.id)).toEqual(REVIEW_ORDER_IDS);
-    expect(list.moreCount).toBe(0);
+  });
+
+  it("leaves no item out, however many there are (D-WEB-48)", () => {
+    const many = Array.from({ length: 64 }, (_, i) => ({ ...REVIEW_ORDER_ROWS[0]!, id: `item-${i}`, status: "active" as const }));
+    expect(buildPanelList(many).items).toHaveLength(64);
   });
 
   it("does not depend on the API order for different rows", () => {

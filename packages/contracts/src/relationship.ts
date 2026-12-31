@@ -62,6 +62,8 @@ export const invitationSchema = z.object({
   coachingRelationshipId: uuidSchema.nullable(),
   onboardingFormTemplateVersionId: uuidSchema,
   onboardingStatus: onboardingStatusSchema,
+  /** When FitBud emailed this invite's link to the client. Null when it did not. */
+  emailSentAt: isoDateTimeSchema.nullable().optional(),
   createdAt: isoDateTimeSchema,
   updatedAt: isoDateTimeSchema,
 });

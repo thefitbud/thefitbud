@@ -36,6 +36,7 @@ import { createTestIdToken } from "../lib/test-token";
 import { archivedPurgeAfter } from "./archivedAccount";
 import { ReactivateAccountPage } from "./ReactivateAccountPage";
 import "./ReactivateAccountPage.css";
+import { greet } from "./greeting";
 
 type AuthContextValue = {
   me: MeResponse | null;
@@ -171,6 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setReactivateError(null);
       try {
         const profile = await signInWithPassword(identifier, password);
+        greet(profile.trainerProfile?.displayName);
         setMe(profile);
         setEmail(profile.email ?? getStoredEmail());
         setArchivedAccount(null);
@@ -193,6 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setReactivateError(null);
       try {
         const profile = await establishTrainerSession(token, identifier, refresh);
+        greet(profile.trainerProfile?.displayName);
         setMe(profile);
         setEmail(profile.email ?? identifier);
         setArchivedAccount(null);

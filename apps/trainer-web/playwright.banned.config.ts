@@ -15,6 +15,11 @@ export default defineConfig({
   timeout: 180_000,
   use: {
     baseURL: webUrl,
+    // The first-time tour (D-WEB-52) has been seen, so it doesn't cover the pages scanned.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: webUrl, localStorage: [{ name: "fitbud.tour", value: "seen" }] }],
+    },
     trace: "off",
   },
   webServer: process.env.TRAINER_WEB_URL

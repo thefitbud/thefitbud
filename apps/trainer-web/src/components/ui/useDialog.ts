@@ -136,7 +136,6 @@ function playLeave(node: HTMLElement, scrolled: number[], part: string | undefin
   all.forEach((el, index) => {
     if (scrolled[index]) el.scrollTop = scrolled[index];
     if (el instanceof HTMLTextAreaElement) el.value = (was[index] as HTMLTextAreaElement).value;
-    if (el instanceof HTMLSelectElement) el.value = (was[index] as HTMLSelectElement).value;
   });
   const moving = part ? copy.querySelector<HTMLElement>(part) : copy;
   // A panel goes back out through the edge it came from, solid all the way.

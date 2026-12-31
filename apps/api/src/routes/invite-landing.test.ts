@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import { app } from "../index.js";
-import { setTestDbOverride, type Db } from "../db/client.js";
+import { setTestDbOverride } from "../db/client.js";
+import { clientInvitations } from "../db/schema.js";
 import { createTestIdToken } from "../auth/firebase.js";
 import { createMemoryR2Bucket } from "../lib/memory-r2.js";
 import type { Env } from "../types.js";
 import { createMemoryDb } from "../test-support/memory-db.js";
-import { inviteWebContinueUrl, inviteWebOrigin } from "./invite-landing.js";
+import { androidInviteLink, inviteDevice, storeLinks } from "./invite-landing.js";
 
 function dummyD1(): D1Database {
   return {
@@ -67,27 +69,51 @@ async function createInvitation(trainerCookie: string, recipientEmail: string, e
   return (await created.json()) as { data: { token: string } };
 }
 
-describe("inviteWebOrigin", () => {
-  it("uses http for localhost and https otherwise", () => {
-    expect(inviteWebOrigin("localhost:5173")).toBe("http://localhost:5173");
-    expect(inviteWebOrigin("127.0.0.1:5173")).toBe("http://127.0.0.1:5173");
-    expect(inviteWebOrigin("app-staging.thefitbud.com")).toBe(
-      "https://app-staging.thefitbud.com",
+const IPHONE =
+  "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1";
+const PIXEL =
+  "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36";
+const MAC =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36";
+
+describe("the phone and its store", () => {
+  it("tells an iPhone, an Android phone and a computer apart", () => {
+    expect(inviteDevice(IPHONE)).toBe("ios");
+    expect(inviteDevice(PIXEL)).toBe("android");
+    expect(inviteDevice(MAC)).toBe("desktop");
+    expect(inviteDevice(undefined)).toBe("desktop");
+  });
+
+  it("uses the store page of the environment's own app, unless one is set", () => {
+    expect(storeLinks({ ENVIRONMENT: "production" })).toMatchObject({
+      apple: "https://apps.apple.com/app/id6830533558",
+      google: "https://play.google.com/store/apps/details?id=com.thefitbud.mobile",
+    });
+    expect(storeLinks({ ENVIRONMENT: "staging" })).toMatchObject({
+      apple: "https://apps.apple.com/app/id6837745310",
+      google: "https://play.google.com/store/apps/details?id=com.thefitbud.mobile.staging",
+    });
+    expect(
+      storeLinks({ ENVIRONMENT: "staging", APP_STORE_URL: "https://testflight.apple.com/join/abc" })
+        .apple,
+    ).toBe("https://testflight.apple.com/join/abc");
+  });
+
+  it("gives Android one link for both: the app, or Google Play without it", () => {
+    expect(androidInviteLink("invite/tok", "com.thefitbud.mobile", "https://play.google.com/x?id=y")).toBe(
+      "intent://invite/tok#Intent;scheme=fitbud;package=com.thefitbud.mobile;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fx%3Fid%3Dy;end",
     );
-    expect(inviteWebOrigin("app.thefitbud.com")).toBe("https://app.thefitbud.com");
   });
 });
 
 describe("invite landing page", () => {
-  let db: Db;
+  let handle: Awaited<ReturnType<typeof createMemoryDb>>;
   let close: () => void;
 
   beforeEach(async () => {
-    const handle = await createMemoryDb();
-    db = handle.db;
+    handle = await createMemoryDb();
     close = handle.close;
-    setTestDbOverride(db);
-    void db;
+    setTestDbOverride(handle.db);
   });
 
   afterEach(() => {
@@ -95,66 +121,100 @@ describe("invite landing page", () => {
     close();
   });
 
-  it("shows Join buttons with no localhost or meta refresh in production", async () => {
-    const local = testEnv();
-    const production = testEnv({
-      ENVIRONMENT: "local",
+  const production = () =>
+    testEnv({
+      ENVIRONMENT: "production",
       APP_HOST: "app.thefitbud.com",
+      AUTH_MODE: "firebase",
+      EMAIL_PROVIDER: "zeptomail",
+      ZEPTOMAIL_TOKEN: "zepto-landing-test-token",
+      PUSH_PROVIDER_MODE: "expo",
+      // As deployed: the runtime guard refuses the test doubles and the local secret.
+      MEDIA_SIGNING_SECRET: "invite-landing-test-signing-secret",
     });
-    const { cookie } = await createTrainerSession("coach.landing.prod@example.com", local);
-    const email = "anita.landing.prod@example.com";
-    const created = await createInvitation(cookie, email, local);
-    const token = created.data.token;
 
-    const landing = await app.request(`/i/${token}`, {}, production);
-    expect(landing.status).toBe(200);
-    const html = await landing.text();
+  async function invite(email: string) {
+    const env = testEnv();
+    const { cookie } = await createTrainerSession(`coach.${email}`, env);
+    return (await createInvitation(cookie, email, env)).data.token;
+  }
 
-    expect(html).toContain("Open in FitBud");
-    expect(html).toContain("Continue on web");
-    expect(html).not.toContain("localhost");
-    expect(html).not.toContain("http-equiv=\"refresh\"");
-    expect(html).not.toContain("apple-itunes-app");
-    expect(html).toContain(
-      `fitbud://invite/${encodeURIComponent(token)}?email=${encodeURIComponent(email)}`,
-    );
-    expect(html).toContain(
-      `https://app.thefitbud.com/?invite=${encodeURIComponent(token)}&amp;email=${encodeURIComponent(email)}`,
-    );
+  async function open(token: string, userAgent: string, env = production()) {
+    const response = await app.request(`/i/${token}`, { headers: { "User-Agent": userAgent } }, env);
+    return { response, html: await response.text() };
+  }
+
+  it("never offers the web to a client, and never sends them there", async () => {
+    const token = await invite("anita.web@example.com");
+    for (const device of [IPHONE, PIXEL, MAC]) {
+      const { response, html } = await open(token, device);
+      expect(response.status).toBe(200);
+      expect(html).not.toMatch(/continue on web/i);
+      expect(html).not.toContain("?invite=");
+      expect(html).not.toContain("localhost");
+      expect(html).not.toContain('http-equiv="refresh"');
+    }
   });
 
-  it("builds the Continue on web URL from APP_HOST for each env", async () => {
-    const cases: Array<{ env: Partial<Env>; origin: string }> = [
-      { env: { ENVIRONMENT: "local", APP_HOST: "localhost:5173" }, origin: "http://localhost:5173" },
-      {
-        env: { ENVIRONMENT: "staging", APP_HOST: "app-staging.thefitbud.com" },
-        origin: "https://app-staging.thefitbud.com",
-      },
-      {
-        env: { ENVIRONMENT: "production", APP_HOST: "app.thefitbud.com" },
-        origin: "https://app.thefitbud.com",
-      },
-    ];
+  it("opens the app on an iPhone, with the App Store beside it", async () => {
+    const email = "anita.ios@example.com";
+    const token = await invite(email);
+    const { html } = await open(token, IPHONE);
+    expect(html).toContain('class="is-phone"');
+    expect(html).toContain(
+      `href="fitbud://invite/${encodeURIComponent(token)}?email=${encodeURIComponent(email)}"`,
+    );
+    expect(html).toContain('href="https://apps.apple.com/app/id6830533558"');
+    expect(html).toContain('content="app-id=6830533558');
+    expect(html).not.toContain("play.google.com");
+    expect(html).not.toContain('class="code"');
+  });
 
-    const local = testEnv();
-    for (const [index, row] of cases.entries()) {
-      const env = testEnv({ ...row.env, ENVIRONMENT: "local" });
-      const { cookie } = await createTrainerSession(
-        `coach.landing.env${index}@example.com`,
-        local,
-      );
-      const email = `anita.landing.env${index}@example.com`;
-      const created = await createInvitation(cookie, email, local);
-      const html = await (await app.request(`/i/${created.data.token}`, {}, env)).text();
-      const expected = inviteWebContinueUrl(row.env.APP_HOST, created.data.token, email).replace(
-        /&/g,
-        "&amp;",
-      );
-      expect(html).toContain(expected);
-      expect(html).toContain(row.origin);
-      if (row.env.APP_HOST !== "localhost:5173") {
-        expect(html).not.toContain("localhost");
-      }
-    }
+  it("opens the app or Google Play on Android with one button", async () => {
+    const token = await invite("anita.android@example.com");
+    const { html } = await open(token, PIXEL);
+    expect(html).toContain(`href="intent://invite/${encodeURIComponent(token)}`);
+    expect(html).toContain("package=com.thefitbud.mobile;");
+    expect(html).toContain(
+      encodeURIComponent("https://play.google.com/store/apps/details?id=com.thefitbud.mobile"),
+    );
+    expect(html).not.toContain("apps.apple.com");
+  });
+
+  it("shows a code to scan on a computer", async () => {
+    const token = await invite("anita.mac@example.com");
+    const { html } = await open(token, MAC);
+    expect(html).not.toContain('class="is-phone"');
+    expect(html).toContain('class="code"');
+    expect(html).toContain("<svg");
+    expect(html).toContain("anita.mac@example.com");
+  });
+
+  it("has no code to join with once the invite is used", async () => {
+    const env = testEnv();
+    const { cookie } = await createTrainerSession("coach.used@example.com", env);
+    const { data } = await createInvitation(cookie, "anita.used@example.com", env);
+    await handle.db
+      .update(clientInvitations)
+      .set({ status: "accepted" })
+      .where(eq(clientInvitations.recipientEmail, "anita.used@example.com"));
+    const { html } = await open(data.token, MAC);
+    expect(html).toContain("You already joined with this invite");
+    expect(html).not.toContain('class="code"');
+    expect(html).not.toContain("so you join from your phone");
+  });
+
+  it("keeps the invite address out of caches and out of the store's hands", async () => {
+    const token = await invite("anita.private@example.com");
+    const { response } = await open(token, IPHONE);
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+    expect(response.headers.get("referrer-policy")).toBe("no-referrer");
+  });
+
+  it("offers nothing to open for an unknown link", async () => {
+    const { response, html } = await open("not-a-real-token", IPHONE);
+    expect(response.status).toBe(404);
+    expect(html).toContain("has expired or was already used");
+    expect(html).not.toContain("fitbud://");
   });
 });

@@ -8,6 +8,7 @@ import { CoachingDefaultsPage } from "./CoachingDefaultsPage";
 import { readCoachingDefaults } from "../../lib/coachingDefaults";
 import { readHomeUpdates } from "../../lib/homePrefs";
 import { vi } from "vitest";
+import { pickOption } from "../../test/fields";
 
 vi.mock("../../auth/AuthProvider", () => ({
   useAuth: () => ({ me: { userId: "trainer-1" } }),
@@ -22,7 +23,7 @@ describe("CoachingDefaultsPage", () => {
     render(<CoachingDefaultsPage />, { wrapper: MemoryRouter });
     expect(screen.getByText("For new clients only")).toBeTruthy();
     expect(screen.getByText(/already set up keep their own settings/)).toBeTruthy();
-    expect((screen.getByLabelText("Check-in frequency") as HTMLSelectElement).value).toBe(
+    expect(screen.getByLabelText("Check-in frequency").dataset.value).toBe(
       "weekly",
     );
   });
@@ -30,12 +31,8 @@ describe("CoachingDefaultsPage", () => {
   it("saves the trainer's defaults for later clients", async () => {
     render(<CoachingDefaultsPage />, { wrapper: MemoryRouter });
     fireEvent.change(screen.getByLabelText("Goal"), { target: { value: " Build strength " } });
-    fireEvent.change(screen.getByLabelText("Check-in frequency"), {
-      target: { value: "biweekly" },
-    });
-    fireEvent.change(screen.getByLabelText("Meal photos"), {
-      target: { value: "all_meals" },
-    });
+    pickOption(screen.getByLabelText("Check-in frequency"), "biweekly");
+    pickOption(screen.getByLabelText("Meal photos"), "all_meals");
     fireEvent.click(screen.getByRole("checkbox", { name: "Ask for effort after workouts" }));
     fireEvent.click(screen.getByRole("button", { name: "Save defaults" }));
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Defaults saved."));

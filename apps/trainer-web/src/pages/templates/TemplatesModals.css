@@ -38,8 +38,8 @@
 .tpl-combo-caret { margin-left: auto; color: var(--ink3); flex: none; }
 .tpl-combo-pop {
   margin-top: 6px;
-  padding: 8px;
-  border-radius: var(--r-in);
+  padding: 6px;
+  border-radius: 18px;
   background: var(--card);
   box-shadow: var(--e2);
   max-height: 320px;
@@ -50,8 +50,8 @@
   align-items: center;
   gap: 8px;
   height: 44px;
-  padding: 0 12px;
-  border-radius: var(--r-sm);
+  padding: 0 14px;
+  border-radius: var(--r-btn);
   background: var(--fill);
   color: var(--ink3);
 }
@@ -73,7 +73,7 @@
   gap: 10px;
   padding: 0 12px;
   border: 0;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-ctl);
   background: transparent;
   color: var(--ink);
   font: var(--t-body);

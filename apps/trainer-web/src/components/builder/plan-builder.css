@@ -973,6 +973,11 @@
   padding: 0;
   overflow-y: auto;
   border-top: 1px solid var(--line);
+}
+
+.builder-library-rows {
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -1081,12 +1086,6 @@
 .builder-library-card:disabled {
   opacity: 0.55;
   cursor: not-allowed;
-}
-
-.builder-library-pane > .builder-library-more {
-  margin: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
 }
 
 .pb-lib .muted,

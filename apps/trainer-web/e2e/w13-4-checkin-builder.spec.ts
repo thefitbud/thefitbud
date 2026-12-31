@@ -244,7 +244,8 @@ test.describe("W13-4 check-in form builder", () => {
     await page.getByRole("button", { name: /Add your own question/ }).click();
     await page.getByRole("textbox", { name: "Question" }).fill("How was your mood?");
     await expect(page.getByRole("radiogroup", { name: "Answer type" })).toHaveCount(0);
-    await page.getByRole("combobox", { name: "Answer type" }).selectOption("scale_1_5");
+    await page.getByRole("combobox", { name: "Answer type" }).click();
+    await page.getByRole("option", { name: "Scale of 1 to 5" }).click();
     await expect(page.getByLabel("Label for 1")).toBeVisible();
     await expectOnePage(page, "after edits");
 

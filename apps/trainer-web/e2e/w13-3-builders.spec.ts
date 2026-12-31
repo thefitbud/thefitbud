@@ -495,7 +495,7 @@ test.describe("W13-3 workout and diet builders", () => {
       expect(rows, `${label} one line each`).not.toContain(false);
 
       await page.getByRole("button", { name: "Meal settings" }).click();
-      await expect(page.getByLabel("Time")).toBeVisible();
+      await expect(page.getByRole("combobox", { name: "Time" })).toBeVisible();
       await expect(page.getByRole("checkbox", { name: "Sun" })).toBeVisible();
       await expect(cell(page, "Swaps allowed")).toBeVisible();
       await shot(page, `diet-every-day-${label}.png`);

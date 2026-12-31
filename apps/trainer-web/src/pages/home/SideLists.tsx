@@ -16,6 +16,7 @@ export const SIDE_ROWS = 2;
 /** One of the three lists beside Needs attention. It is always there, so Home never jumps. */
 export function SideList({
   title,
+  tip,
   count,
   to,
   loading,
@@ -25,6 +26,7 @@ export function SideList({
   children,
 }: {
   title: string;
+  tip?: ReactNode;
   count: number;
   to: string;
   loading: boolean;
@@ -38,6 +40,7 @@ export function SideList({
     <Card
       className="home-side"
       title={title}
+      tip={tip}
       count={waiting || error ? undefined : count}
       action={
         count > 0 ? (

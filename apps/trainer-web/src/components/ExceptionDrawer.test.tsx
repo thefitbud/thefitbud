@@ -617,12 +617,11 @@ describe("Side panel v3 list (Z7-5)", () => {
     expect(screen.getByText(/Rohan Mehta/)).toBeTruthy();
   });
 
-  it("walks at most 10 items and says how many more", async () => {
+  it("walks every open item, however many (D-WEB-48)", async () => {
     const rows = Array.from({ length: 13 }, (_, i) => openItem(i + 1));
     renderPanel(rows);
     expect(await findTitle(/Missed workout 1/)).toBeTruthy();
-    expect(screen.getByText("1 of 10")).toBeTruthy();
-    expect(screen.getByText(/13 open items/)).toBeTruthy();
+    expect(screen.getByText("1 of 13")).toBeTruthy();
   });
 
   it("preselects &exception= and steps with arrows and the ←/→ keys", async () => {
@@ -782,9 +781,9 @@ describe("Side panel v3 list (Z7-5)", () => {
     const summary = await screen.findByTestId("panel-all-done");
     expect(summary.textContent).toContain("All done for Rohan");
     expect(summary.textContent).toContain("1 resolved");
-    // Client Overview / no queue: no Next client, just Back.
+    // Client Overview / no queue: no Next client, just Close (and the X on top).
     expect(screen.queryByTestId("panel-next-client")).toBeNull();
-    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(2);
   });
 
   it("Escape closes, clears ?client= and keeps a pending resolve", async () => {
@@ -853,7 +852,7 @@ describe("Side panel v3 focus and recovery (Z7-5 fix round)", () => {
     expect(api.resolveException).not.toHaveBeenCalled();
   });
 
-  it("the 5 s timer commits and moves focus from Undo to the pager's next item", async () => {
+  it("the 5 s timer commits and moves focus from Undo to the way on", async () => {
     api.acknowledgeException.mockResolvedValue(openItem(1, { status: "acknowledged" }));
     api.resolveException.mockResolvedValue(openItem(1, { status: "resolved" }));
     renderPanel([openItem(1), openItem(2)]);
@@ -863,6 +862,8 @@ describe("Side panel v3 focus and recovery (Z7-5 fix round)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Resolve…" }));
     fireEvent.click(screen.getByRole("button", { name: "Resolve item" }));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Undo" }));
+    // The way on does not wait for the countdown.
+    const next = screen.getByRole("button", { name: /^Next: Missed workout/ });
 
     // After the commit the server returns the item resolved.
     const committed = openItem(1, {
@@ -884,10 +885,9 @@ describe("Side panel v3 focus and recovery (Z7-5 fix round)", () => {
     expect(api.resolveException).toHaveBeenCalledTimes(1);
     expect(api.resolveException.mock.calls[0]![0]).toBe(itemId(1));
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
-    // Focus moves to the pager's next item, the one way on.
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: "Next item" }),
-    );
+    expect(document.activeElement).toBe(next);
+    fireEvent.click(next);
+    expect(screen.getByText("2 of 2")).toBeTruthy();
   });
 
   it("without a list the commit moves focus to Close", async () => {
@@ -1740,7 +1740,7 @@ describe("Side panel bulk select, confirm, partial and Undo (Z7-8)", () => {
     expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
     expect(api.undoBulkResolveExceptions).toHaveBeenCalledTimes(1);
     // The footer names what is still open and leads there.
-    expect(screen.getByRole("button", { name: /Review meal change item/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Next: Meal change/ })).toBeTruthy();
   });
 
   it("a retry after a network failure reuses the idempotency key; a new note gets a new one", async () => {
@@ -2192,21 +2192,35 @@ describe("Review pager order and all-done summary (W13-13)", () => {
     expect(summary.textContent).toContain("1 resolved · 1 noted, still open");
     const next = screen.getByRole("button", { name: "Next client: Neha Reddy" });
     await waitFor(() => expect(document.activeElement).toBe(next));
-    expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(2);
     fireEvent.click(next);
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
 
-  it("all done without a queued client: no Next client; Back closes", async () => {
+  it("all done without a queued client: no Next client; Close closes", async () => {
     const onClose = vi.fn();
     renderList([openItem(1), openItem(2)], { onClose });
     await noteThenResolveLast();
     expect(screen.queryByText(/Next client/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Close" })[1]!);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("Next client never shows on an item, only on the summary", async () => {
+  it("Next client shows beside Undo once the last item is resolved, and keeps the resolve", async () => {
+    const onOpen = vi.fn();
+    api.acknowledgeException.mockResolvedValue(openItem(1, { status: "acknowledged" }));
+    api.resolveException.mockResolvedValue(openItem(1, { status: "resolved" }));
+    renderList([openItem(1)], { nextClient: { name: "Neha Reddy", onOpen } });
+    expect(await findTitle(/Missed workout 1/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Resolve…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Resolve item" }));
+    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next client: Neha Reddy" }));
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(api.resolveException).toHaveBeenCalledTimes(1));
+  });
+
+  it("Next client does not show while an item still waits", async () => {
     renderList([openItem(1), openItem(2)], {
       nextClient: { name: "Neha Reddy", onOpen: vi.fn() },
     });

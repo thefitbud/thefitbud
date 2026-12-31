@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ApiClientError, userFacingMessage } from "@fitbud/api-client";
 import type { Invitation, OnboardingFormVersion } from "@fitbud/contracts";
 import {
@@ -10,43 +10,30 @@ import {
   labelFor,
   whatsappHref,
 } from "@fitbud/core";
-import { Check } from "lucide-react";
+import { MailCheck, Smartphone } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { apiClient } from "../lib/api";
 import { BackLink } from "../components/BackLink";
+import { Card, CardColumns, CardLoading } from "../components/card/Card";
+import { inviteSteps } from "../components/invite/inviteSteps";
 import { clientToneClass } from "../lib/avatar";
+import { intakeFormName } from "../lib/intakeFormName";
 import { ErrorState, LoadingCards, NotFoundState } from "../components/StatePanels";
 import { Button } from "../components/Button";
 import { OverflowMenu } from "../components/OverflowMenu";
 import { WhatsAppGlyph } from "../components/WhatsAppGlyph";
 import { PhonePreviewDialog } from "../components/phone/PhonePreview";
-import { ConfirmDialog } from "../components/ui";
+import { ConfirmDialog, Steps } from "../components/ui";
 import { useOnline } from "../hooks/useOnline";
 import { formatPhone } from "./client-settings/clientSettingsFormat";
 import "../components/workspace/workspace-header.css";
 import "./PendingInvitationPage.css";
 
-type PinnedForm = {
-  name: string;
-  version: number;
-  templateId: string;
-  definition: OnboardingFormVersion;
-} | null;
+/** The exact form this invite was made with. Undefined while it loads, null when it can't. */
+type PinnedForm = { name: string; definition: OnboardingFormVersion } | null | undefined;
 
-const STEPS = [
-  { id: "invited", label: "Invited" },
-  { id: "joined", label: "Joined" },
-  { id: "intake", label: "Intake" },
-  { id: "ready", label: "Ready to coach" },
-] as const;
-
-/** Frame 144: display name for the seeded global default. */
-function formDisplayName(name: string, ownership: string): string {
-  if (ownership === "global" && /^default onboarding$/i.test(name.trim())) {
-    return "FitBud standard intake";
-  }
-  return name;
-}
+/** Questions shown before "and 5 more". */
+const QUESTIONS = 5;
 
 function initialsOf(name: string): string {
   return name
@@ -66,20 +53,31 @@ function possessiveFirstName(name: string): string {
   return /s$/i.test(first) ? `${first}'` : `${first}'s`;
 }
 
-function civilInZone(
-  iso: string,
-  timeZone: string | null | undefined,
-): string | null {
+function dayOf(iso: string, timeZone: string | null | undefined): string | null {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return null;
-  if (!timeZone) return iso.slice(0, 10);
   try {
-    return formatLocalDate(at, timeZone);
+    return formatCivilDate(timeZone ? formatLocalDate(at, timeZone) : iso.slice(0, 10));
   } catch {
-    return iso.slice(0, 10);
+    return formatCivilDate(iso.slice(0, 10));
   }
 }
 
+async function loadPinnedForm(versionId: string): Promise<PinnedForm> {
+  const { items } = await apiClient.listOnboardingFormTemplates({ limit: 50 });
+  // Nearly always a form's latest version, so those are asked first.
+  const likely = [...items].sort(
+    (a, b) => Number(b.latestVersionId === versionId) - Number(a.latestVersionId === versionId),
+  );
+  for (const summary of likely) {
+    const detail = await apiClient.getOnboardingFormTemplate(summary.id);
+    const definition = detail.versions.find((v) => v.id === versionId);
+    if (definition) return { name: intakeFormName(detail), definition };
+  }
+  return null;
+}
+
+/** An invited client until they join (D-WEB-49): where it stands, the invite, the intake. */
 export function PendingInvitationPage() {
   const { invitationId = "" } = useParams();
   const navigate = useNavigate();
@@ -88,7 +86,7 @@ export function PendingInvitationPage() {
   const trainerTz = me?.timezone ?? null;
 
   const [invite, setInvite] = useState<Invitation | null>(null);
-  const [pinnedForm, setPinnedForm] = useState<PinnedForm>(null);
+  const [pinnedForm, setPinnedForm] = useState<PinnedForm>();
   const [inviteUrl, setInviteUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,45 +98,56 @@ export function PendingInvitationPage() {
   const [showPreview, setShowPreview] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Search opens one invited client from another's page. Nothing of the first may stay: their
+  // link would go to the next person. A new link moves this page to its own address, and stays.
+  const [shownId, setShownId] = useState(invitationId);
+  if (shownId !== invitationId) {
+    setShownId(invitationId);
+    if (invite?.id !== invitationId) {
+      setInvite(null);
+      setPinnedForm(undefined);
+      setInviteUrl(null);
+      setLoading(true);
+      setMissing(false);
+      setError(null);
+      setRevokeError(null);
+      setActing(false);
+      setConfirmReissue(false);
+      setConfirmRevoke(false);
+      setShowPreview(false);
+      setCopied(false);
+    }
+  }
+  /** The invite on screen now, for an answer that arrives after the trainer has moved on. */
+  const onScreen = useRef(invitationId);
+  useEffect(() => {
+    onScreen.current = invitationId;
+    return () => {
+      onScreen.current = "";
+    };
+  }, [invitationId]);
+
   const load = useCallback(async () => {
     if (!invitationId) return;
+    const left = () => onScreen.current !== invitationId;
     setLoading(true);
     setMissing(false);
     setError(null);
     try {
       const result = await apiClient.getInvitation(invitationId);
+      if (left()) return;
       setInvite(result);
       if (result.status === "accepted" && result.coachingRelationshipId) {
         navigate(`/clients/${result.coachingRelationshipId}`, { replace: true });
-        return;
       }
-      const templates = await apiClient.listOnboardingFormTemplates({
-        limit: 50,
-      });
-      let found: PinnedForm = null;
-      for (const summary of templates.items) {
-        const detail = await apiClient.getOnboardingFormTemplate(summary.id);
-        const version = detail.versions.find(
-          (v) => v.id === result.onboardingFormTemplateVersionId,
-        );
-        if (version) {
-          found = {
-            name: formDisplayName(detail.name, detail.ownership),
-            version: version.version,
-            templateId: detail.id,
-            definition: version,
-          };
-          break;
-        }
-      }
-      setPinnedForm(found);
     } catch (err) {
+      if (left()) return;
       setMissing(err instanceof ApiClientError && err.status === 404);
       setError(
         userFacingMessage(err, { fallback: "Couldn't load this invite. Try again." }),
       );
     } finally {
-      setLoading(false);
+      if (!left()) setLoading(false);
     }
   }, [invitationId, navigate]);
 
@@ -146,12 +155,32 @@ export function PendingInvitationPage() {
     void load();
   }, [load]);
 
+  // The questions arrive after the page: the invite does not wait for them.
+  const versionId = invite?.onboardingFormTemplateVersionId;
+  useEffect(() => {
+    if (!versionId) return;
+    let live = true;
+    loadPinnedForm(versionId).then(
+      (form) => {
+        if (live) setPinnedForm(form);
+      },
+      () => {
+        if (live) setPinnedForm(null);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [versionId]);
+
   async function onReissue() {
     if (!invitationId || !online) return;
+    const left = () => onScreen.current !== invitationId;
     setActing(true);
     setError(null);
     try {
       const result = await apiClient.reissueInvitation(invitationId);
+      if (left()) return;
       setInvite(result);
       setInviteUrl(result.inviteUrl);
       setConfirmReissue(false);
@@ -160,35 +189,40 @@ export function PendingInvitationPage() {
         setCopied(true);
         window.setTimeout(() => setCopied(false), 2000);
       } catch {
-        // Clipboard may be unavailable; the new URL is still shown via state.
+        // Clipboard may be unavailable; the new link still goes into the WhatsApp message.
       }
+      if (left()) return;
       navigate(`/invitations/${result.id}`, { replace: true });
     } catch (err) {
+      if (left()) return;
       setError(
         userFacingMessage(err, { fallback: "Could not create a new link." }),
       );
     } finally {
-      setActing(false);
+      if (!left()) setActing(false);
     }
   }
 
   async function onRevoke() {
     if (!invitationId || !online) return;
+    const left = () => onScreen.current !== invitationId;
     setActing(true);
     setRevokeError(null);
     try {
       const result = await apiClient.revokeInvitation(invitationId);
+      if (left()) return;
       setInvite(result);
       setConfirmRevoke(false);
       setInviteUrl(null);
     } catch (err) {
+      if (left()) return;
       setRevokeError(userFacingMessage(err, { fallback: "Could not revoke invite." }));
     } finally {
-      setActing(false);
+      if (!left()) setActing(false);
     }
   }
 
-  if (loading) return <LoadingCards rail label="Loading invitation…" />;
+  if (loading && !invite) return <LoadingCards rail label="Loading invitation…" />;
   if (missing) {
     return (
       <NotFoundState
@@ -203,85 +237,55 @@ export function PendingInvitationPage() {
   if (!invite) return null;
 
   if (invite.status === "accepted" && invite.coachingRelationshipId) {
-    return (
-      <Navigate
-        to={`/clients/${invite.coachingRelationshipId}`}
-        replace
-      />
-    );
+    return <Navigate to={`/clients/${invite.coachingRelationshipId}`} replace />;
   }
 
-  const name =
-    formatPersonName(invite.recipientDisplayName) || invite.recipientEmail;
+  const name = formatPersonName(invite.recipientDisplayName) || invite.recipientEmail;
   const shortName = firstNameOf(name);
-  const invitedCivil = civilInZone(invite.createdAt, trainerTz);
-  const expiresCivil = civilInZone(invite.expiresAt, trainerTz);
-  const invitedDate = invitedCivil ? formatCivilDate(invitedCivil) : null;
-  const expiresDate = expiresCivil ? formatCivilDate(expiresCivil) : null;
-  const invitedClock = formatClockTime(invite.createdAt, trainerTz || undefined);
-  const revokedCivil =
-    invite.status === "revoked"
-      ? civilInZone(invite.updatedAt, trainerTz)
-      : null;
-  const revokedLabel = revokedCivil
-    ? `Revoked on ${formatCivilDate(revokedCivil)}`
-    : null;
+  const invitedDay = dayOf(invite.createdAt, trainerTz);
+  const expiresDay = dayOf(invite.expiresAt, trainerTz);
+  const invitedAt = [invitedDay, formatClockTime(invite.createdAt, trainerTz || undefined)]
+    .filter(Boolean)
+    .join(", ");
 
-  const statusLabel =
-    invite.status === "pending"
-      ? labelFor("onboarding_status", "invited")
-      : labelFor("invitation_status", invite.status);
+  const revoked = invite.status === "revoked";
+  // The server marks a link as expired only when someone tries it, so the date decides too.
+  const expired =
+    invite.status === "expired" ||
+    (invite.status === "pending" && Date.parse(invite.expiresAt) <= Date.now());
+  const waiting = !revoked && !expired;
 
-  const whatsappDisplay = invite.recipientWhatsappE164
-    ? formatPhone(invite.recipientWhatsappE164)
-    : "—";
+  const status = waiting
+    ? { value: "invited", label: labelFor("onboarding_status", "invited") }
+    : {
+        value: revoked ? "revoked" : "expired",
+        label: labelFor("invitation_status", revoked ? "revoked" : "expired"),
+      };
+  const standing = revoked
+    ? `Revoked on ${dayOf(invite.updatedAt, trainerTz) ?? "an earlier day"}`
+    : expired
+      ? `The link expired on ${expiresDay ?? "an earlier day"}`
+      : `Not joined yet · Link works until ${expiresDay ?? "it is used"}`;
 
-  const remindUrl = inviteUrl;
   const waLink =
-    invite.recipientWhatsappE164 && invite.status === "pending"
+    invite.recipientWhatsappE164 && waiting
       ? whatsappHref({
           phoneE164: invite.recipientWhatsappE164,
-          draftText: remindUrl
-            ? `Hi ${shortName}, here's your FitBud invite: ${remindUrl}`
+          draftText: inviteUrl
+            ? `Hi ${shortName}, here's your FitBud invite: ${inviteUrl}`
             : `Hi ${shortName}, please accept your FitBud invitation so we can start onboarding.`,
         })
       : null;
 
-  const readOnly = invite.status !== "pending";
-  const formLabel = pinnedForm
-    ? `${pinnedForm.name} · v${pinnedForm.version}`
-    : "Pinned form";
-
-  const inviteLinkRow =
-    invitedDate && expiresDate
-      ? `Sent ${invitedDate} · expires ${expiresDate}`
-      : invitedDate
-        ? `Sent ${invitedDate}`
-        : expiresDate
-          ? `Expires ${expiresDate}`
-          : "—";
-
-  const metaParts: string[] = [];
-  if (invite.status === "pending") {
-    if (invitedDate) metaParts.push(`Invited ${invitedDate}`);
-    metaParts.push("Not joined yet");
-    if (expiresDate) metaParts.push(`Link expires ${expiresDate}`);
-  } else if (invite.status === "revoked" && revokedLabel) {
-    metaParts.push(revokedLabel);
-  } else if (invite.status === "expired" && expiresDate) {
-    metaParts.push(`Expired ${expiresDate}`);
-  }
-
-  const timelineInvited =
-    invitedDate && invitedClock
-      ? `${invitedDate}, ${invitedClock}`
-      : invitedDate;
+  const steps = inviteSteps({
+    firstName: shortName,
+    formName: pinnedForm?.name,
+    sent: { title: invite.emailSentAt ? "Invite emailed" : "Invite created", detail: invitedAt },
+  });
+  const questions = pinnedForm?.definition.fields ?? [];
 
   return (
-    <section
-      className="page pending-invite-page"
-      data-testid="screen-TW-08"
-    >
+    <section className="page pending-invite-page" data-testid="screen-TW-08">
       <header className="wsh wsh-v3 pending-invite-header">
         <div className="wsh-in">
           <BackLink to="/clients">Clients</BackLink>
@@ -298,19 +302,15 @@ export function PendingInvitationPage() {
                 <span
                   className="pending-invite-pill"
                   data-kind="lifecycle"
-                  data-value={
-                    invite.status === "pending" ? "invited" : invite.status
-                  }
+                  data-value={status.value}
                 >
-                  <span>{statusLabel}</span>
+                  <span>{status.label}</span>
                 </span>
               </div>
-              {metaParts.length > 0 ? (
-                <p className="wsh-meta">{metaParts.join(" · ")}</p>
-              ) : null}
+              <p className="wsh-meta">{standing}</p>
             </div>
             <div className="wsh-acts">
-              {!readOnly ? (
+              {invite.status === "pending" ? (
                 <OverflowMenu
                   label="More actions"
                   items={[
@@ -329,11 +329,6 @@ export function PendingInvitationPage() {
               ) : null}
             </div>
           </div>
-          <nav className="wsh-tabs" aria-label="Invitation sections">
-            <span className="wsh-tab is-active" aria-current="page">
-              Invite
-            </span>
-          </nav>
         </div>
       </header>
 
@@ -348,153 +343,139 @@ export function PendingInvitationPage() {
         </p>
       ) : null}
 
-      <div className="pending-invite-layout">
-        <div className="pending-invite-main invite-detail-card">
-          <ol className="pending-invite-stepper" aria-label="Onboarding progress">
-            {STEPS.map((step, index) => {
-              const done = index === 0 && invite.status !== "expired";
-              const active = index === 0;
-              const state = done ? "is-done" : active ? "is-active" : "";
-              return (
-                <li
-                  key={step.id}
-                  className={`pending-invite-step ${state}`.trim()}
-                >
-                  <div className="pending-invite-step-top">
-                    <span className="pending-invite-step-num" aria-hidden="true">
-                      {done ? <Check size={14} strokeWidth={2.5} /> : index + 1}
-                    </span>
-                    <span className="pending-invite-step-label">
-                      {step.label}
-                    </span>
-                  </div>
-                  <div className="pending-invite-step-rail" aria-hidden="true" />
-                </li>
-              );
-            })}
-          </ol>
+      <Card
+        className="pending-invite-way"
+        title={waiting ? `Waiting for ${shortName} to join` : `${shortName} hasn't joined`}
+        sub={
+          waiting
+            ? "Their plan, check-ins and progress open here once they do."
+            : revoked
+              ? "The link no longer works. Invite them again when you're both ready."
+              : "Create a new link to go on."
+        }
+        action={
+          revoked ? (
+            <Link className="ui-btn ui-btn-primary" to="/clients/add">
+              Invite again
+            </Link>
+          ) : null
+        }
+      >
+        <Steps steps={steps} label="Onboarding progress" across started={waiting} />
+      </Card>
 
-          <dl className="invite-detail-meta pending-invite-fields">
-            <div>
-              <dt>Email</dt>
-              <dd>{invite.recipientEmail}</dd>
-            </div>
-            <div>
-              <dt>WhatsApp</dt>
-              <dd>{whatsappDisplay}</dd>
-            </div>
-            <div>
-              <dt>Intake form</dt>
-              <dd>
-                <span>{formLabel}</span>
-                {pinnedForm ? (
+      <CardColumns
+        main={
+          <Card className="pending-invite-card" title="Invite">
+            <dl className="pending-invite-fields">
+              <div>
+                <dt>Email</dt>
+                <dd>
+                  {invite.recipientEmail}
+                  {invite.emailSentAt ? (
+                    <small>
+                      <MailCheck size={15} strokeWidth={1.9} aria-hidden />
+                      FitBud emailed the link
+                    </small>
+                  ) : invite.emailSentAt === null ? (
+                    <small>FitBud did not email this link. Send it yourself.</small>
+                  ) : null}
+                </dd>
+              </div>
+              <div>
+                <dt>WhatsApp</dt>
+                <dd>
+                  {invite.recipientWhatsappE164
+                    ? formatPhone(invite.recipientWhatsappE164)
+                    : "No number on this invite"}
+                </dd>
+              </div>
+              <div>
+                <dt>Invite link</dt>
+                <dd>
+                  {invite.emailSentAt ? "Sent" : "Created"} {invitedDay} · {expired ? "expired" : "expires"} {expiresDay}
+                </dd>
+              </div>
+            </dl>
+
+            {revoked ? null : (
+              <div className="pending-invite-actions">
+                {confirmReissue ? (
+                  <div className="pending-invite-reissue" role="group">
+                    <p>Create a new link? The old link will stop working.</p>
+                    <div className="button-row">
+                      <Button
+                        variant="primary"
+                        disabled={acting || !online}
+                        onClick={() => void onReissue()}
+                      >
+                        {acting ? "Creating…" : "Create new link"}
+                      </Button>
+                      <Button variant="tertiary" onClick={() => setConfirmReissue(false)}>
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
                   <>
-                    {" · "}
-                    <button
-                      type="button"
-                      className="link pending-invite-preview-link"
-                      onClick={() => setShowPreview(true)}
-                    >
-                      Preview
-                    </button>
-                  </>
-                ) : null}
-              </dd>
-            </div>
-            <div>
-              <dt>Invite link</dt>
-              <dd>{inviteLinkRow}</dd>
-            </div>
-          </dl>
-
-          {!readOnly ? (
-            <div className="pending-invite-actions">
-              {waLink ? (
-                <a
-                  className="ui-btn ui-btn-primary ui-btn-lg"
-                  href={waLink}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <WhatsAppGlyph />
-                  Remind on WhatsApp
-                </a>
-              ) : (
-                <Button
-                  variant="primary"
-                  className="btn-lg"
-                  disabled
-                  title="No WhatsApp number on this invite"
-                >
-                  <WhatsAppGlyph />
-                  Remind on WhatsApp
-                </Button>
-              )}
-              {!confirmReissue ? (
-                <Button
-                  variant="secondary"
-                  className="btn-lg"
-                  disabled={acting || !online}
-                  onClick={() => setConfirmReissue(true)}
-                >
-                  {copied ? "Copied" : "Copy new link"}
-                </Button>
-              ) : (
-                <div className="pending-invite-reissue" role="group">
-                  <p>
-                    Create a new link? The old link will stop working.
-                  </p>
-                  <div className="button-row">
+                    {waLink ? (
+                      <a
+                        className="ui-btn ui-btn-primary"
+                        href={waLink}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <WhatsAppGlyph />
+                        Remind on WhatsApp
+                      </a>
+                    ) : null}
                     <Button
-                      variant="primary"
+                      variant={waLink ? "secondary" : "primary"}
                       disabled={acting || !online}
-                      onClick={() => void onReissue()}
+                      onClick={() => setConfirmReissue(true)}
                     >
-                      {acting ? "Creating…" : "Create new link"}
+                      {copied ? "Copied" : "Copy new link"}
                     </Button>
-                    <Button
-                      variant="tertiary"
-                      onClick={() => setConfirmReissue(false)}
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : null}
-
-          {!readOnly && !confirmReissue ? (
-            <p className="pending-invite-helper">
-              Copy new link replaces the old one. The old link will stop
-              working.
-            </p>
-          ) : null}
-        </div>
-
-        <aside className="pending-invite-side">
-          <div className="pending-invite-side-card">
-            <h2>What happens next</h2>
-            <p>
-              When {shortName} accepts, this page shows{" "}
-              {possessiveFirstName(name)} intake progress. Workspace tabs open
-              once {shortName} joins.
-            </p>
-          </div>
-          <div className="pending-invite-side-card">
-            <h2>Timeline</h2>
-            <ol className="pending-invite-timeline">
-              <li>
-                <span className="pending-invite-timeline-dot" aria-hidden />
-                <span>
-                  Invited
-                  {timelineInvited ? ` · ${timelineInvited}` : null}
-                </span>
-              </li>
-            </ol>
-          </div>
-        </aside>
-      </div>
+                    <p className="pending-invite-helper">
+                      Copy new link replaces the old one. The old link will stop working.
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
+          </Card>
+        }
+        side={
+          <Card
+            className="pending-invite-card"
+            title={`What ${shortName} is asked`}
+            sub={pinnedForm?.name}
+            action={
+              pinnedForm ? (
+                <Button variant="secondary" onClick={() => setShowPreview(true)}>
+                  <Smartphone className="ui-i" strokeWidth={1.75} aria-hidden />
+                  Try it
+                </Button>
+              ) : null
+            }
+          >
+            {pinnedForm === undefined ? (
+              <CardLoading label="Loading the questions…" lines={3} />
+            ) : pinnedForm === null ? (
+              <p className="pending-invite-none">The questions didn&apos;t load.</p>
+            ) : (
+              <ol className="pending-invite-questions">
+                {questions.slice(0, QUESTIONS).map((field) => (
+                  <li key={field.id}>{field.label}</li>
+                ))}
+                {questions.length > QUESTIONS ? (
+                  <li className="is-more">and {questions.length - QUESTIONS} more</li>
+                ) : null}
+              </ol>
+            )}
+          </Card>
+        }
+      />
 
       <ConfirmDialog
         open={confirmRevoke}
@@ -508,14 +489,15 @@ export function PendingInvitationPage() {
         onConfirm={() => void onRevoke()}
       >
         <p>
-          The invite link stops working right away. {shortName} won&apos;t be able to join until
-          you invite again.
+          {expired
+            ? `The link has already expired. Revoking takes ${shortName} off your client list.`
+            : `The invite link stops working right away. ${shortName} won't be able to join until you invite again.`}
         </p>
       </ConfirmDialog>
 
       {showPreview && pinnedForm ? (
         <PhonePreviewDialog
-          title="What your client will see"
+          title={`What ${shortName} will see`}
           kind="onboarding"
           fields={pinnedForm.definition.fields}
           onClose={() => setShowPreview(false)}

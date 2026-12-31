@@ -409,7 +409,7 @@ export function AttentionBoard({
   }
 
   return (
-    <section className="ab dm-list" aria-busy={waiting || undefined}>
+    <section className="ab dm-list" aria-busy={waiting || undefined} data-tour="attention">
       <div className="ab-h">
         {head}
         {rows.length > 0 || waiting ? (

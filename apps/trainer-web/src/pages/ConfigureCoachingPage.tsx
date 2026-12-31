@@ -1365,7 +1365,10 @@ export function ConfigureCoachingPage() {
               />
             </label>
             <label className="configure-switch">
-              <span>Session RPE</span>
+              <span>
+                Session RPE
+                <small>How hard the workout felt, 1 to 10</small>
+              </span>
               <input
                 disabled={fieldsDisabled}
                 type="checkbox"
@@ -1430,10 +1433,8 @@ export function ConfigureCoachingPage() {
                     ? [{ value: GLOBAL_CHECKIN_FORM_VERSION_ID, label: "FitBud weekly check-in" }]
                     : checkinForms.map((item) => ({
                         value: checkinFormOptionValue(item),
-                        label:
-                          item.ownership === "global"
-                            ? `${item.name} (FitBud)`
-                            : `${item.name} (Yours)`,
+                        label: item.name,
+                        hint: item.ownership === "global" ? "By FitBud" : "Yours",
                       }))
                 }
               />

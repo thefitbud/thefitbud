@@ -129,8 +129,8 @@ export function SubscriptionModal({
   const [saveError, setSaveError] = useState<{ message: string; stale: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
-  const startRef = useRef<HTMLInputElement>(null);
-  const renewRef = useRef<HTMLInputElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const renewRef = useRef<HTMLButtonElement>(null);
   const amountRef = useRef<HTMLInputElement>(null);
   // One key per logical save: a retry of the same change reuses it.
   const keyRef = useRef<{ body: string; key: string } | null>(null);

@@ -1,6 +1,6 @@
 import { X } from "lucide-react";
 import { useContext, useRef, useState } from "react";
-import { ControlContext } from "./Field";
+import { ControlContext } from "./controlContext";
 
 type Props = {
   value: string[];

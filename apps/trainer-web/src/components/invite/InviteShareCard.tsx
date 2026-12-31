@@ -1,17 +1,19 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { MailCheck, MailWarning } from "lucide-react";
+import type { CreateInvitationResponse } from "@fitbud/contracts";
 import { formatPersonName, whatsappHref } from "@fitbud/core";
 import { Button } from "../Button";
+import { WhatsAppGlyph } from "../WhatsAppGlyph";
 
 type Props = {
+  invite: CreateInvitationResponse;
   name: string;
-  inviteUrl: string;
-  whatsappE164: string | null;
   /** Full trainer display name for "Signed as you, …". */
-  trainerDisplayName?: string;
-  /** @deprecated Prefer trainerDisplayName. Kept for embedded callers. */
-  trainerFirstName?: string;
+  trainerDisplayName: string;
+  /** In the first-run steps the way on is "Go to Home", not the client's page. */
+  embedded?: boolean;
   onInviteAnother: () => void;
-  onEmailInvite?: () => void;
 };
 
 function firstNameOf(raw: string): string {
@@ -19,56 +21,38 @@ function firstNameOf(raw: string): string {
   return formatted.split(/\s+/)[0] || formatted || "there";
 }
 
-function WhatsAppGlyph() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden
-    >
-      <path d="M17.47 14.38c-.28-.14-1.64-.81-1.9-.9-.25-.1-.44-.14-.62.14-.18.27-.71.9-.87 1.08-.16.18-.32.2-.6.07-.28-.14-1.17-.43-2.23-1.37-.82-.73-1.38-1.64-1.54-1.92-.16-.27-.02-.42.12-.55.13-.13.28-.32.42-.48.14-.16.18-.27.28-.45.09-.18.05-.34-.02-.48-.07-.14-.62-1.49-.85-2.04-.22-.53-.45-.46-.62-.47h-.53c-.18 0-.48.07-.73.34-.25.27-.96.94-.96 2.3s.99 2.67 1.12 2.85c.14.18 1.95 2.98 4.72 4.18.66.29 1.18.46 1.58.59.66.21 1.27.18 1.75.11.53-.08 1.64-.67 1.87-1.32.23-.65.23-1.2.16-1.32-.07-.11-.25-.18-.53-.32z" />
-      <path d="M12.04 2C6.5 2 2.02 6.48 2.02 12c0 1.77.46 3.45 1.28 4.92L2 22l5.25-1.27A9.96 9.96 0 0 0 12.04 22C17.56 22 22 17.52 22 12S17.56 2 12.04 2zm0 18.13c-1.6 0-3.14-.43-4.47-1.2l-.32-.19-3.12.75.75-3.04-.2-.33a8.1 8.1 0 0 1-1.24-4.32c0-4.48 3.65-8.13 8.14-8.13 4.48 0 8.13 3.65 8.13 8.13 0 4.49-3.65 8.13-8.13 8.13z" />
-    </svg>
-  );
-}
-
+/** The invite, ready: what FitBud already sent, and what the trainer can send on top. */
 export function InviteShareCard({
+  invite,
   name,
-  inviteUrl,
-  whatsappE164,
   trainerDisplayName,
-  trainerFirstName = "I",
+  embedded = false,
   onInviteAnother,
-  onEmailInvite,
 }: Props) {
   const [copied, setCopied] = useState(false);
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
-  const [showQr, setShowQr] = useState(false);
+  const [qr, setQr] = useState<string | null | "failed">(null);
 
+  const { inviteUrl } = invite;
   const shortName = firstNameOf(name);
-  const signedAs =
-    formatPersonName(trainerDisplayName) ||
-    formatPersonName(trainerFirstName) ||
-    "you";
   const draft = `Hi ${shortName}, I've set up your coaching on FitBud. Join here: ${inviteUrl}`;
-  const waLink = whatsappE164
-    ? whatsappHref({ phoneE164: whatsappE164, draftText: draft })
+  const waLink = invite.recipientWhatsappE164
+    ? whatsappHref({ phoneE164: invite.recipientWhatsappE164, draftText: draft })
     : null;
+  const mailLink = `mailto:${invite.recipientEmail}?subject=${encodeURIComponent(
+    "You're invited to FitBud coaching",
+  )}&body=${encodeURIComponent(`Join me on FitBud:\n${inviteUrl}`)}`;
 
   useEffect(() => {
-    // qrcode is loaded on demand (TWL-16); the QR is a secondary option.
+    // qrcode is loaded on demand (TWL-16).
     let cancelled = false;
     void import("qrcode")
-      .then(({ default: QRCode }) =>
-        QRCode.toDataURL(inviteUrl, { width: 180, margin: 1 }),
-      )
+      .then(({ default: QRCode }) => QRCode.toDataURL(inviteUrl, { width: 296, margin: 0 }))
       .then((url) => {
-        if (!cancelled) setQrDataUrl(url);
+        if (!cancelled) setQr(url);
       })
       .catch(() => {
-        /* No QR: the link, copy and WhatsApp options still work. */
+        // No code: the link, copy and WhatsApp still work.
+        if (!cancelled) setQr("failed");
       });
     return () => {
       cancelled = true;
@@ -99,71 +83,82 @@ export function InviteShareCard({
 
   return (
     <div className="invite-share-card" data-testid="invite-share-card">
-      <div className="invite-share-head">
-        <div>
-          <h2>Invite ready for {shortName}</h2>
-          <p className="invite-share-lede">
-            Send it from your WhatsApp. You can edit the message before you
-            press Send.
-          </p>
-        </div>
-      </div>
-
-      <div className="invite-share-preview">
-        <p>{draft}</p>
-        <p className="invite-share-signed">Signed as you, {signedAs}</p>
-      </div>
-
-      <div className="invite-share-actions">
-        {waLink ? (
-          <a
-            className="ui-btn ui-btn-primary ui-btn-lg"
-            href={waLink}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <WhatsAppGlyph />
-            Send on WhatsApp
-          </a>
-        ) : null}
-        <Button
-          variant="secondary"
-          className="btn-lg"
-          onClick={() => void copyLink()}
-        >
-          {copied ? "Copied" : "Copy invite link"}
-        </Button>
-        {onEmailInvite ? (
-          <Button variant="secondary" className="btn-lg" onClick={onEmailInvite}>
-            Email invite
-          </Button>
-        ) : null}
-        <Button
-          variant="secondary"
-          className="btn-lg invite-share-qr"
-          onClick={() => setShowQr((v) => !v)}
-        >
-          {showQr ? "Hide QR code" : "QR code"}
-        </Button>
-      </div>
-
-      {showQr && qrDataUrl ? (
-        <div className="invite-qr">
-          <img src={qrDataUrl} width={180} height={180} alt="Invite QR code" />
-          <span className="muted">Scan to open the invite link</span>
-        </div>
+      <h2>Invite ready for {shortName}</h2>
+      {invite.emailSentAt ? (
+        <p className="invite-sent" role="status">
+          <MailCheck size={18} strokeWidth={1.9} aria-hidden />
+          <span>
+            FitBud emailed the link to <b>{invite.recipientEmail}</b>.
+          </span>
+        </p>
+      ) : invite.emailSentAt === null ? (
+        <p className="invite-sent is-failed" role="status">
+          <MailWarning size={18} strokeWidth={1.9} aria-hidden />
+          <span>
+            FitBud couldn&apos;t email <b>{invite.recipientEmail}</b>. Send the link yourself.
+          </span>
+        </p>
       ) : null}
 
-      <p className="invite-share-note">
-        This link works once and expires in 14 days. Your client will set a
-        password when they join.
-      </p>
+      <div className="invite-share-body">
+        <div className="invite-share-msg">
+          <h3>{invite.emailSentAt ? "Send it on WhatsApp too" : "Send it on WhatsApp"}</h3>
+          <div className="invite-share-preview">
+            <p>{draft}</p>
+          </div>
+          <p className="invite-share-signed">
+            Signed as you, {formatPersonName(trainerDisplayName) || "you"}. You can edit it before
+            you press Send.
+          </p>
+          <div className="invite-share-actions">
+            {waLink ? (
+              <a
+                className="ui-btn ui-btn-primary ui-btn-lg"
+                href={waLink}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <WhatsAppGlyph />
+                Send on WhatsApp
+              </a>
+            ) : null}
+            <Button
+              variant={waLink ? "secondary" : "primary"}
+              className="btn-lg"
+              onClick={() => void copyLink()}
+            >
+              {copied ? "Copied" : "Copy invite link"}
+            </Button>
+            {invite.emailSentAt ? null : (
+              <a className="ui-btn ui-btn-secondary ui-btn-lg" href={mailLink}>
+                Email it yourself
+              </a>
+            )}
+          </div>
+        </div>
+        {qr === "failed" ? null : (
+          <figure className="invite-qr">
+            {qr ? (
+              <img src={qr} width={148} height={148} alt="Invite QR code" />
+            ) : (
+              <span className="ui-skel" />
+            )}
+            <figcaption>Or scan it with their phone</figcaption>
+          </figure>
+        )}
+      </div>
 
-      <p className="auth-alt-links">
-        <button type="button" className="link" onClick={onInviteAnother}>
+      <p className="invite-share-note">The link works once and expires in 14 days.</p>
+      <div className="invite-share-more">
+        {embedded ? null : (
+          <Link className="ui-btn ui-btn-secondary" to={`/invitations/${invite.id}`}>
+            Open {shortName}&apos;s page
+          </Link>
+        )}
+        <Button variant="tertiary" onClick={onInviteAnother}>
           Invite another client
-        </button>
-      </p>
+        </Button>
+      </div>
     </div>
   );
 }

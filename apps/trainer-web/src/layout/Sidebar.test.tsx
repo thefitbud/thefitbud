@@ -34,7 +34,7 @@ function focus(element: HTMLElement, fromKeyboard: boolean) {
   matches.mockRestore();
 }
 
-describe("Side menu (D-WEB-40)", () => {
+describe("Side menu (D-WEB-40, D-WEB-47)", () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => {
     cleanup();
@@ -45,20 +45,20 @@ describe("Side menu (D-WEB-40)", () => {
     const menu = renderMenu();
     expect(isOpen(menu)).toBe(false);
     fireEvent.pointerEnter(menu, { pointerType: "mouse" });
-    wait(100);
+    wait(150);
     expect(isOpen(menu)).toBe(true);
     fireEvent.pointerLeave(menu, { pointerType: "mouse" });
     wait(100);
     // A pointer that strays for a moment does not slam it shut.
     expect(isOpen(menu)).toBe(true);
-    wait(100);
+    wait(150);
     expect(isOpen(menu)).toBe(false);
   });
 
   it("does not open when the pointer only crosses it", () => {
     const menu = renderMenu();
     fireEvent.pointerEnter(menu, { pointerType: "mouse" });
-    wait(20);
+    wait(80);
     fireEvent.pointerLeave(menu, { pointerType: "mouse" });
     wait(500);
     expect(isOpen(menu)).toBe(false);
@@ -67,7 +67,7 @@ describe("Side menu (D-WEB-40)", () => {
   it("goes back to icons after a click, and stays so until the pointer has left", () => {
     const menu = renderMenu();
     fireEvent.pointerEnter(menu, { pointerType: "mouse" });
-    wait(100);
+    wait(150);
     fireEvent.click(screen.getByTestId("nav-clients"));
     expect(isOpen(menu)).toBe(false);
     expect(screen.getByTestId("nav-clients").getAttribute("aria-current")).toBe("page");
@@ -100,7 +100,7 @@ describe("Side menu (D-WEB-40)", () => {
   it("Escape closes it under the pointer too, until the pointer comes back", () => {
     const menu = renderMenu();
     fireEvent.pointerEnter(menu, { pointerType: "mouse" });
-    wait(100);
+    wait(150);
     expect(isOpen(menu)).toBe(true);
     fireEvent.keyDown(document.body, { key: "Escape" });
     expect(isOpen(menu)).toBe(false);
@@ -108,7 +108,7 @@ describe("Side menu (D-WEB-40)", () => {
     expect(isOpen(menu)).toBe(false);
     fireEvent.pointerLeave(menu, { pointerType: "mouse" });
     fireEvent.pointerEnter(menu, { pointerType: "mouse" });
-    wait(100);
+    wait(150);
     expect(isOpen(menu)).toBe(true);
   });
 
@@ -141,7 +141,7 @@ describe("Side menu (D-WEB-40)", () => {
   it("a section's pages open under it and close with the menu", () => {
     const menu = renderMenu();
     fireEvent.pointerEnter(menu, { pointerType: "mouse" });
-    wait(100);
+    wait(150);
     const more = screen.getByRole("button", { name: "Templates pages" });
     expect(more.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(more);
@@ -150,6 +150,65 @@ describe("Side menu (D-WEB-40)", () => {
     fireEvent.pointerLeave(menu, { pointerType: "mouse" });
     wait(500);
     expect(more.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  describe("pages under an item", () => {
+    const more = (name: string) => screen.getByRole("button", { name: `${name} pages` });
+    const expanded = (name: string) => more(name).getAttribute("aria-expanded") === "true";
+    const rest = (name: string, pointerType = "mouse") =>
+      fireEvent.pointerEnter(more(name).closest(".shell-nav-item")!, { pointerType });
+
+    function openMenu() {
+      const menu = renderMenu();
+      fireEvent.pointerEnter(menu, { pointerType: "mouse" });
+      wait(150);
+      return menu;
+    }
+
+    it("open when the pointer rests on it, not when it passes", () => {
+      const menu = openMenu();
+      rest("Templates");
+      wait(100);
+      fireEvent.pointerLeave(more("Templates").closest(".shell-nav-item")!, {
+        pointerType: "mouse",
+        relatedTarget: menu,
+      });
+      wait(500);
+      expect(expanded("Templates")).toBe(false);
+
+      rest("Templates");
+      wait(200);
+      expect(expanded("Templates")).toBe(true);
+    });
+
+    it("stay open while another opens, so nothing under the pointer moves", () => {
+      openMenu();
+      rest("Templates");
+      wait(200);
+      rest("Library");
+      wait(200);
+      expect(expanded("Templates")).toBe(true);
+      expect(expanded("Library")).toBe(true);
+    });
+
+    it("the arrow keeps what the pointer opened, and closes it on the next press", () => {
+      openMenu();
+      rest("Templates");
+      wait(200);
+      fireEvent.click(more("Templates"));
+      expect(expanded("Templates")).toBe(true);
+      fireEvent.click(more("Templates"));
+      expect(expanded("Templates")).toBe(false);
+    });
+
+    it("do not open under a finger", () => {
+      renderMenu("/", true);
+      rest("Templates", "touch");
+      wait(1000);
+      expect(expanded("Templates")).toBe(false);
+      fireEvent.click(more("Templates"));
+      expect(expanded("Templates")).toBe(true);
+    });
   });
 });
 

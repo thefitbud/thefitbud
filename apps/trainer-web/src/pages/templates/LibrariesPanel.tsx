@@ -14,7 +14,7 @@ import {
   muscleLabel,
 } from "../../components/library/exerciseOptions";
 import { foodFacts, foodServingKcal, macrosText } from "../../components/library/foodFacts";
-import { Button, ConfirmDialog, Tabs, Toast } from "../../components/ui";
+import { Button, ConfirmDialog, EndlessRows, Tabs, Toast } from "../../components/ui";
 import { LibraryThumb, rememberExerciseThumbnails } from "../../components/ui/LibraryThumb";
 import {
   EmptyState,
@@ -152,7 +152,7 @@ function LibrariesChrome({
           <h1>Library</h1>
           <p className="lede">Foods and exercises you can add to any plan</p>
         </div>
-        <Button onClick={onAdd}>
+        <Button onClick={onAdd} data-tour="new-library-item">
           <Plus className="ui-i" strokeWidth={2} aria-hidden="true" />
           {addLabel}
         </Button>
@@ -228,6 +228,7 @@ function ExerciseLibrary({
   const emptySearch =
     Boolean(nameQuery.trim() || muscle || equipment || source !== "all") &&
     items.length === 0 &&
+    !page.nextCursor &&
     !page.loading;
 
   function added(item: ExerciseLibraryItem) {
@@ -284,7 +285,7 @@ function ExerciseLibrary({
           <SourceFilterControl value={source} onChange={setSource} />
         </div>
 
-        {page.error ? (
+        {page.error && !page.moreError ? (
           <ErrorState
             message={page.error}
             onRetry={page.reload}
@@ -369,28 +370,16 @@ function ExerciseLibrary({
           </div>
         ) : null}
 
-        {page.nextCursor ? (
-          <Button
-            variant="secondary"
-            className="libraries-more"
-            disabled={page.loadingMore}
-            onClick={page.loadMore}
-          >
-            {page.loadingMore ? "Loading…" : "Load more"}
-          </Button>
+        {!page.loading && page.items.length > 0 ? (
+          <EndlessRows
+            more={Boolean(page.nextCursor)}
+            loading={page.loadingMore}
+            onMore={page.loadMore}
+            error={page.moreError}
+            end={items.length > PAGE_SIZE ? `All ${items.length} exercises` : undefined}
+            noun="exercises"
+          />
         ) : null}
-
-        <section className="libraries-logged-card" aria-label="Logged by clients">
-          <div className="libraries-logged-head">
-            <h2>Logged by clients, not in library</h2>
-            <p>Free-text entries from client logs</p>
-          </div>
-          <p className="libraries-logged-empty">
-            Client free-text exercises stay on their workout logs. There is no
-            library feed for them yet — open a client workspace to review
-            unusual entries.
-          </p>
-        </section>
       </LibrariesChrome>
 
       {newName !== null ? (
@@ -438,6 +427,7 @@ function FoodLibrary({
   const emptySearch =
     Boolean(nameQuery.trim() || source !== "all") &&
     items.length === 0 &&
+    !page.nextCursor &&
     !page.loading;
 
   function added(item: FoodLibraryItem) {
@@ -549,7 +539,7 @@ function FoodLibrary({
           <SourceFilterControl value={source} onChange={setSource} />
         </div>
 
-        {page.error ? (
+        {page.error && !page.moreError ? (
           <ErrorState
             message={page.error}
             onRetry={page.reload}
@@ -626,15 +616,15 @@ function FoodLibrary({
           </div>
         ) : null}
 
-        {page.nextCursor ? (
-          <Button
-            variant="secondary"
-            className="libraries-more"
-            disabled={page.loadingMore}
-            onClick={page.loadMore}
-          >
-            {page.loadingMore ? "Loading…" : "Load more"}
-          </Button>
+        {!page.loading && page.items.length > 0 ? (
+          <EndlessRows
+            more={Boolean(page.nextCursor)}
+            loading={page.loadingMore}
+            onMore={page.loadMore}
+            error={page.moreError}
+            end={items.length > PAGE_SIZE ? `All ${items.length} foods` : undefined}
+            noun="foods"
+          />
         ) : null}
       </LibrariesChrome>
 

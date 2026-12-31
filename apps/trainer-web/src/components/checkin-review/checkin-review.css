@@ -173,6 +173,45 @@
   }
 }
 
+/*
+ * The answers scroll with the page. The list and the reply stay where they are and scroll on
+ * their own when they are taller than the window (D-WEB-50), so the bottom of a long check-in
+ * can be read with the note beside it. At the end of either, the page goes on.
+ */
+.ci-queue,
+.ci-side,
+.checkin-review-page .fc-cols > aside {
+  --stay-h: calc(100dvh - var(--top-h) - 10px - var(--page-end));
+}
+
+@media (min-width: 1195px) {
+  .ci-queue,
+  .ci-side,
+  .checkin-review-page .fc-cols > aside {
+    position: sticky;
+    top: 0;
+    box-sizing: border-box;
+    max-height: var(--stay-h);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  /* Cut off at a round corner, like the cards it holds. */
+  .ci-side,
+  .checkin-review-page .fc-cols > aside {
+    border-radius: var(--r-card);
+  }
+
+  /* The open row touches the card, so no bar runs between them; the last rows fade instead. */
+  .ci-queue {
+    top: calc(-1 * var(--r-in));
+    max-height: calc(var(--stay-h) + var(--r-in));
+    scrollbar-width: none;
+    mask: linear-gradient(to top, transparent, #000 32px);
+  }
+}
+
 /* Your review. */
 .ckr-form {
   display: grid;
@@ -197,6 +236,11 @@
     gap: 8px;
     padding: 0;
     background: none;
+    box-shadow: none;
+  }
+
+  .ckr-form .ui-seg.is-full::before {
+    display: none;
   }
 
   .ckr-form .ui-seg.is-full button {

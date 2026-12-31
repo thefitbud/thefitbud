@@ -170,6 +170,8 @@
 
   /* Motion. Short, and only for state, entry and feedback. */
   --ease: cubic-bezier(0.2, 0.75, 0.25, 1);
+  /* For what slides from one choice to the next: arrives with a soft stop. */
+  --glide: cubic-bezier(0.3, 0.9, 0.3, 1);
   --fast: 0.16s;
   --slow: 0.24s;
   --panel: 0.32s;

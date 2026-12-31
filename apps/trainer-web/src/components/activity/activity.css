@@ -7,10 +7,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.act-seg button {
-  height: 34px;
-}
-
 /* The full log's filters, under the card's title. */
 .activity-page .activity-toolbar {
   display: flex;
@@ -144,33 +140,6 @@
 .activity-nudge-note {
   color: var(--ink3);
   font: var(--t-meta);
-}
-
-.act-more {
-  display: block;
-  width: 100%;
-  min-height: 52px;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--r-card) var(--r-card);
-  background: none;
-  color: var(--brand);
-  font: var(--t-h3);
-  cursor: pointer;
-}
-
-.act-more:hover {
-  background: var(--brand-tint);
-}
-
-.act-more:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: -2px;
-}
-
-.act-more:disabled {
-  color: var(--ink3);
-  cursor: default;
 }
 
 /* A state is a plain word; red only for missed and overdue. */
@@ -436,7 +405,6 @@
 }
 
 @media (max-width: 1194px), (pointer: coarse) {
-  .act-seg button,
   .activity-page .chip-menu-btn,
   .activity-panel-actions .ui-btn,
   .act-feedback .ui-btn,

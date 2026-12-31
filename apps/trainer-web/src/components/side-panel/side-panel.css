@@ -313,7 +313,7 @@ a.sp-who:hover .sp-name {
 }
 
 @media (min-width: 640px) {
-  .sp-actions:not(.sp-actions-stack) {
+  .sp-actions {
     flex-wrap: nowrap;
   }
 
@@ -683,9 +683,45 @@ a.sp-who:hover .sp-name {
   text-wrap: balance;
 }
 
-.sp-actions.sp-actions-stack {
-  flex-direction: column;
-  align-items: stretch;
+/* What is left, and the way on (D-WEB-48). */
+.sp-next {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.sp-next > .sp-foot-summary {
+  flex: 1 1 auto;
+}
+
+.sp-next > .sp-actions {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+  margin-left: auto;
+}
+
+/* A long name gives way before the buttons do. */
+.sp-next .button-primary {
+  min-width: 0;
+}
+
+.sp-next .button-primary > span {
+  /* Room for the tails of g and y inside the clipped line. */
+  margin-block: -4px;
+  padding-block: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-next .button-primary > svg {
+  flex: none;
+}
+
+/* Undo and its seconds, over the way on, so nobody waits for them to run out. */
+.sp-undo-bar {
+  flex: none;
+  padding: 8px 20px 12px;
 }
 
 /* Add note in place of the item: the form scrolls, its buttons stay put. */
@@ -741,6 +777,23 @@ a.sp-who:hover .sp-name {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* In a long list the count and Select all stay in sight. */
+@media (min-width: 640px) {
+  .sp-bulk-all {
+    position: sticky;
+    z-index: 1;
+    /* Up to the header: over the body's own padding, and as wide as the rows. */
+    top: -14px;
+    margin-inline: -20px;
+    padding: 4px 20px;
+    background: var(--card);
+  }
+
+  .sp-bulk-list .ui-tick {
+    scroll-margin-top: 72px;
+  }
 }
 
 .sp-bulk-all-count {
@@ -905,6 +958,9 @@ label.sp-bulk-row-inner:hover {
 }
 
 .sp-bulk-dialog-list {
+  max-height: 232px;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 4px 0;
   border-radius: var(--r-in);
   background: var(--fill);

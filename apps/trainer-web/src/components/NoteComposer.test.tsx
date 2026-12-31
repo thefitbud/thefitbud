@@ -128,12 +128,14 @@ describe("NoteComposer (frames 188 / 189)", () => {
       />,
     );
 
-    expect(await screen.findByLabelText("About (optional)")).toBeTruthy();
+    const about = await screen.findByLabelText("About (optional)");
+    fireEvent.click(about);
     expect(
       await screen.findByRole("option", {
         name: /Workout plan · Fat loss, phase 2/,
       }),
     ).toBeTruthy();
+    fireEvent.click(about);
     expect(
       await screen.findByRole("radiogroup", { name: /who can see this note/i }),
     ).toBeTruthy();

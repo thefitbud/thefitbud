@@ -13,6 +13,11 @@ export default defineConfig({
   workers: 1,
   use: {
     baseURL: webUrl,
+    // A trainer who has already seen the first-time tour (D-WEB-52). tour.spec.ts starts without it.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: webUrl, localStorage: [{ name: "fitbud.tour", value: "seen" }] }],
+    },
     trace: "on-first-retry",
   },
   projects: [

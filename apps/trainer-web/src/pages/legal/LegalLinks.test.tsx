@@ -24,16 +24,16 @@ vi.mock("../../lib/config", () => ({
   useConfig: () => ({ config: { supportEmail: "tech@thefitbud.com" } }),
 }));
 
-const { SettingsHelpPage } = await import("../settings/SettingsHelpPage");
+const { HelpPage } = await import("../help/HelpPage");
 const { PrivacyDataPage } = await import("../settings/PrivacyDataPage");
 
 afterEach(cleanup);
 
-describe("Settings → Help → Legal", () => {
+describe("Help → Legal", () => {
   it("links to every public legal page", () => {
     render(
       <MemoryRouter>
-        <SettingsHelpPage />
+        <HelpPage />
       </MemoryRouter>,
     );
     const nav = screen.getByRole("navigation", { name: "Legal" });

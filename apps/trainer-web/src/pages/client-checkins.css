@@ -41,16 +41,6 @@
   text-decoration: none;
 }
 
-.ck-filter button {
-  height: 32px;
-  padding: 0 11px;
-}
-
-.ck-count {
-  color: var(--ink3);
-  font-variant-numeric: tabular-nums;
-}
-
 .ck-row {
   display: flex;
   align-items: center;
@@ -142,12 +132,6 @@
 .ck-strip i {
   color: var(--ink2);
   font-style: normal;
-}
-
-@media (max-width: 1194px), (pointer: coarse) {
-  .ck-filter button {
-    height: 44px;
-  }
 }
 
 @media (max-width: 767px) {

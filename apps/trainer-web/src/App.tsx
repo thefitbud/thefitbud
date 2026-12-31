@@ -6,6 +6,7 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { CodeSignInPage } from "./auth/CodeSignInPage";
 import { ForgotPasswordPage } from "./auth/ForgotPasswordPage";
 import { SetPasswordPage } from "./auth/SetPasswordPage";
+import { SignInCurtain } from "./auth/SignInCurtain";
 import { SignInPage } from "./auth/SignInPage";
 import { RequireAuth } from "./layout/RequireAuth";
 import { ClientActivityPage } from "./pages/ClientActivityPage";
@@ -98,7 +99,8 @@ const McpSettingsPage = page(() => import("./pages/settings/McpSettingsPage"), "
 const NotificationSettingsPage = page(() => import("./pages/settings/NotificationSettingsPage"), "NotificationSettingsPage");
 const ProfileSettingsPage = page(() => import("./pages/settings/ProfileSettingsPage"), "ProfileSettingsPage");
 const PrivacyDataPage = page(() => import("./pages/settings/PrivacyDataPage"), "PrivacyDataPage");
-const SettingsHelpPage = page(() => import("./pages/settings/SettingsHelpPage"), "SettingsHelpPage");
+const HelpPage = page(() => import("./pages/help/HelpPage"), "HelpPage");
+const HelpTopicPage = page(() => import("./pages/help/HelpTopicPage"), "HelpTopicPage");
 const SettingsLayout = page(() => import("./pages/settings/SettingsLayout"), "SettingsLayout");
 const CoachingDefaultsPage = page(() => import("./pages/settings/CoachingDefaultsPage"), "CoachingDefaultsPage");
 const UnitsLanguagePage = page(() => import("./pages/settings/UnitsLanguagePage"), "UnitsLanguagePage");
@@ -126,6 +128,7 @@ const RenewalsViewPage = page(() => import("./pages/home-views/RenewalsViewPage"
 export function App() {
   return (
     <AuthProvider>
+      <SignInCurtain />
       <Routes>
         <Route path="/sign-in" element={<SignInPage />} />
         <Route path="/sign-in/code" element={<CodeSignInPage />} />
@@ -163,6 +166,8 @@ export function App() {
           <Route path="/clients/add" element={<AddClientPage />} />
           <Route path="/clients/new" element={<Navigate to="/clients/add" replace />} />
           <Route path="/invitations/:invitationId" element={<PendingInvitationPage />} />
+          <Route path="/settings/help" element={<HelpPage />} />
+          <Route path="/settings/help/:topic" element={<HelpTopicPage />} />
           <Route path="/settings" element={<SettingsLayout />}>
             <Route index element={<Navigate to="profile" replace />} />
             <Route path="profile" element={<ProfileSettingsPage />} />
@@ -171,7 +176,6 @@ export function App() {
             <Route path="ended" element={<EndedClientsSettingsPage />} />
             <Route path="defaults" element={<CoachingDefaultsPage />} />
             <Route path="units" element={<UnitsLanguagePage />} />
-            <Route path="help" element={<SettingsHelpPage />} />
             <Route path="ai" element={<McpSettingsPage />} />
             <Route path="privacy" element={<PrivacyDataPage />} />
           </Route>

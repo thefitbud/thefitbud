@@ -123,31 +123,6 @@
   letter-spacing: var(--track-h2);
 }
 
-.ov-seg {
-  display: inline-flex;
-  padding: 2px;
-  border-radius: var(--r-ctl);
-  background: var(--fill);
-}
-
-.ov-seg-btn {
-  min-height: var(--h-md);
-  padding: 0 var(--s3);
-  border: 0;
-  border-radius: var(--r-sm);
-  background: transparent;
-  font: var(--t-meta);
-  font-weight: 600;
-  color: var(--ink3);
-  cursor: pointer;
-}
-
-.ov-seg-btn[aria-pressed="true"] {
-  background: var(--white);
-  color: var(--brand);
-  box-shadow: var(--e1);
-}
-
 .ov-weight-v {
   display: flex;
   flex-wrap: wrap;
@@ -312,10 +287,6 @@
     height: 44px;
   }
 
-  .ov-seg-btn {
-    min-width: 44px;
-    min-height: 44px;
-  }
 }
 
 @media (max-width: 767px) {

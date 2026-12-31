@@ -1,5 +1,5 @@
-/* The app frame (D-WEB-40): a navy menu that rests as icons, a slim top bar and the
-   page. The window never scrolls; only the page does. */
+/* The app frame (D-WEB-40, D-WEB-47): a navy menu that rests as icons, a slim top bar
+   and the page. The window never scrolls; only the page does. */
 
 html:has(.app-shell),
 html:has(.app-shell) body {
@@ -19,8 +19,6 @@ html:has(.app-shell) body {
 
 /* ---------------------------------------------------------------- the menu */
 
-/* Open, it lies over the page: nothing behind it moves. Icons stay where they are,
-   so a click lands on the same spot before and after it opens. */
 .shell-side {
   position: relative;
   z-index: 40;
@@ -40,6 +38,25 @@ html:has(.app-shell) body {
 .shell-side.is-open {
   width: var(--nav-w);
   box-shadow: 0 30px 70px -10px rgba(var(--sh), 0.45);
+}
+
+/* With a mouse and room for both, the page makes way for the open menu. On a touch
+   screen or in a narrow window the menu lies over the page instead. Icons stay where they
+   are, so a click lands on the same spot before and after it opens. */
+@media (hover: hover) and (min-width: 1180px) {
+  .app-shell {
+    transition: grid-template-columns 0.26s var(--ease);
+  }
+
+  .app-shell:has(> .shell-side.is-open) {
+    grid-template-columns: var(--nav-w) minmax(0, 1fr);
+  }
+
+  .app-shell > .shell-side {
+    width: 100%;
+    box-shadow: none;
+    transition: none;
+  }
 }
 
 .shell-side :focus-visible {
@@ -561,6 +578,7 @@ html:has(.app-shell) body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-shell,
   .shell-side,
   .shell-side *,
   .shell-nav-backdrop {

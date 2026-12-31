@@ -305,7 +305,8 @@ test.describe("TW-B first-run welcome", () => {
     await page.getByTestId("screen-TW-02").waitFor({ state: "visible" });
     await page.getByLabel(/display name/i).fill("Nova Coach");
     await page.getByPlaceholder(/98765/i).fill("9876500999");
-    await page.getByLabel(/time zone/i).selectOption("Asia/Kolkata");
+    await page.getByRole("combobox", { name: /time zone/i }).click();
+    await page.getByRole("option", { name: /^India Standard Time \(IST\)/ }).click();
     await page.getByRole("button", { name: /^continue$/i }).click();
     await expect(
       page.getByRole("heading", { name: /your starting templates/i }),
@@ -358,7 +359,7 @@ test.describe("TW-B roster + invite", () => {
     // and rows first so the check runs against the loaded layout.
     async function assertToolbarAndActionUnclipped(width: number) {
       await expect(
-        page.getByRole("tab", { name: /^Current \d+$/ }),
+        page.getByRole("radio", { name: /^Current \d+$/ }),
       ).toBeVisible({ timeout: 20_000 });
       await expect(page.locator("[data-client-row]").first()).toBeVisible({
         timeout: 20_000,
@@ -439,7 +440,7 @@ test.describe("TW-B roster + invite", () => {
     // status=invited only. Wait for facet counts before picking.
     await page.goto("/clients");
     await expect(
-      page.getByRole("tab", { name: /^Current \d+$/ }),
+      page.getByRole("radio", { name: /^Current \d+$/ }),
     ).toBeVisible({ timeout: 20_000 });
     const statusButton = page.getByRole("button", { name: /^Status/ });
     await statusButton.focus();
@@ -469,7 +470,7 @@ test.describe("TW-B roster + invite", () => {
     await expect(page).toHaveURL(/status=invited/);
     await expect(page).not.toHaveURL(/renewal=expired/);
 
-    await page.getByRole("tab", { name: /^Ended \d+$/ }).click();
+    await page.getByRole("radio", { name: /^Ended \d+$/ }).click();
     await expect(page.getByText(/Kavya|Nikhil/i).first()).toBeVisible({
       timeout: 15_000,
     });
@@ -526,8 +527,18 @@ test.describe("TW-B roster + invite", () => {
     await expect(page.getByRole("button", { name: /^copied$/i })).toBeVisible({
       timeout: 5_000,
     });
-    await page.getByRole("button", { name: /^qr code$/i }).click();
+    // Local and CI email goes to the development sink, which counts as sent.
+    await expect(page.getByTestId("invite-share-card")).toContainText(
+      `FitBud emailed the link to share.client.${stamp}@demo.fitbud.test`,
+    );
     await expect(page.getByRole("img", { name: /invite qr/i })).toBeVisible();
+
+    // An invited client is found by the search too, and opens on their invite.
+    await page.keyboard.press("Control+k");
+    await page.keyboard.type(`Share Client ${stamp}`);
+    await page.getByRole("option", { name: new RegExp(`Share Client ${stamp}`) }).click();
+    await page.waitForURL(/\/invitations\/[0-9a-f-]{36}/);
+    await expect(page.getByRole("heading", { name: "Waiting for Share to join" })).toBeVisible();
   });
 
   test("duplicate pending invite and ended reactivate states", async ({

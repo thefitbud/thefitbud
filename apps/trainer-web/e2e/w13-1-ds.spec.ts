@@ -23,7 +23,8 @@ test("W13-1 design system sheet uses the navy-black primary and the 12px floor",
       if (!text) return;
       const cs = getComputedStyle(el);
       const box = el.getBoundingClientRect();
-      if (box.width === 0) return;
+      // Words for screen readers only take no room on purpose.
+      if (box.width === 0 || el.closest(".sr-only")) return;
       const size = Number.parseFloat(cs.fontSize);
       if (size < 12 && !el.closest(".ui-kbd")) small.push(`${size}:${text.slice(0, 24)}`);
       if (

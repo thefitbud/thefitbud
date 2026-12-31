@@ -1,8 +1,8 @@
-# FitBud design system v3-web (trainer web, desktop + iPad)
+# Trainer web: decision log and design history
+
+> **How the web app looks today is in [`../WEB-STYLE.md`](../WEB-STYLE.md). Build from that page, not from this one.** Here you find why: every decision in §7, newest last. A later decision wins over an earlier one. §1 to §6, §8 and §5.10 are how it was before 31 Dec 2026, kept because older specs point to them; their structure mostly still holds, their colours, font, radii, menu, pop-ups and "browser's own" controls do not.
 
 Draft for Firoz's approval, 18 Nov 2026. Extends `docs/design/v3/DESIGN-SYSTEM-v3.md` (colour roles and tokens unchanged) with the layer web never had: a desktop type scale, a page shell with one scroll model, and shared components. CSS: `kit-v3-web.css` (class names are suggestions; the W13 task can map them to React components). Reference renders: `png/W-00-components-sheet.png`, and the screen mocks in `png/`.
-
-> **Look updated 24 Dec 2026 (D-WEB-6).** Structure, type steps, spacing, scroll model and component rules below still hold. Colours, font, radii and the sidebar are the ones in **§8**; where §1–§6 disagree with §8, §8 wins.
 
 Trainer web is **light only**. Font **Inter** (OFL) with tabular digits on every number (`font-feature-settings:"tnum"`). Icons: Lucide, 1.75 px stroke, 16 px in buttons, 18 px in nav and rows.
 
@@ -124,10 +124,19 @@ Replaces ~50 font sizes in `apps/trainer-web/src/styles/**` (px and rem mixed). 
 | D-WEB-41 | 31 Dec 2026 | Firoz (side panel), Claude (details) | **One side panel, beside a page that stays usable.** It slides in from the right, floats with a margin and never dims the page. The row it belongs to stays marked; clicking another row changes the client in place; Esc and ✕ close it and the focus returns to the row. The page keeps its own keys meanwhile, so `aria-modal` is false from 640 px up; on a phone the panel is the whole screen and holds the focus. The client Overview uses the same panel, so the centred 720 px variant of W13-6 is gone. In the panel: whose it is with Add note and WhatsApp (about the client, whichever item is on screen), their last 7 days, then one item with its severity, age and pager; Remind, Noted, Resolve several and Resolve along the bottom. A note that was typed but not saved is still there when that item or client is opened again; Cancel and saving clear it. Supersedes the panel half of §5.9 and the order in §5.10. |
 | D-WEB-42 | 31 Dec 2026 | Firoz (layout), Claude (details) | **Home is four numbers, Needs attention, and three short lists.** The tiles open the full lists: Needs attention, Check-ins to review, Renewals due, Asked you. Each says the number and one fact ("4 critical", "2 expired, 4 due soon"). A tile at zero is not a link (DS4). Needs attention shows the first 8 clients, critical first; "View all" has the rest with filters. Beside it: Getting started (with how far each new client is), Re-engage on WhatsApp (with why), Noted, still open. Every full list is a page of its own under `/home/…`, built from the same parts, and its panel opens there too. "Recent changes" is off until the trainer turns it on in Settings › Preferences, because those changes are already under Clients › Updates and on each client. Names of lists, buttons and states are the ones the app already had. |
 | D-WEB-43 | 31 Dec 2026 | Claude, for Firoz | **Nothing moves once it can be touched.** The client Overview is made of cards that each load their own data; they used to arrive one by one and push Details, Resolve and links down under the finger, so a tap was lost (seen on iPad, up to 360 px). The page now shows its loading cards until every card has its data, for 1.5 s at most, and then appears in one go (`components/Settle.tsx`). A card says it is loading with `aria-busy="true"`, or `data-loading` when a screen reader should not hear it. Only the first load waits; a refresh changes cards in place. |
+| D-WEB-44 | 31 Dec 2026 | Claude, for Firoz | **No control has the browser's own look.** Choosing from a list, a date and a time are our own: the list opens under its field with a tick at the choice, can be typed into, and shows a second line where it helps; the calendar and the time list open the same way. Same keys as the browser's own: typing on the field opens the list, and Tab takes the row the keyboard went to. They sit in the browser's top layer, so a dialog never cuts them off. Supersedes "`SelectInput` is the browser's own select" and "over the browser's calendar" in §5.7. |
+| D-WEB-45 | 31 Dec 2026 | Firoz (closed pill), Claude (details) | **One switch.** Every choice among two to four values is a closed pill with a visible edge on any background, and the dark part slides to the choice. Section tabs are words whose one navy line slides the same way. A search or filter over a list is an oval, a field in a form is not. |
+| D-WEB-46 | 31 Dec 2026 | Firoz | **No "Load more".** A list the trainer looks through goes on by itself before its end is reached, says when it has ended, and offers a way back up after two screens (`EndlessRows`). The server's cursors do the paging. A short list on a page with more below it links to a page of its own instead, so the end never runs away. |
+| D-WEB-47 | 31 Dec 2026 | Firoz | **The menu makes room.** Opening it moves the page over instead of covering it. The places inside Templates and Library open when the pointer rests on the row, or stay open with a press on the arrow. Amends D-WEB-40 ("over the page, nothing moves"). |
+| D-WEB-48 | 31 Dec 2026 | Firoz (no limit, way on), Claude (details) | **Resolving has no limit, and the way on is there at once.** The panel walks every open item, and Resolve several takes them all: the web sends them in calls of 50 and Undo takes them all back. Undo stays 5 seconds. "Next item" or "Next client: Deepak Nair" and Close stand beside it from the start. Amends the "at most 50 at a time" of D-WEB-8. |
+| D-WEB-49 | 31 Dec 2026 | Firoz (app only, progress), Claude (details) | **An invite shows where it stands, and leads to the app.** Add client has the chosen form on a phone beside it. The way from "Invite emailed" to "You publish a plan" is dots joined by a line, the same six steps on Add client, Invite ready and the invited client's page. The page says what FitBud sent and to which address, and what the trainer can still send. A client never goes on in a browser: `/i/<token>` opens the app, or the App Store or Google Play by device; on a computer it shows a code to scan. The link stays an `https` link, because WhatsApp and email don't make other links tappable. |
+| D-WEB-50 | 31 Dec 2026 | Firoz (problem), Claude (answer) | **The three columns of Check-ins scroll on their own** when they are taller than the window, so the end of a long check-in can be read beside the start of the note. At the end of one, the page goes on. The view stays in place: opening a check-in on another page would lose the list. Amends "no scroller inside a page" in D-WEB-20 for columns that are read together. |
+| D-WEB-51 | 31 Dec 2026 | Claude, for Firoz | **Signing in has one moment.** The navy half of the sign-in page grows over the window, greets the trainer by name, and shrinks into the menu with Home ready behind it. It only covers time the page needs to load (2.1 s at most), happens once per sign-in, and is left out with "reduce motion". A pressed button that waits keeps its colour and fills three dots, like the days in the mark. |
+| D-WEB-52 | 31 Dec 2026 | Firoz (what), Claude (how) | **Help is part of the product.** A new trainer is offered a tour of eight stops on the real app, can skip it, and finds it again in Help. A "?" stands beside the few words that can be misread. Help is a handbook: 17 topics, steps first and then the questions a trainer asks, found by its own search and by the search on every page. Five demo videos (about 20 seconds, silent) are filmed from the real app by a script, and each step of the topic is a moment in the video. It says only what FitBud does today: a setting whose notification is not built yet has no answer in it. When a screen changes, its topic changes in the same PR. Replaces the short Help page in Settings. |
 
 Copies of both logo files are in `assets/`.
 
-## 8. The D-WEB-6 look (until 31 Dec 2026; see §9 for today)
+## 8. The D-WEB-6 look (history: 24 to 31 Dec 2026)
 
 Source of truth for values: `apps/trainer-web/src/styles/tokens.css` (it overrides the shared v3 tokens for web only). Shared components: `styles/kit.css` and `components/ui`.
 
@@ -149,28 +158,12 @@ Source of truth for values: `apps/trainer-web/src/styles/tokens.css` (it overrid
 
 **Red counts:** pink on the sidebar marks open work. Coral stays for today and due, as in D-WEB-4.
 
-## 9. The D-WEB-38 look (today)
+## 9. The D-WEB-38 look
 
-Source of truth for values: `apps/trainer-web/src/styles/tokens.css`. Shared parts: `styles/kit.css`, `components/ui`, `components/card`, `components/day-marks`, `components/side-panel`, `components/attention`. The type steps of D-WEB-6 stay as they were.
+This is the look of today. It moved to [`../WEB-STYLE.md`](../WEB-STYLE.md), with everything decided since.
 
-| Part | Value |
-|---|---|
-| Colours | Navy-black `#17122e`, white, page `#f1f1f4`, text `#1e1b38` / `#4b4a62` / `#62627a`. Coral `#ff587d` on navy, `#ef3e68` for a small mark on white. Red `#b01f30` for words, `#c62839` for marks |
-| Cards | White, no border, no shadow. A line only between rows. Head and rows start at 24 px (16 px on a phone) |
-| Buttons | Round. Navy-black for the one main action, white with a line for the next, quiet grey in rows and panels, plain words for the rest |
-| Fields | White with a line, 44 px on touch screens. Search and filters are round like buttons |
-| Tabs | Words with a navy underline; the first one starts at the page's left edge |
-| Menu | 76 px, 244 px open; the open page is a white pill; counts are coral with navy digits |
-| Side panel | 580 px or what the screen allows, 14 px from the edges, soft shadow; whole screen under 640 px |
-| Page | 28 px side margins (24 px on tablets, 16 px on phones); 14 px between cards; Home is one column under 1000 px of room |
-| Motion | 160 to 240 ms, only on a person's action or when content arrives; nothing moves with "reduce motion" |
-| Open row | The row whose panel is open: a grey fill (`--row-open`) and a 3 px navy bar on its left edge |
-| Save bar | On the bottom edge, as wide as the page, from the first change until it is saved (D-WEB-29). It never floats |
-| Strips | Tabs that don't fit run sideways and fade where there is more of them |
-| Loading | Quiet shapes in the size and columns of what comes (`LoadingCards`), so nothing jumps |
-
-## 5.10 Exception resolver (TW-05): keep the live component, restyle only (19 Nov 2026)
-> Where things stand in the panel changed with D-WEB-41. The controls, the words and the rules below are the same.
+## 5.10 Exception resolver (TW-05): keep the live component, restyle only (19 Nov 2026, history)
+> Where things stand in the panel changed with D-WEB-41 and D-WEB-48. The controls, the words and the rules below are the same.
 
 Source of truth: `apps/trainer-web/src/components/ExceptionDrawer.tsx` + `side-panel/*` on main. The live walkthrough with every control is in `live-resolver/FLOW.md`, with screenshots in `live-resolver/`. **Do not change layout, order, controls or copy.** Apply only the v3-web tokens: type scale, palette (navy primary, never coral on a button), spacing, light sidebar, Settings instead of More, and the typed "FitBud" lockup.
 - **Header**: avatar 36, name 16/600, meta `--t-meta` ("Lose 6 kg · week 15 · 6 open items"). Pager: secondary icon buttons 32 + "5 of 6" + close. Under it: progress dashes (32×4, current navy, resolved `--done`) and on the right the severity pill (Critical `p-crit` / Attention `p-warn`), replaced by "✓ n of m resolved" (`p-done`) once anything is resolved.

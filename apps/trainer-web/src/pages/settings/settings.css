@@ -370,13 +370,8 @@
 }
 
 /* One language for now: shown, not picked. */
-.settings-page .settings-native-select {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-height: var(--h-md);
-  padding: 0 12px;
-  border-radius: var(--r-ctl);
-  background: var(--fill);
-  color: var(--ink2);
+.settings-page .settings-plain {
+  margin: 0;
+  color: var(--ink);
+  font: var(--t-body);
 }

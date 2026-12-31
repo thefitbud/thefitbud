@@ -1,10 +1,8 @@
-import { Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { ClientWorkspace } from "@fitbud/contracts";
 import { Card } from "../card/Card";
+import { Steps } from "../ui";
 import "./StartChecklist.css";
-
-type StepState = "done" | "now" | "later";
 
 type Step = {
   key: string;
@@ -79,8 +77,8 @@ export function StartChecklist({
   relationshipId: string;
 }) {
   const steps = stepsFor(workspace, `/clients/${relationshipId}`);
-  const current = steps.findIndex((step) => !step.done);
   const doneCount = steps.filter((step) => step.done).length;
+  const current = steps.findIndex((step) => !step.done);
   return (
     <Card
       className="start-list"
@@ -88,40 +86,21 @@ export function StartChecklist({
       sub={`${doneCount} of ${steps.length} done`}
       testId="start-checklist"
     >
-      <ol>
-        {steps.map((step, index) => {
-          const state: StepState = step.done
-            ? "done"
-            : index === current
-              ? "now"
-              : "later";
-          return (
-            <li
-              key={step.key}
-              className={`is-${state}`}
-              aria-current={state === "now" ? "step" : undefined}
-            >
-              <span className="start-list-mark" aria-hidden="true">
-                {step.done ? <Check size={14} strokeWidth={2.5} /> : index + 1}
-              </span>
-              <div>
-                <p className="start-list-title">
-                  {step.title}
-                  {step.done ? <span className="sr-only"> (done)</span> : null}
-                </p>
-                {state === "later" ? null : (
-                  <p className="start-list-detail">{step.detail}</p>
-                )}
-              </div>
-              {state === "now" && step.action ? (
-                <Link className="ui-btn ui-btn-secondary" to={step.action.to}>
-                  {step.action.label}
-                </Link>
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
+      <Steps
+        label="Getting started"
+        steps={steps.map((step, index) => ({
+          key: step.key,
+          title: step.title,
+          // Later steps are only named: what matters now is the one step in front.
+          detail: index <= current || step.done ? step.detail : undefined,
+          done: step.done,
+          action: step.action ? (
+            <Link className="ui-btn ui-btn-secondary" to={step.action.to}>
+              {step.action.label}
+            </Link>
+          ) : null,
+        }))}
+      />
     </Card>
   );
 }

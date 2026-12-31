@@ -14,6 +14,7 @@ import { resolveTraineeTimezone } from "../lib/trainee-timezone";
 import { useAuth } from "../auth/AuthProvider";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import "../components/activity/activity.css";
+import { EndlessRows } from "../components/ui";
 
 const PAGE_SIZE = 30;
 
@@ -59,12 +60,18 @@ export function ClientActivityChanges({
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [moreError, setMoreError] = useState<string | null>(null);
   const requestId = useRef(0);
+  /** A page is on its way: the next is not asked for, so no cursor is read twice. */
+  const busy = useRef(false);
 
   const load = useCallback(
     async (cursor?: string) => {
       if (!relationshipId) return;
+      if (cursor && busy.current) return;
+      busy.current = true;
       const id = ++requestId.current;
+      setMoreError(null);
       if (cursor) setLoadingMore(true);
       else {
         setLoading(true);
@@ -78,13 +85,20 @@ export function ClientActivityChanges({
           ...(cursor ? { cursor } : {}),
         })) as unknown as { events: ActivityFeedEvent[]; nextCursor: string | null };
         if (id !== requestId.current) return;
-        setEvents((current) => (cursor ? [...current, ...page.events] : page.events));
+        setEvents((current) => {
+          if (!cursor) return page.events;
+          const seen = new Set(current.map((event) => event.id));
+          return [...current, ...page.events.filter((event) => !seen.has(event.id))];
+        });
         setNextCursor(page.nextCursor);
       } catch (err) {
         if (id !== requestId.current) return;
-        setError(userFacingMessage(err, { fallback: "Could not load activity." }));
+        const message = userFacingMessage(err, { fallback: "Could not load activity." });
+        if (cursor) setMoreError(message);
+        else setError(message);
       } finally {
         if (id === requestId.current) {
+          busy.current = false;
           setLoading(false);
           setLoadingMore(false);
         }
@@ -158,15 +172,15 @@ export function ClientActivityChanges({
             </ul>
           </section>
         ))}
-        {nextCursor ? (
-          <button
-            type="button"
-            className="act-more"
-            disabled={loadingMore}
-            onClick={() => void load(nextCursor)}
-          >
-            {loadingMore ? "Loading…" : "Show more"}
-          </button>
+        {!loading && events.length > 0 ? (
+          <EndlessRows
+            more={Boolean(nextCursor)}
+            loading={loadingMore}
+            onMore={() => void load(nextCursor ?? undefined)}
+            error={moreError}
+            end={events.length > PAGE_SIZE ? "That’s every change" : undefined}
+            noun="changes"
+          />
         ) : null}
       </Card>
 

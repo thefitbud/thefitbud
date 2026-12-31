@@ -10,7 +10,6 @@ import {
 import {
   AlertCircle,
   Check,
-  ChevronRight,
   ClipboardCheck,
   Dumbbell,
   Utensils,
@@ -29,6 +28,7 @@ import { createIdempotencyKey } from "../../lib/idempotency";
 import { Button } from "../Button";
 import { Button as UiButton, ErrorState, Modal, ModalCancel } from "../ui";
 import { StatusChip } from "../StatusChip";
+import { NextSteps, type NextClient } from "./NextSteps";
 import { itemShortLabel } from "./panelModel";
 import { ResolveForm, type ResolveOutcomeOption } from "./ResolveForm";
 import {
@@ -59,19 +59,24 @@ type Phase =
       kind: "result";
       /** Items as they were when the trainer confirmed, in panel order. */
       snapshot: Exception[];
-      results: BulkResolveItemResult[];
-      bulkId: string | null;
+      results: Array<BulkResolveItemResult & { bulkId: string | null }>;
+      /** One for each call it took; Undo takes them all back. */
+      bulkIds: string[];
       outcome: BulkResolveOutcome;
       /** The ids the trainer selected, restored by Undo. */
       selectedIds: string[];
     };
 
+const TOO_LATE = "Too late to undo. These items stay resolved.";
+
 type Focus = "select-all" | "bar-resolve" | "undo" | "after";
 
 /**
  * Z7-8 bulk side panel (DS2 frames): one client's compatible open items with
- * checkboxes, one outcome and note sent once, per-item results and a 5 s
- * Undo. Pain and other individual-only items keep an empty, disabled box.
+ * checkboxes, one outcome and note, per-item results and a 5 s Undo with the
+ * next step beside it. Any number can be chosen: one call takes 50, so a longer
+ * choice goes out as several (D-WEB-48). Pain and other individual-only items keep
+ * an empty, disabled box.
  * Renders the panel body and footer; the drawer hides it for ended clients.
  */
 export function BulkPanel<T extends BulkResolveOutcome>({
@@ -89,6 +94,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
   onRestored,
   onEnded,
   onClose,
+  nextClient = null,
   listRefreshFailed = false,
   titleFor = itemShortLabel,
 }: {
@@ -113,6 +119,8 @@ export function BulkPanel<T extends BulkResolveOutcome>({
   /** A write came back RELATIONSHIP_ENDED. */
   onEnded: () => void;
   onClose: () => void;
+  /** The client to go on with once nothing is left for this one. */
+  nextClient?: NextClient | null;
   /** The drawer could not reload this client's items after a write. */
   listRefreshFailed?: boolean;
   /**
@@ -134,12 +142,13 @@ export function BulkPanel<T extends BulkResolveOutcome>({
   const [undoing, setUndoing] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef<Focus | null>("select-all");
-  /** One key per logical bulk action, reused on retry (AGENTS.md). */
-  const resolveKeyRef = useRef<{ key: string; fingerprint: string } | null>(
-    null,
-  );
-  const undoKeyRef = useRef<{ key: string; bulkId: string } | null>(null);
+  /** One key per call, by what it asks for, reused on retry (AGENTS.md). */
+  const keysRef = useRef(new Map<string, string>());
   const undoingRef = useRef(false);
+  /** The server takes Undo until this moment, and not a second longer. */
+  const undoUntilRef = useRef(0);
+  /** Undo failed and the words on screen say to press it again. */
+  const undoFailedRef = useRef(false);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -152,17 +161,11 @@ export function BulkPanel<T extends BulkResolveOutcome>({
   const compatible = useMemo(() => compatibleIds(items), [items]);
   // Keep only ids that are still open and compatible (the list refreshes).
   const selectedIds = useMemo(
-    () =>
-      compatible
-        .filter((id) => selected.has(id))
-        .slice(0, BULK_RESOLVE_MAX_ITEMS),
+    () => compatible.filter((id) => selected.has(id)),
     [compatible, selected],
   );
   const count = selectedIds.length;
-  // One call takes at most this many (D-WEB-8 lists can be longer).
-  const selectable = Math.min(compatible.length, BULK_RESOLVE_MAX_ITEMS);
-  const full = count >= BULK_RESOLVE_MAX_ITEMS;
-  const allSelected = selectable > 0 && count === selectable;
+  const allSelected = count > 0 && count === compatible.length;
   // DS2: compatible items first, individual-only rows last (stable order).
   const orderedItems = useMemo(
     () => [
@@ -184,7 +187,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
           ? root.querySelector<HTMLElement>(".sp-bulk-bar .button-primary")
           : want === "undo"
             ? root.querySelector<HTMLElement>(".sp-bulk-undo")
-            : root.querySelector<HTMLElement>(".sp-bulk-after .button-primary");
+            : root.querySelector<HTMLElement>(".sp-next .button-primary");
     if (target) {
       pendingFocusRef.current = null;
       target.focus();
@@ -223,6 +226,8 @@ export function BulkPanel<T extends BulkResolveOutcome>({
         pendingFocusRef.current = "after";
       }
       setUndoOpen(false);
+      // Without the button, "try again" would send the trainer nowhere.
+      if (undoFailedRef.current) setError(TOO_LATE);
     }, BULK_UNDO_MS);
     return () => window.clearTimeout(id);
   }, [undoOpen]);
@@ -237,11 +242,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
   }
 
   function toggleAll() {
-    setSelected(
-      allSelected
-        ? new Set()
-        : new Set(compatible.slice(0, BULK_RESOLVE_MAX_ITEMS)),
-    );
+    setSelected(new Set(allSelected ? [] : compatible));
   }
 
   function clear() {
@@ -261,107 +262,154 @@ export function BulkPanel<T extends BulkResolveOutcome>({
     pendingFocusRef.current = "bar-resolve";
   }
 
+  function keyFor(what: string): string {
+    const key = keysRef.current.get(what) ?? createIdempotencyKey();
+    keysRef.current.set(what, key);
+    return key;
+  }
+
+  /** The words for a failed call, or null when the panel already moved on. */
+  function failure(err: unknown, what: string, fallback: string): string | null {
+    if (!(err instanceof ApiClientError)) return fallback;
+    if (err.code === "RELATIONSHIP_ENDED") {
+      onEnded();
+      return null;
+    }
+    // An expired key never replays: the next try needs a new one.
+    if (err.code === "IDEMPOTENCY_KEY_EXPIRED") keysRef.current.delete(what);
+    return userFacingMessage(err);
+  }
+
   async function submit() {
     if (count === 0 || acting) return;
     const ids = selectedIds;
     const noteText = note.trim() || null;
-    const fingerprint = JSON.stringify({ ids, outcome, note: noteText });
-    if (resolveKeyRef.current?.fingerprint !== fingerprint) {
-      resolveKeyRef.current = { key: createIdempotencyKey(), fingerprint };
-    }
-    const key = resolveKeyRef.current.key;
     setActing(true);
     setError(null);
-    try {
-      const res = await apiClient.bulkResolveExceptions(
-        {
-          relationshipId,
-          exceptionIds: ids,
-          outcome,
-          note: noteText,
-        },
-        key,
-      );
-      resolveKeyRef.current = null;
-      if (!mountedRef.current) return;
-      const canUndo = Boolean(res.bulkId && res.resolvedCount > 0);
-      setPhase({
-        kind: "result",
-        snapshot: orderedItems.slice(),
-        results: res.items,
-        bulkId: res.bulkId,
-        outcome,
-        selectedIds: ids,
+    const calls = [];
+    for (let at = 0; at < ids.length; at += BULK_RESOLVE_MAX_ITEMS) {
+      const exceptionIds = ids.slice(at, at + BULK_RESOLVE_MAX_ITEMS);
+      calls.push({
+        exceptionIds,
+        what: JSON.stringify({ ids: exceptionIds, outcome, note: noteText }),
       });
-      setUndoOpen(canUndo);
-      pendingFocusRef.current = canUndo ? "undo" : "after";
-      setNote("");
-      onResolved();
-    } catch (err) {
-      if (!mountedRef.current) return;
-      if (err instanceof ApiClientError) {
-        if (err.code === "RELATIONSHIP_ENDED") {
-          onEnded();
-          return;
-        }
-        // An expired key never replays: the next try needs a new one.
-        if (err.code === "IDEMPOTENCY_KEY_EXPIRED")
-          resolveKeyRef.current = null;
-        setError(userFacingMessage(err));
-      } else {
-        // Nothing proves why it failed; the same key is reused on retry.
-        setError("Could not resolve these items.");
-      }
-    } finally {
-      if (mountedRef.current) setActing(false);
     }
+    // Together, so that one Undo is still in time for all of them.
+    const answers = await Promise.allSettled(
+      calls.map(({ exceptionIds, what }) =>
+        apiClient.bulkResolveExceptions(
+          { relationshipId, exceptionIds, outcome, note: noteText },
+          keyFor(what),
+        ),
+      ),
+    );
+    if (!mountedRef.current) return;
+    setActing(false);
+
+    const done = [];
+    let failed: { err: unknown; what: string } | null = null;
+    let failedCount = 0;
+    for (const [index, answer] of answers.entries()) {
+      const call = calls[index]!;
+      if (answer.status === "fulfilled") {
+        keysRef.current.delete(call.what);
+        done.push(answer.value);
+      } else {
+        failed ??= { err: answer.reason, what: call.what };
+        failedCount += call.exceptionIds.length;
+      }
+    }
+    // Nothing proves why it failed; the same key is reused on retry.
+    const words = failed ? failure(failed.err, failed.what, "Could not resolve these items.") : null;
+    if (failed && words === null) return;
+    if (done.length === 0) {
+      setError(words);
+      return;
+    }
+    if (failed) {
+      setError(`${itemsLabel(failedCount)} could not be resolved and ${failedCount === 1 ? "is" : "are"} still open. ${words}`);
+    }
+    const bulkIds = done.flatMap((res) => (res.bulkId && res.resolvedCount > 0 ? [res.bulkId] : []));
+    setPhase({
+      kind: "result",
+      snapshot: orderedItems.slice(),
+      results: done.flatMap((res) => res.items.map((item) => ({ ...item, bulkId: res.bulkId }))),
+      bulkIds,
+      outcome,
+      selectedIds: ids,
+    });
+    undoUntilRef.current = Date.now() + BULK_UNDO_MS;
+    undoFailedRef.current = false;
+    setUndoOpen(bulkIds.length > 0);
+    pendingFocusRef.current = bulkIds.length > 0 ? "undo" : "after";
+    setNote("");
+    onResolved();
   }
 
   async function undo() {
-    if (phase.kind !== "result" || !phase.bulkId || undoingRef.current) return;
-    const bulkId = phase.bulkId;
-    if (undoKeyRef.current?.bulkId !== bulkId) {
-      undoKeyRef.current = { key: createIdempotencyKey(), bulkId };
-    }
-    const restoredSelection = phase.selectedIds;
+    if (phase.kind !== "result" || phase.bulkIds.length === 0 || undoingRef.current) return;
+    const { bulkIds, selectedIds: restoredSelection } = phase;
     undoingRef.current = true;
     setUndoing(true);
     setError(null);
-    const restore = () => {
-      setUndoOpen(false);
-      setSelected(new Set(restoredSelection));
-      setPhase({ kind: "select" });
-      pendingFocusRef.current = "select-all";
-      onRestored();
-    };
-    try {
-      await apiClient.undoBulkResolveExceptions(bulkId, undoKeyRef.current.key);
-      if (mountedRef.current) restore();
-    } catch (err) {
-      if (!mountedRef.current) return;
-      if (err instanceof ApiClientError) {
-        if (err.code === "BULK_ALREADY_UNDONE") {
-          restore();
-          return;
-        }
-        if (err.code === "undo_expired") {
+    const answers = await Promise.allSettled(
+      bulkIds.map((bulkId) => apiClient.undoBulkResolveExceptions(bulkId, keyFor(bulkId))),
+    );
+    undoingRef.current = false;
+    if (!mountedRef.current) return;
+    setUndoing(false);
+
+    const failed = answers.flatMap((answer, index) => {
+      if (answer.status === "fulfilled") return [];
+      const err: unknown = answer.reason;
+      if (err instanceof ApiClientError && err.code === "BULK_ALREADY_UNDONE") return [];
+      return [{ err, bulkId: bulkIds[index]! }];
+    });
+    const first = failed[0];
+    if (first) {
+      const expired = failed.every(
+        ({ err }) => err instanceof ApiClientError && err.code === "undo_expired",
+      );
+      const words = expired ? TOO_LATE : failure(first.err, first.bulkId, "Could not undo.");
+      if (words === null) return;
+      // An answer that took longer than the 5 s leaves no time to try again.
+      const late = expired || Date.now() >= undoUntilRef.current;
+      undoFailedRef.current = !late;
+      setError(
+        !late
+          ? words
+          : failed.length === bulkIds.length
+            ? TOO_LATE
+            : "Too late to undo some of these. They stay resolved.",
+      );
+      if (failed.length === bulkIds.length) {
+        if (late) {
           setUndoOpen(false);
           pendingFocusRef.current = "after";
-          setError("Too late to undo. These items stay resolved.");
-          return;
         }
-        if (err.code === "RELATIONSHIP_ENDED") {
-          onEnded();
-          return;
-        }
-        setError(userFacingMessage(err));
-      } else {
-        setError("Could not undo.");
+        return;
       }
-    } finally {
-      undoingRef.current = false;
-      if (mountedRef.current) setUndoing(false);
+      if (!late) {
+        // The rest is open again; these keep their Undo, and the server says when it is too late.
+        const left = failed.map(({ bulkId }) => bulkId);
+        const kept = phase.results.filter(
+          (r) => r.status !== "resolved" || (r.bulkId !== null && left.includes(r.bulkId)),
+        );
+        const still = kept.filter((r) => r.status === "resolved").length;
+        setPhase({ ...phase, bulkIds: left, results: kept });
+        setError(
+          `${itemsLabel(still)} could not be restored and ${still === 1 ? "is" : "are"} still resolved. Press Undo to try again.`,
+        );
+        pendingFocusRef.current = "undo";
+        onRestored();
+        return;
+      }
     }
+    setUndoOpen(false);
+    setSelected(new Set(restoredSelection));
+    setPhase({ kind: "select" });
+    pendingFocusRef.current = "select-all";
+    onRestored();
   }
 
   if (phase.kind === "result") {
@@ -378,7 +426,8 @@ export function BulkPanel<T extends BulkResolveOutcome>({
       labelFor("resolve_outcome", phase.outcome);
     return (
       <div ref={rootRef} className="sp-bulk">
-        <div className="drawer-body sp-body">
+        {/* Its own element, so the result starts at its top. */}
+        <div key="result" className="drawer-body sp-body">
           {summary ? (
             <p
               className="sp-notice sp-bulk-partial"
@@ -425,10 +474,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
                       </span>
                     </span>
                     {r?.status === "resolved" ? (
-                      <span className="status-chip status-chip-positive sp-bulk-chip">
-                        <Check size={14} strokeWidth={2} aria-hidden />
-                        Resolved
-                      </span>
+                      <span className="sr-only">Resolved</span>
                     ) : r?.status === "skipped" ? (
                       <span className="status-chip status-chip-neutral sp-bulk-chip">
                         {r.reason === "already_resolved"
@@ -446,8 +492,8 @@ export function BulkPanel<T extends BulkResolveOutcome>({
             </ul>
           </section>
         </div>
-        {undoOpen && phase.bulkId ? (
-          <div className="drawer-foot sp-foot sp-bulk-toast-foot">
+        {undoOpen ? (
+          <div className="sp-undo-bar">
             <div
               className="sp-bulk-toast"
               role="status"
@@ -467,22 +513,17 @@ export function BulkPanel<T extends BulkResolveOutcome>({
               </button>
             </div>
           </div>
-        ) : (
-          <div className="drawer-foot sp-foot sp-foot-resolved sp-bulk-after">
-            <p className="sp-foot-summary">{stillOpenText(stillOpen)}</p>
-            {nextOpen ? (
-              <Button variant="primary" onClick={() => onOpenItem(nextOpen.id)}>
-                Review {labelFor("exception_type", nextOpen.type).toLowerCase()}{" "}
-                item
-                <ChevronRight size={16} strokeWidth={2} aria-hidden />
-              </Button>
-            ) : (
-              <Button variant="primary" onClick={onClose}>
-                Close
-              </Button>
-            )}
-          </div>
-        )}
+        ) : null}
+        <NextSteps
+          text={stillOpenText(stillOpen)}
+          nextItem={
+            nextOpen
+              ? { label: itemShortLabel(nextOpen), onOpen: () => onOpenItem(nextOpen.id) }
+              : null
+          }
+          nextClient={nextClient}
+          onClose={onClose}
+        />
       </div>
     );
   }
@@ -522,9 +563,6 @@ export function BulkPanel<T extends BulkResolveOutcome>({
               data-testid="bulk-count"
             >
               {count} of {compatible.length} selected
-              {compatible.length > BULK_RESOLVE_MAX_ITEMS
-                ? ` · up to ${BULK_RESOLVE_MAX_ITEMS} at a time`
-                : ""}
             </span>
             <UiButton
               variant="ghost"
@@ -547,7 +585,7 @@ export function BulkPanel<T extends BulkResolveOutcome>({
                         type="checkbox"
                         className="ui-tick"
                         checked={on}
-                        disabled={formOpen || (full && !on)}
+                        disabled={formOpen}
                         onChange={() => toggle(item.id)}
                       />
                     ) : (

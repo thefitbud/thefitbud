@@ -115,9 +115,6 @@ test.describe("TW-F templates, forms, libraries", () => {
     });
     await expect(page.getByRole("columnheader", { name: "Equipment" })).toBeVisible();
     await expect(page.getByRole("columnheader", { name: "Source" })).toBeVisible();
-    await expect(
-      page.getByRole("heading", { name: /Logged by clients, not in library/i }),
-    ).toBeVisible();
     await expect(page.getByText("defaultReps")).toHaveCount(0);
     await expect(page.getByText("defaultLoadLabel")).toHaveCount(0);
     await expect(

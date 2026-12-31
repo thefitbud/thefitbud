@@ -31,10 +31,9 @@ import {
   errorKindFromFailure,
   type ErrorKind,
 } from "../components/StatePanels";
-import { EmptyState } from "../components/ui";
 import type { WorkspaceOutletContext } from "./workspaceContext";
 import "./ClientHistoryPage.css";
-import { DateInput } from "../components/ui";
+import { DateInput, EmptyState, EndlessRows, Seg } from "../components/ui";
 
 /**
  * What the coach decided: the page opens on this. What the client logged has its
@@ -50,6 +49,10 @@ const DECISION_KINDS = [
 ] as const satisfies readonly HistoryItemKind[];
 
 type HistoryView = "decisions" | "all";
+
+const PAGE_SIZE = 30;
+
+const rowKey = (item: HistoryItem) => `${item.kind}:${item.id}`;
 
 /** Keep-it-simple kind groups (TW-21) instead of one pill per schema kind. */
 const HISTORY_KIND_GROUPS = [
@@ -145,7 +148,15 @@ export function ClientHistoryPage() {
     kind: ErrorKind;
     requestId?: string | null;
   } | null>(null);
+  const [moreError, setMoreError] = useState<string | null>(null);
   const requestId = useRef(0);
+  /** A page is on its way: the next is not asked for, so no cursor is read twice. */
+  const busy = useRef(false);
+  /** The rows and cursor on screen, for a refresh that must not take rows away. */
+  const shown = useRef<{ items: HistoryItem[]; nextCursor: string | null }>({
+    items: [],
+    nextCursor: null,
+  });
   const searchId = useId();
 
   const kindGroup = parseKindGroup(searchParams.get("kind"));
@@ -168,6 +179,7 @@ export function ClientHistoryPage() {
   const filterKey = `${relationshipId}|${view}|${kindGroup ?? ""}|${occurredFrom}|${occurredTo}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const listReady = loadedKey === filterKey && !loading;
+  shown.current = { items, nextCursor };
 
   const load = useCallback(
     async (cursor?: string | null, opts?: { quiet?: boolean }) => {
@@ -180,9 +192,11 @@ export function ClientHistoryPage() {
         setLoading(false);
         return;
       }
-      const id = ++requestId.current;
       const appending = Boolean(cursor);
       const quiet = opts?.quiet === true;
+      if (appending && busy.current) return;
+      busy.current = true;
+      const id = ++requestId.current;
       if (appending) {
         setLoadingMore(true);
       } else if (!quiet) {
@@ -190,23 +204,43 @@ export function ClientHistoryPage() {
         setItems([]);
         setNextCursor(null);
       }
-      setError(null);
+      if (!appending) setError(null);
+      if (!quiet) setMoreError(null);
       try {
         const kinds =
           view === "decisions" ? DECISION_KINDS : (selectedGroup?.kinds ?? undefined);
         const result = await apiClient.listHistory(relationshipId, {
           cursor: cursor ?? undefined,
-          limit: 30,
+          limit: PAGE_SIZE,
           kinds,
           occurredFrom: civilDateStart(occurredFrom),
           occurredTo: civilDateEnd(occurredTo),
         });
         if (requestId.current !== id) return;
-        setItems((current) => (appending ? [...current, ...result.items] : result.items));
-        setNextCursor(result.nextCursor);
-        if (!appending) setLoadedKey(filterKey);
+        if (appending) {
+          setItems((current) => {
+            const seen = new Set(current.map(rowKey));
+            return [...current, ...result.items.filter((item) => !seen.has(rowKey(item)))];
+          });
+          setNextCursor(result.nextCursor);
+        } else {
+          // A quiet refresh brings the newest lines; older pages already read stay put.
+          const last = result.items[result.items.length - 1];
+          const at =
+            quiet && last && result.nextCursor
+              ? shown.current.items.findIndex((item) => rowKey(item) === rowKey(last))
+              : -1;
+          const older = at >= 0 ? shown.current.items.slice(at + 1) : [];
+          setItems([...result.items, ...older]);
+          setNextCursor(older.length > 0 ? shown.current.nextCursor : result.nextCursor);
+          setLoadedKey(filterKey);
+        }
       } catch (err) {
         if (requestId.current !== id) return;
+        if (appending) {
+          setMoreError(userFacingMessage(err, { fallback: "Could not load more history." }));
+          return;
+        }
         const apiErr = err instanceof ApiClientError ? err : null;
         setError({
           message: userFacingMessage(err, {
@@ -219,9 +253,10 @@ export function ClientHistoryPage() {
           }),
           requestId: apiErr?.requestId ?? null,
         });
-        if (!appending) setLoadedKey(filterKey);
+        setLoadedKey(filterKey);
       } finally {
         if (requestId.current === id) {
+          busy.current = false;
           setLoading(false);
           setLoadingMore(false);
         }
@@ -334,7 +369,8 @@ export function ClientHistoryPage() {
   }, [visible, timeZone, view]);
 
   const empty = listReady && items.length === 0 && !error;
-  const noMatches = listReady && items.length > 0 && visible.length === 0;
+  // A search reads every page first: "nothing matches" waits for the last one.
+  const noMatches = listReady && items.length > 0 && visible.length === 0 && !nextCursor;
   const filtersActive = Boolean(kindGroup || rangeMode || needle);
   const clearFilters = () => {
     setQuery("");
@@ -358,26 +394,15 @@ export function ClientHistoryPage() {
       }
       testId="history-list"
       action={
-        <div className="ui-seg" role="group" aria-label="What to show">
-          {(
-            [
-              ["decisions", "Decisions"],
-              ["all", "Everything"],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              className={view === value ? "is-on" : undefined}
-              aria-pressed={view === value}
-              onClick={() => {
-                if (view !== value) updateFilters({ view: value });
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Seg
+          aria-label="What to show"
+          value={view}
+          onChange={(next) => updateFilters({ view: next })}
+          options={[
+            { value: "decisions", label: "Decisions" },
+            { value: "all", label: "Everything" },
+          ]}
+        />
       }
     >
       <div className="history-toolbar" role="group" aria-label="History filters">
@@ -437,11 +462,11 @@ export function ClientHistoryPage() {
           >
             <label className="history-date">
               <span>From</span>
-              <DateInput value={occurredFrom} onChange={(value) => updateFilters({ occurredFrom: value })} />
+              <DateInput clearable value={occurredFrom} onChange={(value) => updateFilters({ occurredFrom: value })} />
             </label>
             <label className="history-date">
               <span>To</span>
-              <DateInput value={occurredTo} onChange={(value) => updateFilters({ occurredTo: value })} />
+              <DateInput clearable value={occurredTo} onChange={(value) => updateFilters({ occurredTo: value })} />
             </label>
           </form>
         ) : null}
@@ -536,20 +561,15 @@ export function ClientHistoryPage() {
         </div>
       ) : null}
 
-      {listReady && nextCursor ? (
-        <div className="fc-more">
-          {needle ? <p>Older entries are not searched until you load them.</p> : null}
-          <button
-            type="button"
-            className="fc-link"
-            disabled={loadingMore || !online}
-            onClick={() => {
-              void load(nextCursor);
-            }}
-          >
-            {loadingMore ? "Loading…" : "Load more"}
-          </button>
-        </div>
+      {listReady && items.length > 0 ? (
+        <EndlessRows
+          more={Boolean(nextCursor)}
+          loading={loadingMore}
+          onMore={() => void load(nextCursor)}
+          error={moreError}
+          end={items.length > PAGE_SIZE && !needle ? "That’s the whole history" : undefined}
+          noun="history"
+        />
       ) : null}
     </Card>
   );
