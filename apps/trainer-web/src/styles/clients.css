@@ -669,34 +669,8 @@
 
 .add-client-form-card,
 .add-client-side-card,
-.invite-share-card,
-.invite-detail-card {
+.invite-share-card {
   background: var(--card);
   border-radius: var(--r-card);
   padding: 24px;
-}
-
-.invite-detail-meta {
-  display: grid;
-  gap: 10px;
-  margin: 16px 0;
-}
-
-.invite-detail-meta div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 14px;
-}
-
-.invite-detail-meta dt {
-  color: var(--ink3);
-  font-weight: 500;
-}
-
-.invite-detail-meta dd {
-  margin: 0;
-  font-weight: 600;
-  color: var(--ink);
-  text-align: right;
 }

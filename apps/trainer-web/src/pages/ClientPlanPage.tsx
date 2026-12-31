@@ -23,7 +23,7 @@ import { PlanReadView } from "../components/plan-view/PlanReadView";
 import { nutritionFacts, trainingFacts } from "../components/plan-view/planView";
 import { publishIssues } from "../components/builder/validation";
 import { PlanConsistencyNotice } from "../components/PlanConsistencyNotice";
-import { Button, ConfirmDialog } from "../components/ui";
+import { Button, ConfirmDialog, EndlessRows } from "../components/ui";
 import { AssignPlanModal } from "../components/plan/AssignPlanModal";
 import { AssignPartialFailureModal } from "../components/plan/AssignPartialFailureModal";
 import { TemplatePicker } from "../components/plan/TemplatePicker";
@@ -293,7 +293,7 @@ function VersionsCard({
         </Card>
       ) : null}
       <Card title="Earlier versions" testId="plan-versions">
-        {error ? (
+        {error && rows === null ? (
           <p className="fc-none" role="alert">
             {error}{" "}
             <button type="button" className="fc-link" onClick={() => void load()}>
@@ -308,11 +308,13 @@ function VersionsCard({
           list(earlier)
         )}
         {cursor ? (
-          <div className="fc-body">
-            <Button variant="secondary" size="sm" disabled={loading} onClick={() => void load(cursor)}>
-              {loading ? "Loading…" : "Show more"}
-            </Button>
-          </div>
+          <EndlessRows
+            more
+            loading={loading}
+            error={rows === null ? null : error}
+            onMore={() => void load(cursor)}
+            noun="versions"
+          />
         ) : null}
       </Card>
     </>

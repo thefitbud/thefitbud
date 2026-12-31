@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { NUTRIENT_SCALE, type PlanContent } from "@fitbud/contracts";
+import { watchListEnds } from "../test/listEnd";
 
 const REL = "11111111-1111-4111-8111-111111111111";
 const PLAN = "22222222-2222-4222-8222-222222222222";
@@ -229,6 +230,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.clearAllMocks();
 });
@@ -312,6 +314,28 @@ describe("ClientPlanPage: the plan to read, and what to do with it (D-WEB-23, D-
       "Fat loss · phase 2Wed 2 Sep – Mon 14 Sepv1",
     ]);
     expect(rows[0]!.getAttribute("href")).toBe(`/clients/${REL}/plan/${PLAN}/versions/${V1}/edit`);
+  });
+
+  it("loads the next earlier versions as their end comes into view", async () => {
+    const ends = watchListEnds();
+    const first = api.listPlans.getMockImplementation()!;
+    api.listPlans.mockImplementation(
+      async (rel: string, query: { versionStatus?: string; cursor?: string }) => {
+        const page = await first(rel, query);
+        if (query.versionStatus) return page;
+        return query.cursor ? { items: [], nextCursor: null } : { ...page, nextCursor: "next" };
+      },
+    );
+    renderPage({ plan: true });
+    const card = await screen.findByTestId("plan-versions");
+    await waitFor(() => expect(ends.watching).toBe(1));
+    expect(within(card).queryByRole("button", { name: /more/i })).toBeNull();
+    ends.reach();
+    await waitFor(() =>
+      expect(api.listPlans).toHaveBeenCalledWith(REL, { cursor: "next", limit: 20 }),
+    );
+    await waitFor(() => expect(ends.watching).toBe(0));
+    expect(within(card).getAllByRole("link")).toHaveLength(1);
   });
 
   it("a failed versions load offers Retry and keeps the plan readable", async () => {
