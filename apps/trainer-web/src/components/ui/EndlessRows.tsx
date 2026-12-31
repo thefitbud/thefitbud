@@ -101,7 +101,7 @@ export function EndlessRows({ more, loading, onMore, error = null, end, noun, sh
           Load more {noun}
         </button>
       ) : more ? (
-        <p className="ui-endless-line" role="status">
+        <p className="ui-endless-line" aria-live="polite">
           {loading ? (
             <>
               <LogoLoader />

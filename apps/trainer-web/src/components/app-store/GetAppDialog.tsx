@@ -3,13 +3,14 @@ import { storeLinks } from "../../lib/storeLinks";
 import { Modal } from "../ui";
 import "./get-app.css";
 
-/** The coach app is for a phone and this is a computer, so each store comes with a code to scan. */
+/** The coach app is for a phone: on a computer each store comes with a code to scan. */
 export function GetAppDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { apple, google } = storeLinks();
   return (
     <Modal open={open} onClose={onClose} title="Get the coach app">
       <p className="get-app-lead">
-        Point your phone&apos;s camera at a code. Sign in with the same account you use here.
+        <span className="get-app-scan">Point your phone&apos;s camera at a code. </span>
+        Sign in with the same account you use here.
       </p>
       <div className="get-app">
         <Store name="iPhone" store="App Store" url={apple} />

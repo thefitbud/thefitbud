@@ -1,5 +1,5 @@
 .get-app-lead {
-  margin: 0 0 var(--s4);
+  margin: 0;
   color: var(--ink2);
   font: var(--t-body);
 }
@@ -8,6 +8,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s3);
+  margin-top: var(--s4);
 }
 
 .get-app figure {
@@ -41,4 +42,16 @@
 
 .get-app .ui-btn {
   min-height: 44px;
+}
+
+/* Nobody can scan the phone they hold: there the buttons are enough. */
+@media (max-width: 767px) and (pointer: coarse) {
+  .get-app-scan,
+  .get-app :is(img, .ui-skel) {
+    display: none;
+  }
+
+  .get-app figure {
+    padding-top: var(--s4);
+  }
 }

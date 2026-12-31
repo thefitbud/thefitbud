@@ -208,8 +208,22 @@ test.describe("W13-9 progress", () => {
         await top.click();
         await expect(top).toHaveAttribute("aria-checked", "true");
         await expect(top).toHaveClass(/is-on/);
-        const bg = await top.evaluate((el) => getComputedStyle(el).backgroundColor);
-        expect(bg).not.toBe("rgba(0, 0, 0, 0)");
+        // The dark mark belongs to the switch and slides to the choice (D-WEB-45).
+        await expect
+          .poll(() =>
+            top.evaluate((el) => {
+              const box = el.parentElement!;
+              const mark = getComputedStyle(box, "::before");
+              const x = new DOMMatrix(mark.transform).m41;
+              return {
+                filled: mark.backgroundColor !== "rgba(0, 0, 0, 0)",
+                onChoice:
+                  Math.abs(x - (el as HTMLElement).offsetLeft) < 1 &&
+                  Math.abs(parseFloat(mark.width) - (el as HTMLElement).offsetWidth) < 1,
+              };
+            }),
+          )
+          .toEqual({ filled: true, onChoice: true });
         if (w < 1440) {
           for (const radio of [top, total]) {
             const box = (await radio.boundingBox())!;
