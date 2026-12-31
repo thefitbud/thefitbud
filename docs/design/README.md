@@ -4,6 +4,8 @@ Everything design lives here. **One file per screen state; if it is not in `mock
 
 **Lock status (28 Oct 2026):** every frame in `mockups/png/` is locked by Firoz and is the source for build. Agents build to these frames and never invent design. If a screen or state has no frame here, stop and ask for one. Not designed yet: the D15 session-log frames (S4b, logging during or after a session on web and iPad). Don't build those until the frames are added here.
 
+**Trainer web (31 Dec 2026):** the web app follows [`WEB-STYLE.md`](WEB-STYLE.md) (colours, type, parts, movement, words, help), which wins over every web and iPad frame below (D-WEB-38 to D-WEB-52). Read it before any web change; use the frames only for what a screen is for.
+
 **Mobile (24 Dec 2026):** the phone app follows [`mobile-prototype/`](mobile-prototype/README.md), which wins over every mobile frame below (D-MPX1-1).
 
 ## Precedence
@@ -11,7 +13,7 @@ Everything design lives here. **One file per screen state; if it is not in `mock
 1. **v3 frames** (`*-v3-*`, locked 21 Oct 2026 by Firoz): [DECISIONS-21OCT.md](DECISIONS-21OCT.md).
 2. **Original frames** (approved 18–21 Oct): [DESIGN-NOTES.md](DESIGN-NOTES.md). Where an original frame shows something a v3 decision changed (old Today ring card, old trainer tab bar "Attention · Clients · Check-ins · More", the exception drawer), follow the v3 decision; the Status column flags these.
 3. Content rules always apply: [../spec/01-product-rules.md](../spec/01-product-rules.md), [../spec/banned-strings.json](../spec/banned-strings.json).
-4. **Trainer web v3 redesign (W13, 25 Nov 2026):** the frames, design-system doc and live-resolver record in [`v3-web/`](v3-web/README.md) are the target for the trainer web screens in W13-3…W13-11 ([`../specs/batches/W13.md`](../specs/batches/W13.md)). Where a v3-web frame's words differ from the W14 words, the W14 words win (D-W13-5). Since 24 Dec 2026 the web colours, font, radii and sidebar follow §8 of that design-system doc (D-WEB-6 to D-WEB-17), not the frames; layout and content still follow the frames. Mobile is unchanged.
+4. **Trainer web:** [`WEB-STYLE.md`](WEB-STYLE.md) first, for the look and the parts; then the W13 frames in [`v3-web/`](v3-web/README.md) for what belongs on a screen ([`../specs/batches/W13.md`](../specs/batches/W13.md)). Where a v3-web frame's words differ from the W14 words, the W14 words win (D-W13-5). Mobile is unchanged.
 
 **Locked without a frame (31 Oct 2026, owner):** the trainer-web note-saved confirmation (TW-34; the old web toast frame 134 was removed on 22 Oct).
 - Saving a note closes the drawer and shows "Saved privately" or "Shared with <first name>" in the deep-navy bottom pill (`.home-toast`, the same pattern as the Home toast and mobile frame 05) for 4 s.

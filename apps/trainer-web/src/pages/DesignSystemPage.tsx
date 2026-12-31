@@ -27,19 +27,23 @@ import {
   TextInput,
 } from "../components/ui/Field";
 import type { ReactNode } from "react";
+import { InfoTip } from "../components/ui/InfoTip";
 import { LibraryThumb } from "../components/ui/LibraryThumb";
 import { LoadingState } from "../components/ui/LoadingState";
+import { LogoLoader } from "../components/ui/LogoLoader";
 import { LogoLockup } from "../components/ui/LogoLockup";
 import { Modal, ModalCancel } from "../components/ui/Modal";
 import { Pill } from "../components/ui/Pill";
 import { Seg } from "../components/ui/Seg";
+import { Steps } from "../components/ui/Steps";
 import { Tabs } from "../components/ui/Tabs";
+import { TimeInput } from "../components/ui/TimeInput";
 import { Toast } from "../components/ui/Toast";
 import { Toggle } from "../components/ui/Toggle";
 
 /**
- * Dev-only specimen for the v3 web kit. Route /__ds, not in the nav.
- * Layout follows W-00. Food and exercise rows keep the live coloured tile.
+ * Every shared part on one page, for whoever builds the next screen. Local only: /__ds.
+ * The rules that go with them are in docs/design/WEB-STYLE.md.
  */
 export function DesignSystemPage() {
   const [range, setRange] = useState("6wk");
@@ -52,6 +56,7 @@ export function DesignSystemPage() {
   const [name, setName] = useState("Strength foundations");
   const [method, setMethod] = useState("upi");
   const [starts, setStarts] = useState("2026-11-23");
+  const [time, setTime] = useState("19:00");
   const [open, setOpen] = useState<"form" | "confirm" | null>(null);
 
   return (
@@ -59,11 +64,10 @@ export function DesignSystemPage() {
       <div className="ds-sheet-inner">
         <div className="ds-head">
           <LogoLockup />
-          <span className="ui-t-meta">Trainer web kit v3-web · light only · 18 Nov 2026</span>
+          <span className="ui-t-meta">Trainer web parts · rules in docs/design/WEB-STYLE.md</span>
         </div>
         <p className="ui-t-meta ds-lead">
-          Every control below is a shared component. No browser-default select, checkbox, radio, date or
-          fieldset anywhere in the app.
+          Every control below is a shared part. Nothing in the app has the browser’s own look.
         </p>
         <div className="ds-cols">
           <section className="ui-card ds-section">
@@ -71,20 +75,20 @@ export function DesignSystemPage() {
               <h2>Type scale</h2>
               <span className="ui-t-meta">8 steps, DM Sans, tabular digits</span>
             </div>
-            <TypeRow label="KPI 28/32 · 600" sample={<span className="ui-t-kpi">64.2 kg</span>} />
-            <TypeRow label="Title 24/32 · 600" sample={<span className="ui-t-title">Ananya Bose</span>} />
-            <TypeRow label="Modal title 20/28 · 600" sample={<span className="ui-t-modal">Use template for a client</span>} />
-            <TypeRow label="Card title 17/24 · 600" sample={<span className="ui-t-h2">This week</span>} />
+            <TypeRow label="KPI 28/32 · 700" sample={<span className="ui-t-kpi">64.2 kg</span>} />
+            <TypeRow label="Title 28/34 · 700" sample={<span className="ui-t-title">Ananya Bose</span>} />
+            <TypeRow label="Modal title 20/28 · 700" sample={<span className="ui-t-modal">Use template for a client</span>} />
+            <TypeRow label="Card title 17/24 · 700" sample={<span className="ui-t-h2">This week</span>} />
             <TypeRow label="Row / label 14/20 · 600" sample={<span className="ui-t-h3">Beginner home · no equipment</span>} />
             <TypeRow label="Body 14/20 · 400" sample={<span className="ui-t-body">Lower A on Tue was not logged.</span>} />
             <TypeRow label="Meta 13/18 · 400 ink3" sample={<span className="ui-t-meta">Workout · 3 days a week</span>} />
-            <TypeRow label="Caption 12/16 · 500" sample={<span className="ui-t-cap">Published · axis · table head</span>} />
+            <TypeRow label="Caption 12/16 · 600" sample={<span className="ui-t-cap">Published · axis · table head</span>} />
           </section>
 
           <section className="ui-card ds-section">
             <div className="ui-card-h">
               <h2>Buttons</h2>
-              <span className="ui-t-meta">one primary per view; never coral, never periwinkle</span>
+              <span className="ui-t-meta">one primary per view; never coral</span>
             </div>
             <div className="ds-row">
               <Button>
@@ -101,8 +105,8 @@ export function DesignSystemPage() {
               <Button variant="danger">End coaching</Button>
               <Button variant="danger-quiet">Revoke invite</Button>
               <Button disabled>Saving…</Button>
-              <Button size="sm">Small 32</Button>
-              <Button size="lg">Large 44</Button>
+              <Button size="sm">Small</Button>
+              <Button size="lg">Large</Button>
             </div>
           </section>
 
@@ -146,7 +150,7 @@ export function DesignSystemPage() {
           <section className="ui-card ds-section">
             <div className="ui-card-h">
               <h2>Form fields</h2>
-              <span className="ui-t-meta">36 px desktop, 44 px iPad; toggle on = green (done)</span>
+              <span className="ui-t-meta">44 px on touch screens and in pop-ups</span>
             </div>
             <div className="ds-fields">
               <Field label="Template name" help="Clients see this name.">
@@ -165,6 +169,9 @@ export function DesignSystemPage() {
               </Field>
               <Field label="Starts">
                 <DateInput value={starts} onChange={setStarts} />
+              </Field>
+              <Field label="Remind at">
+                <TimeInput value={time} onChange={setTime} />
               </Field>
               <Field label="Protein" error="Enter grams per 100 g, up to 100.">
                 <TextInput value="120" suffix="g" inputMode="decimal" />
@@ -201,8 +208,8 @@ export function DesignSystemPage() {
 
           <section className="ui-card ds-section">
             <div className="ui-card-h">
-              <h2>Status pills</h2>
-              <span className="ui-t-meta">semantic tint + ink; coral only for due/today</span>
+              <h2>States</h2>
+              <span className="ui-t-meta">a word, with a sign where one helps; only what is wrong is red</span>
             </div>
             <div className="ds-row">
               <Pill tone="done" icon={<Check className="ui-i" strokeWidth={2} aria-hidden />}>
@@ -223,6 +230,27 @@ export function DesignSystemPage() {
               </Pill>
               <Pill tone="due">Due now</Pill>
             </div>
+          </section>
+
+          <section className="ui-card ds-section">
+            <div className="ui-card-h">
+              <h2>
+                Steps
+                <InfoTip label="When to use steps">
+                  For where something stands. Never a bar with a percentage.
+                </InfoTip>
+              </h2>
+              <LogoLoader />
+            </div>
+            <Steps
+              across
+              label="Where the invite stands"
+              steps={[
+                { key: "sent", title: "Invite emailed", detail: "Thu 31 Dec, 7:07 pm", done: true },
+                { key: "joins", title: "Kabir joins", detail: "On their phone.", done: false },
+                { key: "intake", title: "You review the intake", done: false },
+              ]}
+            />
           </section>
 
           <section className="ui-card ds-section">
@@ -342,7 +370,7 @@ export function DesignSystemPage() {
                   </div>
                   <i />
                 </div>
-                <b className="ui-t-h3">Side panel · 540</b>
+                <b className="ui-t-h3">Side panel · 580</b>
                 <span className="ui-t-meta">
                   To read one item beside its list: Home queue, Activity, a food in the library.
                 </span>
