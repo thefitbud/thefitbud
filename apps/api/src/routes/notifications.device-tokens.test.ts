@@ -1033,4 +1033,58 @@ describe("device tokens (X4b)", () => {
     );
     expect(response.status).toBe(401);
   });
+
+  it("treats concurrent identical registrations as success and keeps one row (FITBUD-API-1E)", async () => {
+    const { traineeToken } = await createCoachingPair("race-same");
+    const body = {
+      token: "ExponentPushToken[race-same-token]",
+      platform: "ios" as const,
+      installationId: "install-race-same",
+      provider: "expo" as const,
+    };
+    const [first, second] = await Promise.all([
+      register({ bearer: traineeToken, role: "trainee" }, body),
+      register({ bearer: traineeToken, role: "trainee" }, body),
+    ]);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    const rows = await db
+      .select()
+      .from(deviceTokens)
+      .where(eq(deviceTokens.token, body.token));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.status).toBe("active");
+    expect(rows[0]?.installationId).toBe(body.installationId);
+  });
+
+  it("treats concurrent registrations of the same token from two installations as success (FITBUD-API-1E)", async () => {
+    const { traineeToken } = await createCoachingPair("race-move");
+    const token = "ExponentPushToken[race-move-token]";
+    const [first, second] = await Promise.all([
+      register(
+        { bearer: traineeToken, role: "trainee" },
+        {
+          token,
+          platform: "ios",
+          installationId: "install-race-move-a",
+          provider: "expo",
+        },
+      ),
+      register(
+        { bearer: traineeToken, role: "trainee" },
+        {
+          token,
+          platform: "ios",
+          installationId: "install-race-move-b",
+          provider: "expo",
+        },
+      ),
+    ]);
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+    const rows = await db.select().from(deviceTokens).where(eq(deviceTokens.token, token));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.status).toBe("active");
+    expect(["install-race-move-a", "install-race-move-b"]).toContain(rows[0]?.installationId);
+  });
 });
