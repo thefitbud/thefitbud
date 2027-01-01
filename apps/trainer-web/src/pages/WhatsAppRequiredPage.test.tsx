@@ -43,7 +43,8 @@ describe("WhatsAppRequiredPage", () => {
     render(<WhatsAppRequiredPage />);
     expect(screen.getByTestId("whatsapp-required")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Add your WhatsApp number" })).toBeTruthy();
-    expect(screen.getAllByText("Clients use this to reach you on WhatsApp.").length).toBeGreaterThan(0);
+    expect(screen.getByText("Clients use this to reach you on WhatsApp.")).toBeTruthy();
+    expect(screen.getByLabelText("WhatsApp number").getAttribute("aria-describedby")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Continue" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /skip/i })).toBeNull();
   });

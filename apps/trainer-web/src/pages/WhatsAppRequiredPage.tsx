@@ -75,7 +75,7 @@ export function WhatsAppRequiredPage() {
   return (
     <AuthLayout
       title="Add your WhatsApp number"
-      lead={HINT}
+      lead=""
       screenTestId="whatsapp-required"
       showGlimpse={false}
       help={
@@ -84,8 +84,12 @@ export function WhatsAppRequiredPage() {
         </button>
       }
     >
-      <form onSubmit={save}>
-        <Field label="WhatsApp number" error={fieldError ?? undefined}>
+      <form className="auth-form" onSubmit={save}>
+        <Field
+          label="WhatsApp number"
+          help={HINT}
+          error={fieldError ?? undefined}
+        >
           <TextInput
             prefix="+91"
             type="tel"

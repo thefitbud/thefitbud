@@ -23,7 +23,7 @@ describe("WhatsAppRequiredScreen", () => {
     render(<WhatsAppRequiredScreen />);
     expect(screen.getByTestId("whatsapp-required")).toBeTruthy();
     expect(screen.getByText("Add your WhatsApp number")).toBeTruthy();
-    expect(screen.getAllByText("Clients use this to reach you on WhatsApp.").length).toBeGreaterThan(0);
+    expect(screen.getByText("Clients use this to reach you on WhatsApp.")).toBeTruthy();
     expect(screen.queryByText("Name")).toBeNull();
     expect(screen.queryByRole("button", { name: /skip/i })).toBeNull();
   });

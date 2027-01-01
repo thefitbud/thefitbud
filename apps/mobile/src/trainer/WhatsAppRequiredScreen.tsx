@@ -80,7 +80,6 @@ export function WhatsAppRequiredScreen() {
     <AuthPage
       brand
       title="Add your WhatsApp number"
-      subtitle={HINT}
       testID="whatsapp-required"
       footer={
         <>
