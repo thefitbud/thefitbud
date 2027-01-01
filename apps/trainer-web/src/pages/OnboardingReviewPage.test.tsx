@@ -19,6 +19,9 @@ const api = vi.hoisted(() => ({
 vi.mock("../lib/api", () => ({ apiClient: api }));
 
 import { OnboardingReviewPage } from "./OnboardingReviewPage";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 type Lifecycle = "ended" | "active" | "coaching_ready" | "onboarding_submitted" | "onboarding_pending";
 

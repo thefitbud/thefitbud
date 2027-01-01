@@ -2,6 +2,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiClientError } from "@fitbud/api-client";
 import { fireEvent, mockAuth, render, screen, waitFor } from "../test/render";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 let auth: Record<string, unknown>;
 vi.mock("../auth/AuthProvider", async () => {

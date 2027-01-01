@@ -7,6 +7,9 @@ import {
   moreOpenText,
 } from "./panelModel";
 import { REVIEW_ORDER_IDS, REVIEW_ORDER_ROWS } from "./reviewOrder.fixture";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 describe("buildPanelList review order (D-W13-21)", () => {
   it("Critical first, then newest first, noted kept, resolved left out", () => {

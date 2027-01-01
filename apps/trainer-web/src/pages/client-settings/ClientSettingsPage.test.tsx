@@ -25,6 +25,9 @@ vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ me: authMe }) }));
 
 import { ClientSettingsPage } from "./ClientSettingsPage";
 import { parsePhoneInput, renewalChipLabel } from "./clientSettingsFormat";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function settings(overrides: Partial<ClientSettingsResponse> = {}): ClientSettingsResponse {
   return {

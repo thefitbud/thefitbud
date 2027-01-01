@@ -29,6 +29,9 @@ vi.mock("../auth/AuthProvider", () => ({
 }));
 
 import { CheckinReviewPage } from "./CheckinReviewPage";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function reviewContext(reviewed: boolean): CheckinReviewContext {
   const at = "2026-10-27T05:30:00.000Z";

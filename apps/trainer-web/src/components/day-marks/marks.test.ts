@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { WeekDay } from "@fitbud/contracts";
 import { daysTotal, mealsMark, trackSentence, workoutMark } from "./marks";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const TODAY = "2026-12-26";
 const day = (over: Partial<WeekDay>): WeekDay => ({

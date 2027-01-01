@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { coachLogDedupeKey, parseCoachLogDedupeKey } from "@fitbud/contracts";
 import {
   classifyCoachLogWriteFailure,
@@ -7,6 +7,15 @@ import {
   type WorkoutLogSnapshot,
 } from "./coach-log.js";
 import { isWithinCoachLogWindow } from "./log-time-bounds.js";
+
+// Fixture dates are in 2026; pin Date so civil copy omits the year.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-31T06:30:00.000Z"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const before: WorkoutLogSnapshot = {
   localDate: "2026-11-02",

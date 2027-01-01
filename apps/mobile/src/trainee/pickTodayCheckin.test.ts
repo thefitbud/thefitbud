@@ -4,6 +4,9 @@ import {
   pickTodayCheckin,
   todayCheckinBanner,
 } from "./pickTodayCheckin";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function reviewStub(checkinId: string): CheckinReview {
   return {

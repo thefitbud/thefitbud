@@ -5,6 +5,9 @@ import {
   resolveLockLine,
   resolveSheetSubtitle,
 } from "./exceptionSheetContent";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const detail = {
   type: "overdue_meal" as const,

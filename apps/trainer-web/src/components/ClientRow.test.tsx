@@ -6,6 +6,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ClientDirectoryItem } from "@fitbud/contracts";
 import { ClientRow } from "./ClientRow";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const ended: ClientDirectoryItem = {
   relationshipId: "22222222-2222-4222-8222-222222222222",

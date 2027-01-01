@@ -53,6 +53,9 @@ import {
   REVIEW_ORDER_IDS,
   REVIEW_ORDER_ROWS,
 } from "../components/side-panel/reviewOrder.fixture";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 type Lifecycle = "ended" | "active" | "coaching_ready";
 type Renewal = "current" | "upcoming" | "due" | "expired" | null;

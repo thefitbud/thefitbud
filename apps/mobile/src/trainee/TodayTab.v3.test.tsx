@@ -918,6 +918,9 @@ describe("Today v3 past day, loading and offline", () => {
     });
 
     it("after a review Today shows the next check-in, not the reviewed one (F4c)", async () => {
+      // Fixture check-in is Fri 23 Oct 2026; pin Date so the year stays omitted.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-10-20T04:00:00.000Z"));
       checkinItems = [
         {
           id: "00000000-0000-4000-8000-0000000b0001",
@@ -933,8 +936,12 @@ describe("Today v3 past day, loading and offline", () => {
         },
       ];
       renderToday();
-      await screen.findByText("Next check-in Fri 23 Oct");
-      expect(screen.queryByText("Acknowledged")).toBeNull();
+      try {
+        await screen.findByText("Next check-in Fri 23 Oct");
+        expect(screen.queryByText("Acknowledged")).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

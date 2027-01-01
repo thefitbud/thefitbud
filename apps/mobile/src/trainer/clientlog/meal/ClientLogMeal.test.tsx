@@ -5,6 +5,9 @@ import { ApiClientError } from "@fitbud/api-client";
 import { mealAssignmentSchema } from "@fitbud/contracts";
 import { act, fireEvent, mockAuth, render, screen, waitFor } from "../../../test/render";
 import { buildMealBody, mealsOn, startDraft, setOutcome, isComplete } from "./model";
+import { pinFixtureClock } from "../../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const ids = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const RID = ids(1);

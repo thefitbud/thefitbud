@@ -8,6 +8,9 @@ import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DateInput, Field, TextInput } from "./Field";
 import { Modal, ModalCancel, useModalLeave } from "./Modal";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 afterEach(cleanup);
 

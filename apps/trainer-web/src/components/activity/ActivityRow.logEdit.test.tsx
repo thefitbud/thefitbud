@@ -6,6 +6,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { MealAssignment, WorkspaceActivityItem } from "@fitbud/contracts";
 import { ActivityRemovedRow, ActivityRow } from "./ActivityRow";
 import { UnreadLogEditsContext } from "./unreadLogEdits";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const ENTRY = "33333333-3333-4333-8333-333333333333";
 

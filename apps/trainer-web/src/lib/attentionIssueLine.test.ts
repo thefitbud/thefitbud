@@ -4,6 +4,9 @@ import {
   type AttentionGroup,
   type AttentionItem,
 } from "./attentionIssueLine";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function meal(
   id: string,

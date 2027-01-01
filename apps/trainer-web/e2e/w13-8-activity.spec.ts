@@ -148,10 +148,13 @@ test.describe("W13-8 Activity and History", () => {
       .format(new Date())
       .replace(",", "");
     const heads = await page.locator(".activity-day-header").allInnerTexts();
-    const dayRe = /^(?:Today · )?(\w{3}) (\d{1,2}) (\w{3})$/;
+    // A day in another year carries it: "Thu 31 Dec 2026" on 1 Jan.
+    const dayRe = /^(?:Today · )?(\w{3}) (\d{1,2}) (\w{3})(?: (\d{4}))?$/;
     const toNum = (text: string) => {
       const m = dayRe.exec(text);
-      return m ? new Date(`${m[2]} ${m[3]} 2026 12:00 UTC`).getTime() : null;
+      if (!m) return null;
+      const year = m[4] ?? todayIso.slice(0, 4);
+      return new Date(`${m[2]} ${m[3]} ${year} 12:00 UTC`).getTime();
     };
     const todayNum = new Date(`${todayIso}T12:00:00Z`).getTime();
     for (const head of heads) {

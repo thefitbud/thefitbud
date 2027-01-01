@@ -12,6 +12,9 @@ import {
   stillOpenText,
   type BulkItem,
 } from "./bulkResolveModel";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function item(over: Partial<BulkItem> = {}): BulkItem {
   return {

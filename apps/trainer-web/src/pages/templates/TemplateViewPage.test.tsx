@@ -31,6 +31,9 @@ vi.mock("../../hooks/useOnline", () => ({ useOnline: () => true }));
 // The phone is a lazy chunk; loaded here, it is ready when a test opens it.
 import "../../components/phone/PhoneStage";
 import { TemplatesHub } from "../TemplatesHub";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1";
 

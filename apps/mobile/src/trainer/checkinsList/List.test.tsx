@@ -3,6 +3,9 @@ import { fireEvent, render, screen, within } from "../../test/render";
 import { checkinSchema, trainerCheckinInboxItemSchema } from "@fitbud/contracts";
 import { CheckinsList, type SectionState } from "./List";
 import { buildCheckinListModel, civilDaysBetween, type CheckinSection } from "./model";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 vi.mock("react-native-gesture-handler", () => ({
   Swipeable: ({ children }: { children: unknown }) => children,
