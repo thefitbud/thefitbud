@@ -28,6 +28,7 @@ const routes: Record<AppRoute["name"], AppRoute> = {
   intake: { name: "intake", relationshipId: rel.id },
   waiting_review: { name: "waiting_review", relationship: rel },
   trainee_shell: { name: "trainee_shell", relationship: rel },
+  trainer_whatsapp: { name: "trainer_whatsapp" },
   trainer_shell: { name: "trainer_shell" },
 };
 

@@ -56,7 +56,7 @@ All passwords are **`FitBud-demo-2026`**. Emails are `@demo.fitbud.test`.
 | `deepak.dubai@demo.fitbud.test` | Trainee | `dubai_meal_times` | Cross-timezone meal-time display vs trainer |
 | `lakshmi.foods@demo.fitbud.test` | Trainee | `food_deviations` | Meal logging and “what did you have instead?” from library |
 | `karan.dual@demo.fitbud.test` | Trainee (+ trainer) | `dual_role` | Same person coaches and is coached — role picker |
-| `nova.coach@demo.fitbud.test` | Trainer | `first_run` | Brand-new trainer: empty roster, no templates or forms (first-run states). The only demo person who has not agreed to the terms, so signing in starts at the agreement step ([AGREE](tasks/AGREE/README.md)); `pnpm db:reseed` brings it back |
+| `nova.coach@demo.fitbud.test` | Trainer | `first_run` | Brand-new trainer: empty roster, no templates or forms, no WhatsApp number yet (first-run states). The only demo person who has not agreed to the terms, so signing in starts at the agreement step ([AGREE](tasks/AGREE/README.md)); `pnpm db:reseed` brings it back |
 | `siddharth.yearly@demo.fitbud.test` | Trainee | `maintenance_yearly` | Yearly plan, 8 months of history, prediabetes goal |
 | `ananya.newbie@demo.fitbud.test` | Trainee | `honeymoon_beginner` | 5-week beginner, renewal upcoming, open form question |
 | `imran.nightshift@demo.fitbud.test` | Trainee | `reactivated_shift` | Paused for ~5 weeks then reactivated (same relationship, history notes); night-shift meal times |

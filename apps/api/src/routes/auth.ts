@@ -367,7 +367,8 @@ meRoutes.put(
   operation({
     tag: "Auth",
     summary: "Update trainer profile",
-    description: "Updates display name, WhatsApp, and timezone for the trainer.",
+    description:
+      "Updates display name, WhatsApp, and timezone for the trainer. A WhatsApp number is required.",
     roles: ["trainer"],
     body: updateTrainerProfileRequestSchema,
     response: trainerProfileSchema,
@@ -381,23 +382,41 @@ meRoutes.put(
       return fail(c, 401, "UNAUTHENTICATED", "Authentication required.");
     }
     const body = await c.req.json().catch(() => null);
+    const rawWhatsapp =
+      body && typeof body === "object" && "whatsappE164" in body
+        ? (body as { whatsappE164?: unknown }).whatsappE164
+        : undefined;
+    if (rawWhatsapp == null || (typeof rawWhatsapp === "string" && rawWhatsapp.trim() === "")) {
+      return fail(
+        c,
+        400,
+        "INVALID_REQUEST",
+        "Add a WhatsApp number so clients can reach you.",
+      );
+    }
     const parsed = updateTrainerProfileRequestSchema.safeParse(body);
     if (!parsed.success) {
-      return fail(c, 400, "INVALID_REQUEST", "Invalid trainer profile.", {
-        issues: parsed.error.issues,
-      });
+      const badWhatsapp = parsed.error.issues.some(
+        (issue) => issue.path[0] === "whatsappE164",
+      );
+      return fail(
+        c,
+        400,
+        "INVALID_REQUEST",
+        badWhatsapp
+          ? "Enter a valid WhatsApp number."
+          : "Invalid trainer profile.",
+        { issues: parsed.error.issues },
+      );
     }
     if (!isValidIanaTimezone(parsed.data.timezone)) {
       return fail(c, 400, "INVALID_TIMEZONE", "Timezone is not a valid IANA zone.");
     }
-    let whatsappE164: string | null = null;
-    if (parsed.data.whatsappE164) {
-      const digits = normalizeWhatsappE164(parsed.data.whatsappE164);
-      if (!digits) {
-        return fail(c, 400, "INVALID_REQUEST", "WhatsApp number is not valid E.164.");
-      }
-      whatsappE164 = `+${digits}`;
+    const digits = normalizeWhatsappE164(parsed.data.whatsappE164);
+    if (!digits) {
+      return fail(c, 400, "INVALID_REQUEST", "Enter a valid WhatsApp number.");
     }
+    const whatsappE164 = `+${digits}`;
     const db = createDb(c.env.DB);
     const [profile] = await db
       .select()

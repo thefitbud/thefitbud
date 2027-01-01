@@ -35,7 +35,7 @@
    - Caption: "Your message is sent from your WhatsApp. FitBud only notes that you asked."
    - After returning to the app, the item shows the `AskedCoachMarker` "Asked Rahul · just now". When the trainer marks it answered: "Rahul answered ✓".
 6. **States.**
-   - No trainer number: "Rahul hasn't added a WhatsApp number yet." (the button is disabled), plus the fallback "Leave a note in your next check-in."
+   - No trainer number (defensive fallback only; every trainer is now required to have a number): "Rahul hasn't added a WhatsApp number yet." (the button is disabled), plus the fallback "Leave a note in your next check-in."
    - WhatsApp not installed: open the wa.me URL in the browser (the WhatsApp web or install page).
    - Offline: the ask is recorded in the outbox. WhatsApp itself needs the network, so show "You're offline. WhatsApp will send when you're back online."
 7. **Edge cases.**

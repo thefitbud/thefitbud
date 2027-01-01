@@ -69,6 +69,7 @@ Build first. Submit only after each build is finished on expo.dev. `--latest` su
    - What to check before you send the external group to review:
      - `https://app.thefitbud.com/privacy` loads.
      - The review account can sign in against `https://api.thefitbud.com`.
+     - The review trainer has a WhatsApp number on the profile, so the app does not stop at the required-number prompt.
      - The build is the production variant (`com.thefitbud.mobile`), not staging.
      - You can open the app, sign in, and reach a client list without a crash.
      - Crash reporting is on for this build (`EXPO_PUBLIC_SENTRY_DSN` set, `SENTRY_AUTH_TOKEN` present so the upload is symbolicated).

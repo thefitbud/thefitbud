@@ -10,7 +10,8 @@ const LONGEST_MS = 2100;
 const PART_MS = 660;
 
 /** A page to show: the app's, or one before it (Welcome, the agreement, a client's account). */
-const ARRIVED = '#main, .welcome-shell, .centered-status, [data-testid="agreement"]';
+const ARRIVED =
+  '#main, .welcome-shell, .centered-status, [data-testid="agreement"], [data-testid="whatsapp-required"]';
 const STILL_LOADING =
   '#main [aria-busy="true"], #main [data-loading], #main .settle.is-waiting';
 

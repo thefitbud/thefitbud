@@ -91,21 +91,23 @@ export function ProfileSettingsPage() {
     setToast(null);
 
     const parsed = parsePhoneInput(whatsappLocal);
-    let whatsappE164: string | null = null;
+    if (parsed.kind === "empty") {
+      setFieldError("Add a WhatsApp number so clients can reach you.");
+      setSaving(false);
+      return;
+    }
     if (parsed.kind === "invalid") {
       setFieldError("Enter a valid 10-digit Indian mobile number.");
       setSaving(false);
       return;
     }
-    if (parsed.kind === "ok") {
-      const normalized = normalizeWhatsappE164(parsed.e164);
-      if (!normalized) {
-        setFieldError("Enter a valid 10-digit Indian mobile number.");
-        setSaving(false);
-        return;
-      }
-      whatsappE164 = `+${normalized}`;
+    const normalized = normalizeWhatsappE164(parsed.e164);
+    if (!normalized) {
+      setFieldError("Enter a valid 10-digit Indian mobile number.");
+      setSaving(false);
+      return;
     }
+    const whatsappE164 = `+${normalized}`;
 
     try {
       await stage1Api.updateTrainerProfile({
@@ -293,7 +295,7 @@ export function ProfileSettingsPage() {
 
           <SettingsRow
             label="WhatsApp number"
-            help="Clients tap WhatsApp to reach you here"
+            help="Clients use this to reach you on WhatsApp."
           >
             <TextInput
               prefix="+91"

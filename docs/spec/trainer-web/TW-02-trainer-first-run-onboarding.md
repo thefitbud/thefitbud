@@ -30,7 +30,7 @@
    - The trainer's own WhatsApp number isn't captured, but the trainee "Ask on WhatsApp" flow (TR-18) needs it.
    - The timezone is implicit.
 5. **Target design.** A three-step card wizard with a progress bar.
-   - **Step 1, "Your coaching profile":** display name (shown to clients), WhatsApp number (+91 prefilled, used for client "Ask coach" links), and timezone (detected, editable).
+   - **Step 1, "Your coaching profile":** display name (shown to clients), WhatsApp number (+91 prefilled, required: "Clients use this to reach you on WhatsApp."), and timezone (detected, editable).
    - **Step 2, "Your starting templates":** a list of the global bases (onboarding form, check-in form, workout, nutrition), each read-only, with the note "You can use these as they are or make your own copy later." The only action is "Continue". Forking isn't forced.
    - **Step 3, "Invite your first client":** the TW-07 form embedded inline, with "Skip for now".
    - At the end: "You're set. FitBud will show you who needs attention here." The trainer lands on Home.
@@ -40,7 +40,7 @@
    - Leaving partway keeps the draft and returns the trainer to the step they were on.
 7. **Interactions and edge cases.**
    - The WhatsApp number is validated with `normalizeWhatsappE164` from `packages/core/src/whatsapp.ts`. That function adds 91 to a 10-digit number.
-   - The step can be skipped. TR-18 then degrades to "Your coach hasn't added WhatsApp" if no number exists.
+   - The WhatsApp number is required. The trainer cannot continue without a valid number. TR-18 still has a defensive fallback if a number is missing.
 8. **Notifications.** None.
 9. **References.**
    - Adapt: the Everfit onboarding flow [R13] https://help.everfit.io/en/articles/8440572-introducing-onboarding-flow

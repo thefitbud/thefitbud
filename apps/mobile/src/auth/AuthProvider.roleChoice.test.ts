@@ -78,7 +78,9 @@ function meFor(roles: Role[], displayName = "Karan Shah"): MeResponse {
     surface: "mobile",
     trainerProfileId: roles.includes("trainer") ? USER : null,
     traineeProfileId: roles.includes("trainee") ? USER : null,
-    trainerProfile: roles.includes("trainer") ? { displayName, whatsappE164: null } : null,
+    trainerProfile: roles.includes("trainer")
+      ? { displayName, whatsappE164: "+919000000018" }
+      : null,
   } as unknown as MeResponse;
 }
 

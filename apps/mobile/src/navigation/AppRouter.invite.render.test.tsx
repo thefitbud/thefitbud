@@ -96,6 +96,9 @@ function me(...roles: Role[]): MeResponse {
     surface: "mobile",
     trainerProfileId: roles.includes("trainer") ? USER : null,
     traineeProfileId: roles.includes("trainee") ? USER : null,
+    trainerProfile: roles.includes("trainer")
+      ? { displayName: "Meera Coach", whatsappE164: "+919000000099" }
+      : null,
     agreementsDue: [],
   };
 }

@@ -34,6 +34,7 @@ const meTrainerOnly: MeResponse = {
   selectedRole: "trainer",
   trainerProfileId: "33333333-3333-4333-8333-333333333333",
   traineeProfileId: null,
+  trainerProfile: { displayName: "Rahul Verma", whatsappE164: "+919000000001" },
 };
 
 const meDual: MeResponse = {
@@ -42,6 +43,7 @@ const meDual: MeResponse = {
   selectedRole: null,
   trainerProfileId: "33333333-3333-4333-8333-333333333333",
   traineeProfileId: "22222222-2222-4222-8222-222222222222",
+  trainerProfile: { displayName: "Karan Mehra", whatsappE164: "+919000000018" },
 };
 
 function relationship(onboardingStatus: OnboardingStatus): CoachingRelationship {
@@ -84,6 +86,22 @@ describe("resolveAppRoute", () => {
         relationships: [],
       }).name,
     ).toBe("accept_invite");
+  });
+
+  it("asks a trainer with no WhatsApp number before the shell", () => {
+    expect(
+      resolveAppRoute({
+        accessToken: "test.token",
+        bootstrapping: false,
+        me: {
+          ...meTrainerOnly,
+          trainerProfile: { displayName: "Rahul Verma", whatsappE164: null },
+        },
+        selectedRole: "trainer",
+        needsAccountLink: false,
+        relationships: [],
+      }).name,
+    ).toBe("trainer_whatsapp");
   });
 
   it("routes trainer-only accounts to trainer shell", () => {
@@ -367,7 +385,11 @@ describe("role select Back (TM-08a, Z12-49)", () => {
     const base = {
       accessToken: "tok",
       bootstrapping: false,
-      me: { ...meTrainee, permittedRoles: ["trainer", "trainee"] } as MeResponse,
+      me: {
+        ...meTrainee,
+        permittedRoles: ["trainer", "trainee"],
+        trainerProfile: { displayName: "Karan Mehra", whatsappE164: "+919000000018" },
+      } as MeResponse,
       selectedRole: "trainer" as const,
       needsAccountLink: false,
       relationships: [],

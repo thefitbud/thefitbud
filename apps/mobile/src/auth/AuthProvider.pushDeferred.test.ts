@@ -277,6 +277,7 @@ describe("cold start paints from the stored snapshot (Z14-40)", () => {
       selectedRole: "trainer",
       trainerProfileId: RAHUL,
       traineeProfileId: null,
+      trainerProfile: { displayName: "Rahul Verma", whatsappE164: "+919000000001" },
     } as unknown as MeResponse;
     h.secure.set(
       "fitbud.session",
