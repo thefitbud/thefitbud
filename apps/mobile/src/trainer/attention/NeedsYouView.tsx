@@ -594,7 +594,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingBottom: 8,
     paddingTop: 8,
   },
-  pillTitle: { marginBottom: 6, marginHorizontal: 19 },
+  pillTitle: { marginBottom: 6, marginHorizontal: t.layout.gutter },
   pillScroll: { gap: 6, paddingHorizontal: t.layout.gutter },
   pill: {
     alignItems: "center",

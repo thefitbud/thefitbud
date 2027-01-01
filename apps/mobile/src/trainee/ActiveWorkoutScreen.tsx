@@ -1478,7 +1478,9 @@ const useFrameStyles = createThemedStyles((t) => ({
   dock: { backgroundColor: t.colors.bg, gap: 8, paddingBottom: 8 },
   guard: {
     backgroundColor: t.colors.card,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
+    borderWidth: 1,
     gap: 12,
     padding: t.layout.tileInset,
   },

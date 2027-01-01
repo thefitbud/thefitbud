@@ -328,9 +328,9 @@ const useStyles = createThemedStyles((t) => ({
   navTitle: { flex: 1, textAlign: "center" },
   dim: { opacity: 0.4 },
   pageContent: {
-    gap: 12,
+    gap: t.layout.block,
     paddingBottom: 32,
-    paddingHorizontal: t.layout.tileInset,
+    paddingHorizontal: t.layout.gutter,
     paddingTop: 12,
   },
 }));
