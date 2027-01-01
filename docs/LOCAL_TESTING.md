@@ -1,6 +1,6 @@
 # Local testing guide
 
-How to run FitBud locally and walk through every MVP workflow using the seeded demo data. Setup commands live in the root [README.md](../README.md).
+How to run FitBud locally and walk through every MVP workflow using the seeded demo data. Every command, for local, staging and production, is in [COMMANDS.md](COMMANDS.md).
 
 ## Quick start
 
