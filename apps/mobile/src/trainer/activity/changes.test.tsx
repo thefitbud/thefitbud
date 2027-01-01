@@ -7,6 +7,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { activityFeedEventSchema } from "@fitbud/contracts";
 import { fireEvent, mockAuth, render, screen, waitFor } from "../../test/render";
 import { changeShape, setValueText } from "./changeModel";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const REL = "1b65e3ad-84cf-4fe1-a546-0d62656c2c79";
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;

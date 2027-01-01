@@ -6,6 +6,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mealAssignmentSchema } from "@fitbud/contracts";
 import { mockAuth, render, screen, waitFor } from "../../test/render";
 import { DietDayReviewScreen } from "./DietDayReviewScreen";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const ids = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;

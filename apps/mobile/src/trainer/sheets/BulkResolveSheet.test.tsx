@@ -3,6 +3,9 @@ import { ApiClientError } from "@fitbud/api-client";
 import type { BulkResolveItemResult } from "@fitbud/contracts";
 import { act, fireEvent, mockAuth, render, screen, waitFor, within } from "../../test/render";
 import type { BulkItem } from "./bulkResolveModel";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const api = {
   bulkResolveExceptions: vi.fn(),

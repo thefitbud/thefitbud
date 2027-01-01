@@ -158,6 +158,13 @@ test("the labels are the strip's ('Tue 17 Nov') and use the IST date, not UTC", 
   assert.equal(o.lastSat, "Sat 14 Nov");
 });
 
+test("a day in another year carries it, as the product strip does", () => {
+  // Fri 1 Jan 2027 12:00 IST: last Saturday is Sat 26 Dec 2026.
+  const o = run(Date.UTC(2027, 0, 1, 6, 30), "light").output;
+  assert.equal(o.today, "Fri 1 Jan");
+  assert.equal(o.lastSat, "Sat 26 Dec 2026");
+});
+
 test("without a DEVICE_THEME the pass is light", () => {
   assert.equal(run(DAYS.Tue).output.fwKind, "banner");
 });

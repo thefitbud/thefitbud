@@ -5,6 +5,9 @@ import {
   msUntilNextLocalMidnight,
   opensOnLabel,
 } from "./futureDay";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 describe("future-day helpers (Z12-39, D-W12-7)", () => {
   it("only a day after today is a future day", () => {

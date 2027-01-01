@@ -8,6 +8,9 @@ import {
   stepsDayText,
   stepsText,
 } from "./stepsChartModel";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const TODAY = "2026-12-27";
 const saved = (localDate: string, steps: number): StepsDay => ({

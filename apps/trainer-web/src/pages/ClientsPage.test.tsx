@@ -24,6 +24,9 @@ vi.mock("../hooks/useMediaQuery", () => ({ useMediaQuery: () => false }));
 import { ClientsPage } from "./ClientsPage";
 import { localToday } from "../lib/checkinDue";
 import { pickOption } from "../test/fields";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const NOW = "2026-10-21T04:30:00.000Z";
 const FACETS = {

@@ -9,6 +9,9 @@ import {
   emptyFilterCopy,
   matchesActivityFilter,
 } from "./model";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const REL = "1b65e3ad-84cf-4fe1-a546-0d62656c2c79";
 

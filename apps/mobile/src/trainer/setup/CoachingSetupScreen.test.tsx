@@ -10,6 +10,9 @@ import {
   type SaveConfigurationDraftRequest,
 } from "@fitbud/contracts";
 import { fireEvent, mockAuth, render, screen, waitFor } from "../../test/render";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const RID = uuid(900);

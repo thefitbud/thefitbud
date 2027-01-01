@@ -39,6 +39,9 @@ import {
   reviewSheetResolvedBanner,
   reviewSheetResolvedRowLabel,
 } from "../trainer/reviewSheetNav";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const ENTRIES = allLabelEntries();
 const UNDERSCORE_KEYS = new Set(

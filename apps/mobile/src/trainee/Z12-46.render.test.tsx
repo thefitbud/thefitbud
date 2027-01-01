@@ -13,6 +13,9 @@ import {
   coachingRelationshipSchema,
 } from "@fitbud/contracts";
 import { fireEvent, mockAuth, render, screen, waitFor } from "../test/render";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 vi.mock("expo-modules-core", () => ({
   requireOptionalNativeModule: () => null,

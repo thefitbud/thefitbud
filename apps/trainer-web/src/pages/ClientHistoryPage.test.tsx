@@ -10,6 +10,9 @@ import {
   ClientHistoryPage,
   formatHistoryWhen,
 } from "./ClientHistoryPage";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const REL_ID = "c422296e-ed7b-4196-a2b4-647096af3002";
 

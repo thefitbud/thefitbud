@@ -17,6 +17,9 @@ import {
   measureProblem,
 } from "./checkin/MeasureRow";
 import { enqueueAndPush } from "../sync/actions";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const RELATIONSHIP_ID = "1b65e3ad-84cf-4fe1-a546-0d62656c2c79";
 const relationship = coachingRelationshipSchema.parse({

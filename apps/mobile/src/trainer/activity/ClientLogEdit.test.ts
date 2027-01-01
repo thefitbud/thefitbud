@@ -9,6 +9,9 @@ import {
   matchesActivityFilter,
   type ActivityEventLike,
 } from "./model";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const base: ActivityEventLike = {
   id: "log_edit:1",

@@ -19,6 +19,9 @@ import {
   loggableAssignments,
   performedAtFor,
 } from "./model";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const ids = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const RID = ids(1);

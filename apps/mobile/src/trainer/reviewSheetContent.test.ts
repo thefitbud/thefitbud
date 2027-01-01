@@ -10,6 +10,9 @@ import {
   reviewSheetPlannedLine,
   reviewSheetReminderLine,
 } from "./reviewSheetContent";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function detail(
   overrides: Partial<ExceptionDetail> &

@@ -12,6 +12,9 @@ import {
   planEnergyKcal,
   rangeLabel,
 } from "./activityUtils";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function scaledItem(kcal: number): MealFoodItem {
   return {

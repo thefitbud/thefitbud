@@ -25,7 +25,7 @@
 // (or another time of day) fails the flow instead of passing it.
 //
 // Sets (all strings):
-//   today, lastSat   strip labels, e.g. "Thu 19 Nov"
+//   today, lastSat   strip labels, e.g. "Thu 19 Nov" (year added outside the current IST year)
 //   trainingDay      "yes" on Mon, Tue, Thu, Sat; aaravToday "Done"/"Rest"
 //   rohanToday       Rohan's strip state for today when z12-44/2 starts this theme:
 //                    "To do" (open), "Done" (an earlier pass finished it) or "Rest"
@@ -55,7 +55,12 @@ var theme = typeof DEVICE_THEME !== "undefined" && DEVICE_THEME === "dark" ? "da
 
 function labelFor(back) {
   var d = new Date(nowIst - back * 86400 * 1000);
-  return NAMES[d.getUTCDay()] + " " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()];
+  var text = NAMES[d.getUTCDay()] + " " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()];
+  // Product copy adds the year when the day is not in the current IST year.
+  if (d.getUTCFullYear() !== new Date(nowIst).getUTCFullYear()) {
+    text += " " + d.getUTCFullYear();
+  }
+  return text;
 }
 function weekdayOf(back) {
   return (dow - back + 7) % 7;

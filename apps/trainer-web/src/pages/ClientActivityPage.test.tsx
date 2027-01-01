@@ -22,6 +22,9 @@ vi.mock("../auth/AuthProvider", () => ({
 }));
 
 import { ClientActivityPage } from "./ClientActivityPage";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function pageTree(query = "type=meal") {
   const context = {
