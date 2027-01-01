@@ -37,7 +37,14 @@ export function CountTile({
         </Text>
         <Glyph name={icon} size={18} color={zero ? colors.ink3 : colors.brandInk} />
       </View>
-      <Text style={styles.label} tone={zero ? "ink3" : selected ? "brandInk" : "ink2"}>
+      <Text
+        style={styles.label}
+        tone={zero ? "ink3" : selected ? "brandInk" : "ink2"}
+        // Three tiles on a narrow phone: the word gets a little smaller instead of breaking.
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+      >
         {label}
       </Text>
       {sub ? (
