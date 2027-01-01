@@ -10,16 +10,18 @@ const updateTrainerProfile = vi.fn();
 const setPassword = vi.fn();
 const refreshMe = vi.fn();
 
+const authMe = {
+  email: "rahul.coach@demo.fitbud.test",
+  timezone: "Asia/Kolkata",
+  trainerProfile: {
+    displayName: "Rahul Verma",
+    whatsappE164: "+919000000001",
+  },
+};
+
 vi.mock("../../auth/AuthProvider", () => ({
   useAuth: () => ({
-    me: {
-      email: "rahul.coach@demo.fitbud.test",
-      timezone: "Asia/Kolkata",
-      trainerProfile: {
-        displayName: "Rahul Verma",
-        whatsappE164: "+919000000001",
-      },
-    },
+    me: authMe,
     refreshMe,
     loading: false,
   }),
@@ -80,5 +82,17 @@ describe("ProfileSettingsPage", () => {
       timezone: "Asia/Kolkata",
     });
     expect(refreshMe).toHaveBeenCalled();
+  });
+
+  it("does not save an empty WhatsApp number", async () => {
+    renderPage();
+    fireEvent.change(screen.getByLabelText("WhatsApp number"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Add a WhatsApp number so clients can reach you.",
+    );
+    expect(updateTrainerProfile).not.toHaveBeenCalled();
   });
 });

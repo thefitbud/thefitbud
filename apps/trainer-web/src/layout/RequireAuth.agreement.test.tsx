@@ -25,7 +25,11 @@ const dueFor = (agreed: Array<{ document: string; version: string }> = []): Lega
 
 function open(agreementsDue: LegalAgreementDue[] | undefined, path = "/", displayName = "Rahul Verma") {
   auth = {
-    me: { permittedRoles: ["trainer"], trainerProfile: { displayName }, agreementsDue },
+    me: {
+      permittedRoles: ["trainer"],
+      trainerProfile: { displayName, whatsappE164: "+919000000001" },
+      agreementsDue,
+    },
     loading: false,
     sessionError: null,
     refreshMe: vi.fn().mockResolvedValue(undefined),

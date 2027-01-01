@@ -11,6 +11,7 @@ import type {
   TrainerProfile,
   UpdateTrainerProfileRequest,
 } from "@fitbud/contracts";
+import { normalizeWhatsappE164 } from "@fitbud/core";
 import { Screen } from "../components/Screen";
 import { Field } from "../components/Field";
 import { PrimaryButton } from "../components/PrimaryButton";
@@ -163,13 +164,21 @@ function ProfileEditor({ onBack, onChangePassword }: Props) {
     name.trim() !== (profile?.displayName ?? "") ||
     (mobile.trim() || null) !== (profile?.whatsappE164 ?? null);
   const canSave =
-    dirty && name.trim().length > 0 && !saving && timezone !== null;
+    dirty &&
+    name.trim().length > 0 &&
+    mobile.trim().length > 0 &&
+    !saving &&
+    timezone !== null;
 
   async function onSave() {
     if (!canSave || timezone === null) return;
-    const mobileTrim = mobile.trim();
-    if (mobileTrim && (mobileTrim.length < 8 || mobileTrim.length > 20)) {
-      setError("Enter a mobile number with 8 to 20 characters.");
+    const digits = normalizeWhatsappE164(mobile);
+    if (!mobile.trim()) {
+      setError("Add a WhatsApp number so clients can reach you.");
+      return;
+    }
+    if (!digits) {
+      setError("Enter a valid WhatsApp number.");
       return;
     }
     setSaving(true);
@@ -177,7 +186,7 @@ function ProfileEditor({ onBack, onChangePassword }: Props) {
     try {
       await (api as unknown as ProfileWriter).updateTrainerProfile({
         displayName: name.trim(),
-        whatsappE164: mobile.trim() || null,
+        whatsappE164: `+${digits}`,
         timezone,
       });
       // Reload `me` quietly so More shows the new name without leaving the tab.
@@ -266,7 +275,7 @@ function ProfileEditor({ onBack, onChangePassword }: Props) {
           value={mobile}
           onChangeText={setMobile}
           keyboardType="phone-pad"
-          hint='Clients use this number for "Ask coach" on WhatsApp.'
+          hint="Clients use this to reach you on WhatsApp."
         />
         <Field
           label="Email"

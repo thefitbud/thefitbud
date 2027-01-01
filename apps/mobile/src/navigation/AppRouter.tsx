@@ -15,6 +15,7 @@ import { RoleSelectScreen, SwitchRoleSheet } from "../screens/RoleSelectScreen";
 import { UnsupportedRoleScreen } from "../screens/UnsupportedRoleScreen";
 import { WaitingReviewScreen } from "../screens/WaitingReviewScreen";
 import { TrainerShell } from "../trainer/TrainerShell";
+import { WhatsAppRequiredScreen } from "../trainer/WhatsAppRequiredScreen";
 import { TraineeShell } from "../trainee/TraineeShell";
 import { coachLinkSubject, coachPushSubject, type AppRoute } from "./resolveRoute";
 import { routerView } from "./routerView";
@@ -126,6 +127,8 @@ function routeScreen(current: Exclude<AppRoute, { name: "loading" | "accept_invi
       return <WaitingReviewScreen relationship={current.relationship} />;
     case "trainee_shell":
       return <TraineeShell relationship={current.relationship} />;
+    case "trainer_whatsapp":
+      return <WhatsAppRequiredScreen />;
     case "trainer_shell":
       return <TrainerShell />;
     default: {

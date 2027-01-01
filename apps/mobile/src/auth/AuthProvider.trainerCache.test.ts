@@ -108,7 +108,7 @@ function trainerMe(userId: string, displayName: string): MeResponse {
     surface: "mobile",
     trainerProfileId: userId,
     traineeProfileId: null,
-    trainerProfile: { displayName, whatsappE164: null },
+    trainerProfile: { displayName, whatsappE164: "+919000000001" },
   } as unknown as MeResponse;
 }
 

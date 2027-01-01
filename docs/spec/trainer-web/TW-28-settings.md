@@ -30,7 +30,7 @@
 4. **Gaps to close.** The whole screen.
 5. **Target design.**
    - **Left sub-navigation:** Profile · Notifications (TW-29) · Ended clients (TW-30) · Units & language · Help · Privacy & data · Sign out.
-   - **Profile:** display name, mobile / WhatsApp number (sign-in, OTP and client "Ask coach" links), email (sign-in and OTP), timezone, and **Change password** (current password, then the new one; or "Forgot it?", which uses the OTP flow, D18).
+   - **Profile:** display name, mobile / WhatsApp number (required; clients use it to reach the trainer on WhatsApp), email (sign-in and OTP), timezone, and **Change password** (current password, then the new one; or "Forgot it?", which uses the OTP flow, D18). The number can be changed, not cleared.
    - **Units and language:** kg or lb, cm or in, interface language (English, with Hinglish later; the trainer UI stays English in MVP).
    - **Help:** a single row, **Email FitBud support**, which opens `mailto:tech@thefitbud.com` with a prefilled subject and context (§1.6.10, D19). There's no help site or support page in MVP. Under the row, the reply promise (D33): "We'll get back to you within a day." The copy options are in §1.6.10.
    - **Privacy and data:** what is stored, and a data export request (P2, pending the retention, export and deletion policy, which is a contract open item).

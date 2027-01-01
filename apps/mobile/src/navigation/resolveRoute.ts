@@ -17,6 +17,7 @@ export type AppRoute =
   | { name: "intake"; relationshipId: string }
   | { name: "waiting_review"; relationship: CoachingRelationship }
   | { name: "trainee_shell"; relationship: CoachingRelationship }
+  | { name: "trainer_whatsapp" }
   | { name: "trainer_shell" };
 
 /**
@@ -92,9 +93,14 @@ export function resolveAppRoute(input: {
     : (input.me.agreementsDue ?? []).filter((item) => item.role === selectedRole);
 
   if (selectedRole === "trainer") {
-    return due.length > 0
-      ? { name: "agreement", role: selectedRole, due }
-      : { name: "trainer_shell" };
+    if (due.length > 0) {
+      return { name: "agreement", role: selectedRole, due };
+    }
+    // Existing trainers without a number cannot open the workspace yet.
+    if (!input.me.trainerProfile?.whatsappE164) {
+      return { name: "trainer_whatsapp" };
+    }
+    return { name: "trainer_shell" };
   }
 
   // Trainee path — relationships required for shell / onboarding.

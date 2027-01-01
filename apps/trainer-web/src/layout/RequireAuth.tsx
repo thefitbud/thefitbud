@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { AgreementPage } from "../auth/AgreementPage";
 import { useAuth } from "../auth/AuthProvider";
+import { WhatsAppRequiredPage } from "../pages/WhatsAppRequiredPage";
 import { StoreButtons } from "../components/app-store/StoreButtons";
 import { BootScreen } from "../components/BootScreen";
 import { ErrorState } from "../components/StatePanels";
@@ -90,6 +91,16 @@ export function RequireAuth() {
       <>
         <OfflineBanner />
         <Outlet />
+      </>
+    );
+  }
+
+  // Existing trainers who already finished Welcome still need a number.
+  if (!me.trainerProfile?.whatsappE164) {
+    return (
+      <>
+        <OfflineBanner />
+        <WhatsAppRequiredPage />
       </>
     );
   }

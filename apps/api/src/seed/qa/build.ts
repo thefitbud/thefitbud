@@ -9,7 +9,7 @@
  * 2. `buildDemoSeedSql` with a fixed reference instant,
  * 3. keep the rows owned by the QA personas (`ownership.ts`, strict scope),
  * 4. rewrite them onto the QA identities: new ids, QA emails, fixed firebase uids,
- *    no phone numbers, `QA `-prefixed display names,
+ *    no identity phone numbers, `QA `-prefixed display names,
  * 5. emit `INSERT OR IGNORE` statements sorted by table then primary key, so the
  *    same reference date always gives a byte-identical file and a second apply
  *    changes no row.
@@ -745,7 +745,10 @@ const COLUMN_REWRITERS: Record<string, Rewriter> = {
   trainer_profiles(row, context) {
     const account = context.accountByQaUserId.get(String(row.user_id));
     row.display_name = account?.displayName ?? row.display_name;
-    row.whatsapp_e164 = null;
+    // Trainers must have a WhatsApp number to open the workspace. Identity
+    // mobiles stay empty so QA sign-in stays phone-free; this profile number
+    // is a reserved fake so Ask coach and the required-number gate both work.
+    row.whatsapp_e164 = "+919100000001";
   },
   trainee_profiles(row, context) {
     const account = context.accountByQaUserId.get(String(row.user_id));

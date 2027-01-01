@@ -172,21 +172,23 @@ export function WelcomePage() {
     setError(null);
     setFieldError(null);
     const digits = whatsapp.trim();
-    let normalized: string | null = null;
-    if (digits) {
-      normalized = normalizeWhatsappE164(
-        digits.startsWith("+") ? digits : `+91${digits.replace(/\D/g, "")}`,
-      );
-      if (!normalized) {
-        setFieldError("Enter a valid 10-digit Indian mobile number.");
-        setSaving(false);
-        return;
-      }
+    if (!digits) {
+      setFieldError("Add a WhatsApp number so clients can reach you.");
+      setSaving(false);
+      return;
+    }
+    const normalized = normalizeWhatsappE164(
+      digits.startsWith("+") ? digits : `+91${digits.replace(/\D/g, "")}`,
+    );
+    if (!normalized) {
+      setFieldError("Enter a valid 10-digit Indian mobile number.");
+      setSaving(false);
+      return;
     }
     try {
       await stage1Api.updateTrainerProfile({
         displayName: displayName.trim(),
-        whatsappE164: normalized,
+        whatsappE164: `+${normalized}`,
         timezone,
       });
       await refreshMe();
@@ -276,7 +278,7 @@ export function WelcomePage() {
 
               <Field
                 label="WhatsApp number"
-                help="Used for your clients' Ask coach links."
+                help="Clients use this to reach you on WhatsApp."
                 error={fieldError ?? undefined}
               >
                 <TextInput

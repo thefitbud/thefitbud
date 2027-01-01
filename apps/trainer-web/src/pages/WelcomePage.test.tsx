@@ -140,7 +140,7 @@ describe("WelcomePage first-run", () => {
       screen.getByText("Shown to clients in the app and in reminders."),
     ).toBeTruthy();
     expect(
-      screen.getByText("Used for your clients' Ask coach links."),
+      screen.getByText("Clients use this to reach you on WhatsApp."),
     ).toBeTruthy();
     expect(screen.getByText("+91")).toBeTruthy();
     expect(screen.getByLabelText("Time zone").textContent).toBe(
@@ -279,6 +279,18 @@ describe("WelcomePage first-run", () => {
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: /go to home/i })).toBeTruthy();
     expect(screen.queryByText(/Step 3 of 3/)).toBeNull();
+  });
+
+  it("requires a WhatsApp number before continuing", async () => {
+    renderWelcome();
+    fireEvent.change(screen.getByLabelText(/display name/i), {
+      target: { value: "Nova Coach" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^continue$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole("alert").textContent).toMatch(/WhatsApp number/i);
+    });
+    expect(updateTrainerProfile).not.toHaveBeenCalled();
   });
 
   it("shows inline WhatsApp field error on profile", async () => {

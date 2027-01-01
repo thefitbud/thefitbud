@@ -419,7 +419,10 @@ describe("QA seed (QT2)", () => {
     expect(built.sql).not.toContain(TEST_QA_PASSWORD);
     expect(built.sql).not.toContain("@demo.fitbud.test");
     expect(built.sql).not.toContain("FitBud-demo-2026");
-    expect(built.sql).not.toMatch(/\+91\d/);
+    // Identity mobiles stay empty. Trainer profiles carry one reserved fake
+    // WhatsApp number so the required-number gate does not block QA sign-in.
+    const phones = built.sql.match(/\+91\d+/g) ?? [];
+    expect(new Set(phones)).toEqual(new Set(["+919100000001"]));
     expect(built.sql).not.toContain("Rahul Verma");
     expect(built.sql).not.toContain("Aarav Shah");
     expect(built.sql).not.toContain("Rohan Mehta");

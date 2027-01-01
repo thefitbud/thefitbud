@@ -342,6 +342,19 @@ test.describe("TW-B first-run welcome", () => {
     await page.getByRole("button", { name: /^continue$/i }).click();
     await expect(page.getByRole("alert")).toContainText(/valid|10-digit/i);
   });
+
+  test("empty WhatsApp is required on welcome", async ({ page }) => {
+    test.setTimeout(90_000);
+    await signIn(page);
+    await page.waitForURL((url) => !url.pathname.includes("/sign-in"), {
+      timeout: 45_000,
+    });
+    await page.goto("/welcome?capture=welcome");
+    await page.getByLabel(/display name/i).fill("Nova Coach");
+    await page.getByPlaceholder(/98765/i).fill("");
+    await page.getByRole("button", { name: /^continue$/i }).click();
+    await expect(page.getByRole("alert")).toContainText(/WhatsApp number/i);
+  });
 });
 
 test.describe("TW-B roster + invite", () => {

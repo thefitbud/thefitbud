@@ -843,6 +843,18 @@ describe("demo seed", () => {
       expect(one(`SELECT COUNT(*) FROM coaching_relationships WHERE trainer_user_id = '${demoUuid("user", "nova.coach@demo.fitbud.test")}'`)).toBe(0);
     });
 
+    it("gives every seeded trainer except first-run Nova a WhatsApp number", () => {
+      const one = (sql: string) => sqliteExec(sql)[0]?.values[0]?.[0];
+      const numberOf = (email: string) =>
+        one(
+          `SELECT whatsapp_e164 FROM trainer_profiles WHERE user_id = (SELECT user_id FROM user_identities WHERE email_norm = '${email}')`,
+        );
+      expect(numberOf("rahul.coach@demo.fitbud.test")).toMatch(/^\+91\d{10}$/);
+      expect(numberOf("priya.coach@demo.fitbud.test")).toMatch(/^\+91\d{10}$/);
+      expect(numberOf("karan.dual@demo.fitbud.test")).toMatch(/^\+91\d{10}$/);
+      expect(numberOf("nova.coach@demo.fitbud.test")).toBeNull();
+    });
+
     it("fills the numeric load columns for every seeded set from its labels (Z6-1)", () => {
       const rows = q(
         "SELECT id, prescribed_load_label, actual_load_label, prescribed_load_kg, actual_load_kg, load_kind FROM set_executions",
