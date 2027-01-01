@@ -14,6 +14,9 @@ import {
   type DateNavigatorDay,
 } from "@fitbud/ui-mobile";
 import { fireEvent, render, screen } from "../test/render";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const STATES = ["done", "partial", "due", "open", "rest", "future", "unknown"] as const;
 

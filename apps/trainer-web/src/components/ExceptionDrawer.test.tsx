@@ -76,6 +76,9 @@ import {
   trainerResolveTimelineText,
 } from "./ExceptionDrawer";
 import { onNavBadgesRefresh } from "../lib/navBadges";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const baseDetail: ExceptionDetail = {
   id: EXC_ID,

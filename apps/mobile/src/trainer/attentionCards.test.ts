@@ -24,6 +24,9 @@ import {
   reviewedRowModel,
   unreviewedItemsForRelationship,
 } from "./attentionCards";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 type AttentionGroup = AttentionGroupsResponse["groups"][number];
 

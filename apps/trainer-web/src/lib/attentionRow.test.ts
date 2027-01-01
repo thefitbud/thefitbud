@@ -7,6 +7,9 @@ import {
   openForLine,
   openForSentence,
 } from "./attentionRow";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const item = (id: string, over: Partial<AttentionItem>): AttentionItem => ({
   id,

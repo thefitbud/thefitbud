@@ -12,6 +12,9 @@ import {
 } from "@fitbud/contracts";
 import { MCP_CONSENT_COPY, MCP_CONSENT_TEXT_VERSION } from "@fitbud/core";
 import { fireEvent, mockAuth, render, screen, waitFor } from "../../test/render";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const SECRET = "fb_mcp_test-only-not-a-real-token-0123456789abcdef";

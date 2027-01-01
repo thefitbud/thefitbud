@@ -7,6 +7,9 @@ import { MemoryRouter, Outlet, Route, Routes } from "react-router-dom";
 import { NUTRIENT_SCALE, type MealAssignment, type MealFoodItem } from "@fitbud/contracts";
 import { formatKcal } from "@fitbud/core";
 import { MealPanel } from "./MealPanel";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const PLAN_KCAL = 520;
 const REL_ID = "11111111-1111-4111-8111-111111111111";

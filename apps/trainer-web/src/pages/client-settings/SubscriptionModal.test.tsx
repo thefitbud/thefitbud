@@ -23,6 +23,9 @@ vi.mock("../../auth/AuthProvider", () => ({ useAuth: () => ({ me: authMe }) }));
 import { ClientSettingsPage } from "./ClientSettingsPage";
 import { parseRupeesInput, validateSubscriptionDraft } from "./SubscriptionModal";
 import { pickDate } from "../../test/fields";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function subscription(overrides: Partial<ClientSettingsSubscription> = {}): ClientSettingsSubscription {
   return {

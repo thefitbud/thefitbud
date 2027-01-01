@@ -32,6 +32,9 @@ vi.mock("../auth/AuthProvider", () => ({
 }));
 
 import { CheckinsPage } from "./CheckinsPage";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function item(rid: string, name: string, id: string, status: string) {
   return {

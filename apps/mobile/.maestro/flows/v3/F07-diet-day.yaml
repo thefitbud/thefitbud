@@ -61,7 +61,7 @@ tags:
       - runFlow: ../../common/assert-no-crash.yaml
 
 # ---- Yesterday: closed and past meals (TR-07f) ------------------------------
-- evalScript: ${output.yesterday = (function () { var d = new Date(Date.now() + (5.5 * 3600 - 86400) * 1000); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]; })()}
+- runScript: ../../common/ist-day-labels.js
 - runFlow:
     when:
       notVisible: "${output.yesterday}, .*"

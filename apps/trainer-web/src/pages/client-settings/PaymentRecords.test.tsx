@@ -42,6 +42,9 @@ import {
   type PaymentDraft,
 } from "./PaymentModal";
 import { pickDate } from "../../test/fields";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function record(overrides: Partial<PaymentRecord> = {}): PaymentRecord {
   return {

@@ -8,6 +8,9 @@ import { ApiClientError } from "@fitbud/api-client";
 import { clientWorkspaceSchema, responsivenessResponseSchema } from "@fitbud/contracts";
 import { fireEvent, mockAuth, render, screen, waitFor } from "../../test/render";
 import { reminderLine, weekDayCells } from "./model";
+import { pinFixtureClock } from "../../test/pinFixtureClock";
+
+pinFixtureClock();
 
 const RID = "1b65e3ad-84cf-4fe1-a546-0d62656c2c79";
 const UID = "a0a69e20-297d-4101-a5e2-ecce9b8491cb";

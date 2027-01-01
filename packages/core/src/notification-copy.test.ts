@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NotificationType } from "@fitbud/contracts";
 import {
   clientDisplayLabel,
@@ -10,6 +10,15 @@ import {
   trainerNotificationCopy,
   type TrainerClientNotificationType,
 } from "./notification-copy.js";
+
+// Fixture dates are in 2026; pin Date so civil copy omits the year.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-31T06:30:00.000Z"));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const NAMED: Array<{
   type: TrainerClientNotificationType;

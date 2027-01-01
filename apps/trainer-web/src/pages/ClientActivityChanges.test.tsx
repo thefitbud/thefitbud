@@ -31,6 +31,9 @@ vi.mock("../auth/AuthProvider", () => ({
 }));
 
 import { ClientActivityPage } from "./ClientActivityPage";
+import { pinFixtureClock } from "../test/pinFixtureClock";
+
+pinFixtureClock();
 
 function pageTree(opts: { query?: string; ended?: boolean } = {}) {
   const context = {
