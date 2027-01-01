@@ -9,9 +9,10 @@ import {
 import { SafeArea } from "../../components/SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
 import { Button } from "../../components/Button";
-import { Glyph } from "../../components/Glyph";
+import { Glyph, RowArrow } from "../../components/Glyph";
 import { HeaderBack } from "../../components/HeaderBack";
 import { LinkButton } from "../../components/LinkButton";
+import { PAGE_PADDING } from "../../components/pagePadding";
 import { Mast } from "../../components/Mast";
 import { Text } from "../../components/Text";
 import {
@@ -106,7 +107,6 @@ export function M2Row({
   accessibilityLabel?: string;
   testID?: string;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   const body = (
     <>
@@ -131,7 +131,7 @@ export function M2Row({
       {value ? <Text style={styles.val}>{value}</Text> : null}
       {trailing}
       {showChevron && onPress ? (
-        <Glyph name="next" color={theme.colors.ink} size={18} />
+        <RowArrow />
       ) : null}
     </>
   );
@@ -221,7 +221,6 @@ export function M2SubRow({
   value?: string;
   onPress?: () => void;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   return (
     <Pressable
@@ -235,7 +234,7 @@ export function M2SubRow({
       </View>
       {value ? <Text style={styles.val}>{value}</Text> : null}
       {onPress ? (
-        <Glyph name="next" color={theme.colors.ink} size={18} />
+        <RowArrow />
       ) : null}
     </Pressable>
   );
@@ -508,9 +507,10 @@ function M2PageBody({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  titleBlock: { paddingBottom: 14, paddingHorizontal: 2 },
+  titleBlock: { paddingBottom: t.layout.block },
   subtitle: { marginTop: 4 },
-  section: { marginBottom: -2, marginHorizontal: 2, marginTop: 8 },
+  // Sits in the page's own 16 pt rhythm: 24 above, 12 below.
+  section: { marginBottom: t.layout.list - t.layout.block, marginTop: t.layout.section - t.layout.block },
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -518,13 +518,13 @@ const useStyles = createThemedStyles((t) => ({
     borderWidth: 1,
     overflow: "hidden",
   },
-  sep: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 15 },
+  sep: { backgroundColor: t.colors.line, height: 1, marginHorizontal: t.layout.tileInset },
   row: {
     alignItems: "center",
     flexDirection: "row",
     gap: 11,
     minHeight: 64,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 12,
   },
   tile: {
@@ -553,7 +553,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 12,
     minHeight: 56,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 10,
   },
   radioOn: { backgroundColor: t.colors.current, borderColor: t.colors.currentEdge },
@@ -617,7 +617,7 @@ const useStyles = createThemedStyles((t) => ({
     borderWidth: 1,
     flexDirection: "row",
     gap: 12,
-    padding: 16,
+    padding: t.layout.tileInset,
   },
   heroTile: {
     alignItems: "center",
@@ -633,23 +633,23 @@ const useStyles = createThemedStyles((t) => ({
   note: {
     backgroundColor: t.colors.brandTint,
     borderRadius: 14,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tile,
     paddingVertical: 12,
   },
   noteText: { color: t.colors.ink2, fontSize: 13, lineHeight: 18 },
   page: { backgroundColor: t.colors.mast, flex: 1, },
   navAction: { alignSelf: "flex-start", minHeight: 44 },
   scroll: { backgroundColor: t.colors.bg, flex: 1 },
-  pageContent: { gap: 12, paddingBottom: 32, paddingHorizontal: 15, paddingTop: 12 },
+  pageContent: { gap: t.layout.block, paddingBottom: 32, paddingHorizontal: t.layout.gutter, paddingTop: 4 },
   footer: {
     backgroundColor: t.colors.card,
     borderTopColor: t.colors.line,
     borderTopWidth: 1,
     paddingBottom: 16,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.gutter,
     paddingTop: 11,
   },
 }));
 
 export const m2Gap = spacing.md;
-export const m2Gutter = 15;
+export const m2Gutter = PAGE_PADDING;

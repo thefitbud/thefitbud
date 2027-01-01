@@ -263,7 +263,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   valInput: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: 12,
     borderWidth: 1.5,
     color: t.colors.ink,

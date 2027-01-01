@@ -64,7 +64,7 @@ const useStyles = createThemedStyles((t) => ({
     overflow: "hidden",
   },
   padded: {
-    padding: t.spacing.lg,
+    padding: t.layout.tileInset,
   },
   due: {
     borderWidth: 1.5,

@@ -60,21 +60,28 @@ export function SectionTitle({
   title,
   right,
   first = false,
+  stacked = false,
   style,
 }: {
   title: string;
   right?: ReactNode;
   /** First item in a card: no space above. */
   first?: boolean;
+  /** Straight in a stack with a gap, not in one View with its content. */
+  stacked?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const styles = useStyles();
   return (
-    <View style={[styles.section, first ? styles.sectionFirst : null, style]}>
+    <View style={[styles.section, first ? styles.sectionFirst : null, stacked ? styles.sectionStacked : null, style]}>
       <Text variant="headline" accessibilityRole="header" style={styles.sectionTitle}>
         {title}
       </Text>
-      {typeof right === "string" ? <Text variant="caption">{right}</Text> : right}
+      {typeof right === "string" ? (
+        <Text variant="caption">{right}</Text>
+      ) : right ? (
+        <View style={styles.sectionRight}>{right}</View>
+      ) : null}
     </View>
   );
 }
@@ -82,24 +89,27 @@ export function SectionTitle({
 const useStyles = createThemedStyles((t) => ({
   mast: {
     backgroundColor: t.colors.mast,
-    paddingBottom: 11,
-    paddingHorizontal: 19,
-    paddingTop: 14,
+    paddingBottom: 12,
+    paddingHorizontal: t.layout.gutter,
+    paddingTop: 16,
   },
-  plain: { backgroundColor: "transparent", paddingBottom: 14, paddingHorizontal: 2, paddingTop: 0 },
-  leading: { marginBottom: 2, marginLeft: -3 },
+  plain: { backgroundColor: "transparent", paddingBottom: t.layout.block, paddingHorizontal: 0, paddingTop: 0 },
+  leading: { marginBottom: 4 },
   row: { alignItems: "center", flexDirection: "row", gap: 10 },
   titles: { flex: 1, gap: 2, minWidth: 0 },
-  actions: { alignItems: "center", flexDirection: "row", gap: 2, marginRight: -3 },
+  actions: { alignItems: "center", flexDirection: "row", gap: t.layout.pair },
   section: {
     alignItems: "center",
     flexDirection: "row",
     gap: 10,
     justifyContent: "space-between",
-    marginBottom: 10,
-    marginHorizontal: 2,
-    marginTop: 8,
+    marginBottom: t.layout.list,
+    // On top of the gap every block already leaves below itself.
+    marginTop: t.layout.section - t.layout.block,
   },
   sectionFirst: { marginTop: 0 },
+  sectionStacked: { marginBottom: t.layout.list - t.layout.block },
+  // A link or a tag is taller than the title: it must not push the tile away.
+  sectionRight: { marginVertical: -12 },
   sectionTitle: { flexShrink: 1 },
 }));

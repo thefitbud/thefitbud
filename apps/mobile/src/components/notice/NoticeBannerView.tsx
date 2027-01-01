@@ -80,7 +80,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 12,
     minHeight: 64,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 12,
     shadowColor: shadowColor(t),
     shadowOffset: { width: 0, height: 12 },

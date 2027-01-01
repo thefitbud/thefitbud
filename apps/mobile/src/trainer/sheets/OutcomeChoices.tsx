@@ -49,6 +49,6 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: t.colors.line2,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tileInset,
   },
 }));

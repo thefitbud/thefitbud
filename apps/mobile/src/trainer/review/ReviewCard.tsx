@@ -93,7 +93,7 @@ const useStyles = createThemedStyles((t) => ({
     borderRadius: t.radii.card,
     borderWidth: 1,
     gap: 6,
-    padding: 15,
+    padding: t.layout.tileInset,
   },
   muted: { opacity: 0.8 },
   meta: { alignItems: "center", flexDirection: "row", gap: 7, marginBottom: 4 },

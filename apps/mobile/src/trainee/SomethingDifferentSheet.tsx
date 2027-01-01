@@ -6,7 +6,7 @@ import { userFacingMessage } from "@fitbud/api-client";
 import type { LoggedFoodItem, MealAssignment } from "@fitbud/contracts";
 import { formatNumber } from "@fitbud/core";
 import { useAuth } from "../auth/AuthProvider";
-import { Glyph, type GlyphName } from "../components/Glyph";
+import { Glyph, type GlyphName, RowArrow } from "../components/Glyph";
 import { IconButton, IconTile } from "../components/IconTile";
 import { LinkButton } from "../components/LinkButton";
 import { ErrorBanner } from "../components/ErrorBanner";
@@ -288,7 +288,7 @@ function SomethingDifferentSheetBody({
           <Text variant="bodyStrong">{opts.title}</Text>
           <Text variant="caption">{opts.subtitle}</Text>
         </View>
-        <Glyph name="next" size={18} color={theme.colors.ink} />
+        <RowArrow />
       </Pressable>
     );
   }
@@ -541,12 +541,13 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 11,
     minHeight: 68,
-    padding: 13,
+    paddingHorizontal: t.layout.tileInset,
+    paddingVertical: 13,
   },
   optPressed: { backgroundColor: t.colors.fill },
   optCopy: { flex: 1, gap: 3, minWidth: 0 },
   askCoach: { alignSelf: "center" },
-  portionIntro: { marginHorizontal: 2, marginTop: 8 },
+  portionIntro: { marginTop: 8 },
   group: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -559,7 +560,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 10,
     minHeight: 64,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 8,
   },
   prowRule: { borderTopColor: t.colors.line, borderTopWidth: 1 },

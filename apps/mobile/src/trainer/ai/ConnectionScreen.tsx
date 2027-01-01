@@ -31,6 +31,7 @@ import {
   raisesClientReach,
   sameAccess,
 } from "./aiAccess";
+import { layout } from "../../components/pagePadding";
 
 type Props = {
   token: McpToken;
@@ -124,7 +125,7 @@ export function ConnectionScreen({ token, canEdit, backLabel, backRef, onBack, o
       <Mast
         plain
         title={token.name}
-        leading={<HeaderBack onPage onPress={requestBack} label={backLabel} />}
+        leading={<HeaderBack onPress={requestBack} label={backLabel} />}
       />
       {expired ? (
         <Notice
@@ -204,6 +205,6 @@ const useStyles = createThemedStyles(() => ({
   footer: { gap: 9 },
   centred: { textAlign: "center" },
   gap: { marginBottom: 12 },
-  section: { marginTop: 18 },
+  section: { marginTop: layout.section },
   revoke: { marginTop: 20 },
 }));

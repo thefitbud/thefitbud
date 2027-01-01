@@ -722,6 +722,7 @@ function ViewBody({
       <PlanChanges execution={execution} coachFirst={coachFirst} asPlannedLine />
 
       <SectionTitle
+        stacked
         title="Your rating and note"
         right={
           editable ? (
@@ -902,9 +903,9 @@ function SharedBody({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  stack: { gap: 12 },
+  stack: { gap: t.layout.block },
   flex: { flex: 1, minWidth: 0 },
-  rowCard: { alignItems: "center", flexDirection: "row", gap: 10, padding: 13 },
+  rowCard: { alignItems: "center", flexDirection: "row", gap: 10, paddingHorizontal: t.layout.tileInset, paddingVertical: 13 },
   listCard: { paddingVertical: 2 },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   changeRow: {
@@ -923,13 +924,13 @@ const useStyles = createThemedStyles((t) => ({
     width: 38,
   },
   changeTileUp: { backgroundColor: t.colors.doneTint },
-  ratingCard: { marginTop: -4, paddingVertical: 2 },
+  ratingCard: { paddingVertical: 2 },
   rpeBlock: { gap: 4, paddingTop: 4 },
   footerHint: { paddingTop: t.spacing.sm, textAlign: "center" },
   sentRow: { alignItems: "center", flexDirection: "row", gap: t.spacing.sm },
   noteWrap: { marginTop: t.spacing.lg },
   noteRead: { gap: 3, paddingVertical: 12 },
-  ratingNotice: { gap: t.spacing.xs, paddingHorizontal: 2 },
+  ratingNotice: { gap: t.spacing.xs },
   sheetActions: { gap: t.spacing.sm },
   sharedWrap: { alignItems: "stretch", paddingTop: 48 },
   bigCheck: { alignSelf: "center", marginBottom: t.spacing.xl },

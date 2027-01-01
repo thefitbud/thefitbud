@@ -167,6 +167,6 @@ export function ClientPickerSheet({
 }
 
 const useStyles = createThemedStyles(() => ({
-  searchNote: { marginHorizontal: 2, marginTop: 8 },
+  searchNote: { marginTop: 8 },
   none: { paddingVertical: 14, textAlign: "center" },
 }));

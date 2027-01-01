@@ -264,8 +264,8 @@ function TimeZoneBody({ current, onPick, onBack, returnDelayMs = 1200 }: Props) 
 const useStyles = createThemedStyles((t) => ({
   page: { backgroundColor: t.colors.mast, flex: 1 },
   list: { backgroundColor: t.colors.bg, flex: 1 },
-  listContent: { paddingBottom: 32, paddingHorizontal: 15, paddingTop: 16 },
-  section: { marginTop: 22 },
+  listContent: { paddingBottom: 32, paddingHorizontal: t.layout.gutter, paddingTop: 4 },
+  section: { marginTop: t.layout.section },
   cell: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -283,7 +283,7 @@ const useStyles = createThemedStyles((t) => ({
     borderBottomRightRadius: t.radii.card,
     borderBottomWidth: 1,
   },
-  sep: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 15 },
+  sep: { backgroundColor: t.colors.line, height: 1, marginHorizontal: t.layout.tileInset },
   search: {
     alignItems: "center",
     backgroundColor: t.colors.input,
@@ -316,7 +316,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 11,
     minHeight: 60,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 11,
   },
   tx: { flex: 1, gap: 3 },
@@ -325,7 +325,6 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 12,
     lineHeight: 17,
     marginTop: 8,
-    paddingHorizontal: 4,
   },
   empty: { paddingHorizontal: 16, paddingTop: 48 },
   toast: {

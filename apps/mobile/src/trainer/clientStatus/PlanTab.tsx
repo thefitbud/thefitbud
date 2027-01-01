@@ -355,10 +355,10 @@ function VersionPreview({ version, onBack }: { version: Version; onBack: () => v
 const useStyles = createThemedStyles((t) => ({
   flex: { flex: 1 },
   state: { paddingTop: 40 },
-  hero: { gap: 5, marginBottom: 13 },
+  hero: { gap: 5, marginBottom: t.layout.block },
   heroTop: { alignItems: "center", flexDirection: "row", gap: 7, marginBottom: 3 },
   dot: { backgroundColor: t.colors.dayMark, borderRadius: 4, height: 7, width: 7 },
-  draft: { marginBottom: 13 },
+  draft: { marginBottom: t.layout.block },
   stateButton: { marginTop: 16, minWidth: 200 },
   more: { marginTop: 16 },
   preview: { marginTop: 10 },

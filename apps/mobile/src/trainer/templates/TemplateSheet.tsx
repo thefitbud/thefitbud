@@ -6,12 +6,12 @@ import { formatPersonName } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
-import { Glyph } from "../../components/Glyph";
+import { RowArrow } from "../../components/Glyph";
 import { LinkButton } from "../../components/LinkButton";
 import { SearchField } from "../../components/SearchField";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 import { ClientAvatar } from "../ClientAvatar";
 import { LibraryRows, useLast } from "../plan/library";
 import { findClientDraft, type ClientDraft, type PlanEditorTarget } from "../plan/openPlan";
@@ -209,7 +209,6 @@ function Clients({
   checking: string | null;
   onPick: (client: Picked) => void;
 }) {
-  const { colors } = useTheme();
   const styles = useStyles();
   const { api } = useAuth();
   const q = query.trim();
@@ -274,7 +273,7 @@ function Clients({
                   {line}
                 </Text>
               </View>
-              <Glyph name="next" size={18} color={colors.ink3} />
+              <RowArrow />
             </Pressable>
           );
         }}

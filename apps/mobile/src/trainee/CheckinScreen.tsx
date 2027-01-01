@@ -1383,6 +1383,7 @@ function CheckinScreenInner({
           <View key={section.title} style={styles.section}>
             {section.title === currentStep.label ? null : (
               <SectionTitle
+                stacked
                 title={section.title}
                 right={isPhotos ? "Optional" : undefined}
               />
@@ -1683,16 +1684,17 @@ const useStyles = createThemedStyles((t) => ({
     borderRadius: t.radii.card,
     borderWidth: 1,
     gap: spacing.sm,
-    padding: 15,
+    padding: t.layout.tileInset,
   },
-  checkinCard: { alignItems: "center", flexDirection: "row", gap: 11 },
+  // On a narrow phone the button goes under the text instead of squeezing it.
+  checkinCard: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: 11 },
   checkinDue: {
     backgroundColor: t.colors.brandTint,
     borderColor: t.colors.brandTint,
     paddingVertical: 11,
   },
-  checkinCopy: { flex: 1, gap: 2, minWidth: 0 },
-  section: { gap: 12, marginBottom: 12 },
+  checkinCopy: { flexBasis: 110, flexGrow: 1, flexShrink: 1, gap: 2, minWidth: 0 },
+  section: { gap: t.layout.block, marginBottom: t.layout.block },
   field: { gap: 10 },
   input: {
     ...defaultTextStyle,
@@ -1747,7 +1749,7 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 12,
     marginBottom: spacing.sm,
   },
-  intro: { marginBottom: 12, paddingHorizontal: 2 },
+  intro: { marginBottom: 12 },
   steps: { gap: 7, marginTop: 11 },
   stepName: { fontWeight: "700" },
   measureHelp: { marginTop: 3 },
@@ -1762,7 +1764,7 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    padding: 15,
+    padding: t.layout.tileInset,
   },
   wbig: {
     alignItems: "center",

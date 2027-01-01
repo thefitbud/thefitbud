@@ -206,11 +206,11 @@ const useStyles = createThemedStyles((t) => ({
   pickers: { gap: 12 },
   step: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     gap: 8,
-    padding: 14,
+    padding: t.layout.tileInset,
   },
   stepLabel: {
     color: t.colors.ink3,

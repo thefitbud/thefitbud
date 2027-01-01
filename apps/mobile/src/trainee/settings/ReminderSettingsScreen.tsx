@@ -6,7 +6,7 @@ import { formatCivilDate, formatHhMmTime, formatLocalDate } from "@fitbud/core";
 import { Text } from "../../components/Text";
 import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
-import { Glyph } from "../../components/Glyph";
+import { Glyph, RowArrow } from "../../components/Glyph";
 import { ListSkeleton } from "../../components/ListSkeleton";
 import { ErrorBanner } from "../../components/ErrorBanner";
 import { useAuth } from "../../auth/AuthProvider";
@@ -359,7 +359,7 @@ function ReminderSettingsScreenBody({
                       ? quietRangeLabel(prefs.quietHoursStart, prefs.quietHoursEnd)
                       : "10 pm – 7 am"}
                   </Text>
-                  <Glyph name="next" color={theme.colors.ink} size={18} />
+                  <RowArrow />
                 </View>
               </View>
               <Text tone="ink2" style={styles.quietHint}>

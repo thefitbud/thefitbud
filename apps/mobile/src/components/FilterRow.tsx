@@ -52,7 +52,7 @@ export function FilterRow<T extends string>({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  scroll: { flexGrow: 0, marginBottom: 8, marginHorizontal: -PAGE_PADDING },
+  scroll: { flexGrow: 0, marginBottom: t.layout.list, marginHorizontal: -PAGE_PADDING },
   row: { flexDirection: "row", gap: 2, paddingHorizontal: PAGE_PADDING },
   item: {
     borderRadius: t.radii.chip,

@@ -108,7 +108,7 @@ export function PasswordScreen({ onBack }: Props) {
         onChangeText={setNext}
         textContentType="newPassword"
       />
-      <Text tone="ink3" style={{ fontSize: 14, lineHeight: 19, marginTop: -12, marginLeft: 2 }}>
+      <Text tone="ink3" style={{ fontSize: 14, lineHeight: 19, marginTop: -12 }}>
         At least 8 characters. Avoid your name or phone number.
       </Text>
       <Field
@@ -121,7 +121,7 @@ export function PasswordScreen({ onBack }: Props) {
         textContentType="newPassword"
       />
       {mismatch ? <InlineError message={MISMATCH_COPY} /> : null}
-      <Text tone="ink3" style={{ fontSize: 15, lineHeight: 21, marginLeft: 2 }}>
+      <Text tone="ink3" style={{ fontSize: 15, lineHeight: 21 }}>
         You&apos;ll stay signed in on this phone.
       </Text>
     </M2Page>

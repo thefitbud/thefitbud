@@ -468,7 +468,7 @@ const useStyles = createThemedStyles((t) => ({
   scroll: { backgroundColor: t.colors.bg },
   pageContent: {
     paddingBottom: 26,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.gutter,
     paddingTop: 16,
   },
   content: {
@@ -500,7 +500,7 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
   },
   row: {
     gap: t.spacing.sm,

@@ -22,6 +22,7 @@ import { createThemedStyles } from "../../providers/ThemeProvider";
 import { ProgressPhotos } from "./ProgressPhotos";
 import { SectionFailed, SectionLoading } from "./SectionState";
 import { useClientRead } from "./useClientRead";
+import { layout } from "../../components/pagePadding";
 
 /** Progress: finished workouts by week, the lifts, body measurements, steps and photos. */
 export function ProgressTab({
@@ -113,6 +114,6 @@ export function ProgressTab({
 }
 
 const useStyles = createThemedStyles(() => ({
-  stack: { gap: 12 },
+  stack: { gap: layout.block },
   center: { textAlign: "center" },
 }));

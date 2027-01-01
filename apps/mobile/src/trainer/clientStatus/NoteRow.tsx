@@ -47,8 +47,8 @@ export function NoteRow({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 13 },
-  block: { gap: 5, paddingHorizontal: 13, paddingVertical: 13 },
+  divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: t.layout.tileInset },
+  block: { gap: 5, paddingHorizontal: t.layout.tileInset, paddingVertical: 13 },
   meta: { alignItems: "center", flexDirection: "row", gap: 6 },
   metaText: { flex: 1 },
 }));

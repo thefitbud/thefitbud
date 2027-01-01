@@ -191,7 +191,9 @@ describe.each(["light", "dark"] as const)("PrimitiveGallery in %s", (scheme) => 
     expect(painted.has(canon(themes[scheme].colors.bg)!)).toBe(true);
     expect(painted.has(canon(themes[scheme].colors.ink)!)).toBe(true);
     const other = scheme === "light" ? "dark" : "light";
-    // The other theme's page background never appears.
-    expect(painted.has(canon(themes[other].colors.bg)!)).toBe(false);
+    // The other theme's second text colour never appears. (Its page colour is no
+    // longer a clue: the light page is white, which dark buttons use too.)
+    expect(painted.has(canon(themes[scheme].colors.ink2)!)).toBe(true);
+    expect(painted.has(canon(themes[other].colors.ink2)!)).toBe(false);
   });
 });

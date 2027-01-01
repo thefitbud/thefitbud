@@ -6,7 +6,7 @@ import { BottomSheet } from "../../components/BottomSheet";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { DayTile } from "../../components/DayTile";
-import { Glyph } from "../../components/Glyph";
+import { RowArrow } from "../../components/Glyph";
 import { IconTile } from "../../components/IconTile";
 import { SectionTitle } from "../../components/Mast";
 import { Notice } from "../../components/Notice";
@@ -14,7 +14,7 @@ import { SegmentedControl } from "../../components/SegmentedControl";
 import { StatRow } from "../../components/StatRow";
 import { Text } from "../../components/Text";
 import { cleanFoodLabel } from "../../trainee/mealHelpers";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 import {
   dailyTotalLine,
   foodPortion,
@@ -201,7 +201,6 @@ function Row({
   accessibilityLabel: string;
   onPress: () => void;
 }) {
-  const { colors } = useTheme();
   const styles = useStyles();
   return (
     <Pressable
@@ -225,7 +224,7 @@ function Row({
         </Text>
       </View>
       {value ? <Text style={styles.value}>{value}</Text> : null}
-      <Glyph name="next" size={18} color={colors.ink3} />
+      <RowArrow />
     </Pressable>
   );
 }
@@ -350,25 +349,25 @@ function MealSheet({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  heading: { marginTop: 17 },
-  foot: { marginHorizontal: 2, marginTop: 10 },
-  empty: { padding: 15 },
+  heading: { marginTop: t.layout.section },
+  foot: { marginTop: 10 },
+  empty: { padding: t.layout.tileInset },
   emptyFlush: { paddingVertical: 12 },
   row: {
     alignItems: "center",
     flexDirection: "row",
     gap: 11,
     minHeight: 64,
-    paddingHorizontal: 13,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 12,
   },
   flush: { paddingHorizontal: 0 },
   rule: {
     backgroundColor: t.colors.line,
     height: 1,
-    left: 13,
+    left: t.layout.tileInset,
     position: "absolute",
-    right: 13,
+    right: t.layout.tileInset,
     top: 0,
   },
   ruleFlush: { left: 0, right: 0 },

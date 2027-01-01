@@ -206,7 +206,8 @@ const useStyles = createThemedStyles((t) => ({
   leadDot: { backgroundColor: t.colors.coral, borderRadius: 4, height: 7, width: 7 },
   leadTitle: { marginBottom: 10, marginTop: 8 },
   coaching: { paddingTop: 14 },
-  cardTitle: { marginBottom: 2, marginHorizontal: 15 },
-  none: { padding: 15, paddingTop: 8 },
+  // Above the first row, so the whole height of the link takes the tap.
+  cardTitle: { marginBottom: 2, marginHorizontal: t.layout.tileInset, zIndex: 1 },
+  none: { padding: t.layout.tileInset, paddingTop: 8 },
   edit: { alignItems: "flex-end", minHeight: 44, minWidth: 44 },
 }));

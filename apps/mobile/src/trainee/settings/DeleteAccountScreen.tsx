@@ -515,12 +515,11 @@ function DeleteAccountBody({ onBack, onGoToClients }: Props) {
 const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     gap: 12,
-    marginBottom: 14,
-    padding: 18,
+    padding: t.layout.tileInset,
   },
   heading: { alignItems: "center", flexDirection: "row", gap: 14 },
   alertTile: {
@@ -543,7 +542,7 @@ const useStyles = createThemedStyles((t) => ({
     borderRadius: 16,
     gap: 6,
     marginBottom: 14,
-    padding: 16,
+    padding: t.layout.tileInset,
   },
   blockedText: { color: t.colors.critInk, fontSize: 14, lineHeight: 20 },
 }));

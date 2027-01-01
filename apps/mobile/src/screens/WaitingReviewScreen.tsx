@@ -225,7 +225,7 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
         </View>
 
         <View>
-          <SectionTitle title="While you wait" first />
+          <SectionTitle title="While you wait" />
           <Card style={styles.list}>
             <ListRow
               flush
@@ -303,8 +303,8 @@ function WaitingReviewScreenBody({ relationship }: { relationship: CoachingRelat
 const useStyles = createThemedStyles((t) => ({
   safe: { backgroundColor: t.colors.mast, flex: 1 },
   scroll: { backgroundColor: t.colors.bg },
-  content: { gap: 14, paddingBottom: 40, paddingHorizontal: PAGE_PADDING },
-  mast: { marginHorizontal: -PAGE_PADDING },
+  content: { gap: t.layout.block, paddingBottom: 40, paddingHorizontal: PAGE_PADDING },
+  mast: { marginBottom: -12, marginHorizontal: -PAGE_PADDING },
   list: { paddingVertical: 3 },
   card: {
     backgroundColor: t.colors.card,

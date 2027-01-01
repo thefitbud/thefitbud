@@ -71,7 +71,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 10,
     minHeight: 46,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tile,
     paddingVertical: 10,
   },
   text: { flex: 1 },

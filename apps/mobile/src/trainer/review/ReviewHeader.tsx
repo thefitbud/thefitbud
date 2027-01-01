@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { Glyph } from "../../components/Glyph";
+import { RowArrow } from "../../components/Glyph";
 import { IconButton } from "../../components/IconTile";
 import { Text } from "../../components/Text";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
@@ -43,7 +43,7 @@ export function ReviewIdentity({
             </ClientNameLink>
           </View>
           {onOpenProfile ? (
-            <Glyph name="next" size={16} color={colors.ink3} />
+            <RowArrow />
           ) : null}
         </View>
         {subtitle ? <Text variant="caption">{subtitle}</Text> : null}

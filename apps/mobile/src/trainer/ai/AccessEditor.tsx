@@ -130,7 +130,7 @@ export function AccessEditor({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  section: { marginTop: 18 },
+  section: { marginTop: t.layout.section },
   card: { paddingVertical: 4 },
   callout: { backgroundColor: t.colors.warnTint, borderColor: "transparent", gap: 12, marginTop: 12 },
 }));

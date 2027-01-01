@@ -117,5 +117,5 @@ const useStyles = createThemedStyles((t) => ({
   },
   url: { flex: 1, minWidth: 0 },
   copy: { alignItems: "center", minHeight: 44, minWidth: 68, paddingRight: 12 },
-  note: { marginHorizontal: 2, marginTop: 2 },
+  note: { marginTop: 2 },
 }));

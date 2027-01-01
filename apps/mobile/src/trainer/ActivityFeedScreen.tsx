@@ -17,7 +17,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { Button } from "../components/Button";
 import { FilterRow } from "../components/FilterRow";
-import { Glyph, type GlyphName } from "../components/Glyph";
+import { Glyph, type GlyphName, RowArrow } from "../components/Glyph";
 import { IconTile } from "../components/IconTile";
 import { CardRow, ListScreen, PagedListFooter } from "../components/ListScreen";
 import { SectionTitle } from "../components/Mast";
@@ -493,26 +493,28 @@ export function ActivityFeedScreen({
           </View>
         )}
         renderItem={({ item: event, index, section }) => (
-          <CardRow
-            first={index === 0}
-            last={index === section.data.length - 1}
-          >
-            {index > 0 ? <View style={styles.divider} /> : null}
-            <EventRow
-              event={event}
-              ownPage={lockedRid != null}
-              unread={
-                event.unread === true &&
-                !(event.entryId && seenEntries.has(event.entryId))
-              }
-              onPress={() => openEvent(event)}
-              onOpenProfile={
-                onOpenProfile
-                  ? () => onOpenProfile(event.relationshipId)
-                  : undefined
-              }
-            />
-          </CardRow>
+          <View style={index === section.data.length - 1 ? styles.dayEnd : null}>
+            <CardRow
+              first={index === 0}
+              last={index === section.data.length - 1}
+            >
+              {index > 0 ? <View style={styles.divider} /> : null}
+              <EventRow
+                event={event}
+                ownPage={lockedRid != null}
+                unread={
+                  event.unread === true &&
+                  !(event.entryId && seenEntries.has(event.entryId))
+                }
+                onPress={() => openEvent(event)}
+                onOpenProfile={
+                  onOpenProfile
+                    ? () => onOpenProfile(event.relationshipId)
+                    : undefined
+                }
+              />
+            </CardRow>
+          </View>
         )}
       />
 
@@ -613,7 +615,6 @@ function EventRow({
   onPress: () => void;
   onOpenProfile?: (() => void) | undefined;
 }) {
-  const { colors } = useTheme();
   const styles = useStyles();
   const name = formatPersonName(event.traineeDisplayName ?? "Client");
   const tag = activityTag(event);
@@ -631,7 +632,7 @@ function EventRow({
           <Text variant="bodyStrong">{change.title}</Text>
           <Text variant="caption">{change.line}</Text>
         </View>
-        <Glyph name="next" size={18} color={colors.ink3} />
+        <RowArrow />
       </Pressable>
     );
   }
@@ -775,13 +776,15 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     flexDirection: "row",
     gap: 12,
-    marginBottom: 10,
-    marginHorizontal: 2,
+    marginBottom: t.layout.block,
   },
   titleText: { flex: 1, gap: 2 },
   changeRow: { alignItems: "center", minHeight: 62 },
   pressed: { opacity: 0.6 },
-  dayHeader: { backgroundColor: t.colors.bg, paddingTop: 10 },
+  // The heading sticks to the top with this much above it; the rest of the space
+  // between two days is under the first one's tile.
+  dayHeader: { backgroundColor: t.colors.bg, paddingTop: t.layout.section - t.layout.block },
+  dayEnd: { marginBottom: t.layout.block },
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -792,12 +795,12 @@ const useStyles = createThemedStyles((t) => ({
   divider: {
     backgroundColor: t.colors.line,
     height: 1,
-    marginHorizontal: 13,
+    marginHorizontal: t.layout.tileInset,
   },
   row: {
     flexDirection: "row",
     gap: 11,
-    paddingHorizontal: 13,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 12,
   },
   body: { flex: 1, minWidth: 0 },

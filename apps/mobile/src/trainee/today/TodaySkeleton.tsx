@@ -31,7 +31,7 @@ export function TodaySkeleton() {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  stack: { gap: 12 },
+  stack: { gap: t.layout.block },
   srOnly: { height: 1, overflow: "hidden", position: "absolute", width: 1 },
   meal: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 120 },
   lines: { flex: 1, gap: 11 },

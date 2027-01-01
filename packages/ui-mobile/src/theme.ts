@@ -11,6 +11,7 @@ import { spacing as tokenSpacing, type ColorScheme } from "@fitbud/tokens";
 import {
   mobileDarkColors,
   mobileLightColors,
+  mobileLayout,
   mobileRadii,
   type ColorToken,
   type ColorTokens,
@@ -25,6 +26,8 @@ export type Theme = {
   colors: ColorTokens;
   radii: typeof mobileRadii;
   spacing: typeof tokenSpacing;
+  /** Gutter, tile inset and the gaps between tiles and sections. */
+  layout: typeof mobileLayout;
   text: Readonly<Record<TextVariant, VariantStyle>>;
   /** 44 pt minimum tap target (AGENTS.md). */
   touchTarget: number;
@@ -36,6 +39,7 @@ function buildTheme(scheme: ColorScheme): Theme {
     colors: scheme === "dark" ? mobileDarkColors : mobileLightColors,
     radii: mobileRadii,
     spacing: tokenSpacing,
+    layout: mobileLayout,
     text: textVariants,
     touchTarget: 44,
   };

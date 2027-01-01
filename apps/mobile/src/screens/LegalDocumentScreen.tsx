@@ -321,7 +321,7 @@ export function LegalEntryLinks({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  dates: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, paddingHorizontal: 4 },
+  dates: { color: t.colors.ink3, fontSize: 13, lineHeight: 18 },
   doc: { gap: spacing.md },
   body: { color: t.colors.ink2, fontSize: 14, lineHeight: 20 },
   strong: { fontWeight: "700" },

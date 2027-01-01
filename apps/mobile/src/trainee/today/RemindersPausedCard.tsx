@@ -115,7 +115,7 @@ export function RemindersPausedCard() {
 const useStyles = createThemedStyles((t) => ({
   card: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     gap: spacing.md,

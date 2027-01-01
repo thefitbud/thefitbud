@@ -100,7 +100,7 @@ export function LogHeader({
     <Mast
       plain
       title={title}
-      leading={<HeaderBack onPage onPress={onBack} label={first} />}
+      leading={<HeaderBack onPress={onBack} label={first} />}
       style={styles.mast}
     >
       <View style={styles.identity}>
@@ -285,7 +285,7 @@ const useStyles = createThemedStyles((t) => ({
   identity: { marginTop: 10 },
   ended: { paddingHorizontal: 8, paddingTop: 40 },
   endedAction: { marginTop: 18 },
-  stripLabel: { marginBottom: 7, marginHorizontal: 2 },
+  stripLabel: { marginBottom: 7 },
   strip: { flexDirection: "row", gap: 3 },
   day: {
     alignItems: "center",

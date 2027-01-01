@@ -346,6 +346,7 @@ function MoreBody({ relationship, onOpenOverlay }: Props) {
           variant="dangerText"
           label={accountDeletionCopy.title}
           onPress={() => onOpenOverlay({ screen: "delete_account" })}
+          style={styles.deleteAccount}
           testID="more-delete-account"
         />
 
@@ -487,10 +488,10 @@ const useStyles = createThemedStyles((t) => ({
   safe: { backgroundColor: t.colors.mast, flex: 1, },
   scroll: { backgroundColor: t.colors.bg, flex: 1 },
   content: {
-    gap: 12,
+    gap: t.layout.block,
     paddingBottom: 32,
     paddingHorizontal: m2Gutter,
-    paddingTop: 12,
+    paddingTop: 4,
   },
   flex: { flex: 1, gap: 2, minWidth: 0 },
   pressed: { opacity: 0.6 },
@@ -499,7 +500,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 11,
     minHeight: 66,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 12,
   },
   avatar: {
@@ -510,12 +511,14 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     width: 40,
   },
-  signOut: { marginTop: 8 },
+  signOut: { marginTop: t.layout.section - t.layout.block },
+  deleteAccount: { marginTop: 4 - t.layout.block },
   footer: {
     alignItems: "center",
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "center",
+    marginTop: 8 - t.layout.block,
   },
   footerLink: { justifyContent: "center", minHeight: 44 },
   footerText: { fontSize: 12, lineHeight: 17 },

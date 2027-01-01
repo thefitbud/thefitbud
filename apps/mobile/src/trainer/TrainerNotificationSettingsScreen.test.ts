@@ -47,6 +47,7 @@ vi.mock("../providers/ThemeProvider", () => ({
       { get: (_t, prop) => (typeof prop === "string" ? prop : "token") },
     ),
     radii: {},
+    layout: { gutter: 16, tile: 16, tileInset: 15, pair: 8, list: 12, block: 16, section: 24 },
     spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 },
     text: {},
     touchTarget: 44,
@@ -59,6 +60,7 @@ vi.mock("../providers/ThemeProvider", () => ({
     const styles = factory({
       colors: colors as Record<string, string>,
       radii: {},
+      layout: { gutter: 16, tile: 16, tileInset: 15, pair: 8, list: 12, block: 16, section: 24 },
       spacing: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 },
       text: {},
       touchTarget: 44,

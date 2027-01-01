@@ -168,11 +168,11 @@ const useStyles = createThemedStyles((t) => ({
   content: {
     paddingBottom: 26,
     paddingHorizontal: PAGE_PADDING,
-    paddingTop: 18,
+    paddingTop: 16,
   },
   contentMast: { paddingTop: 0 },
   mast: {
-    marginBottom: 12,
+    marginBottom: 4,
     marginHorizontal: -PAGE_PADDING,
   },
   main: {

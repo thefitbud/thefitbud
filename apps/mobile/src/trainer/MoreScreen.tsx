@@ -345,8 +345,8 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 14,
   },
   editText: { fontWeight: "600" },
-  section: { marginTop: 20 },
-  signOut: { marginTop: 18 },
+  section: { marginTop: t.layout.section },
+  signOut: { marginTop: t.layout.section },
   deleteAccount: { marginTop: 4 },
   footer: {
     alignItems: "center",

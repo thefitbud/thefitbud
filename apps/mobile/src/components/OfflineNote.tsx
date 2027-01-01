@@ -10,6 +10,6 @@ export function OfflineNote({
   style?: StyleProp<ViewStyle>;
 }) {
   return (
-    <Notice icon="cloudAlert" text={text} style={[{ marginBottom: 12 }, style]} />
+    <Notice icon="cloudAlert" text={text} style={[{ marginBottom: 16 }, style]} />
   );
 }

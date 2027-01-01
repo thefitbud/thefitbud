@@ -65,7 +65,7 @@ export const mobileLightColors: ColorTokens = {
   ink4: "#A5A3B9",
   line: "#EAE9F3",
   line2: "#DBDAEA",
-  bg: "#F6F6FB",
+  bg: "#FFFFFF",
   card: "#FFFFFF",
   fill: "#F3F2FC",
   fill2: "#EAE9F5",
@@ -99,8 +99,8 @@ export const mobileLightColors: ColorTokens = {
   fat: "#C96A34",
   navy: "#23194A",
   bgPlain: "#FFFFFF",
-  fade0: "rgba(246,246,251,0)",
-  fade1: "rgba(246,246,251,.9)",
+  fade0: "rgba(255,255,255,0)",
+  fade1: "rgba(255,255,255,.9)",
   scrim: "rgba(20,16,51,.4)",
   rowCur: "#F0EDFF",
   rowSkip: "#FAFAFF",
@@ -109,7 +109,7 @@ export const mobileLightColors: ColorTokens = {
   kbdFn: "#DDDBEC",
   skel1: "#EAE9F5",
   skel2: "#F3F2FC",
-  edge: "#EFEDF8",
+  edge: "#DBDAEA",
   heroA: "#382980",
   heroB: "#251D57",
   heroBtnFg: "#251D57",
@@ -207,7 +207,7 @@ export const mobileDarkColors: ColorTokens = {
   av1Fg: "#B9A7FF",
   solid: "#6245D9",
   onSolid: "#FFFFFF",
-  mast: "#1C1D30",
+  mast: "#111120",
   mastBtn: "#26273E",
   day: "#322568",
   onDay: "#FFFFFF",
@@ -227,6 +227,28 @@ export const mobileDarkColors: ColorTokens = {
   artB: "#43328B",
   artSun: "#FFB0C3",
 };
+
+/**
+ * The one spacing rule, for both roles (D-MFX1-61). Everything on a page starts
+ * on `gutter`; everything in a tile starts `tile` in from the tile's outer edge;
+ * things that belong together sit closer than things that do not.
+ */
+export const mobileLayout = {
+  /** Screen edge to titles, headings, tiles and buttons. */
+  gutter: 16,
+  /** A tile's outer edge to what is in it. */
+  tile: 16,
+  /** The same inset on a tile that draws its own 1 pt edge. */
+  tileInset: 15,
+  /** Side by side. */
+  pair: 8,
+  /** Between separate tiles of one list, and from a heading to its first tile. */
+  list: 12,
+  /** Between two blocks on a page. */
+  block: 16,
+  /** Above a new section's heading. */
+  section: 24,
+} as const;
 
 /** Prototype shapes. */
 export const mobileRadii = {

@@ -41,7 +41,7 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: t.colors.edge,
     borderRadius: 16,
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tileInset,
   },
   row: { alignItems: "center", flexDirection: "row", gap: 12, minHeight: 58, paddingVertical: 11 },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },

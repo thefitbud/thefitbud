@@ -165,7 +165,7 @@ export function IntakeReviewScreen({
         plain
         title="Intake"
         subtitle={[name, sentOn ? `sent ${sentOn}` : null].filter(Boolean).join(" · ")}
-        leading={<HeaderBack onPage onPress={onBack} label={backLabel} />}
+        leading={<HeaderBack onPress={onBack} label={backLabel} />}
       />
       {failed && data ? (
         <Notice icon="cloudAlert" tone="attention" text={failed} style={styles.stale} />
@@ -308,11 +308,11 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     flexDirection: "row",
     gap: 8,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
     paddingTop: 14,
   },
-  section: { marginTop: 18 },
-  row: { gap: 5, paddingHorizontal: 15, paddingVertical: 13 },
+  section: { marginTop: t.layout.section },
+  row: { gap: 5, paddingHorizontal: t.layout.tileInset, paddingVertical: 13 },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: 7, marginTop: 2 },
   choice: {

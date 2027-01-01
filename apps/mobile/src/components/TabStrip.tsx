@@ -75,7 +75,7 @@ export function TabStrip<T extends string>({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  wrap: { marginBottom: 14, marginHorizontal: -PAGE_PADDING },
+  wrap: { marginBottom: t.layout.block, marginHorizontal: -PAGE_PADDING },
   rule: {
     backgroundColor: t.colors.line2,
     bottom: 0,
@@ -84,7 +84,7 @@ const useStyles = createThemedStyles((t) => ({
     position: "absolute",
     right: PAGE_PADDING,
   },
-  row: { flexDirection: "row", gap: 4, paddingHorizontal: PAGE_PADDING - 7 },
+  row: { flexDirection: "row", gap: 4, paddingHorizontal: PAGE_PADDING - 9 },
   tab: { justifyContent: "center", minHeight: 46, paddingHorizontal: 9 },
   label: { fontSize: 14, fontWeight: "600", lineHeight: 19 },
   mark: {

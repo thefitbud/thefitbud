@@ -262,7 +262,7 @@ function WorkoutOverviewBody({
               />
             ) : null}
 
-            <SectionTitle title="Exercises" right={`${exerciseCount} planned`} />
+            <SectionTitle stacked title="Exercises" right={`${exerciseCount} planned`} />
             <View style={styles.list}>
               {assignment.workoutDay.exercises.map((exercise, index) => {
                 const note = exercise.instructions?.trim();
@@ -303,9 +303,9 @@ function WorkoutOverviewBody({
 
 const useStyles = createThemedStyles((t) => ({
   root: { flex: 1 },
-  stack: { gap: 12 },
-  list: { gap: 9, marginTop: -4 },
-  exercise: { flexDirection: "row", gap: 10, padding: 13 },
+  stack: { gap: t.layout.block },
+  list: { gap: t.layout.list },
+  exercise: { flexDirection: "row", gap: 10, paddingHorizontal: t.layout.tileInset, paddingVertical: 13 },
   number: {
     alignItems: "center",
     backgroundColor: t.colors.brandTint,

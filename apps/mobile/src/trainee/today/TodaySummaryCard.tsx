@@ -476,7 +476,7 @@ export function TodaySummaryCard(props: TodaySummaryProps) {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  stack: { gap: 12 },
+  stack: { gap: t.layout.block },
   nutrition: { paddingVertical: 13 },
   nutritionHead: { marginBottom: 7 },
   top: { alignItems: "center", flexDirection: "row", gap: 16 },
@@ -498,7 +498,7 @@ const useStyles = createThemedStyles((t) => ({
   macroName: { fontWeight: "700" },
   macroValue: { fontVariant: ["tabular-nums" as const] },
   left: { marginTop: 10, textAlign: "center" },
-  tiles: { flexDirection: "row", paddingHorizontal: 4, paddingVertical: 10 },
+  tiles: { flexDirection: "row", paddingHorizontal: 5, paddingVertical: 10 },
   tile: { flex: 1, gap: 5, minHeight: 56, minWidth: 0, paddingHorizontal: 10 },
   tileDivider: { borderLeftColor: t.colors.line, borderLeftWidth: 1 },
   tileHead: { alignItems: "center", flexDirection: "row", gap: 4 },

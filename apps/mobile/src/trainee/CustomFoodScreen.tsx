@@ -243,9 +243,9 @@ export function CustomFoodScreen({
 const useStyles = createThemedStyles((t) => ({
   root: { backgroundColor: t.colors.mast, flex: 1 },
   page: { backgroundColor: t.colors.bg },
-  body: { gap: 13, paddingBottom: 32, paddingHorizontal: 15, paddingTop: 18 },
+  body: { gap: t.layout.block, paddingBottom: 32, paddingHorizontal: t.layout.gutter, paddingTop: 4 },
   fieldWrap: { gap: 5 },
-  fieldLabel: { fontSize: 13, marginHorizontal: 2 },
+  fieldLabel: { fontSize: 13 },
   section: { marginTop: 6 },
   pair: { flexDirection: "row", gap: 10 },
   flex: { flex: 1, minWidth: 0 },
@@ -283,7 +283,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 16,
     paddingVertical: 10,
   },
-  coachNote: { marginHorizontal: 2 },
+  coachNote: {},
   errors: { gap: 4 },
   add: { marginTop: 4 },
 }));

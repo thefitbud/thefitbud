@@ -939,15 +939,15 @@ function useWeekTraining(relationshipId: string, today: string) {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  stack: { gap: 12 },
+  stack: { gap: t.layout.block },
   flex: { flex: 1, minWidth: 0 },
   center: { textAlign: "center" },
   srOnly: { height: 1, overflow: "hidden", position: "absolute", width: 1 },
   chartCard: { gap: 12 },
-  pair: { flexDirection: "row", gap: 10 },
+  pair: { flexDirection: "row", gap: t.layout.pair },
   emptyCard: { alignItems: "center", gap: 12, paddingVertical: 32 },
   emptyBtn: { alignSelf: "stretch", marginTop: 4 },
-  emptyRow: { padding: 16 },
+  emptyRow: { padding: t.layout.tileInset },
   bone: { backgroundColor: t.colors.skel1, borderRadius: 8 },
   boneSeg: { borderRadius: t.radii.segment, height: 44 },
   boneTop: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },

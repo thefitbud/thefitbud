@@ -328,7 +328,7 @@ const useStyles = createThemedStyles((t) => ({
   safeMast: { backgroundColor: t.colors.mast },
   scroll: { backgroundColor: t.colors.bg },
   contentMast: { paddingTop: 0 },
-  mast: { marginBottom: 12, marginHorizontal: -PAGE_PADDING },
+  mast: { marginBottom: 4, marginHorizontal: -PAGE_PADDING },
   main: {
     flex: 1,
   },
@@ -336,7 +336,7 @@ const useStyles = createThemedStyles((t) => ({
     // Identical to Screen's content container so the top of the list matches.
     paddingBottom: 26,
     paddingHorizontal: PAGE_PADDING,
-    paddingTop: 18,
+    paddingTop: 16,
   },
   footer: {
     paddingHorizontal: PAGE_PADDING,
@@ -354,7 +354,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   cardRow: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderLeftWidth: 1,
     borderRightWidth: 1,
     overflow: "hidden",

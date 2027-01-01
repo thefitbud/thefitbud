@@ -156,7 +156,7 @@ function StepsSetupViewBody({
 const useStyles = createThemedStyles((t) => ({
   page: { backgroundColor: t.colors.mast, flex: 1 },
   scroll: { backgroundColor: t.colors.bg, flex: 1 },
-  content: { paddingBottom: 26, paddingHorizontal: 15, paddingTop: 40 },
+  content: { paddingBottom: 26, paddingHorizontal: t.layout.gutter, paddingTop: 40 },
   card: { alignItems: "center", flexDirection: "row", gap: 12, marginTop: 28 },
   cardText: { flex: 1, gap: 2 },
   pill: {
@@ -178,7 +178,7 @@ const useStyles = createThemedStyles((t) => ({
     borderTopColor: t.colors.line,
     borderTopWidth: 1,
     paddingBottom: 16,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.gutter,
     paddingTop: 10,
   },
   footnote: { color: t.colors.ink3, fontSize: 12, lineHeight: 17, marginTop: 8, textAlign: "center" },

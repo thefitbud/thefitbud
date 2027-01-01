@@ -4,13 +4,13 @@ import { deviceTimeZone, formatLocalDate, formatPersonName } from "@fitbud/core"
 import { fontFamilySemiBold } from "@fitbud/ui-mobile";
 import { useAuth } from "../../auth/AuthProvider";
 import { Card } from "../../components/Card";
-import { Glyph } from "../../components/Glyph";
+import { RowArrow } from "../../components/Glyph";
 import { LinkButton } from "../../components/LinkButton";
 import { SectionTitle } from "../../components/Mast";
 import { Text } from "../../components/Text";
 import { reportError } from "../../lib/reportError";
 import { stage1Api } from "../../lib/stage1Api";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 import { ClientAvatar } from "../ClientAvatar";
 import { readTrainerCache, trainerCacheEpoch, writeTrainerCache } from "../cache";
 import { SectionFailed } from "../clientStatus/SectionState";
@@ -87,7 +87,6 @@ export function RecentChanges({
   onOpen: (relationshipId: string) => void;
   onViewAll: () => void;
 }) {
-  const { colors } = useTheme();
   const styles = useStyles();
   const { api } = useAuth();
   const [events, setEvents] = useState<FeedChange[]>(
@@ -161,7 +160,7 @@ export function RecentChanges({
                     <Text variant="bodyStrong">{row.name}</Text>
                     <Text variant="caption">{row.line}</Text>
                   </View>
-                  <Glyph name="next" size={18} color={colors.ink3} />
+                  <RowArrow />
                 </Pressable>
               </View>
             ))}
@@ -173,15 +172,14 @@ export function RecentChanges({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  title: { marginBottom: 0, marginTop: 14, minHeight: 44 },
-  nextDay: { marginTop: 10 },
+  title: { marginBottom: 0, marginTop: 8, minHeight: 44 },
+  nextDay: { marginTop: t.layout.block },
   day: {
     color: t.colors.ink2,
     fontFamily: fontFamilySemiBold,
     fontSize: 13,
     lineHeight: 18,
     marginBottom: 8,
-    marginHorizontal: 2,
     marginTop: 4,
   },
   row: {
@@ -189,10 +187,10 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 11,
     minHeight: 62,
-    paddingHorizontal: 13,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 11,
   },
   body: { flex: 1, gap: 1, minWidth: 0 },
-  divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 13 },
+  divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: t.layout.tileInset },
   pressed: { opacity: 0.7 },
 }));

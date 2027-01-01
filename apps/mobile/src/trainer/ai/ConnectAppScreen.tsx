@@ -131,7 +131,7 @@ function SetupPage({
       <Mast
         plain
         title="Connect an AI app"
-        leading={<HeaderBack onPage onPress={requestBack} label={backLabel} />}
+        leading={<HeaderBack onPress={requestBack} label={backLabel} />}
       />
       <View pointerEvents={busy ? "none" : "auto"}>
         <Card style={styles.nameCard}>
@@ -188,7 +188,7 @@ function TokenPage({
       <Mast
         plain
         title={`Connect ${created.name}`}
-        leading={<HeaderBack onPage onPress={requestBack} label={backLabel} />}
+        leading={<HeaderBack onPress={requestBack} label={backLabel} />}
       />
       <Notice
         icon="lock"
@@ -246,7 +246,7 @@ const useStyles = createThemedStyles((t) => ({
   nameCard: { paddingBottom: 0 },
   gap: { marginBottom: 12 },
   lines: { gap: 10 },
-  section: { marginTop: 20 },
+  section: { marginTop: t.layout.section },
   steps: { gap: 12 },
   step: { flexDirection: "row", gap: 11 },
   number: {

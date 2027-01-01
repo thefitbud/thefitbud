@@ -302,7 +302,7 @@ const useStyles = createThemedStyles((t) => ({
   flex: { flex: 1, minWidth: 0 },
   center: { textAlign: "center" },
   gap: { marginTop: 14 },
-  section: { marginTop: 16 },
+  section: { marginTop: t.layout.section },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
   list: {
     backgroundColor: t.colors.card,
@@ -311,7 +311,7 @@ const useStyles = createThemedStyles((t) => ({
     borderWidth: 1,
     overflow: "hidden",
   },
-  row: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 64, paddingHorizontal: 15, paddingVertical: 10 },
+  row: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 64, paddingHorizontal: t.layout.tileInset, paddingVertical: 10 },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   rowOn: { backgroundColor: t.colors.brandTint },
   valueCard: {

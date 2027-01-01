@@ -208,7 +208,7 @@ const useStyles = createThemedStyles((t) => ({
   factLabel: { flexShrink: 1 },
   factValue: { flexShrink: 1, textAlign: "right" },
   about: { marginTop: 12 },
-  section: { marginTop: 16 },
+  section: { marginTop: t.layout.section },
   line: { flexDirection: "row", gap: 8, paddingVertical: 5 },
   bullet: { minWidth: 20 },
   lineText: { flex: 1 },

@@ -4,12 +4,12 @@ import type { StrengthExercise } from "@fitbud/contracts";
 import { formatCivilDate, formatNumber } from "@fitbud/core";
 import { BottomSheet } from "../BottomSheet";
 import { DarkCard } from "../DarkCard";
-import { Glyph } from "../Glyph";
+import { RowArrow } from "../Glyph";
 import { LinkButton } from "../LinkButton";
 import { TrendChart } from "../MeasurementTrend";
 import { Sparkline } from "../Sparkline";
 import { Text } from "../Text";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 import { chartSeries, sessionsText, shortDate, topSetText } from "./strengthModel";
 
 /** Every lift with logged sets in the last 12 weeks; one opens to its chart and sessions. */
@@ -22,7 +22,6 @@ export function ExerciseProgressSheet({
   exercises: readonly StrengthExercise[];
   onDismiss: () => void;
 }) {
-  const { colors } = useTheme();
   const styles = useStyles();
   const [openId, setOpenId] = useState<string | null>(null);
   // Always opens on the list, whichever exercise was read last.
@@ -70,7 +69,7 @@ export function ExerciseProgressSheet({
                 values={chartSeries(exercise).map((point) => point.value)}
                 style={styles.spark}
               />
-              <Glyph name="next" size={18} color={colors.ink3} />
+              <RowArrow />
             </Pressable>
           );
         })

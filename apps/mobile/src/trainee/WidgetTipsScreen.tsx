@@ -397,11 +397,11 @@ const useStyles = createThemedStyles((t) => ({
   warn: { color: t.colors.warnInk, fontSize: 13 },
   preview: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: radii.card,
     borderWidth: 1,
     gap: 8,
-    padding: 16,
+    padding: t.layout.tileInset,
   },
   previewKicker: {
     color: t.colors.ink3,

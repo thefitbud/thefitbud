@@ -125,7 +125,6 @@ const useStyles = createThemedStyles((t) => ({
     gap: 10,
     justifyContent: "space-between",
     marginBottom: 5,
-    marginHorizontal: 2,
   },
   label: { flexShrink: 1, fontSize: 13, fontWeight: "600" },
 }));

@@ -27,6 +27,7 @@ export {
   type TextVariant,
   type VariantStyle,
 } from "./typography.js";
+export { mobileLayout } from "./palette.js";
 export { FitText } from "./FitText.js";
 export { NutritionRings, type RingDatum } from "./NutritionRings.js";
 export { DateNavigator, weekRangeLabel, type DateNavigatorDay } from "./DateNavigator.js";

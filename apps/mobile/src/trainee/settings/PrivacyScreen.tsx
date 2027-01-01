@@ -62,7 +62,6 @@ const useStyles = createThemedStyles((t) => ({
   stack: {
     gap: spacing.lg,
     marginBottom: spacing.lg,
-    paddingHorizontal: 4,
   },
   body: {
     color: t.colors.ink2,

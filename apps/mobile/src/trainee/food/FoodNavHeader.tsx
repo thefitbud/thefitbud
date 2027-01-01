@@ -62,9 +62,9 @@ export function FoodNavHeader({
 const useStyles = createThemedStyles((t) => ({
   bar: {
     backgroundColor: t.colors.mast,
-    paddingBottom: 13,
+    paddingBottom: 12,
     paddingHorizontal: PAGE_PADDING,
-    paddingTop: 4,
+    paddingTop: 16,
   },
   row: { alignItems: "center", flexDirection: "row", gap: 12, marginTop: 4 },
   titles: { flex: 1, gap: 3, minWidth: 0 },

@@ -84,7 +84,7 @@ function HelpScreenBody({ onBack, coachName, coachWhatsappE164, coachingActive }
           />
         ) : null}
       </M2Group>
-      <Text tone="ink3" style={{ fontSize: 15, lineHeight: 21, paddingHorizontal: 4 }}>
+      <Text tone="ink3" style={{ fontSize: 15, lineHeight: 21 }}>
         {showCoach
           ? `Questions about your plan go to ${coachFirst}. Questions about the app go to the FitBud team.`
           : "Questions about the app go to the FitBud team."}

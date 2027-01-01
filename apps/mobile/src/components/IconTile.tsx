@@ -49,7 +49,7 @@ export function IconButton({
   /** Pink "something new" dot. */
   dot?: boolean;
   dotTestID?: string;
-  /** `neutral` sits on a header block, `brand` on a card or sheet, `card` on the page. */
+  /** `neutral` sits on a header block, `brand` on a card or sheet, `card` the same tile with a purple icon. */
   tone?: "neutral" | "brand" | "card";
   /** A circle: the status buttons beside a tab title. */
   round?: boolean;
@@ -79,7 +79,7 @@ export function IconButton({
           styles.tile,
           round ? styles.round : null,
           {
-            backgroundColor: { neutral: colors.mastBtn, brand: colors.brandTint, card: colors.card }[tone],
+            backgroundColor: { neutral: colors.mastBtn, brand: colors.brandTint, card: colors.mastBtn }[tone],
           },
         ]}
       >
@@ -103,6 +103,8 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     height: t.touchTarget,
     justifyContent: "center",
+    // The tap area is 3 pt wider than the tile on each side; the tile keeps the edge.
+    marginHorizontal: -3,
     width: t.touchTarget,
   },
   pressed: { opacity: 0.7 },

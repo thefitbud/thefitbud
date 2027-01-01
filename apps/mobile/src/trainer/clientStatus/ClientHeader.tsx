@@ -58,7 +58,7 @@ export function ClientHeader({
   return (
     <View>
       <View style={styles.nav}>
-        <HeaderBack onPage onPress={onBack} label={backLabel} />
+        <HeaderBack onPress={onBack} label={backLabel} />
         <IconButton icon="more" tone="card" accessibilityLabel="More" onPress={onMore} />
       </View>
       <View style={styles.header}>
@@ -108,12 +108,11 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 6,
-    marginHorizontal: -3,
+    marginBottom: 8,
   },
-  header: { alignItems: "center", flexDirection: "row", gap: 12, marginHorizontal: 2 },
+  header: { alignItems: "center", flexDirection: "row", gap: 12 },
   body: { flex: 1, gap: 2, minWidth: 0 },
-  chip: { flexDirection: "row", marginHorizontal: 2, marginTop: 10 },
+  chip: { flexDirection: "row", marginTop: 12 },
   skel: {
     backgroundColor: t.colors.skel1,
     borderRadius: 7,

@@ -220,7 +220,7 @@ export function NotificationSettings({ onBack }: Props) {
       <Mast
         plain
         title="Notifications"
-        leading={<HeaderBack onPage label="More" accessibilityLabel="Back to More" onPress={onBack} />}
+        leading={<HeaderBack label="More" accessibilityLabel="Back to More" onPress={onBack} />}
       />
       {offline ? (
         <Notice
@@ -291,16 +291,16 @@ export function NotificationSettings({ onBack }: Props) {
 
 const useStyles = createThemedStyles((t) => ({
   gap: { marginBottom: 12 },
-  section: { marginTop: 18 },
+  section: { marginTop: t.layout.section },
   row: {
     alignItems: "center",
     flexDirection: "row",
     gap: 12,
     minHeight: 64,
-    paddingHorizontal: 15,
+    marginHorizontal: t.layout.tileInset,
     paddingVertical: 12,
   },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   rowText: { flex: 1, gap: 2, minWidth: 0 },
-  foot: { marginHorizontal: 2, marginTop: 10 },
+  foot: { marginTop: 10 },
 }));
