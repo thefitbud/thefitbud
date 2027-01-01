@@ -109,7 +109,7 @@ export const mobileLightColors: ColorTokens = {
   kbdFn: "#DDDBEC",
   skel1: "#EAE9F5",
   skel2: "#F3F2FC",
-  edge: "#EFEDF8",
+  edge: "#DBDAEA",
   heroA: "#382980",
   heroB: "#251D57",
   heroBtnFg: "#251D57",
