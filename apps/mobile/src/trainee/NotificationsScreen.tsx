@@ -458,8 +458,8 @@ function WithTheme({
 type InboxStyles = ReturnType<typeof useStyles>;
 
 const useStyles = createThemedStyles((t) => ({
-  offline: { marginBottom: 10, paddingHorizontal: 2 },
-  section: { marginBottom: 18 },
+  offline: { marginBottom: 10 },
+  section: { marginBottom: t.layout.block },
   group: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -472,7 +472,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 11,
     minHeight: t.touchTarget,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
   },
   rowPressed: { backgroundColor: t.colors.fill },
   tile: {
@@ -498,7 +498,6 @@ const useStyles = createThemedStyles((t) => ({
     width: 8,
   },
   retention: {
-    marginHorizontal: 2,
     marginTop: 10,
   },
   empty: { marginTop: 72, paddingHorizontal: 16 },

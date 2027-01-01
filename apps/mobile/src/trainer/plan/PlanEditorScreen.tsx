@@ -120,7 +120,7 @@ export function PlanEditorScreen(props: Props) {
   if (opened) return <Editor {...props} active={active} opened={opened} />;
   return (
     <Screen v3 title="" showHeader={false} chrome="app">
-      <HeaderBack onPage onPress={onBack} label={backLabel} />
+      <HeaderBack onPress={onBack} label={backLabel} />
       {failed ? (
         <StateHero icon="cloudAlert" title="Couldn’t open the plan" body={failed} style={styles.state}>
           <Button
@@ -326,7 +326,7 @@ function Editor({
       }
     >
       <View style={styles.top}>
-        <HeaderBack onPage onPress={() => void leave()} label={backLabel} />
+        <HeaderBack onPress={() => void leave()} label={backLabel} />
         <LinkButton label="Save & close" disabled={leaving} onPress={() => void leave()} style={styles.link} />
       </View>
 
@@ -769,29 +769,29 @@ const useStyles = createThemedStyles((t) => ({
   },
   link: { minHeight: 44 },
   heading: { gap: 3, marginBottom: 14, marginTop: 6 },
-  problem: { gap: 9, marginBottom: 12 },
+  problem: { gap: 9, marginBottom: t.layout.block },
   choices: { flexDirection: "row", gap: 8 },
   flex: { flex: 1 },
-  name: { gap: 8, marginBottom: 12 },
-  section: { marginTop: 17 },
+  name: { gap: 8, marginBottom: t.layout.block },
+  section: { marginTop: t.layout.section },
   stuck: { opacity: 0.5 },
-  session: { marginBottom: 10 },
-  meals: { marginBottom: 10 },
-  empty: { padding: 15 },
+  session: { marginBottom: t.layout.list },
+  meals: { marginBottom: t.layout.list },
+  empty: { padding: t.layout.tileInset },
   row: {
     alignItems: "center",
     flexDirection: "row",
     gap: 11,
     minHeight: 62,
-    paddingHorizontal: 13,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 11,
   },
   rule: {
     backgroundColor: t.colors.line,
     height: 1,
-    left: 13,
+    left: t.layout.tileInset,
     position: "absolute",
-    right: 13,
+    right: t.layout.tileInset,
     top: 0,
   },
   pressed: { opacity: 0.6 },
@@ -803,10 +803,10 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
-    marginHorizontal: 13,
+    marginHorizontal: t.layout.tileInset,
     paddingVertical: 4,
   },
-  total: { marginBottom: 12, marginHorizontal: 2 },
+  total: { marginBottom: 12 },
   remove: { alignSelf: "center", marginTop: 18, minHeight: 44 },
   footer: { gap: 9 },
   center: { textAlign: "center" },

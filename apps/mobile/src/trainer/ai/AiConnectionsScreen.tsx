@@ -102,7 +102,7 @@ export function AiConnectionsScreen({
     [],
   );
 
-  const back = <HeaderBack onPage onPress={onBack} label={backLabel} />;
+  const back = <HeaderBack onPress={onBack} label={backLabel} />;
   const ready = state.kind === "ready" ? state : null;
   const consented = ready?.consent.consented ?? false;
   const tokens = ready?.tokens ?? [];
@@ -367,7 +367,7 @@ const useStyles = createThemedStyles((t) => ({
   gap: { marginBottom: 12 },
   state: { marginTop: 40 },
   stateButton: { alignSelf: "stretch", marginTop: 18 },
-  section: { marginTop: 22 },
+  section: { marginTop: t.layout.section },
   card: { gap: 12 },
   point: { flexDirection: "row", gap: 10 },
   dot: {

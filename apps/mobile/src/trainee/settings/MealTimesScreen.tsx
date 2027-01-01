@@ -242,11 +242,11 @@ function MealTimesScreenBody({ onBack, coachName = "Your coach" }: Props) {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  stack: { gap: 12 },
+  stack: { gap: t.layout.block },
   muted: { color: t.colors.ink3, fontSize: 13 },
   card: {
     backgroundColor: t.colors.card,
-    borderColor: t.colors.line,
+    borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     gap: 8,

@@ -189,7 +189,7 @@ const useStyles = createThemedStyles((t) => ({
   content: {
     alignItems: "stretch",
     flexGrow: 1,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.gutter,
     paddingTop: 72,
   },
   avatar: {
@@ -219,7 +219,7 @@ const useStyles = createThemedStyles((t) => ({
     borderWidth: 1,
     flexDirection: "row",
     gap: 12,
-    padding: 16,
+    padding: t.layout.tileInset,
   },
   noteText: { color: t.colors.ink2, flex: 1, fontSize: 14, lineHeight: 20 },
   footer: {
@@ -228,7 +228,7 @@ const useStyles = createThemedStyles((t) => ({
     borderTopWidth: 1,
     gap: 10,
     paddingBottom: 16,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.gutter,
     paddingTop: 10,
   },
   footnote: { fontSize: 12, textAlign: "center" },

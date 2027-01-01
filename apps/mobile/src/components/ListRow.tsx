@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { Glyph } from "./Glyph";
+import { RowArrow } from "./Glyph";
 import { Text } from "./Text";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
 
@@ -81,7 +81,7 @@ export function ListRow({
           ) : null}
           {trailing}
           {showChevron ? (
-            <Glyph name="next" size={20} color={disabled ? theme.colors.ink4 : theme.colors.ink} />
+            <RowArrow disabled={disabled} />
           ) : null}
         </View>
       ) : null}
@@ -122,7 +122,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 12,
     minHeight: 64,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 12,
     position: "relative",
   },
@@ -132,9 +132,9 @@ const useStyles = createThemedStyles((t) => ({
   divider: {
     backgroundColor: t.colors.line,
     height: 1,
-    left: 15,
+    left: t.layout.tileInset,
     position: "absolute",
-    right: 15,
+    right: t.layout.tileInset,
     top: 0,
   },
   flush: { paddingHorizontal: 0 },

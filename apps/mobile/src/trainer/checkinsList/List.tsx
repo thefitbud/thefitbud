@@ -4,7 +4,7 @@ import { Swipeable } from "react-native-gesture-handler";
 import { Button } from "../../components/Button";
 import { Card } from "../../components/Card";
 import { DarkCard } from "../../components/DarkCard";
-import { Glyph } from "../../components/Glyph";
+import { Glyph, RowArrow } from "../../components/Glyph";
 import { HeroButton } from "../../components/HeroCard";
 import { LinkButton } from "../../components/LinkButton";
 import { CardRow, ListScreen } from "../../components/ListScreen";
@@ -425,7 +425,6 @@ function Row({
   onMarkReviewed?: ((row: CheckinRow) => void) | undefined;
   onOpenClient?: ((relationshipId: string) => void) | undefined;
 }) {
-  const { colors } = useTheme();
   const styles = useStyles();
   const openClient = onOpenClient ? () => onOpenClient(row.relationshipId) : undefined;
   // Nothing was sent yet in the two middle sections: there is no check-in to open.
@@ -499,7 +498,7 @@ function Row({
           />
         ) : (
           <View style={styles.untouchable}>
-            <Glyph name="next" size={18} color={colors.ink3} />
+            <RowArrow />
           </View>
         )}
       </View>
@@ -530,7 +529,7 @@ function Skeleton() {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  title: { marginTop: 24 },
+  title: { marginTop: t.layout.section },
   note: { alignItems: "center", flexDirection: "row", gap: 9, minHeight: 58 },
   noteText: { flex: 1 },
   hint: { marginTop: 10, textAlign: "center" },
@@ -542,14 +541,14 @@ const useStyles = createThemedStyles((t) => ({
     borderWidth: 1,
     overflow: "hidden",
   },
-  divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: 13 },
+  divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: t.layout.tileInset },
   row: {
     alignItems: "center",
     backgroundColor: t.colors.card,
     flexDirection: "row",
     gap: 11,
     minHeight: 66,
-    paddingHorizontal: 13,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 12,
   },
   body: { flex: 1, gap: 2, minWidth: 0 },
@@ -559,7 +558,7 @@ const useStyles = createThemedStyles((t) => ({
   untouchable: { pointerEvents: "none" },
   rowPressed: { backgroundColor: t.colors.fill },
   late: { marginTop: 5 },
-  lead: { borderRadius: t.radii.card, marginBottom: 10, overflow: "hidden" },
+  lead: { borderRadius: t.radii.card, marginBottom: t.layout.list, overflow: "hidden" },
   leadTop: { alignItems: "center", flexDirection: "row", gap: 11 },
   quote: { marginTop: 12 },
   block: { backgroundColor: t.colors.skel1, borderRadius: 8 },

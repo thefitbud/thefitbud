@@ -282,13 +282,11 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 13,
     fontWeight: "600",
     marginBottom: 5,
-    marginHorizontal: 2,
   },
   fieldHelp: {
     color: t.colors.ink3,
     fontSize: 12,
     lineHeight: 17,
-    marginHorizontal: 2,
     marginTop: 6,
   },
   inputRow: {
@@ -327,7 +325,7 @@ const useStyles = createThemedStyles((t) => ({
     gap: spacing.md,
     marginTop: spacing.sm,
     minHeight: 56,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tileInset,
   },
   radcOn: {
     backgroundColor: t.colors.current,
@@ -396,7 +394,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     justifyContent: "space-between",
     marginTop: spacing.sm,
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 10,
   },
   stepperValue: {
@@ -472,7 +470,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: spacing.sm,
     marginTop: spacing.md,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 12,
   },
   noteText: {
@@ -486,6 +484,6 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    padding: spacing.lg,
+    padding: t.layout.tileInset,
   },
 }));

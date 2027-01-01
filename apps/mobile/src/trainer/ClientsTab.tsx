@@ -21,7 +21,7 @@ import { Button } from "../components/Button";
 import { CountTile } from "../components/CountTile";
 import { ErrorBanner } from "../components/ErrorBanner";
 import { FilterRow } from "../components/FilterRow";
-import { Glyph, type GlyphName } from "../components/Glyph";
+import { Glyph, type GlyphName, RowArrow } from "../components/Glyph";
 import { LinkButton } from "../components/LinkButton";
 import { ListScreen, PagedListFooter } from "../components/ListScreen";
 import { Mast } from "../components/Mast";
@@ -700,7 +700,7 @@ function ClientCard({
             <Text variant="caption">{row.subtitle}</Text>
           ) : null}
         </View>
-        {canOpen ? <Glyph name="next" size={18} color={colors.ink3} /> : null}
+        {canOpen ? <RowArrow /> : null}
       </Pressable>
       {lead ? (
         <Pressable
@@ -815,21 +815,21 @@ const useStyles = createThemedStyles((t) => ({
     alignItems: "center",
     flexDirection: "row",
     gap: 12,
-    marginBottom: 8,
+    marginBottom: t.layout.list,
   },
   searchRowOpen: { marginBottom: 12 },
   searchField: { flex: 1 },
-  resultLabel: { marginBottom: 8, marginHorizontal: 2 },
+  resultLabel: { marginBottom: 8 },
   card: {
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    marginBottom: 10,
-    paddingHorizontal: 13,
+    marginBottom: t.layout.list,
+    paddingHorizontal: t.layout.tileInset,
   },
   pressed: { opacity: 0.7 },
-  tiles: { flexDirection: "row", gap: 6, marginBottom: 6 },
+  tiles: { flexDirection: "row", gap: t.layout.pair, marginBottom: 4 },
   rowMain: { alignItems: "center", flexDirection: "row", gap: 11, paddingVertical: 12 },
   rowBody: { flex: 1, gap: 1, minWidth: 0 },
   // On a narrow phone the status drops under the name instead of squeezing it.
@@ -859,7 +859,7 @@ const useStyles = createThemedStyles((t) => ({
   signals: { flex: 1, flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 },
   signal: { alignItems: "center", flexDirection: "row", flexShrink: 1, gap: 6 },
   signalText: { flexShrink: 1, fontWeight: "600" },
-  endedNote: { marginHorizontal: 2, marginTop: 4 },
+  endedNote: { marginTop: 4 },
   state: { paddingTop: 44 },
   emptyBtn: { alignSelf: "stretch", marginTop: 18 },
   skelBlock: { backgroundColor: t.colors.skel1, borderRadius: 8 },

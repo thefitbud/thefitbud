@@ -40,6 +40,7 @@ import { ExerciseInfoSheet, FoodInfoSheet } from "./LibraryItemSheets";
 import { NewPlanForm, type NewPlan } from "./NewPlanForm";
 import { templateOwnerLine, templateParts } from "./templateModel";
 import { TemplateSheet, type SheetTemplate, type TemplateSheetView } from "./TemplateSheet";
+import { layout } from "../../components/pagePadding";
 
 export type TemplatesSegment = "plans" | "exercises" | "foods";
 type Scope = "all" | "mine" | "bases";
@@ -464,15 +465,15 @@ function Footer<T>({ list }: { list: PagedList<T> }) {
 const useStyles = createThemedStyles(() => ({
   segment: { marginBottom: 12 },
   search: { marginBottom: 12 },
-  filters: { marginTop: 10 },
-  row: { paddingHorizontal: 13 },
-  card: { gap: 3, marginBottom: 12 },
+  filters: { marginTop: 0 },
+  row: { paddingHorizontal: layout.tileInset },
+  card: { gap: 3, marginBottom: layout.list },
   cardTop: { alignItems: "center", flexDirection: "row", gap: 10 },
   cardTitle: { flex: 1 },
   parts: { gap: 7, marginTop: 9 },
   part: { alignItems: "center", flexDirection: "row", gap: 9 },
   partText: { flex: 1 },
-  actions: { flexDirection: "row", gap: 9, marginTop: 13 },
+  actions: { flexDirection: "row", gap: layout.pair, marginTop: 13 },
   action: { flex: 1 },
   state: { marginTop: 44 },
   retry: { marginTop: 16, minWidth: 180 },

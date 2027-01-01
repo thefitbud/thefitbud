@@ -116,7 +116,7 @@ function Body({
     <Mast
       plain
       title={sectionAllTitle(sectionId, section)}
-      leading={<HeaderBack onPage onPress={onBack} label="Home" />}
+      leading={<HeaderBack onPress={onBack} label="Home" />}
     />
   );
   const swipeable = sectionId === "missed" || sectionId === "off";
@@ -165,7 +165,7 @@ function Body({
 
 const useStyles = createThemedStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.bg },
-  content: { paddingHorizontal: 15, paddingBottom: spacing.xxxl },
+  content: { paddingBottom: spacing.xxxl, paddingHorizontal: t.layout.gutter, paddingTop: 16 },
   end: {
     color: t.colors.ink3,
     fontSize: 13,

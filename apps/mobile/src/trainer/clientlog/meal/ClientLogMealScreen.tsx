@@ -367,7 +367,7 @@ function withoutNote(meal: MealAssignment): MealAssignment {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  section: { marginTop: 16 },
+  section: { marginTop: t.layout.section },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
   card: {
     backgroundColor: t.colors.card,

@@ -458,7 +458,7 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
   },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   fields: { flexDirection: "row", gap: 10 },

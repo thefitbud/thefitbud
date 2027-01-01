@@ -215,7 +215,7 @@ const useStyles = createThemedStyles((t) => ({
     width: 72,
   },
   avatarText: { color: t.colors.ink, fontSize: 20, fontWeight: "700" },
-  foot: { fontSize: 14, lineHeight: 20, paddingHorizontal: 2 },
+  foot: { fontSize: 14, lineHeight: 20 },
 }));
 
 /** ProfileScreen in the system theme (Z12-49): its own styles read the scope. */

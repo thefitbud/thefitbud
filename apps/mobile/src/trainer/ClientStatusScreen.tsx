@@ -117,6 +117,7 @@ import { NoteSheet, type NoteSaveInput } from "./sheets/NoteSheet";
 import { NotesScreen } from "./clientStatus/NotesScreen";
 import { noteVisibilityText } from "./clientStatus/NoteRow";
 import { limitationBlock } from "./clientStatus/infoModel";
+import { layout } from "../components/pagePadding";
 
 type Props = {
   relationshipId: string;
@@ -826,7 +827,7 @@ export function ClientStatusScreen({
     const failFirst = failName.split(" ")[0] || failName;
     mainView = (
       <Screen v3 title="" showHeader={false} chrome="app">
-        <HeaderBack onPage onPress={onBack} label={backLabel} />
+        <HeaderBack onPress={onBack} label={backLabel} />
         <StateHero
           icon="cloudAlert"
           title={`Couldn’t load ${failFirst}’s page`}
@@ -1516,14 +1517,14 @@ export function ClientStatusScreen({
 const useStyles = createThemedStyles(() => ({
   stack: { flex: 1 },
   flex: { flex: 1 },
-  sections: { gap: 12 },
-  section: { marginTop: 20 },
+  sections: { gap: layout.block },
+  section: { marginTop: layout.section },
   onboarding: { marginTop: 14 },
   ended: { gap: 12 },
   endedLine: { flexDirection: "row", gap: 10 },
   waitingBody: { marginBottom: 14, marginTop: 5 },
   actions: { flexDirection: "row", gap: 9 },
-  hint: { marginHorizontal: 2, marginTop: 7 },
+  hint: { marginTop: 7 },
   state: { paddingTop: 56 },
   stateBtn: { alignSelf: "stretch", marginTop: 18 },
 }));

@@ -485,7 +485,7 @@ function itemTotals(item: MealFoodItem) {
 const useStyles = createThemedStyles((t) => ({
   kinds: { marginBottom: 14 },
   block: { marginTop: 12 },
-  over: { marginHorizontal: 2, marginTop: 8 },
+  over: { marginTop: 8 },
   link: { minHeight: 44 },
   none: { paddingVertical: 10 },
   food: {

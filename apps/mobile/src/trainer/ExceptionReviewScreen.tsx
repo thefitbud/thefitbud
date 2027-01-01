@@ -645,7 +645,7 @@ function ExceptionReviewBody({
   if (notFound) {
     return (
       <Screen v3 chrome="app" title="Exception" showHeader={false}>
-        <HeaderBack onPage onPress={onBack} testID="exception-back" />
+        <HeaderBack onPress={onBack} testID="exception-back" />
         <View testID="exception-not-found">
           <StateHero
             icon="check"
@@ -728,7 +728,7 @@ function ExceptionReviewBody({
           plain
           title={title ?? "Exception"}
           leading={
-            <HeaderBack onPage onPress={onBack} testID="exception-back" />
+            <HeaderBack onPress={onBack} testID="exception-back" />
           }
         />
 
@@ -1033,8 +1033,8 @@ function LoadingSkeleton() {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  stack: { gap: 14 },
-  notice: { marginBottom: 14 },
+  stack: { gap: t.layout.block },
+  notice: { marginBottom: t.layout.block },
   week: { marginTop: 4 },
   weekDays: { flexDirection: "row" },
   weekDay: { alignItems: "center", flex: 1, gap: 6 },

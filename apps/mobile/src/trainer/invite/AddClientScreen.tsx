@@ -39,6 +39,7 @@ import {
   type InviteFieldErrors,
   type InviteForm,
 } from "./inviteModel";
+import { layout } from "../../components/pagePadding";
 
 const EMPTY: InviteForm = { name: "", email: "", phone: "", templateId: null };
 
@@ -181,7 +182,7 @@ export function AddClientScreen({
     return { text: userFacingMessage(err, { fallback: "Couldn’t create the invite. Try again." }) };
   }
 
-  const back = <HeaderBack onPage onPress={requestBack} label={backLabel} />;
+  const back = <HeaderBack onPress={requestBack} label={backLabel} />;
 
   if (made) {
     return (
@@ -386,6 +387,6 @@ export function AddClientScreen({
 const useStyles = createThemedStyles(() => ({
   footer: { gap: 9 },
   fields: { paddingBottom: 0 },
-  section: { marginTop: 18 },
+  section: { marginTop: layout.section },
   hero: { marginBottom: 18, marginTop: 14 },
 }));

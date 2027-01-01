@@ -537,7 +537,7 @@ function ExerciseCard({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  section: { marginTop: 16 },
+  section: { marginTop: t.layout.section },
   flex: { flex: 1, minWidth: 0 },
   card: {
     backgroundColor: t.colors.card,
@@ -545,10 +545,10 @@ const useStyles = createThemedStyles((t) => ({
     borderRadius: t.radii.card,
     borderWidth: 1,
   },
-  row: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 64, padding: 13 },
+  row: { alignItems: "center", flexDirection: "row", gap: 10, minHeight: 64, paddingHorizontal: t.layout.tileInset, paddingVertical: 13 },
   progress: { gap: 8, marginBottom: 8, marginTop: 16 },
-  progressHead: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", marginHorizontal: 2 },
-  exercise: { marginBottom: 9 },
+  progressHead: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  exercise: { marginBottom: t.layout.list },
   exerciseOpen: { borderColor: t.colors.currentEdge },
   num: {
     alignItems: "center",
@@ -571,5 +571,5 @@ const useStyles = createThemedStyles((t) => ({
     borderWidth: 1,
     overflow: "hidden",
   },
-  listTitle: { paddingHorizontal: 15, paddingTop: 14 },
+  listTitle: { paddingHorizontal: t.layout.tileInset, paddingTop: 14 },
 }));

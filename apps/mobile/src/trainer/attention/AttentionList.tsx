@@ -372,16 +372,16 @@ const useStyles = createThemedStyles((t) => ({
   safe: { flex: 1, backgroundColor: t.colors.bg },
   main: { flex: 1 },
   content: {
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.gutter,
     // Where the other tabs' titles sit, so nothing jumps from tab to tab.
-    paddingTop: 18,
+    paddingTop: 16,
     paddingBottom: spacing.xxxl,
   },
-  listTitle: { marginBottom: 0, marginTop: 10 },
+  listTitle: { marginBottom: -4, marginTop: t.layout.section },
   bar: { left: 0, position: "absolute", right: 0, top: 0 },
   barHidden: { opacity: 0 },
   footer: {
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.gutter,
     paddingBottom: spacing.xl,
     paddingTop: spacing.sm,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -391,7 +391,7 @@ const useStyles = createThemedStyles((t) => ({
   toastFooter: {
     backgroundColor: "transparent",
     paddingBottom: spacing.md,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.gutter,
     paddingTop: 18,
   },
 }));

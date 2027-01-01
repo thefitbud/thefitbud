@@ -297,7 +297,7 @@ export function FoodAmountPicker({ api, item, mealName, existing, onBack, onAdd 
 const useStyles = createThemedStyles((t) => ({
   root: { backgroundColor: t.colors.mast, flex: 1 },
   page: { backgroundColor: t.colors.bg, flex: 1 },
-  body: { gap: 11, paddingBottom: 24, paddingHorizontal: 15, paddingTop: 18 },
+  body: { gap: t.layout.list, paddingBottom: 24, paddingHorizontal: t.layout.gutter, paddingTop: 4 },
   amountRow: {
     alignItems: "center",
     flexDirection: "row",
@@ -354,7 +354,7 @@ const useStyles = createThemedStyles((t) => ({
     borderTopColor: t.colors.line,
     borderTopWidth: 1,
     paddingBottom: 28,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.gutter,
     paddingTop: 12,
   },
 }));

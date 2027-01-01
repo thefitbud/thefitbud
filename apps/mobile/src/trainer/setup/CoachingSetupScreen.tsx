@@ -237,7 +237,7 @@ export function CoachingSetupScreen({
     }
   }
 
-  const back = <HeaderBack onPage onPress={requestBack} label={backLabel} />;
+  const back = <HeaderBack onPress={requestBack} label={backLabel} />;
 
   if (done || data?.saved?.status === "active") {
     const today = localDateInTimezone(data?.header.traineeTimezone ?? "Asia/Kolkata");
@@ -557,19 +557,19 @@ const useStyles = createThemedStyles((t) => ({
   loading: { gap: 14 },
   state: { marginTop: 44 },
   stateButton: { marginTop: 16, minWidth: 180 },
-  section: { marginTop: 18 },
+  section: { marginTop: t.layout.section },
   fields: { paddingBottom: 0 },
-  foot: { marginHorizontal: 2, marginTop: 8 },
+  foot: { marginTop: 8 },
   rows: { paddingVertical: 4 },
-  chips: { padding: 13 },
+  chips: { paddingHorizontal: t.layout.tileInset, paddingVertical: 13 },
   toggle: {
     alignItems: "center",
     flexDirection: "row",
     gap: 12,
     minHeight: 54,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 9,
   },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
-  photos: { gap: 10, paddingBottom: 15, paddingHorizontal: 15, paddingTop: 13 },
+  photos: { gap: 10, paddingBottom: 15, paddingHorizontal: t.layout.tileInset, paddingTop: 13 },
 }));

@@ -135,7 +135,8 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 11,
     minHeight: 68,
-    padding: 13,
+    paddingHorizontal: t.layout.tileInset,
+    paddingVertical: 13,
   },
   tile: {
     alignItems: "center",

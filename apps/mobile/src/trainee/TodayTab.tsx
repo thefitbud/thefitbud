@@ -1304,7 +1304,9 @@ function TodayTabInner({
                         ]}
                       >
                         {copy}
-                        <StatusChip label="Planned" tone="neutral" />
+                        <View>
+                          <StatusChip label="Planned" tone="neutral" />
+                        </View>
                       </Pressable>
                     );
                   }
@@ -1314,17 +1316,19 @@ function TodayTabInner({
                       style={[styles.mealRow, index > 0 && styles.mealRowRule]}
                     >
                       {copy}
-                      {waitingToSend ||
-                      (!lockCopy && !logged && queued?.mealAssignmentIds.has(meal.id)) ? (
-                        <WaitingChip />
-                      ) : !lockCopy && chip.tone === "info" ? (
-                        <UpNextChip label={chip.label} />
-                      ) : (
-                        <StatusChip
-                          label={lockCopy ? "Closed" : chip.label}
-                          tone={lockCopy || chip.tone === "info" ? "neutral" : chip.tone}
-                        />
-                      )}
+                      <View>
+                        {waitingToSend ||
+                        (!lockCopy && !logged && queued?.mealAssignmentIds.has(meal.id)) ? (
+                          <WaitingChip />
+                        ) : !lockCopy && chip.tone === "info" ? (
+                          <UpNextChip label={chip.label} />
+                        ) : (
+                          <StatusChip
+                            label={lockCopy ? "Closed" : chip.label}
+                            tone={lockCopy || chip.tone === "info" ? "neutral" : chip.tone}
+                          />
+                        )}
+                      </View>
                     </View>
                   );
                 })}
@@ -1450,7 +1454,7 @@ function TodayTabInner({
 
 const useStyles = createThemedStyles((t) => ({
   stack: {
-    gap: 12,
+    gap: t.layout.block,
   },
   offlineHint: {
     fontWeight: "600",
@@ -1467,17 +1471,17 @@ const useStyles = createThemedStyles((t) => ({
     width: 40,
   },
   coachName: { flex: 1 },
-  footnote: { marginBottom: 10, marginHorizontal: 2 },
+  footnote: { marginBottom: 10 },
   srOnly: {
     height: 1,
     overflow: "hidden",
     position: "absolute",
     width: 1,
   },
-  nextMeal: { gap: 12, marginBottom: 12, paddingBottom: 10 },
+  nextMeal: { gap: 12, marginBottom: t.layout.list, paddingBottom: 10 },
   nextMealTop: { alignItems: "center", flexDirection: "row", gap: 10 },
   nextMealLink: { alignSelf: "center" },
-  mealsList: { paddingHorizontal: 15 },
+  mealsList: { paddingHorizontal: t.layout.tileInset },
   mealRow: {
     alignItems: "center",
     flexDirection: "row",

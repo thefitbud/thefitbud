@@ -44,6 +44,7 @@ import { NudgeSheet } from "./sheets/NudgeSheet";
 import type { NudgeTarget } from "./sheets/nudgeContent";
 import { openContextualWhatsApp } from "./whatsapp";
 import { createThemedStyles, useTheme } from "../providers/ThemeProvider";
+import { layout } from "../components/pagePadding";
 
 type Props = {
   checkinId: string;
@@ -388,7 +389,6 @@ export function CheckinReviewScreen({
         title={navTitle}
         leading={
           <HeaderBack
-            onPage
             label={hasName ? first : null}
             onPress={() => onBack(context?.checkin.coachingRelationshipId)}
           />
@@ -563,7 +563,7 @@ function notSubmittedText(checkin: CheckinReviewContext["checkin"]): string {
 }
 
 const useStyles = createThemedStyles(() => ({
-  body: { gap: 12 },
+  body: { gap: layout.block },
   footer: { flexDirection: "row", gap: 9 },
   footerButton: { flex: 1 },
   anonymous: { alignItems: "center", flexDirection: "row", gap: 12 },

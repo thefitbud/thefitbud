@@ -9,7 +9,7 @@
   "splash": {
     "image": "../../packages/brand/app/splash.png",
     "resizeMode": "contain",
-    "backgroundColor": "#F6F6FB"
+    "backgroundColor": "#FFFFFF"
   },
   "ios": {
     "supportsTablet": false,
@@ -20,7 +20,7 @@
     "splash": {
       "image": "../../packages/brand/app/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F6F6FB",
+      "backgroundColor": "#FFFFFF",
       "dark": {
         "image": "../../packages/brand/app/splash-dark.png",
         "backgroundColor": "#111120"
@@ -38,7 +38,7 @@
     "splash": {
       "image": "../../packages/brand/app/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F6F6FB",
+      "backgroundColor": "#FFFFFF",
       "dark": {
         "image": "../../packages/brand/app/splash-dark.png",
         "backgroundColor": "#111120"

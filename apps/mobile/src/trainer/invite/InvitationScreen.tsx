@@ -32,6 +32,7 @@ import {
   phoneText,
   reminderMessage,
 } from "./inviteModel";
+import { layout } from "../../components/pagePadding";
 
 type Ask = "newLink" | "revoke";
 
@@ -146,7 +147,7 @@ export function InvitationScreen({
     if (!opened) setError("Couldn’t open WhatsApp.");
   }
 
-  const back = <HeaderBack onPage onPress={onBack} label={backLabel} />;
+  const back = <HeaderBack onPress={onBack} label={backLabel} />;
 
   if (invite && (state === "joined" || state === "closed")) {
     const relationshipId = invite.coachingRelationshipId;
@@ -352,5 +353,5 @@ const useStyles = createThemedStyles(() => ({
   loading: { gap: 14 },
   body: { marginBottom: 14, marginTop: 5 },
   error: { marginTop: 10 },
-  section: { marginTop: 18 },
+  section: { marginTop: layout.section },
 }));

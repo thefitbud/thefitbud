@@ -316,7 +316,7 @@ export function AskDetailScreen({
         void load().finally(() => setRefreshing(false));
       }}
     >
-      <Mast plain title="Asked you" leading={<HeaderBack onPage onPress={onBack} />} />
+      <Mast plain title="Asked you" leading={<HeaderBack onPress={onBack} />} />
       <View style={styles.body}>
         {offline ? (
           <ErrorBanner message="You're offline. Reconnect to load this ask." />
@@ -389,7 +389,7 @@ function ContextRow({ label, value }: { label: string; value: string }) {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  body: { gap: 12 },
+  body: { gap: t.layout.block },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   quote: { marginTop: 8 },
   about: { alignItems: "center", flexDirection: "row", gap: 11 },

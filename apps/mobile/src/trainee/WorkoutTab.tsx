@@ -27,7 +27,7 @@ import { BottomSheet } from "../components/BottomSheet";
 import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { Chip } from "../components/Chip";
-import { Glyph, type GlyphName } from "../components/Glyph";
+import { Glyph, type GlyphName, RowArrow } from "../components/Glyph";
 import { CoachNoteCard } from "../components/CoachNoteCard";
 import { IconTile } from "../components/IconTile";
 import { LinkButton } from "../components/LinkButton";
@@ -1611,7 +1611,6 @@ function NextWorkout({
   timeZone: string;
   onOpen: () => void;
 }) {
-  const theme = useTheme();
   const styles = useStyles();
   const day =
     assignment.localDate === addDays(today, 1)
@@ -1633,7 +1632,7 @@ function NextWorkout({
           <Text variant="bodyStrong">{assignment.workoutDayName}</Text>
           <Text variant="caption">{detail}</Text>
         </View>
-        <Glyph name="next" size={18} color={theme.colors.ink} />
+        <RowArrow />
       </Pressable>
     </View>
   );
@@ -1739,7 +1738,7 @@ function ExerciseCards({
                 ) : null}
               </View>
               {progress ? <Text variant="bodyStrong">{progress}</Text> : null}
-              <Glyph name="next" size={18} color={theme.colors.ink} />
+              <RowArrow />
             </Pressable>
           );
         })}
@@ -1979,8 +1978,8 @@ function SessionCard({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  swipeBody: { flexGrow: 1, gap: 12 },
-  stack: { gap: 12 },
+  swipeBody: { flexGrow: 1, gap: t.layout.block },
+  stack: { gap: t.layout.block },
   flex: { flex: 1, minWidth: 0 },
   weekDone: { fontSize: 13, fontWeight: "600", marginRight: 4 },
   legend: { flexDirection: "row", justifyContent: "space-around", marginTop: 6 },
@@ -2018,7 +2017,7 @@ const useStyles = createThemedStyles((t) => ({
     marginTop: 14,
     paddingTop: 12,
   },
-  exList: { gap: 9 },
+  exList: { gap: t.layout.list },
   exCard: {
     alignItems: "center",
     backgroundColor: t.colors.card,
@@ -2027,7 +2026,8 @@ const useStyles = createThemedStyles((t) => ({
     borderWidth: 1,
     flexDirection: "row",
     gap: 10,
-    padding: 13,
+    paddingHorizontal: t.layout.tileInset,
+    paddingVertical: 13,
   },
   exCurrent: {
     backgroundColor: t.colors.current,
@@ -2052,7 +2052,7 @@ const useStyles = createThemedStyles((t) => ({
     borderRadius: 14,
     flexDirection: "row",
     gap: 10,
-    paddingLeft: 14,
+    paddingLeft: t.layout.tile,
     paddingVertical: 6,
   },
   missAction: {
@@ -2060,7 +2060,7 @@ const useStyles = createThemedStyles((t) => ({
     justifyContent: "center",
     minHeight: 44,
     minWidth: 44,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tile,
   },
   srOnly: { height: 1, overflow: "hidden", position: "absolute", width: 1 },
   skeletonCard: { gap: 12 },

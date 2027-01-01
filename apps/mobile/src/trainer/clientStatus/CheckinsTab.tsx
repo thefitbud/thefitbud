@@ -17,6 +17,7 @@ import { createThemedStyles } from "../../providers/ThemeProvider";
 import { checkinQuote } from "./checkinQuote";
 import { SectionFailed, SectionLoading } from "./SectionState";
 import { useClientRead } from "./useClientRead";
+import { layout } from "../../components/pagePadding";
 
 const PAGE = 12;
 type Page = { items: Checkin[]; nextCursor: string | null };
@@ -217,7 +218,7 @@ const useStyles = createThemedStyles(() => ({
   lead: { gap: 6 },
   leadTop: { alignItems: "center", flexDirection: "row", gap: 10 },
   leadAction: { marginTop: 8 },
-  upcoming: { marginHorizontal: 2, marginTop: 10 },
-  section: { marginTop: 20 },
-  none: { padding: 15 },
+  upcoming: { marginTop: 10 },
+  section: { marginTop: layout.section },
+  none: { padding: layout.tileInset },
 }));

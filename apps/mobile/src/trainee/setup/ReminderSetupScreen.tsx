@@ -16,7 +16,7 @@ import { isWhatsAppAutomationEnabled } from "../../lib/config";
 import { Button } from "../../components/Button";
 import { M2Screen, NoteCallout, RadioCard } from "../../components/m2";
 import { OemBatterySheet } from "./OemBatterySheet";
-import { Glyph } from "../../components/Glyph";
+import { Glyph, RowArrow } from "../../components/Glyph";
 
 type Props = {
   onDone: () => void;
@@ -145,7 +145,7 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
               <Text style={styles.exactSub}>Optional</Text>
             </View>
             <Text style={styles.exactVal}>{exactTimeLabel}</Text>
-            <Glyph name="next" color={theme.colors.ink3} size={18} />
+            <RowArrow />
           </Pressable>
           <NoteCallout icon={<Glyph name="alert" color={theme.colors.brand} size={18} />}>
             We&apos;ll only remind you if your workout isn&apos;t logged about an
@@ -229,7 +229,7 @@ function ReminderSetupScreenBody({ onDone, onOpenQuietHours }: Props) {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  mast: { marginBottom: spacing.sm, marginHorizontal: -15 },
+  mast: { marginBottom: spacing.sm, marginHorizontal: -t.layout.gutter },
   ticks: { marginTop: 11 },
   skipHit: { minHeight: 44, paddingHorizontal: 6 },
   exactRow: {
@@ -241,7 +241,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: spacing.md,
     marginTop: spacing.md,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 6,
   },
   tile: {

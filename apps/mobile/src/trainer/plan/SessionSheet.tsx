@@ -143,7 +143,7 @@ function Sheet({
 }
 
 const useStyles = createThemedStyles(() => ({
-  hint: { marginHorizontal: 2, marginTop: 8 },
+  hint: { marginTop: 8 },
   gap: { height: 16 },
   copy: { marginTop: 8 },
 }));

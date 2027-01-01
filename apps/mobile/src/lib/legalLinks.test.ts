@@ -75,6 +75,7 @@ vi.mock("../providers/ThemeProvider", () => {
     scheme: "light" as const,
     colors: token as Record<string, string>,
     radii: nest,
+    layout: { gutter: 16, tile: 16, tileInset: 15, pair: 8, list: 12, block: 16, section: 24 },
     spacing: nest,
     text: nest,
     touchTarget: 44,

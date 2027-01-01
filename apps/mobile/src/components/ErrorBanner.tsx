@@ -84,7 +84,7 @@ const useStyles = createThemedStyles((t) => ({
   banner: {
     backgroundColor: t.colors.critTint,
     borderRadius: t.radii.toast,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tile,
     paddingVertical: 12,
     marginBottom: t.spacing.lg,
   },

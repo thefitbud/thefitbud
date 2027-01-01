@@ -42,7 +42,7 @@ const useStyles = createThemedStyles((t) => ({
     borderRadius: t.radii.card,
     borderWidth: 1,
     overflow: "hidden",
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
   },
   row: { alignItems: "center", flexDirection: "row", gap: 11, paddingVertical: 14 },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },

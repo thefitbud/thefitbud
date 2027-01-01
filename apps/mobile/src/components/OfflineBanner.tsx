@@ -60,7 +60,7 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 12,
     marginBottom: t.spacing.lg,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tile,
     paddingVertical: 12,
   },
   text: { flex: 1 },

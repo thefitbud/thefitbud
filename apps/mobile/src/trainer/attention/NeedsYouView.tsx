@@ -280,6 +280,7 @@ export function NeedsYouSeeAllRow({
       style={styles.seeAll}
     >
       <Text style={styles.seeAllText}>{label}</Text>
+      <View style={styles.rowLine} />
     </Pressable>
   );
 }
@@ -313,10 +314,18 @@ export function NeedsYouRowShell({
   const styles = useStyles();
   const shell = [
     styles.rowShell,
-    first ? styles.rowFirst : styles.rowDivided,
+    first ? styles.rowFirst : null,
     last ? styles.rowLast : null,
   ];
-  if (!swipeable) return <View style={shell}>{children}</View>;
+  const line = first ? null : <View style={styles.rowLine} />;
+  if (!swipeable) {
+    return (
+      <View style={shell}>
+        {children}
+        {line}
+      </View>
+    );
+  }
   return (
     <View style={shell}>
       <SwipeActionRow
@@ -326,6 +335,7 @@ export function NeedsYouRowShell({
       >
         {children}
       </SwipeActionRow>
+      {line}
     </View>
   );
 }
@@ -441,15 +451,14 @@ export function NeedsYouListSkeleton() {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  grid: { gap: 8, marginBottom: 10 },
+  grid: { gap: t.layout.pair },
   gridRow: { flexDirection: "row", gap: 8 },
   tileBody: { flex: 1, gap: 6, minWidth: 0 },
-  sections: { gap: 0, marginTop: 14 },
+  sections: { gap: 0 },
   sectionHead: {
     alignItems: "center",
     flexDirection: "row",
     gap: 6,
-    marginHorizontal: 2,
     minHeight: 44,
     paddingTop: 8,
   },
@@ -477,7 +486,16 @@ const useStyles = createThemedStyles((t) => ({
     borderTopRightRadius: t.radii.card,
     borderTopWidth: 1,
   },
-  rowDivided: { borderTopColor: t.colors.line, borderTopWidth: 1 },
+  // Starts where the row's content does, as in every other list.
+  rowLine: {
+    backgroundColor: t.colors.line,
+    height: 1,
+    left: t.layout.tileInset,
+    pointerEvents: "none",
+    position: "absolute",
+    right: t.layout.tileInset,
+    top: 0,
+  },
   rowLast: {
     borderBottomLeftRadius: t.radii.card,
     borderBottomRightRadius: t.radii.card,
@@ -490,7 +508,7 @@ const useStyles = createThemedStyles((t) => ({
     borderBottomLeftRadius: t.radii.card,
     borderBottomRightRadius: t.radii.card,
     borderColor: t.colors.edge,
-    borderTopColor: t.colors.line,
+    borderTopWidth: 0,
     borderWidth: 1,
     justifyContent: "center",
     marginBottom: 6,
@@ -506,7 +524,7 @@ const useStyles = createThemedStyles((t) => ({
     backgroundColor: t.colors.card,
     flexDirection: "row",
     gap: 11,
-    paddingHorizontal: 13,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 13,
   },
   avatarSlot: { width: 38 },
@@ -577,7 +595,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingTop: 8,
   },
   pillTitle: { marginBottom: 6, marginHorizontal: 19 },
-  pillScroll: { gap: 6, paddingHorizontal: 15 },
+  pillScroll: { gap: 6, paddingHorizontal: t.layout.gutter },
   pill: {
     alignItems: "center",
     borderRadius: t.radii.button,
@@ -613,7 +631,8 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 11,
     marginBottom: 8,
-    padding: 13,
+    paddingHorizontal: t.layout.tileInset,
+    paddingVertical: 13,
   },
   skelBlock: {
     backgroundColor: t.colors.skel1,

@@ -1,4 +1,6 @@
+import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { useTheme } from "../providers/ThemeProvider";
 
 /** The prototype's icon set: 24-unit line icons, drawn in one stroke. */
 const PATHS = {
@@ -90,3 +92,19 @@ export function Glyph({
     </Svg>
   );
 }
+
+/**
+ * The arrow at the end of a row that opens something. One size and one colour
+ * everywhere; the nudge puts its tip on the tile's text edge, not the edge of
+ * the icon's own box.
+ */
+export function RowArrow({ disabled = false }: { disabled?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View style={rowArrow}>
+      <Glyph name="next" size={18} color={disabled ? colors.ink4 : colors.ink3} />
+    </View>
+  );
+}
+
+const rowArrow = { marginRight: -5 } as const;

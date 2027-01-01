@@ -9,7 +9,7 @@ import { formatCivilDate, formatNumber, formatPersonName } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
 import { Card } from "../../components/Card";
 import { ErrorBanner } from "../../components/ErrorBanner";
-import { Glyph, type GlyphName } from "../../components/Glyph";
+import { type GlyphName, RowArrow } from "../../components/Glyph";
 import { HeaderBack } from "../../components/HeaderBack";
 import { IconButton, IconTile } from "../../components/IconTile";
 import { Mast, SectionTitle } from "../../components/Mast";
@@ -22,7 +22,7 @@ import { createIdempotencyKey } from "../../lib/idempotency";
 import { reportError } from "../../lib/reportError";
 import { buildNutritionRings, isMealLoggedForCount } from "../../trainee/nutrition";
 import { NutritionPanel } from "../../trainee/today/TodaySummaryCard";
-import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { createThemedStyles } from "../../providers/ThemeProvider";
 import { ReviewIdentity } from "../review/ReviewHeader";
 import { NoteSheet, type NoteSaveInput } from "../sheets/NoteSheet";
 import { isClientEdited } from "../activity/model";
@@ -73,7 +73,6 @@ export function DietDayReviewScreen({
   initialEntryId,
   onBack,
 }: Props) {
-  const { colors } = useTheme();
   const styles = useStyles();
   const { api } = useAuth();
   const today = localDateInTimezone(clientZone);
@@ -165,7 +164,7 @@ export function DietDayReviewScreen({
         void load().finally(() => setRefreshing(false));
       }}
     >
-      <Mast plain title="Food" leading={<HeaderBack onPage onPress={onBack} label={first} />} />
+      <Mast plain title="Food" leading={<HeaderBack onPress={onBack} label={first} />} />
       <ReviewIdentity
         name={name}
         subtitle={planned > 0 ? `Plan ${formatNumber(planned)} kcal` : "No meals planned"}
@@ -263,7 +262,7 @@ export function DietDayReviewScreen({
                     </Text>
                     <Text variant="caption">{`of ${formatNumber(kcal.planned)} kcal`}</Text>
                   </View>
-                  <Glyph name="next" size={18} color={colors.ink3} />
+                  <RowArrow />
                 </Pressable>
               );
             })}
@@ -306,20 +305,20 @@ const useStyles = createThemedStyles((t) => ({
   date: { flex: 1, textAlign: "center" },
   loading: { gap: 12 },
   empty: { paddingTop: 40 },
-  section: { marginTop: 20 },
+  section: { marginTop: t.layout.section },
   row: {
     alignItems: "center",
     flexDirection: "row",
     gap: 11,
-    paddingHorizontal: 13,
+    paddingHorizontal: t.layout.tileInset,
     paddingVertical: 13,
   },
   rule: {
     backgroundColor: t.colors.line,
     height: 1,
-    left: 13,
+    left: t.layout.tileInset,
     position: "absolute",
-    right: 13,
+    right: t.layout.tileInset,
     top: 0,
   },
   pressed: { opacity: 0.6 },

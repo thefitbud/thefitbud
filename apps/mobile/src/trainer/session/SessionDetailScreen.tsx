@@ -50,6 +50,7 @@ import {
 } from "./model";
 import { ExerciseCard } from "./ExerciseCard";
 import { createThemedStyles, useTheme } from "../../providers/ThemeProvider";
+import { layout } from "../../components/pagePadding";
 
 type Props = {
   executionId: string;
@@ -306,7 +307,7 @@ export function SessionDetailScreen({
         void load().finally(() => setRefreshing(false));
       }}
     >
-      <Mast plain title="Workout" leading={<HeaderBack onPage onPress={onBack} />} />
+      <Mast plain title="Workout" leading={<HeaderBack onPress={onBack} />} />
       <View style={styles.body}>
         {offline ? (
           <ErrorBanner message="You're offline. Reconnect to load this workout." />
@@ -378,7 +379,7 @@ export function SessionDetailScreen({
 }
 
 const useStyles = createThemedStyles(() => ({
-  body: { gap: 12 },
+  body: { gap: layout.block },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   quote: { marginTop: 8 },
   tiles: { flexDirection: "row", flexWrap: "wrap", gap: 9 },

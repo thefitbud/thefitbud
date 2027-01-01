@@ -633,7 +633,7 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: t.colors.edge,
     borderRadius: 16,
     borderWidth: 1,
-    paddingHorizontal: 14,
+    paddingHorizontal: t.layout.tileInset,
   },
   row: {
     alignItems: "center",

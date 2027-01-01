@@ -1163,15 +1163,21 @@ function DietTabBody({
               ) : null}
             </View>
             {waiting ? (
-              <StatusChip label="Not sent yet" tone="neutral" />
+              <View>
+                <StatusChip label="Not sent yet" tone="neutral" />
+              </View>
             ) : isSkipped ? (
-              <StatusChip label="Skipped" tone="neutral" />
+              <View>
+                <StatusChip label="Skipped" tone="neutral" />
+              </View>
             ) : isLogged ? (
               <Reveal play={justLogged.current.has(meal.id)}>
                 <StatusChip label="✓ Logged" tone="positive" />
               </Reveal>
             ) : isLocked ? (
-              <StatusChip label="Closed" tone="neutral" />
+              <View>
+                <StatusChip label="Closed" tone="neutral" />
+              </View>
             ) : null}
             {opensLogged || (opensDetail && !(missed && canLogNow)) ? (
               <View style={cardOpen ? styles.turned : null}>
@@ -1255,10 +1261,12 @@ function DietTabBody({
                 .join(" · ")}
             </Text>
           </View>
-          <StatusChip
-            label={overdue ? "Overdue" : due === "due now" ? "Due now" : due}
-            tone={overdue ? "critical" : "info"}
-          />
+          <View>
+            <StatusChip
+              label={overdue ? "Overdue" : due === "due now" ? "Due now" : due}
+              tone={overdue ? "critical" : "info"}
+            />
+          </View>
           <View style={cardOpen ? styles.turned : null}>
             <Glyph name="down" size={18} color={theme.colors.ink3} />
           </View>
@@ -1650,8 +1658,8 @@ function mealHeading(meal: MealAssignment): string {
 }
 
 const useStyles = createThemedStyles((t) => ({
-  swipeBody: { flexGrow: 1, gap: 12 },
-  stack: { gap: 12 },
+  swipeBody: { flexGrow: 1, gap: t.layout.block },
+  stack: { gap: t.layout.block },
   center: { textAlign: "center" },
   strong: { fontWeight: "600" },
   countTag: {
@@ -1660,7 +1668,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
-  list: { paddingHorizontal: 15 },
+  list: { paddingHorizontal: t.layout.tileInset },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   row: {
     alignItems: "center",
@@ -1680,7 +1688,7 @@ const useStyles = createThemedStyles((t) => ({
   rowText: { flex: 1, gap: 3, minWidth: 0 },
   pressed: { opacity: 0.6 },
   turned: { transform: [{ rotate: "180deg" }] },
-  hint: { marginHorizontal: 2, marginTop: 10 },
+  hint: { marginTop: 10 },
   detailsLink: { alignSelf: "center", marginBottom: 12, minHeight: 32 },
   actions: { gap: 8, paddingBottom: 14 },
   photoArea: { gap: 8, paddingBottom: 14 },

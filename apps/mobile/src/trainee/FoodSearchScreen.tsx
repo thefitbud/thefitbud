@@ -741,7 +741,7 @@ function FoodSearchBody({
 const useStyles = createThemedStyles((t) => ({
   safe: { backgroundColor: t.colors.mast, flex: 1 },
   page: { backgroundColor: t.colors.bg },
-  body: { paddingBottom: 32, paddingHorizontal: 15, paddingTop: 0 },
+  body: { paddingBottom: 32, paddingHorizontal: t.layout.gutter, paddingTop: 0 },
   flex: { flex: 1, minWidth: 0 },
   strong: { fontWeight: "600" },
   center: { textAlign: "center" },
@@ -779,17 +779,16 @@ const useStyles = createThemedStyles((t) => ({
     flexDirection: "row",
     gap: 12,
     marginTop: 12,
-    padding: 14,
+    padding: t.layout.tileInset,
   },
-  groupLabel: { marginBottom: 9, marginLeft: 2, marginTop: 18 },
+  groupLabel: { marginBottom: 9, marginTop: 18 },
   // Inert label Maestro taps to dismiss the keyboard (must stay a plain RN Text).
   sml: {
     ...defaultTextStyle,
     ...t.text.headline.style,
     color: t.colors.ink,
-    marginBottom: 9,
-    marginLeft: 2,
-    marginTop: 18,
+    marginBottom: t.layout.list,
+    marginTop: 12,
   },
   group: {
     backgroundColor: t.colors.card,
@@ -841,7 +840,7 @@ const useStyles = createThemedStyles((t) => ({
     width: 38,
   },
   addCircleDone: { backgroundColor: t.colors.doneTint },
-  hint: { marginHorizontal: 2, marginVertical: 12 },
+  hint: { marginVertical: 12 },
   searching: { marginTop: 24, textAlign: "center" },
   empty: { alignItems: "center", gap: 8, marginTop: 48, paddingHorizontal: 12 },
   emptyIcon: {
@@ -860,7 +859,7 @@ const useStyles = createThemedStyles((t) => ({
     borderTopColor: t.colors.line,
     borderTopWidth: 1,
     paddingBottom: 12,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.gutter,
     paddingTop: 12,
   },
   trayHead: {

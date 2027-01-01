@@ -319,7 +319,7 @@ export function MealPlanContent({
 }
 
 const useStyles = createThemedStyles((t) => ({
-  stack: { gap: 12 },
+  stack: { gap: t.layout.block },
   flex: { flex: 1, minWidth: 0 },
   strong: { fontWeight: "600" },
   bone: { backgroundColor: t.colors.skel1, borderRadius: t.radii.card },

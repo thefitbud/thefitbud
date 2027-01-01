@@ -42,6 +42,6 @@ const useStyles = createThemedStyles((t) => ({
     backgroundColor: t.colors.heroB,
     borderRadius: t.radii.card,
     overflow: "hidden",
-    padding: 15,
+    padding: t.layout.tile,
   },
 }));

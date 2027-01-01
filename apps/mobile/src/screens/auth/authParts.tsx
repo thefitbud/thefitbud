@@ -175,7 +175,7 @@ const usePageStyles = createThemedStyles((t) => ({
   },
   main: { flexGrow: 1 },
   contentMast: { paddingTop: 0 },
-  mast: { marginBottom: 18, marginHorizontal: -PAGE_PADDING },
+  mast: { marginBottom: 12, marginHorizontal: -PAGE_PADDING },
   brandRow: {
     marginBottom: 36,
     marginTop: t.spacing.md,
@@ -229,7 +229,6 @@ const useInlineStyles = createThemedStyles((t) => ({
     alignItems: "center",
     flexDirection: "row",
     gap: 6,
-    marginHorizontal: 2,
     marginTop: -t.spacing.sm,
     marginBottom: t.spacing.md,
   },
@@ -374,7 +373,6 @@ const useFieldStyles = createThemedStyles((t) => ({
     fontSize: 13,
     fontWeight: "600",
     marginBottom: 5,
-    marginHorizontal: 2,
   },
   box: {
     alignItems: "center",
@@ -392,12 +390,11 @@ const useFieldStyles = createThemedStyles((t) => ({
   prefix: { fontSize: 16, marginRight: 8 },
   lockedText: { color: t.colors.ink2, flex: 1, fontSize: 16 },
   lock: { alignItems: "center", justifyContent: "center", width: 44 },
-  hint: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginHorizontal: 2, marginTop: 6 },
+  hint: { color: t.colors.ink3, fontSize: 13, lineHeight: 18, marginTop: 6 },
   error: {
     alignItems: "center",
     flexDirection: "row",
     gap: 6,
-    marginHorizontal: 2,
     marginTop: 6,
   },
   errorText: { flex: 1, fontSize: 13, lineHeight: 18 },

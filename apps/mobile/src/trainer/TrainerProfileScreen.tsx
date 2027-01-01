@@ -330,7 +330,7 @@ const useStyles = createThemedStyles((t) => ({
   pageContent: {
     gap: 12,
     paddingBottom: 32,
-    paddingHorizontal: 15,
+    paddingHorizontal: t.layout.tileInset,
     paddingTop: 12,
   },
 }));

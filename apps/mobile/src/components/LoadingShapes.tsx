@@ -112,7 +112,7 @@ const useStyles = createThemedStyles((t) => ({
   macro: { gap: 9 },
   nutritionFoot: { alignItems: "center", height: 28, justifyContent: "flex-end" },
   foot: { height: 11, marginBottom: 3, width: 172 },
-  counts: { flexDirection: "row", height: 78, paddingHorizontal: 4, paddingVertical: 13 },
+  counts: { flexDirection: "row", height: 78, paddingHorizontal: 5, paddingVertical: 13 },
   countsBare: { flex: 1, flexDirection: "row", paddingVertical: 4 },
   count: { flex: 1, justifyContent: "space-between", paddingHorizontal: 10 },
   countRule: { borderLeftColor: t.colors.line, borderLeftWidth: 1 },
@@ -137,7 +137,6 @@ const useStyles = createThemedStyles((t) => ({
     height: 44,
     justifyContent: "space-between",
     marginTop: 4,
-    paddingHorizontal: 2,
   },
   headingRight: { height: 11, width: 90 },
 }));

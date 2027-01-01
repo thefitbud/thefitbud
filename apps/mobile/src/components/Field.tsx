@@ -96,7 +96,6 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 13,
     fontWeight: "600",
     marginBottom: 5,
-    marginHorizontal: 2,
   },
   input: {
     ...defaultTextStyle,
@@ -118,7 +117,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 10,
   },
   inputError: { borderColor: t.colors.crit },
-  error: { flexDirection: "row", gap: 6, marginHorizontal: 2, marginTop: 6 },
+  error: { flexDirection: "row", gap: 6, marginTop: 6 },
   errorText: { flex: 1, fontSize: 12.5, lineHeight: 17 },
   multiline: {
     minHeight: 84,
@@ -127,7 +126,6 @@ const useStyles = createThemedStyles((t) => ({
   twoLines: { minHeight: 66 },
   hint: {
     marginTop: 6,
-    marginHorizontal: 2,
     color: t.colors.ink3,
     fontSize: 12,
     lineHeight: 17,
