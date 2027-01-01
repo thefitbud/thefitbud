@@ -7,7 +7,8 @@ import { DarkCard } from "../../components/DarkCard";
 import { Glyph, RowArrow } from "../../components/Glyph";
 import { HeroButton } from "../../components/HeroCard";
 import { LinkButton } from "../../components/LinkButton";
-import { CardRow, ListScreen } from "../../components/ListScreen";
+import { ListScreen } from "../../components/ListScreen";
+import { TilePart } from "../../components/TilePart";
 import { SectionTitle } from "../../components/Mast";
 import { StatusChip } from "../../components/StatusChip";
 import { Text } from "../../components/Text";
@@ -200,7 +201,7 @@ export function CheckinsList({
             return onMarkReviewed ? <SwipeHint /> : null;
           case "row":
             return (
-              <CardRow first={entry.first} last={entry.last}>
+              <TilePart first={entry.first} last={entry.last}>
                 {entry.first ? null : <Divider />}
                 <Row
                   row={entry.row}
@@ -210,7 +211,7 @@ export function CheckinsList({
                   onMarkReviewed={onMarkReviewed}
                   onOpenClient={onOpenClient}
                 />
-              </CardRow>
+              </TilePart>
             );
         }
       }}
@@ -297,7 +298,7 @@ function More({
       ? `Show all ${total}`
       : "Show more";
   return (
-    <CardRow first={first} last>
+    <TilePart first={first} last>
       {first ? null : <Divider />}
       <View style={styles.more}>
         <Button
@@ -309,7 +310,7 @@ function More({
           onPress={hidden ? onOpen : state.moreError ? state.onRetry : state.onMore}
         />
       </View>
-    </CardRow>
+    </TilePart>
   );
 }
 
@@ -535,11 +536,11 @@ const useStyles = createThemedStyles((t) => ({
   hint: { marginTop: 10, textAlign: "center" },
   more: { alignItems: "center", paddingVertical: 2 },
   card: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    overflow: "hidden",
   },
   divider: { backgroundColor: t.colors.line, height: 1, marginHorizontal: t.layout.tileInset },
   row: {

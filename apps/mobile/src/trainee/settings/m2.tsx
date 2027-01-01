@@ -20,6 +20,7 @@ import {
   createThemedStyles,
   useTheme,
 } from "../../providers/ThemeProvider";
+import { TileClip } from "../../components/TilePart";
 
 /**
  * Settings building blocks (originally the m2 kit), on v3 tokens since Z12-49.
@@ -62,7 +63,11 @@ export function M2Section({ label }: { label: string }) {
 
 export function M2Card({ children }: { children: ReactNode }) {
   const styles = useStyles();
-  return <View style={styles.card}>{children}</View>;
+  return (
+    <View style={styles.card}>
+      <TileClip>{children}</TileClip>
+    </View>
+  );
 }
 
 /** Card of rows with a hairline between them, inset past the icon (kit `.li + .li`). */
@@ -512,11 +517,11 @@ const useStyles = createThemedStyles((t) => ({
   // Sits in the page's own 16 pt rhythm: 24 above, 12 below.
   section: { marginBottom: t.layout.list - t.layout.block, marginTop: t.layout.section - t.layout.block },
   card: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    overflow: "hidden",
   },
   sep: { backgroundColor: t.colors.line, height: 1, marginHorizontal: t.layout.tileInset },
   row: {
@@ -545,6 +550,7 @@ const useStyles = createThemedStyles((t) => ({
   subRow: { minHeight: 52, paddingLeft: 64, paddingVertical: 8 },
   subLabel: { color: t.colors.ink2, fontSize: 14, lineHeight: 20 },
   radio: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -610,6 +616,7 @@ const useStyles = createThemedStyles((t) => ({
   segText: { color: t.colors.ink3, fontSize: 13, fontWeight: "600", lineHeight: 18 },
   segTextOn: { color: t.colors.brandInk },
   hero: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

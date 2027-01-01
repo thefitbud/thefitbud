@@ -533,6 +533,7 @@ const useStyles = createThemedStyles((t) => ({
   closeHit: { marginRight: -3, marginTop: -3 },
   options: { gap: 9 },
   opt: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -549,11 +550,11 @@ const useStyles = createThemedStyles((t) => ({
   askCoach: { alignSelf: "center" },
   portionIntro: { marginTop: 8 },
   group: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    overflow: "hidden",
   },
   prow: {
     alignItems: "center",

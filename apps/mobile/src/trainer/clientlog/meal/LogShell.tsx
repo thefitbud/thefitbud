@@ -288,6 +288,7 @@ const useStyles = createThemedStyles((t) => ({
   stripLabel: { marginBottom: 7 },
   strip: { flexDirection: "row", gap: 3 },
   day: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -326,6 +327,7 @@ const useStyles = createThemedStyles((t) => ({
   dim: { opacity: 0.45 },
   reload: { marginTop: 10 },
   card: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

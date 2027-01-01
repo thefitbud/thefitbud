@@ -14,7 +14,8 @@ import { ErrorBanner } from "../../components/ErrorBanner";
 import { FilterRow } from "../../components/FilterRow";
 import { Glyph } from "../../components/Glyph";
 import { LinkButton } from "../../components/LinkButton";
-import { CardRow, ListScreen, PagedListFooter } from "../../components/ListScreen";
+import { ListScreen, PagedListFooter } from "../../components/ListScreen";
+import { TilePart } from "../../components/TilePart";
 import { Mast } from "../../components/Mast";
 import { SearchField } from "../../components/SearchField";
 import { SegmentedControl } from "../../components/SegmentedControl";
@@ -342,7 +343,7 @@ function Exercises({ header }: { header: React.ReactNode }) {
         onRefresh={list.refresh}
         onEndReached={list.loadMore}
         renderItem={({ item, index }) => (
-          <CardRow first={index === 0} last={index === list.items.length - 1} style={styles.row}>
+          <TilePart first={index === 0} last={index === list.items.length - 1} style={styles.row}>
             <LibraryRow
               icon="lift"
               title={item.name}
@@ -350,7 +351,7 @@ function Exercises({ header }: { header: React.ReactNode }) {
               divider={index > 0}
               onPress={() => setPicked(item)}
             />
-          </CardRow>
+          </TilePart>
         )}
       />
       <ExerciseInfoSheet item={picked} onDismiss={() => setPicked(null)} />
@@ -388,7 +389,7 @@ function Foods({ header }: { header: React.ReactNode }) {
         onRefresh={list.refresh}
         onEndReached={list.loadMore}
         renderItem={({ item, index }) => (
-          <CardRow first={index === 0} last={index === list.items.length - 1} style={styles.row}>
+          <TilePart first={index === 0} last={index === list.items.length - 1} style={styles.row}>
             <LibraryRow
               icon="meal"
               title={cleanFoodLabel(item.name)}
@@ -396,7 +397,7 @@ function Foods({ header }: { header: React.ReactNode }) {
               divider={index > 0}
               onPress={() => setPicked(item)}
             />
-          </CardRow>
+          </TilePart>
         )}
       />
       <FoodInfoSheet item={picked} onDismiss={() => setPicked(null)} />

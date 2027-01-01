@@ -245,6 +245,7 @@ const useStyles = createThemedStyles((t) => ({
   stack: { gap: t.layout.block },
   muted: { color: t.colors.ink3, fontSize: 13 },
   card: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

@@ -233,6 +233,7 @@ const useStyles = createThemedStyles((t) => ({
   ticks: { marginTop: 11 },
   skipHit: { minHeight: 44, paddingHorizontal: 6 },
   exactRow: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -269,6 +270,7 @@ const useStyles = createThemedStyles((t) => ({
     fontSize: 13,
   },
   infoCard: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

@@ -307,11 +307,11 @@ const useStyles = createThemedStyles((t) => ({
   mast: { marginBottom: -12, marginHorizontal: -PAGE_PADDING },
   list: { paddingVertical: 3 },
   card: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    overflow: "hidden",
   },
   hero: { alignItems: "center", paddingHorizontal: 18, paddingVertical: 22 },
   tileLg: {

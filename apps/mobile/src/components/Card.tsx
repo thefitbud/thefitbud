@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { View, type StyleProp, type ViewStyle } from "react-native";
 import { createThemedStyles } from "../providers/ThemeProvider";
+import { TileClip } from "./TilePart";
 
 type Props = {
   children: ReactNode;
@@ -19,9 +20,8 @@ type Props = {
 };
 
 /**
- * Card surface on the page. Light: a faint shadow and a 0.5 pt edge. Dark: no
- * shadow, a 1 pt edge; depth comes from the surface step (bg → card), per
- * DESIGN-SYSTEM-v3 §4.
+ * Card surface on the page. Light: a soft shadow and a very faint edge. Dark: no
+ * shadow, a 1 pt edge; depth comes from the surface step (bg → card).
  */
 export function Card({
   children,
@@ -45,13 +45,14 @@ export function Card({
         style,
       ]}
     >
-      {children}
+      {variant === "group" ? <TileClip>{children}</TileClip> : children}
     </View>
   );
 }
 
 const useStyles = createThemedStyles((t) => ({
   base: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderWidth: 1,
     borderColor: t.colors.edge,
@@ -61,7 +62,6 @@ const useStyles = createThemedStyles((t) => ({
   },
   group: {
     borderRadius: t.radii.group,
-    overflow: "hidden",
   },
   padded: {
     padding: t.layout.tileInset,

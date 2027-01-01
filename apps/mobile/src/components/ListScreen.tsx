@@ -15,8 +15,6 @@ import {
   type ListRenderItemInfo,
   type SectionListData,
   type SectionListRenderItemInfo,
-  type StyleProp,
-  type ViewStyle,
 } from "react-native";
 import { SafeArea } from "./SafeArea";
 import { spacing } from "@fitbud/ui-mobile";
@@ -233,36 +231,6 @@ export const ListScreen = forwardRef(ListScreenImpl) as <T, S = unknown>(
   props: ListScreenProps<T, S> & { ref?: Ref<ListScreenHandle> },
 ) => ReactElement;
 
-/**
- * One row of a rounded card list. A virtualised list renders rows one by one,
- * so the card's border and corners belong to its first and last row.
- */
-export function CardRow({
-  first,
-  last,
-  style,
-  children,
-}: {
-  first: boolean;
-  last: boolean;
-  style?: StyleProp<ViewStyle>;
-  children: ReactNode;
-}) {
-  const styles = useStyles();
-  return (
-    <View
-      style={[
-        styles.cardRow,
-        first ? styles.cardRowFirst : null,
-        last ? styles.cardRowLast : null,
-        style,
-      ]}
-    >
-      {children}
-    </View>
-  );
-}
-
 type FooterProps = {
   loadingMore: boolean;
   failure: PagedFailure | null;
@@ -351,23 +319,6 @@ const useStyles = createThemedStyles((t) => ({
     paddingBottom: spacing.md,
     paddingHorizontal: PAGE_PADDING,
     paddingTop: 0,
-  },
-  cardRow: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    overflow: "hidden",
-  },
-  cardRowFirst: {
-    borderTopLeftRadius: t.radii.card,
-    borderTopRightRadius: t.radii.card,
-    borderTopWidth: 1,
-  },
-  cardRowLast: {
-    borderBottomLeftRadius: t.radii.card,
-    borderBottomRightRadius: t.radii.card,
-    borderBottomWidth: 1,
   },
   footerRow: {
     alignItems: "center",

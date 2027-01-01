@@ -21,6 +21,7 @@ import {
   type TimeZoneEntry,
 } from "../../lib/timeZones";
 import { M2Group } from "./m2";
+import { TilePart } from "../../components/TilePart";
 
 type Props = {
   /** The saved IANA zone. */
@@ -141,13 +142,7 @@ function TimeZoneBody({ current, onPick, onBack, returnDelayMs = 1200 }: Props) 
     const { zone } = item;
     const ticked = !phoneTicked && selected === zone.id;
     return (
-      <View
-        style={[
-          styles.cell,
-          item.first ? styles.cellFirst : null,
-          item.last ? styles.cellLast : null,
-        ]}
-      >
+      <TilePart first={item.first} last={item.last}>
         {item.first ? null : <View style={styles.sep} />}
         <Pressable
           accessibilityRole="button"
@@ -165,7 +160,7 @@ function TimeZoneBody({ current, onPick, onBack, returnDelayMs = 1200 }: Props) 
           </View>
           {ticked ? <Glyph name="check" size={20} color={theme.colors.brandInk} /> : null}
         </Pressable>
-      </View>
+      </TilePart>
     );
   }
 
@@ -266,23 +261,6 @@ const useStyles = createThemedStyles((t) => ({
   list: { backgroundColor: t.colors.bg, flex: 1 },
   listContent: { paddingBottom: 32, paddingHorizontal: t.layout.gutter, paddingTop: 4 },
   section: { marginTop: t.layout.section },
-  cell: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    overflow: "hidden",
-  },
-  cellFirst: {
-    borderTopLeftRadius: t.radii.card,
-    borderTopRightRadius: t.radii.card,
-    borderTopWidth: 1,
-  },
-  cellLast: {
-    borderBottomLeftRadius: t.radii.card,
-    borderBottomRightRadius: t.radii.card,
-    borderBottomWidth: 1,
-  },
   sep: { backgroundColor: t.colors.line, height: 1, marginHorizontal: t.layout.tileInset },
   search: {
     alignItems: "center",

@@ -370,6 +370,7 @@ const useStyles = createThemedStyles((t) => ({
   section: { marginTop: t.layout.section },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
   card: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

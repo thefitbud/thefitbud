@@ -806,6 +806,7 @@ const useStyles = createThemedStyles((t) => ({
     marginTop: spacing.xs,
   },
   sleepEmptyCard: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -850,6 +851,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingTop: spacing.xl,
   },
   shapeChoice: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

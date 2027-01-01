@@ -326,6 +326,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   stepValue: { minWidth: 64, textAlign: "center" },
   card: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

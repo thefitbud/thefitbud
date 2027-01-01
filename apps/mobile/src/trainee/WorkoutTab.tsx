@@ -2019,6 +2019,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   exList: { gap: t.layout.list },
   exCard: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

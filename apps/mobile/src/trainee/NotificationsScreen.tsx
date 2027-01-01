@@ -38,6 +38,7 @@ import {
   type NotificationDeepLink,
 } from "../notifications/routing";
 import { getCached, setCached, subscribe } from "./dataCache";
+import { TileClip } from "../components/TilePart";
 
 const CACHE_KEY = "notifications:inbox";
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -423,9 +424,11 @@ export function NotificationsScreen({ onBack, coachName, onNavigate }: Props) {
                   <View key={section.key} style={styles.section}>
                     <SectionTitle title={section.title} />
                     <View style={styles.group}>
-                      {section.items.map((item, index) =>
-                        renderRow(item, index, theme, styles),
-                      )}
+                      <TileClip>
+                        {section.items.map((item, index) =>
+                          renderRow(item, index, theme, styles),
+                        )}
+                      </TileClip>
                     </View>
                   </View>
                 ))}
@@ -461,11 +464,11 @@ const useStyles = createThemedStyles((t) => ({
   offline: { marginBottom: 10 },
   section: { marginBottom: t.layout.block },
   group: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    overflow: "hidden",
   },
   row: {
     alignItems: "flex-start",

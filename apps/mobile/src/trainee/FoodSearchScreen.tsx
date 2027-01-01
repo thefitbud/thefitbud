@@ -45,6 +45,7 @@ import { deviateMealAssignment, editMealEntry } from "./mealActions";
 import { cleanFoodLabel } from "./mealHelpers";
 import { nutrientsFromMealPrescription } from "./nutrition";
 import { useDeviceOffline } from "./today/queuedLogs";
+import { TileClip } from "../components/TilePart";
 
 /** Typing pause before a search goes out. */
 const SEARCH_DEBOUNCE_MS = 280;
@@ -625,7 +626,9 @@ function FoodSearchBody({
                 <Text variant="headline" style={styles.groupLabel} accessibilityRole="header">
                   From your plan
                 </Text>
-                <View style={styles.group}>{planRows.map(renderPlanRow)}</View>
+                <View style={styles.group}>
+                  <TileClip>{planRows.map(renderPlanRow)}</TileClip>
+                </View>
               </>
             ) : null}
             {recent.length > 0 ? (
@@ -633,7 +636,9 @@ function FoodSearchBody({
                 <Text variant="headline" style={styles.groupLabel} accessibilityRole="header">
                   Recently logged
                 </Text>
-                <View style={styles.group}>{recent.map(renderItemRow)}</View>
+                <View style={styles.group}>
+                  <TileClip>{recent.map(renderItemRow)}</TileClip>
+                </View>
               </>
             ) : null}
             <Text variant="caption" style={styles.hint}>
@@ -670,7 +675,9 @@ function FoodSearchBody({
                 keyboard (scripts/qa/mobile-build.test.mjs; no hideKeyboard).
                 The harness matches this exact `<Text style={styles.sml}>Results</Text>` form. */}
             <Text style={styles.sml}>Results</Text>
-            <View style={styles.group}>{results.map(renderItemRow)}</View>
+            <View style={styles.group}>
+              <TileClip>{results.map(renderItemRow)}</TileClip>
+            </View>
           </>
         ) : (
           <Text variant="subhead" style={styles.searching}>
@@ -791,11 +798,11 @@ const useStyles = createThemedStyles((t) => ({
     marginTop: 12,
   },
   group: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    overflow: "hidden",
   },
   foodRow: {
     alignItems: "center",

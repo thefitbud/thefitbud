@@ -79,6 +79,7 @@ export function CountTile({
 
 const useStyles = createThemedStyles((t) => ({
   tile: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

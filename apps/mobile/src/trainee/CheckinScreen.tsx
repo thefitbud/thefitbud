@@ -1679,6 +1679,7 @@ function CheckinCardBody({
 
 const useStyles = createThemedStyles((t) => ({
   banner: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
@@ -1759,6 +1760,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingTop: 16,
   },
   cardPad: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

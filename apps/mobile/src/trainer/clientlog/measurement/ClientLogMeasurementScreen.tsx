@@ -44,6 +44,7 @@ import {
   steppedValue,
   type MeasurementDraft,
 } from "./model";
+import { TileClip } from "../../../components/TilePart";
 
 type Props = {
   relationshipId: string;
@@ -193,32 +194,34 @@ function MeasurementLog({ relationshipId, displayName, ended, clientZone, onBack
         <>
           <SectionTitle title={`Logged on ${formatCivilDate(date)}`} style={styles.section} />
           <View style={styles.list}>
-            {onDate.map((m, index) => {
-              const on = m.id === editId;
-              const who = authorshipLabel(m);
-              return (
-                <Pressable
-                  key={m.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  accessibilityLabel={`${labelFor("measurement_type", m.type)} ${m.value} ${m.unit}`}
-                  onPress={() => pick(on ? null : m.id)}
-                  style={[styles.row, index > 0 ? styles.rule : null, on ? styles.rowOn : null]}
-                >
-                  <View style={styles.flex}>
-                    <Text variant="bodyStrong">{labelFor("measurement_type", m.type)}</Text>
-                    <Text variant="caption">
-                      {m.value} {m.unit}
-                      {who ? ` · ${who}` : ""}
+            <TileClip>
+              {onDate.map((m, index) => {
+                const on = m.id === editId;
+                const who = authorshipLabel(m);
+                return (
+                  <Pressable
+                    key={m.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    accessibilityLabel={`${labelFor("measurement_type", m.type)} ${m.value} ${m.unit}`}
+                    onPress={() => pick(on ? null : m.id)}
+                    style={[styles.row, index > 0 ? styles.rule : null, on ? styles.rowOn : null]}
+                  >
+                    <View style={styles.flex}>
+                      <Text variant="bodyStrong">{labelFor("measurement_type", m.type)}</Text>
+                      <Text variant="caption">
+                        {m.value} {m.unit}
+                        {who ? ` · ${who}` : ""}
+                      </Text>
+                    </View>
+                    <Text variant="caption" tone="brandInk">
+                      {on ? "Editing" : "Edit"}
                     </Text>
-                  </View>
-                  <Text variant="caption" tone="brandInk">
-                    {on ? "Editing" : "Edit"}
-                  </Text>
-                  <Glyph name={on ? "check" : "edit"} size={18} color={theme.colors.brandInk} />
-                </Pressable>
-              );
-            })}
+                    <Glyph name={on ? "check" : "edit"} size={18} color={theme.colors.brandInk} />
+                  </Pressable>
+                );
+              })}
+            </TileClip>
           </View>
         </>
       ) : null}
@@ -305,16 +308,17 @@ const useStyles = createThemedStyles((t) => ({
   section: { marginTop: t.layout.section },
   pills: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 10 },
   list: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    overflow: "hidden",
   },
   row: { alignItems: "center", flexDirection: "row", gap: 8, minHeight: 64, paddingHorizontal: t.layout.tileInset, paddingVertical: 10 },
   rule: { borderTopColor: t.colors.line, borderTopWidth: 1 },
   rowOn: { backgroundColor: t.colors.brandTint },
   valueCard: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

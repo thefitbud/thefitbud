@@ -19,7 +19,8 @@ import { Button } from "../components/Button";
 import { FilterRow } from "../components/FilterRow";
 import { Glyph, type GlyphName, RowArrow } from "../components/Glyph";
 import { IconTile } from "../components/IconTile";
-import { CardRow, ListScreen, PagedListFooter } from "../components/ListScreen";
+import { ListScreen, PagedListFooter } from "../components/ListScreen";
+import { TilePart } from "../components/TilePart";
 import { SectionTitle } from "../components/Mast";
 import { Snackbar } from "../components/Snackbar";
 import { StateHero } from "../components/StateHero";
@@ -488,31 +489,33 @@ export function ActivityFeedScreen({
         onRefresh={paged.refresh}
         onEndReached={loadMore}
         renderSectionHeader={({ section }) => (
-          <View style={[styles.dayHeader, section === sections[0] ? styles.dayFirst : null]}>
+          <View style={styles.dayHeader}>
             <SectionTitle title={activityDayLabel(section.day, today)} first />
           </View>
         )}
         renderItem={({ item: event, index, section }) => (
-          <CardRow
-            first={index === 0}
-            last={index === section.data.length - 1}
-          >
-            {index > 0 ? <View style={styles.divider} /> : null}
-            <EventRow
-              event={event}
-              ownPage={lockedRid != null}
-              unread={
-                event.unread === true &&
-                !(event.entryId && seenEntries.has(event.entryId))
-              }
-              onPress={() => openEvent(event)}
-              onOpenProfile={
-                onOpenProfile
-                  ? () => onOpenProfile(event.relationshipId)
-                  : undefined
-              }
-            />
-          </CardRow>
+          <View style={index === section.data.length - 1 ? styles.dayEnd : null}>
+            <TilePart
+              first={index === 0}
+              last={index === section.data.length - 1}
+            >
+              {index > 0 ? <View style={styles.divider} /> : null}
+              <EventRow
+                event={event}
+                ownPage={lockedRid != null}
+                unread={
+                  event.unread === true &&
+                  !(event.entryId && seenEntries.has(event.entryId))
+                }
+                onPress={() => openEvent(event)}
+                onOpenProfile={
+                  onOpenProfile
+                    ? () => onOpenProfile(event.relationshipId)
+                    : undefined
+                }
+              />
+            </TilePart>
+          </View>
         )}
       />
 
@@ -779,14 +782,16 @@ const useStyles = createThemedStyles((t) => ({
   titleText: { flex: 1, gap: 2 },
   changeRow: { alignItems: "center", minHeight: 62 },
   pressed: { opacity: 0.6 },
-  dayHeader: { backgroundColor: t.colors.bg, paddingTop: t.layout.section },
-  dayFirst: { paddingTop: t.layout.section - t.layout.block },
+  // The heading sticks to the top with this much above it; the rest of the space
+  // between two days is under the first one's tile.
+  dayHeader: { backgroundColor: t.colors.bg, paddingTop: t.layout.section - t.layout.block },
+  dayEnd: { marginBottom: t.layout.block },
   card: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    overflow: "hidden",
   },
   divider: {
     backgroundColor: t.colors.line,

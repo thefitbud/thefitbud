@@ -59,6 +59,7 @@ import {
   ReloadButton,
   SaveButton,
 } from "./meal/LogShell";
+import { TileClip } from "../../components/TilePart";
 
 type Props = {
   relationshipId: string;
@@ -409,26 +410,28 @@ function WorkoutLog({
           </MessageCard>
         ) : (
           <View style={styles.list}>
-            <Text variant="headline" accessibilityRole="header" style={styles.listTitle}>
-              Choose a workout
-            </Text>
-            {all.map((a, index) => {
-              const line = `Planned for ${formatCivilDate(a.localDate)}${isFinishedExecution(a) ? " · already logged" : ""}`;
-              return (
-                <ListRow
-                  key={a.id}
-                  divider={index > 0}
-                  icon={(color) => <Glyph name="lift" size={18} color={color} />}
-                  title={a.workoutDayName}
-                  subtitle={line}
-                  accessibilityLabel={`${a.workoutDayName}, ${line}`}
-                  onPress={() => {
-                    setPicked(a.id);
-                    setChoosing(false);
-                  }}
-                />
-              );
-            })}
+            <TileClip>
+              <Text variant="headline" accessibilityRole="header" style={styles.listTitle}>
+                Choose a workout
+              </Text>
+              {all.map((a, index) => {
+                const line = `Planned for ${formatCivilDate(a.localDate)}${isFinishedExecution(a) ? " · already logged" : ""}`;
+                return (
+                  <ListRow
+                    key={a.id}
+                    divider={index > 0}
+                    icon={(color) => <Glyph name="lift" size={18} color={color} />}
+                    title={a.workoutDayName}
+                    subtitle={line}
+                    accessibilityLabel={`${a.workoutDayName}, ${line}`}
+                    onPress={() => {
+                      setPicked(a.id);
+                      setChoosing(false);
+                    }}
+                  />
+                );
+              })}
+            </TileClip>
           </View>
         )
       ) : (
@@ -540,6 +543,7 @@ const useStyles = createThemedStyles((t) => ({
   section: { marginTop: t.layout.section },
   flex: { flex: 1, minWidth: 0 },
   card: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
@@ -565,11 +569,11 @@ const useStyles = createThemedStyles((t) => ({
   skippedNo: { textAlign: "center", width: 34 },
   skippedTag: { fontWeight: "600" },
   list: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    overflow: "hidden",
   },
   listTitle: { paddingHorizontal: t.layout.tileInset, paddingTop: 14 },
 }));

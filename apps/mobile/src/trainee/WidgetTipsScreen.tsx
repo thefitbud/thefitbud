@@ -396,6 +396,7 @@ const useStyles = createThemedStyles((t) => ({
   muted: { color: t.colors.ink3, fontSize: 13 },
   warn: { color: t.colors.warnInk, fontSize: 13 },
   preview: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: radii.card,

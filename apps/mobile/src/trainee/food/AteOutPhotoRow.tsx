@@ -127,6 +127,7 @@ export function AteOutPhotoRow({
 const useStyles = createThemedStyles((t) => ({
   wrap: { gap: 8, marginTop: 4 },
   row: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

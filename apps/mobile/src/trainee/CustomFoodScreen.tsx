@@ -272,6 +272,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 0,
   },
   toggleRow: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

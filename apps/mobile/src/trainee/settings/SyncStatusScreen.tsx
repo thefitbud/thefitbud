@@ -496,6 +496,7 @@ const useStyles = createThemedStyles((t) => ({
     flex: 1,
   },
   group: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

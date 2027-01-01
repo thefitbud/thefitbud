@@ -4,7 +4,8 @@ import { ApiClientError } from "@fitbud/api-client";
 import type { TrainerNote } from "@fitbud/contracts";
 import { formatPersonName } from "@fitbud/core";
 import { useAuth } from "../../auth/AuthProvider";
-import { CardRow, ListScreen, PagedListFooter } from "../../components/ListScreen";
+import { ListScreen, PagedListFooter } from "../../components/ListScreen";
+import { TilePart } from "../../components/TilePart";
 import { StateHero } from "../../components/StateHero";
 import { reportError } from "../../lib/reportError";
 import { createThemedStyles } from "../../providers/ThemeProvider";
@@ -102,12 +103,12 @@ export function NotesScreen({ relationshipId, displayName, header, refreshKey }:
       onRefresh={paged.refresh}
       onEndReached={paged.loadMore}
       renderItem={({ item, index }) => (
-        <CardRow
+        <TilePart
           first={index === 0}
           last={index === paged.items.length - 1}
         >
           <NoteRow note={item} first={first} divider={index > 0} />
-        </CardRow>
+        </TilePart>
       )}
     />
   );

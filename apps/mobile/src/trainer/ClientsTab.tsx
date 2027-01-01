@@ -821,6 +821,7 @@ const useStyles = createThemedStyles((t) => ({
   searchField: { flex: 1 },
   resultLabel: { marginBottom: 8 },
   card: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

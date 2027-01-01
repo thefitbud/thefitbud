@@ -2,6 +2,7 @@
  * Needs you v3 chrome (TM-01*): summary grid, section headers, and cards.
  * Follows system light/dark via ThemeScope on `<Screen v3>` (D-W12-12).
  */
+import { TilePart } from "../../components/TilePart";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import type { ColorTokens } from "@fitbud/ui-mobile";
@@ -272,16 +273,20 @@ export function NeedsYouSeeAllRow({
 }) {
   const styles = useStyles();
   return (
-    <Pressable
-      testID="needs-you-see-all"
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={styles.seeAll}
-    >
-      <Text style={styles.seeAllText}>{label}</Text>
-      <View style={styles.rowLine} />
-    </Pressable>
+    <View style={styles.sectionEnd}>
+      <TilePart first={false} last>
+        <Pressable
+          testID="needs-you-see-all"
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          onPress={onPress}
+          style={styles.seeAll}
+        >
+          <Text style={styles.seeAllText}>{label}</Text>
+          <View style={styles.rowLine} />
+        </Pressable>
+      </TilePart>
+    </View>
   );
 }
 
@@ -312,30 +317,23 @@ export function NeedsYouRowShell({
   children: ReactNode;
 }) {
   const styles = useStyles();
-  const shell = [
-    styles.rowShell,
-    first ? styles.rowFirst : null,
-    last ? styles.rowLast : null,
-  ];
   const line = first ? null : <View style={styles.rowLine} />;
-  if (!swipeable) {
-    return (
-      <View style={shell}>
-        {children}
-        {line}
-      </View>
-    );
-  }
   return (
-    <View style={shell}>
-      <SwipeActionRow
-        onMarkReviewed={() => {
-          if (!offline) onMarkReviewed(card);
-        }}
-      >
-        {children}
-      </SwipeActionRow>
-      {line}
+    <View style={last ? styles.sectionEnd : null}>
+      <TilePart first={first} last={last}>
+        {swipeable ? (
+          <SwipeActionRow
+            onMarkReviewed={() => {
+              if (!offline) onMarkReviewed(card);
+            }}
+          >
+            {children}
+          </SwipeActionRow>
+        ) : (
+          children
+        )}
+        {line}
+      </TilePart>
     </View>
   );
 }
@@ -474,18 +472,8 @@ const useStyles = createThemedStyles((t) => ({
     fontFamily: fontFamilySemiBold,
     fontSize: 12,
   },
-  rowShell: {
-    backgroundColor: t.colors.card,
-    borderColor: t.colors.edge,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    overflow: "hidden",
-  },
-  rowFirst: {
-    borderTopLeftRadius: t.radii.card,
-    borderTopRightRadius: t.radii.card,
-    borderTopWidth: 1,
-  },
+  /** Space under a section's tile. */
+  sectionEnd: { marginBottom: 6 },
   // Starts where the row's content does, as in every other list.
   rowLine: {
     backgroundColor: t.colors.line,
@@ -496,24 +484,7 @@ const useStyles = createThemedStyles((t) => ({
     right: t.layout.tileInset,
     top: 0,
   },
-  rowLast: {
-    borderBottomLeftRadius: t.radii.card,
-    borderBottomRightRadius: t.radii.card,
-    borderBottomWidth: 1,
-    marginBottom: 6,
-  },
-  seeAll: {
-    alignItems: "center",
-    backgroundColor: t.colors.card,
-    borderBottomLeftRadius: t.radii.card,
-    borderBottomRightRadius: t.radii.card,
-    borderColor: t.colors.edge,
-    borderTopWidth: 0,
-    borderWidth: 1,
-    justifyContent: "center",
-    marginBottom: 6,
-    minHeight: 46,
-  },
+  seeAll: { alignItems: "center", justifyContent: "center", minHeight: 46 },
   seeAllText: {
     color: t.colors.brandInk,
     fontFamily: fontFamilySemiBold,
@@ -612,6 +583,7 @@ const useStyles = createThemedStyles((t) => ({
   },
   pillTextActive: { color: t.colors.brandInk },
   skelTile: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
@@ -623,6 +595,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: 11,
   },
   skelCard: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

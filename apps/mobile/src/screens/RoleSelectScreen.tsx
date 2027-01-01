@@ -262,6 +262,7 @@ function SwitchRoleSheetBody({
 const useStyles = createThemedStyles((t) => ({
   options: { gap: 14, marginTop: t.spacing.sm },
   option: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

@@ -316,6 +316,7 @@ const useStyles = createThemedStyles((t) => ({
     paddingVertical: spacing.sm,
   },
   radc: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -386,6 +387,7 @@ const useStyles = createThemedStyles((t) => ({
     color: t.colors.onSolid,
   },
   stepperCard: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
@@ -480,6 +482,7 @@ const useStyles = createThemedStyles((t) => ({
     lineHeight: 20,
   },
   c2: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

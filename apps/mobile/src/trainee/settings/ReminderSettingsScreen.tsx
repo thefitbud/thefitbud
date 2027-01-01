@@ -441,6 +441,7 @@ const useStyles = createThemedStyles((t) => ({
   warnAction: { justifyContent: "center", minHeight: 44 },
   warnActionText: { color: t.colors.brandInk, fontSize: 13, fontWeight: "600" },
   quiet: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,

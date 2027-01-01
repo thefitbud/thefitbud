@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { createRef } from "react";
 import { Text } from "react-native";
 import { act, fireEvent, render, screen } from "../test/render";
-import { CardRow, ListScreen, PagedListFooter, type ListScreenHandle } from "./ListScreen";
+import { ListScreen, PagedListFooter, type ListScreenHandle } from "./ListScreen";
+import { TilePart } from "./TilePart";
 
 const DATA = Array.from({ length: 40 }, (_, i) => ({ id: `row-${i}`, name: `Row ${i}` }));
 
@@ -41,9 +42,9 @@ describe("ListScreen", () => {
         footer={<Text>Toast slot</Text>}
         footerVariant="toast"
         renderItem={({ item, index }) => (
-          <CardRow first={index === 0} last={index === 2}>
+          <TilePart first={index === 0} last={index === 2}>
             <Text>{item.name}</Text>
-          </CardRow>
+          </TilePart>
         )}
       />,
     );

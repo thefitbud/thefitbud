@@ -911,18 +911,19 @@ const useStyles = createThemedStyles((t) => ({
   },
 
   ex: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
     marginHorizontal: PAGE_PADDING,
     marginTop: 12,
-    overflow: "hidden",
     paddingBottom: 14,
     paddingHorizontal: t.layout.tileInset,
     paddingTop: 4,
   },
   collapsed: {
+    ...t.lift,
     alignItems: "center",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

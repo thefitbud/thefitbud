@@ -150,6 +150,8 @@ function Sheet({
 }
 
 /** The prototype's `.sheet`: title and close on one line, as tall as its content. */
+const SHEET_PADDING = 21;
+
 const useStyles = createThemedStyles((t) => ({
   root: {
     flex: 1,
@@ -171,7 +173,7 @@ const useStyles = createThemedStyles((t) => ({
     borderColor: t.colors.edge,
     maxHeight: "92%",
     paddingBottom: spacing.xl,
-    paddingHorizontal: 21,
+    paddingHorizontal: SHEET_PADDING,
     paddingTop: 18,
   },
   sheetNative: {
@@ -191,11 +193,14 @@ const useStyles = createThemedStyles((t) => ({
   scroll: {
     flexGrow: 0,
     flexShrink: 1,
+    // As wide as the sheet: a scroll area cuts off the shadow of a tile at its edge.
+    marginHorizontal: -SHEET_PADDING,
   },
   pinned: { marginBottom: 10 },
   footer: { gap: 9, paddingTop: 4 },
   scrollContent: {
     gap: spacing.md,
     paddingBottom: spacing.lg,
+    paddingHorizontal: SHEET_PADDING,
   },
 }));

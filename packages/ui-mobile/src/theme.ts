@@ -28,9 +28,35 @@ export type Theme = {
   spacing: typeof tokenSpacing;
   /** Gutter, tile inset and the gaps between tiles and sections. */
   layout: typeof mobileLayout;
+  lift: TileLift;
   text: Readonly<Record<TextVariant, VariantStyle>>;
   /** 44 pt minimum tap target (AGENTS.md). */
   touchTarget: number;
+};
+
+/** What separates a tile from the white page: spread it into the tile's style. */
+export type TileLift = {
+  /** Android */
+  elevation?: number;
+  /** iOS */
+  shadowColor?: string;
+  shadowOffset?: { width: number; height: number };
+  shadowOpacity?: number;
+  shadowRadius?: number;
+};
+
+/**
+ * The soft shadow under a tile. Light only: on a dark page a shadow does not
+ * show, and the tile is lighter than the page already. iOS cuts a shadow off on
+ * a view with `overflow: "hidden"`, so a tile that clips its rows clips them in
+ * a view inside it.
+ */
+const tileLift: TileLift = {
+  elevation: 3,
+  shadowColor: mobileLightColors.ink,
+  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.09,
+  shadowRadius: 12,
 };
 
 function buildTheme(scheme: ColorScheme): Theme {
@@ -40,6 +66,7 @@ function buildTheme(scheme: ColorScheme): Theme {
     radii: mobileRadii,
     spacing: tokenSpacing,
     layout: mobileLayout,
+    lift: scheme === "dark" ? {} : tileLift,
     text: textVariants,
     touchTarget: 44,
   };

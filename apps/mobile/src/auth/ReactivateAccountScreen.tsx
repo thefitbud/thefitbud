@@ -212,6 +212,7 @@ const useStyles = createThemedStyles((t) => ({
     textAlign: "center",
   },
   note: {
+    ...t.lift,
     alignItems: "flex-start",
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,

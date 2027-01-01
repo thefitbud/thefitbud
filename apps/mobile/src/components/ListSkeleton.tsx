@@ -37,11 +37,11 @@ export function ListSkeleton({
 
 const useStyles = createThemedStyles((t) => ({
   card: {
+    ...t.lift,
     backgroundColor: t.colors.card,
     borderColor: t.colors.edge,
     borderRadius: t.radii.card,
     borderWidth: 1,
-    overflow: "hidden",
     paddingHorizontal: t.layout.tileInset,
   },
   row: { alignItems: "center", flexDirection: "row", gap: 11, paddingVertical: 14 },
