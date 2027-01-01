@@ -80,9 +80,11 @@ The project maintains six focused Confluence pages:
 The repository becomes authoritative for implemented contracts, schema, migrations, and commands. AGENTS.md contains the working rules for both agents and developers.
 ## Local development
 
+**All commands in one place:** [docs/COMMANDS.md](docs/COMMANDS.md) lists every command for the API, web and mobile apps on local, staging and production, in order and with the folder to run it in.
+
 ### Install dependencies and prepare the API
 
-Requirements: Node.js 20 or newer and pnpm 9.15.4. From the repository root:
+Requirements: Node.js 22.23 or newer and pnpm 9.15.4. From the repository root:
 
 ```sh
 pnpm install
@@ -125,7 +127,7 @@ Detailed setup for day-to-day development on Windows, macOS, and Linux. For work
 | **Node.js** | **22.23 or later** (required for D1 FTS5 in local Wrangler). Install with [nvm](https://github.com/nvm-sh/nvm) (macOS/Linux) or [nvm-windows](https://github.com/coreybutler/nvm-windows). |
 | **pnpm** | **9.15.4** via Corepack: `corepack enable` then `corepack prepare pnpm@9.15.4 --activate`. |
 | **Git** | Any recent version. |
-| **Expo Go** | On a physical phone (App Store / Play Store) for the quickest mobile loop. |
+| **FitBud development build** | On a physical phone, for the mobile loop. Expo Go cannot run this app; see [docs/COMMANDS.md](docs/COMMANDS.md#61-mobile-local). |
 | **Android Studio** | Optional — Android emulator and SDK platform tools. |
 | **Xcode** | Optional, **macOS only** — iOS Simulator. |
 
@@ -200,14 +202,10 @@ Or: `pnpm --filter @fitbud/trainer-web dev` (same as `pnpm web`; `predev` rebuil
 
 ### Mobile (trainer + trainee, one Expo app)
 
-Start Metro from the repo root (uses the dev client script) or Expo Go:
+Start Metro from the repo root and open it in the FitBud development build. Expo Go cannot run this app (Expo SDK 52 with native targets). How to get the development build, and how to point it at staging or production: [docs/COMMANDS.md](docs/COMMANDS.md#6-mobile-app).
 
 ```sh
-# Dev client (package default)
 pnpm mobile
-
-# Expo Go on a phone (no custom dev client)
-pnpm --filter @fitbud/mobile exec expo start
 ```
 
 Set the API base URL before starting Metro when not using `127.0.0.1` on the device:
@@ -228,14 +226,14 @@ Example (macOS/Linux):
 
 ```sh
 export EXPO_PUBLIC_API_BASE_URL="http://192.168.1.42:8787"
-pnpm --filter @fitbud/mobile exec expo start
+pnpm mobile
 ```
 
 Example (Windows PowerShell):
 
 ```powershell
 $env:EXPO_PUBLIC_API_BASE_URL = "http://192.168.1.42:8787"
-pnpm --filter @fitbud/mobile exec expo start
+pnpm mobile
 ```
 
 **Windows Firewall** (allow LAN devices to reach the API and Metro):
@@ -245,15 +243,15 @@ New-NetFirewallRule -DisplayName "FitBud API 8787" -Direction Inbound -Protocol 
 New-NetFirewallRule -DisplayName "Expo Metro 8081" -Direction Inbound -Protocol TCP -LocalPort 8081 -Action Allow
 ```
 
-If the phone still cannot reach your PC, use Expo tunnel mode (slower): `pnpm --filter @fitbud/mobile exec expo start --tunnel`.
+If the phone still cannot reach your PC, use Expo tunnel mode (slower): `pnpm mobile --tunnel`.
 
-Clear a stale Metro cache: `pnpm --filter @fitbud/mobile exec expo start -c`.
+Clear a stale Metro cache: `pnpm mobile --clear`.
 
 **Platform shortcuts**
 
-- **Android physical + Expo Go:** scan the QR code from `expo start`.
+- **Android phone:** open the development build and scan the QR code from `pnpm mobile`.
 - **Android emulator:** open the project in the emulator, press `a` in the Expo CLI, API host `10.0.2.2`.
-- **iOS physical + Expo Go:** scan QR with Camera (iOS 13+).
+- **iPhone:** scan the QR code with Camera; it opens the development build.
 - **iOS Simulator (Mac):** press `i` in the Expo CLI.
 - **Expo web:** press `w` in the Expo CLI.
 
