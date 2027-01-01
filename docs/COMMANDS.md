@@ -132,6 +132,7 @@ Then start what you need again (sections 4 to 6).
 |---|---|
 | Only screens or API code | Steps 1 to 4, then start again |
 | `package.json` or `pnpm-lock.yaml` | Steps 1 to 4 (step 2 is the important one) |
+| The food or exercise library (`apps/api/seed/library`) | Stop the API, then `pnpm db:reset` |
 | Demo data looks old or broken | `pnpm db:reseed` (demo people only, a few seconds, the API can stay on) |
 | Local database is broken | Stop the API, then `pnpm db:reset` |
 | A mobile package with native code, `apps/mobile/app.json`, `app.config.js`, `plugins/` or `targets/` | Steps 1 to 4, then a **new development build** ([section 6.1](#61-mobile-local)) |
@@ -266,7 +267,7 @@ pnpm web
 
 Open `http://127.0.0.1:5173` and sign in with a demo account. If that port is busy, use the address it prints.
 
-**With the staging API.** Your local screens, staging data. `pnpm api` is not needed. Sign in with a real staging account.
+**With the staging API.** ⚠️ Your local screens, staging data: what you save is saved on staging. `pnpm api` is not needed. Sign in with a real staging account, in Chrome or Edge (Safari may not keep you signed in on a local address).
 
 macOS or Linux:
 
@@ -377,19 +378,19 @@ pnpm api
 
 **Step 3. Start the mobile app** in a second terminal. Folder: repo root. Pick one:
 
-*With your local API.* The phone and the computer must be on the same Wi-Fi.
+*With your local API.* The phone and the computer must be on the same Wi-Fi. If you used staging or production last time, add `--clear`.
 
 ```bash
 pnpm mobile
 ```
 
-*With the staging API.* macOS or Linux:
+*With the staging API.* ⚠️ What you save is saved on staging. macOS or Linux:
 
 ```bash
 EXPO_PUBLIC_API_BASE_URL=https://api-staging.thefitbud.com pnpm mobile --clear
 ```
 
-*With the staging API.* Windows PowerShell:
+*With the staging API.* ⚠️ Windows PowerShell:
 
 ```powershell
 $env:EXPO_PUBLIC_API_BASE_URL = "https://api-staging.thefitbud.com"; pnpm mobile --clear
@@ -449,7 +450,7 @@ eas build --profile staging-store --platform ios
 eas build --profile staging-store --platform android
 ```
 
-**Step 2. ⚠️ Send to the stores**, after both builds show as finished.
+**Step 2. ⚠️ Send to the stores**, after both builds show as finished. The very first Android build of a new Play app must be uploaded by hand in Play Console; after that, the Android command works.
 
 ```bash
 eas submit --profile staging-store --platform ios --latest
@@ -462,7 +463,7 @@ eas submit --profile staging-store --platform android --latest
 **Step 3. Give it to testers.**
 
 - iPhone: App Store Connect → FitBud Coach Staging → TestFlight → add the build to your testers.
-- Android: Play Console → the staging app → Internal testing. The build arrives as a **draft**; open it and roll it out. The very first Android build of a new Play app has to be uploaded by hand there.
+- Android: Play Console → the staging app → Internal testing. The build arrives as a **draft**; open it and roll it out.
 
 Only want to share a build by link, without the stores?
 
@@ -538,13 +539,13 @@ Always in this order, because the apps depend on the API. Do the whole staging c
 |---|---|---|---|
 | 1. Latest code | Repo root | `git checkout main`, then `git pull` | same |
 | 2. Packages | Repo root | `pnpm install`, then `pnpm build:packages` | same |
-| 3. Database | Repo root | `pnpm --filter @fitbud/api db:migrate:staging --yes` | `pnpm --filter @fitbud/api db:migrate:production --yes` |
-| 4. Library, if it changed | Repo root | `pnpm --filter @fitbud/api seed:library:staging --yes` | `pnpm --filter @fitbud/api seed:library:production --yes` |
-| 5. API | Repo root | `pnpm --filter @fitbud/api deploy:staging --yes` | `pnpm --filter @fitbud/api deploy:production --yes` |
-| 6. Web | Repo root | `pnpm --filter @fitbud/trainer-web deploy:staging` | `pnpm --filter @fitbud/trainer-web deploy:production` |
+| ⚠️ 3. Database | Repo root | `pnpm --filter @fitbud/api db:migrate:staging --yes` | `pnpm --filter @fitbud/api db:migrate:production --yes` |
+| ⚠️ 4. Library, if it changed | Repo root | `pnpm --filter @fitbud/api seed:library:staging --yes` | `pnpm --filter @fitbud/api seed:library:production --yes` |
+| ⚠️ 5. API | Repo root | `pnpm --filter @fitbud/api deploy:staging --yes` | `pnpm --filter @fitbud/api deploy:production --yes` |
+| ⚠️ 6. Web | Repo root | `pnpm --filter @fitbud/trainer-web deploy:staging` | `pnpm --filter @fitbud/trainer-web deploy:production` |
 | 7. Check | Browser | `/health` on the API, then sign in on the web app | same |
 | 8. Mobile build, if the app changed | `apps/mobile` | `eas build --profile staging-store --platform ios` (and `android`) | `eas build --profile production --platform ios` (and `android`) |
-| 9. Mobile submit | `apps/mobile` | `eas submit --profile staging-store --platform ios --latest` (and `android`) | `eas submit --profile production --platform ios --latest` (and `android`) |
+| ⚠️ 9. Mobile submit | `apps/mobile` | `eas submit --profile staging-store --platform ios --latest` (and `android`) | `eas submit --profile production --platform ios --latest` (and `android`) |
 
 - An API or web change is live as soon as it is deployed. A mobile change always needs a new build, because the code is packed inside the app.
 - When Apple stops accepting new builds for the current app version, raise `version` in `apps/mobile/app.json` (for example `0.1.0` to `0.1.1`) and build again.
